@@ -1,6 +1,12 @@
 class_name VehicleFactory
 extends RefCounted
 ## Builds Vehicle nodes from presets: tuning, collision, and a low-poly body mesh.
+##
+## All cars of a kind share one mesh; the paint color is per instance. Distant
+## traffic uses far_mesh(), the same car with its wheels merged in.
+
+const KINDS := ["compact", "sedan", "taxi", "sports", "van"]
+const STATIC_SAG := 0.09        ## Suspension compression at rest (m).
 
 const PRESETS := {
 	"compact": {
@@ -18,8 +24,8 @@ const PRESETS := {
 		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "rwd",
 	},
 	"sports": {
-		"length": 4.45, "width": 1.96, "body_h": 0.5, "clearance": 0.17,
-		"cabin_front": -0.35, "cabin_rear": 1.2, "cabin_h": 0.5, "windshield": 0.65, "rear_slope": 0.5,
+		"length": 4.45, "width": 1.96, "body_h": 0.57, "clearance": 0.17,
+		"cabin_front": -0.35, "cabin_rear": 1.2, "cabin_h": 0.46, "windshield": 0.65, "rear_slope": 0.5,
 		"glass_cabin": true, "wheelbase": 2.65, "track": 1.68, "wheel_r": 0.34, "wheel_w": 0.28,
 		"rest": 0.24, "com_h": 0.3, "mass": 1300.0, "engine": 14500.0, "top": 68.0,
 		"grip_f": 1.6, "grip_r": 1.55, "steer": 34.0, "drive": "rwd",
@@ -60,6 +66,8 @@ const ID_RIM := Vector2(5.0, 0.0)
 static var _material: ShaderMaterial
 static var _wheel_meshes := {}
 static var _body_meshes := {}
+static var _far_meshes := {}
+static var _physics_material: PhysicsMaterial
 
 
 static func material() -> ShaderMaterial:
@@ -88,11 +96,20 @@ static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	return list[rg.randi_range(0, list.size() - 1)]
 
 
-## Creates a vehicle of `kind` ("compact", "sedan", "taxi", "sports", "van").
+## The preset of a kind ("taxi" is a sedan).
+static func preset_of(kind: String) -> Dictionary:
+	return PRESETS["sedan" if kind == "taxi" else kind]
+
+
+## Height of the vehicle's origin above the road, at rest.
+static func ride_height(kind: String) -> float:
+	var p := preset_of(kind)
+	return float(p["rest"]) + float(p["wheel_r"]) - STATIC_SAG
+
+
+## Creates a vehicle of `kind` (see KINDS).
 static func create(kind: String, paint: Color) -> Vehicle:
-	var taxi := kind == "taxi"
-	var preset_name := "sedan" if taxi else kind
-	var p: Dictionary = PRESETS[preset_name]
+	var p := preset_of(kind)
 	var v := Vehicle.new()
 	v.name = kind.capitalize()
 	v.preset = kind
@@ -101,15 +118,16 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	v.mass = p["mass"]
 	v.continuous_cd = true
 	v.angular_damp = 0.6
-	var phys := PhysicsMaterial.new()
-	phys.friction = 0.35
-	phys.bounce = 0.1
-	v.physics_material_override = phys
+	if _physics_material == null:
+		_physics_material = PhysicsMaterial.new()
+		_physics_material.friction = 0.35
+		_physics_material.bounce = 0.1
+	v.physics_material_override = _physics_material
 
 	var r: float = p["wheel_r"]
 	var rest: float = p["rest"]
-	var static_comp := 0.09
-	var height := rest + r - static_comp  # origin height above the ground at rest
+	var height := ride_height(kind)
+	v.ride_height = height
 	v.engine_force = p["engine"]
 	v.max_speed = p["top"]
 	v.brake_force = v.mass * 12.0
@@ -119,16 +137,17 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	v.rest_length = rest
 	v.wheel_radius = r
 	v.wheelbase = p["wheelbase"]
-	v.stiffness = v.mass * 9.81 / 4.0 / static_comp
+	v.stiffness = v.mass * 9.81 / 4.0 / STATIC_SAG
 	v.damping = 2.0 * sqrt(v.stiffness * v.mass / 4.0) * 0.45
+	v.front_drive = p["drive"] != "rwd"
+	v.rear_drive = p["drive"] != "fwd"
 	v.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	v.center_of_mass = Vector3(0.0, float(p["com_h"]) - height, 0.0)
 
 	var length: float = p["length"]
 	var width: float = p["width"]
-	var body_h: float = p["body_h"]
 	var bottom: float = float(p["clearance"]) - height
-	var top := bottom + body_h
+	var top: float = bottom + float(p["body_h"])
 	var cabin_h: float = p["cabin_h"]
 	var cf: float = p["cabin_front"]
 	var cr: float = p["cabin_rear"]
@@ -137,33 +156,28 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	_add_box_shape(v, Vector3(0.0, (bottom + 0.05 + top) * 0.5, 0.0), Vector3(width, top - bottom - 0.05, length))
 	_add_box_shape(v, Vector3(0.0, top + cabin_h * 0.5, (cf + cr) * 0.5), Vector3(width - 0.3, cabin_h, cr - cf))
 
-	var mi := MeshInstance3D.new()
-	mi.name = "Body"
-	mi.mesh = _body_mesh(preset_name, p, paint, taxi, bottom)
-	v.add_child(mi)
-	v.body_mesh = mi
+	v.body_mesh = MeshInstance3D.new()
+	v.body_mesh.name = "Body"
+	v.body_mesh.mesh = _body_mesh(kind)
+	v.add_child(v.body_mesh)
+	v.set_paint(paint)
 
-	var wheel_mesh := _wheel_mesh(r, p["wheel_w"])
-	var track: float = p["track"]
-	var drive: String = p["drive"]
-	for i in 4:
-		var w := Vehicle.Wheel.new()
-		w.front = i < 2
-		w.mount = Vector3(-track * 0.5 if i % 2 == 0 else track * 0.5, 0.0,
-			-v.wheelbase * 0.5 if w.front else v.wheelbase * 0.5)
-		w.driven = drive == "awd" or (drive == "fwd" and w.front) or (drive == "rwd" and not w.front)
-		w.hit_dist = rest + r
-		w.pivot = Node3D.new()
-		w.pivot.name = "Wheel%d" % i
-		w.pivot.position = w.mount - Vector3(0.0, rest - static_comp, 0.0)
-		v.add_child(w.pivot)
+	v.wheel_mounts = _wheel_mounts(p)
+	for i in Vehicle.WHEELS:
 		var wm := MeshInstance3D.new()
-		wm.mesh = wheel_mesh
-		w.pivot.add_child(wm)
-		w.spin_node = wm
-		v.wheels.append(w)
+		wm.name = "Wheel%d" % i
+		wm.mesh = _wheel_mesh(r, p["wheel_w"])
+		wm.position = v.wheel_mounts[i] - Vector3(0.0, rest - STATIC_SAG, 0.0)
+		v.add_child(wm)
+		v.wheel_nodes.append(wm)
 	v.finalize()
 	return v
+
+
+static func _wheel_mounts(p: Dictionary) -> PackedVector3Array:
+	var x := float(p["track"]) * 0.5
+	var z := float(p["wheelbase"]) * 0.5
+	return PackedVector3Array([Vector3(-x, 0.0, -z), Vector3(x, 0.0, -z), Vector3(-x, 0.0, z), Vector3(x, 0.0, z)])
 
 
 static func _add_box_shape(v: Vehicle, center: Vector3, size: Vector3) -> void:
@@ -184,11 +198,33 @@ static func _wheel_mesh(radius: float, width: float) -> ArrayMesh:
 	return _wheel_meshes[key]
 
 
-static func _body_mesh(preset_name: String, p: Dictionary, paint: Color, taxi: bool, y0: float) -> ArrayMesh:
-	var key := "%s_%s_%s" % [preset_name, paint.to_html(false), taxi]
-	if _body_meshes.has(key):
-		return _body_meshes[key]
-	var mb := MeshBuilder.new()
+static func _body_mesh(kind: String) -> ArrayMesh:
+	if not _body_meshes.has(kind):
+		var mb := MeshBuilder.new()
+		_build_body(mb, kind)
+		_body_meshes[kind] = mb.commit(null, material())
+	return _body_meshes[kind]
+
+
+## Body and wheels in one mesh, for traffic drawn as MultiMesh instances.
+static func far_mesh(kind: String) -> ArrayMesh:
+	if not _far_meshes.has(kind):
+		var p := preset_of(kind)
+		var mb := MeshBuilder.new()
+		_build_body(mb, kind)
+		for m in _wheel_mounts(p):
+			var first := mb.verts.size()
+			mb.add_wheel(p["wheel_r"], p["wheel_w"], 8, TIRE, RIM, ID_TRIM, ID_RIM)
+			for i in range(first, mb.verts.size()):
+				mb.verts[i] += m - Vector3(0.0, float(p["rest"]) - STATIC_SAG, 0.0)
+		_far_meshes[kind] = mb.commit(null, material())
+	return _far_meshes[kind]
+
+
+static func _build_body(mb: MeshBuilder, kind: String) -> void:
+	var p := preset_of(kind)
+	var paint := Color.WHITE     # the shader applies the instance's color
+	var y0 := float(p["clearance"]) - ride_height(kind)
 	var length: float = p["length"]
 	var hw: float = float(p["width"]) * 0.5
 	var hl := length * 0.5
@@ -209,7 +245,7 @@ static func _body_mesh(preset_name: String, p: Dictionary, paint: Color, taxi: b
 	mb.add_hexa(MeshBuilder.corners(Vector3(-hw + 0.02, y0 + 0.03, hl - 0.25), Vector3(hw - 0.02, y0 + 0.24, hl + 0.06)), TRIM, ID_TRIM)
 	# Wheel arches (dark, so the wheels read clearly)
 	var wb: float = p["wheelbase"]
-	var wheel_y := -(float(p["rest"]) - 0.09)
+	var wheel_y := -(float(p["rest"]) - STATIC_SAG)
 	for z in [-wb * 0.5, wb * 0.5]:
 		for side in [-1.0, 1.0]:
 			var x0: float = side * (hw - 0.03)
@@ -233,11 +269,8 @@ static func _body_mesh(preset_name: String, p: Dictionary, paint: Color, taxi: b
 		mb.add_hexa(MeshBuilder.corners(Vector3(minf(xa, xb), y1 - 0.2, hl - 0.06), Vector3(maxf(xa, xb), y1 - 0.07, hl + 0.03)), Color.WHITE, ID_TAIL)
 	# Grille
 	mb.add_hexa(MeshBuilder.corners(Vector3(-hw + 0.5, y1 - 0.22, -hl - 0.02), Vector3(hw - 0.5, y1 - 0.08, -hl + 0.05)), TRIM, ID_TRIM)
-	if taxi:
+	if kind == "taxi":
 		var roof_y := y1 + ch
 		var mid := (cf + ws + cr - rs) * 0.5
 		mb.add_hexa(MeshBuilder.corners(Vector3(-0.32, roof_y, mid - 0.14), Vector3(0.32, roof_y + 0.2, mid + 0.14), 0.04, 0.03, 0.03),
 			Color(1.0, 0.85, 0.3), ID_HEAD)
-	var mesh := mb.commit(null, material())
-	_body_meshes[key] = mesh
-	return mesh

@@ -1,15 +1,26 @@
 // Every car part in one material. UV.x is a material id:
 // 0 paint, 1 glass, 2 trim/rubber, 3 headlight, 4 taillight, 5 rim.
-// COLOR.rgb is the sRGB tint.
+// COLOR.rgb is the sRGB tint. Paint color (rgb) and brake lights (a) come from the
+// `look` instance uniform on physics cars and from INSTANCE_CUSTOM on MultiMesh
+// traffic; whichever is not in use is zero.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform float night : hint_range(0.0, 1.0) = 0.0;
-instance uniform float brake = 0.0;
+instance uniform vec4 look = vec4(0.0);
+
+varying flat vec3 tint;
+varying flat float brake;
+
+void vertex() {
+	vec4 l = look + INSTANCE_CUSTOM;
+	tint = pow(UV.x < 0.5 ? l.rgb : COLOR.rgb, vec3(2.2));
+	brake = l.a;
+}
 
 void fragment() {
 	int id = int(UV.x + 0.5);
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = tint;
 	if (id == 0) {
 		ALBEDO = c;
 		METALLIC = 0.45;

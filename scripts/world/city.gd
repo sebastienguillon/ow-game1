@@ -2,11 +2,14 @@ class_name City
 extends RefCounted
 ## Deterministic city layout: roads, zones, buildings and trees.
 ##
-## Everything is computed from grid coordinates and SEED; nothing is stored. A
-## chunk that streams back in is rebuilt identically, which is what lets the map
-## grow very large. World axes: +X east, +Z south, +Y up. Roads run along every
-## multiple of BLOCK on both axes; the squares between them are city blocks.
-## Traffic drives on the right.
+## Everything is computed from grid coordinates and SEED. A chunk that streams back
+## in is rebuilt identically, which is what lets the map grow very large. The only
+## stored thing is one byte per block (its zone). World axes: +X east, +Z south,
+## +Y up. Roads run along every multiple of BLOCK on both axes; the squares between
+## them are city blocks. Traffic drives on the right.
+##
+## Chunks are built on worker threads, so nothing here may write to shared state
+## once configure() has run.
 
 enum Zone { DOWNTOWN, MIDTOWN, RESIDENTIAL, INDUSTRIAL, PARK }
 
@@ -17,9 +20,9 @@ const ROAD_HALF := 7.0                     ## Half road width: two 3.5 m lanes e
 const LANE_W := 3.5
 const SIDEWALK := 4.0
 const CURB_H := 0.15
-const HALF_BLOCKS := 20                    ## Blocks from the center to the coast.
-const HALF_EXTENT := HALF_BLOCKS * BLOCK   ## The outer ring road, at +-2000 m.
-const COAST := HALF_EXTENT + 24.0          ## The land ends here; then the sea.
+const DEFAULT_HALF_BLOCKS := 20            ## Map size: blocks from the center to the coast (20 = 4 x 4 km).
+const CENTER_HALF_BLOCKS := 20             ## The hand-placed part of the city; stays the same on any map.
+const PROMENADE := 24.0                    ## From the outer ring road to the sea.
 const CHUNK := 200.0                       ## Streaming chunk: 2 x 2 blocks.
 const LOT_INSET := ROAD_HALF + SIDEWALK    ## Road centerline to building lot.
 const LOT_SIZE := BLOCK - 2.0 * LOT_INSET  ## 78 m.
@@ -35,7 +38,8 @@ const S_SIDEWALK := 6.0
 const S_GRASS := 7.0
 const S_CONCRETE := 8.0
 
-## Dense centers: [x, z, radius, strength].
+## Hand-placed dense centers: [x, z, radius, strength]. Maps larger than the default
+## get more of them, see _extra_cores().
 const CORES := [
 	[-350.0, -450.0, 650.0, 1.0],    # downtown
 	[950.0, 750.0, 420.0, 0.8],      # uptown
@@ -65,7 +69,63 @@ const TREE_COLORS := [
 	Color(0.24, 0.42, 0.16), Color(0.3, 0.48, 0.18), Color(0.2, 0.36, 0.17), Color(0.36, 0.5, 0.2),
 ]
 
-static var _zone_cache := {}
+static var half_blocks := DEFAULT_HALF_BLOCKS
+static var half_extent := DEFAULT_HALF_BLOCKS * BLOCK        ## The outer ring road.
+static var coast := DEFAULT_HALF_BLOCKS * BLOCK + PROMENADE  ## The land ends here; then the sea.
+static var _cores: Array = CORES
+static var _zones := PackedByteArray()     ## Zone of every block, row by row.
+
+
+## Sets the map size and computes the zone map. Call before building any chunk
+## (block_zone() does it with the default size if nobody has).
+static func configure(blocks := DEFAULT_HALF_BLOCKS) -> void:
+	half_blocks = blocks
+	half_extent = blocks * BLOCK
+	coast = half_extent + PROMENADE
+	_cores = CORES + _extra_cores()
+	var rows: Array[PackedByteArray] = []
+	rows.resize(blocks * 2)
+	var job := WorkerThreadPool.add_group_task(func(i: int) -> void: rows[i] = _zone_row(i - blocks),
+		rows.size(), -1, true, "City zones")
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	var zones := PackedByteArray()
+	for row in rows:
+		zones.append_array(row)
+	_zones = zones
+
+
+static func _zone_row(z: int) -> PackedByteArray:
+	var row := PackedByteArray()
+	row.resize(half_blocks * 2)
+	for i in half_blocks * 2:
+		row[i] = _compute_zone(Vector2i(i - half_blocks, z))
+	return row
+
+
+## District centers for maps larger than the hand-placed area: about one per
+## 2.5 x 2.5 km, kept far enough out to leave the original city untouched.
+static func _extra_cores() -> Array:
+	var out: Array = []
+	var cell := 2500.0
+	var n := ceili(half_extent / cell)
+	for cz in range(-n, n):
+		for cx in range(-n, n):
+			var r := rng(cx, cz, 77)
+			var x := (cx + r.randf_range(0.25, 0.75)) * cell
+			var z := (cz + r.randf_range(0.25, 0.75)) * cell
+			var radius := r.randf_range(350.0, 800.0)
+			var strength := r.randf_range(0.4, 1.0)
+			var from_center := maxf(absf(x), absf(z))
+			if from_center > CENTER_HALF_BLOCKS * BLOCK + radius * 2.2 and from_center < half_extent:
+				out.append([x, z, radius, strength])
+	return out
+
+
+## The zone map: one byte per block, half_blocks * 2 per row.
+static func zone_map() -> PackedByteArray:
+	if _zones.is_empty():
+		configure(half_blocks)
+	return _zones
 
 
 # --- Hashing ---------------------------------------------------------------
@@ -112,11 +172,11 @@ static func noise2(x: float, z: float) -> float:
 # --- Grid ------------------------------------------------------------------
 
 static func block_valid(b: Vector2i) -> bool:
-	return b.x >= -HALF_BLOCKS and b.x < HALF_BLOCKS and b.y >= -HALF_BLOCKS and b.y < HALF_BLOCKS
+	return b.x >= -half_blocks and b.x < half_blocks and b.y >= -half_blocks and b.y < half_blocks
 
 
 static func intersection_valid(i: Vector2i) -> bool:
-	return absi(i.x) <= HALF_BLOCKS and absi(i.y) <= HALF_BLOCKS
+	return absi(i.x) <= half_blocks and absi(i.y) <= half_blocks
 
 
 static func intersection_pos(i: Vector2i) -> Vector3:
@@ -138,7 +198,7 @@ static func chunk_of(p: Vector3) -> Vector2i:
 static func chunk_has_land(c: Vector2i) -> bool:
 	var x0 := c.x * CHUNK
 	var z0 := c.y * CHUNK
-	return x0 < COAST and x0 + CHUNK > -COAST and z0 < COAST and z0 + CHUNK > -COAST
+	return x0 < coast and x0 + CHUNK > -coast and z0 < coast and z0 + CHUNK > -coast
 
 
 ## Lane 0 is next to the centerline, lane 1 next to the curb.
@@ -164,29 +224,27 @@ static func left_of(d: Vector2i) -> Vector2i:
 
 
 static func is_on_land(x: float, z: float) -> bool:
-	return absf(x) < COAST and absf(z) < COAST
+	return absf(x) < coast and absf(z) < coast
 
 
 ## Height of the walkable surface (roads at 0, sidewalks at CURB_H).
 static func ground_height(x: float, z: float) -> float:
 	if not is_on_land(x, z):
 		return -1.2
-	if absf(x) > HALF_EXTENT + ROAD_HALF or absf(z) > HALF_EXTENT + ROAD_HALF:
+	if absf(x) > half_extent + ROAD_HALF or absf(z) > half_extent + ROAD_HALF:
 		return CURB_H  # coastal promenade
 	var lx := x - floorf(x / BLOCK) * BLOCK
 	var lz := z - floorf(z / BLOCK) * BLOCK
 	var on_slab := lx > ROAD_HALF and lx < BLOCK - ROAD_HALF and lz > ROAD_HALF and lz < BLOCK - ROAD_HALF
-	if on_slab and block_valid(block_of(Vector3(x, 0.0, z))):
-		return CURB_H
-	return 0.0
+	return CURB_H if on_slab else 0.0
 
 
 ## The nearest drivable lane: {"pos": Vector3, "dir": Vector3, "sidewalk": Vector3}.
 static func nearest_lane(p: Vector3) -> Dictionary:
-	var cx := clampf(p.x, -HALF_EXTENT, HALF_EXTENT)
-	var cz := clampf(p.z, -HALF_EXTENT, HALF_EXTENT)
-	var ix := clampi(roundi(cx / BLOCK), -HALF_BLOCKS, HALF_BLOCKS)
-	var iz := clampi(roundi(cz / BLOCK), -HALF_BLOCKS, HALF_BLOCKS)
+	var cx := clampf(p.x, -half_extent, half_extent)
+	var cz := clampf(p.z, -half_extent, half_extent)
+	var ix := clampi(roundi(cx / BLOCK), -half_blocks, half_blocks)
+	var iz := clampi(roundi(cz / BLOCK), -half_blocks, half_blocks)
 	if absf(cx - ix * BLOCK) < absf(cz - iz * BLOCK):
 		# Road along Z: drive south, whose right-hand side is -X.
 		var x := ix * BLOCK
@@ -207,7 +265,7 @@ static func nearest_lane(p: Vector3) -> Dictionary:
 
 static func density(x: float, z: float) -> float:
 	var d := 0.0
-	for c in CORES:
+	for c in _cores:
 		var dist := Vector2(x - c[0], z - c[1]).length() / float(c[2])
 		d = maxf(d, exp(-dist * dist) * float(c[3]))
 	return d + (noise2(x, z) - 0.5) * 0.18
@@ -216,11 +274,9 @@ static func density(x: float, z: float) -> float:
 static func block_zone(b: Vector2i) -> int:
 	if not block_valid(b):
 		return -1
-	if _zone_cache.has(b):
-		return _zone_cache[b]
-	var zone := _compute_zone(b)
-	_zone_cache[b] = zone
-	return zone
+	if _zones.is_empty():
+		configure(half_blocks)
+	return _zones[(b.y + half_blocks) * half_blocks * 2 + b.x + half_blocks]
 
 
 static func _compute_zone(b: Vector2i) -> int:
@@ -231,9 +287,9 @@ static func _compute_zone(b: Vector2i) -> int:
 	var d := density(c.x, c.z)
 	if r.randf() < 0.045 and d < 0.7:
 		return Zone.PARK
-	if b.x <= -16 and d < 0.35:
+	if b.x <= 4 - half_blocks and d < 0.35:
 		return Zone.INDUSTRIAL  # docks on the west coast
-	if b.y >= 16 and b.x < 2 and d < 0.35:
+	if b.y >= half_blocks - 4 and b.x < 2 and d < 0.35:
 		return Zone.INDUSTRIAL  # and along the south-west shore
 	if d > 0.52:
 		return Zone.DOWNTOWN

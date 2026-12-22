@@ -1,0 +1,206 @@
+extends SceneTree
+## Frame-time benchmark. Renders the real game uncapped and reports percentiles.
+## Run it alone: anything else using the CPU or GPU skews the numbers. See bench.cmd.
+##
+## Options (after `--`):
+##   --bench=drive   the AI drives the player's car downtown (needs --demo, which bench.cmd adds)
+##   --bench=rush    fly along a street at 200 km/h, to stress streaming
+##   --bench=crowd   like drive, with many more cars and pedestrians
+##   --secs=20 --warmup=9 --cars=200 --peds=1000   (a shorter warmup catches the hitches Windows causes
+##                   by flashing the taskbar button of a window that opens without focus)
+##   --vsync         play as the player sees it, and count dropped frames
+##   --still-sun     stop the clock, to see what the moving sun costs
+##   --budget=13.3   frames slower than this many ms are counted as slow
+
+var game: Node
+var args := {}
+var frame_ms := PackedFloat32Array()
+var startup_ms := PackedFloat32Array()
+var gpu_ms := PackedFloat32Array()
+var render_cpu_ms := PackedFloat32Array()
+var tick_ms := PackedFloat32Array()     ## One whole physics tick (scripts + engine).
+var script_ms := PackedFloat32Array()   ## The script part of a tick.
+var scene_ms := PackedFloat32Array()    ## _process callbacks of a frame.
+var tick_start := 0
+var frame_start := 0
+var frame_ticks := 0
+var frame_tick_ms := 0.0
+var elapsed := 0.0
+var last_us := 0
+var rush_car: Node3D
+var measuring := false
+var slow_log: Array[String] = []
+var slow_at := PackedStringArray()     ## When slow frames came: an even rhythm points outside the game.
+
+
+## Runs after every other node, to time the script part of ticks and frames.
+class EndMarker extends Node:
+	var bench: Object
+
+	func _ready() -> void:
+		process_priority = 1 << 20
+		process_physics_priority = 1 << 20
+
+	func _physics_process(_delta: float) -> void:
+		bench.scripts_done()
+
+	func _process(_delta: float) -> void:
+		bench.scene_done()
+
+
+func scripts_done() -> void:
+	if measuring:
+		script_ms.append((Time.get_ticks_usec() - tick_start) * 0.001)
+
+
+func scene_done() -> void:
+	if measuring:
+		scene_ms.append((Time.get_ticks_usec() - frame_start) * 0.001)
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	_start.call_deferred()
+
+
+func _start() -> void:
+	if root.get_node_or_null("Controls") == null:
+		var c: Node = load("res://scripts/autoload/controls.gd").new()
+		c.name = "Controls"
+		root.add_child(c)
+	if not args.has("vsync"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	seed(1)
+	var t0 := Time.get_ticks_usec()
+	game = load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	print("load: %.0f ms" % ((Time.get_ticks_usec() - t0) * 0.001))
+	if args.has("still-sun"):
+		game.tod.minutes_per_second = 0.0
+	var mode: String = args.get("bench", "drive")
+	if mode == "crowd":
+		game.traffic.target_count = int(args.get("cars", "200"))
+		game.peds.target_count = int(args.get("peds", "1000"))
+	elif mode == "rush":
+		var car: RigidBody3D = game.last_vehicle
+		game._enter_vehicle(car)
+		car.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		car.freeze = true
+		car.collision_layer = 0
+		car.collision_mask = 0
+		car.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP), Vector3(-1500.0, 0.6, -498.0))
+		car.reset_physics_interpolation()
+		game._set_focus(car.global_position)
+		game.chunks.load_now()
+		game.rig.snap()
+		rush_car = car
+	var marker := EndMarker.new()
+	marker.bench = self
+	root.add_child(marker)
+	last_us = Time.get_ticks_usec()
+	physics_frame.connect(_on_physics)
+	process_frame.connect(_on_frame)
+
+
+func _tick_ended() -> void:
+	if tick_start > 0 and measuring:
+		tick_ms.append((Time.get_ticks_usec() - tick_start) * 0.001)
+		frame_ticks += 1
+		frame_tick_ms += tick_ms[tick_ms.size() - 1]
+	tick_start = 0
+
+
+func _on_physics() -> void:
+	_tick_ended()
+	tick_start = Time.get_ticks_usec()
+	if rush_car != null:
+		rush_car.global_position += Vector3.RIGHT * 56.0 / 60.0
+
+
+func _on_frame() -> void:
+	_tick_ended()
+	var now := Time.get_ticks_usec()
+	frame_start = now
+	var ms := (now - last_us) * 0.001
+	last_us = now
+	elapsed += ms * 0.001
+	var warmup := float(args.get("warmup", "9"))
+	if elapsed < warmup:
+		startup_ms.append(ms)
+		return
+	measuring = true
+	frame_ms.append(ms)
+	var rid := root.get_viewport_rid()
+	gpu_ms.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+	render_cpu_ms.append(RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu())
+	var is_slow := ms > float(args.get("budget", "13.3"))
+	if is_slow and slow_at.size() < 80:
+		slow_at.append("%.2f" % elapsed)
+	if is_slow and slow_log.size() < 15:
+		# Where the frame went: ticks and _process callbacks are scripts; the rest is the engine and the driver.
+		slow_log.append("  slow: t=%.2fs %.1f ms | %d ticks %.1f | scene %.1f | render cpu %.1f | gpu %.1f | chunks %.1f (%d queued) | cars %.1f | peds %.1f" % [
+			elapsed, ms, frame_ticks, frame_tick_ms, scene_ms[scene_ms.size() - 1] if not scene_ms.is_empty() else 0.0,
+			render_cpu_ms[render_cpu_ms.size() - 1], gpu_ms[gpu_ms.size() - 1], game.chunks.last_ms, game.chunks.pending(),
+			game.traffic.last_ms, game.peds.last_ms])
+	frame_ticks = 0
+	frame_tick_ms = 0.0
+	if elapsed >= warmup + float(args.get("secs", "20")):
+		_report()
+		quit()
+
+
+func _stats(label: String, data: PackedFloat32Array) -> String:
+	var s := data.duplicate()
+	s.sort()
+	var sum := 0.0
+	for v in s:
+		sum += v
+	var n := s.size()
+	return "%-12s avg %6.2f  p50 %6.2f  p95 %6.2f  p99 %6.2f  max %6.2f" % [
+		label, sum / n, s[n / 2], s[int(n * 0.95)], s[int(n * 0.99)], s[n - 1]]
+
+
+func _report() -> void:
+	var budget := float(args.get("budget", "13.3"))
+	var slow := 0
+	var total := 0.0
+	for v in frame_ms:
+		total += v
+		if v > budget:
+			slow += 1
+	var slow_start := 0
+	var worst_start := 0.0
+	for i in range(5, startup_ms.size()):
+		worst_start = maxf(worst_start, startup_ms[i])
+		if startup_ms[i] > budget:
+			slow_start += 1
+	print("=== %s @ %s, %d frames, %.0f fps ===" % [args.get("bench", "drive"), root.size, frame_ms.size(), frame_ms.size() / (total * 0.001)])
+	if args.has("vsync"):
+		var period := 1000.0 / DisplayServer.screen_get_refresh_rate()
+		var dropped := 0
+		for v in frame_ms:
+			dropped += maxi(roundi(v / period) - 1, 0)
+		print("vsync at %.0f Hz: %d of %d frames dropped" % [1000.0 / period, dropped, frame_ms.size() + dropped])
+	print(_stats("frame ms", frame_ms))
+	print(_stats("gpu ms", gpu_ms))
+	print(_stats("render cpu", render_cpu_ms))
+	print(_stats("tick", tick_ms))
+	print(_stats("tick scripts", script_ms))
+	print(_stats("scene", scene_ms))
+	print("over %.1f ms: %d frames (startup: %d, worst %.0f ms)" % [budget, slow, slow_start, worst_start])
+	print("cars %d (%d physics)  peds %d  chunks %d  nodes %d  draw calls %d  primitives %d" % [
+		game.traffic.drivers.size() if "drivers" in game.traffic else game.traffic.cars.size(), game.traffic.cars.size(),
+		game.peds.alive if "alive" in game.peds else game.peds.peds.size(), game.chunks.chunks.size(),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	print("memory: static %.0f MB, video %.0f MB" % [
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	for s in slow_log:
+		print(s)
+	if not slow_at.is_empty():
+		print("slow at (s): ", " ".join(slow_at))

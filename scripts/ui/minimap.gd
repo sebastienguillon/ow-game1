@@ -1,57 +1,86 @@
 class_name Minimap
 extends Control
-## GTA-style minimap: the city blocks around the player, rotated so the camera
-## looks up. Drawn from City data each frame (no textures).
+## GTA-style minimap: the city around the player, rotated so the camera looks up.
+## The map itself is drawn by minimap.gdshader from a texture with one pixel per
+## city block. This script only draws the dots on top.
 
 const PX_PER_M := 0.55
-const ZONE_COLORS := {
-	City.Zone.DOWNTOWN: Color(0.27, 0.29, 0.34),
-	City.Zone.MIDTOWN: Color(0.31, 0.31, 0.34),
-	City.Zone.RESIDENTIAL: Color(0.34, 0.35, 0.32),
-	City.Zone.INDUSTRIAL: Color(0.33, 0.31, 0.27),
-	City.Zone.PARK: Color(0.24, 0.42, 0.22),
-}
+const ZONE_COLORS := [        # in the order of City.Zone
+	Color(0.27, 0.29, 0.34), Color(0.31, 0.31, 0.34), Color(0.34, 0.35, 0.32),
+	Color(0.33, 0.31, 0.27), Color(0.24, 0.42, 0.22),
+]
+const CAR := Color(0.9, 0.9, 0.9, 0.85)
+const MY_CAR := Color(0.3, 0.6, 1.0)
 
 var center := Vector3.ZERO
 var view_yaw := 0.0
 var heading_yaw := 0.0
-## [world position, color, radius px]
-var blips: Array = []
+var traffic: Array[AIDriver] = []
+var marked: Vehicle            ## The player's parked car.
+var _map: ColorRect
+var _mat: ShaderMaterial
+var _dot: GradientTexture2D
+
+
+func _ready() -> void:
+	_mat = ShaderMaterial.new()
+	_mat.shader = preload("res://shaders/minimap.gdshader")
+	var side := City.half_blocks * 2
+	var img := Image.create_from_data(side, side, false, Image.FORMAT_R8, City.zone_map())
+	_mat.set_shader_parameter("zones", ImageTexture.create_from_image(img))
+	_mat.set_shader_parameter("half_blocks", float(City.half_blocks))
+	_mat.set_shader_parameter("coast", City.coast)
+	_mat.set_shader_parameter("zone_colors", PackedColorArray(ZONE_COLORS))
+	_map = ColorRect.new()
+	_map.material = _mat
+	_map.show_behind_parent = true
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_map)
+	_dot = GradientTexture2D.new()
+	_dot.width = 16
+	_dot.height = 16
+	_dot.fill = GradientTexture2D.FILL_RADIAL
+	_dot.fill_from = Vector2(0.5, 0.5)
+	_dot.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.75, 1.0])
+	g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1.0, 1.0, 1.0, 0.0)])
+	_dot.gradient = g
+
+
+## Call after changing the variables above.
+func refresh() -> void:
+	_mat.set_shader_parameter("center", Vector2(center.x, center.z))
+	_mat.set_shader_parameter("yaw", view_yaw)
+	_mat.set_shader_parameter("meters", size / PX_PER_M)
+	queue_redraw()
 
 
 func _draw() -> void:
-	var s := size
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.16, 0.33, 0.45))
-	draw_set_transform(s * 0.5, view_yaw, Vector2(PX_PER_M, PX_PER_M))
-	var reach := s.length() * 0.5 / PX_PER_M + City.BLOCK
-	var c := Vector2(center.x, center.z)
-	var cst := City.COAST
-	draw_rect(Rect2(Vector2(-cst, -cst) - c, Vector2(cst, cst) * 2.0), Color(0.6, 0.62, 0.66))
-	var b0 := City.block_of(center - Vector3(reach, 0.0, reach))
-	var b1 := City.block_of(center + Vector3(reach, 0.0, reach))
-	var e := City.ROAD_HALF
-	for bz in range(b0.y, b1.y + 1):
-		for bx in range(b0.x, b1.x + 1):
-			var b := Vector2i(bx, bz)
-			var zone := City.block_zone(b)
-			if zone < 0:
-				continue
-			var r := Rect2(Vector2(bx * City.BLOCK + e, bz * City.BLOCK + e) - c, Vector2.ONE * (City.BLOCK - 2.0 * e))
-			draw_rect(r, ZONE_COLORS[zone])
-	var inv := 1.0 / PX_PER_M
-	for bl: Array in blips:
-		var p: Vector3 = bl[0]
-		draw_circle(Vector2(p.x, p.z) - c, float(bl[2]) * inv, bl[1])
+	var mid := size * 0.5
+	var c := cos(view_yaw) * PX_PER_M
+	var s := sin(view_yaw) * PX_PER_M
+	for ai in traffic:
+		var x := ai.pos.x - center.x
+		var z := ai.pos.z - center.z
+		var px := x * c - z * s
+		var py := x * s + z * c
+		if absf(px) < mid.x and absf(py) < mid.y:
+			draw_texture_rect(_dot, Rect2(mid.x + px - 3.0, mid.y + py - 3.0, 6.0, 6.0), false, CAR)
+	if marked != null and is_instance_valid(marked):
+		var d := marked.global_position - center
+		var at := (mid + Vector2(d.x * c - d.z * s, d.x * s + d.z * c)).clamp(Vector2(8.0, 8.0), size - Vector2(8.0, 8.0))
+		draw_texture_rect(_dot, Rect2(at - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), false, MY_CAR)
 	# Player arrow
-	var f := Vector2(-sin(heading_yaw), -cos(heading_yaw))
-	var side := Vector2(-f.y, f.x)
-	var pts := PackedVector2Array([f * 11.0 * inv, (-f * 7.0 + side * 7.0) * inv, -f * 3.0 * inv, (-f * 7.0 - side * 7.0) * inv])
-	draw_colored_polygon(pts, Color(1.0, 0.85, 0.2))
-	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.0, 0.0, 0.0, 0.8), 1.5 * inv)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(mid, view_yaw - heading_yaw)
+	var arrow := PackedVector2Array([Vector2(0.0, -11.0), Vector2(7.0, 7.0), Vector2(0.0, 3.0), Vector2(-7.0, 7.0)])
+	draw_colored_polygon(arrow, Color(1.0, 0.85, 0.2))
+	arrow.append(arrow[0])
+	draw_polyline(arrow, Color(0.0, 0.0, 0.0, 0.8), 1.5)
+	draw_set_transform(Vector2.ZERO)
 	# North marker on the rim
-	var north := Vector2(0.0, -1.0).rotated(view_yaw)
-	var np := s * 0.5 + north * (minf(s.x, s.y) * 0.5 - 12.0)
-	draw_circle(np, 9.0, Color(0.0, 0.0, 0.0, 0.6))
+	var np := mid + Vector2(0.0, -1.0).rotated(view_yaw) * (minf(mid.x, mid.y) - 12.0)
+	draw_texture_rect(_dot, Rect2(np - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false, Color(0.0, 0.0, 0.0, 0.6))
 	draw_string(ThemeDB.fallback_font, np + Vector2(-5.0, 5.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.0, 0.0, 0.0, 0.7), false, 3.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.7), false, 3.0)

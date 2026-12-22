@@ -5,8 +5,8 @@ func _initialize() -> void:
 	var overlaps := 0
 	var coplanar := 0
 	var examples: Array[String] = []
-	for bz in range(-City.HALF_BLOCKS, City.HALF_BLOCKS):
-		for bx in range(-City.HALF_BLOCKS, City.HALF_BLOCKS):
+	for bz in range(-City.half_blocks, City.half_blocks):
+		for bx in range(-City.half_blocks, City.half_blocks):
 			var list := City.block_buildings(Vector2i(bx, bz))
 			for i in list.size():
 				for j in range(i + 1, list.size()):

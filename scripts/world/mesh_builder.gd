@@ -191,6 +191,20 @@ func add_wheel(radius: float, width: float, segments: int, tire_col: Color, rim_
 				nn, tire_col, tire_uv, tire_uv, tire_uv, tire_uv)
 
 
+## A built-in primitive, moved by `offset`; every vertex gets `col` and `uv`.
+func add_primitive(m: PrimitiveMesh, offset: Vector3, col: Color, uv: Vector2) -> void:
+	var a := m.get_mesh_arrays()
+	var base := verts.size()
+	for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+		verts.append(p + offset)
+		colors.append(col)
+		uvs.append(uv)
+		uv2s.append(Vector2.ZERO)
+	normals.append_array(a[Mesh.ARRAY_NORMAL])
+	for i: int in a[Mesh.ARRAY_INDEX]:
+		indices.append(base + i)
+
+
 ## Turns the collected triangles into a surface of `mesh` (a new ArrayMesh if null).
 func commit(mesh: ArrayMesh = null, material: Material = null) -> ArrayMesh:
 	if mesh == null:

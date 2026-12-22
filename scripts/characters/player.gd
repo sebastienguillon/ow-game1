@@ -18,6 +18,7 @@ var stun := 0.0
 var visual: Humanoid
 var _heading := 0.0
 var _area: Area3D
+var _ray := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -34,7 +35,7 @@ func _ready() -> void:
 	visual = Humanoid.new()
 	visual.name = "Visual"
 	add_child(visual)
-	visual.build(Color(0.85, 0.64, 0.48), Color(0.1, 0.08, 0.06), Color(0.95, 0.95, 0.93), Color(0.2, 0.28, 0.45), Color(0.15, 0.15, 0.16))
+	visual.dress(Humanoid.pack_look(1, 0, 0, 4, 0))
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = Layers.VEHICLES
@@ -48,6 +49,8 @@ func _ready() -> void:
 	_area.add_child(acs)
 	add_child(_area)
 	_area.body_entered.connect(_on_body_entered)
+	_ray.collision_mask = Layers.WORLD | Layers.VEHICLES
+	_ray.exclude = [get_rid()]
 
 
 func teleport(p: Vector3) -> void:
@@ -79,11 +82,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# Keep the feet on the ground (steps up to FEET_GAP + 0.3).
-	var from := global_position + Vector3.UP * (FEET_GAP + 0.3)
-	var reach := 0.35 if grounded else 0.05
-	var query := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.DOWN * reach,
-		Layers.WORLD | Layers.VEHICLES, [get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_ray.from = global_position + Vector3.UP * (FEET_GAP + 0.3)
+	_ray.to = global_position + Vector3.DOWN * (0.35 if grounded else 0.05)
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if not hit.is_empty() and velocity.y <= 0.0:
 		global_position.y = (hit["position"] as Vector3).y
 		velocity.y = 0.0

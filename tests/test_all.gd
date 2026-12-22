@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
-## Run from the project folder (or use run_tests.cmd):
-##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd
+## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
+##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
+## Groups: city, streaming, compact, sedan, sports, van, player, traffic, crowd, game.
 
 var failures := 0
 var world: Node3D
@@ -34,39 +35,49 @@ func _run() -> void:
 		var c: Node = load("res://scripts/autoload/controls.gd").new()
 		c.name = "Controls"
 		root.add_child(c)
-	world = Node3D.new()
-	world.name = "World"
-	root.add_child(world)
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+	var groups := {
+		"city": _test_city, "streaming": _test_streaming,
+		"compact": _test_vehicle.bind("compact"), "sedan": _test_vehicle.bind("sedan"),
+		"sports": _test_vehicle.bind("sports"), "van": _test_vehicle.bind("van"),
+		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd, "game": _test_game,
+	}
+	for name: String in groups:
+		if only == "" or only == name:
+			world = Node3D.new()
+			world.name = "World"
+			root.add_child(world)
+			print(name.capitalize())
+			await groups[name].call()
+			world.queue_free()
+			await frames(2)
+	print("%d failure(s)" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+## A flat, empty test track.
+func _add_ground(center := Vector3.ZERO) -> void:
 	var ground := StaticBody3D.new()
 	ground.collision_layer = Layers.WORLD
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(8000.0, 20.0, 8000.0)
+	box.size = Vector3(4000.0, 20.0, 4000.0)
 	cs.shape = box
-	cs.position.y = -10.0
+	cs.position = center + Vector3.DOWN * 10.0
 	ground.add_child(cs)
 	world.add_child(ground)
 
-	_test_city()
-	_test_chunks()
-	await _test_vehicles()
-	await _test_player()
-	await _test_traffic_and_pedestrians()
-	world.queue_free()
-	await frames(2)
-	await _test_game()
-	print("\n%d failure(s)" % failures)
-	quit(1 if failures > 0 else 0)
-
 
 func _test_city() -> void:
-	print("City")
 	var a := City.block_buildings(Vector2i(3, -2))
 	var b := City.block_buildings(Vector2i(3, -2))
 	check(a.size() == b.size() and a.size() > 0 and a[0]["min"] == b[0]["min"], "layout is deterministic (%d buildings in block 3,-2)" % a.size())
 	var counts := {}
-	for bz in range(-City.HALF_BLOCKS, City.HALF_BLOCKS):
-		for bx in range(-City.HALF_BLOCKS, City.HALF_BLOCKS):
+	for bz in range(-City.half_blocks, City.half_blocks):
+		for bx in range(-City.half_blocks, City.half_blocks):
 			var z := City.block_zone(Vector2i(bx, bz))
 			counts[z] = counts.get(z, 0) + 1
 	var names := ["downtown", "midtown", "residential", "industrial", "park"]
@@ -79,40 +90,93 @@ func _test_city() -> void:
 	check(City.ground_height(-350.0, -500.0) == 0.0, "road height on the road")
 
 
-func _test_chunks() -> void:
-	print("Chunks")
-	var holder := Node3D.new()
-	world.add_child(holder)
+	# A bigger map keeps the original city and adds other districts.
+	var before: Array = []
+	for bz in range(-10, 10):
+		for bx in range(-10, 10):
+			before.append(City.block_zone(Vector2i(bx, bz)))
 	var t0 := Time.get_ticks_usec()
-	var built: Array[CityChunk] = []
-	for cz in range(-4, 1):
-		for cx in range(-4, 1):
-			var ch := ChunkBuilder.build(Vector2i(cx, cz))
-			holder.add_child(ch)
-			built.append(ch)
-	var t1 := Time.get_ticks_usec()
-	for ch in built:
-		ChunkBuilder.add_detail(ch)
-	var t2 := Time.get_ticks_usec()
-	var tris := 0
-	for ch in built:
-		var mi := ch.get_node_or_null("City") as MeshInstance3D
-		if mi != null:
-			tris += mi.mesh.get_faces().size() / 3
-	print("    25 downtown chunks: mesh %.2f ms/chunk, trees+collision %.2f ms/chunk, %d triangles total" % [
-		(t1 - t0) / 25000.0, (t2 - t1) / 25000.0, tris])
-	check((t1 - t0) / 25000.0 < 12.0, "chunk mesh builds fast enough to stream")
-	holder.queue_free()
+	City.configure(80)
+	var ms := (Time.get_ticks_usec() - t0) * 0.001
+	var same := true
+	var i := 0
+	for bz in range(-10, 10):
+		for bx in range(-10, 10):
+			same = same and City.block_zone(Vector2i(bx, bz)) == before[i]
+			i += 1
+	check(same, "a 16 x 16 km map has the same city center")
+	var downtown := City.zone_map().count(City.Zone.DOWNTOWN)
+	check(downtown > counts[City.Zone.DOWNTOWN] * 3, "and more districts (%d downtown blocks, zoned in %.0f ms)" % [downtown, ms])
+	City.configure()
 
 
-func _test_vehicles() -> void:
-	print("Vehicles")
-	for kind in ["compact", "sedan", "sports", "van"]:
+func _test_streaming() -> void:
+	ChunkBuilder.warm_up()
+	var t0 := Time.get_ticks_usec()
+	for cz in range(-3, 0):
+		for cx in range(-3, 0):
+			ChunkBuilder.build(Vector2i(cx, cz))
+	print("    %.2f ms per downtown chunk, on a worker thread" % ((Time.get_ticks_usec() - t0) / 9000.0))
+	var cm := ChunkManager.new()
+	world.add_child(cm)
+	cm.focus = Vector3(-1500.0, 0.0, -498.0)
+	cm.load_now()
+	check(cm.chunks.size() > 60 and cm.is_loaded_at(cm.focus), "%d chunks loaded at the start" % cm.chunks.size())
+	# Drive 1.6 km at 250 km/h, in real time so that the workers get their usual share.
+	var worst := 0.0
+	var holes := 0
+	var solid := true
+	var last := Time.get_ticks_usec()
+	while cm.focus.x < 100.0:
+		await process_frame
+		OS.delay_msec(8)
+		var now := Time.get_ticks_usec()
+		cm.focus.x += 70.0 * (now - last) * 1e-6
+		last = now
+		worst = maxf(worst, cm.last_ms)
+		solid = solid and cm.is_loaded_at(cm.focus) and cm.is_loaded_at(cm.focus + Vector3(100.0, 0.0, 0.0))
+		for dz in range(-3, 4):
+			for dx in range(-1, 4):
+				var k := City.chunk_of(cm.focus) + Vector2i(dx, dz)
+				if City.chunk_has_land(k) and not cm.chunks.has(k):
+					holes += 1
+	check(solid, "there is always collision under and ahead of the player at 250 km/h")
+	check(holes == 0, "no missing chunk within 600 m (%d)" % holes)
+	print("    worst main-thread cost in a frame: %.2f ms" % worst)
+	cm.focus = Vector3(City.coast - 5.0, 0.0, 60.0)
+	cm.load_now()
+	await frames(2)
+	check(_height(City.coast - 5.0, 60.0) > 0.1 and _height(City.half_extent, 60.0) < 0.05, "the coast has its promenade and road")
+	check(_height(City.coast + 1.0, 60.0) < -50.0, "and ends at the sea")
+
+
+## Height of the ground at (x, z), or -100.
+func _height(x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 50.0, z), Vector3(x, -30.0, z), Layers.WORLD)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
+	return -100.0 if hit.is_empty() else (hit["position"] as Vector3).y
+
+
+func _test_vehicle(kind: String) -> void:
+	_add_ground()
+	if kind == "sedan":
+		await _test_far_away(kind)
+	if true:
 		var v := VehicleFactory.create(kind, Color.WHITE)
 		world.add_child(v)
 		v.place(Vector3(0.0, 0.8, 0.0), Vector3.FORWARD)
 		await frames(90)
 		check(v.grounded_wheels == 4 and absf(v.linear_velocity.y) < 0.05, "%s settles on its 4 wheels (height %.2f)" % [kind, v.global_position.y])
+		check(absf(v.global_position.y - v.ride_height) < 0.03, "at the height used for traffic on rails (%.2f)" % v.ride_height)
+
+		# Parked, it goes to sleep, and wakes up when hit.
+		v.reset_inputs(true)
+		await frames(60)
+		check(v.sleeping, "%s sleeps when parked" % kind)
+		v.apply_central_impulse(Vector3.RIGHT * v.mass * 3.0)
+		await frames(5)
+		check(not v.sleeping, "and wakes up when pushed")
+		v.reset_inputs()
 
 		# Straight line
 		v.throttle = 1.0
@@ -189,6 +253,22 @@ func _test_vehicles() -> void:
 		await frames(2)
 
 
+## Physics must stay stable at the edge of a 20 x 20 km map (32-bit positions).
+func _test_far_away(kind: String) -> void:
+	_add_ground(Vector3(10000.0, 0.0, 10000.0))
+	var v := VehicleFactory.create(kind, Color.WHITE)
+	world.add_child(v)
+	v.place(Vector3(10000.0, 0.8, 10000.0), Vector3.FORWARD)
+	await frames(90)
+	var y := v.global_position.y
+	var wobble := 0.0
+	for i in 60:
+		await physics_frame
+		wobble = maxf(wobble, absf(v.global_position.y - y))
+	check(v.grounded_wheels == 4 and wobble < 0.003, "%s stands still 14 km from the origin (%.1f mm)" % [kind, wobble * 1000.0])
+	v.queue_free()
+
+
 func _reach(v: Vehicle, speed: float) -> void:
 	var n := 0
 	while v.forward_speed < speed and n < 900:
@@ -199,7 +279,7 @@ func _reach(v: Vehicle, speed: float) -> void:
 
 
 func _test_player() -> void:
-	print("Player")
+	_add_ground()
 	var p := Player.new()
 	world.add_child(p)
 	p.teleport(Vector3(80.0, 0.0, 0.0))
@@ -257,7 +337,6 @@ func _test_player() -> void:
 
 ## The real game scene: walk to the car, get in, drive, get out.
 func _test_game() -> void:
-	print("Game")
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await frames(30)
@@ -287,88 +366,162 @@ func _test_game() -> void:
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
 	check(p.grounded, "and lands on their feet")
+
+	# Carjacking: take a traffic car that has a driver.
+	var taken: AIDriver = null
+	for ai: AIDriver in game.traffic.drivers:
+		if ai.vehicle != null and not ai.gave_up:
+			taken = ai
+			break
+	check(taken != null, "there is traffic nearby")
+	if taken != null:
+		var stolen := taken.vehicle
+		game._enter_vehicle(stolen)
+		await frames(5)
+		check(game.vehicle == stolen and stolen.controller == null and not game.traffic.drivers.has(taken), "a traffic car can be taken from its driver")
+		Input.action_press("accelerate")
+		await frames(90)
+		Input.action_release("accelerate")
+		check(is_instance_valid(stolen) and stolen.visible and absf(stolen.forward_speed) > 1.0, "and driven away (%.0f km/h)" % (stolen.forward_speed * 3.6))
 	game.queue_free()
 	await frames(2)
 
 
-func _test_traffic_and_pedestrians() -> void:
-	print("Traffic and pedestrians (90 s around downtown, with curbs and buildings)")
-	var focus := Vector3(-350.0, 0.0, -450.0)
+const DOWNTOWN := Vector3(-350.0, 0.0, -450.0)
+
+
+func _add_city() -> ChunkManager:
 	var cm := ChunkManager.new()
-	cm.view_radius = 3
-	cm.full_radius = 3
+	cm.view_radius = 2
 	world.add_child(cm)
-	cm.focus = focus
+	cm.focus = DOWNTOWN
 	cm.load_now()
+	return cm
+
+
+func _test_traffic() -> void:
+	_add_city()
 	var tm := TrafficManager.new()
 	world.add_child(tm)
-	tm.focus = focus
-	tm.spawn_min = 15.0
-	tm.spawn_max = 260.0
-	tm.target_count = 24
-	var pm := PedestrianManager.new()
-	world.add_child(pm)
-	pm.focus = focus
-	pm.target_count = 30
+	tm.rng.seed = 7
+	tm.focus = DOWNTOWN
+	tm.target_count = 90
+	tm.prefill()
+	check(tm.drivers.size() == 90, "90 cars on the streets at once")
 	await frames(60)
 	var speed_sum := 0.0
 	var speed_n := 0
-	var phys_worst := 0.0
-	var start_pos := {}
-	for s in 90:
-		await frames(60)
-		phys_worst = maxf(phys_worst, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
-		for v in tm.cars:
-			var ai := v.controller as AIDriver
-			if ai != null and not ai.gave_up:
-				speed_sum += absf(v.forward_speed)
-				speed_n += 1
-		if s == 10:
-			for p in pm.peds:
-				start_pos[p] = p.global_position
-	var ai_alive := 0
-	var gave_up := 0
+	var stopped := 0
+	var near := 0
+	var overlaps := 0
 	var flipped := 0
-	for v in tm.cars:
-		var ai := v.controller as AIDriver
-		if ai != null:
-			if ai.gave_up:
-				gave_up += 1
-			else:
-				ai_alive += 1
-		if v.is_flipped():
-			flipped += 1
+	var cost := 0.0
+	var worst := 0.0
+	var seconds := 60
+	for s in seconds:
+		for i in 60:
+			await physics_frame
+			cost += tm.last_ms
+			worst = maxf(worst, tm.last_ms)
+		near += tm.cars.size()
+		for i in tm.drivers.size():
+			var a := tm.drivers[i]
+			speed_sum += absf(a.speed)
+			speed_n += 1
+			if a.wait_time > 20.0:
+				stopped += 1
+			if a.vehicle != null and a.vehicle.is_flipped():
+				flipped += 1
+			for j in range(i + 1, tm.drivers.size()):
+				if a.pos.distance_squared_to(tm.drivers[j].pos) < 2.0 * 2.0:
+					overlaps += 1
 	var avg := speed_sum / maxf(speed_n, 1.0)
-	print("    %d cars: %d driving, %d gave up, %d flipped; average speed %.1f m/s; physics step worst %.1f ms" % [
-		tm.cars.size(), ai_alive, gave_up, flipped, avg, phys_worst])
+	print("    %d s: average speed %.1f m/s, %.0f physics cars; script cost per tick %.2f ms (worst %.2f)" % [
+		seconds, avg, float(near) / seconds, cost / (seconds * 60), worst])
+	print("    waiting > 20 s: %.1f %%, overlapping pairs per second: %.2f, gave up: %d" % [
+		100.0 * stopped / speed_n, float(overlaps) / seconds, tm.give_ups.size()])
+	for g in tm.give_ups:
+		print("      ", g)
 	check(avg > 4.0, "traffic keeps moving")
-	check(gave_up <= tm.cars.size() / 5, "few cars get stuck or lost")
+	check(tm.drivers.size() >= 85, "the streets stay full (%d cars)" % tm.drivers.size())
+	check(tm.give_ups.size() <= 6, "few cars get stuck or lost")
 	check(flipped == 0, "no car flips over")
+	check(float(overlaps) / seconds < 1.0, "cars do not drive through each other")
+
+	# The player moves: far cars become physics cars and back, and nodes are reused.
+	var nodes := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	for i in 6:
+		tm.focus = DOWNTOWN + Vector3(100.0 if i % 2 == 0 else -100.0, 0.0, 0.0)
+		await frames(90)
+		for v in tm.cars:
+			if v.global_position.y < -1.0:
+				flipped += 1
+	check(flipped == 0, "switching between physics and rails loses no car")
+	var grown := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes
+	check(grown < 200, "vehicle nodes are pooled (%d more nodes)" % grown)
+
+
+func _test_crowd() -> void:
+	_add_city()
+	var tm := TrafficManager.new()
+	world.add_child(tm)
+	tm.focus = DOWNTOWN
+	tm.target_count = 40
+	var pm := PedestrianManager.new()
+	world.add_child(pm)
+	pm.traffic = tm
+	tm.peds = pm
+	pm.focus = DOWNTOWN
+	pm.target_count = 240
+	pm.prefill()
+	tm.prefill()
+	check(pm.alive == 240, "240 people on the sidewalks at once")
+	var start := pm.pos.duplicate()
+	var cost := 0.0
+	var worst := 0.0
+	var crossed := 0
+	for i in 60 * 40:
+		await physics_frame
+		cost += pm.last_ms
+		worst = maxf(worst, pm.last_ms)
+		crossed = maxi(crossed, pm._on_crosswalks.size())
 	var walked := 0
 	var on_ground := 0
-	for p in pm.peds:
-		if start_pos.has(p) and (start_pos[p] as Vector3).distance_to(p.global_position) > 10.0:
+	var on_road := 0
+	for i in pm.state.size():
+		if pm.state[i] != PedestrianManager.WALKING:
+			continue
+		if start[i].distance_to(pm.pos[i]) > 10.0:
 			walked += 1
-		if p.global_position.y >= -0.01 and p.global_position.y <= City.CURB_H + 0.01:
+		if pm.pos[i].y >= -0.01 and pm.pos[i].y <= City.CURB_H + 0.01:
 			on_ground += 1
-	check(walked >= start_pos.size() * 0.7, "pedestrians walk (%d of %d moved > 10 m)" % [walked, start_pos.size()])
-	check(on_ground == pm.peds.size(), "pedestrians stay on the ground")
+		if City.ground_height(pm.pos[i].x, pm.pos[i].z) < 0.1 and pm._crossing[i] == 0:
+			on_road += 1
+	print("    script cost per tick %.2f ms (worst %.2f), up to %d crosswalks in use" % [cost / 2400.0, worst, crossed])
+	check(pm.alive >= 225, "the crowd stays full (%d)" % pm.alive)
+	check(walked >= pm.alive * 0.9, "people walk (%d of %d moved > 10 m in 40 s)" % [walked, pm.alive])
+	check(on_ground == pm.alive, "people stay on the ground")
+	check(on_road == 0, "and off the road, unless crossing")
+	check(crossed > 0, "some cross the street")
 
-	# Knock-down: a car hitting a standing pedestrian.
-	var ped: Pedestrian = pm.peds[0]
-	ped.speed = 0.0
-	ped.set_physics_process(false)
-	pm.focus = Vector3(400.0, 0.0, 400.0)   # open ground outside the loaded chunks
-	ped.global_position = Vector3(400.0, 0.0, 400.0)
-	var hp := ped.global_position
+	# A car on the sidewalk scares people away and knocks down the one it hits.
+	tm.target_count = 0
+	var victim := -1
+	for i in pm.state.size():
+		if pm.state[i] == PedestrianManager.WALKING and pm._crossing[i] == 0 and pm.left[i] > 25.0 \
+				and City.block_zone(pm._block[i]) == City.Zone.DOWNTOWN:   # no street trees there
+			victim = i
+			break
 	var v := VehicleFactory.create("sedan", Color.WHITE)
 	world.add_child(v)
-	v.place(Vector3(hp.x, 0.6, hp.z + 30.0), Vector3.FORWARD)
-	v.linear_velocity = Vector3(0.0, 0.0, -15.0)
-	await frames(150)
-	check(not is_instance_valid(ped) or not pm.peds.has(ped), "a pedestrian hit at speed is knocked down")
-	v.queue_free()
-	tm.queue_free()
-	pm.queue_free()
-	cm.queue_free()
-	await frames(2)
+	tm.keep_vehicle(v)
+	pm.player_vehicle = v
+	tm.focus = pm.pos[victim]
+	v.place(pm.pos[victim] - pm.step[victim] * 6.0 + Vector3.UP * v.ride_height, pm.step[victim])
+	v.linear_velocity = pm.step[victim] * 15.0
+	await frames(4)
+	check(pm.flee[victim] > 0.0, "people run from a fast car")
+	await frames(40)
+	check(pm.state[victim] == PedestrianManager.DOWN, "someone hit at speed is knocked down")
+	await frames(120)
+	check(pm.pos[victim].y > -0.5 and pm.pos[victim].y < 4.0, "and ends up on the ground (y %.2f)" % pm.pos[victim].y)

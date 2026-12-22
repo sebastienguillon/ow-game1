@@ -7,17 +7,12 @@ extends RigidBody3D
 ## when asked too much (drifts with the handbrake) but stays easy to catch.
 ## Whoever drives writes the inputs each physics tick: Game for the player, or
 ## an AIDriver.
+##
+## This is the expensive kind of car (about 60 us per tick), so only the ones near
+## the player are Vehicles; see TrafficManager. Wheels are numbered front left,
+## front right, rear left, rear right, and their state lives in packed arrays.
 
-class Wheel:
-	var mount := Vector3.ZERO     ## Suspension top, local space.
-	var front := false
-	var driven := false
-	var pivot: Node3D             ## Steers.
-	var spin_node: Node3D         ## Rolls.
-	var grounded := false
-	var hit_dist := 0.0
-	var spin := 0.0
-	var load := 0.0
+const WHEELS := 4
 
 # Tuning (VehicleFactory fills these in).
 var preset := ""
@@ -36,7 +31,10 @@ var damping := 3500.0
 var rest_length := 0.3
 var wheel_radius := 0.33
 var wheelbase := 2.7
+var ride_height := 0.54         ## Height of the origin above the road, at rest.
 var half_extents := Vector3(0.92, 0.6, 2.3)
+var front_drive := false
+var rear_drive := true
 var anti_roll_lift := 0.7       ## 1 = tire forces applied at the center of mass height (no body roll).
 var downforce := 1.0
 var drag := 0.4
@@ -49,32 +47,38 @@ var handbrake := false
 var brake_reverses := true
 
 # State
-var wheels: Array[Wheel] = []
+var wheel_mounts := PackedVector3Array()    ## Suspension tops, local space.
+var wheel_dist := PackedFloat32Array()      ## Mount to contact point.
+var wheel_spin := PackedFloat32Array()
+var wheel_nodes: Array[MeshInstance3D] = []
 var steer_angle := 0.0
 var forward_speed := 0.0
 var grounded_wheels := 0
 var braking := false
 var reversing := false
-var controller: Node = null     ## The AIDriver, if any.
-var body_mesh: GeometryInstance3D
-var _driven_count := 1
+var controller: AIDriver = null
+var body_mesh: MeshInstance3D
+var paint := Color.WHITE
+var animate_wheels := true      ## Off for traffic too far away for it to show.
+var _driven_count := 2
 var _cornering := 10000.0
 var _brake_shown := -1.0
+var _still_time := 0.0
 
-
-func _ready() -> void:
-	add_to_group("vehicles")
+static var _ray: PhysicsRayQueryParameters3D
 
 
 ## Call once the tuning and wheels are set.
 func finalize() -> void:
-	_driven_count = 0
-	for w in wheels:
-		if w.driven:
-			_driven_count += 1
-	_driven_count = maxi(_driven_count, 1)
-	_cornering = mass / wheels.size() * 30.0
+	_driven_count = maxi((2 if front_drive else 0) + (2 if rear_drive else 0), 1)
+	_cornering = mass / WHEELS * 30.0
 	drag = engine_force * 0.12 / (max_speed * max_speed)
+	wheel_dist.resize(WHEELS)
+	wheel_dist.fill(ride_height)
+	wheel_spin.resize(WHEELS)
+	if _ray == null:
+		_ray = PhysicsRayQueryParameters3D.new()
+		_ray.collision_mask = Layers.WORLD
 
 
 func current_steer_lock() -> float:
@@ -82,7 +86,7 @@ func current_steer_lock() -> float:
 
 
 func is_flipped() -> bool:
-	return global_transform.basis.y.dot(Vector3.UP) < 0.3
+	return global_transform.basis.y.y < 0.3
 
 
 func heading() -> Vector3:
@@ -94,36 +98,71 @@ func heading() -> Vector3:
 ## Teleports the car, upright, facing `dir`.
 func place(pos: Vector3, dir: Vector3) -> void:
 	dir.y = 0.0
+	sleeping = false
 	global_transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), pos)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	steer_angle = 0.0
+	forward_speed = 0.0
+	wheel_dist.fill(ride_height)
 	reset_physics_interpolation()
 
 
+## Puts a stuck car back on its wheels where it is.
 func reset_upright() -> void:
-	place(global_position + Vector3.UP * 1.2, heading())
+	var p := global_position
+	p.y = maxf(City.ground_height(p.x, p.z), 0.0) + ride_height + 0.4
+	place(p, heading())
+
+
+## Back to a neutral state, for reuse.
+func reset_inputs(parked := false) -> void:
+	throttle = 0.0
+	brake_input = 0.0
+	steer_input = 0.0
+	handbrake = parked
+
+
+func set_paint(c: Color) -> void:
+	paint = c
+	_brake_shown = -1.0
 
 
 ## Distance from `p` to the car's body box (0 inside).
 func distance_to_body(p: Vector3) -> float:
 	var local := global_transform.affine_inverse() * p
-	var clamped := local.clamp(-half_extents, half_extents)
-	return local.distance_to(clamped)
+	return local.distance_to(local.clamp(-half_extents, half_extents))
 
 
 func _physics_process(delta: float) -> void:
+	# A parked car sleeps: no rays, no forces, until something hits it or drives it.
+	var parked := handbrake and throttle == 0.0 and brake_input == 0.0
+	if sleeping:
+		if parked and _still_time > 0.5:
+			return
+		sleeping = false
+	_simulate(delta)
+	if parked and grounded_wheels == WHEELS and linear_velocity.length_squared() < 0.01:
+		_still_time += delta
+		if _still_time > 0.5:
+			sleeping = true
+	else:
+		_still_time = 0.0
+
+
+func _simulate(delta: float) -> void:
 	var xf := global_transform
 	var up := xf.basis.y
 	var fwd := -xf.basis.z
 	var com := xf * center_of_mass
-	forward_speed = linear_velocity.dot(fwd)
-	var speed := linear_velocity.length()
+	var vel := linear_velocity
+	var spin := angular_velocity
+	var speed := vel.length()
+	forward_speed = vel.dot(fwd)
 
 	# Steering: less lock at speed; the wheel returns faster than it turns in.
 	var target := clampf(steer_input, -1.0, 1.0) * current_steer_lock()
-	var rate := 3.0 if absf(target) > absf(steer_angle) else 5.0
-	steer_angle = move_toward(steer_angle, target, rate * delta)
+	steer_angle = move_toward(steer_angle, target, (3.0 if absf(target) > absf(steer_angle) else 5.0) * delta)
 
 	# Throttle, brake, reverse (holding brake at a stop reverses).
 	var drive := 0.0
@@ -134,98 +173,112 @@ func _physics_process(delta: float) -> void:
 		else:
 			drive = throttle
 	if brake_input > 0.01:
-		if forward_speed > 1.0:
-			brake_amount = maxf(brake_amount, brake_input)
-		elif brake_reverses and drive == 0.0:
+		if brake_reverses and drive == 0.0 and forward_speed <= 1.0:
 			drive = -brake_input
 		else:
 			brake_amount = maxf(brake_amount, brake_input)
 	braking = brake_amount > 0.05
 	reversing = drive < 0.0
 
+	var engine := 0.0
+	if drive != 0.0:
+		var ratio := clampf(forward_speed / max_speed, 0.0, 1.0) if drive > 0.0 \
+			else clampf(-forward_speed / max_reverse_speed, 0.0, 1.0)
+		engine = drive * engine_force / _driven_count * (1.0 - pow(ratio, 3.5))
+	var brakes := brake_force / WHEELS * brake_amount
+
 	var space := get_world_3d().direct_space_state
 	var ray_len := rest_length + wheel_radius
-	var wheel_mass := mass / wheels.size()
-	grounded_wheels = 0
-	for w in wheels:
-		var mount := xf * w.mount
-		var query := PhysicsRayQueryParameters3D.create(mount, mount - up * ray_len, Layers.WORLD, [get_rid()])
-		var hit := space.intersect_ray(query)
+	var down := up * -ray_len
+	var stop_gain := mass / WHEELS / delta     # stopping force of one wheel, per m/s
+	var bump := rest_length * 0.85
+	var front_fwd := fwd.rotated(up, -steer_angle)
+	# Sum everything and apply it once: engine calls cost more than the math.
+	var force := Vector3.ZERO
+	var torque := Vector3.ZERO
+	var on_ground := 0
+	for i in WHEELS:
+		var mount := xf * wheel_mounts[i]
+		_ray.from = mount
+		_ray.to = mount + down
+		var hit := space.intersect_ray(_ray)
 		if hit.is_empty():
-			w.grounded = false
-			w.hit_dist = ray_len
-			w.load = 0.0
+			wheel_dist[i] = ray_len
 			continue
-		w.grounded = true
-		grounded_wheels += 1
+		on_ground += 1
 		var p: Vector3 = hit["position"]
 		var n: Vector3 = hit["normal"]
-		w.hit_dist = mount.distance_to(p)
-		var compression := ray_len - w.hit_dist
-		var pv := linear_velocity + angular_velocity.cross(p - com)
+		var dist := mount.distance_to(p)
+		wheel_dist[i] = dist
+		var compression := ray_len - dist
+		var arm := p - com
+		var pv := vel + spin.cross(arm)
 
 		# Suspension
-		var f_susp := stiffness * compression - damping * pv.dot(up)
-		if compression > rest_length * 0.85:
-			f_susp += stiffness * 4.0 * (compression - rest_length * 0.85)  # bump stop
-		f_susp = maxf(f_susp, 0.0)
-		w.load = f_susp
-		apply_force(up * f_susp, p - xf.origin)
+		var load := stiffness * compression - damping * pv.dot(up)
+		if compression > bump:
+			load += stiffness * 4.0 * (compression - bump)  # bump stop
+		if load <= 0.0:
+			continue
+		var suspension := up * load
+		force += suspension
+		torque += arm.cross(suspension)
 
 		# Tire frame on the ground plane
-		var wf := fwd.rotated(up, -steer_angle) if w.front else fwd
+		var front := i < 2
+		var wf := front_fwd if front else fwd
 		wf = (wf - n * wf.dot(n)).normalized()
-		var wr := wf.cross(n).normalized()
+		var wr := wf.cross(n)
 		var v_long := pv.dot(wf)
-		var v_lat := pv.dot(wr)
-		var locked := handbrake and not w.front
-		var grip := grip_front if w.front else grip_rear
-		if locked:
-			grip *= handbrake_grip
-		var limit := grip * f_susp
-
-		var f_lat := -v_lat * _cornering
+		var limit := load * (grip_front if front else grip_rear)
+		var stop := absf(v_long) * stop_gain
+		var f_lat := -pv.dot(wr) * _cornering
 		var f_long := 0.0
-		var stop_long := absf(v_long) * wheel_mass / delta  # force that would stop this wheel now
-		if locked:
-			f_long = -signf(v_long) * minf(stop_long, limit)
+		if handbrake and not front:
+			limit *= handbrake_grip
+			f_long = -signf(v_long) * minf(stop, limit)
 		else:
-			if w.driven and drive != 0.0:
-				var ratio := clampf(forward_speed / max_speed, 0.0, 1.0) if drive > 0.0 \
-					else clampf(-forward_speed / max_reverse_speed, 0.0, 1.0)
-				f_long += drive * engine_force / _driven_count * (1.0 - pow(ratio, 3.5))
-			if brake_amount > 0.0:
-				f_long -= signf(v_long) * minf(stop_long, brake_force / wheels.size() * brake_amount)
+			if front_drive if front else rear_drive:
+				f_long = engine
+			if brakes > 0.0:
+				f_long -= signf(v_long) * minf(stop, brakes)
 			if drive == 0.0:
 				# Rolling resistance and engine braking; holds the car when stopped.
-				f_long -= signf(v_long) * minf(stop_long, 260.0 + absf(v_long) * 18.0)
-		var f := Vector2(f_long, f_lat)
-		if f.length() > limit:
-			f = f.normalized() * limit
-		var h := (com - p).dot(up) * anti_roll_lift
-		apply_force(wf * f.x + wr * f.y, p + up * h - xf.origin)
+				f_long -= signf(v_long) * minf(stop, 260.0 + absf(v_long) * 18.0)
+		var size := sqrt(f_long * f_long + f_lat * f_lat)
+		if size > limit:
+			f_long *= limit / size
+			f_lat *= limit / size
+		var tire := wf * f_long + wr * f_lat
+		force += tire
+		torque += (arm - up * (arm.dot(up) * anti_roll_lift)).cross(tire)
+	grounded_wheels = on_ground
 
-	if grounded_wheels > 0:
-		apply_central_force(-up * downforce * speed * speed)
+	if on_ground > 0:
+		force -= up * (downforce * speed * speed)
 	else:
 		# In the air: slowly level the car so jumps land on the wheels.
-		apply_torque(up.cross(Vector3.UP) * mass * 3.0 - angular_velocity * mass * 0.4)
-	apply_central_force(-linear_velocity * speed * drag)
+		torque += up.cross(Vector3.UP) * (mass * 3.0) - spin * (mass * 0.4)
+	force -= vel * (speed * drag)
+	apply_central_force(force)
+	apply_torque(torque)
 	_update_visuals(delta)
 
 
 func _update_visuals(delta: float) -> void:
-	for w in wheels:
-		if w.pivot == null:
-			continue
-		var drop := clampf(w.hit_dist - wheel_radius, 0.0, rest_length)
-		w.pivot.position = Vector3(w.mount.x, w.mount.y - drop, w.mount.z)
-		if w.front:
-			w.pivot.rotation.y = -steer_angle
-		var roll_speed := forward_speed if not (handbrake and not w.front) else 0.0
-		w.spin = fmod(w.spin - roll_speed / wheel_radius * delta, TAU)
-		w.spin_node.rotation.x = w.spin
-	var b := 1.0 if braking or (handbrake and absf(forward_speed) > 1.0) else 0.0
-	if body_mesh != null and b != _brake_shown:
-		_brake_shown = b
-		body_mesh.set_instance_shader_parameter("brake", b)
+	if animate_wheels:
+		var roll := forward_speed / wheel_radius * delta
+		for i in WHEELS:
+			var front := i < 2
+			if front or not handbrake:
+				wheel_spin[i] = fmod(wheel_spin[i] - roll, TAU)
+			var m := wheel_mounts[i]
+			m.y -= clampf(wheel_dist[i] - wheel_radius, 0.0, rest_length)
+			var b := Basis(Vector3.RIGHT, wheel_spin[i])
+			if front and steer_angle != 0.0:
+				b = Basis(Vector3.UP, -steer_angle) * b
+			wheel_nodes[i].transform = Transform3D(b, m)
+	var lit := 1.0 if braking or (handbrake and absf(forward_speed) > 1.0) else 0.0
+	if lit != _brake_shown:
+		_brake_shown = lit
+		body_mesh.set_instance_shader_parameter("look", Vector4(paint.r, paint.g, paint.b, lit))

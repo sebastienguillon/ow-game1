@@ -1,7 +1,7 @@
 # OW Game 1
 
-An open-world sandbox prototype in the spirit of GTA. It has a procedural 4 × 4 km city you can explore
-on foot or by car, arcade driving with a bit of realism, AI traffic, pedestrians, and a day/night cycle.
+An open-world sandbox prototype in the spirit of GTA: a procedural city to explore on foot or by car,
+arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a day/night cycle.
 Built with Godot 4.8 (GDScript, Jolt physics). Everything is generated in code, with no imported assets.
 
 ![Driving at sunset](docs/screenshots/02-driving-sunset.png)
@@ -11,11 +11,20 @@ Built with Godot 4.8 (GDScript, Jolt physics). Everything is generated in code, 
 | | |
 |---|---|
 | `play.cmd` | Play |
+| `play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
-| `run_tests.cmd` | Headless tests (vehicles, player, traffic, pedestrians, the full game loop) |
+| `run_tests.cmd` | Headless tests, about 30 s |
+| `bench.cmd` | Frame-time benchmark in a real window |
 
-Godot is bundled in `tools/godot/`, so nothing needs installing.
+Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git, though: in a fresh clone, download
+Godot 4.8 (standard, Windows 64-bit) from godotengine.org, put `Godot_v4.8-stable_win64.exe` and
+`Godot_v4.8-stable_win64_console.exe` in `tools/godot/`, and run `editor.cmd` once so that Godot indexes the project.
+
+The very first launch can freeze for a few seconds while the graphics driver compiles the shaders. Later launches don't.
+
+More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
+`--hour=21`. The full list is at the top of `scripts/game.gd`.
 
 ## Controls
 
@@ -31,59 +40,84 @@ the left stick steers and the triggers drive.
 | R | | flip your car back on its wheels |
 | Mouse | look around | look around (the camera swings back behind the car) |
 | T | +1 hour | +1 hour |
-| F1 / F3 / Esc | help / stats / free the mouse | |
+| F1 / F3 / F11 / Esc | help / stats / fullscreen / free the mouse | |
 
 ## How it works
 
 ```
 scripts/
+  game.gd                 Wires it together; walking and driving; command-line options
   world/city.gd           Deterministic layout: roads, zones, buildings, trees from (x, z, seed)
-  world/chunk_manager.gd  Streams 200 m chunks around the player (collision near, skyline far)
-  world/chunk_builder.gd  One mesh per chunk (one draw call), then trees and colliders when near
+  world/chunk_manager.gd  Streams 200 m chunks around the player
+  world/chunk_builder.gd  Builds a chunk's meshes and collision data, on worker threads
+  world/city_chunk.gd     A chunk in the world: rendering and physics server objects, no nodes
   world/mesh_builder.gd   Small geometry helper (boxes, gable roofs, wheels)
   vehicles/vehicle.gd     Arcade raycast car: spring suspension, tire grip, handbrake drift
   vehicles/vehicle_factory.gd  Car presets (compact, sedan, taxi, sports, van) and low-poly bodies
-  ai/ai_driver.gd         Traffic AI: route on the grid, lane changes, 4-way stops, obstacle sensing
-  ai/traffic_manager.gd   Spawns and despawns traffic around the player; intersection reservations
-  characters/             Player, pedestrians (+ manager, ragdolls), humanoid mesh
+  ai/ai_driver.gd         One driver: route, lane changes, 4-way stops, following distance
+  ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
+  ai/road_user.gd         What drivers need to know about anything on the road
+  characters/             Player, crowd (pedestrian_manager.gd), the humanoid mesh
   systems/                Camera rig, time of day
   ui/                     HUD, minimap
-  game.gd                 Wires it together; walking and driving
-shaders/                  City facades and windows, road markings, sea, cars, people
-tests/test_all.gd         Headless test suite; debug_*.gd are diagnostics
+shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
+tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes)
 ```
 
 Key design choices:
 
-- **Nothing about the map is stored.** `City` computes every block from its grid coordinates and a seed.
-  A chunk that streams back in is rebuilt identically. That is what makes a much bigger map cheap.
-- **Detail depends on distance.** Within 400 m a chunk has collision and trees. Out to 1 km it is a
-  single mesh for the skyline. Beyond that is fog. Chunk building is spread over frames (3 ms budget).
-- **Shaders do the detail work.** Windows, lit windows at night, lane markings, crosswalks and stop lines
-  are drawn from world coordinates. The geometry is just boxes.
+- **Nothing about the map is stored**, except one zone byte per block. `City` computes every block from its grid
+  coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
+- **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
+  per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
+- **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
+  a few numbers following the same rules of the road along a path. They swap when you come close.
+- **The crowd is arrays, not nodes.** Everyone is drawn as instances of one mesh. Someone hit by a car
+  borrows a physics body.
+- **Shaders do the detail work.** Windows, lane markings, crosswalks and the walking animation
+  are computed on the graphics card. The geometry is just boxes.
 - **The vehicle physics is our own code**, not Godot's VehicleBody3D: four ray-cast wheels on a rigid body.
   You can tune the feel directly in `vehicle.gd` and the presets in `vehicle_factory.gd`.
 
-## Measured on this machine (i7-3770, RTX 2060 Super, 32 GB)
+## Performance
 
-- 1600 × 900: 170–215 fps uncapped. 2560 × 1440: 160–170 fps. Both while driving downtown with 25 cars and 40 pedestrians.
-- Chunk build: about 3 ms for the mesh and about 1 ms for trees and collision.
-- 0–100 km/h: sports 4.2 s, sedan 5.2 s, compact 5.8 s, van 7.0 s.
+The target is written in `CLAUDE.md`: extremely smooth at the highest settings on an i7-3770 with an
+RTX 2060 Super and 16 GB of RAM. Measured on that PC (with 32 GB) on 2026-12-22: 2560 × 1440 window,
+4x MSAA, frame rate uncapped, one run of 10 s each, while a browser was using almost half of the CPU.
 
-The CPU is the oldest part. If you push the crowd and traffic counts (in `traffic_manager.gd`,
-`pedestrian_manager.gd`), the frame rate will be limited by the CPU first.
+| `bench.cmd` run | Version | Cars / people | fps | 99% of frames within | Longest | Over 13.3 ms |
+|---|---|---|---|---|---|---|
+| `drive` (downtown) | first version | 25 / 40 | 159 | 14.8 ms | 19.7 ms | 27 |
+| | now | 120 / 400 | 179 | 10.3 ms | 32.1 ms | 8 |
+| `rush` (200 km/h, streaming) | first version | 25 / 40 | 143 | 19.3 ms | 35.9 ms | 64 |
+| | now | 120 / 330 | 183 | 9.5 ms | 15.5 ms | 1 |
+| `crowd` | first version | 100 / 300 | 6 | | | |
+| | now | 200 / 1000 | 166 | 12.8 ms | 16.3 ms | 11 |
+
+- With vsync at 60 Hz (`bench.cmd --vsync`): 0 of 600 frames dropped.
+- In the `drive` run, the frames near 30 ms had less than 14 ms of accounted work (game and graphics card).
+  The rest of that time is unexplained.
+- Memory: about 0.6 GB of RAM in use (1.4 GB reserved) and 0.6 GB of video memory.
+- Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick. Loading takes
+  0.2, 0.4 and 0.8 s (headless).
+- Traffic and crowd together, per tick of 16.7 ms: 1.1 ms for 100 cars and 300 people, 2.0 ms for 150 / 600,
+  2.8 ms for 200 / 1000 (headless, median).
+- 0–100 km/h: sports 4.3 s, sedan 5.3 s, compact 5.9 s, van 7.1 s.
+
+The CPU's main thread is the limit, not the graphics card. At 200 cars, intersections also start to saturate:
+at the end of a test, about one car in eight had been waiting for more than 5 s.
 
 ## Making the map bigger
 
-Set `City.HALF_BLOCKS` (now 20, which gives 4 × 4 km). At 40 the map is 8 × 8 km and still fine.
-Past about 10 km from the origin, 32-bit float precision starts to show: physics jitter, then shaking.
-The usual fix is a floating origin, which periodically shifts the world back around the player.
-Chunks already position themselves relative to their own origin, which prepares for that.
+Use `--map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
+The center stays the same, and larger maps get more districts around it. Maps up to 20 × 20 km were tested.
+Far from the origin, 32-bit positions lose precision: a parked car wobbles by 0.1 mm at 14 km, which is invisible.
+Well beyond that, shift the world back around the player from time to time ("floating origin").
 
 ## Ideas for next steps
 
 - Engine and tire sounds, crash sounds, radio
 - Highways, curved roads, bridges and hills (needs a road graph instead of the plain grid)
-- Traffic lights, parked cars, more vehicle types
+- Traffic lights (they should also let more cars through), parked cars, more vehicle types
 - Police and a wanted level; missions
 - Interiors, a save system, a big-map view

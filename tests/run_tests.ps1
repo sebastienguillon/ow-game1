@@ -1,0 +1,38 @@
+# Runs the groups of tests/test_all.gd side by side, a few at a time, at low priority.
+# Usage: run_tests.ps1 [-Only traffic,crowd] [-Jobs 4]
+param([string[]]$Only = @(), [int]$Jobs = 4)
+$root = Split-Path $PSScriptRoot
+$godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
+$groups = 'traffic', 'crowd', 'streaming', 'compact', 'sedan', 'sports', 'van', 'player', 'city', 'game'
+$Only = @($Only -split ',' | Where-Object { $_ })
+if ($Only) { $groups = @($groups | Where-Object { $Only -contains $_ }) }
+if (-not $groups) { Write-Host "No such test group: $Only"; exit 1 }
+$logs = Join-Path ([IO.Path]::GetTempPath()) ('ow-game1-tests-' + $PID)
+New-Item -ItemType Directory -Force $logs | Out-Null
+$queue = [Collections.Queue]::new(@($groups))
+$running = @(); $done = @()
+while ($queue.Count -or $running) {
+    while ($queue.Count -and $running.Count -lt $Jobs) {
+        $g = $queue.Dequeue()
+        $p = Start-Process $godot -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$g.txt" -RedirectStandardError "$logs\$g.err" `
+            -ArgumentList '--headless', '--fixed-fps', '60', '--path', "`"$root`"", '-s', 'res://tests/test_all.gd', '--', "--only=$g"
+        $null = $p.Handle   # keeps the exit code readable
+        try { $p.PriorityClass = 'BelowNormal' } catch {}
+        $running += [pscustomobject]@{ Name = $g; Process = $p }
+    }
+    Start-Sleep -Milliseconds 200
+    $done += $running | Where-Object { $_.Process.HasExited }
+    $running = @($running | Where-Object { -not $_.Process.HasExited })
+}
+$failed = 0; $ok = 0
+foreach ($g in $groups) {
+    $r = $done | Where-Object { $_.Name -eq $g }
+    $text = Get-Content "$logs\$g.txt" | Where-Object { $_ -and $_ -notmatch '^Godot Engine' }
+    $text
+    Get-Content "$logs\$g.err" | Select-Object -First 20
+    $ok += @($text | Where-Object { $_ -match '^  ok ' }).Count
+    if ($r.Process.ExitCode -ne 0) { $failed++; Write-Host "  group '$g' failed (exit code $($r.Process.ExitCode))" }
+}
+Remove-Item -Recurse -Force $logs
+Write-Host "`n$ok checks passed, $failed of $($groups.Count) groups failed"
+exit $failed

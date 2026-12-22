@@ -6,12 +6,17 @@ extends Node3D
 ##   --demo          the AI drives your car (attract mode)
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
-##   --perf          print frame-time stats every few seconds
+##   --yaw=90        initial camera direction, in degrees
+##   --map-km=16     size of the map (default 4)
+##   --at=X,Z        start near that position, in meters
+##   --cars=N --peds=N   size of the traffic and of the crowd
+##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
 ##   --novsync       uncapped frame rate (to measure performance)
 ##   --shots=DIR --shot-times=2,6,12   save screenshots at those seconds, then quit
 
 const SPAWN_BLOCK := Vector2i(-4, -5)   ## Downtown.
 const ENTER_RANGE := 2.6
+const SEA_LEVEL := -1.2
 
 var chunks: ChunkManager
 var traffic: TrafficManager
@@ -25,7 +30,9 @@ var last_vehicle: Vehicle = null
 var demo := false
 var args := {}
 var _ground: MeshInstance3D
-var _headlights: Array[SpotLight3D] = []
+var _sea: MeshInstance3D
+var _headlights: Node3D
+var _planes_at := Vector2(INF, INF)
 var _perf_timer := 0.0
 var _perf_frames := 0
 var _perf_worst := 0.0
@@ -36,6 +43,8 @@ var _shot_times: Array[float] = []
 func _ready() -> void:
 	args = _parse_args()
 	demo = args.has("demo")
+	if args.has("map-km"):
+		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
 	_build_environment()
 	_build_static_world()
 
@@ -52,11 +61,19 @@ func _ready() -> void:
 	rig.name = "CameraRig"
 	add_child(rig)
 	traffic.camera = rig.camera
+	traffic.peds = peds
 	peds.camera = rig.camera
+	peds.traffic = traffic
+	traffic.target_count = int(args.get("cars", traffic.target_count))
+	peds.target_count = int(args.get("peds", peds.target_count))
 
 	# Player on a downtown sidewalk, their car at the curb in front of them.
-	var x0 := SPAWN_BLOCK.x * City.BLOCK
-	var z0 := SPAWN_BLOCK.y * City.BLOCK
+	var spawn := SPAWN_BLOCK
+	if args.has("at"):
+		var at := String(args["at"]).split_floats(",")
+		spawn = City.block_of(Vector3(at[0], 0.0, at[1])).clampi(-City.half_blocks, City.half_blocks - 1)
+	var x0 := spawn.x * City.BLOCK
+	var z0 := spawn.y * City.BLOCK
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -71,6 +88,8 @@ func _ready() -> void:
 
 	_set_focus(player.global_position)
 	chunks.load_now()
+	traffic.prefill()
+	peds.prefill()
 	if args.has("hour"):
 		tod.hour = float(args["hour"])
 	tod.apply()
@@ -84,10 +103,7 @@ func _ready() -> void:
 		rig.pitch = -0.75
 	if demo:
 		_enter_vehicle(car)
-		var ai := AIDriver.new()
-		ai.name = "AIDriver"
-		car.add_child(ai)
-		ai.setup(car, Vector2i(SPAWN_BLOCK.x, SPAWN_BLOCK.y), Vector2i(1, 0), 1, traffic)
+		traffic.chauffeur(car, spawn, Vector2i(1, 0), 1)
 		rig.snap()
 	elif DisplayServer.get_name() != "headless" and not args.has("shots"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -123,7 +139,7 @@ func _help_text() -> String:
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  flip your car      %s  +1 hour" % [k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      Esc  free the mouse",
-		"F1  this help      F3  stats",
+		"F1  this help      F3  stats      F11  fullscreen",
 	])
 
 
@@ -182,74 +198,48 @@ func _build_environment() -> void:
 	add_child(tod)
 
 
-## The land, the coastal promenade, the sea and the road surface.
+## The sea and the road surface: two planes that follow the player. Everything
+## else belongs to the chunks.
 func _build_static_world() -> void:
-	var cst := City.COAST
-	var land := StaticBody3D.new()
-	land.name = "Land"
-	land.collision_layer = Layers.WORLD
-	land.collision_mask = 0
-	_box_shape(land, Vector3(0.0, -10.0, 0.0), Vector3(cst * 2.0, 20.0, cst * 2.0))
+	_sea = _follow_plane("Sea", preload("res://shaders/water.gdshader"))
+	_ground = _follow_plane("Roads", preload("res://shaders/ground.gdshader"))
 
-	var mb := MeshBuilder.new()
-	var e := City.HALF_EXTENT + City.ROAD_HALF
-	var strips := [
-		AABB(Vector3(-cst, 0.0, -cst), Vector3(cst * 2.0, City.CURB_H, cst - e)),
-		AABB(Vector3(-cst, 0.0, e), Vector3(cst * 2.0, City.CURB_H, cst - e)),
-		AABB(Vector3(-cst, 0.0, -e), Vector3(cst - e, City.CURB_H, e * 2.0)),
-		AABB(Vector3(e, 0.0, -e), Vector3(cst - e, City.CURB_H, e * 2.0)),
-	]
-	for s: AABB in strips:
-		mb.add_box(s.position, s.end, ChunkBuilder.SLAB_COLOR, City.S_CONCRETE, City.S_SIDEWALK)
-		_box_shape(land, s.get_center(), s.size)
-	# Sea wall below the promenade.
-	mb.add_box(Vector3(-cst, -6.0, -cst), Vector3(cst, 0.0, cst), Color(0.5, 0.5, 0.48), City.S_CONCRETE, -1.0)
-	var coast_mesh := MeshInstance3D.new()
-	coast_mesh.name = "Coast"
-	coast_mesh.mesh = mb.commit(null, ChunkBuilder.city_material())
-	land.add_child(coast_mesh)
-	add_child(land)
 
-	var water := MeshInstance3D.new()
-	water.name = "Sea"
+func _follow_plane(plane_name: String, shader: Shader) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = plane_name
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(14000.0, 14000.0)
-	water.mesh = plane
-	var wmat := ShaderMaterial.new()
-	wmat.shader = preload("res://shaders/water.gdshader")
-	water.material_override = wmat
-	water.position.y = -1.2
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(water)
-
-	_ground = MeshInstance3D.new()
-	_ground.name = "Roads"
-	var gp := PlaneMesh.new()
-	gp.size = Vector2(2600.0, 2600.0)
-	_ground.mesh = gp
-	var gmat := ShaderMaterial.new()
-	gmat.shader = preload("res://shaders/ground.gdshader")
-	gmat.set_shader_parameter("coast", City.COAST)
-	_ground.material_override = gmat
-	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ground.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_ground)
+	plane.size = Vector2.ONE
+	mi.mesh = plane
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(mi)
+	return mi
 
 
-func _box_shape(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	cs.shape = box
-	cs.position = center
-	body.add_child(cs)
+## Stretches a unit plane over `r` (x, z) at height y.
+static func _cover(plane: MeshInstance3D, r: Rect2, y: float) -> void:
+	var c := r.get_center()
+	plane.transform = Transform3D(Basis.from_scale(Vector3(r.size.x, 1.0, r.size.y)), Vector3(c.x, y, c.y))
 
 
 func _set_focus(p: Vector3) -> void:
 	chunks.focus = p
 	traffic.focus = p
 	peds.focus = p
-	_ground.global_position = Vector3(snappedf(p.x, City.BLOCK), 0.0, snappedf(p.z, City.BLOCK))
+	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
+	if at == _planes_at:
+		return
+	_planes_at = at
+	# The road plane stops at the coast, so its shader does not need to discard pixels.
+	var land := Rect2(-City.coast, -City.coast, City.coast * 2.0, City.coast * 2.0)
+	var view := Rect2(at, Vector2.ZERO).grow(rig.camera.far)
+	_cover(_ground, land.intersection(view.grow(-1000.0)), 0.0)
+	_cover(_sea, Rect2(at, Vector2.ZERO).grow(7000.0), SEA_LEVEL)
+	_sea.visible = not land.encloses(view)
 
 
 # --- Loop --------------------------------------------------------------------
@@ -293,6 +283,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_help()
 	elif event.is_action_pressed("toggle_stats"):
 		hud.show_stats = not hud.show_stats
+	elif event.is_action_pressed("toggle_fullscreen"):
+		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	elif event.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
@@ -311,9 +304,11 @@ func _toggle_vehicle() -> void:
 func nearest_vehicle(max_dist: float) -> Vehicle:
 	var best: Vehicle = null
 	var best_d := max_dist
-	for n in get_tree().get_nodes_in_group("vehicles"):
-		var v := n as Vehicle
-		var d := v.distance_to_body(player.global_position + Vector3.UP * 0.9)
+	var at := player.global_position + Vector3.UP * 0.9
+	for v in traffic.cars:
+		if v.global_position.distance_squared_to(at) > 64.0:
+			continue
+		var d := v.distance_to_body(at)
 		if d < best_d:
 			best = v
 			best_d = d
@@ -321,16 +316,15 @@ func nearest_vehicle(max_dist: float) -> Vehicle:
 
 
 func _enter_vehicle(v: Vehicle) -> void:
-	if v.controller != null:
-		v.controller.queue_free()   # carjacked: the AI driver is gone
-		v.controller = null
+	traffic.evict_driver(v)   # carjacked
 	traffic.keep_vehicle(v)
+	v.reset_inputs()
+	v.animate_wheels = true
 	if last_vehicle != null and last_vehicle != v and is_instance_valid(last_vehicle):
 		traffic.unkeep_vehicle(last_vehicle)
 	vehicle = v
 	last_vehicle = v
 	v.brake_reverses = true
-	v.handbrake = false
 	if v.is_flipped():
 		v.reset_upright()
 	remove_child(player)
@@ -365,10 +359,7 @@ func _exit_vehicle() -> void:
 	if speed > 9.0:
 		player.stun = 1.4
 		player.grounded = false
-	v.throttle = 0.0
-	v.brake_input = 0.0
-	v.steer_input = 0.0
-	v.handbrake = true
+	v.reset_inputs(true)
 	vehicle = null
 	peds.player_vehicle = null
 	rig.follow(player, false)
@@ -385,7 +376,11 @@ func _check_falls() -> void:
 
 func _update_headlights() -> void:
 	var want := vehicle != null and tod.night > 0.35
-	if want and _headlights.is_empty():
+	if _headlights == null:
+		if not want:
+			return
+		_headlights = Node3D.new()
+		_headlights.name = "Headlights"
 		for side in [-0.6, 0.6]:
 			var l := SpotLight3D.new()
 			l.light_color = Color(1.0, 0.95, 0.85)
@@ -393,19 +388,15 @@ func _update_headlights() -> void:
 			l.spot_range = 45.0
 			l.spot_angle = 32.0
 			l.spot_attenuation = 0.8
-			vehicle.add_child(l)
-			l.position = Vector3(side, 0.0, -vehicle.half_extents.z)
-			l.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
-			_headlights.append(l)
-	elif not want and not _headlights.is_empty():
-		for l in _headlights:
-			if is_instance_valid(l):
-				l.queue_free()
-		_headlights.clear()
-	elif want and _headlights[0].get_parent() != vehicle:
-		for l in _headlights:
-			l.queue_free()
-		_headlights.clear()
+			l.position.x = side
+			l.rotation_degrees.x = -6.0
+			_headlights.add_child(l)
+		vehicle.add_child(_headlights)
+	_headlights.visible = want
+	if want and _headlights.get_parent() != vehicle:
+		_headlights.reparent(vehicle, false)
+	if want:
+		_headlights.position.z = -vehicle.half_extents.z
 
 
 func _update_hud() -> void:
@@ -423,17 +414,14 @@ func _update_hud() -> void:
 	mm.view_yaw = rig.yaw
 	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
 	mm.heading_yaw = atan2(-f.x, -f.z)
-	mm.blips.clear()
-	for v in traffic.cars:
-		if v != vehicle:
-			var col := Color(0.3, 0.6, 1.0) if v == last_vehicle else Color(0.9, 0.9, 0.9, 0.85)
-			mm.blips.append([v.global_position, col, 4.0 if v == last_vehicle else 2.5])
-	mm.queue_redraw()
+	mm.traffic = traffic.drivers
+	mm.marked = last_vehicle if last_vehicle != vehicle else null
+	mm.refresh()
 	if hud.show_stats:
-		hud.stats_label.text = "%d fps   %d draw calls   chunks %d (+%d queued)   cars %d   peds %d\npos %.0f, %.0f   zone %s" % [
+		hud.stats_label.text = "%d fps   %d draw calls   chunks %d (+%d queued)   cars %d (%d physics)   peds %d\npos %.0f, %.0f   zone %s" % [
 			Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			chunks.chunks.size(), chunks.pending(), traffic.cars.size(), peds.peds.size(),
+			chunks.chunks.size(), chunks.pending(), traffic.drivers.size(), traffic.cars.size(), peds.alive,
 			target.global_position.x, target.global_position.z,
 			_zone_name(City.block_zone(City.block_of(target.global_position))),
 		]
@@ -447,16 +435,14 @@ func _track_perf(delta: float) -> void:
 	_perf_timer += delta
 	_perf_frames += 1
 	_perf_worst = maxf(_perf_worst, delta)
-	if delta > 0.05 and _elapsed > 1.0:
-		print("[spike] t=%.1fs frame %.0f ms | chunks %.1f ms (%d queued) | traffic %.1f ms | peds %.1f ms | physics %.1f ms | process %.1f ms" % [
-			_elapsed, delta * 1000.0, chunks.last_ms, chunks.pending(), traffic.last_ms, peds.last_ms,
-			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
-			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	if delta > 0.02 and _elapsed > 1.0:
+		print("[spike] t=%.1fs frame %.0f ms | chunks %.1f ms (%d queued) | traffic %.1f ms | peds %.1f ms" % [
+			_elapsed, delta * 1000.0, chunks.last_ms, chunks.pending(), traffic.last_ms, peds.last_ms])
 	if _perf_timer >= 5.0:
 		print("[perf] avg %.1f fps, worst frame %.1f ms, draw calls %d, chunks %d, cars %d, peds %d" % [
 			_perf_frames / _perf_timer, _perf_worst * 1000.0,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			chunks.chunks.size(), traffic.cars.size(), peds.peds.size()])
+			chunks.chunks.size(), traffic.drivers.size(), peds.alive])
 		_perf_timer = 0.0
 		_perf_frames = 0
 		_perf_worst = 0.0

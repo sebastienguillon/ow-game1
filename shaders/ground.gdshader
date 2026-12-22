@@ -7,7 +7,6 @@ render_mode cull_back, diffuse_burley;
 uniform float block = 100.0;
 uniform float road_half = 7.0;
 uniform float lane_w = 3.5;
-uniform float coast = 2024.0;
 uniform vec3 asphalt : source_color = vec3(0.2, 0.205, 0.21);
 uniform vec3 line_white : source_color = vec3(0.86, 0.86, 0.82);
 uniform vec3 line_yellow : source_color = vec3(0.88, 0.66, 0.16);
@@ -66,9 +65,6 @@ vec4 markings(float across, float along, float to_cross, bool approach) {
 
 void fragment() {
 	vec2 p = wpos.xz;
-	if (max(abs(p.x), abs(p.y)) > coast) {
-		discard;
-	}
 	vec2 off = p - round(p / block) * block;
 	vec2 d = abs(off);
 	float n = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.7) * 0.4;

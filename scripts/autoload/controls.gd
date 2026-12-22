@@ -30,6 +30,7 @@ func _ready() -> void:
 	_bind("time_forward", [KEY_T], [], [])
 	_bind("toggle_help", [KEY_F1], [], [])
 	_bind("toggle_stats", [KEY_F3], [], [])
+	_bind("toggle_fullscreen", [KEY_F11], [], [])
 	_bind("release_mouse", [KEY_ESCAPE], [], [])
 
 

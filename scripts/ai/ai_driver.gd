@@ -1,19 +1,42 @@
 class_name AIDriver
-extends Node
-## Drives a Vehicle through the road grid like city traffic.
+extends RoadUser
+## Drives one car through the road grid like city traffic.
 ##
 ## The route is a polyline of waypoints, extended one block at a time. At each
 ## intersection the driver picks straight, right or left, changes lane beforehand
 ## when needed, and asks the TrafficManager for the intersection (a 4-way stop).
-## Steering is pure pursuit. Speed comes from the waypoints' limits, the stop
-## line, and a box cast ahead that sees cars, the player and pedestrians.
+##
+## Near the player the driver steers a physics Vehicle: drive(). Further away the
+## car is on rails and simply rolls along the same path: roll(), about 30 times
+## cheaper. think() makes the decisions for both. The TrafficManager calls all of
+## these and moves the car between the two modes.
 
 const BRAKE_DECEL := 4.0
 const STOP_GAP := 3.0
+const RAIL_ACCEL := 2.8
+const RAIL_DECEL := 7.0
+const LANE_POINTS := 8.0       ## Waypoint spacing along a road (m).
 
-var vehicle: Vehicle
+## An intersection on the route.
+class Junction:
+	var key: Vector2i
+	var center: Vector3
+	var entry: Vector2i        ## Direction of travel coming in...
+	var exit: Vector2i         ## ...and going out.
+	var lane_in: float         ## Lateral offsets from the road centerlines.
+	var lane_out: float
+	var entered := false
+	var granted := false
+
 var traffic: TrafficManager
-var rng := RandomNumberGenerator.new()
+var id := 0
+var kind := "sedan"
+var paint := Color.WHITE
+var fleet: TrafficManager.Fleet  ## The cars of the same kind.
+var slot := -1               ## Instance in the fleet's MultiMesh while on rails.
+var think_every := 6         ## Ticks between decisions on rails.
+var pinned := false          ## Never put on rails or removed (the player's car in demo mode).
+
 var path := PackedVector3Array()
 var limits := PackedFloat32Array()
 var seg := 0                 ## The car is between path[seg] and path[seg + 1].
@@ -21,114 +44,245 @@ var from_i := Vector2i.ZERO  ## Intersection the planned route last left from.
 var dir := Vector2i(1, 0)
 var lane := 0
 var cruise := 12.0
+var pending: Array[Junction] = []      ## Intersections ahead on the route.
+var target_speed := 0.0
+
 var gave_up := false
 var give_up_reason := ""
 var stuck_time := 0.0
 var wait_time := 0.0
-var pending: Array = []      ## Intersections ahead: {key, center, entered, granted}
-var _sense_free := INF
-var _tick := 0
+
+# On rails
+var _seg_t := 0.0            ## Distance traveled along the current segment.
+var _seg_len := 1.0
+var _seg_dir := Vector3.FORWARD
+var _drift := Vector3.ZERO   ## Lateral error left over from physics; fades out.
 
 static var _probe: BoxShape3D
+static var _query: PhysicsShapeQueryParameters3D
 
 
-## Starts on the road from intersection `from` heading `d`, in `l` (0 inner, 1 outer).
-func setup(v: Vehicle, from: Vector2i, d: Vector2i, l: int, tm: TrafficManager) -> void:
-	vehicle = v
+## Starts `along` meters after intersection `from`, heading `d`, in lane `l`
+## (0 inner, 1 outer).
+func setup(tm: TrafficManager, from: Vector2i, d: Vector2i, l: int, along := 0.0) -> void:
 	traffic = tm
 	from_i = from
 	dir = d
 	lane = l
-	rng.randomize()
-	cruise = rng.randf_range(10.0, 14.5)
-	vehicle.brake_reverses = false
-	vehicle.handbrake = false
-	vehicle.controller = self
+	cruise = tm.rng.randf_range(10.0, 14.5)
 	_plan_segment()
 	_plan_segment()
+	pos = City.intersection_pos(from) + City.dir3(d) * along + City.right3(d) * City.lane_offset(l)
+	fwd = City.dir3(d)
+	_advance()
+	board_rails()
 
 
-func _exit_tree() -> void:
-	_release_all()
+## Takes over a physics car.
+func take_wheel(v: Vehicle) -> void:
+	vehicle = v
+	v.controller = self
+	v.brake_reverses = false
+	v.reset_inputs()
+
+
+func leave_wheel() -> void:
 	if vehicle != null and is_instance_valid(vehicle) and vehicle.controller == self:
 		vehicle.controller = null
+	vehicle = null
 
 
-func _physics_process(delta: float) -> void:
-	if vehicle == null or gave_up:
-		return
-	_tick += 1
-	var pos := vehicle.global_position
-	_advance(pos)
+func give_up(reason: String) -> void:
+	gave_up = true
+	give_up_reason = reason
+	release_junctions()
+
+
+func try_again() -> void:
+	gave_up = false
+	stuck_time = 0.0
+	wait_time = 0.0
+	for j in pending:
+		j.granted = false
+
+
+func release_junctions() -> void:
+	for j in pending:
+		traffic.release(j.key, self)
+
+
+# --- Decisions -----------------------------------------------------------------
+
+## Updates target_speed. Called a few times per second, `delta` seconds apart.
+func think(delta: float) -> void:
 	if path.size() - seg < 14:
 		_plan_segment()
 	if seg > 60:
 		_trim()
-	if vehicle.is_flipped() or _distance_to_path(pos) > 7.0:
-		give_up("flipped" if vehicle.is_flipped() else "off path %.1f m" % _distance_to_path(pos))
-		return
-
-	# Steering: pure pursuit from the rear axle.
-	var fs := vehicle.forward_speed
-	var look := clampf(4.0 + absf(fs) * 0.45, 4.5, 13.0)
-	var target_pt := _point_ahead(pos, look)
-	var local := vehicle.global_transform.affine_inverse() * target_pt
-	local.z -= vehicle.wheelbase * 0.5
-	var alpha := atan2(local.x, -local.z)
-	var dist := maxf(Vector2(local.x, local.z).length(), 0.5)
-	var wanted := atan(2.0 * vehicle.wheelbase * sin(alpha) / dist)
-	vehicle.steer_input = clampf(wanted / vehicle.current_steer_lock(), -1.0, 1.0)
-
-	# Speed
-	var target_speed := minf(_speed_limit_ahead(pos), _intersection_limit(pos))
-	if _tick % 2 == 0:
-		_sense_free = _sense(target_pt)
-	if _sense_free < INF:
-		target_speed = minf(target_speed, sqrt(2.0 * BRAKE_DECEL * maxf(_sense_free - STOP_GAP, 0.0)))
-	_apply_speed(target_speed, fs)
+	var target := minf(_speed_limit_ahead(), _junction_limit())
+	var gap := _sense() if vehicle != null else traffic.gap_ahead(self, _point_ahead(5.0 + speed * 0.5))
+	if gap < INF:
+		target = minf(target, sqrt(2.0 * BRAKE_DECEL * maxf(gap - STOP_GAP, 0.0)))
+	target_speed = target
 
 	# Give up when stuck against something, or waiting forever.
-	if target_speed > 3.0 and absf(fs) < 0.5:
-		stuck_time += delta
-	else:
-		stuck_time = maxf(stuck_time - delta * 2.0, 0.0)
-	wait_time = wait_time + delta if absf(fs) < 0.5 else 0.0
-	if stuck_time > 8.0 or wait_time > 40.0:
-		give_up("stuck" if stuck_time > 8.0 else "waited too long")
+	var still := absf(speed) < 0.5
+	stuck_time = stuck_time + delta if still and target > 3.0 else maxf(stuck_time - delta * 2.0, 0.0)
+	wait_time = wait_time + delta if still else 0.0
+	if vehicle != null and vehicle.is_flipped():
+		give_up("flipped")
+	elif vehicle != null and distance_to_path() > 7.0:
+		give_up("off path %.1f m" % distance_to_path())
+	elif stuck_time > 8.0:
+		give_up("stuck")
+	elif wait_time > 40.0:
+		give_up("waited too long")
 
 
-func give_up(reason := "") -> void:
-	gave_up = true
-	give_up_reason = reason
-	_release_all()
+## Fastest speed that still allows slowing down for every waypoint limit ahead.
+func _speed_limit_ahead() -> float:
+	var n := path.size()
+	var i := mini(seg + 1, n - 1)
+	var best := limits[i]
+	var prev := path[i]
+	var acc := Vector2(prev.x - pos.x, prev.z - pos.z).length()
+	var last := mini(seg + 12, n)
+	while i < last and acc < 45.0:
+		var p := path[i]
+		acc += prev.distance_to(p)
+		prev = p
+		var l := limits[i]
+		if l < best:
+			best = minf(best, sqrt(l * l + 6.0 * acc))
+		i += 1
+	return best
+
+
+## Holds the car at the stop line until the TrafficManager grants the intersection
+## and nobody is on the crosswalks in its way.
+func _junction_limit() -> float:
+	if pending.is_empty():
+		return INF
+	var j := pending[0]
+	var to := j.center - pos
+	var d := sqrt(to.x * to.x + to.z * to.z)
+	if j.entered:
+		if d > City.ROAD_HALF + 6.0:
+			traffic.release(j.key, self)
+			pending.pop_front()
+			return INF
+		# Yield to people on the way out.
+		var past := -to.x * j.exit.x - to.z * j.exit.y
+		var gap := City.ROAD_HALF + 0.5 - past - half_length
+		if gap > -0.5 and traffic.crosswalk_blocked(j.key, j.exit, j.exit, j.lane_out):
+			return sqrt(2.0 * BRAKE_DECEL * maxf(gap, 0.0))
+		return INF
+	if d > 45.0:
+		return INF
+	if d < City.ROAD_HALF + 1.5:
+		j.entered = true
+		return INF
+	var stop := d - (City.ROAD_HALF + 4.5 + half_length)
+	if stop < -1.5:
+		return INF     # already over the line: clear the crosswalk
+	var clear := not traffic.crosswalk_blocked(j.key, -j.entry, j.entry, j.lane_in)
+	if clear and not j.granted and d < 28.0:
+		clear = not traffic.crosswalk_blocked(j.key, j.exit, j.exit, j.lane_out)
+		j.granted = clear and traffic.request(j, self)
+	if clear and j.granted:
+		return INF
+	return sqrt(2.0 * BRAKE_DECEL * maxf(stop, 0.0))
+
+
+## Free distance ahead of the physics car along its path (INF if nothing in range).
+func _sense() -> float:
+	if _probe == null:
+		_probe = BoxShape3D.new()
+		_probe.size = Vector3(1.7, 1.0, 0.6)
+		_query = PhysicsShapeQueryParameters3D.new()
+		_query.shape = _probe
+		_query.collision_mask = Layers.VEHICLES | Layers.PLAYER
+	var ahead := _point_ahead(clampf(4.0 + absf(speed) * 0.45, 4.5, 13.0)) - pos
+	ahead.y = 0.0
+	ahead = ahead.normalized() if ahead.length_squared() > 0.01 else fwd
+	var reach := 6.0 + absf(speed) * 1.4
+	_query.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), pos + ahead * (half_length + 0.5) + Vector3.UP * 0.2)
+	_query.motion = ahead * reach
+	_query.exclude = [vehicle.get_rid()]
+	var res := vehicle.get_world_3d().direct_space_state.cast_motion(_query)
+	if res.size() < 2 or res[0] >= 1.0:
+		return INF
+	return res[0] * reach
+
+
+# --- Physics car ---------------------------------------------------------------
+
+## One physics tick at the wheel of `vehicle`.
+func drive(delta: float, tick: int) -> void:
+	var xf := vehicle.global_transform
+	pos = xf.origin
+	fwd = -xf.basis.z
+	speed = vehicle.forward_speed
+	_advance()
+	if (tick + id) % 3 == 0:
+		think(delta * 3.0)
+
+	# Steering: pure pursuit from the rear axle.
+	var local := (_point_ahead(clampf(4.0 + absf(speed) * 0.45, 4.5, 13.0)) - pos) * xf.basis
+	local.z -= vehicle.wheelbase * 0.5
+	var dist2 := maxf(local.x * local.x + local.z * local.z, 0.25)
+	vehicle.steer_input = clampf(atan(2.0 * vehicle.wheelbase * local.x / dist2) / vehicle.current_steer_lock(), -1.0, 1.0)
+
+	var err := target_speed - speed
 	vehicle.throttle = 0.0
 	vehicle.brake_input = 0.0
-	vehicle.steer_input = 0.0
-	vehicle.handbrake = true
-
-
-func _release_all() -> void:
-	if traffic == null or not is_instance_valid(traffic):
-		return
-	for it: Dictionary in pending:
-		traffic.release(it["key"], self)
-
-
-func _apply_speed(target: float, fs: float) -> void:
-	if target < 0.4:
-		vehicle.throttle = 0.0
+	if target_speed < 0.4:
 		vehicle.brake_input = 1.0
-		return
-	var err := target - fs
-	if err > 0.0:
-		vehicle.throttle = clampf(0.25 + err * 0.35, 0.0, 1.0)
-		vehicle.brake_input = 0.0
+	elif err > 0.0:
+		vehicle.throttle = minf(0.25 + err * 0.35, 1.0)
 	elif err < -1.0:
-		vehicle.throttle = 0.0
-		vehicle.brake_input = clampf(-err * 0.25, 0.0, 1.0)
+		vehicle.brake_input = minf(-err * 0.25, 1.0)
+
+
+# --- On rails ------------------------------------------------------------------
+
+## Starts rolling along the path from the current position.
+func board_rails() -> void:
+	_enter_segment()
+	var a := path[seg]
+	_seg_t = clampf((pos - a).dot(_seg_dir), 0.0, _seg_len)
+	_drift = pos - (a + _seg_dir * _seg_t)
+	_drift.y = 0.0
+
+
+func _enter_segment() -> void:
+	var ab := path[seg + 1] - path[seg]
+	_seg_len = maxf(ab.length(), 0.01)
+	_seg_dir = ab / _seg_len
+
+
+## One physics tick on rails.
+func roll(delta: float) -> void:
+	if speed < target_speed:
+		speed = minf(speed + RAIL_ACCEL * delta, target_speed)
 	else:
-		vehicle.throttle = 0.0
-		vehicle.brake_input = 0.0
+		speed = maxf(speed - RAIL_DECEL * delta, target_speed)
+	if speed <= 0.0:
+		return
+	_seg_t += speed * delta
+	while _seg_t >= _seg_len:
+		_seg_t -= _seg_len
+		seg += 1
+		_enter_segment()
+	_drift *= 0.95
+	pos = path[seg] + _seg_dir * _seg_t + _drift
+	fwd = fwd.lerp(_seg_dir, minf(speed * delta * 0.5, 1.0)).normalized()
+
+
+## Position and orientation of the car body while on rails.
+func rail_transform() -> Transform3D:
+	return Transform3D(Vector3(-fwd.z, 0.0, fwd.x), Vector3.UP, Vector3(-fwd.x, 0.0, -fwd.z),
+		Vector3(pos.x, fleet.ride_height, pos.z))
 
 
 # --- Route planning ----------------------------------------------------------
@@ -142,6 +296,25 @@ func _add_point(p: Vector3, limit: float) -> void:
 	limits.append(limit)
 
 
+## Straight on, right or left, among the roads that exist; back at a dead end.
+func _pick_exit(at: Vector2i) -> Vector2i:
+	var options: Array[Vector2i] = [dir, City.right_of(dir), City.left_of(dir)]
+	var weights := [55, 25, 20]
+	var total := 0
+	for i in 3:
+		if not City.intersection_valid(at + options[i]):
+			weights[i] = 0
+		total += weights[i]
+	if total == 0:
+		return -dir
+	var pick := traffic.rng.randi_range(0, total - 1)
+	for i in 3:
+		pick -= weights[i]
+		if pick < 0:
+			return options[i]
+	return -dir
+
+
 ## Plans the road from `from_i` to the next intersection and the turn there.
 func _plan_segment() -> void:
 	var a := from_i
@@ -150,48 +323,25 @@ func _plan_segment() -> void:
 	var r3 := City.right3(dir)
 	var ca := City.intersection_pos(a)
 	var cb := City.intersection_pos(b)
-
-	var choices: Array = []
-	var straight := dir
-	var right := City.right_of(dir)
-	var left := City.left_of(dir)
-	if City.intersection_valid(b + straight):
-		choices.append([straight, 55])
-	if City.intersection_valid(b + right):
-		choices.append([right, 25])
-	if City.intersection_valid(b + left):
-		choices.append([left, 20])
-	var exit_dir := -dir
-	if not choices.is_empty():
-		var total := 0
-		for c in choices:
-			total += int(c[1])
-		var roll := rng.randi_range(0, total - 1)
-		for c in choices:
-			roll -= int(c[1])
-			if roll < 0:
-				exit_dir = c[0]
-				break
+	var exit_dir := _pick_exit(b)
 
 	# Lane needed for the turn: right turns from the curb lane, left turns from
 	# the inner lane. Both end in the inner lane of the new road (a wide arc).
+	var turning := exit_dir != dir and exit_dir != -dir
+	var turn_right := exit_dir == City.right_of(dir)
 	var need := lane
-	var exit_lane := lane
-	if exit_dir == right:
-		need = 1
-		exit_lane = 0
-	elif exit_dir == left:
-		need = 0
-		exit_lane = 0
-	elif rng.randf() < 0.15:
+	if turning:
+		need = 1 if turn_right else 0
+	elif exit_dir == dir and traffic.rng.randf() < 0.15:
 		need = 1 - lane
-		exit_lane = need
+	var exit_lane := 0 if turning else need
 
 	var start := City.ROAD_HALF + 2.0
 	var stop := City.BLOCK - City.ROAD_HALF - 2.0
 	var off0 := City.lane_offset(lane)
 	var off1 := City.lane_offset(need)
-	var n := int((stop - start) / 8.0)
+	var off2 := City.lane_offset(exit_lane)
+	var n := int((stop - start) / LANE_POINTS)
 	for i in range(n + 1):
 		var t := float(i) / n
 		var off := lerpf(off0, off1, smoothstep(0.3, 0.7, t))
@@ -200,24 +350,31 @@ func _plan_segment() -> void:
 	var e3 := City.dir3(exit_dir)
 	var er := City.right3(exit_dir)
 	var p0 := cb - d3 * (City.ROAD_HALF + 2.0) + r3 * off1
-	var p2 := cb + e3 * (City.ROAD_HALF + 2.0) + er * City.lane_offset(exit_lane)
-	if exit_dir == dir:
+	var p2 := cb + e3 * (City.ROAD_HALF + 2.0) + er * off2
+	if turning:
+		var c := cb + r3 * off1 + er * off2
+		var turn_speed := 5.5 if turn_right else 7.0
+		for i in range(1, 9):
+			var t := i / 8.0
+			_add_point(p0 * (1.0 - t) * (1.0 - t) + c * 2.0 * (1.0 - t) * t + p2 * t * t, turn_speed)
+	elif exit_dir == dir:
 		for i in range(1, 4):
 			_add_point(p0.lerp(p2, i / 3.0), cruise)
-	elif exit_dir == -dir:
-		# Dead end (map corner): U-turn through the intersection.
+	else:
+		# Dead end: U-turn through the intersection.
 		var mid := cb + d3 * 2.0
 		for i in range(1, 7):
 			var t := i / 6.0
 			_add_point(p0.lerp(mid, t * 2.0) if t <= 0.5 else mid.lerp(p2, (t - 0.5) * 2.0), 4.0)
-	else:
-		var c := cb + r3 * off1 + er * City.lane_offset(exit_lane)
-		var turn_speed := 5.5 if exit_dir == right else 7.0
-		for i in range(1, 9):
-			var t := i / 8.0
-			var q := p0 * (1.0 - t) * (1.0 - t) + c * 2.0 * (1.0 - t) * t + p2 * t * t
-			_add_point(q, turn_speed)
-	pending.append({"key": b, "center": cb, "entered": false, "granted": false})
+
+	var j := Junction.new()
+	j.key = b
+	j.center = cb
+	j.entry = dir
+	j.exit = exit_dir
+	j.lane_in = off1
+	j.lane_out = off2
+	pending.append(j)
 	from_i = b
 	dir = exit_dir
 	lane = exit_lane
@@ -230,103 +387,35 @@ func _trim() -> void:
 	seg -= cut
 
 
-func _advance(pos: Vector3) -> void:
-	var flat := Vector3(pos.x, 0.0, pos.z)
-	while seg < path.size() - 1:
+# --- Path geometry -------------------------------------------------------------
+
+## Moves `seg` forward to the segment beside the car.
+func _advance() -> void:
+	var last := path.size() - 2
+	while seg < last:
 		var a := path[seg]
 		var ab := path[seg + 1] - a
-		if ab.length_squared() < 0.01 or (flat - a).dot(ab) / ab.length_squared() >= 1.0:
-			seg += 1
-		else:
+		if (pos.x - a.x) * ab.x + (pos.z - a.z) * ab.z < ab.x * ab.x + ab.z * ab.z:
 			break
+		seg += 1
 
 
-func _distance_to_path(pos: Vector3) -> float:
+func distance_to_path() -> float:
 	var flat := Vector3(pos.x, 0.0, pos.z)
 	var best := INF
 	for i in range(seg, mini(seg + 2, path.size() - 1)):
-		var a := path[i]
-		var ab := path[i + 1] - a
-		var t := clampf((flat - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-		best = minf(best, flat.distance_to(a + ab * t))
+		best = minf(best, flat.distance_to(Geometry3D.get_closest_point_to_segment(flat, path[i], path[i + 1])))
 	return best
 
 
-func _point_ahead(pos: Vector3, distance: float) -> Vector3:
-	var flat := Vector3(pos.x, 0.0, pos.z)
-	var a := path[seg]
-	var ab := path[seg + 1] - a
-	var t := clampf((flat - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-	var cur := a + ab * t
-	var remaining := distance
+## The point `distance` meters further along the path.
+func _point_ahead(distance: float) -> Vector3:
+	var cur := Geometry3D.get_closest_point_to_segment(Vector3(pos.x, 0.0, pos.z), path[seg], path[seg + 1])
 	for i in range(seg + 1, path.size()):
 		var nxt := path[i]
 		var d := cur.distance_to(nxt)
-		if d >= remaining and d > 0.0:
-			return cur + (nxt - cur) * (remaining / d)
-		remaining -= d
+		if d >= distance and d > 0.0:
+			return cur + (nxt - cur) * (distance / d)
+		distance -= d
 		cur = nxt
 	return cur
-
-
-## Fastest speed that still allows slowing down for every waypoint limit ahead.
-func _speed_limit_ahead(pos: Vector3) -> float:
-	var best := limits[mini(seg + 1, limits.size() - 1)]
-	var prev := Vector3(pos.x, 0.0, pos.z)
-	var acc := 0.0
-	for i in range(seg + 1, mini(seg + 14, path.size())):
-		acc += prev.distance_to(path[i])
-		prev = path[i]
-		best = minf(best, sqrt(limits[i] * limits[i] + 2.0 * 3.0 * acc))
-		if acc > 55.0:
-			break
-	return best
-
-
-## Stops at the line until the TrafficManager gives us the intersection.
-func _intersection_limit(pos: Vector3) -> float:
-	if pending.is_empty():
-		return INF
-	var it: Dictionary = pending[0]
-	var center: Vector3 = it["center"]
-	var d := Vector3(pos.x, 0.0, pos.z).distance_to(center)
-	if it["entered"]:
-		if d > City.ROAD_HALF + 6.0:
-			traffic.release(it["key"], self)
-			pending.pop_front()
-		return INF
-	if d < City.ROAD_HALF + 1.5:
-		it["entered"] = true
-		return INF
-	if d > 20.0:
-		return INF
-	if it["granted"] or traffic.request(it["key"], self):
-		it["granted"] = true
-		return INF
-	var stop_at := City.ROAD_HALF + 4.5 + vehicle.half_extents.z
-	return sqrt(2.0 * BRAKE_DECEL * maxf(d - stop_at, 0.0))
-
-
-## Free distance ahead along the steering direction (INF if nothing in range).
-func _sense(target_pt: Vector3) -> float:
-	if _probe == null:
-		_probe = BoxShape3D.new()
-		_probe.size = Vector3(1.7, 1.0, 0.6)
-	var xf := vehicle.global_transform
-	var ahead := target_pt - xf.origin
-	ahead.y = 0.0
-	if ahead.length_squared() < 0.01:
-		ahead = vehicle.heading()
-	ahead = ahead.normalized()
-	var reach := 6.0 + absf(vehicle.forward_speed) * 1.4
-	var params := PhysicsShapeQueryParameters3D.new()
-	params.shape = _probe
-	params.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP),
-		xf.origin + ahead * (vehicle.half_extents.z + 0.5) + Vector3.UP * 0.2)
-	params.motion = ahead * reach
-	params.collision_mask = Layers.VEHICLES | Layers.PLAYER | Layers.PEDESTRIANS
-	params.exclude = [vehicle.get_rid()]
-	var res := vehicle.get_world_3d().direct_space_state.cast_motion(params)
-	if res.size() < 2 or res[0] >= 1.0:
-		return INF
-	return res[0] * reach
