@@ -44,8 +44,9 @@ func follow(t: Node3D, is_vehicle: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var mm := event as InputEventMouseMotion
 	if mm != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= mm.relative.x * mouse_sensitivity
-		pitch = clampf(pitch - mm.relative.y * mouse_sensitivity, -1.35, 0.5)
+		# screen_relative: the UI's scale must not change the speed of the camera.
+		yaw -= mm.screen_relative.x * mouse_sensitivity
+		pitch = clampf(pitch - mm.screen_relative.y * mouse_sensitivity, -1.35, 0.5)
 		_free_look = 1.5
 
 
