@@ -49,3 +49,9 @@ Traps met so far:
 - The first launch after a shader change freezes for a few seconds while the shaders compile.
 - Jolt's "maximum number of jobs" warning shows up when test groups run in parallel. It didn't when a group ran alone.
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
+
+## Git
+
+- Commit each finished piece of work on `master` once all tests pass, without asking (the owner's choice, 2026-12-23).
+  One commit per piece. Don't commit unfinished or failing work.
+- There is no remote. Ask before adding one or pushing.
