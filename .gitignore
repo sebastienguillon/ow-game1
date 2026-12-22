@@ -1,0 +1,5 @@
+# Godot
+.godot/
+# Bundled engine binaries (download from godotengine.org)
+tools/godot/
+
