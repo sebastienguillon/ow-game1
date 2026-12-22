@@ -8,10 +8,13 @@ Built with Godot 4.8 (GDScript, Jolt physics). Everything is generated in code, 
 
 ## Run it
 
+Double-click `play.cmd` in Explorer. To add options, open a terminal in this folder and type `.\play.cmd`
+(PowerShell doesn't find it without the `.\`). From any other folder, use the full path.
+
 | | |
 |---|---|
 | `play.cmd` | Play |
-| `play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
+| `.\play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
 | `run_tests.cmd` | Headless tests, about 30 s |
