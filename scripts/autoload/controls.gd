@@ -31,7 +31,7 @@ func _ready() -> void:
 	_bind("toggle_help", [KEY_F1], [], [])
 	_bind("toggle_stats", [KEY_F3], [], [])
 	_bind("toggle_fullscreen", [KEY_F11], [], [])
-	_bind("release_mouse", [KEY_ESCAPE], [], [])
+	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 
 
 func _bind(action: StringName, keys: Array, buttons: Array, axes: Array, deadzone := 0.2) -> void:

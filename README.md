@@ -32,7 +32,7 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 ## Controls
 
 Keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. A gamepad works too:
-the left stick steers and the triggers drive.
+the left stick steers, the triggers drive, and Start opens the pause menu.
 
 | | On foot | Driving |
 |---|---|---|
@@ -43,7 +43,8 @@ the left stick steers and the triggers drive.
 | R | | flip your car back on its wheels |
 | Mouse | look around | look around (the camera swings back behind the car) |
 | T | +1 hour | +1 hour |
-| F1 / F3 / F11 / Esc | help / stats / fullscreen / free the mouse | |
+| Esc | pause menu: resume, fullscreen, quit | |
+| F1 / F3 / F11 | help / stats / fullscreen | |
 
 ## How it works
 
@@ -62,7 +63,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), the humanoid mesh
   systems/                Camera rig, time of day
-  ui/                     HUD, minimap
+  ui/                     HUD, minimap, pause menu
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes)
 ```

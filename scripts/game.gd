@@ -24,6 +24,7 @@ var peds: PedestrianManager
 var player: Player
 var rig: CameraRig
 var hud: Hud
+var pause_menu: PauseMenu
 var tod: TimeOfDay
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
@@ -97,6 +98,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.set_help_text(_help_text())
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 
 	if args.get("cam", "") == "aerial":
 		rig.distance_override = 260.0
@@ -138,7 +142,7 @@ func _help_text() -> String:
 		"Shift  sprint      Space  jump / handbrake",
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  flip your car      %s  +1 hour" % [k.call("reset_vehicle"), k.call("time_forward")],
-		"Mouse  look      Esc  free the mouse",
+		"Mouse  look      Esc  pause / quit",
 		"F1  this help      F3  stats      F11  fullscreen",
 	])
 
@@ -284,10 +288,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_stats"):
 		hud.show_stats = not hud.show_stats
 	elif event.is_action_pressed("toggle_fullscreen"):
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-	elif event.is_action_pressed("release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		PauseMenu.toggle_fullscreen()
+	elif event.is_action_pressed("pause"):
+		pause_menu.open()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

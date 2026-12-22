@@ -383,8 +383,45 @@ func _test_game() -> void:
 		await frames(90)
 		Input.action_release("accelerate")
 		check(is_instance_valid(stolen) and stolen.visible and absf(stolen.forward_speed) > 1.0, "and driven away (%.0f km/h)" % (stolen.forward_speed * 3.6))
+	await _check_pause(game)
 	game.queue_free()
 	await frames(2)
+
+
+## The pause menu, through real key events, while everything is moving.
+func _check_pause(game: Node) -> void:
+	var menu: PauseMenu = game.pause_menu
+	await _tap(KEY_ESCAPE)
+	check(menu.visible and paused, "Esc opens the pause menu")
+	await frames(3)
+	var before := _snapshot(game)
+	await frames(60)
+	check(_snapshot(game) == before, "cars, people and the clock stand still")
+	await _tap(KEY_ESCAPE)
+	check(not menu.visible and not paused, "Esc closes it")
+	await frames(60)
+	check(_snapshot(game) != before, "and the city moves again")
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_ENTER)
+	check(not menu.visible and not paused, "Enter chooses Resume")
+
+
+func _snapshot(game: Node) -> Array:
+	var car_positions := PackedVector3Array()
+	for ai: AIDriver in game.traffic.drivers:
+		car_positions.append(ai.pos)
+	return [car_positions, game.peds.pos.duplicate(), game.vehicle.global_position if game.vehicle != null else Vector3.ZERO, game.tod.hour]
+
+
+func _tap(key: Key) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = key
+		ev.physical_keycode = key
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await process_frame
+		await process_frame
 
 
 const DOWNTOWN := Vector3(-350.0, 0.0, -450.0)
