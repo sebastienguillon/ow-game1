@@ -35,6 +35,7 @@ func _run() -> void:
 		var c: Node = load("res://scripts/autoload/controls.gd").new()
 		c.name = "Controls"
 		root.add_child(c)
+	Settings.path = "user://test_settings_%d.cfg" % OS.get_process_id()      # leave the player's alone
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
@@ -53,6 +54,7 @@ func _run() -> void:
 			await groups[name].call()
 			world.queue_free()
 			await frames(2)
+	DirAccess.remove_absolute(Settings.path)
 	print("%d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -465,7 +467,7 @@ func _test_game() -> void:
 		await physics_frame
 		n += 1
 	Input.action_release("brake")
-	await frames(5)
+	await _check_camera(game)
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
@@ -501,6 +503,43 @@ func _test_game() -> void:
 	await _check_pause(game)
 	game.queue_free()
 	await frames(2)
+
+
+## The view from the car, with the car standing still.
+func _check_camera(game: Node) -> void:
+	var v: Vehicle = game.vehicle
+	var rig: CameraRig = game.rig
+	var side := func() -> float: return rad_to_deg(angle_difference(heading_of(v), rig.yaw))
+	await frames(120)
+	check(absf(side.call()) < 1.0, "the camera goes behind the car after getting in")
+	Input.action_press("look_right")
+	await frames(30)
+	Input.action_release("look_right")
+	Input.action_press("look_up")
+	await frames(10)
+	Input.action_release("look_up")
+	var chosen: float = side.call()
+	var tilt := rig.pitch
+	await frames(300)
+	check(absf(chosen) > 45.0 and absf(side.call() - chosen) < 0.5 and is_equal_approx(rig.pitch, tilt),
+		"the view stays where the player puts it (%.0f degrees, %.0f after 5 s)" % [chosen, side.call()])
+	v.place(v.global_position, v.global_basis.x)
+	await frames(240)
+	check(absf(side.call() - chosen) < 0.5, "and turns with the car (%.0f degrees after a right turn)" % side.call())
+	await _tap(KEY_C)
+	await frames(240)
+	check(absf(side.call()) < 0.5 and absf(rig.pitch - CameraRig.DEFAULT_PITCH) < 0.01, "C puts it back behind the car")
+
+	Settings.auto_center = true
+	Input.action_press("look_right")
+	await frames(30)
+	Input.action_release("look_right")
+	chosen = side.call()
+	await frames(80)
+	var kept: bool = absf(side.call() - chosen) < 0.5
+	await frames(300)
+	check(kept and absf(chosen) > 45.0 and absf(side.call()) < 0.5, "with auto-center it goes back by itself, after a moment")
+	Settings.auto_center = false
 
 
 ## Removes the traffic around `at`, so that nobody drives into what is being tested.
@@ -663,6 +702,32 @@ func _check_pause(game: Node) -> void:
 	await _tap(KEY_ESCAPE)
 	await _tap(KEY_ENTER)
 	check(not menu.visible and not paused, "Enter chooses Resume")
+
+	# Settings, with the keyboard alone.
+	Settings.auto_center = false
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	check(menu.settings.visible and menu.settings.auto_center.has_focus(), "Down and Enter open the settings, on the first one")
+	await _tap(KEY_ENTER)
+	var changed := Settings.auto_center
+	Settings.auto_center = false
+	Settings.load_saved()
+	check(changed and Settings.auto_center, "Enter switches auto-center on, and it is saved")
+	await _tap(KEY_ENTER)
+	Settings.load_saved()
+	check(not Settings.auto_center, "and off again")
+	await _tap(KEY_DOWN)
+	check(menu.settings.back_button.has_focus(), "Down goes to Back")
+	await _tap(KEY_ESCAPE)
+	check(menu.visible and not menu.settings.visible and menu.settings_button.has_focus(), "Esc goes back to the pause menu")
+	await _tap(KEY_ESCAPE)
+	check(not menu.visible and not paused, "and Esc again to the game")
+	var broken := FileAccess.open(Settings.path, FileAccess.WRITE)
+	broken.store_string("[camera]\nauto_center=\"maybe\"\n")
+	broken.close()
+	Settings.load_saved()
+	check(not Settings.auto_center, "nonsense in the settings file is ignored")
 
 
 func _snapshot(game: Node) -> Array:

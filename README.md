@@ -36,7 +36,8 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 ## Controls
 
 Keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. A gamepad works too:
-the left stick steers, the triggers drive, and Start opens the pause menu.
+the left stick steers, the triggers drive, the right stick looks around (click it to center the view), and Start
+opens the pause menu.
 
 | | On foot | Driving |
 |---|---|---|
@@ -45,10 +46,19 @@ the left stick steers, the triggers drive, and Start opens the pause menu.
 | Space | jump | handbrake (drift) |
 | F | enter the nearest vehicle (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
-| Mouse | look around | look around (the camera swings back behind the car) |
+| Mouse | look around | look around; the view stays where you put it and turns with the car |
+| C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
-| Esc | pause menu: resume, fullscreen, quit | |
+| Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
+
+## Settings
+
+Esc, then Settings. Changes take effect at once and are kept in `%APPDATA%\Godot\app_userdata\OW Game 1\settings.cfg`.
+
+| Tab | Setting | Default | |
+|---|---|---|---|
+| Camera | Auto-center while driving | off | On: the view swings back behind the car 1.5 s after you stop moving it |
 
 ## How it works
 
@@ -71,8 +81,8 @@ scripts/
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
-  systems/                Camera rig, time of day
-  ui/                     HUD, minimap, pause menu
+  systems/                Camera rig, time of day, saved settings
+  ui/                     HUD, minimap, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models and textures (docs/CREDITS.md)

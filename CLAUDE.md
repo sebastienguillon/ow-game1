@@ -37,6 +37,13 @@ What that means in practice:
 - Everything that moves is updated in `_physics_process` and interpolated by the engine.
   After a teleport, call `reset_physics_interpolation`.
 
+## Settings
+
+- What the player can choose lives in `Settings` (static variables, saved at once) and in a tab of `SettingsMenu`.
+  Build menus from `MenuStyle`, so that mouse, keyboard and gamepad all work.
+- The owner's rule for the camera: the view the player sets stays until the player changes it. Whatever moves it by
+  itself must be a setting that is off by default.
+
 ## Test and measure
 
 - `run_tests.cmd` runs all tests, headless and in parallel, in about 30 s.

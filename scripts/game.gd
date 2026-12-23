@@ -48,6 +48,7 @@ func _ready() -> void:
 	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
+	Settings.load_saved()
 	Look.prepare(self)
 	_build_environment()
 	_build_static_world()
@@ -153,7 +154,8 @@ func _help_text() -> String:
 		"Shift  run         Space  jump / handbrake",
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  flip your car      %s  +1 hour" % [k.call("reset_vehicle"), k.call("time_forward")],
-		"Mouse  look      Esc  pause / quit",
+		"Mouse  look      %s  view from behind the car" % k.call("center_camera"),
+		"Esc  pause / settings / quit",
 		"F1  this help      F3  stats      F11  fullscreen",
 	])
 

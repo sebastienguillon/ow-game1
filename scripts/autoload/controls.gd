@@ -20,6 +20,7 @@ func _ready() -> void:
 	_bind("steer_right", [KEY_D, KEY_RIGHT], [], [[JOY_AXIS_LEFT_X, 1.0]])
 	_bind("handbrake", [KEY_SPACE], [JOY_BUTTON_RIGHT_SHOULDER], [])
 	_bind("reset_vehicle", [KEY_R], [JOY_BUTTON_BACK], [])
+	_bind("center_camera", [KEY_C], [JOY_BUTTON_RIGHT_STICK], [])
 	# Both
 	_bind("interact", [KEY_F], [JOY_BUTTON_Y], [])
 	_bind("look_left", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
