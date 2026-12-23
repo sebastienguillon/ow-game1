@@ -1,0 +1,750 @@
+"""Tools shared by the scripts that build cars (sedan.py, coupe.py).
+
+A car script describes a shape and calls run(), which exports <name>.glb with these meshes: "body",
+"glass", "wheel" (centred on its axle, +X is the outer side) and "far" (the whole car in one light mesh).
+  blender --background --python tools/blender/<car>.py -- <out dir> [--preview dir] [--shots a,b]
+<out dir> "-" exports nothing. Blender axes: +Y is the front of the car, Z = 0 is the road.
+"""
+import math, os, sys
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
+
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+OUT = ARGS[0]
+
+
+def option(name, default=""):
+    return ARGS[ARGS.index(name) + 1] if name in ARGS else default
+
+# Material ids, read by shaders/car.gdshader from UV.x.
+PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP = range(14)
+GLASS = 20
+
+
+class Spec:
+    """What the shared steps need to know about a car (sizes in metres)."""
+
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006):
+        self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
+        self.rim = rim              # radius of the rim, for the light version
+        self.inside = inside        # says if a point is inside the cabin: left out of the light version
+        self.lift = lift            # parts lying this close to the body do not shade it (see shade_open_sky)
+
+
+class Curve:
+    """Smooth curve through points that never overshoots them (monotone cubic)."""
+
+    def __init__(self, *pts):
+        pts = sorted(pts)
+        self.x = np.array([p[0] for p in pts], float)
+        self.y = np.array([p[1] for p in pts], float)
+        h = np.diff(self.x)
+        d = np.diff(self.y) / h
+        m = np.zeros(len(pts))
+        m[0], m[-1] = d[0], d[-1]
+        for i in range(1, len(pts) - 1):
+            if d[i - 1] * d[i] > 0:
+                w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+                m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+        self.m = m
+
+    def __call__(self, v):
+        x = self.x
+        if v <= x[0]:
+            return float(self.y[0])
+        if v >= x[-1]:
+            return float(self.y[-1])
+        i = int(np.searchsorted(x, v)) - 1
+        h = x[i + 1] - x[i]
+        t = (v - x[i]) / h
+        return float((1 + 2 * t) * (1 - t) ** 2 * self.y[i] + t * (1 - t) ** 2 * h * self.m[i]
+                     + t * t * (3 - 2 * t) * self.y[i + 1] + t * t * (t - 1) * h * self.m[i + 1])
+
+
+def smooth(a, b, v):
+    t = min(max((v - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+# --- Small mesh toolkit ----------------------------------------------------------------------
+
+MATS = {}
+
+
+def mat(i):
+    if i not in MATS:
+        looks = {PAINT: ((.09, .16, .30), .5, .25), TRIM: ((.012, .012, .013), 0, .55), CHROME: ((.7, .7, .7), 1, .12),
+                 HEAD: ((.95, .95, 1), 0, .2), TAIL: ((.35, .008, .01), 0, .12), RIM: ((.45, .46, .48), 1, .25),
+                 CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
+                 SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
+                 AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12),
+                 GLASS: ((.02, .025, .025), 0, .02)}
+        col, metal, rough = looks[i]
+        m = bpy.data.materials.new(f"m{i}")
+        m.use_nodes = True
+        b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Base Color"].default_value = (*col, 1)
+        b.inputs["Metallic"].default_value = metal
+        b.inputs["Roughness"].default_value = rough
+        if i == PAINT:
+            b.inputs["Coat Weight"].default_value = 1
+            b.inputs["Coat Roughness"].default_value = .04
+        if i == HEAD:
+            b.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+            b.inputs["Emission Strength"].default_value = 1.5
+        if i == GLASS:
+            b.inputs["Alpha"].default_value = .45
+            m.surface_render_method = "BLENDED"
+        MATS[i] = m
+    return MATS[i]
+
+
+def make(name, verts, faces, material, link=True):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.materials.append(mat(material))
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def from_bmesh(name, bm, material):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.clear()
+    me.materials.append(mat(material))
+    for p in me.polygons:
+        p.material_index = 0
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def rounded(pts, r, n=5):
+    """A polygon with its corners rounded. A point may carry its own radius as a third number."""
+    out = []
+    for i, p in enumerate(pts):
+        rr = p[2] if len(p) > 2 else r
+        a, b, c = Vector(pts[i - 1][:2]), Vector(p[:2]), Vector(pts[(i + 1) % len(pts)][:2])
+        d1, d2 = min(rr, (a - b).length * .48), min(rr, (c - b).length * .48)
+        p1, p2 = b + (a - b).normalized() * d1, b + (c - b).normalized() * d2
+        for k in range(n + 1):
+            t = k / n
+            out.append((1 - t) ** 2 * p1 + 2 * t * (1 - t) * b + t * t * p2)
+    return out
+
+
+def resample(pts, step, closed=True):
+    pts = [Vector(p) for p in pts]
+    if closed:
+        pts.append(pts[0])
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, int(math.ceil((b - a).length / step)))
+        out += [a.lerp(b, k / n) for k in range(n)]
+    if not closed:
+        out.append(pts[-1])
+    return out
+
+
+class Skin:
+    """A finished surface that other parts are laid onto."""
+
+    def __init__(self, *objs):
+        self.trees = []
+        for o in objs:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            self.trees.append(BVHTree.FromBMesh(bm))
+            bm.free()
+
+    def hit(self, origin, direction):
+        best = None
+        for t in self.trees:
+            loc, nor, _, dist = t.ray_cast(origin, direction)
+            if loc is not None and (best is None or dist < best[2]):
+                best = (loc, nor if nor.dot(direction) < 0 else -nor, dist)
+        return best
+
+
+class Frame:
+    """A drawing board in front of the car: (u, v) on the board is shot along `look` onto the skin."""
+
+    def __init__(self, origin, u, look, v=(0, 0, 1)):
+        self.o, self.u, self.v, self.d = Vector(origin), Vector(u).normalized(), Vector(v), Vector(look).normalized()
+
+    def shoot(self, skin, p):
+        return skin.hit(self.o + self.u * p[0] + self.v * p[1] - self.d * 1.5, self.d)
+
+    def mirrored(self):
+        f = Frame.__new__(Frame)
+        m = Vector((-1, 1, 1))
+        f.o, f.u, f.v, f.d = self.o * m, self.u * m, self.v * m, self.d * m
+        return f
+
+
+SIDE_R = Frame((1.2, 0, 0), (0, 1, 0), (-1, 0, 0))
+FROM_TOP = Frame((0, 0, 2), (1, 0, 0), (0, 0, -1), (0, 1, 0))
+FROM_FRONT = Frame((0, 3, 0), (1, 0, 0), (0, -1, 0))
+FROM_BACK = Frame((0, -3, 0), (1, 0, 0), (0, 1, 0))
+
+def fill(outline, step):
+    pts = resample(outline, step)
+    n = len(pts)
+    lo = [min(p[i] for p in pts) for i in (0, 1)]
+    hi = [max(p[i] for p in pts) for i in (0, 1)]
+
+    def inside(q):
+        c = False
+        for i in range(n):
+            a, b = pts[i], pts[i - 1]
+            if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                c = not c
+        return c
+
+    more = []
+    y = lo[1] + step * .5
+    row = 0
+    while y < hi[1]:
+        x = lo[0] + step * (.5 if row % 2 else 1.0)
+        while x < hi[0]:
+            q = Vector((x, y))
+            if inside(q) and min((q - p).length for p in pts) > step * .55:
+                more.append(q)
+            x += step
+        y += step * .866
+        row += 1
+    v, _, f, *_ = delaunay_2d_cdt([Vector(p) for p in pts] + more, [(i, (i + 1) % n) for i in range(n)], [], 1, 1e-6)
+    return v, [list(t) for t in f], n
+
+
+def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=False):
+    """A sheet with the given outline lying on the skin, `offset` above it."""
+    v, f, _ = fill(outline, step)
+    co = []
+    for p in v:
+        h = frame.shoot(skin, p)
+        co.append(h[0] + h[1] * offset if h else Vector((0, 0, -9)))
+    o = make(name, co, f, material)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[x for x in bm.verts if x.co.z < -1], context="VERTS")
+    bm.normal_update()
+    if sum(x.normal.dot(frame.d) for x in bm.faces) > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12):
+    """A solid that cuts a hollow of the given outline and depth into the skin."""
+    v, f, n = fill(outline, step)
+    top, bot = [], []
+    for p in v:
+        h = frame.shoot(skin, p)
+        base = h[0] if h else frame.o
+        top.append(base - frame.d * out)
+        bot.append(base + frame.d * depth)
+    m = len(v)
+    faces = [list(t) for t in f] + [[i + m for i in reversed(t)] for t in f]
+    faces += [[i, (i + 1) % n, (i + 1) % n + m, i + m] for i in range(n)]
+    return solid(make("cut", top + bot, faces, material))
+
+
+def solid(o):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def prism(outline, axis, a, b, material):
+    """The outline pushed straight through along one axis ("x" or "z")."""
+    n = len(outline)
+    if axis == "x":
+        vs = [(a, p[0], p[1]) for p in outline] + [(b, p[0], p[1]) for p in outline]
+    else:
+        vs = [(p[0], p[1], a) for p in outline] + [(p[0], p[1], b) for p in outline]
+    fs = [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, i + n, (i + 1) % n + n, (i + 1) % n] for i in range(n)]
+    return solid(make("cut", vs, fs, material))
+
+
+def cut(o, tools):
+    for t in tools:
+        m = o.modifiers.new("cut", "BOOLEAN")
+        m.operation, m.solver, m.object, m.material_mode = "DIFFERENCE", "EXACT", t, "TRANSFER"
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    for t in tools:
+        bpy.data.objects.remove(t)
+
+
+def ribbon(skin, frame, line, width, material, offset=.0012, closed=False, step=.03, crown=0.0):
+    """A thin strip following a line on the skin: panel gaps, window seals, arch lips."""
+    pts = resample(line, step, closed)
+    hits = [frame.shoot(skin, p) for p in pts]
+    keep = [h for h in hits if h]
+    if len(keep) < 2:
+        return None
+    vs, fs, n = [], [], len(keep)
+    cols = 3 if crown else 2
+    for i, (p, nor, _) in enumerate(keep):
+        a = keep[i - 1][0] if i or closed else p
+        b = keep[(i + 1) % n][0] if i < n - 1 or closed else p
+        side = (b - a).cross(nor).normalized() * width * .5
+        vs.append(p - side + nor * offset)
+        if crown:
+            vs.append(p + nor * (offset + crown))
+        vs.append(p + side + nor * offset)
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        if (keep[i][0] - keep[j][0]).length > .2:
+            continue
+        for c in range(cols - 1):
+            fs.append([i * cols + c, i * cols + c + 1, j * cols + c + 1, j * cols + c])
+    o = make("line", vs, fs, material)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.normal_update()
+    if sum(x.normal.dot(keep[min(x.verts[0].index // cols, n - 1)][1]) for x in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def box(center, size, material, bevel=.0, seg=2, rot=None, taper=None):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+        if taper and v.co.z > 0:
+            v.co.x *= taper[0]
+            v.co.y *= taper[1]
+    if bevel:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=seg, profile=.5, affect="EDGES")
+    m = Matrix.Translation(center)
+    if rot:
+        m = m @ Matrix.Rotation(rot[0], 4, "X") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[2], 4, "Z")
+    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+    return from_bmesh("box", bm, material)
+
+
+def tube(points, r, material, n=8, closed=False):
+    pts = [Vector(p) for p in points]
+    vs, fs, m = [], [], len(pts)
+    for i, p in enumerate(pts):
+        a = pts[i - 1] if i or closed else p
+        b = pts[(i + 1) % m] if i < m - 1 or closed else p
+        t = (b - a).normalized()
+        s = t.orthogonal().normalized() if abs(t.x) < .9 else t.cross(Vector((0, 0, 1))).normalized()
+        s = t.cross(Vector((0, 0, 1)) if abs(t.z) < .9 else Vector((1, 0, 0))).normalized()
+        u = t.cross(s)
+        vs += [p + (s * math.cos(2 * math.pi * k / n) + u * math.sin(2 * math.pi * k / n)) * r for k in range(n)]
+    for i in range(m if closed else m - 1):
+        j = (i + 1) % m
+        fs += [[i * n + k, i * n + (k + 1) % n, j * n + (k + 1) % n, j * n + k] for k in range(n)]
+    if not closed:
+        fs += [list(range(n)), [(m - 1) * n + k for k in reversed(range(n))]]
+    return solid(make("tube", vs, fs, material))
+
+
+def lathe(profile, n, material_of, axis_x=0.0):
+    """Turns (x along the axle, radius) around the axle."""
+    vs, fs, mats = [], [], []
+    m = len(profile)
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        vs += [(axis_x + p[0], p[1] * math.cos(a), p[1] * math.sin(a)) for p in profile]
+    for k in range(n):
+        j = (k + 1) % n
+        for i in range(m - 1):
+            fs.append([k * m + i, k * m + i + 1, j * m + i + 1, j * m + i])
+            mats.append(material_of(i))
+    o = make("lathe", vs, fs, TRIM)
+    o.data.materials.clear()
+    used = sorted(set(mats))
+    for u in used:
+        o.data.materials.append(mat(u))
+    for p, u in zip(o.data.polygons, mats):
+        p.material_index = used.index(u)
+    return o
+
+
+def join(name, objs):
+    objs = [o for o in objs if o]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = objs[0]
+    o.name = o.data.name = name
+    return o
+
+def thicken(o, depth):
+    o.data.materials.append(mat(CABIN))
+    m = o.modifiers.new("t", "SOLIDIFY")
+    m.thickness, m.offset, m.material_offset, m.material_offset_rim = depth, -1, 1, 1
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=m.name)
+
+
+def bars(skin, frame, half_width_at, zs, depth, r, material):
+    """Horizontal bars set back inside an opening."""
+    out = []
+    for z in zs:
+        w = half_width_at(z)
+        pts = []
+        for u in np.linspace(-w, w, 15):
+            h = frame.shoot(skin, (u, z))
+            if h:
+                pts.append(h[0] + frame.d * depth)
+        out.append(tube(pts, r, material, 6))
+    return out
+
+def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM):
+    """A number plate facing forwards, or backwards with `back`."""
+    s = -1 if back else 1
+    parts = [box(center, (size[0], .012, size[1]), paper, .004, 1),
+             box(center + Vector((0, -.004 * s, 0)), (size[0] + .02, .010, size[1] + .02), edge, .004, 1)]
+    t = bpy.data.curves.new("t", "FONT")
+    t.body, t.size, t.align_x, t.align_y, t.resolution_u = "7KR 4127", .095, "CENTER", "CENTER", 1
+    to = bpy.data.objects.new("t", t)
+    bpy.context.scene.collection.objects.link(to)
+    to.rotation_euler = (math.pi / 2, 0, 0 if back else math.pi)
+    to.location = center + Vector((0, .0068 * s, 0))
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(to)
+    me.transform(to.matrix_world)
+    bpy.data.objects.remove(to)
+    me.materials.clear()
+    me.materials.append(mat(ink))
+    text = bpy.data.objects.new("plate_text", me)
+    bpy.context.scene.collection.objects.link(text)
+    return parts + [text]
+
+
+def smooth_line(pts, n=8):
+    """A soft curve through the points (Catmull-Rom)."""
+    p = [Vector(q) for q in pts]
+    p = [p[0] * 2 - p[1]] + p + [p[-1] * 2 - p[-2]]
+    out = []
+    for i in range(1, len(p) - 2):
+        for k in range(n):
+            t = k / n
+            out.append(.5 * ((2 * p[i]) + (p[i + 1] - p[i - 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t * t
+                             + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t ** 3))
+    out.append(p[-2])
+    return out
+
+def trim_hidden(o, hidden):
+    """Darkens what sits under the windscreens (the faces `hidden` says yes to) and thins out the flat underside."""
+    names = [m.name for m in o.data.materials]
+    if "m6" not in names:
+        o.data.materials.append(mat(CABIN))
+    if "m1" not in names:
+        o.data.materials.append(mat(TRIM))
+    names = [m.name for m in o.data.materials]
+    cabin, trim = names.index("m6"), names.index("m1")
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.normal_update()
+    under = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.normal.z < -.9 and c.z < .4:
+            f.material_index = trim
+            under.append(f)
+        elif f.normal.z > .5 and hidden(f):
+            f.material_index = cabin
+    edges = {e for f in under for e in f.edges}
+    verts = {v for f in under for v in f.verts}
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(6), verts=list(verts), edges=list(edges), delimit={"MATERIAL"})
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def finish(o, angle=38):
+    for p in o.data.polygons:
+        p.use_smooth = True
+    o.data.set_sharp_from_angle(angle=math.radians(angle))
+
+
+def keep_reflections(o, source, crisp=False):
+    """Cutting holes disturbs the shading around them: takes the normals back from the uncut shape.
+    With `crisp`, large faces decide the shading, so flat panels stay flat up to their narrow rounded edges."""
+    finish(o, 35)
+    src = source.data
+    for p in src.polygons:
+        p.use_smooth = True
+    bm = bmesh.new()
+    bm.from_mesh(src)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.normal_update()
+    if crisp:
+        for v in bm.verts:
+            v.normal = sum((f.normal * f.calc_area() for f in v.link_faces), Vector()).normalized()
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(bm)
+    from mathutils.interpolate import poly_3d_calc
+    me = o.data
+    paint = [i for i, m in enumerate(me.materials) if m.name == "m0"]
+    normals = [Vector(n.vector) for n in me.corner_normals]
+    for p in me.polygons:
+        if p.material_index not in paint:
+            continue
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            loc, _, fi, dist = tree.find_nearest(co)
+            if loc is None or dist > .002:
+                continue
+            vs = bm.faces[fi].verts
+            w = poly_3d_calc([v.co for v in vs], loc)
+            n = sum((v.normal * k for v, k in zip(vs, w)), Vector()).normalized()
+            if n.dot(p.normal) > .7:
+                normals[li] = n
+    bm.free()
+    me.normals_split_custom_set([tuple(n) for n in normals])
+
+
+def solid_normals(o):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+# --- Finishing -------------------------------------------------------------------------------
+
+def shade_open_sky(o, lift, rays=48):
+    """Stores how much sky each corner sees (0..1) in the vertex colour: soft contact shadows for free.
+    It looks from `lift` metres above the surface."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    floor = [bm.verts.new(p) for p in ((-3, -4, 0), (3, -4, 0), (3, 4, 0), (-3, 4, 0))]
+    bm.faces.new(floor)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    rng = np.random.default_rng(7)
+    d = rng.normal(size=(rays, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    dirs = [Vector(v) for v in d]
+    me = o.data
+    cache = {}
+    vals = np.ones((len(me.loops), 4), np.float32)
+    nor = me.corner_normals
+    for p in me.polygons:
+        for li in p.loop_indices:
+            vi = me.loops[li].vertex_index
+            n = Vector(nor[li].vector)
+            key = (vi, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+            if key not in cache:
+                start = me.vertices[vi].co + n * lift
+                got = tot = 0.0
+                for q in dirs:
+                    c = q.dot(n)
+                    q2 = q if c > 0 else -q
+                    c = abs(c)
+                    tot += c
+                    if tree.ray_cast(start, q2, 1.2)[0] is None:
+                        got += c
+                cache[key] = got / tot
+            vals[li, :3] = cache[key]
+    att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
+    att.data.foreach_set("color_srgb", vals.ravel())
+    me.color_attributes.active_color = att
+
+
+def tag(o):
+    """Writes the material id into UV.x and leaves one material on the mesh."""
+    me = o.data
+    ids = [int(m.name.split(".")[0][1:]) for m in me.materials]
+    for uv in list(me.uv_layers):
+        me.uv_layers.remove(uv)
+    layer = me.uv_layers.new(name="UVMap")
+    for p in me.polygons:
+        for li in p.loop_indices:
+            # glTF flips V, and only U carries information here.
+            layer.data[li].uv = (float(ids[p.material_index]), 1.0)
+    one = bpy.data.materials.get("car") or bpy.data.materials.new("car")
+    me.materials.clear()
+    me.materials.append(one)
+    for p in me.polygons:
+        p.material_index = 0
+
+
+def drop_pieces(o, test):
+    """Removes the loose pieces of a mesh that `test`, given their vertices, says yes to."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    seen, gone = set(), []
+    for v in bm.verts:
+        if v in seen:
+            continue
+        stack, piece = [v], []
+        seen.add(v)
+        while stack:
+            q = stack.pop()
+            piece.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+        if test(piece):
+            gone += piece
+    bmesh.ops.delete(bm, geom=gone, context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def far_copy(spec, car, pane, target=4200):
+    """The whole car in one light mesh, for traffic in the distance."""
+    parts = []
+    for o in (car, pane):
+        c = o.copy()
+        c.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(c)
+        parts.append(c)
+    # Small parts vanish at a distance: drop loose pieces under 12 cm, except lamps.
+    lamps = [i for i, m in enumerate(car.data.materials) if m in (MATS.get(TAIL), MATS.get(AMBER), MATS.get(LAMP))]
+
+    def dropped(piece):
+        size = max(max(q.co[i] for q in piece) - min(q.co[i] for q in piece) for i in range(3))
+        if all(spec.inside(q.co) for q in piece):
+            return True
+        return (size < .12 or len(piece) < 60 and size < .5) and piece[0].link_faces[0].material_index not in lamps
+
+    drop_pieces(parts[0], dropped)
+    # The glass of a lamp would hide it, as glass is opaque here.
+    drop_pieces(parts[1], lambda piece: max((q.co - piece[0].co).length for q in piece) < .2)
+    parts[0].data.normals_split_custom_set([(0, 0, 0)] * len(parts[0].data.loops))
+    m = parts[0].modifiers.new("d", "DECIMATE")
+    m.ratio = min(1.0, (target - 4 * 260 - count(parts[1])) / count(parts[0]))
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    for x in (1, -1):
+        for y in (spec.axle, -spec.axle):
+            r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
+            t = lathe([(-w, rim), (-w, r - .02), (-w + .03, r), (w - .03, r), (w, r - .02), (w, rim)], 14, lambda i: TIRE)
+            d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], 14, lambda i: RIM)
+            for o in (t, d):
+                solid_normals(o)
+            if sum(p.normal.x * p.area for p in d.data.polygons) < 0:
+                d.data.flip_normals()
+            for o in (t, d):
+                o.data.transform(Matrix.Translation((x * spec.wheel_x, y, r)) @ (Matrix.Rotation(math.pi, 4, "Z") if x < 0 else Matrix()))
+                parts.append(o)
+    for o in parts:
+        finish(o, 40)
+    return join("far", parts)
+
+
+def count(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def preview(name, folder, shots):
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    nt = world.node_tree
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    try:
+        sky.sun_elevation = math.radians(38)
+        sky.sun_rotation = math.radians(-140)
+        sky.sun_disc = False
+    except AttributeError:
+        pass
+    nt.links.new(sky.outputs[0], nt.nodes["Background"].inputs[0])
+    nt.nodes["Background"].inputs[1].default_value = .25
+    scene.world = world
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 3.5
+    sun.data.angle = .01
+    sun.rotation_euler = (math.radians(48), 0, math.radians(140))
+    scene.collection.objects.link(sun)
+    g = make("floor", [(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], [[0, 1, 2, 3]], CABIN)
+    g.data.materials[0] = bpy.data.materials.new("floor")
+    g.data.materials[0].use_nodes = True
+    fb = next(n for n in g.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    fb.inputs["Base Color"].default_value = (.12, .12, .12, 1)
+    # Dark buildings around, so the paint has something to mirror.
+    for x in (-14, 14):
+        for i in range(-2, 3):
+            box((x, i * 11, 4), (8, 9.5, 8 + (i % 2) * 3), SEAT, 0)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    scene.view_settings.view_transform = "AgX"
+    views = {"front": ((3.4, 5.0, 1.45), (0, .25, .62), 48), "side": ((6.6, 0, 1.2), (0, 0, .68), 48),
+             "back": ((-3.4, -5.0, 1.6), (0, -.25, .66), 48), "nose": ((.9, 5.2, .95), (0, 1.8, .6), 70),
+             "top": ((2.6, 2.6, 3.6), (0, 0, .7), 40), "wheel": ((2.8, 2.0, .6), (.8, 1.35, .42), 60),
+             "tail": ((-1.4, -5.0, 1.15), (0, -2.0, .72), 70), "cabin": ((2.5, 1.3, 1.55), (0, .1, .95), 50),
+             # From far away, nearly without perspective: for judging proportions.
+             "flatside": ((-24, 0, .8), (0, 0, .66), 170), "flatfront": ((0, 24, .8), (0, 0, .66), 300),
+             "flatback": ((0, -24, .8), (0, 0, .66), 300)}
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
+    for s in shots:
+        pos, look, lens = views[s]
+        cam.location = pos
+        cam.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens, cam.data.clip_start = lens, 18 if s.startswith("flat") else .1
+        scene.render.filepath = os.path.join(folder, f"{name}_{s}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def run(spec, build):
+    """Builds the car, renders the wanted pictures and exports the model."""
+    bpy.ops.wm.read_homefile(use_empty=True)
+    MATS.clear()
+    car, pane, wh = build()
+    print("TRIS body", count(car), "glass", count(pane), "wheel", count(wh), "total", count(car) + count(pane) + 4 * count(wh))
+    print("SIZE", tuple(round(v, 3) for v in car.dimensions))
+    if "--preview" in ARGS:
+        spots = []
+        for x in (1, -1):
+            for y in (spec.axle, -spec.axle):
+                w = wh.copy()
+                w.location = (x * spec.wheel_x, y, spec.wheel_r)
+                if x < 0:
+                    w.rotation_euler = (0, 0, math.pi)
+                bpy.context.scene.collection.objects.link(w)
+                spots.append(w)
+        wh.hide_render = True
+        known = set(bpy.data.objects)
+        preview(spec.name, option("--preview"), option("--shots", "front,side,back,nose").split(","))
+        for o in spots + [o for o in bpy.data.objects if o not in known]:
+            bpy.data.objects.remove(o)
+    if OUT != "-":
+        far = far_copy(spec, car, pane)
+        print("FAR", count(far))
+        for o in (car, wh, far):
+            shade_open_sky(o, spec.lift)
+        for o in (car, pane, wh, far):
+            tag(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in (car, pane, wh, far):
+            o.hide_render = False
+            o.select_set(True)
+        os.makedirs(OUT, exist_ok=True)
+        path = os.path.join(OUT, spec.name + ".glb")
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_animations=False,
+                                  export_vertex_color="ACTIVE", export_materials="PLACEHOLDER", export_apply=False)
+        print("DONE", os.path.getsize(path) // 1024, "KB")
+

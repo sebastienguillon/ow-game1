@@ -11,6 +11,7 @@ const NEAR := 40.0           ## People closer than this (m) get a skeleton...
 const POOL := 4              ## ...at most this many of each model.
 const DISTANT := 85.0        ## People beyond this distance (m) are drawn with...
 const DISTANT_TRIANGLES := 300      ## ...about this many triangles.
+const SEATED_DEPTH := 0.17   ## Someone in a car is drawn down to this far below the hips (m).
 const FRAMES := 16
 const CLIPS := ["walk", "jog"]
 ## Multiplied with the clothes' own colours.
@@ -121,12 +122,25 @@ static func seated(who: String, parent: Node) -> ArrayMesh:
 			out[Mesh.ARRAY_VERTEX] = turn * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 			out[Mesh.ARRAY_NORMAL] = Transform3D(turn.basis) * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)
 			out[Mesh.ARRAY_COLOR] = (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-			out[Mesh.ARRAY_INDEX] = arrays[Mesh.ARRAY_INDEX]
+			out[Mesh.ARRAY_INDEX] = _without_shins(out[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX])
 			mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 			mesh.surface_set_material(0, Look.seated_material())
 	scene.free()
 	return mesh
+
+
+## Drops what is further below the hips than SEATED_DEPTH: it is out of sight in a car, and would
+## stick out under a low one.
+static func _without_shins(vertices: PackedVector3Array, triangles: PackedInt32Array) -> PackedInt32Array:
+	var kept := PackedInt32Array()
+	for i in range(0, triangles.size(), 3):
+		var a := triangles[i]
+		var b := triangles[i + 1]
+		var c := triangles[i + 2]
+		if minf(vertices[a].y, minf(vertices[b].y, vertices[c].y)) > -SEATED_DEPTH:
+			kept.append_array([a, b, c])
+	return kept
 
 
 # --- Called by PedestrianManager ------------------------------------------------------------------

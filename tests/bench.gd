@@ -31,6 +31,7 @@ var last_us := 0
 var rush_car: Node3D
 var measuring := false
 var slow_log: Array = []               ## [ms, where the time went]; the worst are printed.
+var pipelines := 0                     ## Pipelines (shader variants) the driver has built so far.
 var slow_at := PackedStringArray()     ## When slow frames came: an even rhythm points outside the game.
 
 
@@ -126,6 +127,14 @@ func _tick_ended() -> void:
 	tick_start = 0
 
 
+func _count_pipelines() -> int:
+	var n := 0
+	for what: Performance.Monitor in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH,
+			Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW]:
+		n += int(Performance.get_monitor(what))
+	return n
+
+
 func _on_physics() -> void:
 	_tick_ended()
 	tick_start = Time.get_ticks_usec()
@@ -140,6 +149,8 @@ func _on_frame() -> void:
 	var ms := (now - last_us) * 0.001
 	last_us = now
 	elapsed += ms * 0.001
+	var built := _count_pipelines() - pipelines
+	pipelines += built
 	var warmup := float(args.get("warmup", "9"))
 	if elapsed < warmup:
 		startup_ms.append(ms)
@@ -154,10 +165,10 @@ func _on_frame() -> void:
 		slow_at.append("%.2f" % elapsed)
 	if is_slow:
 		# Where the frame went: ticks and _process callbacks are scripts; the rest is the engine and the driver.
-		slow_log.append([ms, "  slow: t=%.2fs %.1f ms | %d ticks %.1f | scene %.1f | render cpu %.1f | gpu %.1f | chunks %.1f (%d queued) | cars %.1f | peds %.1f" % [
+		slow_log.append([ms, "  slow: t=%.2fs %.1f ms | %d ticks %.1f | scene %.1f | render cpu %.1f | gpu %.1f | chunks %.1f (%d queued) | cars %.1f | peds %.1f | %d pipelines built" % [
 			elapsed, ms, frame_ticks, frame_tick_ms, scene_ms[scene_ms.size() - 1] if not scene_ms.is_empty() else 0.0,
 			render_cpu_ms[render_cpu_ms.size() - 1], gpu_ms[gpu_ms.size() - 1], game.chunks.last_ms, game.chunks.pending(),
-			game.traffic.last_ms, game.peds.last_ms]])
+			game.traffic.last_ms, game.peds.last_ms, built]])
 	frame_ticks = 0
 	frame_tick_ms = 0.0
 	if elapsed >= warmup + float(args.get("secs", "20")):

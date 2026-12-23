@@ -15,5 +15,5 @@ The shop and street names in `assets/surfaces/signs.png` are drawn with fonts fr
 License: Abril Fatface, Alfa Slab One, Bebas Neue, Fjalla One, Limelight, Lobster, Oleo Script, Oswald, Playfair Display SC
 and Righteous. The license allows this use. The fonts themselves are not part of the game.
 
-Made for this game, by the scripts in `tools/blender/`: walking and running, the car, the trees and their leaves, the
+Made for this game, by the scripts in `tools/blender/`: walking and running, the cars, the trees and their leaves, the
 street furniture, and the wooden siding, roof shingles and corrugated steel.

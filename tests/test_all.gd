@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, sedan, player, traffic, crowd, game, demo, people.
+## Groups: city, look, streaming, coupe, sedan, player, traffic, crowd, game, demo, people.
 
 var failures := 0
 var world: Node3D
@@ -41,7 +41,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"sedan": _test_vehicle.bind("sedan"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
+		"coupe": _test_vehicle.bind("coupe"), "sedan": _test_vehicle.bind("sedan"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people,
 	}
 	for name: String in groups:
@@ -198,6 +198,7 @@ func _test_vehicle(kind: String) -> void:
 	if true:
 		var v := VehicleFactory.create(kind, Color.WHITE)
 		world.add_child(v)
+		_check_room(v)
 		v.place(Vector3(0.0, 0.8, 0.0), Vector3.FORWARD)
 		await frames(90)
 		check(v.grounded_wheels == 4 and absf(v.linear_velocity.y) < 0.05, "%s settles on its 4 wheels (height %.2f)" % [kind, v.global_position.y])
@@ -285,6 +286,25 @@ func _test_vehicle(kind: String) -> void:
 		check(not v.is_flipped() and spun > deg_to_rad(45.0), "%s drifts with the handbrake" % kind)
 		v.queue_free()
 		await frames(2)
+
+
+## Everyone who may sit at the wheel fits between the floor and the roof.
+func _check_room(v: Vehicle) -> void:
+	var tallest := 0.0
+	for who: String in Person.PEOPLE:
+		var model := Person.model(who)
+		world.add_child(model)
+		var anim: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
+		var skel: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+		anim.play("drive", 0.0)
+		anim.seek(0.0, true)
+		var head := skel.get_bone_global_pose(skel.find_bone("head")).origin - skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+		tallest = maxf(tallest, head.y + 0.17)      # up to the hair
+		model.free()
+	var seat := v.occupant.position.y
+	var roof := v.body_mesh.mesh.get_aabb().end.y - 0.04
+	check(seat + tallest < roof, "%s has room for the tallest driver (%.2f m, roof at %.2f)" % [v.preset, seat + tallest, roof])
+	check(seat - CrowdView.SEATED_DEPTH > float(VehicleFactory.preset_of(v.preset)["clearance"]), "and nobody sticks out below")
 
 
 ## Physics must stay stable at the edge of a 20 x 20 km map (32-bit positions).

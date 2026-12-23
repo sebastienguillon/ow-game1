@@ -5,11 +5,20 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["sedan", "taxi"]
+const KINDS := ["coupe", "sedan", "taxi"]
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m).
 
 const PRESETS := {
+	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
+	"coupe": {
+		"model": "coupe", "seat": Vector3(-0.345, 0.42, 0.21), "lamps": 0.51,
+		"length": 4.26, "width": 1.64, "body_h": 0.63, "clearance": 0.2,
+		"cabin_front": -0.55, "cabin_rear": 1.5, "cabin_h": 0.47, "wheelbase": 2.44, "track": 1.38, "wheel_r": 0.293,
+		"rest": 0.3, "com_h": 0.33, "mass": 1055.0, "engine": 7600.0, "top": 50.0,
+		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "fwd",
+	},
 	"sedan": {
+		"model": "sedan", "seat": Vector3(-0.37, 0.53, 0.2), "lamps": 0.6,
 		"length": 4.6, "width": 1.84, "body_h": 0.62, "clearance": 0.19,
 		"cabin_front": -0.62, "cabin_rear": 1.3, "cabin_h": 0.6, "wheelbase": 2.75, "track": 1.58, "wheel_r": 0.33,
 		"rest": 0.3, "com_h": 0.36, "mass": 1350.0, "engine": 10200.0, "top": 52.0,
@@ -22,6 +31,11 @@ const CAR_COLORS := [
 	Color(0.12, 0.2, 0.42), Color(0.55, 0.06, 0.06), Color(0.7, 0.62, 0.48), Color(0.13, 0.3, 0.2),
 	Color(0.25, 0.45, 0.7), Color(0.85, 0.45, 0.1),
 ]
+const COUPE_COLORS := [
+	Color(0.85, 0.64, 0.01), Color(0.82, 0.29, 0.03), Color(0.60, 0.05, 0.04), Color(0.82, 0.80, 0.72),
+	Color(0.30, 0.42, 0.54), Color(0.09, 0.19, 0.40), Color(0.20, 0.32, 0.12), Color(0.36, 0.19, 0.09),
+	Color(0.62, 0.50, 0.32), Color(0.46, 0.56, 0.08),
+]
 const TAXI_COLOR := Color(0.98, 0.78, 0.08)
 
 static var _far_meshes := {}
@@ -29,13 +43,15 @@ static var _physics_material: PhysicsMaterial
 
 
 static func random_kind(rg: RandomNumberGenerator) -> String:
-	return "taxi" if rg.randf() < 0.12 else "sedan"
+	var r := rg.randf()
+	return "taxi" if r < 0.12 else ("sedan" if r < 0.5 else "coupe")
 
 
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	if kind == "taxi":
 		return TAXI_COLOR
-	return CAR_COLORS[rg.randi_range(0, CAR_COLORS.size() - 1)]
+	var colors := COUPE_COLORS if kind == "coupe" else CAR_COLORS
+	return colors[rg.randi_range(0, colors.size() - 1)]
 
 
 ## The preset of a kind ("taxi" is a sedan).
@@ -99,7 +115,7 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	_add_box_shape(v, Vector3(0.0, top + cabin_h * 0.5, (cf + cr) * 0.5), Vector3(width - 0.3, cabin_h, cr - cf))
 
 	v.wheel_mounts = _wheel_mounts(p)
-	_add_model(v)
+	_add_model(v, p)
 	v.set_paint(paint)
 	v.finalize()
 	return v
@@ -121,21 +137,22 @@ static func _add_box_shape(v: Vehicle, center: Vector3, size: Vector3) -> void:
 
 
 ## The meshes. The model stands on the road; vehicles have their origin at ride height.
-static func _add_model(v: Vehicle) -> void:
-	v.body_mesh = _part(v, "Body", Look.car_mesh("body"))
+static func _add_model(v: Vehicle, p: Dictionary) -> void:
+	var model: String = p["model"]
+	v.body_mesh = _part(v, "Body", Look.car_mesh(model, "body"))
 	v.body_mesh.position.y = -v.ride_height
-	_part(v.body_mesh, "Glass", Look.car_mesh("glass"))
+	_part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
 	# The light version casts the shadow.
-	_part(v.body_mesh, "Shadow", Look.car_mesh("far")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_part(v.body_mesh, "Shadow", Look.car_mesh(model, "far")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()
 		axle.name = "Wheel%d" % i
 		axle.position = v.wheel_mounts[i] - Vector3(0.0, v.rest_length - STATIC_SAG, 0.0)
 		v.add_child(axle)
 		v.wheel_nodes.append(axle)
-		_part(axle, "Rim", Look.car_mesh("wheel")).rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
+		_part(axle, "Rim", Look.car_mesh(model, "wheel")).rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
 	v.occupant = _part(v.body_mesh, "Occupant", Look.seated_mesh(randi() % Person.PEOPLE.size()))
-	v.occupant.position = Vector3(-0.37, 0.66, 0.2)
+	v.occupant.position = p["seat"]
 	v.occupant.visible = false
 	v.occupant.visibility_range_end = 60.0
 
@@ -152,5 +169,5 @@ static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
 ## Body and wheels in one mesh, for traffic drawn as MultiMesh instances.
 static func far_mesh(kind: String) -> ArrayMesh:
 	if not _far_meshes.has(kind):
-		_far_meshes[kind] = Look.lifted(Look.car_mesh("far"), -ride_height(kind))
+		_far_meshes[kind] = Look.lifted(Look.car_mesh(preset_of(kind)["model"], "far"), -ride_height(kind))
 	return _far_meshes[kind]

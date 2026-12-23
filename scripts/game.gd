@@ -90,7 +90,7 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	player.teleport(Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2))
-	var car := VehicleFactory.create("sedan", Color(0.58, 0.04, 0.05))
+	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
 	add_child(car)
 	car.place(Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1)), Vector3.LEFT)
 	traffic.keep_vehicle(car)
@@ -370,14 +370,13 @@ func _update_headlights() -> void:
 			return
 		_headlights = Node3D.new()
 		_headlights.name = "Headlights"
-		for side in [-0.6, 0.6]:
+		for side in 2:
 			var l := SpotLight3D.new()
 			l.light_color = Color(1.0, 0.95, 0.85)
 			l.light_energy = 4.0
 			l.spot_range = 45.0
 			l.spot_angle = 32.0
 			l.spot_attenuation = 0.8
-			l.position.x = side
 			l.rotation_degrees.x = -6.0
 			_headlights.add_child(l)
 		vehicle.add_child(_headlights)
@@ -386,6 +385,9 @@ func _update_headlights() -> void:
 		_headlights.reparent(vehicle, false)
 	if want:
 		_headlights.position.z = -vehicle.half_extents.z
+		var apart: float = VehicleFactory.preset_of(vehicle.preset)["lamps"]
+		(_headlights.get_child(0) as Node3D).position.x = -apart
+		(_headlights.get_child(1) as Node3D).position.x = apart
 
 
 func _update_hud() -> void:

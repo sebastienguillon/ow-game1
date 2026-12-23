@@ -16,7 +16,7 @@ static var _car: ShaderMaterial
 static var _glass: ShaderMaterial
 static var _color_array: Texture2DArray
 static var _normal_array: Texture2DArray
-static var _car_meshes := {}
+static var _car_meshes := {}     ## Model name -> part name -> mesh.
 static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
 static var _person: ShaderMaterial
@@ -156,16 +156,18 @@ static func _load_street() -> void:
 
 # --- Cars -----------------------------------------------------------------------------------
 
-## A mesh of the sedan: "body", "glass", "wheel" or "far".
-static func car_mesh(part: String) -> Mesh:
-	if _car_meshes.is_empty():
-		var scene := (load("res://assets/vehicles/sedan.glb") as PackedScene).instantiate()
+## A mesh of a car model ("coupe" or "sedan"): its "body", "glass", "wheel" or "far".
+static func car_mesh(model: String, part: String) -> Mesh:
+	if not _car_meshes.has(model):
+		var parts := {}
+		var scene := (load("res://assets/vehicles/%s.glb" % model) as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			var m := mi.mesh as ArrayMesh
 			m.surface_set_material(0, glass_material() if mi.name == "glass" else car_material())
-			_car_meshes[String(mi.name)] = m
+			parts[String(mi.name)] = m
 		scene.free()
-	return _car_meshes[part]
+		_car_meshes[model] = parts
+	return _car_meshes[model][part]
 
 
 ## A copy of `mesh` moved up by `dy`.

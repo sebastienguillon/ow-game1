@@ -103,7 +103,8 @@ Key design choices:
   lawns; factory districts have steel halls and containers; parks have paths, benches and a fountain or flower bed.
 - **People**: five models with clothes, hair, and a walk and run modelled on measured human gait. The nearest 20 at
   most have a skeleton. The others are light copies whose walk is stored in a texture.
-- **Cars**: so far one model, a sedan with an interior and a driver, in many colours.
+- **Cars**: a sharp-edged coupé in the style of the early 1970s (yours is yellow) and a modern sedan, which is also the
+  taxi. Both have an interior and a driver, and come in many colours.
 - **Light**: a photographed sky, daylight that knows how much sky each spot sees and bounces off sunlit walls
   (`CityLight`, made for this city of boxes), windows and cars that mirror the street, soft shadows, contact shading.
   At night every street lamp in the city gives light. The ones nearest to you also cast shadows.
@@ -115,25 +116,25 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
 
 The target is written in `CLAUDE.md`: extremely smooth at the highest settings on an i7-3770 with an
 RTX 2060 Super and 16 GB of RAM. Measured on that PC (with 32 GB) on 2026-12-23: 2560 × 1440 window,
-4x MSAA, one run each. At 60 Hz, a frame has 16.7 ms.
+4x MSAA, one run each, with web browsers running in the background. At 60 Hz, a frame has 16.7 ms.
 
-**As you play it, with vsync at 60 Hz: 0 of 1200 frames dropped** in a 20 s drive.
+**As you play it, with vsync at 60 Hz: 0 of 900 frames dropped** in a 15 s drive.
 
 To see how much room is left, the other runs don't wait for the screen:
 
 | `bench.cmd` run | Cars / people | fps | 99% of frames within | Longest frame | Graphics card: average, longest | One tick: average, longest |
 |---|---|---|---|---|---|---|
-| `drive` (AI at the wheel) | 120 / 400 | 125 | 13.3 ms | 18.0 ms | 6.8, 8.8 ms | 2.8, 7.6 ms |
-| `drive --hour=22` | 120 / 400 | 101 | 14.9 ms | 16.8 ms | 8.8, 10.7 ms | 3.2, 7.1 ms |
-| `rush` (200 km/h, streaming) | 120 / 310 | 125 | 13.0 ms | 16.1 ms | 6.9, 9.2 ms | 3.0, 6.6 ms |
-| `crowd` | 200 / 1000 | 106 | 16.3 ms | 18.9 ms | 8.0, 9.6 ms | 4.9, 9.2 ms |
+| `drive` (AI at the wheel) | 120 / 400 | 123 | 13.6 ms | 14.9 ms | 6.9, 9.3 ms | 3.2, 6.6 ms |
+| `drive --hour=22` | 120 / 400 | 99 | 16.5 ms | 19.2 ms | 8.5, 11.3 ms | 3.8, 8.8 ms |
+| `rush` (200 km/h, streaming) | 120 / 360 | 120 | 13.7 ms | 16.6 ms | 7.1, 9.2 ms | 3.3, 7.4 ms |
+| `crowd` | 200 / 1000 | 93 | 17.9 ms | 20.4 ms | 8.7, 11.3 ms | 5.3, 11.2 ms |
 
 - Memory: 0.9 GB of RAM in use (2.0 GB reserved) and 1.0 GB of video memory.
 - What limits the frame rate is the processor's main thread as much as the graphics card. The slowest frames come
   when many cars and people are close by.
 - Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured on 2026-12-22,
   before the city got its textures and models).
-- 0–100 km/h: 5.3 s (sedan).
+- 0–100 km/h: 5.8 s (coupé), 5.3 s (sedan).
 
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
@@ -149,6 +150,6 @@ Well beyond that, shift the world back around the player from time to time ("flo
 
 - Engine and tire sounds, crash sounds, radio
 - Highways, curved roads, bridges and hills (needs a road graph instead of the plain grid)
-- Traffic lights (they should also let more cars through), parked cars, realistic models for more kinds of car
+- Traffic lights (they should also let more cars through), parked cars, more kinds of car
 - Police and a wanted level; missions
 - Interiors, a save system, a big-map view
