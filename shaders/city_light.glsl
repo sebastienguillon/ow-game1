@@ -38,10 +38,15 @@ float height_at(vec2 q) {
 	return map_at(q).r * 255.0;
 }
 
+// The maps repeat. GLSL leaves % undefined for negative numbers, so it cannot do this.
+ivec2 wrap(ivec2 v, int size) {
+	return v - size * ivec2(floor((vec2(v) + 0.5) / float(size)));
+}
+
 void main() {
 	ivec3 id = ivec3(gl_GlobalInvocationID);
 	ivec2 column = p.tile * 16 + id.xy;
-	ivec3 texel = ivec3(((column % p.cells) + p.cells) % p.cells, id.z);
+	ivec3 texel = ivec3(wrap(column, p.cells), id.z);
 	vec2 at = (vec2(column) + 0.5) * p.cell;
 	float w = (float(id.z) + 0.5) / float(LAYERS);
 	float y = p.top * w * w;

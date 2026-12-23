@@ -41,8 +41,11 @@ var _shade_shader := RID()
 var _shade_pipeline := RID()
 var _light_sets: Array[RID] = []      ## One per volume.
 var _shade_set := RID()
+var _pictures := {}                   ## Chunk -> its picture, for all chunks in the world.
 var _map_keys: Array[Vector2i] = []   ## Which chunk each square of the map holds.
+var _due: Array[Vector2i] = []        ## Chunks that came into range and are not on the map yet.
 var _tiles: Array = [[], []]          ## Which tile of the world each tile of a volume holds.
+var _chunk := NOWHERE
 var _centers := [NOWHERE, NOWHERE]
 var _new_tiles: Array[Vector3i] = []  ## Tiles to compute first: x, z, volume.
 var _new_shades: Array[Vector2i] = []
@@ -95,12 +98,30 @@ static func _code(height: float, c: Color) -> Color:
 	return Color(roundf(height) / 255.0, sqrt(c.r), sqrt(c.g), sqrt(c.b))
 
 
-## Puts the picture of chunk `key` on the map (an empty one: nothing stands there).
+## Call it when a chunk enters the world. More chunks are loaded than the map holds: this one
+## goes on the map when the focus is close enough.
 func add_chunk(key: Vector2i, picture: PackedByteArray) -> void:
+	_pictures[key] = picture
+	if _in_range(key):
+		_paint_map(key)
+
+
+func remove_chunk(key: Vector2i) -> void:
+	_pictures.erase(key)
+
+
+func _in_range(key: Vector2i) -> bool:
+	var d := key - City.chunk_of(focus)
+	return mini(d.x, d.y) >= -MAP_CHUNKS / 2 and maxi(d.x, d.y) < MAP_CHUNKS / 2
+
+
+## Puts the picture of chunk `key` on the map, or nothing if it is in the sea.
+func _paint_map(key: Vector2i) -> void:
 	var slot := Vector2i(posmod(key.x, MAP_CHUNKS), posmod(key.y, MAP_CHUNKS))
 	_map_keys[slot.y * MAP_CHUNKS + slot.x] = key
 	if _rd == null:
 		return
+	var picture: PackedByteArray = _pictures.get(key, PackedByteArray())
 	if picture.is_empty():
 		picture.resize(PIXELS * PIXELS * 4)
 	var t := _rd.texture_create(_format(RenderingDevice.TEXTURE_TYPE_2D, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, PIXELS, 1,
@@ -128,9 +149,11 @@ func _ask(tile: Vector2i, volume: int) -> void:
 # --- Every frame ------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	_follow()
+	if not _due.is_empty():
+		_paint_map(_due.pop_back())
 	if _rd == null:
 		return
-	_follow()
 	var list := _rd.compute_list_begin()
 	_compute_shade(list, _new_shades.pop_front() if not _new_shades.is_empty() else _round_shade())
 	_rd.compute_list_add_barrier(list)
@@ -140,9 +163,12 @@ func _process(_delta: float) -> void:
 
 ## Computes everything right now (while loading, or after a jump in time).
 func refresh() -> void:
+	_follow()
+	for key in _due:
+		_paint_map(key)
+	_due.clear()
 	if _rd == null:
 		return
-	_follow()
 	var list := _rd.compute_list_begin()
 	for key in _map_keys:
 		if key != NOWHERE:
@@ -170,9 +196,17 @@ func _round_tile() -> Vector3i:
 	return Vector3i(at.x, at.y, v)
 
 
-## Moves the volumes along with the focus and lists the tiles that came into range.
+## Moves everything along with the focus: lists the chunks and tiles that came into range.
 func _follow() -> void:
 	var c := City.chunk_of(focus)
+	if c != _chunk:
+		_chunk = c
+		_due.clear()
+		for dz in range(-MAP_CHUNKS / 2, MAP_CHUNKS / 2):
+			for dx in range(-MAP_CHUNKS / 2, MAP_CHUNKS / 2):
+				var k := c + Vector2i(dx, dz)
+				if _map_keys[posmod(k.y, MAP_CHUNKS) * MAP_CHUNKS + posmod(k.x, MAP_CHUNKS)] != k and (_pictures.has(k) or not City.chunk_has_land(k)):
+					_due.append(k)
 	for v in 2:
 		var size: float = TILE * CELL[v]
 		var center := Vector2i(roundi(focus.x / size), roundi(focus.z / size))
@@ -186,13 +220,6 @@ func _follow() -> void:
 				if _tiles[v][slot] != at:
 					_tiles[v][slot] = at
 					_ask(at, v)
-		if v == 1:
-			# The sea has no chunks: without this, the map would show what was there before.
-			for dz in range(-MAP_CHUNKS / 2, MAP_CHUNKS / 2):
-				for dx in range(-MAP_CHUNKS / 2, MAP_CHUNKS / 2):
-					var k := c + Vector2i(dx, dz)
-					if not City.chunk_has_land(k) and _map_keys[posmod(k.y, MAP_CHUNKS) * MAP_CHUNKS + posmod(k.x, MAP_CHUNKS)] != k:
-						add_chunk(k, PackedByteArray())
 	# Tiles that went out of range before their turn came.
 	_new_tiles = _new_tiles.filter(func(j: Vector3i) -> bool:
 		return _tiles[j.z][posmod(j.y, TILES) * TILES + posmod(j.x, TILES)] == Vector2i(j.x, j.y))

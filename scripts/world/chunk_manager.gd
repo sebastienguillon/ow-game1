@@ -260,6 +260,8 @@ func _refresh() -> void:
 				_drop_detail(ch)
 			ch.dispose()
 			chunks.erase(k)
+			if light != null:
+				light.remove_chunk(k)
 		elif d > solid_radius + 1:
 			ch.set_solid(false, RID())
 	_todo.clear()

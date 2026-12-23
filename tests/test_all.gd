@@ -119,7 +119,13 @@ func _test_streaming() -> void:
 	var cm := ChunkManager.new()
 	world.add_child(cm)
 	cm.focus = Vector3(-1500.0, 0.0, -498.0)
+	var light := CityLight.create()
+	light.focus = cm.focus
+	world.add_child(light)
+	cm.light = light
 	cm.load_now()
+	light.refresh()
+	check(_on_light_map(light, cm) == 64, "the light knows the 64 chunks around the player")
 	var first: CityChunk = cm.chunks[City.chunk_of(cm.focus)]
 	var modelled := first.detail
 	check(modelled != null and modelled._instances.size() > modelled.things.size(), "the chunk around the player is modelled in detail")
@@ -137,6 +143,7 @@ func _test_streaming() -> void:
 		OS.delay_msec(8)
 		var now := Time.get_ticks_usec()
 		cm.focus.x += 70.0 * (now - last) * 1e-6
+		light.focus = cm.focus
 		last = now
 		worst = maxf(worst, cm.last_ms)
 		solid = solid and cm.is_loaded_at(cm.focus) and cm.is_loaded_at(cm.focus + Vector3(100.0, 0.0, 0.0))
@@ -153,11 +160,28 @@ func _test_streaming() -> void:
 	check(bare < steps / 20, "and the detail arrives in time (missing around the player in %d of %d frames)" % [bare, steps])
 	check(first.detail == null and modelled._instances.is_empty(), "what is left behind goes back to the simple version")
 	print("    worst main-thread cost in a frame: %.2f ms" % worst)
+	# Turn back: the chunks ahead have taken the place of those behind on the light's map.
+	cm.focus.x -= 700.0
+	light.focus = cm.focus
+	var until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < until and _on_light_map(light, cm) < 64:
+		await process_frame
+	check(_on_light_map(light, cm) == 64, "and the light still knows what is around after driving away and back")
 	cm.focus = Vector3(City.coast - 5.0, 0.0, 60.0)
 	cm.load_now()
 	await frames(2)
 	check(_height(City.coast - 5.0, 60.0) > 0.1 and _height(City.half_extent, 60.0) < 0.05, "the coast has its promenade and road")
 	check(_height(City.coast + 1.0, 60.0) < -50.0, "and ends at the sea")
+
+
+## How many of the chunks around the focus are on the map that the light is computed from.
+func _on_light_map(light: CityLight, cm: ChunkManager) -> int:
+	var n := 0
+	for dz in range(-4, 4):
+		for dx in range(-4, 4):
+			var k := City.chunk_of(cm.focus) + Vector2i(dx, dz)
+			n += int(light._map_keys[posmod(k.y, 8) * 8 + posmod(k.x, 8)] == k)
+	return n
 
 
 ## Height of the ground at (x, z), or -100.

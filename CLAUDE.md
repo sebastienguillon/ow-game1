@@ -54,6 +54,8 @@ Traps met so far:
 - The first launch after a shader change freezes for a few seconds while the shaders compile.
 - Jolt's "maximum number of jobs" warning shows up when test groups run in parallel. It didn't when a group ran alone.
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
+- In GLSL, `%` is undefined for negative numbers (on this card it wraps as unsigned). It put the shade of half the map
+  192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
 - Look at a screenshot of what you benchmark. For a while the AI in the `drive` run stood still at the curb, and the
   numbers looked fine.
 

@@ -14,6 +14,11 @@ layout(push_constant, std430) uniform Params {
 	float pixel;      // width of a pixel of the result (m)
 } p;
 
+// The maps repeat. GLSL leaves % undefined for negative numbers, so it cannot do this.
+ivec2 wrap(ivec2 v, int size) {
+	return v - size * ivec2(floor((vec2(v) + 0.5) / float(size)));
+}
+
 void main() {
 	int size = int(p.map_size / p.pixel + 0.5);
 	ivec2 cell = p.chunk * int(gl_NumWorkGroups.x * gl_WorkGroupSize.x) + ivec2(gl_GlobalInvocationID.xy);
@@ -27,5 +32,5 @@ void main() {
 			break;
 		}
 	}
-	imageStore(shade_out, ((cell % size) + size) % size, vec4(p.sun.w > 0.5 ? shade : 300.0));
+	imageStore(shade_out, wrap(cell, size), vec4(p.sun.w > 0.5 ? shade : 300.0));
 }
