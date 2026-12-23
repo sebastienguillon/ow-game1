@@ -270,14 +270,16 @@ def build(area, log=print):
     water = shapely.union_all([Polygon([q[:2] for q in poly[0]], [[q[:2] for q in r] for r in poly[1:]]).buffer(0)
         for g, p in sources.layer("surface_hydrographique") if p["nature"] in ("Ecoulement naturel", "Canal")
         for poly in g["coordinates"]]).intersection(frame)
-    decks = [g for g in bridges(water, h) if g[0].intersects(frame)]
+    low = low_quays(water, h, area)
+    crossed = shapely.union_all([water, low]).buffer(2.5)
+    decks = [(max(shapely.get_parts(g.intersection(crossed)), key=lambda q: q.area), line, name) for g, line, name in bridges(water, h) if g.intersects(frame)]
     tell(len(decks), "bridges")
     outline = [frame.exterior, built.boundary, water.boundary] + [g.exterior for g, _, _ in decks]
     net = shapely.union_all([snap(l) for l in curbs + walls + quays + extra + outline], grid_size=SNAP)
     streets = [(l, p) for l, p in roads() if l.intersects(frame)]
     lanes = [(l, p, ok) for (l, p), ok in zip(streets, with_curbs(streets, survey))]
     faces = [f for f in polygonize(net) if f.area > 0.02]
-    r = dict(area=area, survey=survey, extra=extra, homes=homes, built=built, water=water, h=h, decks=decks, lanes=lanes)
+    r = dict(area=area, survey=survey, extra=extra, homes=homes, built=built, water=water, h=h, decks=decks, lanes=lanes, low=low)
     kinds = classify(faces, r)
     tell(len(faces), "faces")
     # Where the survey has no curb, sidewalk and street are still one: part them by the width of the street.
@@ -286,8 +288,66 @@ def build(area, log=print):
     faces = [f for f in polygonize(net) if f.area > 0.02]
     kinds = classify(faces, r, cut)
     tell(len(faces), "faces with", len(cut), "sidewalks made up")
+    faces, kinds = river_edge(faces, kinds, r)
+    tell(len(faces), "faces with the low quays")
     r.update(faces=faces, kinds=kinds)
     return r
+
+
+def outline(mask, area):
+    """The pixels of a mask (50 cm) as smooth polygons."""
+    rows = []
+    for i in np.flatnonzero(mask.any(axis=1)):
+        edge = np.flatnonzero(np.diff(np.concatenate([[0], mask[i].astype(np.int8), [0]])))
+        y = area[3] - i * 0.5
+        rows += [box(area[0] + a * 0.5, y - 0.5, area[0] + b * 0.5, y) for a, b in zip(edge[::2], edge[1::2])]
+    return shapely.union_all(rows, grid_size=0.1).buffer(0.6).buffer(-1.2).buffer(0.6).simplify(0.9)
+
+
+def by_the_water(water, area):
+    """Two masks: within 25 m of the water, and the water."""
+    wet = paint(shapely.get_parts(water), range(shapely.get_num_geometries(water)), area) >= 0
+    return ndimage.distance_transform_edt(~wet) < 50, wet
+
+
+def low_quays(water, h, area):
+    """The banks down by the river, from the laser scan."""
+    bank, wet = by_the_water(water, area)
+    low = outline(bank & ~wet & (h.ground < RIVER + 4.5), area)
+    low = shapely.union_all([g for g in shapely.get_parts(low) if g.area > 25])
+    return low.union(low.buffer(2.0).intersection(water.buffer(2.0)))             # down to the water
+
+
+def river_edge(faces, kinds, r):
+    """Tells the low quays by the water from the street above, where the survey has no line between them, and puts a
+    parapet along every edge that people could fall from."""
+    h, area, water = r["h"], r["area"], r["water"]
+    low, bank = r["low"], by_the_water(water, area)[0]
+    drop = ndimage.maximum_filter(h.ground, 9) - ndimage.minimum_filter(h.ground, 9)
+    steep = outline(ndimage.binary_dilation(bank & (drop > 2.2), iterations=2), area)
+    F = np.array(faces, dtype=object)
+    under = shapely.union_all([low, water, *F[kinds == QUAY]], grid_size=SNAP)
+    edge = under.buffer(0.45, join_style="mitre", mitre_limit=2).intersection(steep)
+    keep_off = [g.buffer(0.3) for g, _, _ in r["decks"]] + [g.buffer(0.7) for g in F[(kinds == WALL) & (shapely.intersects(F, steep)) & ~shapely.intersects(F, low)]]
+    edge = edge.difference(shapely.union_all(keep_off))
+    shapely.prepare(low), shapely.prepare(edge)
+    open_ = np.isin(kinds, (SIDEWALK, COURT, GARDEN, LANE))
+    touched = (open_ | (kinds == WALL)) & (shapely.intersects(F, low) | open_ & shapely.intersects(F, edge))
+    out, out_kinds = list(F[~touched]), list(kinds[~touched])
+
+    def put(g, kind):
+        for q in shapely.get_parts(shapely.get_parts(g)):
+            if q.geom_type == "Polygon" and q.area > 0.02:
+                out.append(q)
+                out_kinds.append(kind)
+    for f, k in zip(F[touched], kinds[touched]):
+        put(shapely.intersection(f, low, grid_size=SNAP), QUAY)
+        f = shapely.difference(f, low, grid_size=SNAP)
+        if k != WALL:
+            put(shapely.intersection(f, edge, grid_size=SNAP), WALL)
+            f = shapely.difference(f, edge, grid_size=SNAP)
+        put(f, k)
+    return out, np.array(out_kinds)
 
 
 def roads(min_width=2.5, walks=False):

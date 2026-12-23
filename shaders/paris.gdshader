@@ -27,6 +27,7 @@ const int SHOP_GLASS = 5;
 const int GROOVED = 6;
 const int CLOTH = 7;
 const int LETTERS = 8;
+const int MARKING = 9;          // white paint on the road
 
 uniform sampler2D signs : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // names, see SignNames
 
@@ -92,6 +93,10 @@ void fragment() {
 			s.albedo = mix(color, ink, mark);
 			s.emit = ink * mark * night * 0.6;
 			s.rough = 0.42;
+		} else if (style == MARKING) {
+			surface(layer, n, t, b, s);
+			float worn = vnoise(p * 1.9) * 0.5 + vnoise(p * 9.0) * 0.3 + s.albedo.r * 0.9;
+			s.albedo = mix(vec3(0.50, 0.49, 0.46), s.albedo * 0.25, smoothstep(0.55, 0.80, worn) * 0.75);
 		}
 	} else {
 		surface(layer, n, t, b, s);

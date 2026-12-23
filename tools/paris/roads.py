@@ -1,0 +1,516 @@
+"""Fourth step of bake.py: who goes where. Lanes, junctions and the turns through them, crosswalks, footpaths
+and parking spaces, from the center lines of the streets and the ground of ground.py.
+
+An "arm" is a street where it meets a junction. A "turn" is a way through a junction, from one lane to another.
+Everything is in Lambert 93 here; bake.py moves it to the game's coordinates.
+"""
+import collections
+import math
+
+import numpy as np
+import shapely
+from scipy import ndimage
+from shapely import STRtree
+from shapely.geometry import LineString, Point
+
+import ground as G
+
+LANE_WIDTH = 3.0
+PARKED = 2.05                   # Width of a row of parked cars.
+SPACE = 5.9                     # Length of a parking space.
+NEAR = 16.0                     # Junctions closer than this are one.
+WALK = 3.6                      # Width of a crosswalk.
+CLEAR = 2.35                    # Turns that come closer than this get in each other's way.
+# For people on foot since the 1970s, or not a street at all.
+NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue Xavier Privas", "Parvis Notre-Dame", "Port ", "Voie Georges",
+    "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée")
+STRAIGHT, RIGHT, LEFT, BACK = range(4)
+
+
+class Street:
+    """Part of a street between two junctions."""
+
+    def __init__(self, line, p):
+        self.line, self.p = line, p
+        self.name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
+        self.major = int(p["importance"]) <= 4
+        self.ends = [None, None]                # junctions
+        self.cut = [0.0, 0.0]                   # where the lanes stop, from either end
+        self.mouth = [0.0, 0.0]                 # where the junction begins
+
+
+def pieces_at(line, at):
+    """Points and directions along a line."""
+    p = shapely.get_coordinates(shapely.line_interpolate_point(line, at))
+    d = shapely.get_coordinates(shapely.line_interpolate_point(line, np.minimum(at + 0.5, line.length))) \
+        - shapely.get_coordinates(shapely.line_interpolate_point(line, np.maximum(at - 0.5, 0)))
+    return p, d / np.maximum(np.hypot(*d.T), 1e-6)[:, None]
+
+
+def widths(street, tarmac):
+    """Distance from the center line to the curbs on its left and right, every 2 m."""
+    n = max(int(street.line.length / 2), 2)
+    at = np.linspace(0.0, street.line.length, n + 1)
+    p, d = pieces_at(street.line, at)
+    side = np.column_stack([-d[:, 1], d[:, 0]])
+    out = []
+    tarmac = shapely.clip_by_rect(tarmac, *shapely.bounds(street.line.buffer(16)))
+    for s in (1, -1):
+        rays = shapely.linestrings(np.stack([p, p + side * s * 14.0], axis=1))
+        on = shapely.intersection(rays, tarmac)
+        first = np.zeros(len(p))
+        for i, g in enumerate(on):
+            for part in shapely.get_parts(g):
+                c = shapely.get_coordinates(part)
+                r = np.hypot(*(c - p[i]).T)
+                if len(r) and r.min() < 1.5:
+                    first[i] = max(first[i], r.max())
+        out.append(first)
+    street.at, street.left, street.right = at, *out
+
+
+def settle(street):
+    """Smooth curbs along the street, and how its width is shared out."""
+    l, r = street.left, street.right
+    w = l + r
+    inner = slice(len(w) // 5, len(w) - len(w) // 5) if len(w) > 6 else slice(None)
+    usual = float(np.median(w[inner]))
+    street.width = usual
+    if usual < 2.6:
+        return False
+    ml, mr = np.median(l[inner]), np.median(r[inner])
+    street.wide = w > usual * 1.3 + 0.8                      # here a junction opens up
+    good = ~street.wide & (w > 0.6 * usual)
+    if good.sum() < 2:
+        good = np.ones(len(w), bool)
+    smooth = lambda v, m: ndimage.gaussian_filter1d(np.interp(street.at, street.at[good], np.clip(v[good], m - 1.2, m + 1.2)), 3, mode="nearest")
+    street.l, street.r = smooth(l, ml), smooth(r, mr)
+    usual = float(np.median(street.l + street.r))
+    way, count = street.p["sens_de_circulation"], street.p["nombre_de_voies"] or 1
+    both = way == "Double sens" and usual >= 5.4
+    if both:
+        n = int(np.clip(min(round(count / 2), (usual / 2) // 2.8), 1, 2))
+        street.lanes = [n, n]
+    else:
+        n = int(np.clip(min(count, (usual - 0.2) // 2.8), 1, 4))
+        street.lanes = [0, n] if way == "Sens inverse" else [n, 0]
+    spare = usual - sum(street.lanes) * LANE_WIDTH
+    bridge = street.p["position_par_rapport_au_sol"] != "0"
+    # Rows of parked cars: right of the first direction, left of it.
+    street.parking = [0, 0] if bridge else [int(spare > PARKED - 0.35), int(spare > 2 * PARKED - 0.35)]
+    if way == "Sens inverse":
+        street.parking.reverse()
+    return True
+
+
+def lane_line(street, way, k):
+    """Center of lane k (0 on the right) of a direction: 0 along the line, 1 against it."""
+    n0, n1 = street.lanes
+    right = -street.r + street.parking[0] * PARKED               # curb to curb, + is left
+    left = street.l - street.parking[1] * PARKED
+    room = (left - right) / (n0 + n1)
+    each = np.minimum(room, 3.6)
+    if n0 and n1:
+        # Each half of the street keeps to its own side.
+        off = right + room * (k + 0.5) if way == 0 else left - room * (k + 0.5)
+    else:
+        middle = (left + right) / 2
+        off = middle + (k - (n0 + n1 - 1) / 2) * each * (1 if way == 0 else -1)
+    return off
+
+
+def build(r, levels, log=print):
+    F, kinds = np.array(r["faces"], dtype=object), np.asarray(r["kinds"])
+    tarmac = shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)
+    shapely.prepare(tarmac)
+    x0, y0, x1, y1 = r["area"]
+    streets = []
+    frame = shapely.box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+    for line, p, curbs in r["lanes"]:
+        name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
+        if not (curbs or line.intersection(tarmac).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or name.startswith(NO_CARS) or p["largeur_de_chaussee"] < 3:
+            continue
+        for part in shapely.get_parts(line.intersection(frame)):
+            if part.length > 1.0:
+                streets.append(Street(part, p))
+    for s in streets:
+        widths(s, tarmac)
+    streets = [s for s in streets if s.line.length < 14 or settle(s)]
+    log("  %d streets" % len(streets))
+
+    # Junctions: ends that meet, joined when a short piece of street is all there is between them.
+    key = lambda q: (round(q[0], 1), round(q[1], 1))
+    parent = {}
+
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+    count = collections.Counter(key(q) for s in streets for q in (s.line.coords[0], s.line.coords[-1]))
+    long_ = []
+    for s in streets:
+        a, b = key(s.line.coords[0]), key(s.line.coords[-1])
+        find(a), find(b)
+        if s.line.length < NEAR and (count[a] > 1 and count[b] > 1 or not hasattr(s, "lanes")):
+            parent[find(a)] = find(b)
+        else:
+            long_.append(s)
+    streets = [s for s in long_ if hasattr(s, "lanes") and find(key(s.line.coords[0])) != find(key(s.line.coords[-1]))]
+    junctions = {}
+    for i, s in enumerate(streets):
+        for e, q in enumerate((s.line.coords[0], s.line.coords[-1])):
+            junctions.setdefault(find(key(q)), []).append((i, e))
+    # Where does the junction begin on each arm?
+    for s in streets:
+        n = len(s.at)
+        for e in (0, 1):
+            wide = s.wide if e == 0 else s.wide[::-1]
+            stop = 0
+            for i in range(min(n - 1, 16)):
+                if wide[i]:
+                    stop = i + 1
+                elif i - stop >= 2:
+                    break
+            s.mouth[e] = min(max(s.at[stop], 2.5), s.line.length * 0.4)
+    ids = {k: i for i, k in enumerate(sorted(junctions))}
+    nodes, arms = [], []
+    for k in sorted(junctions):
+        ends = junctions[k]
+        pts = np.array([streets[i].line.coords[0 if e == 0 else -1] for i, e in ends])
+        for i, e in ends:
+            s = streets[i]
+            s.ends[e] = ids[k]
+            alone = len(ends) < 3
+            s.cut[e] = min(s.mouth[e] + (0.5 if alone else WALK + 1.6), s.line.length * 0.45)
+        majors = sum(streets[i].major for i, _ in ends)
+        nodes.append(dict(center=pts.mean(axis=0), ends=ends, lights=len(ends) >= 3 and majors >= 2))
+    log("  %d streets between %d junctions" % (len(streets), len(nodes)))
+
+    # Arms, and in which phase of the lights they go: with the main street or across it.
+    arm_of = {}
+    for j, node in enumerate(nodes):
+        turn = []
+        for i, e in node["ends"]:
+            s = streets[i]
+            at = min(s.mouth[e] + 0.8 + WALK / 2, s.line.length * 0.5)
+            q, d = pieces_at(s.line, np.array([at if e == 0 else s.line.length - at]))
+            q, d = q[0], d[0] * (1 if e == 0 else -1)          # away from the junction
+            w = np.interp(at if e == 0 else s.line.length - at, s.at, s.l), np.interp(at if e == 0 else s.line.length - at, s.at, s.r)
+            left, right = (w if e == 0 else w[::-1])
+            side = np.array([-d[1], d[0]])
+            turn.append((math.atan2(d[1], d[0]), streets[i].width * (2 if s.major else 1), len(arms)))
+            arm_of[i, e] = len(arms)
+            arms.append(dict(node=j, a=q + side * left, b=q - side * right, away=d, street=i, end=e, phase=0,
+                painted=len(node["ends"]) >= 3 and (node["lights"] or s.width > 6.5)))
+        if turn:
+            main = max(turn, key=lambda t: t[1])[0]
+            for angle, _, a in turn:
+                off = abs((angle - main + math.pi / 2) % math.pi - math.pi / 2)
+                arms[a]["phase"] = int(off > math.radians(42))
+
+    # Lanes.
+    lanes = []
+    for i, s in enumerate(streets):
+        a, b = s.cut[0], s.line.length - s.cut[1]
+        at = np.linspace(a, b, max(int((b - a) / 6), 1) + 1)
+        p, d = pieces_at(s.line, at)
+        side = np.column_stack([-d[:, 1], d[:, 0]])
+        for way in (0, 1):
+            for k in range(s.lanes[way]):
+                off = np.interp(at, s.at, lane_line(s, way, k))
+                q = p + side * off[:, None]
+                if way:
+                    q = q[::-1]
+                lanes.append(dict(points=q, street=i, way=way, k=k, n=s.lanes[way], start=arm_of[i, way], end=arm_of[i, 1 - way],
+                    speed=13.5 if s.major and s.width > 7 else 10.5 if s.width > 5 else 8.0))
+    turns = []
+    out_of, into = collections.defaultdict(list), collections.defaultdict(list)
+    for n, lane in enumerate(lanes):
+        out_of[lane["start"]].append(n)
+        into[lane["end"]].append(n)
+    road = tarmac.buffer(-0.5)
+    shapely.prepare(road)
+    for j, node in enumerate(nodes):
+        here = [arm_of[e] for e in node["ends"]]
+        first = len(turns)
+        for a in here:
+            for n in into[a]:
+                p0 = lanes[n]["points"][-1]
+                d0 = -arms[a]["away"]
+                ways = []
+                for b in here:
+                    if not out_of[b] or (b == a and len(here) > 1):
+                        continue
+                    d1 = arms[b]["away"]
+                    angle = math.degrees(math.atan2(d0[0] * d1[1] - d0[1] * d1[0], d0 @ d1))       # + is left
+                    kind = BACK if b == a or abs(angle) > 155 else STRAIGHT if abs(angle) < 38 else LEFT if angle > 0 else RIGHT
+                    ways.append((kind, abs(angle), b))
+                # Of several ways ahead, one is straight on.
+                ahead = sorted(w for w in ways if w[0] == STRAIGHT)
+                if not ahead and ways:
+                    ahead = [min(ways, key=lambda w: w[1])]
+                me, count_ = lanes[n]["k"], lanes[n]["n"]
+                for kind, angle, b in ways:
+                    if kind == BACK and len(ways) > 1:
+                        continue
+                    if kind == LEFT and me != count_ - 1 and len(ways) > 1 or kind == RIGHT and me != 0 and len(ways) > 1:
+                        continue
+                    to = sorted(out_of[b], key=lambda m: lanes[m]["k"])
+                    if kind == STRAIGHT:
+                        to = [to[min(me, len(to) - 1)]] if me < count_ - 1 or len(to) <= count_ else to[me:]
+                    else:
+                        to = [to[-1] if kind == LEFT else to[0]]
+                    for m in to:
+                        turns.append(dict(node=j, start=n, end=m, kind=kind, points=curve(p0, d0, lanes[m]["points"][0], arms[b]["away"])))
+        # Leave out the ways over a sidewalk, if there is another.
+        mine = turns[first:]
+        del turns[first:]
+        for t in mine:
+            t["off"] = 1 - shapely.contains_xy(road, t["points"]).mean()
+        for n in {t["start"] for t in mine}:
+            these = sorted((t for t in mine if t["start"] == n), key=lambda t: t["off"])
+            turns += [t for i, t in enumerate(these) if i == 0 or t["off"] < 0.25]
+        node["turns"] = range(first, len(turns))
+        for a in node["turns"]:
+            turns[a]["against"] = []
+        for a in node["turns"]:
+            for b in range(a + 1, len(turns)):
+                s, t = turns[a], turns[b]
+                if s["start"] == t["start"]:
+                    continue
+                if s["end"] == t["end"] or np.hypot(*(s["points"][:, None] - t["points"][None]).transpose(2, 0, 1)).min() < CLEAR:
+                    s["against"].append(b)
+                    t["against"].append(a)
+    lanes, turns = without_dead_ends(lanes, turns, nodes, r["area"])
+    log("  %d lanes, %d turns, %d junctions with lights" % (len(lanes), len(turns), sum(n["lights"] for n in nodes)))
+    paths, links = footpaths(r, F, kinds, arms, nodes, log)
+    spaces = parking(streets, arms, tarmac, log)
+    return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces,
+        lines=lines(streets, arms, nodes, arm_of, log))
+
+
+def without_dead_ends(lanes, turns, nodes, area):
+    """Leaves out the lanes that lead nowhere, unless they leave the map."""
+    x0, y0, x1, y1 = area
+    good = np.array([min(q[0] - x0, x1 - q[0], q[1] - y0, y1 - q[1]) < 25 for q in (l["points"][-1] for l in lanes)])
+    leaves = good.copy()
+    while True:
+        new = good.copy()
+        for t in turns:
+            new[t["start"]] |= good[t["end"]]
+        if (new == good).all():
+            break
+        good = new
+    lane_rank, keep = np.cumsum(good) - 1, []
+    for i, t in enumerate(turns):
+        if good[t["start"]] and good[t["end"]]:
+            keep.append(i)
+    rank = {i: k for k, i in enumerate(keep)}
+    out = []
+    for i in keep:
+        t = turns[i]
+        out.append({**t, "start": int(lane_rank[t["start"]]), "end": int(lane_rank[t["end"]]), "against": [rank[a] for a in t["against"] if a in rank]})
+    for n in nodes:
+        n["turns"] = [rank[i] for i in n["turns"] if i in rank]
+    return [l for l, ok in zip(lanes, good) if ok], out
+
+
+def curve(p0, d0, p1, d1):
+    """A smooth way from one lane to the next."""
+    l = math.dist(p0, p1)
+    # Where the two lanes would meet is the best place to turn around.
+    cross = d0[0] * d1[1] - d0[1] * d1[0]
+    h0 = h1 = l * 0.4
+    if abs(cross) > 0.2:
+        w = p1 - p0
+        u, v = (w[0] * d1[1] - w[1] * d1[0]) / cross, (w[0] * d0[1] - w[1] * d0[0]) / cross
+        if 0 < u < l * 1.5 and 0 < -v < l * 1.5:
+            h0, h1 = u * 0.62, -v * 0.62
+    t = np.linspace(0, 1, max(int(l / 1.6), 6) + 1)[:, None]
+    a, b = p0 + d0 * h0, p1 - d1 * h1
+    return p0 * (1 - t) ** 3 + 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + p1 * t ** 3
+
+
+def footpaths(r, F, kinds, arms, nodes, log):
+    """Ways for people: along the walls and the water's edge, and over the crosswalks. Returns points, and links
+    (from, to, arm of the crosswalk or -1)."""
+    walk = shapely.union_all(F[np.isin(kinds, (G.SIDEWALK, G.LANE, G.BRIDGE_WALK))], grid_size=0.01)
+    open_ = shapely.union_all([walk, shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)])
+    ways = []
+    for reach, tight in ((0.85, 0.25), (3.2, 1.2)):
+        free = open_.buffer(-reach, quad_segs=2)
+        edge = shapely.boundary(free).simplify(0.25)
+        ways.append(edge.intersection(walk.buffer(-tight)))
+    parts = [g for w in ways for g in shapely.get_parts(shapely.line_merge(w)) if g.length > 6]
+    tree = STRtree(parts)
+    # Crosswalks start at the nearest path on either side.
+    joints = collections.defaultdict(list)
+    crossings = []
+    for n, a in enumerate(arms):
+        if len(nodes[a["node"]]["ends"]) < 3 and not a["painted"]:
+            continue
+        ends = []
+        for side, other in (("a", "b"), ("b", "a")):
+            q = a[side] + (a[side] - a[other]) / max(math.dist(a[side], a[other]), 0.1) * 0.5
+            near = tree.query(Point(q), predicate="dwithin", distance=11)
+            best = min(((parts[i].distance(Point(q)), i) for i in near), default=None)
+            if best is None:
+                break
+            at = parts[best[1]].project(Point(q))
+            joints[best[1]].append(at)
+            ends.append((q, shapely.get_coordinates(parts[best[1]].interpolate(at))[0]))
+        if len(ends) == 2:
+            crossings.append((n, ends))
+    # Paths that end near each other go on into each other.
+    index, points, links = {}, [], []
+
+    def node(q):
+        k = (round(q[0] * 5), round(q[1] * 5))
+        if k not in index:
+            index[k] = len(points)
+            points.append(q)
+        return index[k]
+    for i, g in enumerate(parts):
+        at = sorted({0.0, g.length, *joints[i], *(g.project(Point(c)) for c in g.coords)})
+        q = shapely.get_coordinates(shapely.line_interpolate_point(g, at))
+        n = [node(c) for c in q]
+        links += [(a, b, -1) for a, b in zip(n[:-1], n[1:]) if a != b]
+    for n, ends in crossings:
+        (qa, pa), (qb, pb) = ends
+        a, b, c, d = node(pa), node(qa), node(qb), node(pb)
+        links += [(u, v, k) for u, v, k in ((a, b, -1), (b, c, n), (c, d, -1)) if u != v]
+    P = np.array(points)
+    degree = np.bincount(np.array(links)[:, :2].ravel(), minlength=len(P))
+    solid = shapely.union_all(F[np.isin(kinds, (G.HOUSE, G.WATER, G.COURT))], grid_size=0.01).buffer(-0.1)
+    shapely.prepare(solid)
+    loose = np.flatnonzero(degree == 1)
+    t = STRtree(shapely.points(P))
+    for i in loose:
+        near = [j for j in t.query(Point(P[i]), predicate="dwithin", distance=5.0) if j != i and not any({i, j} == {u, v} for u, v, _ in links[-1:])]
+        near.sort(key=lambda j: math.dist(P[i], P[j]))
+        for j in near[:6]:
+            if math.dist(P[i], P[j]) > 0.3 and not solid.intersects(LineString([P[i], P[j]])):
+                links.append((int(i), int(j), -1))
+                break
+    # Only what hangs together.
+    group = np.arange(len(P))
+    L = np.array(links)
+    while True:
+        low = np.minimum(group[L[:, 0]], group[L[:, 1]])
+        new = group.copy()
+        np.minimum.at(new, L[:, 0], low)
+        np.minimum.at(new, L[:, 1], low)
+        if (new == group).all():
+            break
+        group = new
+    size = np.bincount(group, minlength=len(P))
+    keep = size[group] > 30
+    rank = np.cumsum(keep) - 1
+    L = L[keep[L[:, 0]]]
+    L = np.unique(np.column_stack([np.sort(rank[L[:, :2]], axis=1), L[:, 2]]), axis=0)
+    log("  %d footpaths, %.1f km, %d over crosswalks" % (len(L), np.hypot(*(P[keep][L[:, 0]] - P[keep][L[:, 1]]).T).sum() / 1000, (L[:, 2] >= 0).sum()))
+    return P[keep], L
+
+
+def parking(streets, arms, tarmac, log):
+    """Places of parked cars: x, y, direction x, y."""
+    out = []
+    for s in streets:
+        a, b = s.mouth[0] + WALK + 5, s.line.length - s.mouth[1] - WALK - 5
+        n = int((b - a) / SPACE)
+        if n < 1:
+            continue
+        at = a + (b - a - n * SPACE) / 2 + SPACE * (np.arange(n) + 0.5)
+        p, d = pieces_at(s.line, at)
+        side = np.column_stack([-d[:, 1], d[:, 0]])
+        for k, row in enumerate(s.parking):
+            if row:
+                off = -np.interp(at, s.at, s.r) + PARKED / 2 if k == 0 else np.interp(at, s.at, s.l) - PARKED / 2
+                q = p + side * off[:, None]
+                way = 1 if s.lanes[0] and (k == 0 or not s.lanes[1]) else -1
+                ok = shapely.contains_xy(tarmac, q) & shapely.contains_xy(tarmac, q + d * 2.4 + side * (0.7 if k else -0.7)) & shapely.contains_xy(tarmac, q - d * 2.4 + side * (0.7 if k else -0.7))
+                out += np.column_stack([q, d * way])[ok].tolist()
+    log("  %d parking spaces" % len(out))
+    return np.array(out)
+
+
+def lines(streets, arms, nodes, arm_of, log):
+    """White paint on the road, as quads (n, 4, 2): stripes to cross on, dashes between lanes."""
+    out = []
+
+    def bar(p, q, wide):
+        d = (q - p) / max(math.dist(p, q), 1e-6)
+        side = np.array([-d[1], d[0]]) * wide / 2
+        out.append([p - side, q - side, q + side, p + side])
+    zebras = []
+    for a in sorted(arms, key=lambda a: -math.dist(a["a"], a["b"])):
+        if not a["painted"]:
+            continue
+        across = a["b"] - a["a"]
+        w = np.hypot(*across)
+        across /= max(w, 0.1)
+        # Where two of them meet on a square, only the longer one is painted.
+        whole = shapely.Polygon([a["a"] - a["away"] * WALK / 2, a["b"] - a["away"] * WALK / 2, a["b"] + a["away"] * WALK / 2, a["a"] + a["away"] * WALK / 2]).buffer(-0.05)
+        if any(whole.intersection(z).area > 1.0 for z in zebras):
+            continue
+        zebras.append(whole)
+        for k in range(max(int((w - 0.5) / 1.0), 1)):
+            m = a["a"] + across * (0.6 + k * 1.0)
+            if w - (0.6 + k) > 0.3:
+                bar(m - a["away"] * WALK / 2, m + a["away"] * WALK / 2, 0.5)
+    stripes = len(out)
+    for i, s in enumerate(streets):
+        n0, n1 = s.lanes
+        if n0 + n1 < 2:
+            continue
+        a, b = s.cut[0], s.line.length - s.cut[1]
+        rows = [(lane_line(s, 0, k) + lane_line(s, 0, k + 1)) / 2 for k in range(n0 - 1)] + [(lane_line(s, 1, k) + lane_line(s, 1, k + 1)) / 2 for k in range(n1 - 1)]
+        middle = [(lane_line(s, 0, n0 - 1) + lane_line(s, 1, n1 - 1)) / 2] if n0 and n1 else []
+        for off, dash, gap, wide in [(o, 3.0, 5.0, 0.12) for o in rows] + [(o, 3.0, 1.33, 0.14) for o in middle]:
+            for u in np.arange(a + 1.0, b - dash, dash + gap):
+                p, d = pieces_at(s.line, np.array([u, u + dash]))
+                side = np.column_stack([-d[:, 1], d[:, 0]])
+                q = p + side * np.interp([u, u + dash], s.at, off)[:, None]
+                bar(q[0], q[1], wide)
+        # Where to stop at the lights: short dashes across the lanes that arrive.
+        for e in (0, 1):
+            j = nodes[s.ends[e]]
+            if j["lights"] and s.lanes[1 - e]:
+                u = s.cut[e] - 0.4 if e == 0 else s.line.length - s.cut[e] + 0.4
+                p, d = pieces_at(s.line, np.array([u]))
+                side = np.array([-d[0, 1], d[0, 0]])
+                c = [np.interp(u, s.at, lane_line(s, 1 - e, k)) for k in range(s.lanes[1 - e])]
+                for v in np.arange(min(c) - 1.4, max(c) + 1.4, 0.8):
+                    bar(p[0] + side * v, p[0] + side * (v + 0.45), 0.15)
+    out = np.array(out)
+    if zebras:
+        at, _ = shapely.STRtree(zebras).query(shapely.polygons(out[stripes:]), predicate="intersects")
+        out = np.delete(out, stripes + np.unique(at), axis=0)
+    log("  %d white lines" % len(out))
+    return out
+
+
+def draw(n, r, where, scale, path):
+    """A picture of the network over the ground."""
+    from PIL import Image, ImageDraw
+    G.draw(r, where, scale, path)
+    im = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(im)
+    P = lambda q: [((x - where[0]) * scale, (where[3] - y) * scale) for x, y in np.asarray(q)[:, :2]]
+    for q in n["lines"]:
+        d.polygon(P(q), fill=(255, 255, 255))
+    for a, b, k in n["links"]:
+        d.line(P([n["paths"][a], n["paths"][b]]), fill=(0, 120, 60) if k < 0 else (255, 0, 160), width=2)
+    for l in n["lanes"]:
+        d.line(P(l["points"]), fill=(0, 200, 255), width=2)
+        x, y = P(l["points"][-1:])[0]
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(0, 200, 255))
+    for t in n["turns"]:
+        d.line(P(t["points"]), fill=[(255, 255, 0), (255, 160, 0), (255, 80, 80), (200, 0, 255)][t["kind"]], width=1)
+    for x, y, u, v in n["spaces"]:
+        c, s = np.array([u, v]) * 2.3, np.array([-v, u]) * 0.9
+        q = np.array([x, y])
+        d.polygon(P([q + c + s, q + c - s, q - c - s, q - c + s]), outline=(120, 220, 255))
+    im.save(path)

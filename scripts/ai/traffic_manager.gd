@@ -118,6 +118,9 @@ func prefill() -> void:
 # --- Near and far ----------------------------------------------------------------
 
 func _review_near(ai: AIDriver, index: int) -> void:
+	if ai.gone:
+		_remove_driver(ai, index)
+		return
 	if ai.pinned:
 		return
 	if ai.gave_up:
@@ -145,7 +148,7 @@ func _review_near(ai: AIDriver, index: int) -> void:
 ## Returns true when the car is no longer on rails.
 func _review_far(ai: AIDriver, index: int) -> bool:
 	var d := ai.pos.distance_to(focus)
-	if d > despawn_distance or (ai.gave_up and _hidden(ai.pos)):
+	if d > despawn_distance or ai.gone or (ai.gave_up and _hidden(ai.pos)):
 		_remove_driver(ai, index)
 		return true
 	if ai.gave_up:
@@ -154,7 +157,7 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 	if d < physics_in - _shorter(ai.pos):
 		_leave_rail(ai)
 		var v := _acquire_vehicle(ai.fleet, ai.paint)
-		v.place(Vector3(ai.pos.x, v.ride_height, ai.pos.z), ai.fwd)
+		v.place(ai.pos + Vector3.UP * v.ride_height, ai.fwd)
 		v.linear_velocity = ai.fwd * ai.speed
 		v.forward_speed = ai.speed
 		ai.take_wheel(v)
@@ -221,6 +224,21 @@ func _acquire_vehicle(f: Fleet, paint: Color) -> Vehicle:
 	v.animate_wheels = true
 	cars.append(v)
 	return v
+
+
+func fleet_of(kind: String) -> Fleet:
+	return _fleets[kind]
+
+
+## A physics car for someone else to look after: it is not in `cars`.
+func borrow_vehicle(kind: String, paint: Color) -> Vehicle:
+	var v := _acquire_vehicle(_fleets[kind], paint)
+	cars.erase(v)
+	return v
+
+
+func return_vehicle(v: Vehicle) -> void:
+	_release_vehicle(v)
 
 
 func _release_vehicle(v: Vehicle) -> void:
@@ -349,8 +367,8 @@ func gap_ahead(me: RoadUser, target: Vector3) -> float:
 				var rx := u.pos.x - me.pos.x
 				var rz := u.pos.z - me.pos.z
 				var ahead := rx * dx + rz * dz
-				if ahead <= 0.5 or ahead > reach + 5.0:
-					continue   # this also skips `me`
+				if ahead <= 0.5 or ahead > reach + 5.0 or absf(u.pos.y - me.pos.y) > 3.5:
+					continue   # this also skips `me`, and cars on a bridge above
 				var along := absf(u.fwd.x * dx + u.fwd.z * dz)
 				var across := absf(u.fwd.x * dz - u.fwd.z * dx)
 				if absf(rx * dz - rz * dx) < me.half_width + 0.3 + u.half_width * along + u.half_length * across:
@@ -392,7 +410,7 @@ func request(j: AIDriver.Junction, who: AIDriver) -> bool:
 		if time - float(q[2]) < 1.0 and not _compatible(q[1], j):
 			return _wait(c, j, who)
 	# Do not enter when the way out is jammed.
-	var out := j.center + City.dir3(j.exit) * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out
+	var out := _way_out(j)
 	for u: RoadUser in _grid.get(_cell_of(out), []):
 		if u != who and u.speed < 1.5 and u.pos.distance_squared_to(out) < 20.0:
 			return _wait(c, j, who)
@@ -416,7 +434,12 @@ func _unqueue(c: Crossing, who: AIDriver) -> void:
 			c.queue.remove_at(i)
 
 
-static func _compatible(a: AIDriver.Junction, b: AIDriver.Junction) -> bool:
+## Just past the junction, where the car will go.
+func _way_out(j: AIDriver.Junction) -> Vector3:
+	return j.center + City.dir3(j.exit) * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out
+
+
+func _compatible(a: AIDriver.Junction, b: AIDriver.Junction) -> bool:
 	if a.exit == -a.entry or b.exit == -b.entry:
 		return false                       # someone turns around
 	if a.entry == b.entry:
@@ -457,8 +480,12 @@ func crosswalk_blocked(key: Vector2i, arm: Vector2i, heading: Vector2i, lane_off
 
 # --- Spawning ----------------------------------------------------------------------
 
+func _make_driver() -> AIDriver:
+	return AIDriver.new()
+
+
 func _new_driver(kind: String, paint: Color) -> AIDriver:
-	var ai := AIDriver.new()
+	var ai := _make_driver()
 	var p := VehicleFactory.preset_of(kind)
 	ai.id = _next_id
 	_next_id += 1
@@ -476,12 +503,16 @@ func spawn_car(a: Vector2i, d: Vector2i, lane: int, along: float, kind := "") ->
 		kind = VehicleFactory.random_kind(rng)
 	var ai := _new_driver(kind, VehicleFactory.random_color(kind, rng))
 	ai.setup(self, a, d, lane, along)
-	ai.speed = 8.0
-	ai.target_speed = 8.0
+	_put_on_road(ai)
+	return ai
+
+
+func _put_on_road(ai: AIDriver) -> void:
+	ai.speed = minf(8.0, ai.cruise)
+	ai.target_speed = ai.speed
 	drivers.append(ai)
 	_show_on_rails(ai)
 	_grid_update(ai)
-	return ai
 
 
 func _try_spawn(at_start: bool) -> bool:

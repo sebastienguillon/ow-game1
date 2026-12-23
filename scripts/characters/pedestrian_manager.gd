@@ -34,6 +34,7 @@ var player_vehicle: Vehicle
 var traffic: TrafficManager
 var alive := 0                     ## People walking right now.
 var last_ms := 0.0                 ## Time spent in the last tick (profiling).
+var hilly := false                 ## The ground is not level: ask for its height at every step.
 
 # One entry per person, all the same length (see _resize).
 var state := PackedByteArray()
@@ -147,7 +148,7 @@ func _walk(i: int, delta: float) -> void:
 		_arrive(i)
 	left[i] -= s
 	var p := pos[i] + step[i] * s
-	if _crossing[i] == 1:
+	if hilly or _crossing[i] == 1:
 		p.y = move_toward(p.y, City.ground_height(p.x, p.z), 2.5 * delta)
 	elif p.y != City.CURB_H:
 		p.y = move_toward(p.y, City.CURB_H, 2.5 * delta)
@@ -284,6 +285,13 @@ func _try_spawn(at_start: bool) -> void:
 		return
 	if not at_start and camera != null and d < 130.0 and camera.is_position_in_frustum(p):
 		return
+	_place_person(i, p)
+	_head_for_corner(i)
+	_show_new(i)
+
+
+## Takes the last free number, `i`, for someone who starts walking at `p`...
+func _place_person(i: int, p: Vector3) -> void:
 	_free.pop_back()
 	alive += 1
 	state[i] = WALKING
@@ -293,7 +301,10 @@ func _try_spawn(at_start: bool) -> void:
 	_size[i] = _rng.randf_range(0.92, 1.07)
 	_crossing[i] = 0
 	_stride[i] = 1
-	_head_for_corner(i)
+
+
+## ...and shows them, once their direction is known.
+func _show_new(i: int) -> void:
 	_yaw[i] = atan2(-step[i].x, -step[i].z)
 	_face(i)
 	_write(i, 0.0, 0.0)

@@ -20,7 +20,9 @@ import numpy as np
 import shapely
 
 import buildings as BU
+import crossings as X
 import ground as G
+import roads as R
 import terrain as T
 
 AREA = (651400, 6861000, 652600, 6862200)
@@ -32,6 +34,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "asse
 LIMESTONE, PLASTER, ZINC, SLATE, COBBLES, GRANITE, ASPHALT, CONCRETE, GRASS, GRAVEL, BRICK, PAVING = range(12)
 # Styles of paris.gdshader.
 SURFACE, STREET = 0, 1
+MARKING = 9
 GROUND = {      # kind: surface, tint, style
     G.STREET: (ASPHALT, (.20, .20, .21), STREET), G.BRIDGE: (ASPHALT, (.20, .20, .21), STREET),
     G.SIDEWALK: (ASPHALT, (.35, .345, .33), SURFACE), G.BRIDGE_WALK: (ASPHALT, (.37, .365, .35), SURFACE),
@@ -208,6 +211,57 @@ def chimney_triangles(b, home_chunk, out):
     return to_game(np.array(pots)), np.array(of)
 
 
+class Tarmac:
+    """The exact height of the road between the corners of its triangles."""
+
+    def __init__(self, t):
+        self.p = t["pos"][np.isin(t["kind"], (G.STREET, G.BRIDGE, G.GUTTER, G.LANE))]
+        self.tree = shapely.STRtree(shapely.polygons(self.p[:, :, :2]))
+
+    def at(self, xy, else_):
+        """Heights at xy; where there is no road, those of the function else_(x, y)."""
+        z = np.full(len(xy), np.nan)
+        i, k = self.tree.query(shapely.points(xy), predicate="intersects")
+        a, b, c = self.p[k, 0], self.p[k, 1], self.p[k, 2]
+        q = xy[i]
+        cross = lambda u, v: u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
+        whole = cross(b - a, c - a)
+        u, v = cross(q - a[:, :2], (c - a)[:, :2]) / whole, cross((b - a)[:, :2], q - a[:, :2]) / whole
+        z[i] = a[:, 2] + u * (b - a)[:, 2] + v * (c - a)[:, 2]
+        gone = np.isnan(z)
+        if else_ is not None and gone.any():
+            z[gone] = else_(xy[gone, 0], xy[gone, 1])
+        return z
+
+
+def white_lines(n, tarmac, out):
+    q = n["lines"]
+    z = tarmac.at(q.reshape(-1, 2), None).reshape(-1, 4)
+    ok = ~np.isnan(z).any(axis=1)
+    p = to_game(np.dstack([q[ok], z[ok] + 0.012]))
+    k = chunk_of(p.mean(axis=1)[:, [0, 2]])
+    out.add(quads(p), np.tile([0.0, 1.0, 0.0], (len(p) * 2, 3, 1)), (1.0, 1.0, 1.0, 0.0), (ASPHALT, MARKING), np.repeat(k, 2, axis=0))
+
+
+def write_roads(n, tarmac, levels):
+    """The network of roads.py for ParisRoads."""
+    rough = lambda x, y: levels.at(np.zeros(len(x), int), x, y)
+    lift = lambda q: np.round(to_game(np.column_stack([q, tarmac.at(q, rough)])), 2)
+    starts = lambda items: ("int", np.concatenate([[0], np.cumsum([len(i) for i in items])]))
+    lanes, turns, arms = n["lanes"], n["turns"], n["arms"]
+    return write("roads.bin", {
+        "lane_at": starts([l["points"] for l in lanes]), "lane_points": ("vector3", lift(np.concatenate([l["points"] for l in lanes]))),
+        "lane_from": ("int", [l["start"] for l in lanes]), "lane_to": ("int", [l["end"] for l in lanes]), "lane_speed": ("float", [l["speed"] for l in lanes]),
+        "turn_at": starts([t["points"] for t in turns]), "turn_points": ("vector3", lift(np.concatenate([t["points"] for t in turns]))),
+        "turn_from": ("int", [t["start"] for t in turns]), "turn_to": ("int", [t["end"] for t in turns]), "turn_kind": ("int", [t["kind"] for t in turns]),
+        "against_at": starts([t["against"] for t in turns]), "against": ("int", [a for t in turns for a in t["against"]]),
+        "node": ("vector3", lift(np.array([v["center"] for v in n["nodes"]]))), "node_lights": ("int", [int(v["lights"]) for v in n["nodes"]]),
+        "arm_node": ("int", [a["node"] for a in arms]), "arm_phase": ("int", [a["phase"] for a in arms]),
+        "arm_a": ("vector3", lift(np.array([a["a"] for a in arms]))), "arm_b": ("vector3", lift(np.array([a["b"] for a in arms]))),
+        "walk": ("vector2", np.round(np.column_stack([n["paths"][:, 0] - ORIGIN[0], ORIGIN[1] - n["paths"][:, 1]]), 2)), "links": ("int", n["links"]),
+        "spaces": ("vector3", lift(n["spaces"][:, :2])), "space_ways": ("vector2", np.round(n["spaces"][:, 2:] * [1, -1], 3))})
+
+
 def shared(p, n, c, u):
     """Triangles as vertices and an index, clockwise from the side the normal points to."""
     turn = np.einsum("ij,ij->i", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), n[:, 0])
@@ -270,19 +324,27 @@ def wall_tint(h):
 
 # --- All of it ------------------------------------------------------------------------------------
 
-def export(r, t, b, log):
+def export(r, t, b, n, log):
     os.makedirs(OUT, exist_ok=True)
     area, levels, B = r["area"], t["levels"], b["buildings"]
     home_at = to_game(np.array([[*h["poly"].representative_point().coords[0], 28.0] for h in B]))[:, [0, 2]]
     home_chunk = chunk_of(home_at)
     out = Triangles()
     ground_triangles(t, out)
+    log("%d triangles of bridges" % X.build(r, levels, sys.modules[__name__], out))
     n_ground = sum(len(a) for a in out.p)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
+    tarmac = Tarmac(t)
+    white_lines(n, tarmac, out)
+    roads_size = write_roads(n, tarmac, levels)
     p, n, c, u, k = out.join()
     is_ground = np.arange(len(p)) < n_ground
     log("%d triangles" % len(p))
+    # Physics only feels the side from which a triangle turns clockwise.
+    solid = p.copy()
+    turn = np.einsum("ij,ij->i", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), n[:, 0]) > 0
+    solid[turn] = solid[turn][:, ::-1]
     picture, base = pictures(r, b, levels)
 
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
@@ -293,7 +355,7 @@ def export(r, t, b, log):
     trees, kind = trees[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))], kind[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
     tz = levels.at(np.where(kind == G.QUAY, T.LOW, T.UPPER), trees[:, 0], trees[:, 1]) + T.STEP / 2
     trees = to_game(np.column_stack([trees, tz]))
-    keys, total = [], 0
+    keys, total = [], roads_size
     n_x = (area[2] - area[0]) // CHUNK
     for j in range(n_x):
         for i in range(n_x):
@@ -301,7 +363,7 @@ def export(r, t, b, log):
             corner = np.array([key[0] * CHUNK, 0.0, key[1] * CHUNK])
             s = (k == key).all(axis=1)
             v, nn, cc, uu, index = shared(p[s] - corner, n[s], c[s], u[s])
-            hit = (p[s & is_ground] - corner)
+            hit = solid[s & is_ground] - corner
             homes = np.flatnonzero((home_chunk == key).all(axis=1))
             local = {h: m for m, h in enumerate(homes)}
             w = np.flatnonzero(np.isin(b["wall_of"], homes))
@@ -352,7 +414,12 @@ def main():
         save("buildings", b)
     else:
         b = load("buildings")
-    export(r, t, b, log)
+    if step in ("all", "roads"):
+        n = R.build(r, t["levels"], log)
+        save("roads", n)
+    else:
+        n = load("roads")
+    export(r, t, b, n, log)
 
 
 if __name__ == "__main__":

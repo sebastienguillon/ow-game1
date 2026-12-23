@@ -117,6 +117,12 @@ func reset_upright() -> void:
 	place(p, heading())
 
 
+## A parked car nobody touches: solid, but without any work for the processor.
+func stand_still(on: bool) -> void:
+	disable_mode = CollisionObject3D.DISABLE_MODE_MAKE_STATIC if on else CollisionObject3D.DISABLE_MODE_REMOVE
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
 ## Back to a neutral state, for reuse.
 func reset_inputs(parked := false) -> void:
 	throttle = 0.0

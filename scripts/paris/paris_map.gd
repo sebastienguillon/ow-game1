@@ -13,6 +13,7 @@ const RIVER := -1.0                       ## Level of the Seine.
 var corner := Vector2.ZERO                ## North-west corner of the map.
 var size := 0.0                           ## Its width.
 var street: ImageTexture                  ## Smooth height of the streets, 1 m per pixel (see city_light.gdshaderinc).
+var roads: ParisRoads
 var _keys := {}                           ## Vector2i -> true, the chunks there are.
 var _ground := PackedByteArray()          ## Height to stand on, every 50 cm, in cm (16 bit).
 var _row := 0
@@ -30,6 +31,7 @@ static func open() -> ParisMap:
 		m._keys[Vector2i(keys[i], keys[i + 1])] = true
 	var side := int(m.size)
 	m.street = ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["base"] as PackedFloat32Array).to_byte_array()))
+	m.roads = ParisRoads.open()
 	return m
 
 
@@ -63,12 +65,11 @@ func ground_height(x: float, z: float) -> float:
 
 ## Where to put a car or a person who fell out of the world: see City.nearest_lane.
 func nearest_lane(p: Vector3) -> Dictionary:
-	var at := Vector3(clampf(p.x, corner.x + 30.0, corner.x + size - 30.0), 0.0, clampf(p.z, corner.y + 30.0, corner.y + size - 30.0))
-	at.y = ground_height(at.x, at.z)
-	if at.y < RIVER:
-		at = START
-		at.y = ground_height(at.x, at.z)
-	return {"pos": at, "dir": Vector3.RIGHT, "sidewalk": at}
+	p.y = ground_height(clampf(p.x, corner.x, corner.x + size), clampf(p.z, corner.y, corner.y + size))
+	var near := roads.nearest(p)
+	var at := roads.place_on(near[0], near[1])
+	var walk := roads.nearest_walk(at[0])
+	return {"pos": at[0], "dir": at[1], "sidewalk": Vector3(walk.x, ground_height(walk.x, walk.y), walk.y)}
 
 
 ## Tells the shaders how high the streets are.

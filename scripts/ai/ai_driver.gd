@@ -51,6 +51,8 @@ var gave_up := false
 var give_up_reason := ""
 var stuck_time := 0.0
 var wait_time := 0.0
+var patience := 40.0          ## Longest wait (s) before giving up.
+var gone := false            ## At the end of the map: take the car away.
 
 # On rails
 var _seg_t := 0.0            ## Distance traveled along the current segment.
@@ -135,7 +137,7 @@ func think(delta: float) -> void:
 		give_up("off path %.1f m" % distance_to_path())
 	elif stuck_time > 8.0:
 		give_up("stuck")
-	elif wait_time > 40.0:
+	elif wait_time > patience:
 		give_up("waited too long")
 
 
@@ -202,8 +204,9 @@ func _sense() -> float:
 		_query = PhysicsShapeQueryParameters3D.new()
 		_query.shape = _probe
 		_query.collision_mask = Layers.VEHICLES | Layers.PLAYER
-	var ahead := _point_ahead(clampf(4.0 + absf(speed) * 0.45, 4.5, 13.0)) - pos
-	ahead.y = 0.0
+	var to := _point_ahead(clampf(4.0 + absf(speed) * 0.45, 4.5, 13.0))
+	var ahead := to - pos
+	ahead.y = to.y - path[seg].y
 	ahead = ahead.normalized() if ahead.length_squared() > 0.01 else fwd
 	var reach := 6.0 + absf(speed) * 1.4
 	_query.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), pos + ahead * (half_length + 0.5) + Vector3.UP * 0.2)
@@ -270,7 +273,7 @@ func roll(delta: float) -> void:
 	if speed <= 0.0:
 		return
 	_seg_t += speed * delta
-	while _seg_t >= _seg_len:
+	while _seg_t >= _seg_len and seg < path.size() - 2:
 		_seg_t -= _seg_len
 		seg += 1
 		_enter_segment()
@@ -401,7 +404,7 @@ func _advance() -> void:
 
 
 func distance_to_path() -> float:
-	var flat := Vector3(pos.x, 0.0, pos.z)
+	var flat := Vector3(pos.x, path[seg].y, pos.z)
 	var best := INF
 	for i in range(seg, mini(seg + 2, path.size() - 1)):
 		best = minf(best, flat.distance_to(Geometry3D.get_closest_point_to_segment(flat, path[i], path[i + 1])))
@@ -410,7 +413,7 @@ func distance_to_path() -> float:
 
 ## The point `distance` meters further along the path.
 func _point_ahead(distance: float) -> Vector3:
-	var cur := Geometry3D.get_closest_point_to_segment(Vector3(pos.x, 0.0, pos.z), path[seg], path[seg + 1])
+	var cur := Geometry3D.get_closest_point_to_segment(Vector3(pos.x, path[seg].y, pos.z), path[seg], path[seg + 1])
 	for i in range(seg + 1, path.size()):
 		var nxt := path[i]
 		var d := cur.distance_to(nxt)

@@ -68,10 +68,10 @@ func _ready() -> void:
 	lamps.name = "StreetLamps"
 	add_child(lamps)
 	tod.lamps = lamps
-	traffic = TrafficManager.new()
+	traffic = TrafficManager.new() if City.paris == null else ParisTraffic.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
-	peds = PedestrianManager.new()
+	peds = PedestrianManager.new() if City.paris == null else ParisPeds.new()
 	peds.name = "Pedestrians"
 	add_child(peds)
 	rig = CameraRig.new()
@@ -95,6 +95,7 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	var stand := Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2)
+	var ahead := Vector3.LEFT
 	var park := Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1))
 	if City.paris != null:
 		stand = ParisMap.START
@@ -102,14 +103,13 @@ func _ready() -> void:
 			var at := String(args["at"]).split_floats(",")
 			stand = Vector3(at[0], 0.0, at[1])
 		stand.y = City.ground_height(stand.x, stand.z)
-		park = stand + Vector3(-4.0, 0.0, 3.0)
-		park.y = City.ground_height(park.x, park.z) + 0.65
-		traffic.target_count = 0
-		peds.target_count = 0
+		var lane := City.nearest_lane(stand)
+		park = lane["pos"] + Vector3.UP * 0.65
+		ahead = lane["dir"]
 	player.teleport(stand)
 	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
 	add_child(car)
-	car.place(park, Vector3.LEFT)
+	car.place(park, ahead)
 	traffic.keep_vehicle(car)
 	last_vehicle = car
 	rig.follow(player, false)
@@ -135,7 +135,10 @@ func _ready() -> void:
 		rig.pitch = -0.75
 	if demo:
 		_enter_vehicle(car)
-		traffic.chauffeur(car, spawn + Vector2i(1, 0), Vector2i(-1, 0), 1)
+		if City.paris != null:
+			(traffic as ParisTraffic).chauffeur_here(car)
+		else:
+			traffic.chauffeur(car, spawn + Vector2i(1, 0), Vector2i(-1, 0), 1)
 		rig.snap()
 	elif DisplayServer.get_name() != "headless" and not args.has("shots"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -324,6 +327,9 @@ func nearest_vehicle(max_dist: float) -> Vehicle:
 		if d < best_d:
 			best = v
 			best_d = d
+	if City.paris != null:
+		var parked := (traffic as ParisTraffic).parking.nearest(at, best_d)
+		best = parked if parked != null else best
 	return best
 
 

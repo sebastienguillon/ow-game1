@@ -68,7 +68,7 @@ static func street_material() -> ShaderMaterial:
 
 static func sea_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/water.gdshader")
+	m.shader = load("res://shaders/river.gdshader" if City.paris != null else "res://shaders/water.gdshader")
 	return m
 
 

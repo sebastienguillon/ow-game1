@@ -124,6 +124,11 @@ vec3 city_sky(vec3 d, float lod) {
 		+ mix(vec3(0.03, 0.026, 0.028), vec3(0.004, 0.006, 0.015), smoothstep(0.0, 0.5, d.y)) * city_sky_color.a;
 }
 
+// Height of what city_map holds. A river lies below the streets: rays pass over it.
+float city_top(vec4 m) {
+	return m.r > 0.0 || m.g > 0.2 || city_ground_area.z == 0.0 ? m.r * 255.0 : -20.0;
+}
+
 // What a smooth surface mirrors along d: the buildings around it, or the sky.
 // `bend`: how fast the surface turns from one pixel to the next, to blur small things.
 vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
@@ -136,7 +141,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	for (int i = 0; i < 26; i++) {
 		q = p + d * (t + dt);
 		m = textureLod(city_map, q.xz / CITY_MAP_SIZE, 0.0);
-		if (q.y < m.r * 255.0) {
+		if (q.y < city_top(m)) {
 			hit = true;
 			break;
 		}
@@ -153,7 +158,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 		dt *= 0.5;
 		q = p + d * (t + dt);
 		vec4 s = textureLod(city_map, q.xz / CITY_MAP_SIZE, 0.0);
-		if (q.y < s.r * 255.0) {
+		if (q.y < city_top(s)) {
 			m = s;
 		} else {
 			t += dt;
@@ -163,15 +168,15 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	float h = m.r * 255.0;
 	vec3 c = m.gba * m.gba;
 	vec3 face = vec3(0.0, 1.0, 0.0);
-	if (h > 1.0 && q.y < h - 0.6) {
+	if (q.y < h - 0.6) {
 		// A wall. Which way does it face?
-		bool across = textureLod(city_map, (q.xz - vec2(sign(d.x) * 1.6, 0.0)) / CITY_MAP_SIZE, 0.0).r * 255.0 < q.y;
+		bool across = textureLod(city_map, (q.xz - vec2(sign(d.x) * 1.6, 0.0)) / CITY_MAP_SIZE, 0.0).r * 255.0 < max(q.y, 0.1);
 		face = across ? vec3(-sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, -sign(d.z));
 		// Rows of windows.
 		vec2 f = fract(vec2((across ? q.z : q.x) / 3.2, q.y / 3.3));
 		float window = smoothstep(0.22, 0.30, f.x) * smoothstep(0.78, 0.70, f.x) * smoothstep(0.22, 0.30, f.y) * smoothstep(0.88, 0.80, f.y);
 		window = mix(window, 0.3, max(smoothstep(40.0, 90.0, t), smoothstep(0.3, 1.2, t * bend)));
-		c = mix(c, vec3(0.03, 0.035, 0.04), window * 0.85);
+		c = mix(c, vec3(0.03, 0.035, 0.04), window * 0.85 * step(0.0, q.y));
 	}
 	float shade = textureLod(city_shade, (q.xz + face.xz * 2.5) / CITY_MAP_SIZE, 0.0).r;
 	float lit = smoothstep(-1.5, 1.5, q.y + 0.5 - shade) * max(dot(face, city_sun_dir.xyz), 0.0);
