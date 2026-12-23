@@ -14,6 +14,7 @@ static var _street: ShaderMaterial
 static var _sky: ShaderMaterial
 static var _car: ShaderMaterial
 static var _glass: ShaderMaterial
+static var _under_car: ShaderMaterial
 static var _color_array: Texture2DArray
 static var _normal_array: Texture2DArray
 static var _car_meshes := {}     ## Model name -> part name -> mesh.
@@ -168,6 +169,36 @@ static func car_mesh(model: String, part: String) -> Mesh:
 		scene.free()
 		_car_meshes[model] = parts
 	return _car_meshes[model][part]
+
+
+## Adds the dark patch on the road under a car to `mesh`. `half` is half the car's width and length,
+## `wheels` half its track and wheelbase, `road` the height of the road in the mesh.
+static func add_under_car(mesh: ArrayMesh, half: Vector2, wheels: Vector2, road: float) -> void:
+	if _under_car == null:
+		_under_car = ShaderMaterial.new()
+		_under_car.shader = load("res://shaders/car_ground.gdshader")
+		_under_car.render_priority = -1      # before the windows
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var vertices := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var at := corner * (half + Vector2(0.5, 0.5))
+		vertices.append(Vector3(at.x, road, at.y))
+		uv.append(at)
+	var sizes := PackedVector2Array()
+	sizes.resize(4)
+	sizes.fill(half)
+	var axles := PackedColorArray()
+	axles.resize(4)
+	axles.fill(Color(wheels.x / 4.0, wheels.y / 4.0, 0.0))
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = sizes
+	arrays[Mesh.ARRAY_COLOR] = axles
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, _under_car)
 
 
 ## A copy of `mesh` moved up by `dy`.

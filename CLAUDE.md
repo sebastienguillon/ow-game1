@@ -79,6 +79,8 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
   middle), a share in `random_kind` and in `TrafficManager.POOL`. Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step. A test checks that the tallest driver fits under the roof.
+- Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
+  It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s shapes are welcome. No badges or maker's names on them.
 - Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
   no compression for `sky.exr`, which would take over a minute to import).

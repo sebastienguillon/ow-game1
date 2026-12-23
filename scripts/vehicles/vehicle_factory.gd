@@ -39,6 +39,7 @@ const COUPE_COLORS := [
 const TAXI_COLOR := Color(0.98, 0.78, 0.08)
 
 static var _far_meshes := {}
+static var _ground_meshes := {}
 static var _physics_material: PhysicsMaterial
 
 
@@ -144,6 +145,7 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	_part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
 	# The light version casts the shadow.
 	_part(v.body_mesh, "Shadow", Look.car_mesh(model, "far")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_part(v, "Ground", _ground_mesh(v.preset))
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()
 		axle.name = "Wheel%d" % i
@@ -170,4 +172,18 @@ static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
 static func far_mesh(kind: String) -> ArrayMesh:
 	if not _far_meshes.has(kind):
 		_far_meshes[kind] = Look.lifted(Look.car_mesh(preset_of(kind)["model"], "far"), -ride_height(kind))
+		_darken_ground(_far_meshes[kind], kind)
 	return _far_meshes[kind]
+
+
+## The dark patch on the road under a car.
+static func _ground_mesh(kind: String) -> ArrayMesh:
+	if not _ground_meshes.has(kind):
+		_ground_meshes[kind] = ArrayMesh.new()
+		_darken_ground(_ground_meshes[kind], kind)
+	return _ground_meshes[kind]
+
+
+static func _darken_ground(mesh: ArrayMesh, kind: String) -> void:
+	var p := preset_of(kind)
+	Look.add_under_car(mesh, Vector2(p["width"], p["length"]) * 0.5, Vector2(p["track"], p["wheelbase"]) * 0.5, -ride_height(kind))
