@@ -2,7 +2,8 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, streaming, compact, sedan, sports, van, player, traffic, crowd, game.
+## Groups: simple, city, look, streaming, compact, sedan, sports, van, player, traffic, crowd, game, people.
+## All but the first run in the realistic look, as the game does.
 
 var failures := 0
 var world: Node3D
@@ -40,11 +41,11 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
 	var groups := {
-		"city": _test_city, "streaming": _test_streaming,
+		"simple": _test_simple,      # first: it checks that nothing of the realistic look gets loaded
+		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
 		"compact": _test_vehicle.bind("compact"), "sedan": _test_vehicle.bind("sedan"),
 		"sports": _test_vehicle.bind("sports"), "van": _test_vehicle.bind("van"),
-		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd, "game": _test_game,
-		"sample": _test_sample,      # last: it changes the look of what comes after it
+		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd, "game": _test_game, "people": _test_people,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -52,6 +53,8 @@ func _run() -> void:
 			world.name = "World"
 			root.add_child(world)
 			print(name.capitalize())
+			if name != "simple":
+				Realistic.enable()
 			await groups[name].call()
 			world.queue_free()
 			await frames(2)
@@ -86,8 +89,8 @@ func _test_city() -> void:
 	for z in counts.keys():
 		parts.append("%s %d" % [names[z], counts[z]])
 	print("    zones: ", ", ".join(parts))
-	check(City.block_zone(Vector2i(-4, -5)) == City.Zone.DOWNTOWN, "spawn block is downtown")
-	check(is_equal_approx(City.ground_height(-350.0, -490.0), City.CURB_H), "sidewalk height at the spawn point")
+	check(City.block_zone(Vector2i(-4, -5)) == City.Zone.DOWNTOWN, "the towers stand in the center")
+	check(is_equal_approx(City.ground_height(-350.0, -490.0), City.CURB_H), "sidewalk height on the sidewalk")
 	check(City.ground_height(-350.0, -500.0) == 0.0, "road height on the road")
 
 
@@ -122,11 +125,17 @@ func _test_streaming() -> void:
 	world.add_child(cm)
 	cm.focus = Vector3(-1500.0, 0.0, -498.0)
 	cm.load_now()
+	var first: CityChunk = cm.chunks[City.chunk_of(cm.focus)]
+	var modelled := first.detail
+	check(modelled != null and modelled._instances.size() > modelled.things.size(), "the chunk around the player is modelled in detail")
 	check(cm.chunks.size() > 60 and cm.is_loaded_at(cm.focus), "%d chunks loaded at the start" % cm.chunks.size())
 	# Drive 1.6 km at 250 km/h, in real time so that the workers get their usual share.
 	var worst := 0.0
 	var holes := 0
 	var solid := true
+	var bare := 0
+	var steps := 0
+	cm.last_ms = 0.0      # loading does not count
 	var last := Time.get_ticks_usec()
 	while cm.focus.x < 100.0:
 		await process_frame
@@ -136,6 +145,9 @@ func _test_streaming() -> void:
 		last = now
 		worst = maxf(worst, cm.last_ms)
 		solid = solid and cm.is_loaded_at(cm.focus) and cm.is_loaded_at(cm.focus + Vector3(100.0, 0.0, 0.0))
+		steps += 1
+		var here: CityChunk = cm.chunks.get(City.chunk_of(cm.focus))
+		bare += int(here == null or here.detail == null)
 		for dz in range(-3, 4):
 			for dx in range(-1, 4):
 				var k := City.chunk_of(cm.focus) + Vector2i(dx, dz)
@@ -143,6 +155,8 @@ func _test_streaming() -> void:
 					holes += 1
 	check(solid, "there is always collision under and ahead of the player at 250 km/h")
 	check(holes == 0, "no missing chunk within 600 m (%d)" % holes)
+	check(bare < steps / 20, "and the detail arrives in time (missing around the player in %d of %d frames)" % [bare, steps])
+	check(first.detail == null and modelled._instances.is_empty(), "what is left behind goes back to the simple version")
 	print("    worst main-thread cost in a frame: %.2f ms" % worst)
 	cm.focus = Vector3(City.coast - 5.0, 0.0, 60.0)
 	cm.load_now()
@@ -389,9 +403,12 @@ func _test_game() -> void:
 	await frames(30)
 	var p: Player = game.player
 	check(p.grounded and absf(p.global_position.y - City.CURB_H) < 0.02, "player spawns on the sidewalk")
+	check(p.visual is Person, "the player is a lifelike person")
 	check(game.nearest_vehicle(2.6) == null, "the car is not in reach from the spawn point")
+	var to_car: Vector3 = game.last_vehicle.global_position - p.global_position
+	game.rig.yaw = atan2(-to_car.x, -to_car.z)
 	Input.action_press("move_forward")
-	await frames(60)
+	await frames(80)
 	Input.action_release("move_forward")
 	await frames(10)
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
@@ -436,50 +453,87 @@ func _test_game() -> void:
 		Input.action_release("accelerate")
 		check(is_instance_valid(stolen) and stolen.visible and absf(stolen.forward_speed) > 1.0, "and driven away (%.0f km/h)" % (stolen.forward_speed * 3.6))
 	await _check_pause(game)
-	check(not ResourceLoader.has_cached("res://assets/people/man_jacket.glb") and not ResourceLoader.has_cached("res://assets/surfaces/sky.exr"),
-		"normal play never loads the files of the realistic look")
 	game.queue_free()
 	await frames(2)
 
 
-## The realistic look on one street corner (--sample).
-func _test_sample() -> void:
-	const CORNER := Vector2i(2, -3)
-	var key := City.chunk_of(City.intersection_pos(CORNER) + Vector3(1.0, 0.0, 1.0))
-	var plain := ChunkBuilder.build(key)
-	Realistic.enable(CORNER)
-	var real := ChunkBuilder.build(key)
-	check(real.boxes == plain.boxes and real.trunks == plain.trunks, "the realistic look leaves collision as it was")
-	check(real.signs.size() > 10 and real.mesh.surface_get_array_index_len(0) > plain.mesh.surface_get_array_index_len(0) * 5,
-		"shop fronts and windows are modelled (%d shops, %d triangles)" % [real.signs.size(), real.mesh.surface_get_array_index_len(0) / 3])
+## The first look of the game (--simple), and the AI at the wheel of the player's car (--demo).
+func _test_simple() -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.simple = true
+	game.demo = true
+	root.add_child(game)
+	await frames(60)
+	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the simple look works too")
+	check(not ResourceLoader.has_cached("res://assets/people/man_jacket.glb") and not ResourceLoader.has_cached("res://assets/surfaces/sky.exr"),
+		"and loads none of the files of the realistic look")
+	var driven := 0.0
+	var seconds := 1.0
+	while driven < 80.0 and seconds < 40.0:      # there may be a queue at the crossing
+		await physics_frame
+		seconds += 1.0 / 60.0
+		driven += absf(game.vehicle.forward_speed) / 60.0
+	check(driven >= 80.0, "in demo mode, the AI drives off (%.0f m in %.0f s)" % [driven, seconds])
+	game.queue_free()
+	await frames(2)
 
-	_check_picture(key, real.picture)
 
+## What the realistic look adds to the city: see StreetLayout and ChunkDetail.
+func _test_look() -> void:
+	var blocks: Array[Vector2i] = []
+	for z in range(-City.half_blocks, City.half_blocks, 2):
+		for x in range(-City.half_blocks, City.half_blocks):
+			if City.block_valid(Vector2i(x, z)):
+				blocks.append(Vector2i(x, z))
+	var things := 0
+	var blocked := 0
+	var clashes := 0
+	for b in blocks:
+		var boxes: Array[AABB] = []
+		for p: Array in StreetLayout.props(b):
+			var box := Transform3D(Basis(Vector3.UP, p[2]), p[1]) * StreetLayout.collision_box(p[0])
+			boxes.append(box)
+			# On the sidewalk, and clear of the strip where pedestrians walk.
+			for c: Vector3 in [box.position, box.end]:
+				var x := c.x - b.x * City.BLOCK
+				var z := c.z - b.y * City.BLOCK
+				var d := minf(minf(x, City.BLOCK - x), minf(z, City.BLOCK - z))
+				if d < City.ROAD_HALF or d > 9.0:
+					blocked += 1
+		for t: Dictionary in City.block_trees(b):
+			boxes.append(AABB(t["pos"] - Vector3(0.23, 0.0, 0.23), Vector3(0.46, 3.0, 0.46)))
+		for i in boxes.size():
+			for k in i:
+				if boxes[i].intersects(boxes[k]):
+					clashes += 1
+		things += boxes.size()
+	check(things > 10000 and blocked == 0, "%d trees, lamps, signs and benches leave room to walk" % things)
+	check(clashes == 0, "and none stands in another (%d)" % clashes)
+
+	for zone: int in [City.Zone.MIDTOWN, City.Zone.RESIDENTIAL, City.Zone.INDUSTRIAL]:
+		var key := Vector2i.ZERO
+		for b in blocks:
+			if City.block_zone(b) == zone and City.block_zone(b + Vector2i(1, 1)) == zone:
+				key = Vector2i(floori(b.x / 2.0), floori(b.y / 2.0))
+		var ch := ChunkBuilder.build(key)
+		var d := ChunkDetail.build(key)
+		var triangles := 0
+		for m in d.blocks:
+			triangles += m.surface_get_array_index_len(0) / 3
+		check(d.things.size() > 50 and triangles > ch.mesh.surface_get_array_index_len(0) / 3 * 3,
+			"%s is modelled up close (%d triangles instead of %d, %d things)" % [["", "midtown", "a suburb", "a factory district"][zone], triangles,
+				ch.mesh.surface_get_array_index_len(0) / 3, d.things.size()])
+		_check_picture(key, ch.picture)
+	await frames(1)
+
+
+## The people of the realistic look, and the light at night.
+func _test_people() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await frames(60)
 	var p: Player = game.player
 	var body := p.visual as Person
-	check(body != null and p.grounded, "the player is a lifelike person, standing on the sidewalk")
-	var corner := game.get_node("SampleCorner") as Node3D
-	var blocked := 0
-	var furniture := 0
-	for b: StaticBody3D in corner.find_children("*", "StaticBody3D", true, false):
-		var cs := b.get_child(0) as CollisionShape3D
-		var box := b.transform * AABB(cs.position - (cs.shape as BoxShape3D).size * 0.5, (cs.shape as BoxShape3D).size)
-		furniture += 1
-		# On the sidewalk, and clear of the strip where pedestrians walk.
-		var near_x := minf(absf(box.position.x), absf(box.end.x))
-		var near_z := minf(absf(box.position.z), absf(box.end.z))
-		var far_x := maxf(absf(box.position.x), absf(box.end.x))
-		var far_z := maxf(absf(box.position.z), absf(box.end.z))
-		var along_x := near_z >= City.ROAD_HALF and far_z < 8.9 and near_x > City.ROAD_HALF
-		var along_z := near_x >= City.ROAD_HALF and far_x < 8.9 and near_z > City.ROAD_HALF
-		if not (along_x or along_z):
-			blocked += 1
-			print("    in the way: ", box)
-	check(furniture > 25 and blocked == 0, "%d pieces of street furniture leave room to walk" % furniture)
-
 	var crowd: RealCrowd = game.peds._real
 	check(crowd._near.size() > 0 and crowd._near.size() <= RealCrowd.POOL * Person.PEOPLE.size(),
 		"the nearest %d people have a skeleton" % crowd._near.size())
@@ -516,10 +570,9 @@ func _test_sample() -> void:
 	check(not v.occupant.visible, "and the seat is empty afterwards")
 	game.tod.hour = 22.0
 	await frames(3)
-	check(Realistic.lamps.size() >= 8 and Realistic.lamps.all(func(l: Light3D) -> bool: return l.visible), "the street lamps are lit at night")
+	check(game.lamps.lit_count() >= 3, "the street lamps are lit at night (%d with shadows)" % game.lamps.lit_count())
 	game.queue_free()
 	await frames(2)
-	Realistic.disable()
 
 
 ## The height map that the light of the realistic look is computed from.
@@ -535,8 +588,13 @@ func _check_picture(key: Vector2i, picture: PackedByteArray) -> void:
 					seen += 1
 					if picture[(at.y * CityLight.PIXELS + at.x) * 4] < floori(bd["max"].y):
 						wrong += 1
+			for c: Array in StreetLayout.containers(key * 2 + Vector2i(bx, bz)):
+				var at: Vector3 = (c[0] + c[1]) * 0.5 - Vector3(key.x, 0.0, key.y) * City.CHUNK
+				seen += 1
+				if picture[(int(at.z) * CityLight.PIXELS + int(at.x)) * 4] < 2:
+					wrong += 1
 	check(seen > 0 and wrong == 0 and picture[(100 * CityLight.PIXELS + 100) * 4] == 0,
-		"the light sees every building at its height, and flat streets (%d buildings)" % seen)
+		"  and its light knows every building (%d)" % seen)
 
 
 ## The pause menu, through real key events, while everything is moving.
@@ -631,6 +689,7 @@ func _test_traffic() -> void:
 	for g in tm.give_ups:
 		print("      ", g)
 	check(avg > 4.0, "traffic keeps moving")
+	check(near > seconds * 2, "some of it as physics bodies (%.0f cars on average)" % (float(near) / seconds))
 	check(tm.drivers.size() >= 85, "the streets stay full (%d cars)" % tm.drivers.size())
 	check(tm.give_ups.size() <= 6, "few cars get stuck or lost")
 	check(flipped == 0, "no car flips over")

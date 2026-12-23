@@ -15,16 +15,21 @@ README.md explains the architecture.
 What that means in practice:
 
 - Judge by the worst frames (p99, max, dropped frames), not by the average fps. A frame has 16.7 ms.
-- The CPU's main thread is the scarce resource. In the normal look, the GPU has room to spare.
+- Both are scarce: the CPU's main thread (ticks reach 7 ms with many cars around) and the GPU (7 to 9 ms per frame).
 - Cost must depend on what is near the player, never on the size of the map.
 - Measure before and after any change that can cost frame time. Write the numbers down in README.md.
 
 ## Rules the code follows
 
-- **No node per crowd member or per distant car.** They are entries in arrays, drawn with MultiMesh.
-  Only cars within 75 m of the player are physics bodies (`TrafficManager`); the others follow their path.
+- **No node per crowd member or per distant car.** They are entries in arrays, drawn with `InstanceBatch`, a MultiMesh
+  without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each kind has two:
+  close (with shadows) and distant (without). Before that, cars made up more than half of all triangles drawn.
+  Only cars within 75 m of the player (45 m out of view) are physics bodies (`TrafficManager`); the others follow
+  their path.
 - **No world building on the main thread.** Chunks are built on worker threads (`ChunkBuilder.build`), so that code
   must not touch nodes or shared mutable state. The main thread only shows them, within `ChunkManager.budget_ms`.
+  The detail near the player (`ChunkDetail`) takes about 0.3 s of a core per chunk: only one is built at a time, because
+  more of them slow the main thread down.
 - **Nothing about the map is stored**, except one zone byte per block. Everything else comes from the block's
   coordinates and a seed, and must stay deterministic.
 - **Use `City.half_blocks`, `half_extent` and `coast`**, never a fixed map size: the size is an option.
@@ -49,12 +54,23 @@ Traps met so far:
 - The first launch after a shader change freezes for a few seconds while the shaders compile.
 - Jolt's "maximum number of jobs" warning shows up when test groups run in parallel. It didn't when a group ran alone.
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
+- Look at a screenshot of what you benchmark. For a while the AI in the `drive` run stood still at the curb, and the
+  numbers looked fine.
 
-## The realistic look (`--sample`)
+## The look of the game (`Realistic`)
 
-A sample for the owner to judge, on the four blocks around `Game.SAMPLE_CORNER`. **Normal play must not load any of it**
-(a test checks this). Other classes only ask `Realistic.on` and take materials and meshes from `Realistic`.
+Realistic since 2026-12-23, for the whole city. `--simple` brings back the first look (plain boxes) until the owner agrees
+to remove it. It **must not load any file of the realistic one** (a test checks this). Other classes only ask `Realistic.on`
+and take materials and meshes from `Realistic`.
 
+- Both versions of a chunk come from the same data (`City`, `StreetLayout`), so they line up and the swap is invisible.
+  Whatever gets added to the detailed one and can be seen from 130 m needs its far version in `ChunkBuilder`.
+- Whatever stands on a sidewalk belongs in `StreetLayout`, which keeps the walkers' strip free (a test checks it) and
+  gives it a collision box.
+- Shop and street names are cells of `assets/surfaces/signs.png`, made by `tools/blender/signs.py` from `sign_names.gd`.
+  Rebuild it after changing a name. Keep the names generic: no real brands.
+- Street lamps light the city through a formula (`city_lamp_light` in `city_light.gdshaderinc`) that knows their
+  positions: change `StreetLayout.LAMPS` in both places. The nearest ones are real lights (`StreetLamps`).
 - Models come from `tools/blender/*.py` (Blender 5.3; people also need the MPFB add-on and its MakeHuman assets).
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
 - Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
@@ -68,7 +84,7 @@ A sample for the owner to judge, on the four blocks around `Game.SAMPLE_CORNER`.
 - **Light comes from `CityLight`**, not from Godot: every material of this look ends its `fragment()` with `CITY_LIGHT`
   or `CITY_LIGHT_MIRROR(x)` from `shaders/city_light.gdshaderinc`. A material without it (StandardMaterial3D too)
   gets a flat ambient colour. New kinds of large objects must be painted into the height map (`ChunkBuilder._picture`).
-- Sun shadows reach 100 m; beyond, buildings shade the city through `CityLight`'s shade map.
+- Sun shadows reach 100 m (`Realistic.SHADOW_REACH`); beyond, buildings shade the city through `CityLight`'s shade map.
 - Measured and dropped because of their cost: SDFGI (1.7 ms, 340 MB and the slowest frames), sun with an angular size
   (1.1 ms), blended shadow splits (0.3), Godot's sky reflections (0.5), SSIL, subsurface scattering.
   Near people and cars cast the shadows of their light "far" meshes.

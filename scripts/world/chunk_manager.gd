@@ -5,11 +5,15 @@ extends Node3D
 ## Worker threads build the chunks, nearest first and ahead of the direction of
 ## travel. The main thread only registers finished ones, within a small time
 ## budget, so crossing the city at full speed does not drop frames.
+##
+## In the realistic look, chunks close to the focus also get a ChunkDetail.
 
 @export var view_radius := 5      ## Chunks (x 200 m) drawn around the focus.
 @export var solid_radius := 1     ## Chunks with collision: physics only happens near the player.
 @export var budget_ms := 0.8      ## Main-thread time allowed per frame.
 @export var max_jobs := 3         ## Chunks being built at once.
+@export var detail_in := 130.0    ## Chunks closer than this (m) are drawn in detail...
+@export var detail_out := 175.0   ## ...until they are further away than this.
 
 var focus := Vector3.ZERO
 var light: CityLight               ## Told about every chunk that loads. Null in the plain look.
@@ -22,6 +26,11 @@ var _todo: Array[Vector2i] = []   ## Not started yet, furthest first (we pop fro
 var _jobs := {}                   ## Vector2i -> WorkerThreadPool task id.
 var _done: Array[CityChunk] = []  ## Built, waiting for the main thread. Guarded by _lock.
 var _lock := Mutex.new()
+var _detail_jobs := {}            ## Vector2i -> WorkerThreadPool task id.
+var _details: Array[ChunkDetail] = []     ## Built, waiting for the main thread. Guarded by _lock.
+var _growing: Array[ChunkDetail] = []     ## Shown, but not all of their trees and lamps are there.
+var _leaving: Array[ChunkDetail] = []     ## Being taken apart, a few parts per frame.
+var _detail_at := Vector3(INF, 0.0, 0.0)  ## Where the focus was when we last looked what is close.
 
 
 func _ready() -> void:
@@ -31,8 +40,18 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	for id: int in _jobs.values():
 		WorkerThreadPool.wait_for_task_completion(id)
+	for id: int in _detail_jobs.values():
+		WorkerThreadPool.wait_for_task_completion(id)
 	_jobs.clear()
+	_detail_jobs.clear()
 	_done.clear()
+	_details.clear()
+	for ch: CityChunk in chunks.values():
+		if ch.detail != null:
+			_leaving.append(ch.detail)
+	for d in _leaving:
+		d.remove(1 << 60)
+	_leaving.clear()
 	for ch: CityChunk in chunks.values():
 		ch.dispose()
 	chunks.clear()
@@ -51,7 +70,9 @@ func update(budget: float) -> void:
 	if c != _center:
 		_center = c
 		_refresh()
-	while _jobs.size() < max_jobs and not _todo.is_empty():
+	if Realistic.on:
+		_update_detail(t0, budget)
+	while _jobs.size() + _detail_jobs.size() < max_jobs and not _todo.is_empty():
 		_start(_todo.pop_back(), false)
 	while (Time.get_ticks_usec() - t0) * 0.001 < budget and _collect_one():
 		pass
@@ -88,6 +109,13 @@ func load_now() -> void:
 		_jobs[key] = -1
 	while _collect_one():
 		pass
+	if Realistic.on:
+		_detail_at.x = INF
+		_look_around(true)
+		for id: int in _detail_jobs.values():
+			WorkerThreadPool.wait_for_task_completion(id)
+		for k: Vector2i in _detail_jobs:
+			_detail_jobs[k] = -1
 	update(1e9)
 
 
@@ -98,7 +126,95 @@ func is_loaded_at(p: Vector3) -> bool:
 
 
 func pending() -> int:
-	return _todo.size() + _jobs.size()
+	return _todo.size() + _jobs.size() + _detail_jobs.size()
+
+
+# --- Detail near the player ---------------------------------------------------------------------
+
+func _update_detail(t0: int, budget: float) -> void:
+	if _detail_at.distance_squared_to(focus) > 64.0:
+		_look_around(false)
+	var until := t0 + int(minf(budget, 1e6) * 1000.0)
+	while true:
+		_lock.lock()
+		var d: ChunkDetail = null if _details.is_empty() else _details.pop_back()
+		_lock.unlock()
+		if d == null:
+			break
+		var id: int = _detail_jobs.get(d.key, -1)
+		if id >= 0:
+			WorkerThreadPool.wait_for_task_completion(id)
+		_detail_jobs.erase(d.key)
+		var ch: CityChunk = chunks.get(d.key)
+		if ch != null and ch.detail == null and _gap_to(d.key, focus) < detail_out:
+			d.show_blocks(get_world_3d().scenario)
+			ch.set_detail(d)
+			_growing.append(d)
+			if budget < 1e6:
+				break       # one per frame: its meshes travel to the graphics card
+	while not _growing.is_empty() and Time.get_ticks_usec() < until:
+		if not _growing[0].show_things(get_world_3d().scenario, until):
+			break
+		_growing.pop_front()
+	while not _leaving.is_empty() and Time.get_ticks_usec() < until:
+		if not _leaving[0].remove(until):
+			break
+		_leaving.pop_front()
+
+
+## Distance on the ground from `p` to a chunk (0 inside).
+static func _gap_to(k: Vector2i, p: Vector3) -> float:
+	var x := maxf(maxf(k.x * City.CHUNK - p.x, p.x - (k.x + 1) * City.CHUNK), 0.0)
+	var z := maxf(maxf(k.y * City.CHUNK - p.z, p.z - (k.y + 1) * City.CHUNK), 0.0)
+	return sqrt(x * x + z * z)
+
+
+## Starts and drops details, depending on how close the chunks are. `all`: start every job at once.
+func _look_around(all: bool) -> void:
+	var c := City.chunk_of(focus)
+	var ahead := focus + _travel * 60.0      # in about a second
+	var wanted: Array = []
+	var waiting := false
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var k := c + Vector2i(dx, dz)
+			var ch: CityChunk = chunks.get(k)
+			if ch == null:
+				waiting = waiting or City.chunk_has_land(k)
+				continue
+			var gap := minf(_gap_to(k, focus), _gap_to(k, ahead))
+			if ch.detail != null:
+				if _gap_to(k, focus) > detail_out:
+					_drop_detail(ch)
+			elif gap < detail_in and not _detail_jobs.has(k):
+				wanted.append([gap, k])
+	wanted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for w: Array in wanted:
+		# One at a time: it keeps a core busy for a third of a second, and the game needs the others.
+		if not all and not _detail_jobs.is_empty():
+			waiting = true
+			break
+		_detail_jobs[w[1]] = WorkerThreadPool.add_task(_build_detail.bind(w[1]), all, "City detail")
+	if not waiting:
+		_detail_at = focus
+
+
+func _drop_detail(ch: CityChunk) -> void:
+	var d := ch.detail
+	ch.set_detail(null)
+	_growing.erase(d)
+	_leaving.append(d)
+
+
+## Runs on a worker thread.
+func _build_detail(k: Vector2i) -> void:
+	var d := ChunkDetail.build(k)
+	_lock.lock()
+	_details.append(d)
+	_lock.unlock()
+
+
+# --- Chunks -------------------------------------------------------------------------------------
 
 
 func _start(key: Vector2i, urgent: bool) -> void:
@@ -143,6 +259,8 @@ func _refresh() -> void:
 		var d := _distance(k)
 		var ch: CityChunk = chunks[k]
 		if d > view_radius + 1:
+			if ch.detail != null:
+				_drop_detail(ch)
 			ch.dispose()
 			chunks.erase(k)
 		elif d > solid_radius + 1:

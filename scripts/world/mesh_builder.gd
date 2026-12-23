@@ -64,10 +64,10 @@ func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: C
 ## so a shader can draw windows; UV2.y carries the style. A negative style skips
 ## those faces. COLOR.a carries `seed_value`.
 func add_box(mn: Vector3, mx: Vector3, col: Color, wall_style: float, top_style: float,
-		seed_value := 0.0, top_col := Color(-1.0, 0.0, 0.0), v0 := 0.0) -> void:
+		seed_value := 0.0, top_col := Color(-1.0, 0.0, 0.0), v0 := 0.0, layer := 0.0) -> void:
 	var c := Color(col.r, col.g, col.b, seed_value)
 	var tc := c if top_col.r < 0.0 else Color(top_col.r, top_col.g, top_col.b, seed_value)
-	var w2 := Vector2(0.0, wall_style)
+	var w2 := Vector2(layer, wall_style)
 	if wall_style >= 0.0:
 		_wall(Vector3(mx.x, mn.y, mn.z), Vector3(mn.x, mn.y, mn.z), mx.y, Vector3.FORWARD, c, w2, v0)
 		_wall(Vector3(mn.x, mn.y, mx.z), Vector3(mx.x, mn.y, mx.z), mx.y, Vector3.BACK, c, w2, v0)
@@ -77,7 +77,7 @@ func add_box(mn: Vector3, mx: Vector3, col: Color, wall_style: float, top_style:
 		add_quad(Vector3(mn.x, mx.y, mn.z), Vector3(mx.x, mx.y, mn.z), Vector3(mx.x, mx.y, mx.z),
 			Vector3(mn.x, mx.y, mx.z), Vector3.UP, tc,
 			Vector2(mn.x, mn.z), Vector2(mx.x, mn.z), Vector2(mx.x, mx.z), Vector2(mn.x, mx.z),
-			Vector2(0.0, top_style))
+			Vector2(layer, top_style))
 
 
 func _wall(a: Vector3, b: Vector3, top: float, n: Vector3, c: Color, uv2: Vector2, v0: float) -> void:

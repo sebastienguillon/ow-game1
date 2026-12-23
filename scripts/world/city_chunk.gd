@@ -18,16 +18,18 @@ var trees: MultiMesh
 var boxes := PackedVector3Array()
 ## Tree trunk centers (local space); they all use the same box.
 var trunks := PackedVector3Array()
-## Shop names (local space), see FacadeBuilder.
-var signs: Array = []
+## Street furniture to collide with: [kind, Transform3D (local space)]. See StreetLayout.
+var props: Array = []
 ## Height and colour of what stands here, seen from above (see CityLight).
 var picture := PackedByteArray()
 var solid := false
+var detail: ChunkDetail           ## The close-up version, when the player is near.
 var _instances: Array[RID] = []
 var _body := RID()
 var _shapes: Array[RID] = []
 
 static var _trunk_shape := RID()
+static var _prop_shapes := {}     ## kind -> [shape, center]
 
 
 ## Puts the finished chunk in the world.
@@ -46,6 +48,13 @@ func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
 	var i := RenderingServer.instance_create2(base, scenario)
 	RenderingServer.instance_set_transform(i, xf)
 	return i
+
+
+## Swaps the simple meshes for the detailed ones, or back (null).
+func set_detail(d: ChunkDetail) -> void:
+	detail = d
+	for i in _instances:
+		RenderingServer.instance_set_visible(i, d == null)
 
 
 ## Adds or removes the collision body.
@@ -70,9 +79,21 @@ func set_solid(on: bool, space: RID) -> void:
 		_shapes.append(shape)
 	for p in trunks:
 		PhysicsServer3D.body_add_shape(_body, _trunk_shape, Transform3D(Basis.IDENTITY, p))
+	for p: Array in props:
+		var shape: Array = _prop_shape(p[0])
+		PhysicsServer3D.body_add_shape(_body, shape[0], (p[1] as Transform3D).translated_local(shape[1]))
 	PhysicsServer3D.body_set_state(_body, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis.IDENTITY, origin))
 	# Entering the space last builds the compound shape once instead of once per box.
 	PhysicsServer3D.body_set_space(_body, space)
+
+
+static func _prop_shape(kind: String) -> Array:
+	if not _prop_shapes.has(kind):
+		var box := StreetLayout.collision_box(kind)
+		var shape := PhysicsServer3D.box_shape_create()
+		PhysicsServer3D.shape_set_data(shape, box.size * 0.5)
+		_prop_shapes[kind] = [shape, box.get_center()]
+	return _prop_shapes[kind]
 
 
 func _free_body() -> void:
@@ -97,3 +118,6 @@ static func free_shared() -> void:
 	if _trunk_shape.is_valid():
 		PhysicsServer3D.free_rid(_trunk_shape)
 		_trunk_shape = RID()
+	for s: Array in _prop_shapes.values():
+		PhysicsServer3D.free_rid(s[0])
+	_prop_shapes.clear()

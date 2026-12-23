@@ -1,6 +1,6 @@
 // The realistic look of the static city: photographed wall and paving textures, and
 // windows with rooms behind them. It reads the same vertex data as city.gdshader, plus
-// the parts made by FacadeBuilder (styles 20 and up, see FacadeBuilder.P_*).
+// the parts made by the classes that extend WallBuilder (styles 20 and up, see P_* there).
 //
 // Textures are projected from world coordinates along each face, so no mesh needs
 // texture coordinates or tangents. Rooms are ray-traced boxes: they cost no geometry.
@@ -11,7 +11,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2DArray surface_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // a = roughness
 uniform sampler2DArray surface_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tile_size[7];     // real size of each texture (m)
+uniform float tile_size[11];    // real size of each texture (m)
+uniform sampler2D signs : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // names, see SignNames
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 
 const int BRICK_RED = 0;
@@ -20,6 +21,10 @@ const int PLASTER = 2;
 const int CONCRETE = 3;
 const int PAVING = 4;
 const int GRAVEL = 5;
+const int SIDING = 7;
+const int SHINGLES = 8;
+const int STEEL = 9;
+const int GRASS = 10;
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -180,10 +185,11 @@ void fragment() {
 			vec2 bar = abs(f - 0.5 * (box.xy + box.zw)) * spacing;
 			float line = min(min(edge.x, edge.y), style == 1 && !shop ? bar.y : bar.x);
 			frame = win * (1.0 - smoothstep(0.05, 0.05 + max(fw.x * spacing.x, 0.01), line));
-			int layer = style == 1 ? (seed < 115.0 ? BRICK_RED : (seed < 200.0 ? BRICK_BROWN : PLASTER)) : (style == 0 && seed < 90.0 ? PLASTER : CONCRETE);
+			int layer = style == 3 ? (seed < 165.0 ? SIDING : (seed < 205.0 ? BRICK_RED : PLASTER)) : style == 2 ? STEEL : style == 1 ? (seed < 115.0 ? BRICK_RED : (seed < 200.0 ? BRICK_BROWN : PLASTER)) : (style == 0 && seed < 90.0 ? PLASTER : CONCRETE);
 			surface(layer, n, t, b, albedo, rough, bent, 1.0);
-			// Also in FacadeBuilder._building.
-			albedo *= layer <= BRICK_BROWN ? mix(vec3(1.0), tint * 2.2, 0.35) : (style == 0 ? 0.25 + tint * 1.9 : mix(vec3(dot(tint, vec3(0.3333))), tint, 0.5) * 2.3);
+			// Also in FacadeBuilder.add_building and HouseBuilder.
+			albedo *= style == 3 ? (layer == BRICK_RED ? mix(vec3(1.0), tint * 1.5, 0.35) : tint * (layer == SIDING ? 1.5 : 1.9)) :
+				style == 2 ? tint * 2.1 : layer <= BRICK_BROWN ? mix(vec3(1.0), tint * 2.2, 0.35) : (style == 0 ? 0.25 + tint * 1.9 : mix(vec3(dot(tint, vec3(0.3333))), tint, 0.5) * 2.3);
 			// Shadow under the lintel, light sill.
 			albedo *= 1.0 - 0.35 * win * smoothstep(0.12, 0.0, (box.w - f.y) * spacing.y);
 			float sill = band(f.x, box.x - 0.03, box.z + 0.03, fw.x) * band(f.y, box.y - 0.05, box.y - 0.005, fw.y);
@@ -220,6 +226,11 @@ void fragment() {
 		}
 	} else if (style == 20) {
 		int layer = int(UV2.x + 0.5);
+		if (layer == SHINGLES) {
+			// Rows run along the eaves, whatever the slope.
+			t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-4, 0.0, 0.0));
+			b = cross(n, t);
+		}
 		surface(layer, n, t, b, albedo, rough, bent, 1.0);
 		albedo *= COLOR.rgb * 3.0;   // linear tint, stored divided by 3
 	} else if (style == 22) {
@@ -243,23 +254,37 @@ void fragment() {
 		surface(GRAVEL, n, t, b, albedo, rough, bent, 1.0);
 		albedo *= 1.5 * mix(vec3(1.0), tint * 2.0, 0.4);
 	} else if (style == 5) {
-		float rows = fract(UV.y / 0.32);
-		albedo = tint * (0.72 + 0.28 * smoothstep(0.0, 0.25, rows)) * (0.8 + 0.3 * hash12(floor(vec2(UV.x / 0.25, UV.y / 0.32))));
+		t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-4, 0.0, 0.0));
+		b = cross(n, t);
+		surface(SHINGLES, n, t, b, albedo, rough, bent, 1.0);
+		albedo *= tint * 5.0;
 	} else if (style == 6) {
 		surface(PAVING, n, t, b, albedo, rough, bent, 1.0);
 		albedo *= 1.3;
 	} else if (style == 7) {
 		float g = vnoise(wpos.xz * 0.35) * 0.6 + vnoise(wpos.xz * 2.1) * 0.4;
-		albedo = mix(to_linear(vec3(0.21, 0.30, 0.12)), to_linear(vec3(0.35, 0.42, 0.18)), g) * (0.75 + 0.5 * hash12(floor(wpos.xz * 40.0)));
-		rough = 0.95;
-		spec = 0.2;
+		surface(GRASS, n, t, b, albedo, rough, bent, 0.8);
+		albedo *= mix(vec3(0.85, 0.92, 0.8), vec3(1.4, 1.22, 1.05), g);
+		spec = 0.15;
+	} else if (style == 26) {
+		// Lettering. UV: position in the cell of the name, from its lower left corner; UV2.x = cell + 128 * colour.
+		int cell = int(UV2.x + 0.5) % 128;
+		int ink = int(UV2.x + 0.5) / 128;
+		vec2 in_cell = clamp(UV, 0.0, 1.0);
+		vec2 at = (vec2(float(cell % 4), float(cell / 4)) + vec2(in_cell.x, 1.0 - in_cell.y)) / vec2(4.0, 32.0);
+		float d = texture(signs, at).r;
+		float soft = clamp(fwidth(UV.y) * 64.0 / 12.0, 0.02, 0.5);
+		float mark = smoothstep(0.5 - soft, 0.5 + soft, d) * step(abs(UV.x - 0.5), 0.5) * step(abs(UV.y - 0.5), 0.5);
+		vec3 light = ink == 0 ? vec3(0.80, 0.77, 0.68) : (ink == 1 ? vec3(0.72, 0.50, 0.20) : vec3(0.86, 0.86, 0.84));
+		albedo = mix(tint, light, mark);
+		rough = 0.45;
 	} else {
 		surface(CONCRETE, n, t, b, albedo, rough, bent, 1.0);
 		albedo *= tint * 2.2;
 	}
 
 	bool plain = style != 21 && style != 24;
-	if (plain) {
+	if (plain && style != 26) {
 		// Large stains and streaks, so that repeated textures do not show; grime near the ground.
 		float along = dot(wpos, t);
 		float stain = vnoise(vec2(along, abs(n.y) > 0.7 ? wpos.z : wpos.y) * 0.23 + seed) * 0.6 + vnoise(vec2(along * 1.9, wpos.y * 0.21 + wpos.z * abs(n.y)) + seed) * 0.4;

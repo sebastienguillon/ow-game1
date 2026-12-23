@@ -7,7 +7,6 @@ render_mode cull_disabled, diffuse_burley, alpha_to_coverage;
 #include "res://shaders/city_light.gdshaderinc"
 
 uniform sampler2D twigs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-instance uniform vec3 tint = vec3(1.0);
 
 varying vec3 leaf;
 varying float sky;
@@ -21,7 +20,9 @@ void vertex() {
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
 	sky = floor(UV2.x) / 31.0;
 	float tone = fract(UV2.x) / 0.9;
-	leaf = tint * mix(vec3(0.72, 0.86, 0.75), vec3(1.25, 1.12, 0.85), tone);
+	// Every tree has its own shade of green.
+	float own = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	leaf = mix(vec3(0.86, 0.95, 0.85), vec3(1.14, 1.04, 0.92), own) * mix(vec3(0.72, 0.86, 0.75), vec3(1.25, 1.12, 0.85), tone);
 }
 
 void fragment() {
@@ -32,7 +33,7 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.3;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(twigs, 0));
 	ROUGHNESS = 0.62;
-	SPECULAR = 0.25;
+	SPECULAR = 0.1;       // more turns the edge of the crown white
 	AO = sky;
 	AO_LIGHT_AFFECT = 0.45;
 	BACKLIGHT = s.rgb * leaf * vec3(1.1, 1.2, 0.5) * sky;

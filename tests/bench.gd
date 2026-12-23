@@ -30,7 +30,7 @@ var elapsed := 0.0
 var last_us := 0
 var rush_car: Node3D
 var measuring := false
-var slow_log: Array[String] = []
+var slow_log: Array = []               ## [ms, where the time went]; the worst are printed.
 var slow_at := PackedStringArray()     ## When slow frames came: an even rhythm points outside the game.
 
 
@@ -152,12 +152,12 @@ func _on_frame() -> void:
 	var is_slow := ms > float(args.get("budget", "13.3"))
 	if is_slow and slow_at.size() < 80:
 		slow_at.append("%.2f" % elapsed)
-	if is_slow and slow_log.size() < 15:
+	if is_slow:
 		# Where the frame went: ticks and _process callbacks are scripts; the rest is the engine and the driver.
-		slow_log.append("  slow: t=%.2fs %.1f ms | %d ticks %.1f | scene %.1f | render cpu %.1f | gpu %.1f | chunks %.1f (%d queued) | cars %.1f | peds %.1f" % [
+		slow_log.append([ms, "  slow: t=%.2fs %.1f ms | %d ticks %.1f | scene %.1f | render cpu %.1f | gpu %.1f | chunks %.1f (%d queued) | cars %.1f | peds %.1f" % [
 			elapsed, ms, frame_ticks, frame_tick_ms, scene_ms[scene_ms.size() - 1] if not scene_ms.is_empty() else 0.0,
 			render_cpu_ms[render_cpu_ms.size() - 1], gpu_ms[gpu_ms.size() - 1], game.chunks.last_ms, game.chunks.pending(),
-			game.traffic.last_ms, game.peds.last_ms])
+			game.traffic.last_ms, game.peds.last_ms]])
 	frame_ticks = 0
 	frame_tick_ms = 0.0
 	if elapsed >= warmup + float(args.get("secs", "20")):
@@ -213,7 +213,8 @@ func _report() -> void:
 	print("memory: static %.0f MB, video %.0f MB" % [
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
-	for s in slow_log:
-		print(s)
+	slow_log.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for s: Array in slow_log.slice(0, 12):
+		print(s[1])
 	if not slow_at.is_empty():
 		print("slow at (s): ", " ".join(slow_at))

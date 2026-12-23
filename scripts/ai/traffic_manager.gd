@@ -3,8 +3,8 @@ extends Node3D
 ## Keeps the streets around the player full of cars.
 ##
 ## Only cars near the player are physics Vehicles (a handful of nodes, wheel rays,
-## collisions). The others are on rails: a few numbers each, drawn together as one
-## MultiMesh per kind of car. Cars switch between the two as the player moves, and
+## collisions). The others are on rails: a few numbers each, drawn together in two
+## batches per kind of car (see Fleet). Cars switch between the two as the player moves, and
 ## Vehicle nodes are pooled, so nothing is created or freed during play.
 ##
 ## The manager also arbitrates intersections (4-way stops) and answers "what is
@@ -14,6 +14,7 @@ const THINK_NEAR := 6          ## Rail cars decide every 6 ticks (10 times per s
 const THINK_FAR := 12          ## ...or every 12 when far away.
 const POOL := {"compact": 4, "sedan": 5, "taxi": 2, "sports": 2, "van": 3}   ## Physics cars made while loading.
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
+const UNSEEN := 30.0           ## physics_in and physics_out are this much shorter outside the camera's view (m).
 
 @export var target_count := 120
 @export var spawn_min := 110.0
@@ -26,8 +27,8 @@ const CELL := 25.0             ## Size of the grid cells used to find neighbors 
 class Fleet:
 	var kind := ""
 	var ride_height := 0.5
-	var rail := MultiMesh.new()            ## The ones on rails.
-	var free_slots: Array[int] = []
+	var close: InstanceBatch               ## On rails, close enough to cast a shadow.
+	var distant: InstanceBatch             ## On rails, further away: without shadow.
 	var idle: Array[Vehicle] = []          ## Physics cars waiting to be used.
 
 ## An intersection in use: who has it, and who waits (first come, first served).
@@ -47,6 +48,7 @@ var last_ms := 0.0                 ## Time spent in the last tick (profiling).
 var rng := RandomNumberGenerator.new()
 var _tick_count := 0
 var _next_id := 0
+var _shadow_reach := 240.0         ## How far the sun's shadows are drawn (m).
 var _crossings := {}               ## Vector2i -> Crossing
 var _grid := {}                    ## Vector2i -> Array of RoadUser
 var _obstacles := {}               ## Vehicle -> RoadUser, for cars without an AI driver.
@@ -55,20 +57,17 @@ var _fleets := {}                  ## kind -> Fleet
 
 func _ready() -> void:
 	rng.randomize()
+	if Realistic.on:
+		_shadow_reach = Realistic.SHADOW_REACH + 5.0
 	for kind: String in VehicleFactory.KINDS:
 		var f := Fleet.new()
 		_fleets[kind] = f
 		f.kind = kind
 		f.ride_height = VehicleFactory.ride_height(kind)
-		f.rail.transform_format = MultiMesh.TRANSFORM_3D
-		f.rail.use_custom_data = true
-		f.rail.mesh = VehicleFactory.far_mesh(kind)
-		_set_capacity(f, 48)
-		var node := MultiMeshInstance3D.new()
-		node.name = "Far%s" % kind.capitalize()
-		node.multimesh = f.rail
-		add_child(node)
-		RenderingServer.multimesh_set_physics_interpolated(f.rail.get_rid(), true)
+		f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + kind.capitalize(), true)
+		f.distant = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Distant" + kind.capitalize(), false)
+		add_child(f.close.node)
+		add_child(f.distant.node)
 		for i in int(POOL[kind]):
 			var v := VehicleFactory.create(kind, Color.WHITE)
 			add_child(v)
@@ -99,7 +98,7 @@ func _tick(delta: float) -> void:
 				if _review_far(ai, i):
 					continue
 			ai.roll(delta)
-			ai.fleet.rail.set_instance_transform(ai.slot, ai.rail_transform())
+			ai.rail.move(ai.id, ai.rail_transform())
 	if _tick_count % 10 == 0:
 		_review_parked()
 	if _tick_count % 30 == 1:
@@ -134,7 +133,7 @@ func _review_near(ai: AIDriver, index: int) -> void:
 		return
 	var d := ai.pos.distance_to(focus)
 	ai.vehicle.animate_wheels = d < 55.0
-	if d > physics_out and ai.distance_to_path() < 2.5:
+	if d > physics_out - _shorter(ai.pos) and ai.distance_to_path() < 2.5:
 		var v := ai.vehicle
 		ai.leave_wheel()
 		_release_vehicle(v)
@@ -153,14 +152,16 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 	if ai.gave_up:
 		ai.try_again()   # in plain sight: it cannot just vanish
 	ai.think_every = THINK_NEAR if d < 180.0 else THINK_FAR
-	if d < physics_in:
-		_hide_slot(ai)
+	if d < physics_in - _shorter(ai.pos):
+		_leave_rail(ai)
 		var v := _acquire_vehicle(ai.fleet, ai.paint)
 		v.place(Vector3(ai.pos.x, v.ride_height, ai.pos.z), ai.fwd)
 		v.linear_velocity = ai.fwd * ai.speed
 		v.forward_speed = ai.speed
 		ai.take_wheel(v)
 		return true
+	if ai.rail != (ai.fleet.close if d < _shadow_reach + (12.0 if ai.rail == ai.fleet.close else 0.0) else ai.fleet.distant):
+		_show_on_rails(ai)
 	return false
 
 
@@ -171,7 +172,7 @@ func _remove_driver(ai: AIDriver, index: int) -> void:
 		ai.leave_wheel()
 		_release_vehicle(v)
 	else:
-		_hide_slot(ai)
+		_leave_rail(ai)
 	_grid_remove(ai)
 	drivers.remove_at(index)
 
@@ -198,6 +199,10 @@ func _review_parked() -> void:
 			v.visible = d < 500.0
 		elif u.pos.y < -6.0 or d > despawn_distance or (d > 60.0 and _hidden(u.pos)):
 			_release_vehicle(v)
+
+
+func _shorter(p: Vector3) -> float:
+	return UNSEEN if camera != null and not camera.is_position_in_frustum(p) else 0.0
 
 
 func _hidden(p: Vector3) -> bool:
@@ -238,38 +243,17 @@ func _forget_obstacle(v: Vehicle) -> void:
 		_obstacles.erase(v)
 
 
-func _set_capacity(f: Fleet, count: int) -> void:
-	for i in range(count - 1, f.rail.instance_count - 1, -1):
-		f.free_slots.append(i)
-	f.rail.instance_count = count     # this clears every instance
-	for i in count:
-		f.rail.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-	f.rail.reset_instances_physics_interpolation()
-	for ai in drivers:
-		if ai.fleet == f and ai.slot >= 0:
-			_write_slot(ai)
-
-
+## Puts a car in the batch that suits its distance.
 func _show_on_rails(ai: AIDriver) -> void:
-	if ai.fleet.free_slots.is_empty():
-		_set_capacity(ai.fleet, ai.fleet.rail.instance_count * 2)
-	ai.slot = ai.fleet.free_slots.pop_back()
-	_write_slot(ai)
+	if ai.rail != null:
+		ai.rail.remove(ai.id)
+	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < _shadow_reach else ai.fleet.distant
+	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.0))
 
 
-func _write_slot(ai: AIDriver) -> void:
-	var mm := ai.fleet.rail
-	mm.set_instance_transform(ai.slot, ai.rail_transform())
-	mm.set_instance_custom_data(ai.slot, Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.0))
-	mm.reset_instance_physics_interpolation(ai.slot)
-
-
-func _hide_slot(ai: AIDriver) -> void:
-	var mm := ai.fleet.rail
-	mm.set_instance_transform(ai.slot, Transform3D(Basis.from_scale(Vector3.ZERO), ai.pos))
-	mm.reset_instance_physics_interpolation(ai.slot)
-	ai.fleet.free_slots.append(ai.slot)
-	ai.slot = -1
+func _leave_rail(ai: AIDriver) -> void:
+	ai.rail.remove(ai.id)
+	ai.rail = null
 
 
 # --- The player's cars -----------------------------------------------------------
@@ -340,7 +324,8 @@ func _grid_remove(u: RoadUser) -> void:
 func _update_bounds() -> void:
 	var reach := Vector3(despawn_distance + 60.0, 4.0, despawn_distance + 60.0)
 	for f: Fleet in _fleets.values():
-		f.rail.custom_aabb = AABB(focus - reach, reach * 2.0)
+		f.close.mm.custom_aabb = AABB(focus - reach, reach * 2.0)
+		f.distant.mm.custom_aabb = f.close.mm.custom_aabb
 
 
 ## Free distance between `me` and the next car on the way to `target`.

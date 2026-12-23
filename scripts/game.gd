@@ -13,12 +13,11 @@ extends Node3D
 ##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
 ##   --novsync       uncapped frame rate (to measure performance)
 ##   --shots=DIR --shot-times=2,6,12   save screenshots at those seconds, then quit
-##   --sample        the realistic look, on one street corner (see Realistic)
+##   --simple        the first, plain look of the game, without textures (see Realistic)
 
-const SPAWN_BLOCK := Vector2i(-4, -5)   ## Downtown.
+const SPAWN_BLOCK := Vector2i(2, -3)    ## Midtown, close to a park.
 const ENTER_RANGE := 2.6
 const SEA_LEVEL := -1.2
-const SAMPLE_CORNER := Vector2i(2, -3)   ## Intersection shown by --sample.
 
 var chunks: ChunkManager
 var traffic: TrafficManager
@@ -28,10 +27,12 @@ var rig: CameraRig
 var hud: Hud
 var pause_menu: PauseMenu
 var tod: TimeOfDay
-var city_light: CityLight           ## Null in the plain look.
+var city_light: CityLight           ## Null in the plain look, like the next one.
+var lamps: StreetLamps
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
+var simple := false                ## Set it before the game enters the tree, or use --simple.
 var args := {}
 var _ground: MeshInstance3D
 var _sea: MeshInstance3D
@@ -46,12 +47,14 @@ var _shot_times: Array[float] = []
 
 func _ready() -> void:
 	args = _parse_args()
-	demo = args.has("demo")
+	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
-	if args.has("sample"):
-		Realistic.enable(SAMPLE_CORNER)
-	if Realistic.on:
+	simple = simple or args.has("simple")
+	if simple:
+		Realistic.disable()
+	else:
+		Realistic.enable()
 		Realistic.prepare(self)
 	_build_environment()
 	_build_static_world()
@@ -64,6 +67,10 @@ func _ready() -> void:
 		add_child(city_light)
 		chunks.light = city_light
 		tod.city_light = city_light
+		lamps = StreetLamps.new()
+		lamps.name = "StreetLamps"
+		add_child(lamps)
+		tod.lamps = lamps
 	traffic = TrafficManager.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
@@ -80,8 +87,8 @@ func _ready() -> void:
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
 
-	# Player on a downtown sidewalk, their car at the curb in front of them.
-	var spawn := SPAWN_BLOCK if not Realistic.on else SAMPLE_CORNER
+	# Player on the sunny sidewalk, facing the crossing, their car at the curb beside them.
+	var spawn := SPAWN_BLOCK
 	if args.has("at"):
 		var at := String(args["at"]).split_floats(",")
 		spawn = City.block_of(Vector3(at[0], 0.0, at[1])).clampi(-City.half_blocks, City.half_blocks - 1)
@@ -90,25 +97,20 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
-	player.teleport(Vector3(x0 + 50.0, City.CURB_H, z0 + City.ROAD_HALF + 2.5))
-	var car := VehicleFactory.create("sports", Color(0.78, 0.05, 0.04)) if not Realistic.on else VehicleFactory.create("sedan", Color(0.58, 0.04, 0.05))
+	player.teleport(Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2))
+	var car := VehicleFactory.create("sedan", Color(0.58, 0.04, 0.05))
 	add_child(car)
-	car.place(Vector3(x0 + 47.0, 0.62, z0 + City.lane_offset(1)), Vector3.RIGHT)
-	if Realistic.on:
-		# On the sunny side, facing the crossing.
-		player.teleport(Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2))
-		car.place(Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1)), Vector3.LEFT)
+	car.place(Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1)), Vector3.LEFT)
 	traffic.keep_vehicle(car)
 	last_vehicle = car
 	rig.follow(player, false)
-	rig.yaw = 0.0 if not Realistic.on else 1.35
+	rig.yaw = 1.35
 
 	_set_focus(player.global_position)
 	chunks.load_now()
 	traffic.prefill()
 	peds.prefill()
 	if Realistic.on:
-		add_child(SampleCorner.create(SAMPLE_CORNER, chunks))
 		tod.hour = 14.9      # the sun then stands where it does in the photographed sky
 	if args.has("hour"):
 		tod.hour = float(args["hour"])
@@ -128,7 +130,7 @@ func _ready() -> void:
 		rig.pitch = -0.75
 	if demo:
 		_enter_vehicle(car)
-		traffic.chauffeur(car, spawn, Vector2i(1, 0), 1)
+		traffic.chauffeur(car, spawn + Vector2i(1, 0), Vector2i(-1, 0), 1)
 		rig.snap()
 	elif DisplayServer.get_name() != "headless" and not args.has("shots"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -264,6 +266,7 @@ func _set_focus(p: Vector3) -> void:
 	peds.focus = p
 	if city_light != null:
 		city_light.focus = p
+		lamps.focus = p
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return
@@ -387,7 +390,7 @@ func _exit_vehicle() -> void:
 		q.collision_mask = Layers.WORLD | Layers.VEHICLES
 		if space.intersect_shape(q, 1).is_empty():
 			break
-	if spot.y < City.ground_height(spot.x, spot.z) + 0.5:
+	if spot.y < City.ground_height(spot.x, spot.z) + 1.0:
 		spot.y = City.ground_height(spot.x, spot.z)
 	add_child(player)
 	player.teleport(spot)

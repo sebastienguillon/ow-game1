@@ -1,0 +1,79 @@
+class_name StreetLamps
+extends Node3D
+## Lamp light at night, for the realistic look.
+##
+## The whole city is lit by a formula in city_light.gdshaderinc, which knows where lamps stand.
+## That costs almost nothing, but people and cars cast no shadow in it. So the few lamps
+## closest to the player are real lights with shadows, and the formula leaves those out:
+## both sides fade with the distance to `focus`, so that their sum never changes.
+
+const POOL := 8
+const REAL := 20.0           ## Up to here the light is all real... (m, on the ground)
+const FORMULA := 27.0        ## ...and from here on all formula. Both also in city_light.gdshaderinc.
+const ENERGY := 14.0
+
+var focus := Vector3.ZERO
+var night := 0.0
+var _lights: Array[SpotLight3D] = []
+var _at: Array = []                    ## Vector3 of each light, or null when it is free.
+var _last := Vector3(INF, 0.0, 0.0)
+
+
+func _ready() -> void:
+	for i in POOL:
+		var l := SpotLight3D.new()
+		l.rotation.x = -PI * 0.5
+		l.light_color = Color(1.0, 0.76, 0.5)
+		l.spot_range = 17.0
+		l.spot_angle = 68.0
+		l.spot_angle_attenuation = 0.8
+		l.spot_attenuation = 1.0
+		l.shadow_enabled = true
+		l.visible = false
+		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(l)
+		_lights.append(l)
+		_at.append(null)
+
+
+func lit_count() -> int:
+	return _lights.filter(func(l: SpotLight3D) -> bool: return l.visible).size()
+
+
+func _process(_delta: float) -> void:
+	var on := night > 0.02
+	RenderingServer.global_shader_parameter_set("city_lamps", Vector4(focus.x, focus.z, City.half_extent, ENERGY * night if on else 0.0))
+	if not on:
+		if _last.x != INF:
+			_last.x = INF
+			for i in POOL:
+				_lights[i].visible = false
+				_at[i] = null
+		return
+	if _last.distance_squared_to(focus) > 0.25:
+		_last = focus
+		_assign()
+	for i in POOL:
+		if _at[i] != null:
+			var d := Vector2(_at[i].x - focus.x, _at[i].z - focus.z).length()
+			_lights[i].light_energy = ENERGY * night * (1.0 - smoothstep(REAL, FORMULA, d))
+
+
+## Gives every lamp nearby a light. One that already has a light keeps it.
+func _assign() -> void:
+	var near := StreetLayout.lamps_near(focus, FORMULA)
+	for i in POOL:
+		if _at[i] != null:
+			var k := near.find(_at[i])
+			if k >= 0:
+				near.remove_at(k)
+			else:
+				_at[i] = null
+				_lights[i].visible = false
+	for p in near:
+		var i := _at.find(null)
+		if i < 0:
+			return
+		_at[i] = p
+		_lights[i].position = p
+		_lights[i].visible = true

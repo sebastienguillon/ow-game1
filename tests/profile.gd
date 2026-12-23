@@ -58,7 +58,7 @@ func _run() -> void:
 		return
 	var dt := 1.0 / 60.0
 	_time("rail car: roll", 500, func() -> void: far.roll(0.0001))
-	_time("rail car: transform", 500, func() -> void: far.fleet.rail.set_instance_transform(far.slot, far.rail_transform()))
+	_time("rail car: transform", 500, func() -> void: far.rail.move(far.id, far.rail_transform()))
 	_time("rail car: think", 300, func() -> void: far.think(0.0))
 	_time("  speed limit", 300, func() -> void: far._speed_limit_ahead())
 	_time("  junction", 300, func() -> void: far._junction_limit())

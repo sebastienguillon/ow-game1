@@ -454,6 +454,7 @@ static func _house_row(start: Vector2, along: Vector2, inward: Vector2, length: 
 # --- Trees -----------------------------------------------------------------
 
 ## Trees of a block: Array of {"pos": Vector3, "scale": float, "yaw": float, "color": Color}.
+## Those along the street also have "edge" and "u", see StreetLayout.
 static func block_trees(b: Vector2i) -> Array:
 	var out: Array = []
 	var zone := block_zone(b)
@@ -463,20 +464,23 @@ static func block_trees(b: Vector2i) -> Array:
 	var x0 := b.x * BLOCK
 	var z0 := b.y * BLOCK
 	if zone == Zone.MIDTOWN or zone == Zone.RESIDENTIAL or zone == Zone.PARK:
-		var d := ROAD_HALF + 1.2
 		var spacing := rg.randf_range(13.0, 18.0)
 		var s := ROAD_HALF + 8.0
 		while s < BLOCK - ROAD_HALF - 8.0:
-			for p in [Vector3(x0 + s, CURB_H, z0 + d), Vector3(x0 + s, CURB_H, z0 + BLOCK - d),
-					Vector3(x0 + d, CURB_H, z0 + s), Vector3(x0 + BLOCK - d, CURB_H, z0 + s)]:
-				out.append(_tree(p, rg))
+			for spot: Array in [[0, s], [2, BLOCK - s], [3, BLOCK - s], [1, s]]:
+				var edge: int = spot[0]
+				var u := StreetLayout.clear_of_posts(spot[1])
+				var t := _tree(StreetLayout.spot(b, edge, u, StreetLayout.TREE_SIDE), rg)
+				t["edge"] = edge
+				t["u"] = u
+				out.append(t)
 			s += spacing
 	if zone == Zone.PARK:
 		var placed: Array = []
 		for i in rg.randi_range(28, 45):
 			var p := Vector3(rg.randf_range(x0 + LOT_INSET + 3.0, x0 + BLOCK - LOT_INSET - 3.0), CURB_H,
 				rg.randf_range(z0 + LOT_INSET + 3.0, z0 + BLOCK - LOT_INSET - 3.0))
-			var ok := true
+			var ok := StreetLayout.off_the_paths(b, p, 2.4)
 			for q: Vector3 in placed:
 				if q.distance_to(p) < 5.5:
 					ok = false

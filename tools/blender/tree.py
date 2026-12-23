@@ -1,5 +1,5 @@
 """Grows the street tree and exports it as tree.glb: mesh "near" (thousands of leaves) and
-meshes "far" and "tiny" (about 1300 and 250 triangles), plus the texture of its leafy twigs.
+meshes "far" and "tiny" (about 1300 and 250 triangles), plus a "bush" and the texture of the leafy twigs.
 
   blender --background --python tools/blender/tree.py -- <out dir or -> [--preview file.png]
 
@@ -264,6 +264,27 @@ def grow(name, sk, sides, thin, cards, size):
     return b.finish(name)
 
 
+def bush(cards=125):
+    """A round shrub, 1.2 m wide and 1 m high. It has no wood: leaves hide it."""
+    global CROWN, SIZE
+    tree = CROWN, SIZE
+    CROWN, SIZE = Vector((0, 0, .42)), Vector((.6, .6, .55))
+    b = Builder()
+    for c in range(cards):
+        # Evenly spread directions, none pointing down into the soil.
+        z = 1 - 1.35 * (c + .5) / cards
+        a = c * math.pi * (3 - math.sqrt(5))
+        r = math.sqrt(max(1 - z * z, 0))
+        out = Vector((r * math.cos(a), r * math.sin(a), z))
+        p = CROWN + Vector((out.x * SIZE.x, out.y * SIZE.y, out.z * SIZE.z)) * rng.uniform(.25, .62)
+        along = (out * .8 + Vector((0, 0, .45)) + Vector(rng.normal(0, .35, 3))).normalized()
+        h = .46 * rng.uniform(.8, 1.2)
+        b.card(p, along, h, h, int(rng.integers(4)), min(max(.35 + .55 * (p.z + along.z * h * .6), .2), 1.0), rng.random())
+    o = b.finish("bush")
+    CROWN, SIZE = tree
+    return o
+
+
 def main():
     bpy.ops.wm.read_homefile(use_empty=True)
     tex = twig_texture()
@@ -275,6 +296,7 @@ def main():
     near = grow("near", sk, (12, 7, 4), 0, 900, .85)
     far = grow("far", sk, (6, 4, 3), .028, 170, 1.45)
     tiny = grow("tiny", sk, (4, 3, 3), .075, 62, 1.95)
+    shrub = bush()
     if "--preview" in ARGS:
         path = ARGS[ARGS.index("--preview") + 1]
         img.filepath_raw = path.replace(".png", "_twigs.png")
@@ -302,6 +324,7 @@ def main():
         scene.collection.objects.link(sun)
         far.location.x = 6
         tiny.location.x = 12
+        shrub.location = (3, -8, 0)
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         scene.collection.objects.link(cam)
         scene.camera = cam
@@ -312,12 +335,13 @@ def main():
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         far.location.x = tiny.location.x = 0
+        shrub.location = (0, 0, 0)
     if OUT != "-":
         os.makedirs(OUT, exist_ok=True)
         img.filepath_raw = os.path.join(OUT, "twigs.webp")
         img.file_format = "WEBP"
         img.save(quality=92)
-        for o in (near, far, tiny):
+        for o in (near, far, tiny, shrub):
             o.select_set(True)
         path = os.path.join(OUT, "tree.glb")
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_animations=False,

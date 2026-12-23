@@ -1,0 +1,113 @@
+class_name ChunkDetail
+extends RefCounted
+## Everything that replaces the simple version of a chunk when the player comes near:
+## one mesh per block with modelled buildings and ground, plus trees, plants, lamps,
+## signs and street furniture. For the realistic look only.
+##
+## build() runs on worker threads. The main thread then calls show_blocks() and, over the
+## next frames, show_things() until it returns true.
+
+## How far things are drawn: [mesh, from, to (0: no limit)] (m). See Realistic.thing_mesh.
+const THINGS := {
+	"tree": [["near", 0.0, 48.0], ["far", 48.0, 0.0]],
+	"pit": [["pit", 0.0, 60.0]],
+	"bush": [["bush", 0.0, 130.0]],
+	"lamp": [["lamp", 0.0, 260.0]],
+	"stop": [["stop", 0.0, 140.0]],
+	"bench": [["bench", 0.0, 110.0]],
+	"bin": [["bin", 0.0, 100.0]],
+	"hydrant": [["hydrant", 0.0, 90.0]],
+	"mailbox": [["mailbox", 0.0, 110.0]],
+	"newsbox": [["newsbox", 0.0, 100.0]],
+	"bikerack": [["bikerack", 0.0, 90.0]],
+}
+
+var key := Vector2i.ZERO
+var origin := Vector3.ZERO
+var blocks: Array[ArrayMesh] = []
+var things: Array = []             ## [kind, Transform3D (world)]
+var _instances: Array[RID] = []
+var _shown := 0
+
+
+static func build(k: Vector2i) -> ChunkDetail:
+	var d := ChunkDetail.new()
+	d.key = k
+	d.origin = Vector3(k.x * City.CHUNK, 0.0, k.y * City.CHUNK)
+	var shift := Transform3D(Basis.IDENTITY, d.origin)
+	for i in 4:
+		var b := k * 2 + Vector2i(i % 2, i / 2)
+		var mb := MeshBuilder.new()
+		if i == 0:
+			ChunkBuilder.add_promenade(mb, d.origin)
+		if City.block_valid(b):
+			for t: Array in _build_block(mb, b, d.origin):
+				d.things.append([t[0], shift * (t[1] as Transform3D)])
+			_place_things(b, d.things)
+		if not mb.is_empty():
+			d.blocks.append(mb.commit(null, ChunkBuilder.city_material()))
+	return d
+
+
+## Models what stands on block `b`. Returns the plants that go with it.
+static func _build_block(mb: MeshBuilder, b: Vector2i, from: Vector3) -> Array:
+	var rg := City.rng(b.x, b.y, 77)
+	var facades := FacadeBuilder.new(mb, rg)
+	var houses := HouseBuilder.new(mb, rg)
+	GroundBuilder.new(mb, rg).add_ground(b, from)
+	var lot := Rect2(b.x * City.BLOCK + City.LOT_INSET - from.x, b.y * City.BLOCK + City.LOT_INSET - from.z, City.LOT_SIZE, City.LOT_SIZE)
+	for bd: Dictionary in City.block_buildings(b):
+		var mn: Vector3 = bd["min"] - from
+		var mx: Vector3 = bd["max"] - from
+		match float(bd["style"]):
+			City.S_OFFICE, City.S_APARTMENT:
+				facades.add_building(bd, mn, mx, lot)
+			City.S_HOUSE:
+				houses.add_house(bd, mn, mx, lot)
+			City.S_INDUSTRIAL:
+				houses.add_warehouse(bd, mn, mx, lot)
+			_:
+				mn.y -= 1.0      # rooftop machinery stands on the roof, behind the parapet
+				mb.add_box(mn, mx, bd["color"], City.S_CONCRETE, City.S_CONCRETE, bd["seed"], bd["roof_color"], City.CURB_H)
+	return houses.things
+
+
+static func _place_things(b: Vector2i, out: Array) -> void:
+	for t: Dictionary in City.block_trees(b):
+		out.append(["tree", Transform3D(Basis(Vector3.UP, t["yaw"]).scaled(Vector3.ONE * float(t["scale"])), t["pos"])])
+		if t.has("edge"):
+			out.append(["pit", Transform3D(Basis.IDENTITY, t["pos"])])
+	for p: Array in StreetLayout.props(b) + StreetLayout.park_props(b):
+		out.append([p[0], Transform3D(Basis(Vector3.UP, p[2]), p[1])])
+
+
+func show_blocks(scenario: RID) -> void:
+	var xf := Transform3D(Basis.IDENTITY, origin)
+	for m in blocks:
+		var i := RenderingServer.instance_create2(m.get_rid(), scenario)
+		RenderingServer.instance_set_transform(i, xf)
+		_instances.append(i)
+
+
+## Puts more things in the world until the clock reaches `until` (microseconds). True when all are there.
+func show_things(scenario: RID, until: int) -> bool:
+	while _shown < things.size():
+		var t: Array = things[_shown]
+		for lod: Array in THINGS[t[0]]:
+			var i := RenderingServer.instance_create2(Realistic.thing_mesh(lod[0]).get_rid(), scenario)
+			RenderingServer.instance_set_transform(i, t[1])
+			RenderingServer.instance_geometry_set_visibility_range(i, lod[1], lod[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+			_instances.append(i)
+		_shown += 1
+		if _shown % 8 == 0 and Time.get_ticks_usec() > until:
+			return _shown == things.size()
+	return true
+
+
+## Takes things out of the world until the clock reaches `until`. True when nothing is left.
+func remove(until: int) -> bool:
+	while not _instances.is_empty():
+		RenderingServer.free_rid(_instances.pop_back())
+		if _instances.size() % 16 == 0 and Time.get_ticks_usec() > until:
+			return _instances.is_empty()
+	return true

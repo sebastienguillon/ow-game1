@@ -2,12 +2,15 @@ class_name RealCrowd
 extends Node3D
 ## Draws the crowd of PedestrianManager with realistic people.
 ##
-## The nearest few get a Person with a skeleton. The rest are light copies in one
-## MultiMesh per model; their walk is baked into a texture, so they cost the CPU nothing
-## but a position. Person `i` of the crowd is model `i % 5`, slot `i / 5`.
+## The nearest few get a Person with a skeleton. The rest are light copies, in two batches
+## per model: close (with shadows) and distant (lighter). Their walk is baked into a
+## texture, so they cost the CPU nothing but a position. Person `i` of the crowd is model
+## `i % 5`.
 
 const NEAR := 40.0           ## People closer than this (m) get a skeleton...
 const POOL := 4              ## ...at most this many of each model.
+const DISTANT := 85.0        ## People beyond this distance (m) are drawn with...
+const DISTANT_TRIANGLES := 300      ## ...about this many triangles.
 const FRAMES := 16
 const CLIPS := ["walk", "jog"]
 ## Multiplied with the clothes' own colours.
@@ -17,27 +20,28 @@ const SPORT_DYES := [Color(0.03, 0.12, 0.42, 0.0), Color(0.38, 0.03, 0.04, 0.0),
 
 ## One of the models.
 class Model:
-	var mm := MultiMesh.new()
-	var stride := [1.5, 2.6]             ## Meters covered by one cycle of each clip.
+	var close: InstanceBatch
+	var distant: InstanceBatch
 	var idle: Array[Person] = []
 
 var _models: Array[Model] = []
+var _cycle := PackedFloat32Array() ## Meters covered by one cycle of each clip, model after model.
 var _near := {}                    ## Index in the crowd -> Person.
 var _phase := PackedFloat32Array() ## Step cycle, 0 to 1.
+var _batch: Array[InstanceBatch] = []      ## What draws each person. Null for nobody, and for those with a skeleton.
+var _focus := Vector3.ZERO
 
 
 func _ready() -> void:
+	assert(Person.PEOPLE.size() == 5 and CLIPS.size() == 2 and DYES.size() == 6)      # see show_person()
 	for who: String in Person.PEOPLE:
 		var m := Model.new()
 		_models.append(m)
-		m.mm.transform_format = MultiMesh.TRANSFORM_3D
-		m.mm.use_custom_data = true
-		m.mm.mesh = _bake(who, m)
-		var node := MultiMeshInstance3D.new()
-		node.name = "Far" + who.to_pascal_case()
-		node.multimesh = m.mm
-		add_child(node)
-		RenderingServer.multimesh_set_physics_interpolated(m.mm.get_rid(), true)
+		var mesh := _bake(who)
+		m.close = InstanceBatch.new(mesh, "Close" + who.to_pascal_case(), true)
+		m.distant = InstanceBatch.new(InstanceBatch.lighter(mesh, DISTANT_TRIANGLES), "Distant" + who.to_pascal_case(), false, 64)
+		add_child(m.close.node)
+		add_child(m.distant.node)
 		for k in POOL:
 			var p := Person.create(who)
 			add_child(p)
@@ -46,7 +50,7 @@ func _ready() -> void:
 
 
 ## The light mesh of a model, with its walk and run stored in a texture.
-func _bake(who: String, m: Model) -> ArrayMesh:
+func _bake(who: String) -> ArrayMesh:
 	var scene := Person.model(who)
 	add_child(scene)
 	var anim: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
@@ -61,7 +65,7 @@ func _bake(who: String, m: Model) -> ArrayMesh:
 	var width := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	for c in CLIPS.size():
 		var length := anim.get_animation(CLIPS[c]).length
-		m.stride[c] = Person.ground_speed(who, scene, CLIPS[c]) * length
+		_cycle.append(Person.ground_speed(who, scene, CLIPS[c]) * length)
 		anim.play(CLIPS[c], 0.0)
 		for f in FRAMES:
 			anim.seek(length * f / FRAMES, true)
@@ -129,45 +133,77 @@ static func seated(who: String, parent: Node) -> ArrayMesh:
 
 func resize(count: int) -> void:
 	_phase.resize(count)
-	for k in _models.size():
-		_models[k].mm.instance_count = ceili(float(count) / _models.size())
+	_batch.resize(count)
 
 
 func bounds(box: AABB) -> void:
 	for m in _models:
-		m.mm.custom_aabb = box
+		m.close.mm.custom_aabb = box
+		m.distant.mm.custom_aabb = box
 
 
 func snap(i: int) -> void:
-	_models[i % _models.size()].mm.reset_instance_physics_interpolation(i / _models.size())
+	if _batch[i] != null:
+		_batch[i].snap(i)
 
 
-func hide_person(i: int, at: Vector3) -> void:
+func hide_person(i: int) -> void:
 	_release(i)
-	_models[i % _models.size()].mm.set_instance_transform(i / _models.size(), Transform3D(Basis.from_scale(Vector3.ZERO), at))
+	_leave_batch(i)
 
 
 ## Shows person `i` walking at `speed`; `moved` is the distance covered since the last call.
 func show_person(i: int, xf: Transform3D, speed: float, moved: float) -> void:
-	var m := _models[i % _models.size()]
 	var run := 1 if speed > 2.6 else 0
-	_phase[i] = fposmod(_phase[i] + moved / float(m.stride[run]), 1.0)
+	var phase := fposmod(_phase[i] + moved / _cycle[i % 5 * 2 + run], 1.0)      # 5 people, 2 clips
+	_phase[i] = phase
+	var batch := _batch[i]
+	if batch != null:
+		batch.move_with_data(i, xf, Color(cos(phase * TAU), sin(phase * TAU), run, i / 5 % 6))
+		return
 	var p: Person = _near.get(i)
 	if p != null:
 		p.transform = xf
 		p.move(speed)
+	else:
+		_join_batch(i, xf, Color(cos(phase * TAU), sin(phase * TAU), run, _dye(i)))
+
+
+func _dye(i: int) -> int:
+	return (i / _models.size()) % DYES.size()
+
+
+func _join_batch(i: int, xf: Transform3D, data: Color) -> void:
+	var m := _models[i % _models.size()]
+	_batch[i] = m.close if xf.origin.distance_squared_to(_focus) < DISTANT * DISTANT else m.distant
+	_batch[i].add(i, xf, data)
+
+
+func _leave_batch(i: int) -> void:
+	if _batch[i] != null:
+		_batch[i].remove(i)
+		_batch[i] = null
+
+
+## Changes to the other batch when the distance asks for it.
+func review(i: int, d: float) -> void:
+	var b := _batch[i]
+	if b == null:
 		return
-	var slot := i / _models.size()
-	var a := _phase[i] * TAU
-	m.mm.set_instance_transform(slot, xf)
-	m.mm.set_instance_custom_data(slot, Color(cos(a), sin(a), run, slot % DYES.size()))
+	var was_close := b == _models[i % _models.size()].close
+	if was_close != (d < DISTANT + (8.0 if was_close else 0.0)):
+		var xf := b.place_of(i)
+		var data := b.data_of(i)
+		_leave_batch(i)
+		_join_batch(i, xf, data)
 
 
-## Gives the skeletons to the nearest people.
-func choose_near(state: PackedByteArray, pos: PackedVector3Array, focus: Vector3) -> void:
+## Gives the skeletons to the nearest people. Only those updated every tick (`stride` 1) can be among them.
+func choose_near(state: PackedByteArray, pos: PackedVector3Array, stride: PackedInt32Array, focus: Vector3) -> void:
 	var ranked: Array = []
+	_focus = focus
 	for i in state.size():
-		if state[i] == PedestrianManager.WALKING:
+		if stride[i] == 1 and state[i] == PedestrianManager.WALKING:
 			var d := pos[i].distance_squared_to(focus)
 			if d < NEAR * NEAR:
 				ranked.append([d, i])
@@ -211,30 +247,26 @@ func _take(i: int, at: Vector3) -> bool:
 		return false
 	var p: Person = m.idle.pop_back()
 	_near[i] = p
-	var slot := i / _models.size()
-	var xf := m.mm.get_instance_transform(slot)
-	p.transform = xf if xf.basis.determinant() > 0.1 else Transform3D(Basis.IDENTITY, at)
+	p.transform = _batch[i].place_of(i) if _batch[i] != null else Transform3D(Basis.IDENTITY, at)
+	_leave_batch(i)
 	p.visible = true
 	p.process_mode = Node.PROCESS_MODE_INHERIT
-	p.set_dye(_dyes(p.who)[slot % DYES.size()])
+	p.set_dye(_dyes(p.who)[_dye(i)])
 	p.start("walk", _phase[i])
 	p.reset_physics_interpolation()
-	m.mm.set_instance_transform(slot, Transform3D(Basis.from_scale(Vector3.ZERO), at))
-	m.mm.reset_instance_physics_interpolation(slot)
 	return true
 
 
+## Back to the light copy.
 func _release(i: int) -> void:
 	var p: Person = _near.get(i)
 	if p == null:
 		return
 	_near.erase(i)
-	var m := _models[i % _models.size()]
-	var slot := i / _models.size()
-	m.mm.set_instance_transform(slot, p.transform)
-	m.mm.reset_instance_physics_interpolation(slot)
+	var a := _phase[i] * TAU
+	_join_batch(i, p.transform, Color(cos(a), sin(a), 0.0, _dye(i)))
 	_put_away(p)
-	m.idle.append(p)
+	_models[i % _models.size()].idle.append(p)
 
 
 func _put_away(p: Person) -> void:

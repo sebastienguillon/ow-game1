@@ -131,7 +131,7 @@ func _tick(delta: float) -> void:
 		else:
 			_mm.custom_aabb = AABB(focus - reach, reach * 2.0)
 	if _real != null and _tick_count % 8 == 0:
-		_real.choose_near(state, pos, focus)
+		_real.choose_near(state, pos, _stride, focus)
 	_cars_versus_people()
 	_update_ragdolls(delta)
 	for k in 3:
@@ -155,7 +155,9 @@ func _review(i: int) -> void:
 	if d > despawn_distance:
 		_remove(i)
 	else:
-		_stride[i] = 1 if d < 50.0 else (2 if d < 100.0 else 4)
+		_stride[i] = 1 if d < 50.0 else (2 if d < 100.0 else (4 if d < 150.0 else 8))
+		if _real != null:
+			_real.review(i, d)
 
 
 # --- Walking -----------------------------------------------------------------------
@@ -182,7 +184,8 @@ func _walk(i: int, delta: float) -> void:
 		if absf(angle_difference(_yaw[i], goal)) < 0.01:
 			_turning[i] = 0
 		_face(i)
-	_phase[i] = fmod(_phase[i] + delta * (1.5 + speed * 1.7), TAU)
+	if _real == null:
+		_phase[i] = fmod(_phase[i] + delta * (1.5 + speed * 1.7), TAU)
 	_write(i, speed, s)
 
 
@@ -213,7 +216,7 @@ func _face(i: int) -> void:
 
 func _hide(i: int) -> void:
 	if _real != null:
-		_real.hide_person(i, focus)
+		_real.hide_person(i)
 		return
 	_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), focus))
 

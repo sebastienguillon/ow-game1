@@ -12,6 +12,7 @@ var env: Environment
 var sky: ProceduralSkyMaterial
 var real_sky: ShaderMaterial      ## The photographed sky, instead of `sky` (see Realistic).
 var city_light: CityLight
+var lamps: StreetLamps
 var night := 0.0
 var _sky_look := Vector4.ZERO
 
@@ -83,3 +84,5 @@ func _apply_real(elev: float, day: float, low: float) -> void:
 	env.ambient_light_color = Color(0.10, 0.10, 0.13).lerp(Color(0.55, 0.52, 0.48), day)
 	env.ambient_light_energy = lerpf(0.8, 1.0, day)
 	Realistic.set_night(night)
+	if lamps != null:
+		lamps.night = night

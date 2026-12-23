@@ -1,17 +1,18 @@
 class_name Realistic
 extends RefCounted
-## The realistic look, as a sample: `--sample` turns it on around one street corner.
+## The realistic look of the game: materials, models and light. `--simple` switches it off.
 ##
 ## Everything goes through here: other classes only ask whether it is on and take their
 ## materials and meshes from it. Off, the game never loads any of its files.
 
-const SURFACES := ["brick_red", "brick_brown", "plaster", "concrete", "paving", "gravel", "asphalt"]   ## FacadeBuilder's layers.
+const SURFACES := ["brick_red", "brick_brown", "plaster", "concrete", "paving", "gravel", "asphalt",
+	"siding", "shingles", "corrugated", "grass"]      ## The layers of WallBuilder.
 const SUN_IN_SKY := 0.5951       ## Where the sun is in the photographed sky (fraction of its width).
 
+const SHADOW_REACH := 100.0      ## How far the sun's shadows are drawn (m). city_light.gdshaderinc takes over there.
 const SKY_LIGHT := Vector3(0.76, 0.81, 0.95)      ## Average of the photographed sky, a little less blue.
 
 static var on := false
-static var detailed := {}        ## Blocks whose buildings get real geometry (Vector2i -> true).
 static var _city: ShaderMaterial
 static var _street: ShaderMaterial
 static var _sky: ShaderMaterial
@@ -24,23 +25,17 @@ static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
 static var _person: ShaderMaterial
 static var _street_meshes := {}  ## Trees and street furniture, by name.
-static var lamps: Array[Light3D] = []   ## Street lamps, lit at night.
 
 
-## Turns the look on, with full detail on the blocks around intersection `corner`.
-static func enable(corner: Vector2i) -> void:
+## Call it before anything else of the game is created.
+static func enable() -> void:
 	on = true
 	MeshBuilder.fit_windows = true
-	for dz in range(-1, 1):
-		for dx in range(-1, 1):
-			detailed[corner + Vector2i(dx, dz)] = true
 
 
 static func disable() -> void:
 	on = false
 	MeshBuilder.fit_windows = false
-	detailed.clear()
-	lamps.clear()
 	VehicleFactory.forget_far_meshes()
 
 
@@ -71,7 +66,8 @@ static func city_material() -> ShaderMaterial:
 		_city = ShaderMaterial.new()
 		_city.shader = load("res://shaders/city_real.gdshader")
 		_give_surfaces(_city)
-		_city.set_shader_parameter("tile_size", PackedFloat32Array(FacadeBuilder.TILE_SIZES))
+		_city.set_shader_parameter("tile_size", PackedFloat32Array(WallBuilder.TILE_SIZES))
+		_city.set_shader_parameter("signs", load("res://assets/surfaces/signs.png"))
 	return _city
 
 
@@ -125,6 +121,9 @@ static func wall_color(bd: Dictionary) -> Color:
 			return (Color(grey, grey, grey).lerp(lin, 0.5) * 1.25).clamp()
 		City.S_OFFICE:
 			return ((lin * 1.9 + Color(0.25, 0.25, 0.25)) * 0.45).clamp()
+		City.S_HOUSE:
+			var layer := HouseBuilder.house_layer(bd["seed"])
+			return (HouseBuilder.house_tint(layer, c) * (Color(0.30, 0.13, 0.08) if layer == WallBuilder.BRICK_RED else Color(0.5, 0.5, 0.5))).clamp()
 	return (lin * 0.9).clamp()
 
 
@@ -133,21 +132,13 @@ static func set_night(night: float) -> void:
 	car_material().set_shader_parameter("night", night)
 	if _prop != null:
 		_prop.set_shader_parameter("night", night)
-	for l in lamps:
-		l.visible = night > 0.05
-		l.light_energy = 14.0 * night
 
 
 # --- Trees and street furniture ---------------------------------------------------------------
 
-## "near" (every leaf), "far" or "tiny".
-static func tree_mesh(which: String) -> Mesh:
-	_load_street()
-	return _street_meshes[which]
-
-
-## See PROPS in tools/blender/props.py.
-static func prop_mesh(which: String) -> Mesh:
+## A tree ("near" with every leaf, "far" or "tiny"), a "bush", or a piece of street
+## furniture (see PROPS in tools/blender/props.py).
+static func thing_mesh(which: String) -> Mesh:
 	_load_street()
 	return _street_meshes[which]
 
@@ -246,7 +237,7 @@ static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	env.fog_sun_scatter = 0.12
 	sun.shadow_bias = 0.1
 	sun.shadow_normal_bias = 1.6
-	sun.directional_shadow_max_distance = 100.0      # city_light.gdshaderinc takes over from there
+	sun.directional_shadow_max_distance = SHADOW_REACH
 	sun.directional_shadow_fade_start = 0.8
 	sun.directional_shadow_blend_splits = false
 	sun.directional_shadow_split_1 = 0.08      # sharp shadows on faces close by

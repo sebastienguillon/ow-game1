@@ -128,7 +128,7 @@ def lamp():
 
 
 def stop():
-    """Stop sign on its post, with the names of both streets on top."""
+    """Stop sign on its post. The game adds the names of both streets on top (GroundBuilder)."""
     z = 2.35
     oct_ = ring(8, .38, z, math.pi / 8)
     inner = ring(8, .352, z, math.pi / 8)
@@ -137,14 +137,6 @@ def stop():
            plate(oct_, -.036, -.034, "steel"),
            text("STOP", .30, (0, -.0445, z), "white"),
            box((0, -.036, z + .2), (.05, .01, .05), "steel"), box((0, -.036, z - .2), (.05, .01, .05), "steel")]
-    for k, name in enumerate(("PARK ST", "3RD AVE")):
-        h = 2.93 + k * .20
-        parts = [box((0, 0, h), (.92, .012, .17), "signgreen", .004, 1),
-                 text(name, .125, (0, -.0075, h), "white"), text(name, .125, (0, .0075, h), "white", True)]
-        if k:
-            for o in parts:
-                o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
-        out += parts
     return out
 
 

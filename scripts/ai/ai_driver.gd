@@ -33,7 +33,7 @@ var id := 0
 var kind := "sedan"
 var paint := Color.WHITE
 var fleet: TrafficManager.Fleet  ## The cars of the same kind.
-var slot := -1               ## Instance in the fleet's MultiMesh while on rails.
+var rail: InstanceBatch      ## What draws the car while it is on rails.
 var think_every := 6         ## Ticks between decisions on rails.
 var pinned := false          ## Never put on rails or removed (the player's car in demo mode).
 

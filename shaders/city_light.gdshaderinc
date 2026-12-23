@@ -17,6 +17,7 @@ global uniform vec4 city_light_center;        // xz: middle of the maps, y: 1 wh
 global uniform vec4 city_sky_color;           // average colour of the sky; a: night, 0 to 1
 global uniform vec4 city_sun_color;           // strength of the sun; a: how much brighter the sky is on its side
 global uniform vec4 city_sun_dir;             // direction to the sun
+global uniform vec4 city_lamps;               // xy: the player, z: where the city ends, w: strength of the street lamps
 
 const float CITY_MAP_SIZE = 1600.0;                    // see CityLight
 const vec2 CITY_VOLUME_SIZE = vec2(400.0, 1600.0);
@@ -49,6 +50,46 @@ void city_volumes(vec3 p, vec3 n, out vec4 sky, out vec4 sun) {
 // At night, lamps and windows brighten the streets a little, less and less with the height.
 vec3 city_glow(float y) {
 	return vec3(1.0, 0.72, 0.46) * (0.02 + 0.10 * exp(-max(y, 0.0) * 0.07)) * city_sky_color.a;
+}
+
+// Light of one street lamp, whose head hangs at `head` (x, z), as SpotLight3D computes it.
+float city_lamp(vec3 p, vec3 n, vec2 head) {
+	if (max(abs(head.x), abs(head.y)) > city_lamps.z) {
+		return 0.0;
+	}
+	vec3 to = vec3(head.x, 8.1, head.y) - p;
+	float d = length(to);
+	to /= d;
+	float near = d / 17.0;
+	near = max(1.0 - near * near * near * near, 0.0);
+	float rim = max((1.0 - max(to.y, 0.3746)) / 0.6254, 1e-4);      // the cone ends 68 degrees from straight down
+	// Real lights take over around the player, see StreetLamps.
+	return near * near / max(d, 1.0) * (1.0 - pow(rim, 1.25)) * max(dot(n, to), 0.0) * smoothstep(20.0, 27.0, distance(head, city_lamps.xy));
+}
+
+// The nearest lamp on each side of a street. `along`, `across`: position along it and off its middle.
+// Lamps stand 11.4, 37.4 and 63.4 m after a crossing on one side, before it on the other (see StreetLayout).
+float city_lamp_at(float along, float first) {
+	float u = along - first;
+	float k = floor(u / 100.0);
+	u -= k * 100.0;
+	// Three lamps, then a gap: the first one of the next block counts too.
+	return first + k * 100.0 + (u > 76.0 ? 100.0 : clamp(floor(u / 26.0 + 0.5), 0.0, 2.0) * 26.0);
+}
+
+vec3 city_lamp_light(vec3 p, vec3 n) {
+	vec2 road = floor(p.xz / 100.0 + 0.5) * 100.0;
+	vec2 off = p.xz - road;
+	float l = 0.0;
+	if (abs(off.y) < 21.0) {
+		l += city_lamp(p, n, vec2(city_lamp_at(p.x, 11.4), road.y + 5.05));
+		l += city_lamp(p, n, vec2(city_lamp_at(p.x, 36.6), road.y - 5.05));
+	}
+	if (abs(off.x) < 21.0) {
+		l += city_lamp(p, n, vec2(road.x - 5.05, city_lamp_at(p.z, 11.4)));
+		l += city_lamp(p, n, vec2(road.x + 5.05, city_lamp_at(p.z, 36.6)));
+	}
+	return vec3(1.0, 0.539, 0.214) * l * city_lamps.w;
 }
 
 // The sky is brighter on the sun's side.
@@ -138,6 +179,9 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	vec4 cl_sun; \
 	city_volumes(cl_p, cl_n, cl_sky, cl_sun); \
 	vec3 cl_i = city_irradiance(cl_p, cl_sky, cl_sun, cl_n); \
+	if (city_lamps.w > 0.0) { \
+		cl_i += city_lamp_light(cl_p, cl_n); \
+	} \
 	vec3 cl_r = vec3(0.0);
 
 // The renderer's own shadows end 100 m away (see Realistic.light). From there on, buildings
