@@ -3,6 +3,7 @@ extends RefCounted
 ## Turns the files of ParisMap into CityChunks. Runs on worker threads.
 
 const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
+const LANDMARKS := {Vector2i(1, 0): "notre_dame.bin"}      ## By the chunk they stand in.
 const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
 
 
@@ -16,19 +17,28 @@ static func build(key: Vector2i) -> CityChunk:
 	ch.key = key
 	ch.origin = Vector3(key.x, 0.0, key.y) * City.CHUNK
 	var d := ParisMap.read("chunk_%d_%d.bin" % [key.x, key.y])
-	ch.base_mesh = _static_mesh(d)
-	ch.mesh = _flat_walls(d["walls"], d["homes"], false)
-	ch.court_mesh = _flat_walls(d["walls"], d["homes"], true)
+	ch.base_mesh = static_mesh(d)
+	ch.mesh = flat_walls(d["walls"], d["homes"], false)
+	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
 	ch.picture = d["picture"]
+	if LANDMARKS.has(key):
+		var l := ParisMap.read(LANDMARKS[key])
+		for i: int in l["parts"][0]:
+			ch.landmarks.append(static_mesh(l, str(i)))
 	ch.hits = _hits(d)
+	plant(d["trees"], ch)
+	return ch
+
+
+## Trees at those places (inside the chunk).
+static func plant(places: PackedVector3Array, ch: CityChunk) -> void:
 	var trees: Array = []
-	for p: Vector3 in d["trees"]:
+	for p in places:
 		var t := tree_at(p)
 		t["pos"] = p + ch.origin
 		trees.append(t)
 	if not trees.is_empty():
 		ChunkBuilder.add_trees(trees, ch)
-	return ch
 
 
 ## How the tree at `p` (inside its chunk) stands.
@@ -37,14 +47,15 @@ static func tree_at(p: Vector3) -> Dictionary:
 	return {"yaw": seed_ * TAU, "scale": 0.95 + 0.4 * fmod(seed_ * 7.3, 1.0), "color": City.TREE_COLORS[int(seed_ * 3.99)]}
 
 
-static func _static_mesh(d: Dictionary) -> ArrayMesh:
+## `which`: ending of the names in the file, when it holds several meshes.
+static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = d["v"]
-	arrays[Mesh.ARRAY_NORMAL] = d["n"]
-	arrays[Mesh.ARRAY_COLOR] = d["c"]
-	arrays[Mesh.ARRAY_TEX_UV2] = d["u"]
-	arrays[Mesh.ARRAY_INDEX] = d["i"]
+	arrays[Mesh.ARRAY_VERTEX] = d["v" + which]
+	arrays[Mesh.ARRAY_NORMAL] = d["n" + which]
+	arrays[Mesh.ARRAY_COLOR] = d["c" + which]
+	arrays[Mesh.ARRAY_TEX_UV2] = d["u" + which]
+	arrays[Mesh.ARRAY_INDEX] = d["i" + which]
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	m.surface_set_material(0, ParisLook.material())
@@ -52,7 +63,7 @@ static func _static_mesh(d: Dictionary) -> ArrayMesh:
 
 
 ## The walls on the street, or all the others.
-static func _flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool) -> ArrayMesh:
+static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()

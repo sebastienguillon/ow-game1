@@ -203,6 +203,8 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 #define CITY_LIGHT_END \
 	if (VERTEX.z < -80.0) { \
 		float cl_s = textureLod(city_shade, (cl_p.xz + cl_n.xz * 2.5) / CITY_MAP_SIZE, 0.0).r; \
+		vec2 cl_o = abs(cl_p.xz - city_light_center.xz); \
+		cl_s = max(cl_o.x, cl_o.y) > CITY_MAP_SIZE * 0.49 ? -99.0 : cl_s; \
 		float cl_a = mix(1.0, smoothstep(-1.5, 1.5, cl_p.y + 0.8 - cl_s), smoothstep(80.0, 100.0, -VERTEX.z) * (1.0 - city_sky_color.a)); \
 		cl_a = max(cl_a, 0.04); \
 		cl_i *= AO / cl_a; \

@@ -95,7 +95,7 @@ func _solidify(t0: int, budget: float) -> void:
 			if ch != null and not ch.solid:
 				if (Time.get_ticks_usec() - t0) * 0.001 > budget:
 					return
-				ch.set_solid(true, space)
+				ch.set_solid(true, space, t0 + int(minf(budget, 1e6) * 1000.0))
 
 
 ## Builds everything around `focus` right now (used while loading).

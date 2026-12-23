@@ -15,7 +15,9 @@ var origin := Vector3.ZERO
 var mesh: ArrayMesh
 var base_mesh: ArrayMesh          ## Stays when the detail takes the place of `mesh` (Paris).
 var court_mesh: ArrayMesh         ## The same: walls that have no detailed version.
+var landmarks: Array[ArrayMesh] = []      ## Famous buildings (Paris).
 var trees: MultiMesh
+var tree_range := TREE_RANGE
 ## Collision boxes (local space): center, size, center, size...
 var boxes := PackedVector3Array()
 ## More to collide with: triangles (local space), in groups (Paris).
@@ -31,6 +33,7 @@ var detail: ChunkDetail           ## The close-up version, when the player is ne
 var _instances: Array[RID] = []   ## What the detail replaces.
 var _always: Array[RID] = []
 var _body := RID()
+var _cells: Array[RID] = []       ## Bodies of `hits`, as many as there are so far.
 var _shapes: Array[RID] = []
 
 static var _trunk_shape := RID()
@@ -42,12 +45,12 @@ func show(scenario: RID) -> void:
 	var xf := Transform3D(Basis.IDENTITY, origin)
 	if mesh != null:
 		_instances.append(_instance(mesh.get_rid(), scenario, xf))
-	for m: ArrayMesh in [base_mesh, court_mesh]:
+	for m: ArrayMesh in [base_mesh, court_mesh] + landmarks:
 		if m != null:
 			_always.append(_instance(m.get_rid(), scenario, xf))
 	if trees != null:
 		var i := _instance(trees.get_rid(), scenario, xf)
-		RenderingServer.instance_geometry_set_visibility_range(i, 0.0, TREE_RANGE, 0.0, 0.0,
+		RenderingServer.instance_geometry_set_visibility_range(i, 0.0, tree_range, 0.0, 0.0,
 			RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		_instances.append(i)
 
@@ -65,14 +68,43 @@ func set_detail(d: ChunkDetail) -> void:
 		RenderingServer.instance_set_visible(i, d == null)
 
 
-## Adds or removes the collision body.
-func set_solid(on: bool, space: RID) -> void:
-	if on == solid:
-		return
-	solid = on
+## Adds or removes the collision. Adding stops at `until` (microseconds), between two groups of
+## triangles: `solid` tells whether all is there. The next call goes on.
+func set_solid(on: bool, space: RID, until := 9223372036854775807) -> void:
 	if not on:
+		solid = false
 		_free_body()
 		return
+	if solid:
+		return
+	if not _body.is_valid():
+		_add_body(space)
+	while _cells.size() < hits.size():
+		if Time.get_ticks_usec() > until:
+			return
+		_cells.append(_cell(hits[_cells.size()], space))
+	solid = true
+
+
+## A body for one group of triangles.
+func _cell(faces: PackedVector3Array, space: RID) -> RID:
+	if faces.is_empty():
+		return RID()
+	var shape := PhysicsServer3D.concave_polygon_shape_create()
+	PhysicsServer3D.shape_set_data(shape, {"faces": faces, "backface_collision": false})
+	_shapes.append(shape)
+	var body := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_collision_layer(body, Layers.WORLD)
+	PhysicsServer3D.body_set_collision_mask(body, 0)
+	PhysicsServer3D.body_add_shape(body, shape)
+	PhysicsServer3D.body_set_state(body, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis.IDENTITY, origin))
+	PhysicsServer3D.body_set_space(body, space)
+	return body
+
+
+## Everything with a simple shape, in one body.
+func _add_body(space: RID) -> void:
 	if not _trunk_shape.is_valid():
 		_trunk_shape = PhysicsServer3D.box_shape_create()
 		PhysicsServer3D.shape_set_data(_trunk_shape, Vector3(0.225, 1.6, 0.225))
@@ -85,12 +117,6 @@ func set_solid(on: bool, space: RID) -> void:
 		PhysicsServer3D.shape_set_data(shape, boxes[i + 1] * 0.5)
 		PhysicsServer3D.body_add_shape(_body, shape, Transform3D(Basis.IDENTITY, boxes[i]))
 		_shapes.append(shape)
-	for faces in hits:
-		if not faces.is_empty():
-			var shape := PhysicsServer3D.concave_polygon_shape_create()
-			PhysicsServer3D.shape_set_data(shape, {"faces": faces, "backface_collision": false})
-			PhysicsServer3D.body_add_shape(_body, shape)
-			_shapes.append(shape)
 	for p in trunks:
 		PhysicsServer3D.body_add_shape(_body, _trunk_shape, Transform3D(Basis.IDENTITY, p))
 	for p: Array in props:
@@ -114,6 +140,10 @@ func _free_body() -> void:
 	if _body.is_valid():
 		PhysicsServer3D.free_rid(_body)
 		_body = RID()
+	for c in _cells:
+		if c.is_valid():
+			PhysicsServer3D.free_rid(c)
+	_cells.clear()
 	for s in _shapes:
 		PhysicsServer3D.free_rid(s)
 	_shapes.clear()

@@ -274,7 +274,7 @@ def build(area, log=print):
     crossed = shapely.union_all([water, low]).buffer(2.5)
     decks = [(max(shapely.get_parts(g.intersection(crossed)), key=lambda q: q.area), line, name) for g, line, name in bridges(water, h) if g.intersects(frame)]
     tell(len(decks), "bridges")
-    outline = [frame.exterior, built.boundary, water.boundary] + [g.exterior for g, _, _ in decks]
+    outline = [frame.exterior, built.boundary, water.boundary, Polygon(PAVED).exterior] + [g.exterior for g, _, _ in decks]
     net = shapely.union_all([snap(l) for l in curbs + walls + quays + extra + outline], grid_size=SNAP)
     streets = [(l, p) for l, p in roads() if l.intersects(frame)]
     lanes = [(l, p, ok) for (l, p), ok in zip(streets, with_curbs(streets, survey))]
@@ -490,6 +490,7 @@ def classify(faces, r, cut=()):
     for g in GARDENS:
         g = Polygon(g)
         kinds[np.isin(kinds, (COURT, SIDEWALK)) & shapely.within(inside, g) & (area > 12) & (thick > 0.8)] = GARDEN
+    kinds[np.isin(kinds, (COURT, GARDEN)) & shapely.within(inside, Polygon(PAVED))] = SIDEWALK
     # In 1984 the square in front of Notre-Dame was open and flat.
     kinds[np.isin(kinds, (COURT, WALL, HOUSE)) & shapely.within(inside, Polygon(PARVIS))] = SIDEWALK
     # Slivers left over from the cutting go with their biggest neighbour.
@@ -504,6 +505,8 @@ def classify(faces, r, cut=()):
 
 
 PARVIS = [(652143, 6861732), (652237, 6861690), (652217, 6861652), (652203, 6861613), (652190, 6861622), (652160, 6861640), (652132, 6861683), (652123, 6861693)]
+# Stone all around Notre-Dame, without a line in the survey.
+PAVED = [(652211, 6861645), (652241, 6861629), (652244, 6861633), (652281, 6861613), (652298, 6861604), (652327, 6861592), (652342, 6861591), (652355, 6861597), (652363, 6861605), (652367, 6861620), (652364, 6861631), (652385, 6861660), (652246, 6861713)]
 # Parks and squares with lawns: rough outlines, the faces inside them count.
 GARDENS = [
     [(652258, 6861590), (652290, 6861520), (652440, 6861470), (652470, 6861500), (652440, 6861600), (652375, 6861632), (652372, 6861590), (652262, 6861612)],

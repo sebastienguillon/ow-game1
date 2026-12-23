@@ -28,6 +28,7 @@ const int GROOVED = 6;
 const int CLOTH = 7;
 const int LETTERS = 8;
 const int MARKING = 9;          // white paint on the road
+const int CARPET = 10;          // the roofs of the city, far away
 
 uniform sampler2D signs : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // names, see SignNames
 
@@ -93,6 +94,15 @@ void fragment() {
 			s.albedo = mix(color, ink, mark);
 			s.emit = ink * mark * night * 0.6;
 			s.rough = 0.42;
+		} else if (style == CARPET) {
+			vec2 grid = p / vec2(34.0, 27.0) + vec2(vnoise(p * 0.004), vnoise(p * 0.004 + 7.0)) * 3.0;
+			vec2 id = floor(grid);
+			vec2 e = abs(fract(grid) - 0.5);
+			float blur = clamp(length(fwidth(grid)), 0.0, 1.0);
+			vec3 tone = mix(vec3(0.15, 0.16, 0.175), vec3(0.34, 0.31, 0.265), hash12(id));
+			float gap = smoothstep(0.40, 0.44, max(e.x, e.y));
+			s.albedo = mix(mix(tone, vec3(0.06), gap), vec3(0.19, 0.185, 0.17), smoothstep(0.35, 1.0, blur)) * (0.8 + 0.4 * vnoise(p * 0.006));
+			s.rough = 0.9;
 		} else if (style == MARKING) {
 			surface(layer, n, t, b, s);
 			float worn = vnoise(p * 1.9) * 0.5 + vnoise(p * 9.0) * 0.3 + s.albedo.r * 0.9;

@@ -60,6 +60,12 @@ func _ready() -> void:
 	chunks = ChunkManager.new()
 	chunks.name = "Chunks"
 	add_child(chunks)
+	var around: ParisAround
+	if City.paris != null:
+		around = ParisAround.new()
+		around.name = "Around"
+		add_child(around)
+		around.start()
 	city_light = CityLight.create()
 	add_child(city_light)
 	chunks.light = city_light
@@ -117,6 +123,9 @@ func _ready() -> void:
 
 	_set_focus(player.global_position)
 	chunks.load_now()
+	if around != null:
+		around.finish()
+		rig.camera.far = ParisAround.FAR
 	traffic.prefill()
 	peds.prefill()
 	tod.hour = float(args.get("hour", 14.9))      # by default, the sun stands where it does in the photographed sky

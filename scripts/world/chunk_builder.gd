@@ -172,8 +172,10 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 	var data := PackedFloat32Array()
 	data.resize(list.size() * 16)   # zero-filled
 	var k := 0
+	var bounds := AABB(list[0]["pos"] - ch.origin, Vector3.ZERO)
 	for t: Dictionary in list:
 		var p: Vector3 = t["pos"] - ch.origin
+		bounds = bounds.expand(p)
 		ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
 		var s: float = t["scale"]
 		var c := cos(t["yaw"]) * s
@@ -198,6 +200,6 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 	mm.use_colors = true
 	mm.mesh = Look.thing_mesh("tiny")
 	mm.instance_count = list.size()
-	mm.custom_aabb = AABB(Vector3(-4.0, 0.0, -4.0), Vector3(City.CHUNK + 8.0, 9.0, City.CHUNK + 8.0))
+	mm.custom_aabb = bounds.grow(5.0).expand(bounds.end + Vector3.UP * 10.0)
 	mm.buffer = data
 	ch.trees = mm
