@@ -3,7 +3,7 @@
 param([string[]]$Only = @(), [int]$Jobs = 4)
 $root = Split-Path $PSScriptRoot
 $godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
-$groups = 'traffic', 'crowd', 'streaming', 'compact', 'sedan', 'sports', 'van', 'player', 'city', 'game', 'people', 'look', 'simple'
+$groups = 'traffic', 'crowd', 'streaming', 'sedan', 'player', 'city', 'game', 'demo', 'people', 'look'
 $Only = @($Only -split ',' | Where-Object { $_ })
 if ($Only) { $groups = @($groups | Where-Object { $Only -contains $_ }) }
 if (-not $groups) { Write-Host "No such test group: $Only"; exit 1 }

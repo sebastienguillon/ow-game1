@@ -18,7 +18,6 @@ Double-click `play.cmd` in Explorer. To add options, open a terminal in this fol
 |---|---|
 | `play.cmd` | Play |
 | `.\play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
-| `.\play.cmd -- --simple` | Play with the game's first look: plain boxes, no textures |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
 | `run_tests.cmd` | Headless tests, about 30 s |
@@ -65,16 +64,16 @@ scripts/
   world/facade_builder.gd, house_builder.gd, ground_builder.gd   Detailed buildings and ground
   world/city_light.gd     Daylight: how much sky and sunlit wall every spot of the city sees
   world/street_lamps.gd   Lamp light at night
-  world/mesh_builder.gd   Small geometry helper (boxes, gable roofs, wheels)
+  world/mesh_builder.gd   Small geometry helper
   vehicles/vehicle.gd     Arcade raycast car: spring suspension, tire grip, handbrake drift
-  vehicles/vehicle_factory.gd  Car presets (compact, sedan, taxi, sports, van) and low-poly bodies
+  vehicles/vehicle_factory.gd  Car presets: size, engine, grip
   ai/ai_driver.gd         One driver: route, lane changes, 4-way stops, following distance
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
-  characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, real_crowd.gd)
+  characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   systems/                Camera rig, time of day
   ui/                     HUD, minimap, pause menu
-  realistic.gd            The look of the game: materials, models and light (--simple switches it off)
+  look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models and textures (docs/CREDITS.md)
 tools/blender/            Scripts that build them
@@ -128,13 +127,13 @@ To see how much room is left, the other runs don't wait for the screen:
 | `drive --hour=22` | 120 / 400 | 101 | 14.9 ms | 16.8 ms | 8.8, 10.7 ms | 3.2, 7.1 ms |
 | `rush` (200 km/h, streaming) | 120 / 310 | 125 | 13.0 ms | 16.1 ms | 6.9, 9.2 ms | 3.0, 6.6 ms |
 | `crowd` | 200 / 1000 | 106 | 16.3 ms | 18.9 ms | 8.0, 9.6 ms | 4.9, 9.2 ms |
-| `drive --simple` | 120 / 400 | 192 | 10.0 ms | 11.1 ms | 4.3, 5.7 ms | 2.6, 6.6 ms |
 
-- Memory: 0.9 GB of RAM in use (2.0 GB reserved) and 1.0 GB of video memory. With `--simple`, 0.6 GB of video memory.
+- Memory: 0.9 GB of RAM in use (2.0 GB reserved) and 1.0 GB of video memory.
 - What limits the frame rate is the processor's main thread as much as the graphics card. The slowest frames come
   when many cars and people are close by.
-- Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured with the simple look).
-- 0–100 km/h: sports 4.3 s, sedan 5.3 s, compact 5.9 s, van 7.1 s.
+- Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured on 2026-12-22,
+  before the city got its textures and models).
+- 0–100 km/h: 5.3 s (sedan).
 
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.

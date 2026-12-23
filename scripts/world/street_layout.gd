@@ -1,6 +1,6 @@
 class_name StreetLayout
 extends RefCounted
-## Where street lamps, signs and furniture stand, for the realistic look. Like City, it
+## Where street lamps, signs and furniture stand. Like City, it
 ## computes everything from the block's coordinates and runs on worker threads.
 ##
 ## A block has four edges, walked clockwise as seen from above. A spot on an edge is

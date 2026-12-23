@@ -3,10 +3,9 @@ extends Node3D
 ## The crowd: people walking around city blocks on the sidewalks near the player,
 ## sometimes crossing at a crosswalk, running from fast cars, and tumbling when hit.
 ##
-## A pedestrian is not a node. It is an index into the arrays below and one instance
-## of a single MultiMesh, so the whole crowd is one draw call and one loop. People
-## far from the player are updated less often. Only someone who has just been hit
-## gets a physics body, borrowed from a small pool.
+## A pedestrian is not a node. It is an index into the arrays below, and CrowdView draws
+## them all in a few batches. People far from the player are updated less often. Only
+## someone who has just been hit gets a physics body, borrowed from a small pool.
 
 enum { FREE, WALKING, DOWN }
 
@@ -47,10 +46,8 @@ var _yaw := PackedFloat32Array()
 var _turning := PackedByteArray()         ## Not facing the walking direction yet.
 var _cos := PackedFloat32Array()          ## Of the yaw, times the size.
 var _sin := PackedFloat32Array()
-var _phase := PackedFloat32Array()
 var _size := PackedFloat32Array()
 var _inset := PackedFloat32Array()        ## Distance of the path from the road centerline.
-var _look := PackedVector2Array()
 var _block: Array[Vector2i] = []
 var _corner := PackedInt32Array()         ## The corner the person is walking to.
 var _clockwise := PackedByteArray()
@@ -62,48 +59,30 @@ var _free: Array[int] = []
 var _on_crosswalks := {}                  ## Vector3i -> Array of indices
 var _ragdolls: Array = []                 ## [body, index, seconds left]
 var _idle_bodies: Array[RigidBody3D] = []
-var _mm := MultiMesh.new()
-var _real: RealCrowd                      ## Draws lifelike people instead (see Realistic).
+var _view := CrowdView.new()
 var _rng := RandomNumberGenerator.new()
 var _tick_count := 0
 
 
 func _ready() -> void:
 	_rng.randomize()
-	if Realistic.on:
-		_real = RealCrowd.new()
-		_real.name = "RealCrowd"
-		add_child(_real)
-		_resize(target_count)
-		return
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_custom_data = true
-	_mm.mesh = Humanoid.shared_mesh()
+	_view.name = "CrowdView"
+	add_child(_view)
 	_resize(target_count)
-	var node := MultiMeshInstance3D.new()
-	node.name = "Crowd"
-	node.multimesh = _mm
-	add_child(node)
-	RenderingServer.multimesh_set_physics_interpolated(_mm.get_rid(), true)
 
 
 func _resize(count: int) -> void:
 	var old := state.size()
-	for a: Variant in [state, pos, step, left, walk_speed, flee, _yaw, _turning, _cos, _sin, _phase, _size, _inset, _look, _block,
+	for a: Variant in [state, pos, step, left, walk_speed, flee, _yaw, _turning, _cos, _sin, _size, _inset, _block,
 			_corner, _clockwise, _stride, _crosswalk, _crossing]:
 		a.resize(count)
 	for i in range(count - 1, old - 1, -1):
 		_free.append(i)
-	if _real != null:
-		_real.resize(count)
-	else:
-		_mm.instance_count = count     # this clears every instance
+	_view.resize(count)
 	for i in count:
 		if state[i] == WALKING:
 			_write(i, 0.0, 0.0)
-		else:
-			_hide(i)
-		_snap(i)
+			_view.snap(i)
 
 
 func _physics_process(delta: float) -> void:
@@ -126,12 +105,9 @@ func _tick(delta: float) -> void:
 		_review(i)
 	if _tick_count % 30 == 1:
 		var reach := Vector3(despawn_distance + 60.0, 20.0, despawn_distance + 60.0)
-		if _real != null:
-			_real.bounds(AABB(focus - reach, reach * 2.0))
-		else:
-			_mm.custom_aabb = AABB(focus - reach, reach * 2.0)
-	if _real != null and _tick_count % 8 == 0:
-		_real.choose_near(state, pos, _stride, focus)
+		_view.bounds(AABB(focus - reach, reach * 2.0))
+	if _tick_count % 8 == 0:
+		_view.choose_near(state, pos, _stride, focus)
 	_cars_versus_people()
 	_update_ragdolls(delta)
 	for k in 3:
@@ -156,8 +132,7 @@ func _review(i: int) -> void:
 		_remove(i)
 	else:
 		_stride[i] = 1 if d < 50.0 else (2 if d < 100.0 else (4 if d < 150.0 else 8))
-		if _real != null:
-			_real.review(i, d)
+		_view.review(i, d)
 
 
 # --- Walking -----------------------------------------------------------------------
@@ -184,41 +159,20 @@ func _walk(i: int, delta: float) -> void:
 		if absf(angle_difference(_yaw[i], goal)) < 0.01:
 			_turning[i] = 0
 		_face(i)
-	if _real == null:
-		_phase[i] = fmod(_phase[i] + delta * (1.5 + speed * 1.7), TAU)
 	_write(i, speed, s)
 
 
-## Sends the instance to the renderer, which interpolates between ticks. `moved` is the
+## Shows the person where they are now; the engine interpolates between ticks. `moved` is the
 ## distance covered since the last time.
 func _write(i: int, speed: float, moved: float) -> void:
 	var c := _cos[i]
 	var s := _sin[i]
-	var xf := Transform3D(Vector3(c, 0.0, -s), Vector3(0.0, _size[i], 0.0), Vector3(s, 0.0, c), pos[i])
-	if _real != null:
-		_real.show_person(i, xf, speed, moved)
-		return
-	_mm.set_instance_transform(i, xf)
-	_mm.set_instance_custom_data(i, Color(sin(_phase[i]) * minf(speed / 4.5, 1.0) * 0.8, 0.0, _look[i].x, _look[i].y))
-
-
-func _snap(i: int) -> void:
-	if _real != null:
-		_real.snap(i)
-	else:
-		_mm.reset_instance_physics_interpolation(i)
+	_view.show_person(i, Transform3D(Vector3(c, 0.0, -s), Vector3(0.0, _size[i], 0.0), Vector3(s, 0.0, c), pos[i]), speed, moved)
 
 
 func _face(i: int) -> void:
 	_cos[i] = cos(_yaw[i]) * _size[i]
 	_sin[i] = sin(_yaw[i]) * _size[i]
-
-
-func _hide(i: int) -> void:
-	if _real != null:
-		_real.hide_person(i)
-		return
-	_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), focus))
 
 
 func _corner_pos(i: int, k: int) -> Vector3:
@@ -337,15 +291,13 @@ func _try_spawn(at_start: bool) -> void:
 	flee[i] = 0.0
 	walk_speed[i] = _rng.randf_range(1.1, 1.6)
 	_size[i] = _rng.randf_range(0.92, 1.07)
-	_phase[i] = _rng.randf() * TAU
-	_look[i] = Humanoid.random_look(_rng)
 	_crossing[i] = 0
 	_stride[i] = 1
 	_head_for_corner(i)
 	_yaw[i] = atan2(-step[i].x, -step[i].z)
 	_face(i)
 	_write(i, 0.0, 0.0)
-	_snap(i)
+	_view.snap(i)
 
 
 func _remove(i: int) -> void:
@@ -354,8 +306,7 @@ func _remove(i: int) -> void:
 		alive -= 1
 	state[i] = FREE
 	_free.append(i)
-	_hide(i)
-	_snap(i)
+	_view.hide_person(i)
 
 
 # --- Cars ----------------------------------------------------------------------------
@@ -431,10 +382,7 @@ func knock_down(i: int, v: Vehicle) -> void:
 	body.angular_velocity = Vector3(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-3.0, 3.0), _rng.randf_range(-6.0, 6.0))
 	v.apply_central_impulse(-vel * 70.0 * 0.25)
 	_ragdolls.append([body, i, RAGDOLL_TIME])
-	if _real != null:
-		_real.fall(i, pos[i])
-	else:
-		_mm.set_instance_custom_data(i, Color(0.0, 1.0, _look[i].x, _look[i].y))
+	_view.fall(i, pos[i])
 
 
 func _borrow_body() -> RigidBody3D:
@@ -478,7 +426,4 @@ func _update_ragdolls(delta: float) -> void:
 			var i: int = item[1]
 			var xf := body.global_transform
 			pos[i] = xf.origin
-			if _real != null:
-				_real.lie(i, xf)
-			else:
-				_mm.set_instance_transform(i, Transform3D(xf.basis * _size[i], xf.origin))
+			_view.lie(i, xf)

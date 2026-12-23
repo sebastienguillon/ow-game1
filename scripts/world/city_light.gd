@@ -1,6 +1,6 @@
 class_name CityLight
 extends Node
-## Daylight in the streets, for the realistic look: how much sky each place sees, and how
+## Daylight in the streets: how much sky each place sees, and how
 ## much sunlight reaches it off walls and pavements.
 ##
 ## The city is made of boxes, so a height map describes it. Chunks paint their buildings

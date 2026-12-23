@@ -1,4 +1,4 @@
-// Light from the sky and from sunlit surroundings, for every material of the realistic look.
+// Light from the sky and from sunlit surroundings, for every material.
 // CityLight computes it. Its maps wrap around, so world positions are used as they are.
 //
 // At the end of fragment(), once NORMAL and ROUGHNESS are set:
@@ -109,7 +109,7 @@ vec3 city_sheen(vec3 p, vec4 sky, vec4 sun, vec3 d) {
 		+ city_sun_color.rgb * CITY_BOUNCE * max(sun.a + dot(sun.xyz, d) * 1.3, 0.0) + city_glow(p.y);
 }
 
-// The sky itself along d (also see sky_real.gdshader). lod 0 is sharp.
+// The sky itself along d (also see sky.gdshader). lod 0 is sharp.
 vec3 city_sky(vec3 d, float lod) {
 	vec2 uv = vec2(atan(d.x, -d.z) / TAU + 0.5 + city_sky_tint.a, min(acos(clamp(d.y, 0.0, 1.0)) / PI * 2.0, 0.99));
 	return min(textureLod(city_sky_picture, uv, lod).rgb, vec3(8.0)) * city_sky_tint.rgb
@@ -184,7 +184,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	} \
 	vec3 cl_r = vec3(0.0);
 
-// The renderer's own shadows end 100 m away (see Realistic.light). From there on, buildings
+// The renderer's own shadows end 100 m away (see Look.light). From there on, buildings
 // still shade the city through the shade map: AO dims the sun, and the other light makes up for it.
 #define CITY_LIGHT_END \
 	if (VERTEX.z < -80.0) { \

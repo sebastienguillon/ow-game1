@@ -1,4 +1,4 @@
-// Hair of the realistic people: strands cut out of cards, with edges smoothed by MSAA.
+// Hair of the people: strands cut out of cards, with edges smoothed by MSAA.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, alpha_to_coverage;
 

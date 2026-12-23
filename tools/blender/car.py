@@ -1,4 +1,4 @@
-"""Builds the realistic sedan and exports it as sedan.glb (body, glass and one wheel).
+"""Builds the sedan and exports it as sedan.glb (body, glass and one wheel).
 
   blender --background --python tools/blender/car.py -- <out dir> [--preview dir] [--shots a,b]
 
@@ -22,7 +22,7 @@ def option(name, default=""):
     return ARGS[ARGS.index(name) + 1] if name in ARGS else default
 
 
-# Material ids, read by shaders/car_real.gdshader from UV.x.
+# Material ids, read by shaders/car.gdshader from UV.x.
 PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK = range(12)
 GLASS = 20
 

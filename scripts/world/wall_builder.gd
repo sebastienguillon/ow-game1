@@ -1,7 +1,7 @@
 class_name WallBuilder
 extends RefCounted
-## Base of the classes that model realistic buildings: draws parts on the wall set by
-## _set_wall(), in meters from its lower left corner. Read by city_real.gdshader.
+## Base of the classes that model buildings up close: draws parts on the wall set by
+## _set_wall(), in meters from its lower left corner. Read by city.gdshader.
 ##
 ## Runs on worker threads: one instance per block, no shared state.
 
@@ -14,7 +14,7 @@ const P_SIGN := 24.0        ## Lit at night.
 const P_TACTILE := 25.0     ## Bumpy paving at crossings.
 const P_NAME := 26.0        ## Lettering from the sign sheet, see SignNames.
 
-## The layers of the surface textures: the files of Realistic.SURFACES, in this order.
+## The layers of the surface textures: the files of Look.SURFACES, in this order.
 enum { BRICK_RED, BRICK_BROWN, PLASTER, CONCRETE, PAVING, GRAVEL, ASPHALT, SIDING, SHINGLES, STEEL, GRASS }
 const TILE_SIZES := [1.0, 1.5, 2.0, 2.71, 1.8, 2.1, 4.04, 2.0, 2.4, 2.0, 1.6]   ## Real size of each texture (m).
 

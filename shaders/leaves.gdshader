@@ -1,4 +1,4 @@
-// Leaves of the realistic trees (see tools/blender/tree.py). Normals point away from the
+// Leaves of the trees (see tools/blender/tree.py). Normals point away from the
 // middle of the crown, so that the crown is lit as one soft volume.
 // UV2.x = floor(open sky * 31) + colour * 0.9, UV2.y = sway in the wind.
 shader_type spatial;

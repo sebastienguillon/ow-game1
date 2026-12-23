@@ -1,6 +1,6 @@
 class_name GroundBuilder
 extends WallBuilder
-## The ground of a realistic block: sidewalk with rounded corners, curb and gutter, lawns,
+## The ground of a block up close: sidewalk with rounded corners, curb and gutter, lawns,
 ## park paths, factory yards with containers, and the street names on the stop signs.
 ##
 ## Coordinates are relative to the block's north-west corner, moved by `o`.

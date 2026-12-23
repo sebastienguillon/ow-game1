@@ -2,8 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: simple, city, look, streaming, compact, sedan, sports, van, player, traffic, crowd, game, people.
-## All but the first run in the realistic look, as the game does.
+## Groups: city, look, streaming, sedan, player, traffic, crowd, game, demo, people.
 
 var failures := 0
 var world: Node3D
@@ -41,11 +40,9 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
 	var groups := {
-		"simple": _test_simple,      # first: it checks that nothing of the realistic look gets loaded
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"compact": _test_vehicle.bind("compact"), "sedan": _test_vehicle.bind("sedan"),
-		"sports": _test_vehicle.bind("sports"), "van": _test_vehicle.bind("van"),
-		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd, "game": _test_game, "people": _test_people,
+		"sedan": _test_vehicle.bind("sedan"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
+		"game": _test_game, "demo": _test_demo, "people": _test_people,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -53,8 +50,6 @@ func _run() -> void:
 			world.name = "World"
 			root.add_child(world)
 			print(name.capitalize())
-			if name != "simple":
-				Realistic.enable()
 			await groups[name].call()
 			world.queue_free()
 			await frames(2)
@@ -414,6 +409,7 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
+	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
 	Input.action_release("accelerate")
@@ -434,14 +430,20 @@ func _test_game() -> void:
 	# Carjacking: take a traffic car that has a driver, and nobody waiting in front of it.
 	var taken: AIDriver = null
 	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
-	for ai: AIDriver in game.traffic.drivers:
-		if ai.vehicle != null and not ai.gave_up:
-			taken = ai
-			var from := ai.vehicle.global_position
-			var ray := PhysicsRayQueryParameters3D.create(from, from - ai.vehicle.global_basis.z * 30.0,
-				Layers.WORLD | Layers.VEHICLES, [ai.vehicle.get_rid()])
-			if space.intersect_ray(ray).is_empty():
-				break
+	var ahead_is_free := false
+	n = 0
+	while not ahead_is_free and n < 60 * 20:
+		await physics_frame
+		n += 1
+		for ai: AIDriver in game.traffic.drivers:
+			if ai.vehicle != null and not ai.gave_up:
+				taken = ai
+				var from := ai.vehicle.global_position
+				var ray := PhysicsRayQueryParameters3D.create(from, from - ai.vehicle.global_basis.z * 30.0,
+					Layers.WORLD | Layers.VEHICLES, [ai.vehicle.get_rid()])
+				ahead_is_free = space.intersect_ray(ray).is_empty()
+				if ahead_is_free:
+					break
 	check(taken != null, "there is traffic nearby")
 	if taken != null:
 		var stolen := taken.vehicle
@@ -457,16 +459,20 @@ func _test_game() -> void:
 	await frames(2)
 
 
-## The first look of the game (--simple), and the AI at the wheel of the player's car (--demo).
-func _test_simple() -> void:
+## Removes the traffic around `at`, so that nobody drives into what is being tested.
+func _clear_street(tm: TrafficManager, at: Vector3) -> void:
+	for i in range(tm.drivers.size() - 1, -1, -1):
+		if tm.drivers[i].pos.distance_to(at) < 70.0:
+			tm._remove_driver(tm.drivers[i], i)
+
+
+## The AI at the wheel of the player's car (--demo).
+func _test_demo() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
-	game.simple = true
 	game.demo = true
 	root.add_child(game)
 	await frames(60)
-	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the simple look works too")
-	check(not ResourceLoader.has_cached("res://assets/people/man_jacket.glb") and not ResourceLoader.has_cached("res://assets/surfaces/sky.exr"),
-		"and loads none of the files of the realistic look")
+	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the city is busy from the start")
 	var driven := 0.0
 	var seconds := 1.0
 	while driven < 80.0 and seconds < 40.0:      # there may be a queue at the crossing
@@ -478,7 +484,7 @@ func _test_simple() -> void:
 	await frames(2)
 
 
-## What the realistic look adds to the city: see StreetLayout and ChunkDetail.
+## What makes the city look real up close: see StreetLayout and ChunkDetail.
 func _test_look() -> void:
 	var blocks: Array[Vector2i] = []
 	for z in range(-City.half_blocks, City.half_blocks, 2):
@@ -527,15 +533,15 @@ func _test_look() -> void:
 	await frames(1)
 
 
-## The people of the realistic look, and the light at night.
+## The people, and the light at night.
 func _test_people() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await frames(60)
 	var p: Player = game.player
 	var body := p.visual as Person
-	var crowd: RealCrowd = game.peds._real
-	check(crowd._near.size() > 0 and crowd._near.size() <= RealCrowd.POOL * Person.PEOPLE.size(),
+	var crowd: CrowdView = game.peds._view
+	check(crowd._near.size() > 0 and crowd._near.size() <= CrowdView.POOL * Person.PEOPLE.size(),
 		"the nearest %d people have a skeleton" % crowd._near.size())
 
 	Input.action_press("move_forward")
@@ -575,7 +581,7 @@ func _test_people() -> void:
 	await frames(2)
 
 
-## The height map that the light of the realistic look is computed from.
+## The height map that the daylight is computed from (see CityLight).
 func _check_picture(key: Vector2i, picture: PackedByteArray) -> void:
 	var wrong := 0
 	var seen := 0

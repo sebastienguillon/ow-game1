@@ -1,4 +1,4 @@
-"""Builds the realistic people and exports one .glb each.
+"""Builds the people and exports one .glb each.
 
   blender --background --python tools/blender/person.py -- <MPFB data dir> <UAL1.glb> <out dir> [--only name,name] [--preview dir]
 

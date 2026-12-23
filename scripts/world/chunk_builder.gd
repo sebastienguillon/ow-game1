@@ -11,51 +11,11 @@ const SLAB_COLOR := Color(0.62, 0.61, 0.59)
 const GROUND_DEPTH := 20.0     ## Thickness of the ground collider.
 const SEA_WALL := 6.0          ## Depth of the promenade below street level.
 
-static var _city_material: ShaderMaterial
-static var _tree_mesh: ArrayMesh
-
 
 static func warm_up() -> void:
 	City.zone_map()
-	city_material()
-	tree_mesh()
-
-
-static func city_material() -> ShaderMaterial:
-	if Realistic.on:
-		return Realistic.city_material()
-	if _city_material == null:
-		_city_material = ShaderMaterial.new()
-		_city_material.shader = preload("res://shaders/city.gdshader")
-	return _city_material
-
-
-## Trunk and crown in one mesh. foliage.gdshader tints the crown (UV.x = 1) with
-## the instance color.
-static func tree_mesh() -> ArrayMesh:
-	if Realistic.on:
-		return Realistic.thing_mesh("tiny")
-	if _tree_mesh == null:
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.12
-		trunk.bottom_radius = 0.18
-		trunk.height = 3.2
-		trunk.radial_segments = 6
-		trunk.rings = 0
-		trunk.cap_top = false
-		trunk.cap_bottom = false
-		var crown := SphereMesh.new()
-		crown.radius = 2.1
-		crown.height = 3.6
-		crown.radial_segments = 8
-		crown.rings = 5
-		var mb := MeshBuilder.new()
-		mb.add_primitive(trunk, Vector3(0.0, 1.6, 0.0), Color.WHITE, Vector2(0.0, 0.0))
-		mb.add_primitive(crown, Vector3(0.0, 4.4, 0.0), Color.WHITE, Vector2(1.0, 0.0))
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/foliage.gdshader")
-		_tree_mesh = mb.commit(null, mat)
-	return _tree_mesh
+	Look.city_material()
+	Look.thing_mesh("tiny")
 
 
 ## Builds chunk `key`. Thread-safe.
@@ -74,11 +34,10 @@ static func build(key: Vector2i) -> CityChunk:
 				_add_block(mb, b, ch)
 				tree_list.append_array(City.block_trees(b))
 	if not mb.is_empty():
-		ch.mesh = mb.commit(null, city_material())
+		ch.mesh = mb.commit(null, Look.city_material())
 	if not tree_list.is_empty():
 		_add_trees(tree_list, ch)
-	if Realistic.on:
-		ch.picture = _picture(key)
+	ch.picture = _picture(key)
 	return ch
 
 
@@ -102,7 +61,7 @@ static func _picture(key: Vector2i) -> PackedByteArray:
 			for bd: Dictionary in City.block_buildings(b):
 				var mn: Vector3 = bd["min"]
 				var mx: Vector3 = bd["max"]
-				boxes.append([Rect2(mn.x - corner.x, mn.z - corner.y, mx.x - mn.x, mx.z - mn.z), mx.y + float(bd["rise"]) * 0.5, Realistic.wall_color(bd)])
+				boxes.append([Rect2(mn.x - corner.x, mn.z - corner.y, mx.x - mn.x, mx.z - mn.z), mx.y + float(bd["rise"]) * 0.5, Look.wall_color(bd)])
 	return CityLight.paint(boxes)
 
 
@@ -157,27 +116,20 @@ static func _add_block(mb: MeshBuilder, b: Vector2i, ch: CityChunk) -> void:
 		var g := City.LOT_INSET
 		mb.add_box(Vector3(x0 + g, City.CURB_H, z0 + g), Vector3(x0 + City.BLOCK - g, City.CURB_H + 0.03, z0 + City.BLOCK - g),
 			GroundBuilder.LAWN_COLOR, City.S_GRASS, City.S_GRASS)
-	var real: HouseBuilder = null
-	if Realistic.on:
-		real = HouseBuilder.new(mb, null)
-		_add_street(mb, b, ch)
+	var houses := HouseBuilder.new(mb, null)
+	_add_street(mb, b, ch)
 	var lot := Rect2(x0 + City.LOT_INSET, z0 + City.LOT_INSET, City.LOT_SIZE, City.LOT_SIZE)
 	for bd: Dictionary in City.block_buildings(b):
 		var mn: Vector3 = bd["min"] - origin
 		var mx: Vector3 = bd["max"] - origin
-		var col: Color = bd["color"]
 		var style: float = bd["style"]
-		var seed_value: float = bd["seed"]
-		if real != null and style == City.S_HOUSE:
-			real.add_house(bd, mn, mx, lot, true)
-		elif real != null and style == City.S_INDUSTRIAL:
-			real.add_warehouse(bd, mn, mx, lot, true)
-		elif int(bd["roof"]) == 1:
-			mb.add_box(mn, mx, col, style, -1.0, seed_value, Color(-1.0, 0.0, 0.0), City.CURB_H)
-			mb.add_gable(mn, mx, bd["rise"], bd["ridge_x"], col, bd["roof_color"], style, seed_value, City.CURB_H)
+		if style == City.S_HOUSE:
+			houses.add_house(bd, mn, mx, lot, true)
+		elif style == City.S_INDUSTRIAL:
+			houses.add_warehouse(bd, mn, mx, lot, true)
 		else:
 			var top_style := City.S_CONCRETE if style == City.S_CONCRETE else City.S_ROOF
-			mb.add_box(mn, mx, col, style, top_style, seed_value, bd["roof_color"], City.CURB_H)
+			mb.add_box(mn, mx, bd["color"], style, top_style, bd["seed"], bd["roof_color"], City.CURB_H)
 		if bd["collide"]:
 			_add_collider(ch, mn, mx)
 
@@ -244,7 +196,7 @@ static func _add_trees(list: Array, ch: CityChunk) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = tree_mesh()
+	mm.mesh = Look.thing_mesh("tiny")
 	mm.instance_count = list.size()
 	mm.custom_aabb = AABB(Vector3(-4.0, 0.0, -4.0), Vector3(City.CHUNK + 8.0, 9.0, City.CHUNK + 8.0))
 	mm.buffer = data

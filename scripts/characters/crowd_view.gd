@@ -1,6 +1,6 @@
-class_name RealCrowd
+class_name CrowdView
 extends Node3D
-## Draws the crowd of PedestrianManager with realistic people.
+## Draws the crowd of PedestrianManager.
 ##
 ## The nearest few get a Person with a skeleton. The rest are light copies, in two batches
 ## per model: close (with shadows) and distant (lighter). Their walk is baked into a
@@ -124,7 +124,7 @@ static func seated(who: String, parent: Node) -> ArrayMesh:
 			out[Mesh.ARRAY_INDEX] = arrays[Mesh.ARRAY_INDEX]
 			mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-			mesh.surface_set_material(0, Realistic.seated_material())
+			mesh.surface_set_material(0, Look.seated_material())
 	scene.free()
 	return mesh
 

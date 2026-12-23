@@ -1,4 +1,4 @@
-// The road surface of the realistic look: photographed asphalt, worn paint, tyre tracks,
+// The road surface: photographed asphalt, worn paint, tyre tracks,
 // repairs, cracks and manhole covers. Markings follow the same rules as ground.gdshader.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;

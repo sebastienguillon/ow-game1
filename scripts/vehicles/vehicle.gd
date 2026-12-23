@@ -50,7 +50,7 @@ var brake_reverses := true
 var wheel_mounts := PackedVector3Array()    ## Suspension tops, local space.
 var wheel_dist := PackedFloat32Array()      ## Mount to contact point.
 var wheel_spin := PackedFloat32Array()
-var wheel_nodes: Array[MeshInstance3D] = []
+var wheel_nodes: Array[Node3D] = []
 var steer_angle := 0.0
 var forward_speed := 0.0
 var grounded_wheels := 0
@@ -59,7 +59,7 @@ var reversing := false
 var controller: AIDriver = null
 var body_mesh: MeshInstance3D
 var paint := Color.WHITE
-var occupant: MeshInstance3D    ## Whoever sits at the wheel, in the realistic look.
+var occupant: MeshInstance3D    ## Whoever sits at the wheel.
 var occupied := false           ## The player is driving.
 var animate_wheels := true      ## Off for traffic too far away for it to show.
 var _driven_count := 2

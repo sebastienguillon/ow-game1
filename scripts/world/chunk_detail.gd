@@ -2,12 +2,12 @@ class_name ChunkDetail
 extends RefCounted
 ## Everything that replaces the simple version of a chunk when the player comes near:
 ## one mesh per block with modelled buildings and ground, plus trees, plants, lamps,
-## signs and street furniture. For the realistic look only.
+## signs and street furniture.
 ##
 ## build() runs on worker threads. The main thread then calls show_blocks() and, over the
 ## next frames, show_things() until it returns true.
 
-## How far things are drawn: [mesh, from, to (0: no limit)] (m). See Realistic.thing_mesh.
+## How far things are drawn: [mesh, from, to (0: no limit)] (m). See Look.thing_mesh.
 const THINGS := {
 	"tree": [["near", 0.0, 48.0], ["far", 48.0, 0.0]],
 	"pit": [["pit", 0.0, 60.0]],
@@ -45,7 +45,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 				d.things.append([t[0], shift * (t[1] as Transform3D)])
 			_place_things(b, d.things)
 		if not mb.is_empty():
-			d.blocks.append(mb.commit(null, ChunkBuilder.city_material()))
+			d.blocks.append(mb.commit(null, Look.city_material()))
 	return d
 
 
@@ -94,7 +94,7 @@ func show_things(scenario: RID, until: int) -> bool:
 	while _shown < things.size():
 		var t: Array = things[_shown]
 		for lod: Array in THINGS[t[0]]:
-			var i := RenderingServer.instance_create2(Realistic.thing_mesh(lod[0]).get_rid(), scenario)
+			var i := RenderingServer.instance_create2(Look.thing_mesh(lod[0]).get_rid(), scenario)
 			RenderingServer.instance_set_transform(i, t[1])
 			RenderingServer.instance_geometry_set_visibility_range(i, lod[1], lod[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 			_instances.append(i)

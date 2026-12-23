@@ -1,7 +1,6 @@
 class_name Person
 extends Node3D
-## A lifelike person with a skeleton (the realistic look). The origin is at the feet and
-## the person faces -Z, like Humanoid, whose role it takes for the player.
+## A lifelike person with a skeleton. The origin is at the feet and the person faces -Z.
 ##
 ## The models come from tools/blender/person.py. Each has the clips idle, talk, walk,
 ## brisk, jog, sprint, jump, fall and drive.
@@ -165,12 +164,9 @@ func move(speed: float) -> void:
 	play(pace, speed / known[pace], 0.2)
 
 
-# --- The same calls as Humanoid, for the player ------------------------------------------------
+# --- For the player ------------------------------------------------------------------------------
 
-func dress(_look: Vector2) -> void:
-	pass
-
-
+## Faces `heading`, on their feet or knocked down.
 func pose(heading: float, down: bool) -> void:
 	rotation.y = heading
 	if down:
@@ -179,6 +175,7 @@ func pose(heading: float, down: bool) -> void:
 		play(idle_clip, 1.0, 0.5)
 
 
+## Walks, runs or falls. Call it every physics tick.
 func animate(speed: float, grounded: bool, delta: float) -> void:
 	if clip == "fall":
 		return

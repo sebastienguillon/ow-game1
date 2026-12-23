@@ -1,4 +1,4 @@
-// The realistic drivers: colours stored in the vertices.
+// The drivers: colours stored in the vertices.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 

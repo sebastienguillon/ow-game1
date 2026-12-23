@@ -1,6 +1,6 @@
-// The realistic people at a distance, drawn as MultiMesh instances without a skeleton.
+// The people at a distance, drawn as MultiMesh instances without a skeleton.
 // Their walk and run are stored in a texture: one column per vertex; for each frame, a
-// row of positions and a row of normals (see RealCrowd).
+// row of positions and a row of normals (see CrowdView).
 // INSTANCE_CUSTOM: x, y = cosine and sine of the step cycle, z = clip (0 walk, 1 run), w = dye.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
@@ -9,7 +9,7 @@ render_mode cull_back, diffuse_burley;
 
 uniform sampler2D motion : filter_nearest, repeat_disable;
 uniform int frames = 16;
-uniform vec4 dyes[6];      // RealCrowd.DYES
+uniform vec4 dyes[6];      // CrowdView.DYES
 
 varying vec3 tint;
 

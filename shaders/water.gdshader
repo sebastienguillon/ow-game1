@@ -1,6 +1,8 @@
-// The sea around the city: a flat plane with animated normals and a fresnel tint.
+// The sea: a few waves, mirroring the photographed sky.
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
+
+#include "res://shaders/city_light.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.03, 0.13, 0.19);
 uniform vec3 shallow : source_color = vec3(0.07, 0.26, 0.3);
@@ -29,4 +31,7 @@ void fragment() {
 	ALBEDO = mix(shallow, deep, facing);
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.6;
+	vec3 d = reflect(normalize(wpos - CAMERA_POSITION_WORLD), n_world);
+	IRRADIANCE = vec4(city_sky_color.rgb, 1.0);
+	RADIANCE = vec4(city_sky(vec3(d.x, abs(d.y), d.z), 3.0), 1.0);
 }

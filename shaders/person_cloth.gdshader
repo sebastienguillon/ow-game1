@@ -1,4 +1,4 @@
-// Clothes of the realistic people. `dye` makes the same outfit look different on each person.
+// Clothes of the people. `dye` makes the same outfit look different on each person.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 

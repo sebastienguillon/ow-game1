@@ -301,8 +301,8 @@ static func _compute_zone(b: Vector2i) -> int:
 # --- Buildings ---------------------------------------------------------------
 
 ## The buildings of a block. Each is a Dictionary:
-## min, max (Vector3 world-space box), style, color, seed, roof (0 flat, 1 gable),
-## rise (gable height), roof_color, ridge_x, collide.
+## min, max (Vector3 world-space box), style, color, seed, rise (of a house's gable roof, 0 if
+## flat), roof_color, ridge_x, collide.
 static func block_buildings(b: Vector2i) -> Array:
 	var out: Array = []
 	var zone := block_zone(b)
@@ -337,7 +337,7 @@ static func _box(r: Rect2, y0: float, y1: float, style: float, col: Color, rg: R
 		"min": Vector3(r.position.x, y0, r.position.y),
 		"max": Vector3(r.end.x, y1, r.end.y),
 		"style": style, "color": col, "seed": rg.randf(),
-		"roof": 0, "rise": 0.0, "roof_color": col.darkened(0.35), "ridge_x": true,
+		"rise": 0.0, "roof_color": col.darkened(0.35), "ridge_x": true,
 		"collide": collide,
 	}
 
@@ -443,7 +443,6 @@ static func _house_row(start: Vector2, along: Vector2, inward: Vector2, length: 
 		var r := Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (a - b).abs())
 		var walls := rg.randf_range(3.0, 6.2)
 		var house := _box(r, CURB_H, CURB_H + walls, S_HOUSE, _pick(HOUSE_COLORS, rg), rg)
-		house["roof"] = 1
 		house["rise"] = rg.randf_range(1.8, 3.0)
 		house["roof_color"] = _pick(ROOF_COLORS, rg)
 		house["ridge_x"] = absf(along.x) > 0.5  # ridge parallel to the street

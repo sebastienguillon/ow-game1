@@ -17,7 +17,7 @@ var gravity := 20.0
 var camera_yaw := 0.0     ## Set by Game from the camera, so "forward" is where you look.
 var grounded := true
 var stun := 0.0
-var visual: Node3D        ## A Humanoid, or a Person in the realistic look: both answer the same calls.
+var visual: Person
 var _heading := 0.0
 var _run := 0.0           ## Running speed of the moment; 0 when walking.
 var _area: Area3D
@@ -35,10 +35,9 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = FEET_GAP + 0.65
 	add_child(cs)
-	visual = Person.create("man_jacket") if Realistic.on else Humanoid.new()
+	visual = Person.create("man_jacket")
 	visual.name = "Visual"
 	add_child(visual)
-	visual.dress(Humanoid.pack_look(1, 0, 0, 4, 0))
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = Layers.VEHICLES

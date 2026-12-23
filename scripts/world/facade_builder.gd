@@ -1,6 +1,6 @@
 class_name FacadeBuilder
 extends WallBuilder
-## Realistic apartment and office buildings, made from the same data as the plain ones
+## Apartment and office buildings up close, made from the same data as the distant ones
 ## (City.block_buildings): recessed windows, sills, ledges, cornices, shop fronts, awnings.
 ##
 ## Only walls that face a street get geometry, up to DETAIL_HEIGHT. Above that and in
@@ -29,7 +29,7 @@ func add_building(bd: Dictionary, mn: Vector3, mx: Vector3, lot: Rect2) -> void:
 	_seed = bd["seed"]
 	var office: bool = bd["style"] == City.S_OFFICE
 	var code := floorf(_seed * 255.0 + 0.5)
-	# The same choice as in city_real.gdshader, for the walls it draws alone.
+	# The same choice as in city.gdshader, for the walls it draws alone.
 	var layer := (PLASTER if code < 90.0 else CONCRETE) if office else (BRICK_RED if code < 115.0 else (BRICK_BROWN if code < 200.0 else PLASTER))
 	var lin := _linear(col)
 	var grey := (lin.r + lin.g + lin.b) / 3.0

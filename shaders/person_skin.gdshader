@@ -1,4 +1,4 @@
-// Skin, eyes and shoes of the realistic people.
+// Skin, eyes and shoes of the people.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 

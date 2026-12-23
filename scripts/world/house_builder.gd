@@ -1,6 +1,6 @@
 class_name HouseBuilder
 extends WallBuilder
-## Realistic family houses and warehouses, made from the same data as the plain ones
+## Family houses and warehouses, made from the same data as the other buildings
 ## (City.block_buildings). A house gets siding, sash windows, a porch, a shingle roof, a path
 ## to the sidewalk and often a garage; a warehouse gets steel walls and roll-up doors.
 ##
@@ -21,7 +21,7 @@ var _wall_color := Color.WHITE
 var _wall_uv := Vector2.ZERO
 
 
-## The surface of a house's walls. Also in city_real.gdshader.
+## The surface of a house's walls. Also in city.gdshader.
 static func house_layer(seed_: float) -> int:
 	var code := floorf(seed_ * 255.0 + 0.5)
 	return SIDING if code < 165.0 else (BRICK_RED if code < 205.0 else PLASTER)

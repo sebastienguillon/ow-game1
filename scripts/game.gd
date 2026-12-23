@@ -13,7 +13,6 @@ extends Node3D
 ##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
 ##   --novsync       uncapped frame rate (to measure performance)
 ##   --shots=DIR --shot-times=2,6,12   save screenshots at those seconds, then quit
-##   --simple        the first, plain look of the game, without textures (see Realistic)
 
 const SPAWN_BLOCK := Vector2i(2, -3)    ## Midtown, close to a park.
 const ENTER_RANGE := 2.6
@@ -27,12 +26,11 @@ var rig: CameraRig
 var hud: Hud
 var pause_menu: PauseMenu
 var tod: TimeOfDay
-var city_light: CityLight           ## Null in the plain look, like the next one.
+var city_light: CityLight
 var lamps: StreetLamps
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
-var simple := false                ## Set it before the game enters the tree, or use --simple.
 var args := {}
 var _ground: MeshInstance3D
 var _sea: MeshInstance3D
@@ -50,27 +48,21 @@ func _ready() -> void:
 	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
-	simple = simple or args.has("simple")
-	if simple:
-		Realistic.disable()
-	else:
-		Realistic.enable()
-		Realistic.prepare(self)
+	Look.prepare(self)
 	_build_environment()
 	_build_static_world()
 
 	chunks = ChunkManager.new()
 	chunks.name = "Chunks"
 	add_child(chunks)
-	if Realistic.on:
-		city_light = CityLight.create()
-		add_child(city_light)
-		chunks.light = city_light
-		tod.city_light = city_light
-		lamps = StreetLamps.new()
-		lamps.name = "StreetLamps"
-		add_child(lamps)
-		tod.lamps = lamps
+	city_light = CityLight.create()
+	add_child(city_light)
+	chunks.light = city_light
+	tod.city_light = city_light
+	lamps = StreetLamps.new()
+	lamps.name = "StreetLamps"
+	add_child(lamps)
+	tod.lamps = lamps
 	traffic = TrafficManager.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
@@ -110,13 +102,9 @@ func _ready() -> void:
 	chunks.load_now()
 	traffic.prefill()
 	peds.prefill()
-	if Realistic.on:
-		tod.hour = 14.9      # the sun then stands where it does in the photographed sky
-	if args.has("hour"):
-		tod.hour = float(args["hour"])
+	tod.hour = float(args.get("hour", 14.9))      # by default, the sun stands where it does in the photographed sky
 	tod.apply()
-	if city_light != null:
-		city_light.refresh()
+	city_light.refresh()
 
 	hud = Hud.new()
 	add_child(hud)
@@ -174,42 +162,14 @@ func _help_text() -> String:
 
 func _build_environment() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sun_angle_max = 20.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.45   # the rest is a neutral color, so shade is not too blue
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 6.0
-	env.ssao_enabled = true
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 1.6
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.03
-	env.glow_hdr_threshold = 1.2
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 250.0
-	env.fog_depth_end = 1150.0
-	env.fog_depth_curve = 1.2
-	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.15
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 240.0
-	sun.directional_shadow_blend_splits = true
 	add_child(sun)
+	Look.light(env, sun)
 	var moon := DirectionalLight3D.new()
 	moon.name = "Moon"
 	moon.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
@@ -221,33 +181,23 @@ func _build_environment() -> void:
 	tod.sun = sun
 	tod.moon = moon
 	tod.env = env
-	tod.sky = sky_mat
-	if Realistic.on:
-		Realistic.light(env, sun)
-		tod.sky = null
-		tod.real_sky = Realistic.sky_material()
 	add_child(tod)
 
 
 ## The sea and the road surface: two planes that follow the player. Everything
 ## else belongs to the chunks.
 func _build_static_world() -> void:
-	_sea = _follow_plane("Sea", preload("res://shaders/water.gdshader"))
-	_ground = _follow_plane("Roads", preload("res://shaders/ground.gdshader"))
-	if Realistic.on:
-		_ground.material_override = Realistic.street_material()
-		(_sea.material_override as ShaderMaterial).shader = load("res://shaders/water_real.gdshader")
+	_sea = _follow_plane("Sea", Look.sea_material())
+	_ground = _follow_plane("Roads", Look.street_material())
 
 
-func _follow_plane(plane_name: String, shader: Shader) -> MeshInstance3D:
+func _follow_plane(plane_name: String, material: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = plane_name
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	mi.mesh = plane
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mi.material_override = mat
+	mi.material_override = material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mi)
@@ -264,9 +214,8 @@ func _set_focus(p: Vector3) -> void:
 	chunks.focus = p
 	traffic.focus = p
 	peds.focus = p
-	if city_light != null:
-		city_light.focus = p
-		lamps.focus = p
+	city_light.focus = p
+	lamps.focus = p
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return
@@ -317,8 +266,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("time_forward"):
 		tod.hour = fposmod(tod.hour + 1.0, 24.0)
 		tod.apply()
-		if city_light != null:
-			city_light.refresh()
+		city_light.refresh()
 	elif event.is_action_pressed("toggle_help"):
 		hud.toggle_help()
 	elif event.is_action_pressed("toggle_stats"):

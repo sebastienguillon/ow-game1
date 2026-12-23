@@ -3,7 +3,7 @@
   blender --background --python tools/blender/props.py -- <out dir or -> [--preview file.png]
 
 Blender axes: Z = 0 is the sidewalk and -Y the front of each object (+Z in Godot).
-Read by shaders/prop_real.gdshader: COLOR.rgb = square root of the colour, COLOR.a = open
+Read by shaders/prop.gdshader: COLOR.rgb = square root of the colour, COLOR.a = open
 sky (baked), UV = (roughness, 1 - metal), a roughness of 2 marks lamps that shine at night.
 """
 import math, os, sys

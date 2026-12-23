@@ -3,7 +3,7 @@ meshes "far" and "tiny" (about 1300 and 250 triangles), plus a "bush" and the te
 
   blender --background --python tools/blender/tree.py -- <out dir or -> [--preview file.png]
 
-Read by shaders/leaves_real.gdshader and bark_real.gdshader. Each mesh has two materials,
+Read by shaders/leaves.gdshader and bark.gdshader. Each mesh has two materials,
 "bark" and "leaves". On leaves, normals point away from the crown's middle, which lights it as
 one soft volume; UV2 = (floor(open sky * 31) + colour * 0.9, sway in the wind).
 """

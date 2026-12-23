@@ -1,6 +1,6 @@
-// Every part of a realistic car except its glass, in one material. UV.x is the part (see
+// Every part of a car except its glass, in one material. UV.x is the part (see
 // tools/blender/car.py), COLOR.r how much open sky the spot sees (baked). Paint colour
-// and brake lights arrive as in vehicle.gdshader.
+// (rgb) and brake lights (a) arrive in `look` for a Vehicle, and as custom data for traffic on rails.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 

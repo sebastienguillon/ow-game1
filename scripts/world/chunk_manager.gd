@@ -6,7 +6,7 @@ extends Node3D
 ## travel. The main thread only registers finished ones, within a small time
 ## budget, so crossing the city at full speed does not drop frames.
 ##
-## In the realistic look, chunks close to the focus also get a ChunkDetail.
+## Chunks close to the focus also get a ChunkDetail.
 
 @export var view_radius := 5      ## Chunks (x 200 m) drawn around the focus.
 @export var solid_radius := 1     ## Chunks with collision: physics only happens near the player.
@@ -16,7 +16,7 @@ extends Node3D
 @export var detail_out := 175.0   ## ...until they are further away than this.
 
 var focus := Vector3.ZERO
-var light: CityLight               ## Told about every chunk that loads. Null in the plain look.
+var light: CityLight               ## Told about every chunk that loads. Null in tests.
 var chunks := {}                  ## Vector2i -> CityChunk, those in the world.
 var last_ms := 0.0                ## Time spent in the last update (profiling).
 var _last_focus := Vector3.ZERO
@@ -70,8 +70,7 @@ func update(budget: float) -> void:
 	if c != _center:
 		_center = c
 		_refresh()
-	if Realistic.on:
-		_update_detail(t0, budget)
+	_update_detail(t0, budget)
 	while _jobs.size() + _detail_jobs.size() < max_jobs and not _todo.is_empty():
 		_start(_todo.pop_back(), false)
 	while (Time.get_ticks_usec() - t0) * 0.001 < budget and _collect_one():
@@ -109,13 +108,12 @@ func load_now() -> void:
 		_jobs[key] = -1
 	while _collect_one():
 		pass
-	if Realistic.on:
-		_detail_at.x = INF
-		_look_around(true)
-		for id: int in _detail_jobs.values():
-			WorkerThreadPool.wait_for_task_completion(id)
-		for k: Vector2i in _detail_jobs:
-			_detail_jobs[k] = -1
+	_detail_at.x = INF
+	_look_around(true)
+	for id: int in _detail_jobs.values():
+		WorkerThreadPool.wait_for_task_completion(id)
+	for k: Vector2i in _detail_jobs:
+		_detail_jobs[k] = -1
 	update(1e9)
 
 
@@ -215,7 +213,6 @@ func _build_detail(k: Vector2i) -> void:
 
 
 # --- Chunks -------------------------------------------------------------------------------------
-
 
 func _start(key: Vector2i, urgent: bool) -> void:
 	_jobs[key] = WorkerThreadPool.add_task(_build.bind(key), urgent, "City chunk")

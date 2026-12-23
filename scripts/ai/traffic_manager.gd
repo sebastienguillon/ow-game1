@@ -12,7 +12,7 @@ extends Node3D
 
 const THINK_NEAR := 6          ## Rail cars decide every 6 ticks (10 times per second)...
 const THINK_FAR := 12          ## ...or every 12 when far away.
-const POOL := {"compact": 4, "sedan": 5, "taxi": 2, "sports": 2, "van": 3}   ## Physics cars made while loading.
+const POOL := {"sedan": 14, "taxi": 3}      ## Physics cars made while loading.
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
 const UNSEEN := 30.0           ## physics_in and physics_out are this much shorter outside the camera's view (m).
 
@@ -22,6 +22,8 @@ const UNSEEN := 30.0           ## physics_in and physics_out are this much short
 @export var despawn_distance := 380.0
 @export var physics_in := 75.0     ## Closer than this, a car gets full physics...
 @export var physics_out := 95.0    ## ...and goes back on rails beyond this.
+
+const SHADOW_REACH := Look.SHADOW_REACH + 5.0      ## Cars beyond this distance are drawn without shadow (m).
 
 ## All the cars of one kind.
 class Fleet:
@@ -48,7 +50,6 @@ var last_ms := 0.0                 ## Time spent in the last tick (profiling).
 var rng := RandomNumberGenerator.new()
 var _tick_count := 0
 var _next_id := 0
-var _shadow_reach := 240.0         ## How far the sun's shadows are drawn (m).
 var _crossings := {}               ## Vector2i -> Crossing
 var _grid := {}                    ## Vector2i -> Array of RoadUser
 var _obstacles := {}               ## Vehicle -> RoadUser, for cars without an AI driver.
@@ -57,8 +58,6 @@ var _fleets := {}                  ## kind -> Fleet
 
 func _ready() -> void:
 	rng.randomize()
-	if Realistic.on:
-		_shadow_reach = Realistic.SHADOW_REACH + 5.0
 	for kind: String in VehicleFactory.KINDS:
 		var f := Fleet.new()
 		_fleets[kind] = f
@@ -160,7 +159,7 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 		v.forward_speed = ai.speed
 		ai.take_wheel(v)
 		return true
-	if ai.rail != (ai.fleet.close if d < _shadow_reach + (12.0 if ai.rail == ai.fleet.close else 0.0) else ai.fleet.distant):
+	if ai.rail != (ai.fleet.close if d < SHADOW_REACH + (12.0 if ai.rail == ai.fleet.close else 0.0) else ai.fleet.distant):
 		_show_on_rails(ai)
 	return false
 
@@ -247,7 +246,7 @@ func _forget_obstacle(v: Vehicle) -> void:
 func _show_on_rails(ai: AIDriver) -> void:
 	if ai.rail != null:
 		ai.rail.remove(ai.id)
-	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < _shadow_reach else ai.fleet.distant
+	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < SHADOW_REACH else ai.fleet.distant
 	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.0))
 
 

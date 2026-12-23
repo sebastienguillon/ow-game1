@@ -1,9 +1,6 @@
-class_name Realistic
+class_name Look
 extends RefCounted
-## The realistic look of the game: materials, models and light. `--simple` switches it off.
-##
-## Everything goes through here: other classes only ask whether it is on and take their
-## materials and meshes from it. Off, the game never loads any of its files.
+## The look of the game: materials, models and light. Other classes take theirs from here.
 
 const SURFACES := ["brick_red", "brick_brown", "plaster", "concrete", "paving", "gravel", "asphalt",
 	"siding", "shingles", "corrugated", "grass"]      ## The layers of WallBuilder.
@@ -12,7 +9,6 @@ const SUN_IN_SKY := 0.5951       ## Where the sun is in the photographed sky (fr
 const SHADOW_REACH := 100.0      ## How far the sun's shadows are drawn (m). city_light.gdshaderinc takes over there.
 const SKY_LIGHT := Vector3(0.76, 0.81, 0.95)      ## Average of the photographed sky, a little less blue.
 
-static var on := false
 static var _city: ShaderMaterial
 static var _street: ShaderMaterial
 static var _sky: ShaderMaterial
@@ -25,18 +21,6 @@ static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
 static var _person: ShaderMaterial
 static var _street_meshes := {}  ## Trees and street furniture, by name.
-
-
-## Call it before anything else of the game is created.
-static func enable() -> void:
-	on = true
-	MeshBuilder.fit_windows = true
-
-
-static func disable() -> void:
-	on = false
-	MeshBuilder.fit_windows = false
-	VehicleFactory.forget_far_meshes()
 
 
 # --- Materials ------------------------------------------------------------------------------
@@ -64,7 +48,7 @@ static func _give_surfaces(m: ShaderMaterial) -> void:
 static func city_material() -> ShaderMaterial:
 	if _city == null:
 		_city = ShaderMaterial.new()
-		_city.shader = load("res://shaders/city_real.gdshader")
+		_city.shader = load("res://shaders/city.gdshader")
 		_give_surfaces(_city)
 		_city.set_shader_parameter("tile_size", PackedFloat32Array(WallBuilder.TILE_SIZES))
 		_city.set_shader_parameter("signs", load("res://assets/surfaces/signs.png"))
@@ -74,15 +58,21 @@ static func city_material() -> ShaderMaterial:
 static func street_material() -> ShaderMaterial:
 	if _street == null:
 		_street = ShaderMaterial.new()
-		_street.shader = load("res://shaders/street_real.gdshader")
+		_street.shader = load("res://shaders/street.gdshader")
 		_give_surfaces(_street)
 	return _street
+
+
+static func sea_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/water.gdshader")
+	return m
 
 
 static func sky_material() -> ShaderMaterial:
 	if _sky == null:
 		_sky = ShaderMaterial.new()
-		_sky.shader = load("res://shaders/sky_real.gdshader")
+		_sky.shader = load("res://shaders/sky.gdshader")
 		_sky.set_shader_parameter("pano", load("res://assets/surfaces/sky.exr"))
 	return _sky
 
@@ -90,7 +80,7 @@ static func sky_material() -> ShaderMaterial:
 static func car_material() -> ShaderMaterial:
 	if _car == null:
 		_car = ShaderMaterial.new()
-		_car.shader = load("res://shaders/car_real.gdshader")
+		_car.shader = load("res://shaders/car.gdshader")
 	return _car
 
 
@@ -108,7 +98,7 @@ static func seated_material() -> ShaderMaterial:
 	return _person
 
 
-## Average colour of a building's walls (linear), windows aside. See city_real.gdshader. Thread-safe.
+## Average colour of a building's walls (linear), windows aside. See city.gdshader. Thread-safe.
 static func wall_color(bd: Dictionary) -> Color:
 	var c: Color = bd["color"]
 	var lin := Color(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2))
@@ -147,11 +137,11 @@ static func _load_street() -> void:
 	if not _street_meshes.is_empty():
 		return
 	_prop = ShaderMaterial.new()
-	_prop.shader = load("res://shaders/prop_real.gdshader")
+	_prop.shader = load("res://shaders/prop.gdshader")
 	var bark := ShaderMaterial.new()
-	bark.shader = load("res://shaders/bark_real.gdshader")
+	bark.shader = load("res://shaders/bark.gdshader")
 	var leaves := ShaderMaterial.new()
-	leaves.shader = load("res://shaders/leaves_real.gdshader")
+	leaves.shader = load("res://shaders/leaves.gdshader")
 	leaves.set_shader_parameter("twigs", load("res://assets/street/twigs.webp"))
 	for file in ["tree", "props"]:
 		var scene := (load("res://assets/street/%s.glb" % file) as PackedScene).instantiate()
@@ -197,7 +187,7 @@ static func seated_mesh(i: int) -> Mesh:
 static func prepare(parent: Node) -> void:
 	_seated.clear()
 	for who: String in Person.PEOPLE:
-		_seated.append(RealCrowd.seated(who, parent))
+		_seated.append(CrowdView.seated(who, parent))
 
 
 # --- Light ----------------------------------------------------------------------------------
@@ -213,11 +203,13 @@ static func set_daylight(sky: Vector3, turn: float, sun: DirectionalLight3D, nig
 	RenderingServer.global_shader_parameter_set("city_sun_dir", Vector4(dir.x, dir.y, dir.z, 0.0))
 
 
+## Sets up the sky, the sun's shadows, the fog and the lens.
 static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	var sky := Sky.new()
 	sky.sky_material = sky_material()
 	sky.radiance_size = Sky.RADIANCE_SIZE_32        # our shaders look at the sky themselves
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.45
@@ -225,18 +217,23 @@ static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR      # see city_light.gdshaderinc
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	RenderingServer.global_shader_parameter_set("city_sky_picture", load("res://assets/surfaces/sky.exr"))
+	env.ssao_enabled = true
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 2.0
+	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.6
+	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.00045
 	env.fog_aerial_perspective = 0.4
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.12
+	sun.shadow_enabled = true
 	sun.shadow_bias = 0.1
 	sun.shadow_normal_bias = 1.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = SHADOW_REACH
 	sun.directional_shadow_fade_start = 0.8
 	sun.directional_shadow_blend_splits = false

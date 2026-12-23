@@ -57,11 +57,10 @@ Traps met so far:
 - Look at a screenshot of what you benchmark. For a while the AI in the `drive` run stood still at the curb, and the
   numbers looked fine.
 
-## The look of the game (`Realistic`)
+## The look of the game (`Look`)
 
-Realistic since 2026-12-23, for the whole city. `--simple` brings back the first look (plain boxes) until the owner agrees
-to remove it. It **must not load any file of the realistic one** (a test checks this). Other classes only ask `Realistic.on`
-and take materials and meshes from `Realistic`.
+Realistic since 2026-12-23. Other classes take their materials and meshes from `Look`. The first look (plain boxes, and
+low-poly compact, sports and van models) was removed the same day: commit `22f6e2720` still has it.
 
 - Both versions of a chunk come from the same data (`City`, `StreetLayout`), so they line up and the swap is invisible.
   Whatever gets added to the detailed one and can be seen from 130 m needs its far version in `ChunkBuilder`.
@@ -81,10 +80,10 @@ and take materials and meshes from `Realistic`.
 - Axes: Blender -Y is +Z in Godot. People face -Y in Blender, cars +Y.
 - glTF vertex colours are linear in Godot.
 - Without a renderer (tests), meshes can't be baked from a skeleton and MultiMesh transforms read back as identity.
-- **Light comes from `CityLight`**, not from Godot: every material of this look ends its `fragment()` with `CITY_LIGHT`
+- **Light comes from `CityLight`**, not from Godot: every material ends its `fragment()` with `CITY_LIGHT`
   or `CITY_LIGHT_MIRROR(x)` from `shaders/city_light.gdshaderinc`. A material without it (StandardMaterial3D too)
   gets a flat ambient colour. New kinds of large objects must be painted into the height map (`ChunkBuilder._picture`).
-- Sun shadows reach 100 m (`Realistic.SHADOW_REACH`); beyond, buildings shade the city through `CityLight`'s shade map.
+- Sun shadows reach 100 m (`Look.SHADOW_REACH`); beyond, buildings shade the city through `CityLight`'s shade map.
 - Measured and dropped because of their cost: SDFGI (1.7 ms, 340 MB and the slowest frames), sun with an angular size
   (1.1 ms), blended shadow splits (0.3), Godot's sky reflections (0.5), SSIL, subsurface scattering.
   Near people and cars cast the shadows of their light "far" meshes.

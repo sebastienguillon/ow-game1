@@ -1,6 +1,6 @@
 class_name StreetLamps
 extends Node3D
-## Lamp light at night, for the realistic look.
+## Lamp light at night.
 ##
 ## The whole city is lit by a formula in city_light.gdshaderinc, which knows where lamps stand.
 ## That costs almost nothing, but people and cars cast no shadow in it. So the few lamps
