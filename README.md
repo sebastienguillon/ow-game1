@@ -113,8 +113,9 @@ Key design choices:
   lawns; factory districts have steel halls and containers; parks have paths, benches and a fountain or flower bed.
 - **People**: five models with clothes, hair, and a walk and run modelled on measured human gait. The nearest 20 at
   most have a skeleton. The others are light copies whose walk is stored in a texture.
-- **Cars**: a sharp-edged coupé in the style of the early 1970s (yours is yellow) and a modern sedan, which is also the
-  taxi. Both have an interior and a driver, and come in many colours.
+- **Cars**: a sharp-edged coupé in the style of the early 1970s (yours is yellow), and a long,
+  square American luxury four-door of the early 1980s, which is also the taxi. Both have an interior and a driver, and
+  come in many colours.
 - **Light**: a photographed sky, daylight that knows how much sky each spot sees and bounces off sunlit walls
   (`CityLight`, made for this city of boxes), windows and cars that mirror the street, soft shadows, contact shading.
   At night every street lamp in the city gives light. The ones nearest to you also cast shadows.
@@ -144,7 +145,7 @@ To see how much room is left, the other runs don't wait for the screen:
   when many cars and people are close by.
 - Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured on 2026-12-22,
   before the city got its textures and models).
-- 0–100 km/h: 5.8 s (coupé), 5.3 s (sedan).
+- 0–100 km/h: 5.8 s (coupé), 7.4 s (the four-door).
 
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.

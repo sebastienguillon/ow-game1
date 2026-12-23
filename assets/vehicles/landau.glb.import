@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cl375kugl3m14"
-path="res://.godot/imported/sedan.glb-6a93f3560b4bc81d4a802cfe04a1ef17.scn"
+uid="uid://bf4x021ohryi7"
+path="res://.godot/imported/landau.glb-beffb70afac2e21e0366f08c8983f01a.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/sedan.glb"
-dest_files=["res://.godot/imported/sedan.glb-6a93f3560b4bc81d4a802cfe04a1ef17.scn"]
+source_file="res://assets/vehicles/landau.glb"
+dest_files=["res://.godot/imported/landau.glb-beffb70afac2e21e0366f08c8983f01a.scn"]
 
 [params]
 

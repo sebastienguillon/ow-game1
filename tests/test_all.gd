@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, coupe, sedan, player, traffic, crowd, game, demo, people.
+## Groups: city, look, streaming, coupe, landau, player, traffic, crowd, game, demo, people.
 
 var failures := 0
 var world: Node3D
@@ -42,7 +42,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"coupe": _test_vehicle.bind("coupe"), "sedan": _test_vehicle.bind("sedan"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
+		"coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people,
 	}
 	for name: String in groups:
@@ -195,7 +195,7 @@ func _height(x: float, z: float) -> float:
 
 func _test_vehicle(kind: String) -> void:
 	_add_ground()
-	if kind == "sedan":
+	if kind == "landau":
 		await _test_far_away(kind)
 	if true:
 		var v := VehicleFactory.create(kind, Color.WHITE)
@@ -304,7 +304,11 @@ func _check_room(v: Vehicle) -> void:
 		tallest = maxf(tallest, head.y + 0.17)      # up to the hair
 		model.free()
 	var seat := v.occupant.position.y
-	var roof := v.body_mesh.mesh.get_aabb().end.y - 0.04
+	var roof := 0.0
+	for p: Vector3 in v.body_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(p.x - v.occupant.position.x) < 0.25 and absf(p.z - v.occupant.position.z) < 0.4:
+			roof = maxf(roof, p.y)
+	roof -= 0.04      # its thickness
 	check(seat + tallest < roof, "%s has room for the tallest driver (%.2f m, roof at %.2f)" % [v.preset, seat + tallest, roof])
 	check(seat - CrowdView.SEATED_DEPTH > float(VehicleFactory.preset_of(v.preset)["clearance"]), "and nobody sticks out below")
 
@@ -379,7 +383,7 @@ func _test_player() -> void:
 
 	# A car driving into a standing player knocks them down and keeps going.
 	p.teleport(Vector3(80.0, 0.0, -60.0))
-	var v := VehicleFactory.create("sedan", Color.WHITE)
+	var v := VehicleFactory.create("landau", Color.WHITE)
 	world.add_child(v)
 	v.place(Vector3(80.0, 0.6, 0.0), Vector3.FORWARD)
 	await frames(20)
@@ -874,7 +878,7 @@ func _test_crowd() -> void:
 				and City.block_zone(pm._block[i]) == City.Zone.DOWNTOWN:   # no street trees there
 			victim = i
 			break
-	var v := VehicleFactory.create("sedan", Color.WHITE)
+	var v := VehicleFactory.create("landau", Color.WHITE)
 	world.add_child(v)
 	tm.keep_vehicle(v)
 	pm.player_vehicle = v

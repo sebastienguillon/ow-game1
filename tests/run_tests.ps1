@@ -3,7 +3,7 @@
 param([string[]]$Only = @(), [int]$Jobs = 4)
 $root = Split-Path $PSScriptRoot
 $godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
-$groups = 'traffic', 'crowd', 'streaming', 'coupe', 'sedan', 'player', 'city', 'game', 'demo', 'people', 'look'
+$groups = 'traffic', 'crowd', 'streaming', 'coupe', 'landau', 'player', 'city', 'game', 'demo', 'people', 'look'
 $Only = @($Only -split ',' | Where-Object { $_ })
 if ($Only) { $groups = @($groups | Where-Object { $Only -contains $_ }) }
 if (-not $groups) { Write-Host "No such test group: $Only"; exit 1 }
@@ -21,8 +21,9 @@ while ($queue.Count -or $running) {
         $running += [pscustomobject]@{ Name = $g; Process = $p }
     }
     Start-Sleep -Milliseconds 200
-    $done += $running | Where-Object { $_.Process.HasExited }
-    $running = @($running | Where-Object { -not $_.Process.HasExited })
+    $over = @($running | Where-Object { $_.Process.HasExited })     # asked once: one may end in between
+    $done += $over
+    $running = @($running | Where-Object { $over -notcontains $_ })
 }
 $failed = 0; $ok = 0
 foreach ($g in $groups) {

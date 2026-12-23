@@ -30,7 +30,7 @@ class Junction:
 
 var traffic: TrafficManager
 var id := 0
-var kind := "sedan"
+var kind := "landau"
 var paint := Color.WHITE
 var fleet: TrafficManager.Fleet  ## The cars of the same kind.
 var rail: InstanceBatch      ## What draws the car while it is on rails.

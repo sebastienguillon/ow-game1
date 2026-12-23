@@ -7,6 +7,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/city_light.gdshaderinc"
 
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 half_size = vec2(0.8, 2.1);      // half the car's width and length
 instance uniform vec4 look = vec4(0.0);
 
 varying flat vec3 paint;
@@ -14,14 +15,14 @@ varying flat float brake;
 varying vec3 local;
 varying flat vec4 stand;       // where the car stands (xz) and its sideways axis
 
-const vec3 TINTS[14] = {
-	vec3(1.0), vec3(0.022), vec3(0.62), vec3(0.9), vec3(0.32, 0.006, 0.008), vec3(0.55, 0.56, 0.58),
+const vec3 TINTS[15] = {
+	vec3(1.0), vec3(0.022), vec3(0.62), vec3(0.9), vec3(0.21, 0.004, 0.006), vec3(0.55, 0.56, 0.58),
 	vec3(0.035), vec3(0.72, 0.72, 0.70), vec3(0.020), vec3(0.075, 0.066, 0.058), vec3(0.55), vec3(0.015, 0.02, 0.09),
-	vec3(0.75, 0.17, 0.012), vec3(0.78)};
-const vec3 FINISH[14] = {      // roughness, metal, specular
+	vec3(0.75, 0.17, 0.012), vec3(0.78), vec3(1.0)};
+const vec3 FINISH[15] = {      // roughness, metal, specular
 	vec3(0.07, 0.0, 0.55), vec3(0.5, 0.0, 0.4), vec3(0.12, 1.0, 0.5), vec3(0.2, 0.0, 0.5), vec3(0.08, 0.0, 0.7), vec3(0.42, 0.9, 0.5),
 	vec3(0.85, 0.0, 0.3), vec3(0.4, 0.0, 0.5), vec3(0.9, 0.0, 0.25), vec3(0.75, 0.0, 0.3), vec3(0.15, 1.0, 0.5), vec3(0.5, 0.0, 0.4),
-	vec3(0.1, 0.0, 0.7), vec3(0.22, 0.85, 0.5)};
+	vec3(0.1, 0.0, 0.7), vec3(0.22, 0.85, 0.5), vec3(0.62, 0.0, 0.35)};
 
 void vertex() {
 	vec4 l = look + INSTANCE_CUSTOM;
@@ -45,8 +46,8 @@ vec3 road_beside(vec3 p, vec3 d, vec3 far_away) {
 	vec2 q = vec2(dot(g.xz - stand.xy, stand.zw), dot(g.xz - stand.xy, along));
 	vec2 k = vec2(dot(city_sun_dir.xz, stand.zw), dot(city_sun_dir.xz, along)) / max(city_sun_dir.y, 0.05);
 	k = mix(vec2(1e-3), k, step(vec2(1e-3), abs(k)));
-	vec2 a = (vec2(-0.8, -2.1) - q) / k;
-	vec2 b = (vec2(0.8, 2.1) - q) / k;
+	vec2 a = (-half_size - q) / k;
+	vec2 b = (half_size - q) / k;
 	vec2 from = min(a, b);
 	vec2 to = max(a, b);
 	float own = smoothstep(0.0, 0.25, min(min(to.x, to.y), 1.15) - max(max(from.x, from.y), 0.2));
@@ -65,7 +66,7 @@ float hash13(vec3 p) {
 void fragment() {
 	int id = int(UV.x + 0.5);
 	float sky = COLOR.r;
-	if (id >= 14) {
+	if (id >= 15) {
 		// Glass, on the light version for distant traffic.
 		ALBEDO = vec3(0.012, 0.014, 0.016);
 		ROUGHNESS = 0.05;
@@ -85,6 +86,9 @@ void fragment() {
 			float dust = smoothstep(0.5, 0.2, local.y) * (0.5 + 0.5 * hash13(floor(local * 60.0)));
 			c = mix(c, vec3(0.17, 0.15, 0.125), dust * 0.22);
 			ROUGHNESS = f.x + dust * 0.2;
+		} else if (id == 14) {
+			// Padded roof and seats: vinyl in the colour of the paint, a little darker and greyer.
+			c = mix(paint, vec3(dot(paint, vec3(0.3, 0.6, 0.1))), 0.15) * 0.6 + 0.003;
 		}
 		ALBEDO = c * mix(0.45, 1.0, sky);
 		AO = sky;

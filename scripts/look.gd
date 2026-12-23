@@ -12,11 +12,12 @@ const SKY_LIGHT := Vector3(0.76, 0.81, 0.95)      ## Average of the photographed
 static var _city: ShaderMaterial
 static var _street: ShaderMaterial
 static var _sky: ShaderMaterial
-static var _car: ShaderMaterial
+static var _cars := {}            ## Model name -> material.
 static var _glass: ShaderMaterial
 static var _under_car: ShaderMaterial
 static var _color_array: Texture2DArray
 static var _normal_array: Texture2DArray
+static var _night := 0.0
 static var _car_meshes := {}     ## Model name -> part name -> mesh.
 static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
@@ -78,11 +79,15 @@ static func sky_material() -> ShaderMaterial:
 	return _sky
 
 
-static func car_material() -> ShaderMaterial:
-	if _car == null:
-		_car = ShaderMaterial.new()
-		_car.shader = load("res://shaders/car.gdshader")
-	return _car
+static func car_material(model: String) -> ShaderMaterial:
+	if not _cars.has(model):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/car.gdshader")
+		var p := VehicleFactory.preset_of(model)
+		m.set_shader_parameter("half_size", Vector2(p["width"], p["length"]) * 0.5)
+		m.set_shader_parameter("night", _night)
+		_cars[model] = m
+	return _cars[model]
 
 
 static func glass_material() -> ShaderMaterial:
@@ -119,8 +124,10 @@ static func wall_color(bd: Dictionary) -> Color:
 
 
 static func set_night(night: float) -> void:
+	_night = night
 	city_material().set_shader_parameter("night", night)
-	car_material().set_shader_parameter("night", night)
+	for m: ShaderMaterial in _cars.values():
+		m.set_shader_parameter("night", night)
 	if _prop != null:
 		_prop.set_shader_parameter("night", night)
 
@@ -157,14 +164,14 @@ static func _load_street() -> void:
 
 # --- Cars -----------------------------------------------------------------------------------
 
-## A mesh of a car model ("coupe" or "sedan"): its "body", "glass", "wheel" or "far".
+## A mesh of a car model ("coupe" or "landau"): its "body", "glass", "wheel" or "far".
 static func car_mesh(model: String, part: String) -> Mesh:
 	if not _car_meshes.has(model):
 		var parts := {}
 		var scene := (load("res://assets/vehicles/%s.glb" % model) as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			var m := mi.mesh as ArrayMesh
-			m.surface_set_material(0, glass_material() if mi.name == "glass" else car_material())
+			m.surface_set_material(0, glass_material() if mi.name == "glass" else car_material(model))
 			parts[String(mi.name)] = m
 		scene.free()
 		_car_meshes[model] = parts

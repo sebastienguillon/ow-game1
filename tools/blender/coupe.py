@@ -42,14 +42,6 @@ def cabin_top(x, y):
     return ROOF(y + (.13 + .15 * front) * smooth(-.1, .25, y) * x * x) - (.13 - .08 * back) * x * x
 
 
-def bend(a, b, c, r, n):
-    """The corner b of the line a-b-c, rounded with n points."""
-    a, b, c = Vector(a), Vector(b), Vector(c)
-    d1, d2 = min(r, (a - b).length * .48), min(r, (c - b).length * .48)
-    p1, p2 = b + (a - b).normalized() * d1, b + (c - b).normalized() * d2
-    return [(1 - t) ** 2 * p1 + 2 * t * (1 - t) * b + t * t * p2 for t in np.linspace(0, 1, n).tolist()]
-
-
 SILL_ROWS = 5       # rows of the cross-section below the bright strip
 
 
@@ -174,11 +166,6 @@ def greenhouse():
 
 # --- Outlines ----------------------------------------------------------------------------------
 
-def mirror_x(pts):
-    """Completes an outline given for x >= 0, from its middle around to its middle."""
-    return list(pts) + [(-p[0], *p[1:]) for p in reversed(pts) if p[0] > 0]
-
-
 SIDES = (SIDE_R, SIDE_R.mirrored())
 CORNER = Frame((.76, 2.0, 0), (-1, 1, 0), (-1, -1, 0))
 WINDOW = [(.600, .852, .02), (.178, 1.166, .07), (-.10, 1.180, .3), (-.42, 1.183, .3), (-.900, 1.154, .02), (-.665, .858, .07)]
@@ -192,29 +179,6 @@ MASK_IN = mirror_x([(0, .698, .5), (.664, .682, .030), (.700, .600, .08), (.680,
 TAIL_LAMP = [(.392, .797), (.674, .797), (.674, .710), (.392, .710)]
 BUMPER_IN = mirror_x([(0, .650), (.668, .650, .012), (.650, .520, .04), (.600, .448, .03), (0, .448)])
 DOOR = smooth_line([(.732, .838), (.770, .74), (.780, .62), (.764, .46), (.736, .335)], 5) + [(.728, .318), (-.408, .318), (-.421, .331), (-.446, .838)]
-
-
-# --- More tools ----------------------------------------------------------------------------------
-
-def sweep(skin, frame, line, profile, material, closed=True, step=.04):
-    """A moulding along a line on the skin. The profile is given as (to the left of the line, towards the viewer)."""
-    keep = [(p, h[0]) for p in resample(line, step, closed) for h in [frame.shoot(skin, p)] if h]
-    n, m, out = len(keep), len(profile), -frame.d
-    vs, fs = [], []
-    for i, (p, at) in enumerate(keep):
-        a = keep[i - 1][0] if i or closed else p
-        b = keep[(i + 1) % n][0] if i < n - 1 or closed else p
-        t = (b - a).normalized()
-        vs += [at + (frame.u * -t.y + frame.v * t.x) * c[0] + out * c[1] for c in profile]
-    for i in range(n if closed else n - 1):
-        j = (i + 1) % n
-        fs += [[i * m + k, i * m + k + 1, j * m + k + 1, j * m + k] for k in range(m - 1)]
-    o = make("moulding", vs, fs, material)
-    me = o.data
-    mid = [sum((vs[i * m + k] for k in range(m)), Vector()) / m for i in range(n)]
-    if sum((p.center - mid[p.vertices[0] // m]).dot(p.normal) * p.area for p in me.polygons) < 0:
-        me.flip_normals()
-    return o
 
 
 def flare(skin, frame, ay, r):
@@ -235,18 +199,6 @@ def flare(skin, frame, ay, r):
     o = make("flare", vs, fs, PAINT)
     if sum(p.normal.dot(frame.d) * p.area for p in o.data.polygons) > 0:
         o.data.flip_normals()
-    return o
-
-
-def turned(profile, n, material, at, look):
-    """A turned part (see lathe) whose axis points along `look`."""
-    o = lathe(profile, n, lambda i: material)
-    solid_normals(o)
-    # An open shell (a lamp's bowl, a ring) shows the side that faces along the axis.
-    if sum(p.normal.x * p.area for p in o.data.polygons) < 0:
-        o.data.flip_normals()
-    q = Vector(look).normalized().to_track_quat("X", "Z").to_matrix().to_4x4()
-    o.data.transform(Matrix.Translation(at) @ q)
     return o
 
 

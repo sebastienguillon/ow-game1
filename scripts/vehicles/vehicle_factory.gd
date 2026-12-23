@@ -5,7 +5,7 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["coupe", "sedan", "taxi"]
+const KINDS := ["coupe", "landau", "taxi"]
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m).
 
 const PRESETS := {
@@ -17,26 +17,28 @@ const PRESETS := {
 		"rest": 0.3, "com_h": 0.33, "mass": 1055.0, "engine": 7600.0, "top": 50.0,
 		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "fwd",
 	},
-	"sedan": {
-		"model": "sedan", "seat": Vector3(-0.37, 0.53, 0.2), "lamps": 0.6,
-		"length": 4.6, "width": 1.84, "body_h": 0.62, "clearance": 0.19,
-		"cabin_front": -0.62, "cabin_rear": 1.3, "cabin_h": 0.6, "wheelbase": 2.75, "track": 1.58, "wheel_r": 0.33,
-		"rest": 0.3, "com_h": 0.36, "mass": 1350.0, "engine": 10200.0, "top": 52.0,
-		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "rwd",
+	# An American luxury four-door of the early 1980s: long, heavy and soft. In yellow it is the taxi.
+	"landau": {
+		"model": "landau", "seat": Vector3(-0.38, 0.53, 0.17), "lamps": 0.6,
+		"length": 5.56, "width": 1.96, "body_h": 0.75, "clearance": 0.21,
+		"cabin_front": -0.6, "cabin_rear": 1.6, "cabin_h": 0.46, "wheelbase": 2.98, "track": 1.57, "wheel_r": 0.34,
+		"rest": 0.3, "com_h": 0.42, "mass": 1830.0, "engine": 10800.0, "top": 47.0,
+		"grip_f": 1.3, "grip_r": 1.27, "steer": 38.0, "drive": "rwd",
 	},
 }
 
-const CAR_COLORS := [
-	Color(0.92, 0.92, 0.9), Color(0.08, 0.08, 0.09), Color(0.62, 0.64, 0.66), Color(0.35, 0.37, 0.4),
-	Color(0.12, 0.2, 0.42), Color(0.55, 0.06, 0.06), Color(0.7, 0.62, 0.48), Color(0.13, 0.3, 0.2),
-	Color(0.25, 0.45, 0.7), Color(0.85, 0.45, 0.1),
-]
 const COUPE_COLORS := [
 	Color(0.85, 0.64, 0.01), Color(0.82, 0.29, 0.03), Color(0.60, 0.05, 0.04), Color(0.82, 0.80, 0.72),
 	Color(0.30, 0.42, 0.54), Color(0.09, 0.19, 0.40), Color(0.20, 0.32, 0.12), Color(0.36, 0.19, 0.09),
 	Color(0.62, 0.50, 0.32), Color(0.46, 0.56, 0.08),
 ]
-const TAXI_COLOR := Color(0.98, 0.78, 0.08)
+## The first one, a dark red, is the most common.
+const LANDAU_COLORS := [
+	Color(0.27, 0.015, 0.075), Color(0.27, 0.015, 0.075), Color(0.04, 0.04, 0.045), Color(0.80, 0.79, 0.74),
+	Color(0.06, 0.09, 0.20), Color(0.42, 0.52, 0.60), Color(0.50, 0.51, 0.52), Color(0.56, 0.48, 0.37),
+	Color(0.24, 0.13, 0.09), Color(0.10, 0.17, 0.13),
+]
+const TAXI_COLOR := Color(0.90, 0.65, 0.02)
 
 static var _far_meshes := {}
 static var _ground_meshes := {}
@@ -45,19 +47,19 @@ static var _physics_material: PhysicsMaterial
 
 static func random_kind(rg: RandomNumberGenerator) -> String:
 	var r := rg.randf()
-	return "taxi" if r < 0.12 else ("sedan" if r < 0.5 else "coupe")
+	return "taxi" if r < 0.12 else ("landau" if r < 0.5 else "coupe")
 
 
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	if kind == "taxi":
 		return TAXI_COLOR
-	var colors := COUPE_COLORS if kind == "coupe" else CAR_COLORS
+	var colors := COUPE_COLORS if kind == "coupe" else LANDAU_COLORS
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 
-## The preset of a kind ("taxi" is a sedan).
+## The preset of a kind ("taxi" is a landau).
 static func preset_of(kind: String) -> Dictionary:
-	return PRESETS["sedan" if kind == "taxi" else kind]
+	return PRESETS["landau" if kind == "taxi" else kind]
 
 
 ## Height of the vehicle's origin above the road, at rest.

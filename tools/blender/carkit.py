@@ -1,8 +1,8 @@
-"""Tools shared by the scripts that build cars (sedan.py, coupe.py).
+"""Tools shared by the scripts that build cars (coupe.py, landau.py).
 
 A car script describes a shape and calls run(), which exports <name>.glb with these meshes: "body",
 "glass", "wheel" (centred on its axle, +X is the outer side) and "far" (the whole car in one light mesh).
-  blender --background --python tools/blender/<car>.py -- <out dir> [--preview dir] [--shots a,b]
+  blender --background --python tools/blender/<car>.py -- <out dir> [--preview dir] [--shots a,b] [--paint r,g,b]
 <out dir> "-" exports nothing. Blender axes: +Y is the front of the car, Z = 0 is the road.
 """
 import math, os, sys
@@ -21,18 +21,19 @@ def option(name, default=""):
     return ARGS[ARGS.index(name) + 1] if name in ARGS else default
 
 # Material ids, read by shaders/car.gdshader from UV.x.
-PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP = range(14)
+PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL = range(15)
 GLASS = 20
 
 
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None):
         self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
         self.lift = lift            # parts lying this close to the body do not shade it (see shade_open_sky)
+        self.far_only = far_only    # makes parts for the light version that stand in for fine detail
 
 
 class Curve:
@@ -76,11 +77,12 @@ MATS = {}
 
 def mat(i):
     if i not in MATS:
-        looks = {PAINT: ((.09, .16, .30), .5, .25), TRIM: ((.012, .012, .013), 0, .55), CHROME: ((.7, .7, .7), 1, .12),
+        paint = tuple(float(v) for v in option("--paint", ".09,.16,.30").split(","))
+        looks = {PAINT: (paint, .5, .25), TRIM: ((.012, .012, .013), 0, .55), CHROME: ((.7, .7, .7), 1, .12),
                  HEAD: ((.95, .95, 1), 0, .2), TAIL: ((.35, .008, .01), 0, .12), RIM: ((.45, .46, .48), 1, .25),
                  CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
                  SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
-                 AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12),
+                 AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12), VINYL: (tuple(v * .5 for v in paint), 0, .6),
                  GLASS: ((.02, .025, .025), 0, .02)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
@@ -137,6 +139,19 @@ def rounded(pts, r, n=5):
             t = k / n
             out.append((1 - t) ** 2 * p1 + 2 * t * (1 - t) * b + t * t * p2)
     return out
+
+
+def bend(a, b, c, r, n):
+    """The corner b of the line a-b-c, rounded with n points."""
+    a, b, c = Vector(a), Vector(b), Vector(c)
+    d1, d2 = min(r, (a - b).length * .48), min(r, (c - b).length * .48)
+    p1, p2 = b + (a - b).normalized() * d1, b + (c - b).normalized() * d2
+    return [(1 - t) ** 2 * p1 + 2 * t * (1 - t) * b + t * t * p2 for t in np.linspace(0, 1, n).tolist()]
+
+
+def mirror_x(pts):
+    """Completes an outline given for x >= 0, from its middle around to its middle."""
+    return list(pts) + [(-p[0], *p[1:]) for p in reversed(pts) if p[0] > 0]
 
 
 def resample(pts, step, closed=True):
@@ -380,6 +395,39 @@ def lathe(profile, n, material_of, axis_x=0.0):
     return o
 
 
+def sweep(skin, frame, line, profile, material, closed=True, step=.04):
+    """A moulding along a line on the skin. The profile is given as (to the left of the line, towards the viewer)."""
+    keep = [(p, h[0]) for p in resample(line, step, closed) for h in [frame.shoot(skin, p)] if h]
+    n, m, out = len(keep), len(profile), -frame.d
+    vs, fs = [], []
+    for i, (p, at) in enumerate(keep):
+        a = keep[i - 1][0] if i or closed else p
+        b = keep[(i + 1) % n][0] if i < n - 1 or closed else p
+        t = (b - a).normalized()
+        vs += [at + (frame.u * -t.y + frame.v * t.x) * c[0] + out * c[1] for c in profile]
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        fs += [[i * m + k, i * m + k + 1, j * m + k + 1, j * m + k] for k in range(m - 1)]
+    o = make("moulding", vs, fs, material)
+    me = o.data
+    mid = [sum((vs[i * m + k] for k in range(m)), Vector()) / m for i in range(n)]
+    if sum((p.center - mid[p.vertices[0] // m]).dot(p.normal) * p.area for p in me.polygons) < 0:
+        me.flip_normals()
+    return o
+
+
+def turned(profile, n, material, at, look):
+    """A turned part (see lathe) whose axis points along `look`."""
+    o = lathe(profile, n, lambda i: material)
+    solid_normals(o)
+    # An open shell (a lamp's bowl, a ring) shows the side that faces along the axis.
+    if sum(p.normal.x * p.area for p in o.data.polygons) < 0:
+        o.data.flip_normals()
+    q = Vector(look).normalized().to_track_quat("X", "Z").to_matrix().to_4x4()
+    o.data.transform(Matrix.Translation(at) @ q)
+    return o
+
+
 def join(name, objs):
     objs = [o for o in objs if o]
     bpy.ops.object.select_all(action="DESELECT")
@@ -418,7 +466,7 @@ def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM):
     parts = [box(center, (size[0], .012, size[1]), paper, .004, 1),
              box(center + Vector((0, -.004 * s, 0)), (size[0] + .02, .010, size[1] + .02), edge, .004, 1)]
     t = bpy.data.curves.new("t", "FONT")
-    t.body, t.size, t.align_x, t.align_y, t.resolution_u = "7KR 4127", .095, "CENTER", "CENTER", 1
+    t.body, t.size, t.align_x, t.align_y, t.resolution_u = "7KR 4127", min(.095, size[0] * .205), "CENTER", "CENTER", 1
     to = bpy.data.objects.new("t", t)
     bpy.context.scene.collection.objects.link(to)
     to.rotation_euler = (math.pi / 2, 0, 0 if back else math.pi)
@@ -625,7 +673,7 @@ def far_copy(spec, car, pane, target=4200):
 
     def dropped(piece):
         size = max(max(q.co[i] for q in piece) - min(q.co[i] for q in piece) for i in range(3))
-        if all(spec.inside(q.co) for q in piece):
+        if not piece[0].link_faces or all(spec.inside(q.co) for q in piece):
             return True
         return (size < .12 or len(piece) < 60 and size < .5) and piece[0].link_faces[0].material_index not in lamps
 
@@ -637,6 +685,7 @@ def far_copy(spec, car, pane, target=4200):
     m.ratio = min(1.0, (target - 4 * 260 - count(parts[1])) / count(parts[0]))
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.modifier_apply(modifier=m.name)
+    parts += spec.far_only() if spec.far_only else []
     for x in (1, -1):
         for y in (spec.axle, -spec.axle):
             r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
@@ -658,7 +707,7 @@ def count(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
-def preview(name, folder, shots):
+def preview(name, folder, shots, length):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     world = bpy.data.worlds.new("w")
@@ -704,7 +753,7 @@ def preview(name, folder, shots):
         pos, look, lens = views[s]
         cam.location = pos
         cam.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        cam.data.lens, cam.data.clip_start = lens, 18 if s.startswith("flat") else .1
+        cam.data.lens, cam.data.clip_start = lens * min(1, 4.2 / length), 18 if s.startswith("flat") else .1
         scene.render.filepath = os.path.join(folder, f"{name}_{s}.png")
         bpy.ops.render.render(write_still=True)
 
@@ -728,7 +777,7 @@ def run(spec, build):
                 spots.append(w)
         wh.hide_render = True
         known = set(bpy.data.objects)
-        preview(spec.name, option("--preview"), option("--shots", "front,side,back,nose").split(","))
+        preview(spec.name, option("--preview"), option("--shots", "front,side,back,nose").split(","), car.dimensions.y)
         for o in spots + [o for o in bpy.data.objects if o not in known]:
             bpy.data.objects.remove(o)
     if OUT != "-":
