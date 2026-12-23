@@ -8,8 +8,10 @@ extends CharacterBody3D
 
 const FEET_GAP := 0.45
 
-var jog_speed := 4.6
-var sprint_speed := 7.6
+var walk_speed := 1.9
+var run_speed := 4.6
+var sprint_speed := 7.6      ## Reached by running on.
+var sprint_build_up := 1.5   ## From running to sprinting (m/s per second).
 var jump_speed := 5.4
 var gravity := 20.0
 var camera_yaw := 0.0     ## Set by Game from the camera, so "forward" is where you look.
@@ -17,6 +19,7 @@ var grounded := true
 var stun := 0.0
 var visual: Node3D        ## A Humanoid, or a Person in the realistic look: both answer the same calls.
 var _heading := 0.0
+var _run := 0.0           ## Running speed of the moment; 0 when walking.
 var _area: Area3D
 var _ray := PhysicsRayQueryParameters3D.new()
 
@@ -66,10 +69,13 @@ func _physics_process(delta: float) -> void:
 		stun -= delta
 		input = Vector2.ZERO
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, camera_yaw)
-	var top_speed := sprint_speed if Input.is_action_pressed("sprint") else jog_speed
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
-	var accel := 40.0 if grounded and stun <= 0.0 else (2.0 if stun > 0.0 else 8.0)
-	hv = hv.move_toward(dir * top_speed, accel * delta)
+	if not Input.is_action_pressed("sprint") or hv.length() < walk_speed * 0.5:
+		_run = 0.0
+	else:
+		_run = maxf(run_speed, move_toward(_run, sprint_speed, sprint_build_up * delta))
+	var accel := 18.0 if grounded and stun <= 0.0 else (2.0 if stun > 0.0 else 8.0)
+	hv = hv.move_toward(dir * maxf(_run, walk_speed), accel * delta)
 	var vy := velocity.y
 	if grounded and vy <= 0.0:
 		vy = 0.0

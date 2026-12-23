@@ -291,7 +291,16 @@ func _test_player() -> void:
 	await frames(120)
 	Input.action_release("move_forward")
 	var walked := start.distance_to(p.global_position)
-	check(walked > 6.0 and walked < 12.0, "player jogs forward (%.1f m in 2 s)" % walked)
+	check(walked > 3.0 and walked < 4.5, "player walks forward (%.1f m in 2 s)" % walked)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await frames(60)
+	var ran := p.velocity.length()
+	await frames(150)
+	var sprinted := p.velocity.length()
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(ran > 4.5 and ran < 6.5 and sprinted > 7.5, "runs, and sprints after a while (%.1f, then %.1f m/s)" % [ran, sprinted])
 
 	# A curb: the player should step up onto a 0.15 m slab.
 	var slab := StaticBody3D.new()
@@ -306,8 +315,10 @@ func _test_player() -> void:
 	p.teleport(Vector3(80.0, 0.0, -10.0))
 	await frames(5)
 	Input.action_press("move_forward")
+	Input.action_press("sprint")
 	await frames(90)
 	Input.action_release("move_forward")
+	Input.action_release("sprint")
 	check(absf(p.global_position.y - City.CURB_H) < 0.02 and p.global_position.z < -16.0, "player steps up a curb (y %.2f)" % p.global_position.y)
 	slab.queue_free()
 
@@ -336,6 +347,41 @@ func _test_player() -> void:
 	await frames(2)
 
 
+## Lifelike walking and running: a foot on the ground stays where it is, and the hips hardly go up and down.
+func _check_gaits() -> void:
+	var slide := 0.0
+	var bob := 0.0
+	var steps := PackedStringArray()
+	for who: String in Person.PEOPLE:
+		var scene := Person.model(who)
+		world.add_child(scene)
+		var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+		var anim: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
+		for c: String in Person.GAITS:
+			var speed := Person.ground_speed(who, scene, c)
+			var length := anim.get_animation(c).length
+			var low := INF
+			var high := -INF
+			var from := INF
+			var to := -INF
+			anim.play(c, 0.0)
+			for i in 40:
+				anim.seek(length * i / 40.0, true)
+				var hips := skel.get_bone_global_pose(skel.find_bone("pelvis")).origin.y
+				low = minf(low, hips)
+				high = maxf(high, hips)
+				if i >= 3 and i <= 8:       # on the ground in every gait
+					var foot := skel.get_bone_global_pose(skel.find_bone("ball_l")).origin.z + speed * length * i / 40.0
+					from = minf(from, foot)
+					to = maxf(to, foot)
+			slide = maxf(slide, to - from)
+			bob = maxf(bob, high - low)
+			if who == "man_jacket":
+				steps.append("%.2f" % (speed * length / 2.0))
+		scene.free()
+	check(slide < 0.02 and bob < 0.1, "nobody slides (%.0f mm) or bounces (%.0f mm); steps of %s m" % [slide * 1000.0, bob * 1000.0, ", ".join(steps)])
+
+
 ## The real game scene: walk to the car, get in, drive, get out.
 func _test_game() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
@@ -345,7 +391,7 @@ func _test_game() -> void:
 	check(p.grounded and absf(p.global_position.y - City.CURB_H) < 0.02, "player spawns on the sidewalk")
 	check(game.nearest_vehicle(2.6) == null, "the car is not in reach from the spawn point")
 	Input.action_press("move_forward")
-	await frames(25)
+	await frames(60)
 	Input.action_release("move_forward")
 	await frames(10)
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
@@ -433,8 +479,13 @@ func _test_sample() -> void:
 
 	Input.action_press("move_forward")
 	await frames(25)
-	check(body.clip in ["walk", "jog"], "the player walks (%s)" % body.clip)
+	check(body.clip == "brisk", "the player walks (%s)" % body.clip)
+	Input.action_press("sprint")
+	await frames(25)
+	check(body.clip == "jog", "runs with Shift (%s)" % body.clip)
+	Input.action_release("sprint")
 	Input.action_release("move_forward")
+	_check_gaits()
 	p.stun = 0.8
 	await frames(5)
 	check(body.clip == "fall", "falls when hit")

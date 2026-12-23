@@ -152,7 +152,7 @@ func _help_text() -> String:
 	var k := func(action: String) -> String: return Controls.key_name(action)
 	return "\n".join([
 		"%s%s%s%s  move / drive" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")],
-		"Shift  sprint      Space  jump / handbrake",
+		"Shift  run         Space  jump / handbrake",
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  flip your car      %s  +1 hour" % [k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      Esc  pause / quit",

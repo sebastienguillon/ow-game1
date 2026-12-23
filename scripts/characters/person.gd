@@ -4,10 +4,12 @@ extends Node3D
 ## the person faces -Z, like Humanoid, whose role it takes for the player.
 ##
 ## The models come from tools/blender/person.py. Each has the clips idle, talk, walk,
-## walk_formal, jog, sprint, jump, fall and drive.
+## brisk, jog, sprint, jump, fall and drive.
 
 const PEOPLE := ["man_jacket", "man_tee", "man_suit", "woman_casual", "woman_sport"]
-const LOOPS := ["idle", "talk", "walk", "walk_formal", "jog", "sprint", "jump", "drive"]
+const LOOPS := ["idle", "talk", "walk", "brisk", "jog", "sprint", "jump", "drive"]
+const GAITS := ["walk", "brisk", "jog", "sprint"]      ## All start when the left foot lands and last as long.
+const FEET_TOGETHER := 0.28      ## Moment of a step to start walking from.
 
 static var _materials := {}      ## Texture name -> Material.
 static var _speeds := {}         ## Person -> {clip: ground speed at normal playback (m/s)}.
@@ -104,8 +106,8 @@ static func _material(who_: String, part: String) -> Material:
 	return out
 
 
-## How fast a clip walks: the speed of the foot on the ground, measured on the model itself,
-## so that feet never slide.
+## How fast a clip walks: the speed of the left foot while it is on the ground, measured on the
+## model itself, so that feet never slide.
 static func ground_speed(who_: String, scene: Node3D, clip_: String) -> float:
 	var known: Dictionary = _speeds.get_or_add(who_, {})
 	if not known.has(clip_):
@@ -113,27 +115,17 @@ static func ground_speed(who_: String, scene: Node3D, clip_: String) -> float:
 		var anim: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 		var foot := skel.find_bone("ball_l")
 		var length := anim.get_animation(clip_).length
-		var track := PackedVector3Array()
-		const STEPS := 40
 		anim.play(clip_, 0.0)
-		for i in STEPS + 1:
-			anim.seek(length * i / STEPS, true)
-			track.append(skel.get_bone_global_pose(foot).origin)
+		anim.seek(length * 0.08, true)
+		var from := skel.get_bone_global_pose(foot).origin
+		anim.seek(length * 0.18, true)
+		known[clip_] = skel.get_bone_global_pose(foot).origin.distance_to(from) / (length * 0.1)
 		anim.stop()
-		var low := INF
-		for p in track:
-			low = minf(low, p.y)
-		var found := PackedFloat32Array()
-		for i in STEPS:
-			if maxf(track[i].y, track[i + 1].y) < low + 0.035:
-				found.append(absf(track[i + 1].z - track[i].z) / (length / STEPS))
-		found.sort()
-		known[clip_] = found[found.size() / 2] if not found.is_empty() else 1.4
 	return known[clip_]
 
 
 func _ready() -> void:
-	for c in ["walk", "jog", "sprint"]:
+	for c: String in GAITS:
 		ground_speed(who, get_child(0), c)
 	play(idle_clip, 1.0, 0.0)
 	_anim.seek(randf() * 1.5, true)
@@ -145,9 +137,16 @@ func set_dye(c: Color) -> void:
 
 func play(clip_: String, speed := 1.0, blend := 0.25) -> void:
 	_anim.speed_scale = speed
-	if clip_ != clip:
-		clip = clip_
-		_anim.play(clip_, blend)
+	if clip_ == clip:
+		return
+	# From one pace to another, the feet stay in step.
+	var at := -1.0
+	if clip_ in GAITS:
+		at = _anim.current_animation_position / _anim.current_animation_length if clip in GAITS else FEET_TOGETHER
+	clip = clip_
+	_anim.play(clip_, blend)
+	if at >= 0.0:
+		_anim.seek(at * _anim.current_animation_length)
 
 
 ## Jumps to a moment of a clip (0 to 1), without blending.
@@ -157,17 +156,21 @@ func start(clip_: String, at: float) -> void:
 	_anim.seek(at * _anim.current_animation_length, true)
 
 
-## Walks, jogs or sprints so that the feet match the speed.
+## Walks, jogs or sprints so that the feet match the speed. The limits differ a little on the way
+## up and down, so nobody hesitates between two paces.
 func move(speed: float) -> void:
 	var known: Dictionary = _speeds[who]
+	var pace := "sprint"
 	if speed < 0.25:
 		play(idle_clip, 1.0, 0.3)
-	elif speed < (2.6 if clip == "jog" else 3.0):
-		play("walk", speed / known["walk"], 0.2)
+		return
+	elif speed < (1.65 if clip == "brisk" else 1.75):
+		pace = "walk"
+	elif speed < (2.4 if clip == "jog" else 2.8):
+		pace = "brisk"
 	elif speed < (5.6 if clip == "sprint" else 6.2):
-		play("jog", clampf(speed / known["jog"], 0.6, 1.6), 0.2)
-	else:
-		play("sprint", clampf(speed / known["sprint"], 0.6, 1.6), 0.2)
+		pace = "jog"
+	play(pace, speed / known[pace], 0.2)
 
 
 # --- The same calls as Humanoid, for the player ------------------------------------------------

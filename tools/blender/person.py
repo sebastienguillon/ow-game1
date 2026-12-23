@@ -3,7 +3,8 @@
   blender --background --python tools/blender/person.py -- <MPFB data dir> <UAL1.glb> <out dir> [--only name,name] [--preview dir]
 
 Needs Blender 5.3 with the MPFB add-on and the MakeHuman system assets (clothes, skins, hair).
-Motion comes from Quaternius' Universal Animation Library, moved onto the MakeHuman skeleton here.
+Walking and running are made in gait.py. The other clips come from Quaternius' Universal Animation
+Library, moved onto the MakeHuman skeleton here.
 """
 import math, os, sys
 import bmesh
@@ -14,6 +15,9 @@ from mathutils.bvhtree import BVHTree
 
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gait
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 DATA, MOTION, OUT = ARGS[0], ARGS[1], ARGS[2]
@@ -58,10 +62,10 @@ PEOPLE = {
         brows="eyebrow010", eyes="brown", socks=False),
 }
 
-# Game name -> clip in the library, and whether it loops.
+# Game name -> clip in the library, and whether it loops. Those in gait.GAITS only take their fingers from it.
 CLIPS = {
     "idle": ("Idle_Loop", True), "talk": ("Idle_Talking_Loop", True), "walk": ("Walk_Loop", True),
-    "walk_formal": ("Walk_Formal_Loop", True), "jog": ("Jog_Fwd_Loop", True), "sprint": ("Sprint_Loop", True),
+    "brisk": ("Walk_Loop", True), "jog": ("Jog_Fwd_Loop", True), "sprint": ("Sprint_Loop", True),
     "jump": ("Jump_Loop", True), "fall": ("Death01", False), "drive": ("Driving_Loop", True),
 }
 
@@ -80,6 +84,7 @@ for side in "lr":
 # Bones whose rest direction is lined up with the source before copying. The torso, neck, clavicles
 # and feet keep their own rest shape: the two skeletons place those joints differently inside the
 # same body, and lining them up would bend the body.
+FINGERS = ("index", "middle", "ring", "pinky", "thumb")
 ALIGN = ("upperarm", "lowerarm", "hand", "thigh", "calf", "index", "middle", "ring", "pinky", "thumb")
 
 
@@ -358,7 +363,8 @@ def direction(bone):
 
 # Where the limbs point when someone just stands there: (outward, back, up), and how much of it to use.
 STAND = {"thigh_l": ((.06, -.05, -1), .9), "calf_l": ((.02, .05, -1), .9), "foot_l": (None, .9),
-         "thigh_r": ((.02, .0, -1), .9), "calf_r": ((.01, .03, -1), .9), "foot_r": (None, .9)}
+         "thigh_r": ((.02, .0, -1), .9), "calf_r": ((.01, .03, -1), .9), "foot_r": (None, .9),
+         "pelvis": (None, .6), "spine_01": (None, .7), "spine_02": (None, .7), "spine_03": (None, .7), "neck_01": (None, .6)}
 ARMS_DOWN = {"upperarm": ((.13, .03, -1), .75), "lowerarm": ((.04, -.16, -1), .75), "hand": ((-.02, -.12, -1), .75)}
 
 
@@ -374,7 +380,7 @@ def standing(b, now, arms):
     return now.slerp(to, goal[1])
 
 
-def retarget(rig, src, clips):
+def retarget(rig, src, clips, body):
     """Copies how far each bone turned from its rest pose, in world directions."""
     sb, tb = src.data.bones, rig.data.bones
     print("REST", {n: [round(x, 2) for x in direction(tb[n])] for n in ("pelvis", "spine_01", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l")})
@@ -405,7 +411,8 @@ def retarget(rig, src, clips):
         src.animation_data.action = act
         src.animation_data.action_slot = act.slots[0]
         first, last = act.frame_range
-        frames = max(1, round(last - first))
+        steps = gait.cycle(rig, body, name) if name in gait.GAITS else None
+        frames = gait.FRAMES if steps else max(1, round(last - first))
         new = bpy.data.actions.new(name)
         rig.animation_data.action = new
         for pb in rig.pose.bones:
@@ -413,7 +420,7 @@ def retarget(rig, src, clips):
         prev = {}
         lowest = []
         for f in range(frames + 1):
-            t = first + (last - first) * f / frames
+            t = first if steps else first + (last - first) * f / frames
             scene.frame_set(int(t), subframe=t - int(t))
             world = {}
             for b in order:
@@ -425,6 +432,13 @@ def retarget(rig, src, clips):
                     world[b.name] = standing(b, world[b.name], name == "idle")
                 if b.name == "head":
                     world[b.name] = LIFT @ world[b.name]
+            if steps:
+                for side in "lr":
+                    hand = steps[f][0]["hand_" + side] @ world["hand_" + side].inverted()
+                    for finger in world:
+                        if finger.startswith(FINGERS) and finger.endswith(side):
+                            world[finger] = hand @ world[finger]
+                world.update(steps[f][0])
             for b in order:
                 pb = rig.pose.bones[b.name]
                 if b.parent and b.parent.name in world:
@@ -434,7 +448,7 @@ def retarget(rig, src, clips):
                     parent_now = parent_rest = rest_rot(b.parent) if b.parent else Quaternion()
                 local_rest = parent_rest.inverted() @ rest_rot(b)
                 q = local_rest.inverted() @ parent_now.inverted() @ world[b.name]
-                if b.name.startswith(("index", "middle", "ring", "pinky", "thumb")):
+                if b.name.startswith(FINGERS):
                     q = q.slerp(Quaternion(), 0.55 if name not in ("jog", "sprint") else 0.2)
                 if b.name in prev and prev[b.name].dot(q) < 0.0:
                     q.negate()
@@ -442,7 +456,7 @@ def retarget(rig, src, clips):
                 pb.rotation_quaternion = q
                 pb.keyframe_insert("rotation_quaternion", frame=f, group=b.name)
                 if b.name == "pelvis":
-                    moved = (src.pose.bones["DEF-hips"].head - hips_rest) * scale
+                    moved = steps[f][1] if steps else (src.pose.bones["DEF-hips"].head - hips_rest) * scale
                     pb.location = rest_rot(b).inverted() @ moved
                     pb.keyframe_insert("location", frame=f, group=b.name)
         out.append(new)
@@ -475,7 +489,7 @@ def ground(body, rig, clips):
             ev.to_mesh_clear()
         shift = -float(np.percentile(low, 30))
         print("GROUND", act.name, "lowest", round(min(low), 3), round(max(low), 3), "shift", round(shift, 3))
-        if act.name not in ("jump", "drive"):
+        if act.name not in ("jump", "drive") and act.name not in gait.GAITS:
             axis = rest_rot(rig.data.bones["pelvis"]).inverted() @ Vector((0, 0, shift))
             for fc in fcurves(act):
                 if fc.data_path == 'pose.bones["pelvis"].location':
@@ -618,7 +632,7 @@ def main():
         bpy.context.scene.render.fps = FPS
         body, rig = build(name, spec)
         src, clips, extra = library()
-        made = retarget(rig, src, clips)
+        made = retarget(rig, src, clips, body)
         for o in extra:
             if o.name in bpy.data.objects:
                 bpy.data.objects.remove(o, do_unlink=True)

@@ -39,7 +39,7 @@ the left stick steers, the triggers drive, and Start opens the pause menu.
 | | On foot | Driving |
 |---|---|---|
 | W A S D / ZQSD | move | accelerate, brake/reverse, steer |
-| Shift | sprint | |
+| Shift | run, then sprint if you keep holding it | |
 | Space | jump | handbrake (drift) |
 | F | enter the nearest vehicle (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
@@ -98,7 +98,8 @@ Key design choices:
 - **Buildings**: photographed brick, plaster and concrete. On the four blocks around the crossing, windows, shop
   fronts, ledges and awnings are modelled. Farther away the same facades are drawn flat. Behind each window,
   the shader draws a furnished room.
-- **People**: five models with clothes, hair and natural motion. The nearest 20 at most have a skeleton.
+- **People**: five models with clothes, hair, and a walk and run modelled on measured human gait. The nearest 20 at
+  most have a skeleton.
   The others are light copies whose walk is stored in a texture.
 - **Car**: one sedan with an interior and a driver. The other kinds of car keep their simple shape.
 - **Light**: a photographed sky, light that bounces between surfaces (SDFGI), soft shadows, contact shading.
