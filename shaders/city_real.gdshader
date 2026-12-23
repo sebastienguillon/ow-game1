@@ -7,6 +7,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform sampler2DArray surface_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // a = roughness
 uniform sampler2DArray surface_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile_size[7];     // real size of each texture (m)
@@ -203,7 +205,7 @@ void fragment() {
 			albedo = mix(albedo, glass, win);
 			// Old panes are never perfectly flat: it shows in what they mirror.
 			vec2 wob = vec2(vnoise(wpos.xz * 1.3 + wpos.y + key), vnoise(wpos.zy * 1.1 + key)) - 0.5;
-			bent = normalize(mix(bent, n + (t * wob.x + b * wob.y) * 0.012, win));
+			bent = normalize(mix(bent, n + (t * wob.x + b * wob.y) * (kind == 0 ? 0.010 : 0.003), win));
 			rough = mix(rough, 0.04, win);
 			spec = mix(spec, kind == 1 ? 1.0 : 0.8, win);
 			metal = mix(metal, kind == 1 ? 0.4 : 0.0, win);
@@ -270,4 +272,5 @@ void fragment() {
 	SPECULAR = spec;
 	EMISSION = emit;
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
+	CITY_LIGHT_MIRROR(0.2)
 }

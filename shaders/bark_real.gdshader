@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode diffuse_burley;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 varying vec3 local;
 
 float hash13(vec3 p) {
@@ -34,4 +36,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
+	CITY_LIGHT
 }

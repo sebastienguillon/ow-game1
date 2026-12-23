@@ -69,38 +69,30 @@ static func _material(who_: String, part: String) -> Material:
 		sm.set_shader_parameter("color_map", color)
 		sm.set_shader_parameter("normal_map", normal)
 		out = sm
+	elif part in ["skin", "eyes", "shoes", "hair"]:
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/person_%s.gdshader" % ("hair" if part == "hair" else "skin"))
+		sm.set_shader_parameter("color_map", color)
+		sm.set_shader_parameter("normal_map", normal)
+		match part:
+			"skin":
+				sm.set_shader_parameter("through", Vector3(0.010, 0.0025, 0.0015))      # real scattering costs 1 ms, however few people are near
+			"eyes":
+				sm.set_shader_parameter("rough", 0.05)
+				sm.set_shader_parameter("shine", 0.6)
+			"shoes":
+				sm.set_shader_parameter("rough", 0.55)
+		out = sm
 	else:
+		# Brows and lashes: blended, since cutting out such thin hairs makes them blocky or invisible.
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = color
 		m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-		if normal != null:
-			m.normal_enabled = true
-			m.normal_texture = normal
-		match part:
-			"skin":
-				m.roughness = 0.52
-				m.metallic_specular = 0.4
-				m.backlight_enabled = true      # real scattering costs 1 ms, however few people are near
-				m.backlight = Color(0.10, 0.03, 0.02)
-			"eyes":
-				m.roughness = 0.05
-				m.metallic_specular = 0.6
-			"shoes":
-				m.roughness = 0.55
-			_:
-				# Hair, brows and lashes: cut-out strands with edges smoothed by MSAA.
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				m.alpha_scissor_threshold = 0.45
-				m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-				m.alpha_antialiasing_edge = 0.35
-				m.cull_mode = BaseMaterial3D.CULL_DISABLED
-				m.roughness = 0.62 if part == "hair" else 0.9
-				m.metallic_specular = 0.2 if part == "hair" else 0.1
-				m.normal_scale = 0.5
-				if part != "hair":
-					# Thin hairs: blended, since cutting them out makes them either blocky or invisible.
-					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					m.albedo_color = Color(1.0, 1.0, 1.0, 0.8) if part == "brows" else Color(0.1, 0.08, 0.07, 0.9)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.9
+		m.metallic_specular = 0.1
+		m.albedo_color = Color(1.0, 1.0, 1.0, 0.8) if part == "brows" else Color(0.1, 0.08, 0.07, 0.9)
 		out = m
 	_materials[key] = out
 	return out

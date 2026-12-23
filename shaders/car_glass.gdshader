@@ -2,9 +2,12 @@
 shader_type spatial;
 render_mode blend_premul_alpha, cull_back, depth_draw_never, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 void fragment() {
 	ALBEDO = vec3(0.0);
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.75;
 	ALPHA = 0.5;
+	CITY_LIGHT_MIRROR(0.2)
 }

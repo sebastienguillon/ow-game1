@@ -20,6 +20,8 @@ var boxes := PackedVector3Array()
 var trunks := PackedVector3Array()
 ## Shop names (local space), see FacadeBuilder.
 var signs: Array = []
+## Height and colour of what stands here, seen from above (see CityLight).
+var picture := PackedByteArray()
 var solid := false
 var _instances: Array[RID] = []
 var _body := RID()
@@ -43,8 +45,6 @@ func show(scenario: RID) -> void:
 func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
 	var i := RenderingServer.instance_create2(base, scenario)
 	RenderingServer.instance_set_transform(i, xf)
-	if Realistic.on:
-		RenderingServer.instance_geometry_set_flag(i, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)   # takes part in SDFGI
 	return i
 
 

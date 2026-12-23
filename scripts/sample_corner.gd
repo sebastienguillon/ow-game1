@@ -1,8 +1,7 @@
 class_name SampleCorner
 extends Node3D
 ## What stands on the sample corner besides buildings and traffic: shop names, detailed
-## trees, street furniture, lamps, two people talking, and a probe that captures the
-## surroundings for reflections.
+## trees, street furniture, lamps and two people talking.
 ##
 ## Everything is placed relative to the middle of the crossing. Pedestrians walk between
 ## 9.2 and 10.6 m from the street's centerline, so furniture stays outside that strip.
@@ -27,7 +26,6 @@ static func create(corner: Vector2i, chunks: ChunkManager) -> SampleCorner:
 			s._add_tree(t)
 	s._furnish()
 	s._add_talkers()
-	s._add_probe()
 	return s
 
 
@@ -71,7 +69,6 @@ func _mesh(mesh: Mesh, xf: Transform3D) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.transform = xf
-	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(m)
 	return m
 
@@ -151,7 +148,7 @@ func _add_light(at: Vector3, main: bool) -> void:
 	Realistic.lamps.append(l)
 
 
-# --- People and reflections ------------------------------------------------------------------------
+# --- People ------------------------------------------------------------------------
 
 ## Two people chatting beside a shop window.
 func _add_talkers() -> void:
@@ -163,16 +160,3 @@ func _add_talkers() -> void:
 		p.rotation.y = -float(s[2])
 		add_child(p)
 
-
-## Captured once, so it costs nothing afterwards.
-func _add_probe() -> void:
-	var p := ReflectionProbe.new()
-	p.size = Vector3(60.0, 40.0, 60.0)
-	p.origin_offset = Vector3(0.0, -17.0, 0.0)
-	p.position.y = 20.0
-	p.update_mode = ReflectionProbe.UPDATE_ONCE
-	p.max_distance = 300.0
-	p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	p.enable_shadows = true
-	p.cull_mask = 1
-	add_child(p)

@@ -120,10 +120,7 @@ static func seated(who: String, parent: Node) -> ArrayMesh:
 			out[Mesh.ARRAY_INDEX] = arrays[Mesh.ARRAY_INDEX]
 			mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-			var m := StandardMaterial3D.new()
-			m.vertex_color_use_as_albedo = true
-			m.roughness = 0.85
-			mesh.surface_set_material(0, m)
+			mesh.surface_set_material(0, Realistic.seated_material())
 	scene.free()
 	return mesh
 

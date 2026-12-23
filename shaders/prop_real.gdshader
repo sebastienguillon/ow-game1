@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 wpos;
@@ -28,5 +30,6 @@ void fragment() {
 	SPECULAR = 0.45;
 	AO = sky;
 	AO_LIGHT_AFFECT = 0.3;
+	CITY_LIGHT_MIRROR(0.2)
 	EMISSION = step(1.5, UV.x) * vec3(1.0, 0.78, 0.5) * night * 9.0;
 }

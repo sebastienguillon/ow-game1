@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float rough = 0.85;
@@ -18,4 +20,5 @@ void fragment() {
 	// Cloth fibres catch light at grazing angles.
 	RIM = 0.08;
 	RIM_TINT = 0.8;
+	CITY_LIGHT
 }

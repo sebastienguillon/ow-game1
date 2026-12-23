@@ -102,25 +102,24 @@ Key design choices:
   most have a skeleton.
   The others are light copies whose walk is stored in a texture.
 - **Car**: one sedan with an interior and a driver. The other kinds of car keep their simple shape.
-- **Light**: a photographed sky, light that bounces between surfaces (SDFGI), soft shadows, contact shading.
+- **Light**: a photographed sky, daylight that knows how much sky each spot sees and bounces off sunlit walls
+  (`CityLight`, made for this city of boxes), windows and cars that mirror the street, soft shadows, contact shading.
 
 Measured on 2026-12-23 on the same PC, 2560 × 1440 window, 20 s drive starting at the corner
-(`bench.cmd --sample`), one run for the normal look and two for the sample:
+(`bench.cmd --sample`), one run each. "First" is the first version of the sample, before its light was rewritten:
 
-| | Normal look | Sample |
-|---|---|---|
-| Graphics card, average per frame | 5.2 ms | 12.9 ms |
-| Graphics card, 99% of frames within | 6.0 ms | 15.3 ms |
-| Graphics card, longest | 6.3 ms | 20 and 23 ms |
-| Processor, one tick, average | 2.1 ms | 3.3 ms |
-| Frame rate without a cap | not measured on this drive | 71 and 72 fps |
-| Video memory | 0.6 GB | 1.9 GB |
+| | Normal look | Sample, first | Sample, now |
+|---|---|---|---|
+| Graphics card, average per frame | 4.2 ms | 12.9 ms | 7.8 ms |
+| Graphics card, 99% of frames within | 5.0 ms | 15.3 ms | 8.5 ms |
+| Graphics card, longest | 5.0 ms | 23 ms | 9.3 ms |
+| Processor, one tick, average | 2.1 ms | 3.3 ms | 2.8 ms |
+| Frame rate without a cap | 202 fps | 72 fps | 112 fps |
+| Video memory | 0.6 GB | 1.9 GB | 0.9 GB |
 
-- At 60 Hz a frame has 16.7 ms, so the sample fits, but with little room left. A few frames go over.
-- One earlier run without a cap also had two long frames (152 and 114 ms) in its first half second.
-  They didn't come back in two more runs, and the cause is unknown.
-- The most expensive parts, roughly: bounced light 1–1.6 ms, glow 1–1.5, sun shadows 1.3, contact shading 1,
-  soft shadow edges 0.9.
+- At 60 Hz a frame has 16.7 ms. One frame of the 2244 took longer (17.7 ms), because of the processor.
+- What takes the graphics card's time, roughly: materials and sunlight 2.7 ms, contact shading 1.6 (with the extra
+  drawing it needs), shadows 1.1, glow and colours 1, leaves, hair and glass 0.6.
 
 The models come from Blender 5.3 scripts in `tools/blender/`; the first lines of each script say how to run it.
 Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).

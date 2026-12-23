@@ -2,14 +2,13 @@
 shader_type sky;
 
 uniform sampler2D pano : filter_linear_mipmap, repeat_enable;
-uniform float turn = 0.0;
 uniform float day : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 day_tint = vec3(1.0);
 uniform vec3 night_top = vec3(0.004, 0.006, 0.015);
 uniform vec3 night_low = vec3(0.03, 0.026, 0.028);
 
 void sky() {
-	float u = atan(EYEDIR.x, -EYEDIR.z) / TAU + 0.5 + turn;
+	float u = atan(EYEDIR.x, -EYEDIR.z) / TAU + 0.5;
 	float v = acos(clamp(EYEDIR.y, -1.0, 1.0)) / PI;
 	vec3 c = textureLod(pano, vec2(u, min(v * 2.0, 0.999)), AT_CUBEMAP_PASS ? 2.0 : 0.0).rgb;
 	if (AT_CUBEMAP_PASS) {

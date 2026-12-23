@@ -76,7 +76,30 @@ static func build(key: Vector2i) -> CityChunk:
 		ch.mesh = mb.commit(null, city_material())
 	if not tree_list.is_empty():
 		_add_trees(tree_list, ch)
+	if Realistic.on:
+		ch.picture = _picture(key)
 	return ch
+
+
+## What CityLight needs to know about the chunk.
+static func _picture(key: Vector2i) -> PackedByteArray:
+	var boxes: Array = []
+	var corner := Vector2(key) * City.CHUNK
+	for bz in 2:
+		for bx in 2:
+			var b := key * 2 + Vector2i(bx, bz)
+			var zone := City.block_zone(b)
+			if zone < 0:
+				continue
+			var at := Vector2(bx, bz) * City.BLOCK
+			boxes.append([Rect2(at, Vector2.ONE * City.BLOCK).grow(-City.ROAD_HALF), 0.0, Color(0.32, 0.31, 0.29)])
+			if zone == City.Zone.PARK or zone == City.Zone.RESIDENTIAL:
+				boxes.append([Rect2(at, Vector2.ONE * City.BLOCK).grow(-City.LOT_INSET), 0.1, Color(0.07, 0.10, 0.03)])
+			for bd: Dictionary in City.block_buildings(b):
+				var mn: Vector3 = bd["min"]
+				var mx: Vector3 = bd["max"]
+				boxes.append([Rect2(mn.x - corner.x, mn.z - corner.y, mx.x - mn.x, mx.z - mn.z), mx.y + float(bd["rise"]) * 0.5, Realistic.wall_color(bd)])
+	return CityLight.paint(boxes)
 
 
 static func _add_collider(ch: CityChunk, mn: Vector3, mx: Vector3) -> void:

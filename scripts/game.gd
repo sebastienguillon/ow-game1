@@ -28,6 +28,7 @@ var rig: CameraRig
 var hud: Hud
 var pause_menu: PauseMenu
 var tod: TimeOfDay
+var city_light: CityLight           ## Null in the plain look.
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
@@ -58,6 +59,11 @@ func _ready() -> void:
 	chunks = ChunkManager.new()
 	chunks.name = "Chunks"
 	add_child(chunks)
+	if Realistic.on:
+		city_light = CityLight.create()
+		add_child(city_light)
+		chunks.light = city_light
+		tod.city_light = city_light
 	traffic = TrafficManager.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
@@ -107,6 +113,8 @@ func _ready() -> void:
 	if args.has("hour"):
 		tod.hour = float(args["hour"])
 	tod.apply()
+	if city_light != null:
+		city_light.refresh()
 
 	hud = Hud.new()
 	add_child(hud)
@@ -226,6 +234,7 @@ func _build_static_world() -> void:
 	_ground = _follow_plane("Roads", preload("res://shaders/ground.gdshader"))
 	if Realistic.on:
 		_ground.material_override = Realistic.street_material()
+		(_sea.material_override as ShaderMaterial).shader = load("res://shaders/water_real.gdshader")
 
 
 func _follow_plane(plane_name: String, shader: Shader) -> MeshInstance3D:
@@ -253,6 +262,8 @@ func _set_focus(p: Vector3) -> void:
 	chunks.focus = p
 	traffic.focus = p
 	peds.focus = p
+	if city_light != null:
+		city_light.focus = p
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return
@@ -302,6 +313,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		vehicle.reset_upright()
 	elif event.is_action_pressed("time_forward"):
 		tod.hour = fposmod(tod.hour + 1.0, 24.0)
+		tod.apply()
+		if city_light != null:
+			city_light.refresh()
 	elif event.is_action_pressed("toggle_help"):
 		hud.toggle_help()
 	elif event.is_action_pressed("toggle_stats"):

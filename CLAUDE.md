@@ -65,9 +65,15 @@ A sample for the owner to judge, on the four blocks around `Game.SAMPLE_CORNER`.
 - Axes: Blender -Y is +Z in Godot. People face -Y in Blender, cars +Y.
 - glTF vertex colours are linear in Godot.
 - Without a renderer (tests), meshes can't be baked from a skeleton and MultiMesh transforms read back as identity.
-- The graphics card is at 13 ms of 16.7 here, so unlike in the normal look it has no room to spare.
-  Dropped because of their cost: SSIL and subsurface scattering. Near people and cars cast the shadows
-  of their light "far" meshes.
+- **Light comes from `CityLight`**, not from Godot: every material of this look ends its `fragment()` with `CITY_LIGHT`
+  or `CITY_LIGHT_MIRROR(x)` from `shaders/city_light.gdshaderinc`. A material without it (StandardMaterial3D too)
+  gets a flat ambient colour. New kinds of large objects must be painted into the height map (`ChunkBuilder._picture`).
+- Sun shadows reach 100 m; beyond, buildings shade the city through `CityLight`'s shade map.
+- Measured and dropped because of their cost: SDFGI (1.7 ms, 340 MB and the slowest frames), sun with an angular size
+  (1.1 ms), blended shadow splits (0.3), Godot's sky reflections (0.5), SSIL, subsurface scattering.
+  Near people and cars cast the shadows of their light "far" meshes.
+- `bench.gd` has `--without=ssao,glow,shadow` to see what a part costs. Changing a shadow setting while the game
+  runs makes the driver build new shaders for seconds: compare separate runs instead.
 
 ## Git
 

@@ -8,6 +8,8 @@ extends RefCounted
 const SURFACES := ["brick_red", "brick_brown", "plaster", "concrete", "paving", "gravel", "asphalt"]   ## FacadeBuilder's layers.
 const SUN_IN_SKY := 0.5951       ## Where the sun is in the photographed sky (fraction of its width).
 
+const SKY_LIGHT := Vector3(0.76, 0.81, 0.95)      ## Average of the photographed sky, a little less blue.
+
 static var on := false
 static var detailed := {}        ## Blocks whose buildings get real geometry (Vector2i -> true).
 static var _city: ShaderMaterial
@@ -20,6 +22,7 @@ static var _normal_array: Texture2DArray
 static var _car_meshes := {}
 static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
+static var _person: ShaderMaterial
 static var _street_meshes := {}  ## Trees and street furniture, by name.
 static var lamps: Array[Light3D] = []   ## Street lamps, lit at night.
 
@@ -39,7 +42,6 @@ static func disable() -> void:
 	detailed.clear()
 	lamps.clear()
 	VehicleFactory.forget_far_meshes()
-	RenderingServer.gi_set_use_half_resolution(false)
 
 
 # --- Materials ------------------------------------------------------------------------------
@@ -101,6 +103,29 @@ static func glass_material() -> ShaderMaterial:
 		_glass = ShaderMaterial.new()
 		_glass.shader = load("res://shaders/car_glass.gdshader")
 	return _glass
+
+
+static func seated_material() -> ShaderMaterial:
+	if _person == null:
+		_person = ShaderMaterial.new()
+		_person.shader = load("res://shaders/person_seated.gdshader")
+	return _person
+
+
+## Average colour of a building's walls (linear), windows aside. See city_real.gdshader. Thread-safe.
+static func wall_color(bd: Dictionary) -> Color:
+	var c: Color = bd["color"]
+	var lin := Color(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2))
+	var code: float = bd["seed"] * 255.0
+	match float(bd["style"]):
+		City.S_APARTMENT:
+			if code < 200.0:
+				return (Color(0.30, 0.13, 0.08) if code < 115.0 else Color(0.20, 0.13, 0.09)) * Color.WHITE.lerp(lin * 2.2, 0.35)
+			var grey := (lin.r + lin.g + lin.b) / 3.0
+			return (Color(grey, grey, grey).lerp(lin, 0.5) * 1.25).clamp()
+		City.S_OFFICE:
+			return ((lin * 1.9 + Color(0.25, 0.25, 0.25)) * 0.45).clamp()
+	return (lin * 0.9).clamp()
 
 
 static func set_night(night: float) -> void:
@@ -186,26 +211,31 @@ static func prepare(parent: Node) -> void:
 
 # --- Light ----------------------------------------------------------------------------------
 
+## Tells the shaders how bright the sky and the sun are (see city_light.gdshaderinc).
+static func set_daylight(sky: Vector3, turn: float, sun: DirectionalLight3D, night: float) -> void:
+	var c := SKY_LIGHT * sky + Vector3(0.012, 0.013, 0.02) * night
+	var s := sun.light_color.srgb_to_linear() * sun.light_energy if sun.visible else Color.BLACK
+	var dir := sun.basis.z
+	RenderingServer.global_shader_parameter_set("city_sky_color", Vector4(c.x, c.y, c.z, night))
+	RenderingServer.global_shader_parameter_set("city_sun_color", Vector4(s.r, s.g, s.b, 0.5 * (1.0 - night)))
+	RenderingServer.global_shader_parameter_set("city_sky_tint", Vector4(sky.x, sky.y, sky.z, turn))
+	RenderingServer.global_shader_parameter_set("city_sun_dir", Vector4(dir.x, dir.y, dir.z, 0.0))
+
+
 static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	var sky := Sky.new()
 	sky.sky_material = sky_material()
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	sky.radiance_size = Sky.RADIANCE_SIZE_32        # our shaders look at the sky themselves
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.45
 	env.tonemap_agx_contrast = 1.3
-	env.ambient_light_sky_contribution = 0.75
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR      # see city_light.gdshaderinc
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	RenderingServer.global_shader_parameter_set("city_sky_picture", load("res://assets/surfaces/sky.exr"))
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 2.0
-	env.sdfgi_enabled = true
-	RenderingServer.gi_set_use_half_resolution(true)
-	env.sdfgi_use_occlusion = true
-	env.sdfgi_cascades = 4
-	env.sdfgi_min_cell_size = 0.3
-	env.sdfgi_bounce_feedback = 0.45
-	env.sdfgi_energy = 1.15
-	env.sdfgi_read_sky_light = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.6
@@ -216,9 +246,11 @@ static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	env.fog_sun_scatter = 0.12
 	sun.shadow_bias = 0.1
 	sun.shadow_normal_bias = 1.6
-	sun.directional_shadow_max_distance = 200.0
-	sun.directional_shadow_split_1 = 0.045      # sharp shadows on faces close by
-	sun.directional_shadow_split_2 = 0.13
-	sun.directional_shadow_split_3 = 0.36
-	sun.light_angular_distance = 0.4
-	sun.shadow_blur = 0.8
+	sun.directional_shadow_max_distance = 100.0      # city_light.gdshaderinc takes over from there
+	sun.directional_shadow_fade_start = 0.8
+	sun.directional_shadow_blend_splits = false
+	sun.directional_shadow_split_1 = 0.08      # sharp shadows on faces close by
+	sun.directional_shadow_split_2 = 0.22
+	sun.directional_shadow_split_3 = 0.5
+	sun.shadow_blur = 1.0
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)

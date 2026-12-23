@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, alpha_to_coverage;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform sampler2D twigs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform vec3 tint = vec3(1.0);
 
@@ -37,4 +39,5 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;      // Godot turns it around on back faces; the crown has none
 	}
+	CITY_LIGHT
 }

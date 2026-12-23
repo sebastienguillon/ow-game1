@@ -414,12 +414,17 @@ func _test_game() -> void:
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
 	check(p.grounded, "and lands on their feet")
 
-	# Carjacking: take a traffic car that has a driver.
+	# Carjacking: take a traffic car that has a driver, and nobody waiting in front of it.
 	var taken: AIDriver = null
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
 	for ai: AIDriver in game.traffic.drivers:
 		if ai.vehicle != null and not ai.gave_up:
 			taken = ai
-			break
+			var from := ai.vehicle.global_position
+			var ray := PhysicsRayQueryParameters3D.create(from, from - ai.vehicle.global_basis.z * 30.0,
+				Layers.WORLD | Layers.VEHICLES, [ai.vehicle.get_rid()])
+			if space.intersect_ray(ray).is_empty():
+				break
 	check(taken != null, "there is traffic nearby")
 	if taken != null:
 		var stolen := taken.vehicle
@@ -447,6 +452,8 @@ func _test_sample() -> void:
 	check(real.boxes == plain.boxes and real.trunks == plain.trunks, "the realistic look leaves collision as it was")
 	check(real.signs.size() > 10 and real.mesh.surface_get_array_index_len(0) > plain.mesh.surface_get_array_index_len(0) * 5,
 		"shop fronts and windows are modelled (%d shops, %d triangles)" % [real.signs.size(), real.mesh.surface_get_array_index_len(0) / 3])
+
+	_check_picture(key, real.picture)
 
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
@@ -513,6 +520,23 @@ func _test_sample() -> void:
 	game.queue_free()
 	await frames(2)
 	Realistic.disable()
+
+
+## The height map that the light of the realistic look is computed from.
+func _check_picture(key: Vector2i, picture: PackedByteArray) -> void:
+	var wrong := 0
+	var seen := 0
+	for bz in 2:
+		for bx in 2:
+			for bd: Dictionary in City.block_buildings(key * 2 + Vector2i(bx, bz)):
+				if bd["collide"] and bd["min"].y < 1.0:
+					var at := Vector2i(((bd["min"] + bd["max"]) * 0.5 - Vector3(key.x, 0.0, key.y) * City.CHUNK).x,
+						((bd["min"] + bd["max"]) * 0.5 - Vector3(key.x, 0.0, key.y) * City.CHUNK).z)
+					seen += 1
+					if picture[(at.y * CityLight.PIXELS + at.x) * 4] < floori(bd["max"].y):
+						wrong += 1
+	check(seen > 0 and wrong == 0 and picture[(100 * CityLight.PIXELS + 100) * 4] == 0,
+		"the light sees every building at its height, and flat streets (%d buildings)" % seen)
 
 
 ## The pause menu, through real key events, while everything is moving.

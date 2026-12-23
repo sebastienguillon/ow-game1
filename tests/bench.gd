@@ -11,6 +11,7 @@ extends SceneTree
 ##   --vsync         play as the player sees it, and count dropped frames
 ##   --still-sun     stop the clock, to see what the moving sun costs
 ##   --budget=13.3   frames slower than this many ms are counted as slow
+##   --without=sdfgi,ssao,glow,soft,shadow   switch parts of the lighting off, to see what they cost
 
 var game: Node
 var args := {}
@@ -65,6 +66,17 @@ func _initialize() -> void:
 	_start.call_deferred()
 
 
+func _without(parts: PackedStringArray) -> void:
+	for p in parts:
+		match p:
+			"soft":
+				game.tod.sun.light_angular_distance = 0.0
+			"shadow":
+				game.tod.sun.shadow_enabled = false
+			_:
+				game.tod.env.set(p + "_enabled", false)
+
+
 func _start() -> void:
 	if root.get_node_or_null("Controls") == null:
 		var c: Node = load("res://scripts/autoload/controls.gd").new()
@@ -73,6 +85,7 @@ func _start() -> void:
 	if not args.has("vsync"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	_without.call_deferred(String(args.get("without", "")).split(",", false))
 	seed(1)
 	var t0 := Time.get_ticks_usec()
 	game = load("res://scenes/main.tscn").instantiate()

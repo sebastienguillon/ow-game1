@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform sampler2D motion : filter_nearest, repeat_disable;
 uniform int frames = 16;
 uniform vec4 dyes[6];      // RealCrowd.DYES
@@ -31,4 +33,5 @@ void fragment() {
 	ALBEDO = tint;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.3;
+	CITY_LIGHT
 }

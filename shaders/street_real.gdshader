@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 
+#include "res://shaders/city_light.gdshaderinc"
+
 uniform sampler2DArray surface_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray surface_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float block = 100.0;
@@ -137,4 +139,5 @@ void fragment() {
 	SPECULAR = 0.4;
 	vec3 bent = normalize(vec3(nm.x, sqrt(max(1.0 - dot(nm, nm), 0.05)), -nm.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
+	CITY_LIGHT
 }

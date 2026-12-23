@@ -12,6 +12,7 @@ extends Node3D
 @export var max_jobs := 3         ## Chunks being built at once.
 
 var focus := Vector3.ZERO
+var light: CityLight               ## Told about every chunk that loads. Null in the plain look.
 var chunks := {}                  ## Vector2i -> CityChunk, those in the world.
 var last_ms := 0.0                ## Time spent in the last update (profiling).
 var _last_focus := Vector3.ZERO
@@ -125,6 +126,9 @@ func _collect_one() -> bool:
 	_jobs.erase(ch.key)
 	if _distance(ch.key) <= view_radius + 1 and not chunks.has(ch.key):
 		ch.show(get_world_3d().scenario)
+		if light != null:
+			light.add_chunk(ch.key, ch.picture)
+			ch.picture = PackedByteArray()
 		chunks[ch.key] = ch
 	return true
 
