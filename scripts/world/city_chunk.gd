@@ -13,9 +13,13 @@ const TREE_RANGE := 650.0
 var key := Vector2i.ZERO
 var origin := Vector3.ZERO
 var mesh: ArrayMesh
+var base_mesh: ArrayMesh          ## Stays when the detail takes the place of `mesh` (Paris).
+var court_mesh: ArrayMesh         ## The same: walls that have no detailed version.
 var trees: MultiMesh
 ## Collision boxes (local space): center, size, center, size...
 var boxes := PackedVector3Array()
+## More to collide with: triangles (local space), in groups (Paris).
+var hits: Array[PackedVector3Array] = []
 ## Tree trunk centers (local space); they all use the same box.
 var trunks := PackedVector3Array()
 ## Street furniture to collide with: [kind, Transform3D (local space)]. See StreetLayout.
@@ -24,7 +28,8 @@ var props: Array = []
 var picture := PackedByteArray()
 var solid := false
 var detail: ChunkDetail           ## The close-up version, when the player is near.
-var _instances: Array[RID] = []
+var _instances: Array[RID] = []   ## What the detail replaces.
+var _always: Array[RID] = []
 var _body := RID()
 var _shapes: Array[RID] = []
 
@@ -37,6 +42,9 @@ func show(scenario: RID) -> void:
 	var xf := Transform3D(Basis.IDENTITY, origin)
 	if mesh != null:
 		_instances.append(_instance(mesh.get_rid(), scenario, xf))
+	for m: ArrayMesh in [base_mesh, court_mesh]:
+		if m != null:
+			_always.append(_instance(m.get_rid(), scenario, xf))
 	if trees != null:
 		var i := _instance(trees.get_rid(), scenario, xf)
 		RenderingServer.instance_geometry_set_visibility_range(i, 0.0, TREE_RANGE, 0.0, 0.0,
@@ -77,6 +85,12 @@ func set_solid(on: bool, space: RID) -> void:
 		PhysicsServer3D.shape_set_data(shape, boxes[i + 1] * 0.5)
 		PhysicsServer3D.body_add_shape(_body, shape, Transform3D(Basis.IDENTITY, boxes[i]))
 		_shapes.append(shape)
+	for faces in hits:
+		if not faces.is_empty():
+			var shape := PhysicsServer3D.concave_polygon_shape_create()
+			PhysicsServer3D.shape_set_data(shape, {"faces": faces, "backface_collision": false})
+			PhysicsServer3D.body_add_shape(_body, shape)
+			_shapes.append(shape)
 	for p in trunks:
 		PhysicsServer3D.body_add_shape(_body, _trunk_shape, Transform3D(Basis.IDENTITY, p))
 	for p: Array in props:
@@ -107,9 +121,10 @@ func _free_body() -> void:
 
 ## Removes the chunk from the world. Call it before dropping the chunk.
 func dispose() -> void:
-	for i in _instances:
+	for i in _instances + _always:
 		RenderingServer.free_rid(i)
 	_instances.clear()
+	_always.clear()
 	solid = false
 	_free_body()
 

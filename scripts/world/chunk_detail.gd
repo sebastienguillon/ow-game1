@@ -25,6 +25,7 @@ const THINGS := {
 var key := Vector2i.ZERO
 var origin := Vector3.ZERO
 var blocks: Array[ArrayMesh] = []
+var batches: Array = []            ## [MultiMesh, whether it casts shadows] (Paris).
 var things: Array = []             ## [kind, Transform3D (world)]
 var _instances: Array[RID] = []
 var _shown := 0
@@ -86,6 +87,12 @@ func show_blocks(scenario: RID) -> void:
 	for m in blocks:
 		var i := RenderingServer.instance_create2(m.get_rid(), scenario)
 		RenderingServer.instance_set_transform(i, xf)
+		_instances.append(i)
+	for b: Array in batches:
+		var i := RenderingServer.instance_create2((b[0] as MultiMesh).get_rid(), scenario)
+		RenderingServer.instance_set_transform(i, xf)
+		if not b[1]:
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		_instances.append(i)
 
 

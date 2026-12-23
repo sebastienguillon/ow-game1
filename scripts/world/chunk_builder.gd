@@ -36,7 +36,7 @@ static func build(key: Vector2i) -> CityChunk:
 	if not mb.is_empty():
 		ch.mesh = mb.commit(null, Look.city_material())
 	if not tree_list.is_empty():
-		_add_trees(tree_list, ch)
+		add_trees(tree_list, ch)
 	ch.picture = _picture(key)
 	return ch
 
@@ -168,7 +168,7 @@ static func _far_lamp(mb: MeshBuilder, at: Vector3, arm: Vector3) -> void:
 	mb.add_quad(c - t * 1.4, c + t * 1.4, b + t * 1.4, b - t * 1.4, Vector3.DOWN, Color(1.0, 0.86, 0.62, 0.0), z, z, z, z, Vector2(1.0, WallBuilder.P_SIGN))
 
 
-static func _add_trees(list: Array, ch: CityChunk) -> void:
+static func add_trees(list: Array, ch: CityChunk) -> void:
 	var data := PackedFloat32Array()
 	data.resize(list.size() * 16)   # zero-filled
 	var k := 0

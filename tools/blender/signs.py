@@ -2,7 +2,7 @@
 
   blender --background --python tools/blender/signs.py -- <dir with the fonts> <scripts/world/sign_names.gd> <out .png>
 
-The lists come from sign_names.gd. Every cell is 512 x 64 pixels and holds the distance to the
+The lists come from sign_names.gd (or paris_names.gd, which has only shops). Every cell is 512 x 64 pixels and holds the distance to the
 edge of the letters: 0.5 on the edge, brighter inside. Letters stay sharp however close you stand.
 
 Fonts, all free (SIL Open Font License), from github.com/google/fonts: see FONTS.
@@ -26,9 +26,10 @@ def names():
     src = open(LISTS, encoding="utf8").read()
     lists = []
     for which in ("SHOPS", "STREETS"):
-        body = re.search(r"const %s := \[(.*?)\]" % which, src, re.S).group(1)
-        lists.append(re.findall(r'"([^"]+)"', body))
-    count = int(re.search(r"const AVENUES := (\d+)", src).group(1))
+        body = re.search(r"const %s := \[(.*?)\]" % which, src, re.S)
+        lists.append(re.findall(r'"([^"]+)"', body.group(1)) if body else [])
+    count = re.search(r"const AVENUES := (\d+)", src)
+    count = int(count.group(1)) if count else 0
     end = lambda n: "TH" if n % 100 in (11, 12, 13) else {1: "ST", 2: "ND", 3: "RD"}.get(n % 10, "TH")
     return lists[0], lists[1] + ["%d%s AVE" % (n, end(n)) for n in range(1, count + 1)]
 

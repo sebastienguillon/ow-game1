@@ -5,3 +5,7 @@ tools/godot/
 
 # Python
 __pycache__/
+
+# Map data for Paris, downloaded by tools/paris/fetch.py, and the Python packages its scripts need
+tools/paris/raw/
+tools/paris/.venv/

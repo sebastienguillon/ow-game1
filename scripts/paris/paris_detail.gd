@@ -1,0 +1,502 @@
+class_name ParisDetail
+extends WallBuilder
+## Models the facades on the street near the player: walls with real openings, windows set back in them,
+## balconies, shop fronts, dormers and chimney pots. Courtyards keep their flat walls.
+##
+## Everything that repeats (windows, railings, shutters...) is a small mesh from modules(), drawn many
+## times through a MultiMesh: a chunk with 4000 windows takes well under 0.1 s to build, on a worker thread.
+## The measures must match paris_wall.gdshader, which draws the same facades from afar.
+
+# Styles of paris.gdshader (UV2.y). UV2.x is the layer of the surface unless noted.
+const SURFACE := 0.0
+const PANE := 2.0           ## A window; UV in meters, COLOR.rg = its size / 10, UV2.x: 0 home, 1 office.
+const PAINTED := 3.0        ## COLOR = linear colour, UV2.x = roughness.
+const LOUVERS := 4.0        ## The same, with slats.
+const SHOP_GLASS := 5.0     ## UV in meters, COLOR.rg = size / 10, COLOR.b = which shop.
+const GROOVED := 6.0        ## Stone with deep joints; UV.y = height above the ground floor.
+const CLOTH := 7.0          ## Awnings; UV2.x = 1 for stripes.
+const LETTERS := 8.0        ## Signs; UV2.x = number of the name.
+
+## Openings by style: width, foot above the floor, gap below the next floor, stone around it.
+const OPENING := [[1.05, 0.50, 0.55, 0.0], [1.12, 0.28, 0.55, 0.12], [1.22, 0.16, 0.55, 0.16],
+	[1.90, 0.85, 0.35, 0.0], [1.70, 0.90, 0.90, 0.25], [1.45, 0.35, 0.50, 0.0]]
+const DEPTH := [0.24, 0.24, 0.30, 0.14, 0.40, 0.22]       ## How far the windows are set back (m).
+const NOMINAL := Vector2(1.2, 2.4)                        ## Size of the opening in the window meshes (m).
+const RAIL_WIDTH := 1.3
+const RAIL_HEIGHT := 1.0
+
+const IRON_COLOR := Color(0.012, 0.012, 0.013)
+
+static var _modules := {}
+
+
+## The copies of one module: 12 numbers for the transform and 4 of custom data each.
+class Batch:
+	var data := PackedFloat32Array()
+
+
+var _batches := {}             ## Module name -> Batch.
+var _iron: MeshBuilder         ## Railings along whole floors.
+var _f: ParisFacades
+var _stone := NONE             ## UV2 of the wall's surface...
+var _tone := Color.WHITE       ## ...its colour...
+var _trim := Color.WHITE       ## ...and that of the smooth stone around things.
+
+
+## Runs on worker threads.
+static func build(k: Vector2i) -> ChunkDetail:
+	var d := ChunkDetail.new()
+	d.key = k
+	d.origin = Vector3(k.x, 0.0, k.y) * City.CHUNK
+	var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+	var walls: PackedFloat32Array = data["walls"]
+	var homes: PackedFloat32Array = data["homes"]
+	var b := ParisDetail.new(MeshBuilder.new(), RandomNumberGenerator.new())
+	b._iron = MeshBuilder.new()
+	b._f = ParisFacades.new()
+	for i in walls.size() / ParisFacades.WALL:
+		b._f.read(walls, i, homes)
+		if b._f.street:
+			b.rg.seed = hash(Vector3i(k.x, k.y, i))
+			b._facade()
+	for p: Vector3 in data["pots"]:
+		b._put("pot", Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0))), p), Color(0.0, 0.0, 0.0, 0.5))
+	if not b.mb.is_empty():
+		d.blocks.append(b.mb.commit(null, ParisLook.material()))
+	if not b._iron.is_empty():
+		d.blocks.append(b._iron.commit(null, ParisLook.iron_material()))
+	for which: String in b._batches:
+		d.batches.append([b._multimesh(which), CASTS.has(which)])
+	for p: Vector3 in data["trees"]:
+		var t := ParisChunks.tree_at(p)
+		d.things.append(["tree", Transform3D(Basis(Vector3.UP, t["yaw"]).scaled(Vector3.ONE * float(t["scale"])), p + d.origin)])
+	return d
+
+
+const CASTS := {"dormer": true, "shutters": true}      ## Modules that cast shadows.
+
+
+func _multimesh(which: String) -> MultiMesh:
+	var data: PackedFloat32Array = (_batches[which] as Batch).data
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _modules[which]
+	mm.instance_count = data.size() / 16
+	mm.custom_aabb = AABB(Vector3(-10.0, -10.0, -10.0), Vector3(City.CHUNK + 60.0, 90.0, City.CHUNK + 60.0))
+	mm.buffer = data
+	return mm
+
+
+func _put(which: String, xf: Transform3D, custom: Color) -> void:
+	if not _batches.has(which):
+		_batches[which] = Batch.new()
+	var b := xf.basis
+	(_batches[which] as Batch).data.append_array([b.x.x, b.y.x, b.z.x, xf.origin.x, b.x.y, b.y.y, b.z.y, xf.origin.y,
+		b.x.z, b.y.z, b.z.z, xf.origin.z, custom.r, custom.g, custom.b, custom.a])
+
+
+## A module on the current wall, its foot at (u, v), stretched by sx and sy.
+func _hang(which: String, u: float, v: float, sx: float, sy: float, d := 0.0, custom := Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	_put(which, Transform3D(Basis(_t * sx, Vector3(0.0, sy, 0.0), _n), _p(u, v, d)), custom if custom.a > 0.0 else Color(_trim.r, _trim.g, _trim.b, _seed))
+
+
+# --- One facade -----------------------------------------------------------------------------------
+
+func _facade() -> void:
+	var f := _f
+	_set_wall(Vector3(f.a.x, f.base, f.a.z), f.along, f.out, f.length)
+	_seed = maxf(f.seed_, 1.0) / 255.0
+	var layer: float = [ParisLook.PLASTER, ParisLook.PLASTER, ParisLook.LIMESTONE, ParisLook.CONCRETE, ParisLook.LIMESTONE,
+		ParisLook.BRICK if f.seed_ < 120 else ParisLook.LIMESTONE][f.style]
+	_stone = Vector2(layer, SURFACE)
+	_tone = _tint(f.tint)
+	_trim = _tint(f.tint * (1.10 if layer == ParisLook.LIMESTONE else 0.85))
+	var top := f.eave - f.base
+	var foot := minf(minf(f.a.y, f.b.y), f.base) - f.base - ParisChunks.FOUNDATION
+	if f.bays == 0:
+		_face(0.0, foot, _len, top, 0.0, _tone, _stone)
+		return
+	_ground_floor(foot)
+	var o: Array = OPENING[f.style]
+	var w := minf(o[0], f.bay - 0.5)
+	for i in f.floors:
+		var y := f.first + f.each * i
+		_row(y, y + f.each, y + float(o[1]), y + f.each - float(o[2]), w)
+		_windows(i, y, w, o)
+	if f.floors == 0:
+		_face(0.0, f.first, _len, top, 0.0, _tone, _stone)
+	_mouldings(top)
+	_roof_line(top)
+
+
+## The wall of one floor: whole below and above the openings, piers between them.
+func _row(y0: float, y1: float, foot: float, head: float, w: float, skip := {}) -> void:
+	var f := _f
+	_face(0.0, y0, _len, foot, 0.0, _tone, _stone)
+	_face(0.0, head, _len, y1, 0.0, _tone, _stone)
+	var from := 0.0
+	for i in f.bays:
+		if skip.has(i):
+			continue
+		var c := (i + 0.5) * f.bay
+		_face(from, foot, c - w * 0.5, head, 0.0, _tone, _stone)
+		from = c + w * 0.5
+	_face(from, foot, _len, head, 0.0, _tone, _stone)
+
+
+func _windows(i: int, y: float, w: float, o: Array) -> void:
+	var f := _f
+	var foot := y + float(o[1])
+	var h := f.each - float(o[1]) - float(o[2])
+	var which: String = ["win_plain", "win_stone", "win_stone", "win_modern", "win_grand", "win_plain"][f.style]
+	var shutters := f.style <= ParisFacades.RESTORATION and fmod(f.seed_ * 0.093, 1.0) < 0.55 and f.bay > 2.0 * w - 0.2
+	var paint := Color(0.42, 0.41, 0.38, 1.0)
+	var pick := fmod(f.seed_ * 0.31, 1.0)
+	if pick >= 0.6:
+		paint = Color(0.23, 0.26, 0.24, 1.0) if pick < 0.8 else Color(0.17, 0.12, 0.08, 1.0)
+	var whole := _has_balcony(i)
+	for k in f.bays:
+		var c := (k + 0.5) * f.bay
+		_hang(which, c, foot, w / NOMINAL.x, h / NOMINAL.y)
+		if shutters and rg.randf() < 0.93:
+			_hang("shutters", c, foot, w / NOMINAL.x, h / NOMINAL.y, 0.0, Color(paint.r, paint.g, paint.b, 1.0))
+		if not whole and f.style != ParisFacades.MODERN and f.style != ParisFacades.MONUMENT:
+			var fancy := f.style == ParisFacades.HAUSSMANN
+			_hang("rail_fancy" if fancy else "rail_plain", c, foot, (w + 0.06) / RAIL_WIDTH, (1.0 - float(o[1]) * 0.8) / RAIL_HEIGHT)
+	if whole:
+		_balcony(y, 0.72 if i == 1 else 0.58)
+
+
+func _has_balcony(i: int) -> bool:
+	return _f.style == ParisFacades.HAUSSMANN and _f.floors >= 4 and (i == 1 or i == _f.floors - 1)
+
+
+## A stone slab along the whole facade on carved brackets, with an iron railing.
+func _balcony(y: float, reach: float) -> void:
+	var f := _f
+	var v := y + 0.02
+	_slab(0.02, v - 0.17, _len - 0.02, v, 0.0, reach, _trim, _stone)
+	_slab(0.02, v - 0.27, _len - 0.02, v - 0.17, 0.0, reach - 0.12, _trim, _stone, true, false)
+	for k in f.bays + 1:
+		var u := clampf(k * f.bay, 0.35, _len - 0.35)
+		_hang("bracket", u, v - 0.27, 1.0, 1.0)
+	var r := reach - 0.08
+	var uv := Vector2(0.0, 0.0)
+	var c := Color.BLACK
+	var kind := Vector2(1.0, 1.0)      # height, fancy
+	_iron.add_quad(_p(0.06, v, r), _p(_len - 0.06, v, r), _p(_len - 0.06, v + 1.0, r), _p(0.06, v + 1.0, r), _n, c,
+		uv, Vector2(_len, 0.0), Vector2(_len, 1.0), Vector2(0.0, 1.0), kind)
+	for u: float in [0.06, _len - 0.06]:
+		_iron.add_quad(_p(u, v, 0.0), _p(u, v, r), _p(u, v + 1.0, r), _p(u, v + 1.0, 0.0), _t, c,
+			uv, Vector2(r, 0.0), Vector2(r, 1.0), Vector2(0.0, 1.0), kind)
+	_slab(0.06, v + 0.985, _len - 0.06, v + 1.02, r - 0.03, r + 0.03, IRON_COLOR, Vector2(0.5, PAINTED), false)
+
+
+## Bands between the floors, and the cornice under the gutter.
+func _mouldings(top: float) -> void:
+	var f := _f
+	match f.style:
+		ParisFacades.HAUSSMANN, ParisFacades.MONUMENT:
+			_slab(0.0, f.first - 0.24, _len, f.first, 0.0, 0.14, _trim, _stone)
+			_slab(0.0, f.first - 0.34, _len, f.first - 0.24, 0.0, 0.07, _trim, _stone, true, false)
+			for i in range(1, f.floors):
+				if not _has_balcony(i):
+					var y := f.first + i * f.each
+					_slab(0.0, y - 0.13, _len, y + 0.02, 0.0, 0.08, _trim, _stone)
+		ParisFacades.RESTORATION:
+			_slab(0.0, f.first - 0.16, _len, f.first, 0.0, 0.09, _trim, _stone)
+			for i in range(1, f.floors):
+				_slab(0.0, f.first + i * f.each - 0.08, _len, f.first + i * f.each + 0.02, 0.0, 0.05, _trim, _stone)
+		ParisFacades.INTERWAR:
+			_slab(0.0, f.first - 0.2, _len, f.first, 0.0, 0.06, _trim, _stone)
+	if f.floors == 0:
+		return
+	if f.style == ParisFacades.MODERN:
+		_slab(0.0, top - 0.18, _len, top + 0.02, 0.0, 0.06, _trim, _stone)
+	elif f.style == ParisFacades.OLD:
+		_slab(0.0, top - 0.16, _len, top + 0.02, 0.0, 0.22, _trim, _stone)
+	else:
+		_slab(0.0, top - 0.16, _len, top + 0.03, 0.0, 0.42, _trim, _stone)
+		_slab(0.0, top - 0.30, _len, top - 0.16, 0.0, 0.28, _trim, _stone, true, false)
+		_slab(0.0, top - 0.44, _len, top - 0.30, 0.0, 0.10, _trim, _stone, true, false)
+
+
+## Dormers in the steep part of the attic.
+func _roof_line(top: float) -> void:
+	var f := _f
+	if f.rise < 2.4 or f.roof == 3 or f.style == ParisFacades.OLD or f.style == ParisFacades.MODERN or f.style == ParisFacades.MONUMENT:
+		return
+	var roof := ParisLook.zinc_color(f.seed_)
+	for k in f.bays:
+		var u := (k + 0.5) * f.bay
+		if u > 1.3 and u < _len - 1.3:
+			_hang("dormer", u, top + 0.10, 1.0, 1.0, -0.42, Color(roof.r, roof.g, roof.b, _seed))
+
+
+# --- Ground floors --------------------------------------------------------------------------------
+
+func _ground_floor(foot: float) -> void:
+	var f := _f
+	var h := f.first
+	var plain := _stone
+	if f.style == ParisFacades.HAUSSMANN:
+		_stone = Vector2(ParisLook.LIMESTONE, GROOVED)
+	if not f.shops:
+		var skip := {}
+		if f.door >= 0:
+			skip[f.door] = true
+		var w := minf(float(OPENING[f.style][0]), f.bay - 0.5)
+		if f.door >= 0:
+			_low_row(foot, w, f.door)
+		else:
+			_row(foot, h, 1.0, h - 0.8, w)
+		for k in f.bays:
+			if k != f.door:
+				_hang(["win_plain", "win_stone", "win_stone", "win_modern", "win_grand", "win_plain"][f.style], (k + 0.5) * f.bay, 1.0,
+					w / NOMINAL.x, (h - 1.8) / NOMINAL.y)
+	else:
+		# Shops between the door and the ends of the facade.
+		var runs: Array = []
+		if f.door >= 0:
+			runs = [[0, f.door], [f.door + 1, f.bays]]
+			_low_row(foot, -1.0, f.door)
+		else:
+			runs = [[0, f.bays]]
+			_face(0.0, foot, _len, 0.0, 0.0, _tone, _stone)
+			_face(0.0, h - 0.35, _len, h, 0.0, _tone, _stone)
+		for r: Array in runs:
+			var from: int = r[0]
+			while from < r[1]:
+				var n := mini(rg.randi_range(2, 3), r[1] - from)
+				if r[1] - from - n == 1:
+					n += 1
+				_shop(from * f.bay, (from + n) * f.bay, h - 0.35)
+				from += n
+	_stone = plain
+
+
+## The ground floor's wall around a door in bay `door`, and the windows (w > 0) or shops beside it.
+func _low_row(foot: float, w: float, door: int) -> void:
+	var f := _f
+	var h := f.first
+	var c := (door + 0.5) * f.bay
+	var dw := minf(1.3 if f.style == ParisFacades.OLD else 2.1, f.bay - 0.4)
+	var dh := minf(h - 0.5, 3.3)
+	var l := door * f.bay
+	var r := l + f.bay
+	_face(l, foot, c - dw * 0.5, dh, 0.0, _tone, _stone)
+	_face(c + dw * 0.5, foot, r, dh, 0.0, _tone, _stone)
+	_face(l, dh, r, h, 0.0, _tone, _stone)
+	_door(c, dw, dh, foot)
+	for side: Array in [[0.0, l, 0, door], [r, _len, door + 1, f.bays]]:
+		if side[1] - side[0] < 0.01:
+			continue
+		if w <= 0.0:
+			_face(side[0], foot, side[1], 0.0, 0.0, _tone, _stone)
+			_face(side[0], h - 0.35, side[1], h, 0.0, _tone, _stone)
+			continue
+		_face(side[0], foot, side[1], 1.0, 0.0, _tone, _stone)
+		_face(side[0], h - 0.8, side[1], h, 0.0, _tone, _stone)
+		var from: float = side[0]
+		for k in range(side[2], side[3]):
+			var m := (k + 0.5) * f.bay
+			_face(from, 1.0, m - w * 0.5, h - 0.8, 0.0, _tone, _stone)
+			from = m + w * 0.5
+		_face(from, 1.0, side[1], h - 0.8, 0.0, _tone, _stone)
+
+
+## A pair of tall wooden doors with panels, set back in the wall.
+func _door(c: float, w: float, h: float, foot: float) -> void:
+	var l := c - w * 0.5
+	var r := c + w * 0.5
+	var paint := _door_paint(_f.seed_)
+	var uv2 := Vector2(0.35, PAINTED)
+	_reveal(l, foot, r, h, 0.34, _tone, _stone)
+	_face(l, foot, r, h, -0.34, paint * 0.6, uv2)
+	for s: float in [-1.0, 1.0]:
+		var m := c + s * w * 0.25
+		var half := w * 0.25 - 0.10
+		for p: Array in [[0.18, 0.95], [1.10, h - 1.0], [h - 0.85, h - 0.14]]:
+			_slab(m - half, p[0], m + half, p[1], -0.34, -0.30, paint, uv2)
+	_slab(c - 0.05, 0.0, c + 0.05, h, -0.34, -0.29, paint, uv2)
+	_slab(c + 0.09, 1.02, c + 0.14, 1.10, -0.30, -0.23, Color(0.45, 0.30, 0.10), Vector2(0.25, PAINTED))
+	_slab(l - 0.05, foot, r + 0.05, 0.02, -0.34, 0.03, Color(0.32, 0.31, 0.30, _seed), Vector2(ParisLook.GRANITE, SURFACE))
+	if _f.style != ParisFacades.OLD:
+		_slab(l - 0.2, h, r + 0.2, h + 0.2, 0.0, 0.10, _trim, _stone)
+		_slab(l - 0.2, 0.0, l, h, 0.0, 0.06, _trim, _stone)
+		_slab(r, 0.0, r + 0.2, h, 0.0, 0.06, _trim, _stone)
+
+
+static func _door_paint(seed_: int) -> Color:
+	var k := fmod(seed_ * 0.217, 1.0)
+	return Color(0.015, 0.040, 0.030) if k < 0.35 else (Color(0.012, 0.020, 0.045) if k < 0.6 else
+		(Color(0.070, 0.030, 0.014) if k < 0.85 else Color(0.06, 0.06, 0.055)))
+
+
+## A wooden shop front from u0 to u1, h high: posts, a panel below the glass, a sign board, often an awning.
+func _shop(u0: float, u1: float, h: float) -> void:
+	var paint := _shop_paint(rg.randi())
+	var dark := paint * 0.7
+	var uv2 := Vector2(0.42, PAINTED)
+	var kind := rg.randi_range(0, 63)
+	var sign_foot := h - 0.62
+	var l := u0 + 0.10
+	var r := u1 - 0.10
+	for side: Array in [[u0, l], [r, u1]]:
+		_face(side[0], 0.0, side[1], h, 0.0, _tone, _stone)
+	# The wood around: two posts, the board with the name, a small roof over it.
+	for u: float in [l, r - 0.24]:
+		_slab(u, 0.0, u + 0.24, sign_foot, -0.12, 0.08, paint, uv2)
+		_slab(u + 0.05, 0.7, u + 0.19, sign_foot - 0.15, 0.08, 0.10, dark, uv2)
+	_slab(l - 0.04, sign_foot, r + 0.04, h - 0.10, -0.12, 0.12, paint, uv2)
+	_slab(l - 0.08, h - 0.10, r + 0.08, h, -0.12, 0.24, paint, uv2)
+	# The door: at one end or in the middle.
+	var width := r - l - 0.48
+	var at: float = l + 0.24 + [0.0, 0.5, 1.0][rg.randi_range(0, 2)] * (width - 1.0)
+	var glass := Color(minf((u1 - u0) * 0.1, 1.0), h * 0.1, kind / 64.0, _seed)
+	for span: Array in [[l + 0.24, at], [at + 1.0, r - 0.24]]:
+		if span[1] - span[0] < 0.3:
+			continue
+		_slab(span[0], 0.0, span[1], 0.5, -0.12, 0.05, paint, uv2)
+		_slab(span[0] + 0.08, 0.10, span[1] - 0.08, 0.42, 0.05, 0.07, dark, uv2)
+		var n := maxi(roundi((span[1] - span[0]) / 1.5), 1)
+		var step: float = (span[1] - span[0]) / n
+		for i in n:
+			var a: float = span[0] + i * step
+			_glass(a, 0.5, a + step, sign_foot, -0.05, u0, glass)
+			if i > 0:
+				_slab(a - 0.03, 0.5, a + 0.03, sign_foot, -0.05, 0.0, paint, uv2, true, false, false)
+		_slab(span[0], sign_foot - 0.55, span[1], sign_foot - 0.49, -0.05, 0.0, paint, uv2, false)
+	_glass(at + 0.10, 0.32, at + 0.90, sign_foot - 0.5, -0.10, u0, glass)
+	for q: Array in [[at, 0.0, at + 0.10, sign_foot], [at + 0.90, 0.0, at + 1.0, sign_foot], [at + 0.10, 0.0, at + 0.90, 0.32], [at + 0.10, sign_foot - 0.5, at + 0.90, sign_foot]]:
+		_slab(q[0], q[1], q[2], q[3], -0.10, -0.04, paint, uv2, true, false, false)
+	# The name.
+	var mid := (l + r) * 0.5
+	var half := minf((r - l) * 0.42, 1.55)
+	mb.add_quad(_p(mid - half, sign_foot + 0.06, 0.125), _p(mid + half, sign_foot + 0.06, 0.125), _p(mid + half, h - 0.14, 0.125), _p(mid - half, h - 0.14, 0.125),
+		_n, Color(paint.r, paint.g, paint.b, _seed), Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(kind, LETTERS))
+	if rg.randf() < 0.45:
+		_awning(l, r, sign_foot - 0.02, rg.randf_range(0.9, 1.5))
+
+
+func _glass(u0: float, v0: float, u1: float, v1: float, d: float, from: float, c: Color) -> void:
+	mb.add_quad(_p(u0, v0, d), _p(u1, v0, d), _p(u1, v1, d), _p(u0, v1, d), _n, c,
+		Vector2(u0 - from, v0), Vector2(u1 - from, v0), Vector2(u1 - from, v1), Vector2(u0 - from, v1), Vector2(2.0, SHOP_GLASS))
+
+
+func _awning(l: float, r: float, v: float, reach: float) -> void:
+	var colors := [Color(0.30, 0.03, 0.03), Color(0.02, 0.10, 0.06), Color(0.03, 0.05, 0.18), Color(0.42, 0.30, 0.12), Color(0.45, 0.42, 0.36)]
+	var c: Color = colors[rg.randi_range(0, colors.size() - 1)]
+	c.a = _seed
+	var uv2 := Vector2(1.0 if rg.randf() < 0.4 else 0.0, CLOTH)
+	var drop := reach * 0.42
+	var n := (_n * drop + Vector3.UP * reach).normalized()
+	var a := _p(l, v, 0.13)
+	var b := _p(r, v, 0.13)
+	var p := _p(l, v - drop, 0.13 + reach)
+	var q := _p(r, v - drop, 0.13 + reach)
+	var down := Vector3(0.0, -0.22, 0.0)
+	var w := r - l
+	for s: float in [1.0, -1.0]:
+		mb.add_quad(a, b, q, p, n * s, c, Vector2(0.0, 0.0), Vector2(w, 0.0), Vector2(w, 1.0), Vector2(0.0, 1.0), uv2)
+		mb.add_quad(p, q, q + down, p + down, _n * s, c, Vector2(0.0, 1.0), Vector2(w, 1.0), Vector2(w, 1.2), Vector2(0.0, 1.2), uv2)
+
+
+static func _shop_paint(seed_: int) -> Color:
+	var colors := [Color(0.018, 0.045, 0.030), Color(0.085, 0.012, 0.012), Color(0.012, 0.022, 0.060), Color(0.016, 0.016, 0.016),
+		Color(0.10, 0.045, 0.018), Color(0.30, 0.27, 0.20), Color(0.22, 0.05, 0.02), Color(0.03, 0.09, 0.10)]
+	return colors[absi(seed_) % colors.size()]
+
+
+# --- The meshes that repeat -----------------------------------------------------------------------
+
+## Makes them; call it on the main thread first. In all of them x runs along the wall, y up from the foot
+## of the opening, z out of the wall. COLOR.a = 0: takes the colour of the instance (custom data).
+static func make_modules() -> void:
+	if not _modules.is_empty():
+		return
+	var made := {}
+	for depth: Array in [["win_plain", 0.24], ["win_stone", 0.29], ["win_modern", 0.14], ["win_grand", 0.40]]:
+		var b := _module()
+		var w := NOMINAL.x * 0.5
+		var h := NOMINAL.y
+		var own := Color(0.333, 0.333, 0.333, 0.0)
+		var stone := Vector2(ParisLook.CONCRETE if depth[0] == "win_modern" else (ParisLook.PLASTER if depth[0] == "win_plain" else ParisLook.LIMESTONE), SURFACE)
+		b._reveal(-w, 0.0, w, h, depth[1], own, stone)
+		b.mb.add_quad(b._p(-w, 0.0, -depth[1]), b._p(w, 0.0, -depth[1]), b._p(w, h, -depth[1]), b._p(-w, h, -depth[1]), Vector3.BACK,
+			Color(NOMINAL.x * 0.1, NOMINAL.y * 0.1, 0.0, 1.0), Vector2.ZERO, Vector2(NOMINAL.x, 0.0), NOMINAL, Vector2(0.0, NOMINAL.y),
+			Vector2(1.0 if depth[0] == "win_modern" else 0.0, PANE))
+		b._slab(-w - 0.06, -0.09, w + 0.06, 0.0, 0.0, 0.10, own, stone)
+		if depth[0] == "win_stone" or depth[0] == "win_grand":
+			var rim := 0.16 if depth[0] == "win_stone" else 0.25
+			b._slab(-w - rim, 0.0, -w, h, 0.0, 0.05, own, stone, true, false, false)
+			b._slab(w, 0.0, w + rim, h, 0.0, 0.05, own, stone, true, false, false)
+			b._slab(-w - rim, h, w + rim, h + rim, 0.0, 0.05, own, stone, true, false, false)
+			b._slab(-w - rim - 0.08, h + rim, w + rim + 0.08, h + rim + 0.12, 0.0, 0.17, own, stone)
+			b._slab(-0.10, h - 0.02, 0.10, h + rim, 0.05, 0.09, own, stone)
+		made[depth[0]] = b.mb.commit(null, ParisLook.material())
+
+	var s := _module()
+	for side: float in [-1.0, 1.0]:
+		var c := side * NOMINAL.x
+		s._slab(c - NOMINAL.x * 0.5 + 0.04, 0.02, c + NOMINAL.x * 0.5 - 0.04, NOMINAL.y - 0.02, 0.03, 0.07, Color(1.0, 1.0, 1.0, 0.0), Vector2(0.7, LOUVERS))
+	made["shutters"] = s.mb.commit(null, ParisLook.material())
+
+	var k := _module()
+	var own_ := Color(0.333, 0.333, 0.333, 0.0)
+	var lime := Vector2(ParisLook.LIMESTONE, SURFACE)
+	k._slab(-0.11, -0.16, 0.11, 0.0, 0.0, 0.52, own_, lime, true, false)
+	k._slab(-0.11, -0.34, 0.11, -0.16, 0.0, 0.34, own_, lime, true, false)
+	k._slab(-0.10, -0.55, 0.10, -0.34, 0.0, 0.17, own_, lime, true, false)
+	made["bracket"] = k.mb.commit(null, ParisLook.material())
+
+	for fancy in 2:
+		var r := _module()
+		var w := RAIL_WIDTH * 0.5
+		var kind := Vector2(RAIL_HEIGHT, fancy)
+		r.mb.add_quad(Vector3(-w, 0.0, 0.11), Vector3(w, 0.0, 0.11), Vector3(w, RAIL_HEIGHT, 0.11), Vector3(-w, RAIL_HEIGHT, 0.11), Vector3.BACK, Color.BLACK,
+			Vector2(0.0, 0.0), Vector2(RAIL_WIDTH, 0.0), Vector2(RAIL_WIDTH, RAIL_HEIGHT), Vector2(0.0, RAIL_HEIGHT), kind)
+		for x: float in [-w, w]:
+			r.mb.add_quad(Vector3(x, 0.0, 0.0), Vector3(x, 0.0, 0.11), Vector3(x, RAIL_HEIGHT, 0.11), Vector3(x, RAIL_HEIGHT, 0.0), Vector3.RIGHT, Color.BLACK,
+				Vector2(0.0, 0.0), Vector2(0.11, 0.0), Vector2(0.11, RAIL_HEIGHT), Vector2(0.0, RAIL_HEIGHT), kind)
+		made["rail_fancy" if fancy == 1 else "rail_plain"] = r.mb.commit(null, ParisLook.iron_material())
+
+	# A dormer: a window in a zinc box that reaches back into the slope.
+	var d := _module()
+	var zinc := Color(0.333, 0.333, 0.333, 0.0)
+	var sheet := Vector2(ParisLook.ZINC, SURFACE)
+	var dw := 0.62
+	var dh := 1.85
+	var white := Color(0.40, 0.39, 0.36, 1.0)
+	var paint := Vector2(0.6, PAINTED)
+	d._slab(-dw, 0.0, dw, dh, -1.5, -0.06, zinc, sheet, true, false, false)
+	d._slab(-dw - 0.10, dh, dw + 0.10, dh + 0.10, -1.6, 0.10, zinc, sheet)
+	d._slab(-dw - 0.02, 0.0, -dw + 0.14, dh, -0.10, 0.0, white, paint)
+	d._slab(dw - 0.14, 0.0, dw + 0.02, dh, -0.10, 0.0, white, paint)
+	d._slab(-dw, dh - 0.16, dw, dh, -0.10, 0.0, white, paint)
+	d._slab(-dw - 0.05, 0.0, dw + 0.05, 0.10, -0.10, 0.06, zinc, sheet)
+	var pw := dw - 0.14
+	d.mb.add_quad(d._p(-pw, 0.10, -0.045), d._p(pw, 0.10, -0.045), d._p(pw, dh - 0.16, -0.045), d._p(-pw, dh - 0.16, -0.045), Vector3.BACK,
+		Color(pw * 0.2, (dh - 0.26) * 0.1, 0.0, 1.0), Vector2.ZERO, Vector2(pw * 2.0, 0.0), Vector2(pw * 2.0, dh - 0.26), Vector2(0.0, dh - 0.26), Vector2(0.0, PANE))
+	made["dormer"] = d.mb.commit(null, ParisLook.material())
+
+	# A chimney pot of red clay.
+	var p := MeshBuilder.new()
+	var clay := Color(0.30, 0.115, 0.055, 1.0)
+	for i in 8:
+		var a0 := i * TAU / 8.0
+		var a1 := (i + 1) * TAU / 8.0
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var n := (d0 + d1).normalized()
+		p.add_quad(d0 * 0.13, d1 * 0.13, d1 * 0.10 + Vector3.UP * 0.55, d0 * 0.10 + Vector3.UP * 0.55, n, clay, NONE, NONE, NONE, NONE, Vector2(0.9, PAINTED))
+		p.add_tri(d0 * 0.10 + Vector3.UP * 0.55, d1 * 0.10 + Vector3.UP * 0.55, Vector3(0.0, 0.5, 0.0), Vector3.UP, clay * 0.15, NONE, NONE, NONE, Vector2(0.9, PAINTED))
+	made["pot"] = p.commit(null, ParisLook.material())
+	_modules = made
+
+
+static func _module() -> ParisDetail:
+	var b := ParisDetail.new(MeshBuilder.new(), null)
+	b._set_wall(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, 1.0)
+	return b

@@ -27,9 +27,10 @@ static var _street_meshes := {}  ## Trees and street furniture, by name.
 
 # --- Materials ------------------------------------------------------------------------------
 
-static func _surface_array(suffix: String) -> Texture2DArray:
+## The textures `names` in assets/surfaces as one array. suffix: "color" or "normal".
+static func surface_array(names: Array, suffix: String) -> Texture2DArray:
 	var images: Array[Image] = []
-	for s: String in SURFACES:
+	for s: String in names:
 		var img := (load("res://assets/surfaces/%s_%s.webp" % [s, suffix]) as Texture2D).get_image()
 		if img == null:
 			return null       # no renderer (tests)
@@ -41,8 +42,8 @@ static func _surface_array(suffix: String) -> Texture2DArray:
 
 static func _give_surfaces(m: ShaderMaterial) -> void:
 	if _color_array == null:
-		_color_array = _surface_array("color")
-		_normal_array = _surface_array("normal")
+		_color_array = surface_array(SURFACES, "color")
+		_normal_array = surface_array(SURFACES, "normal")
 	m.set_shader_parameter("surface_color", _color_array)
 	m.set_shader_parameter("surface_normal", _normal_array)
 
@@ -125,7 +126,10 @@ static func wall_color(bd: Dictionary) -> Color:
 
 static func set_night(night: float) -> void:
 	_night = night
-	city_material().set_shader_parameter("night", night)
+	if City.paris != null:
+		ParisLook.set_night(night)
+	else:
+		city_material().set_shader_parameter("night", night)
 	for m: ShaderMaterial in _cars.values():
 		m.set_shader_parameter("night", night)
 	if _prop != null:

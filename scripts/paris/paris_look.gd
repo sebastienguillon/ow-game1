@@ -1,0 +1,52 @@
+class_name ParisLook
+extends RefCounted
+## The materials of Paris.
+
+## The layers of its surface textures, as in tools/paris/bake.py and paris_parts.gdshaderinc.
+enum { LIMESTONE, PLASTER, ZINC, SLATE, COBBLES, GRANITE, ASPHALT, CONCRETE, GRASS, GRAVEL, BRICK, PAVING }
+const SURFACES := ["limestone", "plaster", "zinc", "slate", "cobbles", "granite", "asphalt", "concrete",
+	"grass", "gravel", "brick_red", "paving"]
+const TILE_SIZES := [4.0, 2.0, 2.6, 2.2, 2.4, 1.6, 4.04, 2.71, 1.6, 2.1, 1.0, 1.8]      ## Real sizes (m).
+
+static var _all: Array[ShaderMaterial] = []
+
+
+## Everything but the flat facades.
+static func material() -> ShaderMaterial:
+	return _materials()[0]
+
+
+## Facades drawn by the shader.
+static func wall_material() -> ShaderMaterial:
+	return _materials()[1]
+
+
+## Railings.
+static func iron_material() -> ShaderMaterial:
+	return _materials()[2]
+
+
+## The zinc of a roof, as in roof_triangles of tools/paris/bake.py.
+static func zinc_color(seed_: int) -> Color:
+	var v := 0.55 / 3.0 * (0.85 + 0.3 * ((seed_ * 37) % 100) / 100.0)
+	return Color(v, v, v)
+
+
+static func _materials() -> Array[ShaderMaterial]:
+	if _all.is_empty():
+		var color := Look.surface_array(SURFACES, "color")
+		var normal := Look.surface_array(SURFACES, "normal")
+		for file: String in ["paris", "paris_wall", "paris_iron"]:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shaders/%s.gdshader" % file)
+			m.set_shader_parameter("surface_color", color)
+			m.set_shader_parameter("surface_normal", normal)
+			m.set_shader_parameter("tile_size", PackedFloat32Array(TILE_SIZES))
+			_all.append(m)
+		_all[0].set_shader_parameter("signs", load("res://assets/surfaces/signs_paris.png"))
+	return _all
+
+
+static func set_night(night: float) -> void:
+	for m in _all:
+		m.set_shader_parameter("night", night)

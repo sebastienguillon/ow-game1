@@ -7,6 +7,7 @@ extends Node3D
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
 ##   --yaw=90        initial camera direction, in degrees
+##   --city=paris    the real Paris of 1984 around Notre-Dame, instead of our own city
 ##   --map-km=16     size of the map (default 4)
 ##   --at=X,Z        start near that position, in meters
 ##   --cars=N --peds=N   size of the traffic and of the crowd
@@ -48,6 +49,9 @@ func _ready() -> void:
 	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
+	if args.get("city", "") == "paris":
+		City.paris = ParisMap.open()
+		City.paris.publish()
 	Settings.load_saved()
 	Look.prepare(self)
 	_build_environment()
@@ -90,10 +94,22 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
-	player.teleport(Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2))
+	var stand := Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2)
+	var park := Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1))
+	if City.paris != null:
+		stand = ParisMap.START
+		if args.has("at"):
+			var at := String(args["at"]).split_floats(",")
+			stand = Vector3(at[0], 0.0, at[1])
+		stand.y = City.ground_height(stand.x, stand.z)
+		park = stand + Vector3(-4.0, 0.0, 3.0)
+		park.y = City.ground_height(park.x, park.z) + 0.65
+		traffic.target_count = 0
+		peds.target_count = 0
+	player.teleport(stand)
 	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
 	add_child(car)
-	car.place(Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1)), Vector3.LEFT)
+	car.place(park, Vector3.LEFT)
 	traffic.keep_vehicle(car)
 	last_vehicle = car
 	rig.follow(player, false)
@@ -134,6 +150,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if City.paris != null:
+		City.paris = null
+		ParisMap.unpublish()
 	# While driving, the player is out of the tree: free it ourselves.
 	if player != null and is_instance_valid(player) and not player.is_inside_tree():
 		player.free()
@@ -222,6 +241,10 @@ func _set_focus(p: Vector3) -> void:
 	if at == _planes_at:
 		return
 	_planes_at = at
+	if City.paris != null:
+		_ground.visible = false
+		_cover(_sea, Rect2(at, Vector2.ZERO).grow(3000.0), ParisMap.RIVER)
+		return
 	# The road plane stops at the coast, so its shader does not need to discard pixels.
 	var land := Rect2(-City.coast, -City.coast, City.coast * 2.0, City.coast * 2.0)
 	var view := Rect2(at, Vector2.ZERO).grow(rig.camera.far)
@@ -416,7 +439,7 @@ func _update_hud() -> void:
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			chunks.chunks.size(), chunks.pending(), traffic.drivers.size(), traffic.cars.size(), peds.alive,
 			target.global_position.x, target.global_position.z,
-			_zone_name(City.block_zone(City.block_of(target.global_position))),
+			_zone_name(City.block_zone(City.block_of(target.global_position))) if City.paris == null else "Paris",
 		]
 
 

@@ -1,0 +1,100 @@
+"""Downloads the public map data that tools/paris/bake.py turns into the game's Paris.
+
+    python tools/paris/fetch.py
+
+Everything goes to tools/paris/raw/ (not in git, about 550 MB). Files that are already there are kept.
+Sources, all under the French "Licence Ouverte" (free to use and sell, with credit; see docs/CREDITS.md):
+- IGN, BD TOPO: buildings with their heights, streets, the river, bridges
+- IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
+- IGN, BD ORTHO: aerial photos, to look at only; nothing of them is in the game
+- Ville de Paris, PCRS: the survey of the streets: curbs, facades, trees, lamps
+Coordinates are Lambert 93 (EPSG:2154), in meters.
+"""
+import concurrent.futures
+import json
+import os
+import urllib.parse
+import urllib.request
+
+RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
+AREA = (650600, 6860400, 653600, 6863400)      # What is downloaded: the trial area and the skyline around it.
+TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
+WFS = "https://data.geopf.fr/wfs/ows"
+WMS = "https://data.geopf.fr/wms-r/wms"
+CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/attachments/paris%02d_20261130_3949zip"
+LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
+    "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
+    "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere")
+DISTRICTS = (1, 2, 3, 4, 5, 6, 7)
+PAGE = 5000
+
+
+def get(url, params=None):
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    request = urllib.request.Request(url, headers={"User-Agent": "map-data-fetch/1.0"})
+    with urllib.request.urlopen(request, timeout=300) as answer:
+        return answer.read()
+
+
+def save(name, data):
+    path = os.path.join(RAW, name)
+    with open(path + ".part", "wb") as f:
+        f.write(data)
+    os.replace(path + ".part", path)
+    return "%-32s %8.1f MB" % (name, len(data) / 1e6)
+
+
+def vector(layer):
+    features, start = [], 0
+    while True:
+        page = json.loads(get(WFS, {
+            "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "OUTPUTFORMAT": "application/json",
+            "SRSNAME": "EPSG:2154", "TYPENAMES": "BDTOPO_V3:" + layer, "SORTBY": "cleabs",
+            "BBOX": "%d,%d,%d,%d,EPSG:2154" % AREA, "COUNT": PAGE, "STARTINDEX": start}))
+        features += page["features"]
+        start += PAGE
+        if len(page["features"]) < PAGE:
+            break
+    return save(layer + ".json", json.dumps({"features": features}).encode())
+
+
+def picture(name, layer, x, y, pixels, kind):
+    data = get(WMS, {
+        "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "STYLES": "", "CRS": "EPSG:2154",
+        "LAYERS": layer, "FORMAT": kind, "WIDTH": pixels, "HEIGHT": pixels,
+        "BBOX": "%d,%d,%d,%d" % (x, y, x + TILE, y + TILE)})
+    if b"ServiceException" in data[:600]:
+        raise RuntimeError(name + ": " + data[:600].decode(errors="replace"))
+    return save(name, data)
+
+
+def main():
+    os.makedirs(RAW, exist_ok=True)
+    jobs = {}
+    for layer in LAYERS:
+        jobs[layer + ".json"] = lambda layer=layer: vector(layer)
+    for x in range(AREA[0], AREA[2], TILE):
+        for y in range(AREA[1], AREA[3], TILE):
+            at = "%d_%d" % (x, y)
+            for short in ("MNT", "MNH", "MNS"):
+                layer = "IGNF_LIDAR-HD_%s_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93" % short
+                name = "%s_%s.bil" % (short, at)
+                jobs[name] = lambda n=name, l=layer, x=x, y=y: picture(n, l, x, y, 2000, "image/x-bil;bits=32")
+            name = "photo_%s.jpg" % at
+            jobs[name] = lambda n=name, x=x, y=y: picture(n, "HR.ORTHOIMAGERY.ORTHOPHOTOS", x, y, 4000, "image/jpeg")
+    for d in DISTRICTS:
+        name = "pcrs_%02d.zip" % d
+        jobs[name] = lambda n=name, d=d: save(n, get(CITY % d))
+    todo = {n: j for n, j in jobs.items() if not os.path.exists(os.path.join(RAW, n))}
+    print("%d files, %d to download" % (len(jobs), len(todo)))
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        running = {pool.submit(j): n for n, j in todo.items()}
+        for r in concurrent.futures.as_completed(running):
+            try:
+                print(r.result(), flush=True)
+            except Exception as e:
+                print("FAILED", running[r], e, flush=True)
+
+
+main()

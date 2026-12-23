@@ -25,9 +25,10 @@ var _dot: GradientTexture2D
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/minimap.gdshader")
-	var side := City.half_blocks * 2
-	var img := Image.create_from_data(side, side, false, Image.FORMAT_R8, City.zone_map())
-	_mat.set_shader_parameter("zones", ImageTexture.create_from_image(img))
+	if City.paris == null:
+		var side := City.half_blocks * 2
+		var img := Image.create_from_data(side, side, false, Image.FORMAT_R8, City.zone_map())
+		_mat.set_shader_parameter("zones", ImageTexture.create_from_image(img))
 	_mat.set_shader_parameter("half_blocks", float(City.half_blocks))
 	_mat.set_shader_parameter("coast", City.coast)
 	_mat.set_shader_parameter("zone_colors", PackedColorArray(ZONE_COLORS))

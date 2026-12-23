@@ -1,0 +1,117 @@
+class_name ParisChunks
+extends RefCounted
+## Turns the files of ParisMap into CityChunks. Runs on worker threads.
+
+const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
+const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
+
+
+static func warm_up() -> void:
+	ParisDetail.make_modules()
+	Look.thing_mesh("tiny")
+
+
+static func build(key: Vector2i) -> CityChunk:
+	var ch := CityChunk.new()
+	ch.key = key
+	ch.origin = Vector3(key.x, 0.0, key.y) * City.CHUNK
+	var d := ParisMap.read("chunk_%d_%d.bin" % [key.x, key.y])
+	ch.base_mesh = _static_mesh(d)
+	ch.mesh = _flat_walls(d["walls"], d["homes"], false)
+	ch.court_mesh = _flat_walls(d["walls"], d["homes"], true)
+	ch.picture = d["picture"]
+	ch.hits = _hits(d)
+	var trees: Array = []
+	for p: Vector3 in d["trees"]:
+		var t := tree_at(p)
+		t["pos"] = p + ch.origin
+		trees.append(t)
+	if not trees.is_empty():
+		ChunkBuilder.add_trees(trees, ch)
+	return ch
+
+
+## How the tree at `p` (inside its chunk) stands.
+static func tree_at(p: Vector3) -> Dictionary:
+	var seed_ := absf(fmod(p.x * 12.9898 + p.z * 78.233, 1.0))
+	return {"yaw": seed_ * TAU, "scale": 0.95 + 0.4 * fmod(seed_ * 7.3, 1.0), "color": City.TREE_COLORS[int(seed_ * 3.99)]}
+
+
+static func _static_mesh(d: Dictionary) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = d["v"]
+	arrays[Mesh.ARRAY_NORMAL] = d["n"]
+	arrays[Mesh.ARRAY_COLOR] = d["c"]
+	arrays[Mesh.ARRAY_TEX_UV2] = d["u"]
+	arrays[Mesh.ARRAY_INDEX] = d["i"]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.surface_set_material(0, ParisLook.material())
+	return m
+
+
+## The walls on the street, or all the others.
+static func _flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var spec := PackedFloat32Array()
+	var index := PackedInt32Array()
+	var f := ParisFacades.new()
+	for i in walls.size() / ParisFacades.WALL:
+		f.read(walls, i, homes)
+		if f.street == courts:
+			continue
+		var y0 := minf(minf(f.a.y, f.b.y), f.base) - FOUNDATION
+		var at := v.size()
+		v.append_array([Vector3(f.a.x, y0, f.a.z), Vector3(f.b.x, y0, f.b.z), Vector3(f.b.x, f.eave, f.b.z), Vector3(f.a.x, f.eave, f.a.z)])
+		uv.append_array([Vector2(0.0, y0 - f.base), Vector2(f.bays, y0 - f.base), Vector2(f.bays, f.eave - f.base), Vector2(0.0, f.eave - f.base)])
+		var tint := Color(f.tint.r / 3.0, f.tint.g / 3.0, f.tint.b / 3.0, f.seed_ / 255.0)
+		for k in 4:
+			n.append(f.out)
+			c.append(tint)
+			uv2.append(Vector2(f.floors, f.roof))
+			spec.append_array([f.first, f.each, f.bay, f.code()])
+		index.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
+	if v.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_CUSTOM0] = spec
+	arrays[Mesh.ARRAY_INDEX] = index
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.surface_set_material(0, ParisLook.wall_material())
+	return m
+
+
+## Triangles to collide with, in squares: the ground, and the walls.
+static func _hits(d: Dictionary) -> Array[PackedVector3Array]:
+	var side := int(City.CHUNK / HIT_CELL)
+	var out: Array[PackedVector3Array] = []
+	for i in side * side:
+		out.append(PackedVector3Array())
+	var hit: PackedVector3Array = d["hit"]
+	for i in range(0, hit.size(), 3):
+		var m := (hit[i] + hit[i + 1] + hit[i + 2]) / 3.0
+		out[clampi(int(m.z / HIT_CELL), 0, side - 1) * side + clampi(int(m.x / HIT_CELL), 0, side - 1)].append_array([hit[i], hit[i + 1], hit[i + 2]])
+	var walls: PackedFloat32Array = d["walls"]
+	var homes: PackedFloat32Array = d["homes"]
+	var f := ParisFacades.new()
+	for i in walls.size() / ParisFacades.WALL:
+		f.read(walls, i, homes)
+		var y0 := minf(f.a.y, f.b.y) - FOUNDATION
+		var p := Vector3(f.a.x, y0, f.a.z)
+		var q := Vector3(f.b.x, y0, f.b.z)
+		var up := Vector3(0.0, maxf(f.eave - y0, 3.0), 0.0)
+		var m := (p + q) * 0.5
+		out[clampi(int(m.z / HIT_CELL), 0, side - 1) * side + clampi(int(m.x / HIT_CELL), 0, side - 1)].append_array([p, q + up, q, p, p + up, q + up])
+	return out

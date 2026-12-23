@@ -34,7 +34,10 @@ var _detail_at := Vector3(INF, 0.0, 0.0)  ## Where the focus was when we last lo
 
 
 func _ready() -> void:
-	ChunkBuilder.warm_up()
+	if City.paris != null:
+		ParisChunks.warm_up()
+	else:
+		ChunkBuilder.warm_up()
 
 
 func _exit_tree() -> void:
@@ -206,7 +209,7 @@ func _drop_detail(ch: CityChunk) -> void:
 
 ## Runs on a worker thread.
 func _build_detail(k: Vector2i) -> void:
-	var d := ChunkDetail.build(k)
+	var d := ChunkDetail.build(k) if City.paris == null else ParisDetail.build(k)
 	_lock.lock()
 	_details.append(d)
 	_lock.unlock()
@@ -220,7 +223,7 @@ func _start(key: Vector2i, urgent: bool) -> void:
 
 ## Runs on a worker thread.
 func _build(key: Vector2i) -> void:
-	var ch := ChunkBuilder.build(key)
+	var ch := ChunkBuilder.build(key) if City.paris == null else ParisChunks.build(key)
 	_lock.lock()
 	_done.append(ch)
 	_lock.unlock()

@@ -69,6 +69,7 @@ const TREE_COLORS := [
 	Color(0.24, 0.42, 0.16), Color(0.3, 0.48, 0.18), Color(0.2, 0.36, 0.17), Color(0.36, 0.5, 0.2),
 ]
 
+static var paris: ParisMap                 ## The real Paris instead of the city below; null for the latter.
 static var half_blocks := DEFAULT_HALF_BLOCKS
 static var half_extent := DEFAULT_HALF_BLOCKS * BLOCK        ## The outer ring road.
 static var coast := DEFAULT_HALF_BLOCKS * BLOCK + PROMENADE  ## The land ends here; then the sea.
@@ -196,6 +197,8 @@ static func chunk_of(p: Vector3) -> Vector2i:
 
 
 static func chunk_has_land(c: Vector2i) -> bool:
+	if paris != null:
+		return paris.has_chunk(c)
 	var x0 := c.x * CHUNK
 	var z0 := c.y * CHUNK
 	return x0 < coast and x0 + CHUNK > -coast and z0 < coast and z0 + CHUNK > -coast
@@ -229,6 +232,8 @@ static func is_on_land(x: float, z: float) -> bool:
 
 ## Height of the walkable surface (roads at 0, sidewalks at CURB_H).
 static func ground_height(x: float, z: float) -> float:
+	if paris != null:
+		return paris.ground_height(x, z)
 	if not is_on_land(x, z):
 		return -1.2
 	if absf(x) > half_extent + ROAD_HALF or absf(z) > half_extent + ROAD_HALF:
@@ -241,6 +246,8 @@ static func ground_height(x: float, z: float) -> float:
 
 ## The nearest drivable lane: {"pos": Vector3, "dir": Vector3, "sidewalk": Vector3}.
 static func nearest_lane(p: Vector3) -> Dictionary:
+	if paris != null:
+		return paris.nearest_lane(p)
 	var cx := clampf(p.x, -half_extent, half_extent)
 	var cz := clampf(p.z, -half_extent, half_extent)
 	var ix := clampi(roundi(cx / BLOCK), -half_blocks, half_blocks)

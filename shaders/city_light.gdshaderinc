@@ -19,11 +19,19 @@ global uniform vec4 city_sun_color;           // strength of the sun; a: how muc
 global uniform vec4 city_sun_dir;             // direction to the sun
 global uniform vec4 city_lamps;               // xy: the player, z: where the city ends, w: strength of the street lamps
 
+global uniform sampler2D city_ground : filter_linear, repeat_disable;       // r: height of the streets, where they are not level
+global uniform vec4 city_ground_area;         // xy: corner of that map, z: 1 / its width; 0 when the city is level
+
 const float CITY_MAP_SIZE = 1600.0;                    // see CityLight
 const vec2 CITY_VOLUME_SIZE = vec2(400.0, 1600.0);
 const float CITY_VOLUME_TOP = 90.0;
 const float CITY_VOLUME_EDGE = 0.5 / 12.0;
 const vec3 CITY_BOUNCE = vec3(1.45, 1.33, 1.16);       // walls and pavements are warmer than the sun
+
+// All heights below are above the street.
+float city_ground_at(vec2 p) {
+	return city_ground_area.z > 0.0 ? textureLod(city_ground, (p - city_ground_area.xy) * city_ground_area.z, 0.0).r : 0.0;
+}
 
 vec3 city_volume_uvw(vec3 q, float size) {
 	return vec3(q.xz / size, clamp(sqrt(max(q.y, 0.0) / CITY_VOLUME_TOP), CITY_VOLUME_EDGE, 1.0 - CITY_VOLUME_EDGE));
@@ -173,6 +181,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 
 #define CITY_LIGHT_START \
 	vec3 cl_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; \
+	cl_p.y -= city_ground_at(cl_p.xz); \
 	vec3 cl_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; \
 	vec3 cl_d = reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, cl_n); \
 	vec4 cl_sky; \

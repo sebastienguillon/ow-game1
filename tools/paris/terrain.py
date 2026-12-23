@@ -1,0 +1,240 @@
+"""Second step of bake.py: the ground's faces get heights and become triangles.
+
+Faces that meet at different heights get an upright strip in between: that makes curbs, quay walls and steps.
+"""
+import concurrent.futures
+
+import numpy as np
+import shapely
+from scipy import ndimage
+from shapely import STRtree
+from shapely.geometry import LineString
+from shapely.ops import polygonize
+
+import ground as G
+from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
+
+CELL = 10                       # Long faces are cut every so many meters, to follow the slope.
+CURB_WIDTH, GUTTER_WIDTH = 0.30, 0.24
+STEP = 0.14                     # Height of a curb.
+UPPER, LOW, DECK = 0, 1, 2      # Which ground: the city's, the quays by the water, the bridges.
+RAISED = {STREET: -STEP / 2, GUTTER: -STEP / 2, BRIDGE: -STEP / 2}      # all others: +STEP / 2
+
+
+def level_of(kinds):
+    out = np.full(len(kinds), UPPER)
+    out[np.isin(kinds, (QUAY,))] = LOW
+    out[np.isin(kinds, (BRIDGE, BRIDGE_WALK))] = DECK
+    return out
+
+
+def smooth_where(raster, mask, sigmas):
+    """The raster smoothed from the pixels in the mask only, and carried on beyond them."""
+    out = np.zeros_like(raster, np.float32)
+    done = np.zeros(raster.shape, bool)
+    m = mask.astype(np.float32)
+    for s in sigmas:
+        # Wide smoothing works on a smaller picture.
+        f = 4 if s >= 8 else 1
+        shrink = lambda a: a.reshape(a.shape[0] // f, f, a.shape[1] // f, f).mean(axis=(1, 3)) if f > 1 else a
+        grow = lambda a: ndimage.zoom(a, f, order=1, grid_mode=True, mode="nearest") if f > 1 else a
+        w = grow(ndimage.gaussian_filter(shrink(m), s / f, truncate=3))
+        z = grow(ndimage.gaussian_filter(shrink(raster * m), s / f, truncate=3))
+        new = (w > (0.2 if s == sigmas[0] else 0.01)) & ~done
+        out[new] = z[new] / w[new]
+        done |= new
+    if not done.all():
+        out[~done] = np.median(raster[mask]) if mask.any() else RIVER
+    return out
+
+
+class Levels:
+    """Smooth heights of the three grounds, each from its own pixels."""
+
+    def __init__(self, r):
+        self.x0, self.y1 = r["area"][0], r["area"][3]
+        F = np.array(r["faces"], dtype=object)
+        kinds = np.append(r["kinds"], WATER)
+        label = G.paint(F, np.argsort(-shapely.area(shapely.envelope(F))), r["area"])
+        kind = kinds[label]
+        level = np.append(level_of(r["kinds"]), -1)[label]
+        level[np.isin(kind, (HOUSE, WATER, WALL))] = -1
+        self.kind = kind
+        h = r["h"]
+        level[(level == UPPER) & self.strange(h.ground, level == UPPER)] = -1
+        inner = lambda k: ndimage.binary_erosion(level == k, iterations=2 if k != UPPER else 1)
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
+                (h.ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, DECK, (4.0, 10.0, 30.0))]))
+
+    @staticmethod
+    def strange(ground, known, width=20, most=0.6):
+        """Where the scan saw stairs down to the metro, building sites or tents instead of the street: more than
+        `most` m off the middle height of the `width` m around."""
+        f = 4
+        shrink = lambda a: a.reshape(a.shape[0] // f, f, a.shape[1] // f, f)
+        n = shrink(known).sum(axis=(1, 3))
+        mean = shrink(ground * known).sum(axis=(1, 3)) / np.maximum(n, 1)
+        near = ndimage.distance_transform_edt(n == 0, return_distances=False, return_indices=True)
+        middle = ndimage.median_filter(mean[tuple(near)], size=int(width * 2 / f) * 2 + 1)
+        off = np.abs(ground - ndimage.zoom(middle, f, order=1, grid_mode=True, mode="nearest")) > most
+        return ndimage.binary_dilation(off, iterations=2)
+
+    def at(self, level, x, y):
+        """Between the pixels, for arrays of points."""
+        c, r = (x - self.x0) * 2 - 0.5, (self.y1 - y) * 2 - 0.5
+        out = np.zeros(len(x))
+        for k, m in enumerate(self.maps):
+            s = level == k
+            out[s] = ndimage.map_coordinates(m, [r[s], c[s]], order=1, mode="nearest")
+        return out
+
+
+def flat(g):
+    """Only the surfaces of a mixed collection."""
+    parts = shapely.get_parts(shapely.get_parts(g))
+    return shapely.union_all(parts[shapely.get_dimensions(parts) == 2])
+
+
+def parents(r):
+    """The faces of ground.py joined by kind, with the curb stones and the gutter added: [(Polygon, kind, level)]."""
+    F, kinds = np.array(r["faces"], dtype=object), r["kinds"]
+    level = level_of(kinds)
+    whole = {}
+    for k, l in {(int(a), int(b)) for a, b in zip(kinds, level) if a != HOUSE}:
+        # Walls stay apart: each has its own height.
+        whole[k, l] = shapely.union_all(F[(kinds == k) & (level == l)], grid_size=SNAP)
+    out = []
+    for road, walks, l in ((STREET, (SIDEWALK, COURT, GARDEN), UPPER), (BRIDGE, (BRIDGE_WALK,), DECK)):
+        if (road, l) not in whole:
+            continue
+        street = whole[road, l]
+        near = street.buffer(CURB_WIDTH, join_style="mitre", mitre_limit=2)
+        beside = []
+        for w in walks:
+            if (w, l) in whole:
+                curb = flat(whole[w, l].intersection(near).buffer(-0.04).buffer(0.04, join_style="mitre").intersection(whole[w, l]))
+                beside.append(curb)
+                out.append((curb, CURB, l))
+                whole[w, l] = flat(whole[w, l].difference(curb, grid_size=SNAP))
+        gutter = shapely.union_all(beside).buffer(GUTTER_WIDTH, join_style="mitre", mitre_limit=2)
+        gutter = flat(gutter.intersection(street))
+        out.append((gutter, GUTTER, l))
+        whole[road, l] = flat(street.difference(gutter, grid_size=SNAP))
+    out += [(g, k, l) for (k, l), g in whole.items()]
+    parts = []
+    for g, k, l in out:
+        for part in shapely.get_parts(shapely.simplify(g, 0.02) if k in (CURB, GUTTER) else g):
+            if part.geom_type == "Polygon" and part.area > 0.01:
+                parts.append((part, k, l))
+    return parts
+
+
+def build(r, log=print):
+    """The triangles of the ground: positions (x, y, height), material (a kind) and chunk of each corner."""
+    x0, y0, x1, y1 = r["area"]
+    levels = Levels(r)
+    log("  heights")
+    whole = parents(r)
+    log("  %d joined faces" % len(whole))
+    grid = [LineString([(x, y0), (x, y1)]) for x in range(x0, x1 + 1, CELL)] + [LineString([(x0, y), (x1, y)]) for y in range(y0, y1 + 1, CELL)]
+    P = np.array([g for g, _, _ in whole], dtype=object)
+    net = shapely.union_all(list(shapely.boundary(P)) + [r["built"].boundary] + grid, grid_size=SNAP)
+    F = np.array([f for f in polygonize(net) if f.area > 0.0004], dtype=object)
+    log("  %d pieces" % len(F))
+    inside = shapely.point_on_surface(F)
+    owner = np.full(len(F), -1)
+    a, b = STRtree(P).query(inside, predicate="within")
+    owner[a] = b
+    keep = owner >= 0
+    F, owner = shapely.orient_polygons(F[keep]), owner[keep]
+    kind = np.array([k for _, k, _ in whole])[owner]
+    level = np.array([l for _, _, l in whole])[owner]
+    lift = np.array([RAISED.get(k, STEP / 2) for k in range(12)])[kind]
+    # Walls are as high as the scan says, within reason.
+    wall = kind == WALL
+    if wall.any():
+        up = r["h"].top - r["h"].ground
+        c = shapely.get_coordinates(shapely.point_on_surface(P))
+        high = np.array([np.median(up[max(int((y1 - q[1]) * 2) - 1, 0):int((y1 - q[1]) * 2) + 2, max(int((q[0] - x0) * 2) - 1, 0):int((q[0] - x0) * 2) + 2]) for q in c])
+        high = np.where((high > 0.4) & (high < 3.5), high, 1.0)
+        lift[wall] += high[owner[wall]]
+
+    def heights(x, y, face):
+        z = levels.at(level[face], x, y)
+        base = levels.at(np.zeros(len(x), int), x, y)
+        # Where two grounds nearly meet, they do meet: at the ends of bridges, at the top of ramps.
+        t = np.clip((np.abs(z - base) - 0.35) / 0.4, 0, 1)
+        z = base + (z - base) * t
+        return np.where(kind[face] == WATER, RIVER - 1.5, z + lift[face])
+
+    # The triangles.
+    dry = np.flatnonzero(kind != WATER)
+    tri, of = shapely.get_parts(shapely.constrained_delaunay_triangles(F[dry]), return_index=True)
+    of = dry[of]
+    c = np.round(shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3], 2)
+    area2 = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
+    c[area2 < 0] = c[area2 < 0][:, ::-1]
+    ok = np.abs(area2) > 1e-5
+    c, of = c[ok], of[ok]
+    log("  %d triangles" % len(c))
+    corner_face = np.repeat(of, 3)
+    xy = c.reshape(-1, 2)
+    pos = np.column_stack([xy, heights(xy[:, 0], xy[:, 1], corner_face)])
+
+    # The upright strips. Every edge of every piece, with its other side.
+    ring, piece = shapely.get_rings(F, return_index=True)
+    pts, at = shapely.get_coordinates(ring, return_index=True)
+    same = at[1:] == at[:-1]
+    p, q, f = np.round(pts[:-1][same], 2), np.round(pts[1:][same], 2), piece[at[:-1][same]]
+    zp, zq = heights(p[:, 0], p[:, 1], f), heights(q[:, 0], q[:, 1], f)
+    key = lambda u, v: [tuple(w) for w in np.round(np.column_stack([u, v]) * 100).astype(np.int64).tolist()]
+    other = {k: i for i, k in enumerate(key(q, p))}
+    strips, strip_kind, strip_face = [], [], []
+    for i, k in enumerate(key(p, q)):
+        j = other.get(k)
+        if j is None or kind[f[i]] == WATER:
+            continue
+        # j runs the other way: its start is our end.
+        lp, lq = zq[j], zp[j]
+        if zp[i] - lp > 0.01 or zq[i] - lq > 0.01:
+            if level[f[i]] == DECK and level[f[j]] != DECK:
+                if kind[f[j]] in (WATER, QUAY):
+                    lp, lq = zp[i] - 1.0, zq[i] - 1.0
+            strips.append((p[i], zp[i], q[i], zq[i], min(lp, zp[i]), min(lq, zq[i])))
+            strip_kind.append(kind[f[i]])
+            strip_face.append(f[i])
+    log("  %d upright strips" % len(strips))
+    A = np.array([s[0] for s in strips])
+    B = np.array([s[2] for s in strips])
+    za, zb, la, lb = (np.array([s[i] for s in strips]) for i in (1, 3, 4, 5))
+    quad = np.stack([np.column_stack([A, la]), np.column_stack([B, lb]), np.column_stack([B, zb]), np.column_stack([A, za])], axis=1)
+    # Our piece lies to the left of A -> B, so the strip faces right.
+    d = B - A
+    n = np.column_stack([d[:, 1], -d[:, 0], np.zeros(len(d))]) / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+    return dict(pos=pos.reshape(-1, 3, 3), kind=kind[of], quad=quad, quad_normal=n, quad_kind=np.array(strip_kind),
+        levels=levels)
+
+
+def base_map(levels, area):
+    """Height of the city's own ground, 1 m per pixel, carried across the river: light and far cars use it."""
+    return levels.maps[UPPER][::2, ::2]
+
+
+def draw(t, where, scale, path):
+    """Shaded picture of the triangles, from above."""
+    from PIL import Image, ImageDraw
+    x0, y0, x1, y1 = where
+    im = Image.new("RGB", (int((x1 - x0) * scale), int((y1 - y0) * scale)), "white")
+    d = ImageDraw.Draw(im)
+    colors = dict(G.COLORS)
+    colors.update({CURB: (255, 255, 255), GUTTER: (30, 30, 30)})
+    for p, k in zip(t["pos"], t["kind"]):
+        if p[:, 0].max() > x0 and p[:, 0].min() < x1 and p[:, 1].max() > y0 and p[:, 1].min() < y1:
+            z = p[:, 2].mean()
+            f = 0.6 + 0.4 * ((z * 2) % 1.0)
+            d.polygon([((q[0] - x0) * scale, (y1 - q[1]) * scale) for q in p], fill=tuple(int(c * f) for c in colors[k]))
+    for q, k in zip(t["quad"], t["quad_kind"]):
+        if q[:, 0].max() > x0 and q[:, 0].min() < x1 and q[:, 1].max() > y0 and q[:, 1].min() < y1 and (q[2:, 2] - q[1::-1, 2]).max() > 0.5:
+            d.line([((v[0] - x0) * scale, (y1 - v[1]) * scale) for v in q[:2]], fill=(255, 0, 255), width=2)
+    im.save(path)
