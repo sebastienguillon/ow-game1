@@ -99,8 +99,11 @@ func animate(speed: float, grounded: bool, delta: float) -> void:
 	_write_pose()
 
 
-func set_limp(v: float) -> void:
-	_limp = v
+## Faces `heading`, standing or lying down.
+func pose(heading: float, down: bool) -> void:
+	rotation = Vector3(-1.35 if down else 0.0, heading, 0.0)
+	position.y = 0.3 if down else 0.0
+	_limp = 1.0 if down else 0.0
 
 
 func _write_pose() -> void:

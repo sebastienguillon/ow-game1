@@ -10,6 +10,7 @@ var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var env: Environment
 var sky: ProceduralSkyMaterial
+var real_sky: ShaderMaterial      ## The photographed sky, instead of `sky` (see Realistic).
 var night := 0.0
 
 
@@ -52,5 +53,21 @@ func apply() -> void:
 		env.fog_light_color = horizon
 		env.ambient_light_color = Color(0.13, 0.14, 0.2).lerp(Color(0.62, 0.6, 0.58), day)
 		env.ambient_light_energy = lerpf(1.4, 1.0, day)
+	if real_sky != null:
+		_apply_real(elev, day, low)
 	ChunkBuilder.city_material().set_shader_parameter("night", night)
 	VehicleFactory.material().set_shader_parameter("night", night)
+
+
+## The realistic look has its own light levels: a strong sun, and a sky that really lights the shade.
+func _apply_real(elev: float, day: float, low: float) -> void:
+	var to_sun := sun.basis.z
+	var at := atan2(to_sun.x, -to_sun.z) / TAU + 0.5
+	real_sky.set_shader_parameter("turn", Realistic.SUN_IN_SKY - at)
+	real_sky.set_shader_parameter("day", day * lerpf(0.55, 1.0, smoothstep(0.0, 0.5, elev)))
+	real_sky.set_shader_parameter("day_tint", Vector3(1.0, 1.0, 1.0).lerp(Vector3(1.25, 0.86, 0.66), low * 0.8))
+	sun.light_energy = 3.0 * day
+	env.fog_light_color = Color(0.05, 0.05, 0.065).lerp(Color(0.50, 0.58, 0.68).lerp(Color(0.85, 0.6, 0.45), low * 0.8), day)
+	env.ambient_light_color = Color(0.10, 0.10, 0.13).lerp(Color(0.55, 0.52, 0.48), day)
+	env.ambient_light_energy = lerpf(0.8, 1.0, day)
+	Realistic.set_night(night)

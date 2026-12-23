@@ -13,10 +13,12 @@ extends Node3D
 ##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
 ##   --novsync       uncapped frame rate (to measure performance)
 ##   --shots=DIR --shot-times=2,6,12   save screenshots at those seconds, then quit
+##   --sample        the realistic look, on one street corner (see Realistic)
 
 const SPAWN_BLOCK := Vector2i(-4, -5)   ## Downtown.
 const ENTER_RANGE := 2.6
 const SEA_LEVEL := -1.2
+const SAMPLE_CORNER := Vector2i(2, -3)   ## Intersection shown by --sample.
 
 var chunks: ChunkManager
 var traffic: TrafficManager
@@ -46,6 +48,10 @@ func _ready() -> void:
 	demo = args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
+	if args.has("sample"):
+		Realistic.enable(SAMPLE_CORNER)
+	if Realistic.on:
+		Realistic.prepare(self)
 	_build_environment()
 	_build_static_world()
 
@@ -69,7 +75,7 @@ func _ready() -> void:
 	peds.target_count = int(args.get("peds", peds.target_count))
 
 	# Player on a downtown sidewalk, their car at the curb in front of them.
-	var spawn := SPAWN_BLOCK
+	var spawn := SPAWN_BLOCK if not Realistic.on else SAMPLE_CORNER
 	if args.has("at"):
 		var at := String(args["at"]).split_floats(",")
 		spawn = City.block_of(Vector3(at[0], 0.0, at[1])).clampi(-City.half_blocks, City.half_blocks - 1)
@@ -79,18 +85,25 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	player.teleport(Vector3(x0 + 50.0, City.CURB_H, z0 + City.ROAD_HALF + 2.5))
-	var car := VehicleFactory.create("sports", Color(0.78, 0.05, 0.04))
+	var car := VehicleFactory.create("sports", Color(0.78, 0.05, 0.04)) if not Realistic.on else VehicleFactory.create("sedan", Color(0.58, 0.04, 0.05))
 	add_child(car)
 	car.place(Vector3(x0 + 47.0, 0.62, z0 + City.lane_offset(1)), Vector3.RIGHT)
+	if Realistic.on:
+		# On the sunny side, facing the crossing.
+		player.teleport(Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2))
+		car.place(Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1)), Vector3.LEFT)
 	traffic.keep_vehicle(car)
 	last_vehicle = car
 	rig.follow(player, false)
-	rig.yaw = 0.0
+	rig.yaw = 0.0 if not Realistic.on else 1.35
 
 	_set_focus(player.global_position)
 	chunks.load_now()
 	traffic.prefill()
 	peds.prefill()
+	if Realistic.on:
+		add_child(SampleCorner.create(SAMPLE_CORNER, chunks))
+		tod.hour = 14.9      # the sun then stands where it does in the photographed sky
 	if args.has("hour"):
 		tod.hour = float(args["hour"])
 	tod.apply()
@@ -199,6 +212,10 @@ func _build_environment() -> void:
 	tod.moon = moon
 	tod.env = env
 	tod.sky = sky_mat
+	if Realistic.on:
+		Realistic.light(env, sun)
+		tod.sky = null
+		tod.real_sky = Realistic.sky_material()
 	add_child(tod)
 
 
@@ -207,6 +224,8 @@ func _build_environment() -> void:
 func _build_static_world() -> void:
 	_sea = _follow_plane("Sea", preload("res://shaders/water.gdshader"))
 	_ground = _follow_plane("Roads", preload("res://shaders/ground.gdshader"))
+	if Realistic.on:
+		_ground.material_override = Realistic.street_material()
 
 
 func _follow_plane(plane_name: String, shader: Shader) -> MeshInstance3D:
@@ -323,6 +342,7 @@ func _enter_vehicle(v: Vehicle) -> void:
 	traffic.keep_vehicle(v)
 	v.reset_inputs()
 	v.animate_wheels = true
+	v.occupied = true
 	if last_vehicle != null and last_vehicle != v and is_instance_valid(last_vehicle):
 		traffic.unkeep_vehicle(last_vehicle)
 	vehicle = v
@@ -363,6 +383,7 @@ func _exit_vehicle() -> void:
 		player.stun = 1.4
 		player.grounded = false
 	v.reset_inputs(true)
+	v.occupied = false
 	vehicle = null
 	peds.player_vehicle = null
 	rig.follow(player, false)

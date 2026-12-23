@@ -3,3 +3,7 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 *.png binary
+*.jpg binary
+*.webp binary
+*.exr binary
+*.glb binary

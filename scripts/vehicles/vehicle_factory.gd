@@ -78,6 +78,8 @@ static func material() -> ShaderMaterial:
 
 
 static func random_kind(rg: RandomNumberGenerator) -> String:
+	if Realistic.on:
+		return "taxi" if rg.randf() < 0.12 else "sedan"
 	var total := 0
 	for e in TRAFFIC_MIX:
 		total += int(e[1])
@@ -170,6 +172,8 @@ static func create(kind: String, paint: Color) -> Vehicle:
 		wm.position = v.wheel_mounts[i] - Vector3(0.0, rest - STATIC_SAG, 0.0)
 		v.add_child(wm)
 		v.wheel_nodes.append(wm)
+	if _is_real(kind):
+		_dress_real(v)
 	v.finalize()
 	return v
 
@@ -206,8 +210,53 @@ static func _body_mesh(kind: String) -> ArrayMesh:
 	return _body_meshes[kind]
 
 
+## For a change of look (see Realistic).
+static func forget_far_meshes() -> void:
+	_far_meshes.clear()
+
+
+## Only the sedan has a realistic model so far.
+static func _is_real(kind: String) -> bool:
+	return Realistic.on and (kind == "sedan" or kind == "taxi")
+
+
+## Swaps the plain meshes for the detailed ones. Physics and collision do not change.
+static func _dress_real(v: Vehicle) -> void:
+	v.body_mesh.mesh = Realistic.car_mesh("body")
+	v.body_mesh.position.y = -v.ride_height
+	v.body_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shadow := MeshInstance3D.new()      # the light mesh is plenty for a shadow
+	shadow.name = "Shadow"
+	shadow.mesh = Realistic.car_mesh("far")
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	v.body_mesh.add_child(shadow)
+	var glass := MeshInstance3D.new()
+	glass.name = "Glass"
+	glass.mesh = Realistic.car_mesh("glass")
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.body_mesh.add_child(glass)
+	for i in Vehicle.WHEELS:
+		v.wheel_nodes[i].mesh = null
+		var w := MeshInstance3D.new()
+		w.mesh = Realistic.car_mesh("wheel")
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
+		v.wheel_nodes[i].add_child(w)
+	v.occupant = MeshInstance3D.new()
+	v.occupant.name = "Occupant"
+	v.occupant.mesh = Realistic.seated_mesh(randi() % Person.PEOPLE.size())
+	v.occupant.position = Vector3(-0.37, 0.66, 0.2)
+	v.occupant.visible = false
+	v.occupant.visibility_range_end = 60.0
+	v.occupant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.body_mesh.add_child(v.occupant)
+
+
 ## Body and wheels in one mesh, for traffic drawn as MultiMesh instances.
 static func far_mesh(kind: String) -> ArrayMesh:
+	if not _far_meshes.has(kind) and _is_real(kind):
+		# The model stands on the road; vehicles have their origin at ride height.
+		_far_meshes[kind] = Realistic.lifted(Realistic.car_mesh("far"), -ride_height(kind))
 	if not _far_meshes.has(kind):
 		var p := preset_of(kind)
 		var mb := MeshBuilder.new()

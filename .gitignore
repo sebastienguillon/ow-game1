@@ -3,3 +3,5 @@
 # Bundled engine binaries (download from godotengine.org)
 tools/godot/
 
+# Python
+__pycache__/

@@ -2,7 +2,8 @@
 
 An open-world sandbox prototype in the spirit of GTA: a procedural city to explore on foot or by car,
 arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a day/night cycle.
-Built with Godot 4.8 (GDScript, Jolt physics). Everything is generated in code, with no imported assets.
+Built with Godot 4.8 (GDScript, Jolt physics). The city is generated in code.
+A more realistic look is being tried out on one street corner: see [The realistic sample](#the-realistic-sample).
 
 ![Driving at sunset](docs/screenshots/02-driving-sunset.png)
 
@@ -15,6 +16,7 @@ Double-click `play.cmd` in Explorer. To add options, open a terminal in this fol
 |---|---|
 | `play.cmd` | Play |
 | `.\play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
+| `sample.cmd` | Play on the sample street corner, with the realistic look |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
 | `run_tests.cmd` | Headless tests, about 30 s |
@@ -64,7 +66,11 @@ scripts/
   characters/             Player, crowd (pedestrian_manager.gd), the humanoid mesh
   systems/                Camera rig, time of day
   ui/                     HUD, minimap, pause menu
+  realistic.gd            The realistic look (--sample): materials, meshes and light
+  sample_corner.gd        What stands on the sample corner: trees, furniture, lamps, signs
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
+assets/                   Models and textures of the realistic look (docs/CREDITS.md)
+tools/blender/            Scripts that build those models
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes)
 ```
 
@@ -82,6 +88,41 @@ Key design choices:
   are computed on the graphics card. The geometry is just boxes.
 - **The vehicle physics is our own code**, not Godot's VehicleBody3D: four ray-cast wheels on a rigid body.
   You can tune the feel directly in `vehicle.gd` and the presets in `vehicle_factory.gd`.
+
+## The realistic sample
+
+`sample.cmd` (or `play.cmd -- --sample`) shows how the game could look. Normal play doesn't use any of it.
+
+![The sample corner](docs/screenshots/06-sample-corner.jpg)
+
+- **Buildings**: photographed brick, plaster and concrete. On the four blocks around the crossing, windows, shop
+  fronts, ledges and awnings are modelled. Farther away the same facades are drawn flat. Behind each window,
+  the shader draws a furnished room.
+- **People**: five models with clothes, hair and natural motion. The nearest 20 at most have a skeleton.
+  The others are light copies whose walk is stored in a texture.
+- **Car**: one sedan with an interior and a driver. The other kinds of car keep their simple shape.
+- **Light**: a photographed sky, light that bounces between surfaces (SDFGI), soft shadows, contact shading.
+
+Measured on 2026-12-23 on the same PC, 2560 × 1440 window, 20 s drive starting at the corner
+(`bench.cmd --sample`), one run for the normal look and two for the sample:
+
+| | Normal look | Sample |
+|---|---|---|
+| Graphics card, average per frame | 5.2 ms | 12.9 ms |
+| Graphics card, 99% of frames within | 6.0 ms | 15.3 ms |
+| Graphics card, longest | 6.3 ms | 20 and 23 ms |
+| Processor, one tick, average | 2.1 ms | 3.3 ms |
+| Frame rate without a cap | not measured on this drive | 71 and 72 fps |
+| Video memory | 0.6 GB | 1.9 GB |
+
+- At 60 Hz a frame has 16.7 ms, so the sample fits, but with little room left. A few frames go over.
+- One earlier run without a cap also had two long frames (152 and 114 ms) in its first half second.
+  They didn't come back in two more runs, and the cause is unknown.
+- The most expensive parts, roughly: bounced light 1–1.6 ms, glow 1–1.5, sun shadows 1.3, contact shading 1,
+  soft shadow edges 0.9.
+
+The models come from Blender 5.3 scripts in `tools/blender/`; the first lines of each script say how to run it.
+Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Performance
 

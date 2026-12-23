@@ -44,6 +44,7 @@ func _run() -> void:
 		"compact": _test_vehicle.bind("compact"), "sedan": _test_vehicle.bind("sedan"),
 		"sports": _test_vehicle.bind("sports"), "van": _test_vehicle.bind("van"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd, "game": _test_game,
+		"sample": _test_sample,      # last: it changes the look of what comes after it
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -384,8 +385,83 @@ func _test_game() -> void:
 		Input.action_release("accelerate")
 		check(is_instance_valid(stolen) and stolen.visible and absf(stolen.forward_speed) > 1.0, "and driven away (%.0f km/h)" % (stolen.forward_speed * 3.6))
 	await _check_pause(game)
+	check(not ResourceLoader.has_cached("res://assets/people/man_jacket.glb") and not ResourceLoader.has_cached("res://assets/surfaces/sky.exr"),
+		"normal play never loads the files of the realistic look")
 	game.queue_free()
 	await frames(2)
+
+
+## The realistic look on one street corner (--sample).
+func _test_sample() -> void:
+	const CORNER := Vector2i(2, -3)
+	var key := City.chunk_of(City.intersection_pos(CORNER) + Vector3(1.0, 0.0, 1.0))
+	var plain := ChunkBuilder.build(key)
+	Realistic.enable(CORNER)
+	var real := ChunkBuilder.build(key)
+	check(real.boxes == plain.boxes and real.trunks == plain.trunks, "the realistic look leaves collision as it was")
+	check(real.signs.size() > 10 and real.mesh.surface_get_array_index_len(0) > plain.mesh.surface_get_array_index_len(0) * 5,
+		"shop fronts and windows are modelled (%d shops, %d triangles)" % [real.signs.size(), real.mesh.surface_get_array_index_len(0) / 3])
+
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	await frames(60)
+	var p: Player = game.player
+	var body := p.visual as Person
+	check(body != null and p.grounded, "the player is a lifelike person, standing on the sidewalk")
+	var corner := game.get_node("SampleCorner") as Node3D
+	var blocked := 0
+	var furniture := 0
+	for b: StaticBody3D in corner.find_children("*", "StaticBody3D", true, false):
+		var cs := b.get_child(0) as CollisionShape3D
+		var box := b.transform * AABB(cs.position - (cs.shape as BoxShape3D).size * 0.5, (cs.shape as BoxShape3D).size)
+		furniture += 1
+		# On the sidewalk, and clear of the strip where pedestrians walk.
+		var near_x := minf(absf(box.position.x), absf(box.end.x))
+		var near_z := minf(absf(box.position.z), absf(box.end.z))
+		var far_x := maxf(absf(box.position.x), absf(box.end.x))
+		var far_z := maxf(absf(box.position.z), absf(box.end.z))
+		var along_x := near_z >= City.ROAD_HALF and far_z < 8.9 and near_x > City.ROAD_HALF
+		var along_z := near_x >= City.ROAD_HALF and far_x < 8.9 and near_z > City.ROAD_HALF
+		if not (along_x or along_z):
+			blocked += 1
+			print("    in the way: ", box)
+	check(furniture > 25 and blocked == 0, "%d pieces of street furniture leave room to walk" % furniture)
+
+	var crowd: RealCrowd = game.peds._real
+	check(crowd._near.size() > 0 and crowd._near.size() <= RealCrowd.POOL * Person.PEOPLE.size(),
+		"the nearest %d people have a skeleton" % crowd._near.size())
+
+	Input.action_press("move_forward")
+	await frames(25)
+	check(body.clip in ["walk", "jog"], "the player walks (%s)" % body.clip)
+	Input.action_release("move_forward")
+	p.stun = 0.8
+	await frames(5)
+	check(body.clip == "fall", "falls when hit")
+	await frames(90)
+	check(body.clip == "idle", "and gets up again")
+
+	var v: Vehicle = game.last_vehicle
+	game._enter_vehicle(v)
+	Input.action_press("accelerate")
+	await frames(90)
+	Input.action_release("accelerate")
+	check(v.occupant.visible and v.forward_speed > 5.0, "someone sits at the wheel while driving (%.0f km/h)" % (v.forward_speed * 3.6))
+	Input.action_press("brake")
+	var n := 0
+	while v.forward_speed > 0.5 and n < 300:
+		await physics_frame
+		n += 1
+	Input.action_release("brake")
+	game._toggle_vehicle()
+	await frames(5)
+	check(not v.occupant.visible, "and the seat is empty afterwards")
+	game.tod.hour = 22.0
+	await frames(3)
+	check(Realistic.lamps.size() >= 8 and Realistic.lamps.all(func(l: Light3D) -> bool: return l.visible), "the street lamps are lit at night")
+	game.queue_free()
+	await frames(2)
+	Realistic.disable()
 
 
 ## The pause menu, through real key events, while everything is moving.

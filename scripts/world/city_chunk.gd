@@ -18,6 +18,8 @@ var trees: MultiMesh
 var boxes := PackedVector3Array()
 ## Tree trunk centers (local space); they all use the same box.
 var trunks := PackedVector3Array()
+## Shop names (local space), see FacadeBuilder.
+var signs: Array = []
 var solid := false
 var _instances: Array[RID] = []
 var _body := RID()
@@ -41,6 +43,8 @@ func show(scenario: RID) -> void:
 func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
 	var i := RenderingServer.instance_create2(base, scenario)
 	RenderingServer.instance_set_transform(i, xf)
+	if Realistic.on:
+		RenderingServer.instance_geometry_set_flag(i, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)   # takes part in SDFGI
 	return i
 
 

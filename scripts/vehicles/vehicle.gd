@@ -59,6 +59,8 @@ var reversing := false
 var controller: AIDriver = null
 var body_mesh: MeshInstance3D
 var paint := Color.WHITE
+var occupant: MeshInstance3D    ## Whoever sits at the wheel, in the realistic look.
+var occupied := false           ## The player is driving.
 var animate_wheels := true      ## Off for traffic too far away for it to show.
 var _driven_count := 2
 var _cornering := 10000.0
@@ -278,6 +280,8 @@ func _update_visuals(delta: float) -> void:
 			if front and steer_angle != 0.0:
 				b = Basis(Vector3.UP, -steer_angle) * b
 			wheel_nodes[i].transform = Transform3D(b, m)
+	if occupant != null:
+		occupant.visible = occupied or controller != null
 	var lit := 1.0 if braking or (handbrake and absf(forward_speed) > 1.0) else 0.0
 	if lit != _brake_shown:
 		_brake_shown = lit

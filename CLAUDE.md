@@ -15,7 +15,7 @@ README.md explains the architecture.
 What that means in practice:
 
 - Judge by the worst frames (p99, max, dropped frames), not by the average fps. A frame has 16.7 ms.
-- The CPU's main thread is the scarce resource. The GPU has room to spare.
+- The CPU's main thread is the scarce resource. In the normal look, the GPU has room to spare.
 - Cost must depend on what is near the player, never on the size of the map.
 - Measure before and after any change that can cost frame time. Write the numbers down in README.md.
 
@@ -49,6 +49,22 @@ Traps met so far:
 - The first launch after a shader change freezes for a few seconds while the shaders compile.
 - Jolt's "maximum number of jobs" warning shows up when test groups run in parallel. It didn't when a group ran alone.
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
+
+## The realistic look (`--sample`)
+
+A sample for the owner to judge, on the four blocks around `Game.SAMPLE_CORNER`. **Normal play must not load any of it**
+(a test checks this). Other classes only ask `Realistic.on` and take materials and meshes from `Realistic`.
+
+- Models come from `tools/blender/*.py` (Blender 5.3; people also need the MPFB add-on and its MakeHuman assets).
+  Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
+- Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
+  no compression for `sky.exr`, which would take over a minute to import).
+- Axes: Blender -Y is +Z in Godot. People face -Y in Blender, cars +Y.
+- glTF vertex colours are linear in Godot.
+- Without a renderer (tests), meshes can't be baked from a skeleton and MultiMesh transforms read back as identity.
+- The graphics card is at 13 ms of 16.7 here, so unlike in the normal look it has no room to spare.
+  Dropped because of their cost: SSIL and subsurface scattering. Near people and cars cast the shadows
+  of their light "far" meshes.
 
 ## Git
 

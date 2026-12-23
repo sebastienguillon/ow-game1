@@ -63,12 +63,19 @@ var _on_crosswalks := {}                  ## Vector3i -> Array of indices
 var _ragdolls: Array = []                 ## [body, index, seconds left]
 var _idle_bodies: Array[RigidBody3D] = []
 var _mm := MultiMesh.new()
+var _real: RealCrowd                      ## Draws lifelike people instead (see Realistic).
 var _rng := RandomNumberGenerator.new()
 var _tick_count := 0
 
 
 func _ready() -> void:
 	_rng.randomize()
+	if Realistic.on:
+		_real = RealCrowd.new()
+		_real.name = "RealCrowd"
+		add_child(_real)
+		_resize(target_count)
+		return
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_custom_data = true
 	_mm.mesh = Humanoid.shared_mesh()
@@ -87,13 +94,16 @@ func _resize(count: int) -> void:
 		a.resize(count)
 	for i in range(count - 1, old - 1, -1):
 		_free.append(i)
-	_mm.instance_count = count     # this clears every instance
+	if _real != null:
+		_real.resize(count)
+	else:
+		_mm.instance_count = count     # this clears every instance
 	for i in count:
 		if state[i] == WALKING:
-			_write(i, 0.0)
+			_write(i, 0.0, 0.0)
 		else:
 			_hide(i)
-	_mm.reset_instances_physics_interpolation()
+		_snap(i)
 
 
 func _physics_process(delta: float) -> void:
@@ -116,7 +126,12 @@ func _tick(delta: float) -> void:
 		_review(i)
 	if _tick_count % 30 == 1:
 		var reach := Vector3(despawn_distance + 60.0, 20.0, despawn_distance + 60.0)
-		_mm.custom_aabb = AABB(focus - reach, reach * 2.0)
+		if _real != null:
+			_real.bounds(AABB(focus - reach, reach * 2.0))
+		else:
+			_mm.custom_aabb = AABB(focus - reach, reach * 2.0)
+	if _real != null and _tick_count % 8 == 0:
+		_real.choose_near(state, pos, focus)
 	_cars_versus_people()
 	_update_ragdolls(delta)
 	for k in 3:
@@ -168,15 +183,27 @@ func _walk(i: int, delta: float) -> void:
 			_turning[i] = 0
 		_face(i)
 	_phase[i] = fmod(_phase[i] + delta * (1.5 + speed * 1.7), TAU)
-	_write(i, sin(_phase[i]) * minf(speed / 4.5, 1.0) * 0.8)
+	_write(i, speed, s)
 
 
-## Sends the instance to the renderer, which interpolates between ticks.
-func _write(i: int, swing: float) -> void:
+## Sends the instance to the renderer, which interpolates between ticks. `moved` is the
+## distance covered since the last time.
+func _write(i: int, speed: float, moved: float) -> void:
 	var c := _cos[i]
 	var s := _sin[i]
-	_mm.set_instance_transform(i, Transform3D(Vector3(c, 0.0, -s), Vector3(0.0, _size[i], 0.0), Vector3(s, 0.0, c), pos[i]))
-	_mm.set_instance_custom_data(i, Color(swing, 0.0, _look[i].x, _look[i].y))
+	var xf := Transform3D(Vector3(c, 0.0, -s), Vector3(0.0, _size[i], 0.0), Vector3(s, 0.0, c), pos[i])
+	if _real != null:
+		_real.show_person(i, xf, speed, moved)
+		return
+	_mm.set_instance_transform(i, xf)
+	_mm.set_instance_custom_data(i, Color(sin(_phase[i]) * minf(speed / 4.5, 1.0) * 0.8, 0.0, _look[i].x, _look[i].y))
+
+
+func _snap(i: int) -> void:
+	if _real != null:
+		_real.snap(i)
+	else:
+		_mm.reset_instance_physics_interpolation(i)
 
 
 func _face(i: int) -> void:
@@ -185,6 +212,9 @@ func _face(i: int) -> void:
 
 
 func _hide(i: int) -> void:
+	if _real != null:
+		_real.hide_person(i, focus)
+		return
 	_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), focus))
 
 
@@ -311,8 +341,8 @@ func _try_spawn(at_start: bool) -> void:
 	_head_for_corner(i)
 	_yaw[i] = atan2(-step[i].x, -step[i].z)
 	_face(i)
-	_write(i, 0.0)
-	_mm.reset_instance_physics_interpolation(i)
+	_write(i, 0.0, 0.0)
+	_snap(i)
 
 
 func _remove(i: int) -> void:
@@ -322,7 +352,7 @@ func _remove(i: int) -> void:
 	state[i] = FREE
 	_free.append(i)
 	_hide(i)
-	_mm.reset_instance_physics_interpolation(i)
+	_snap(i)
 
 
 # --- Cars ----------------------------------------------------------------------------
@@ -398,7 +428,10 @@ func knock_down(i: int, v: Vehicle) -> void:
 	body.angular_velocity = Vector3(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-3.0, 3.0), _rng.randf_range(-6.0, 6.0))
 	v.apply_central_impulse(-vel * 70.0 * 0.25)
 	_ragdolls.append([body, i, RAGDOLL_TIME])
-	_mm.set_instance_custom_data(i, Color(0.0, 1.0, _look[i].x, _look[i].y))
+	if _real != null:
+		_real.fall(i, pos[i])
+	else:
+		_mm.set_instance_custom_data(i, Color(0.0, 1.0, _look[i].x, _look[i].y))
 
 
 func _borrow_body() -> RigidBody3D:
@@ -442,4 +475,7 @@ func _update_ragdolls(delta: float) -> void:
 			var i: int = item[1]
 			var xf := body.global_transform
 			pos[i] = xf.origin
-			_mm.set_instance_transform(i, Transform3D(xf.basis * _size[i], xf.origin))
+			if _real != null:
+				_real.lie(i, xf)
+			else:
+				_mm.set_instance_transform(i, Transform3D(xf.basis * _size[i], xf.origin))

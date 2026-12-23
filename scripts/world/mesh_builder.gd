@@ -5,12 +5,18 @@ extends RefCounted
 ## Godot treats clockwise triangles as front faces. add_tri() and add_quad() choose
 ## the winding from the normal you pass, so callers only describe geometry.
 
+## Stretch the window grid of a wall so that it holds a whole number of windows (Realistic).
+static var fit_windows := false
+
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var uvs := PackedVector2Array()
 var uv2s := PackedVector2Array()
 var indices := PackedInt32Array()
+
+## Width of a window cell for the wall styles City.S_OFFICE to S_HOUSE, as in the city shaders.
+const WINDOW_WIDTHS := [3.0, 3.4, 6.0, 3.6]
 
 
 func is_empty() -> bool:
@@ -76,6 +82,9 @@ func add_box(mn: Vector3, mx: Vector3, col: Color, wall_style: float, top_style:
 
 func _wall(a: Vector3, b: Vector3, top: float, n: Vector3, c: Color, uv2: Vector2, v0: float) -> void:
 	var length := Vector2(b.x - a.x, b.z - a.z).length()
+	if fit_windows and uv2.y < WINDOW_WIDTHS.size():
+		var w: float = WINDOW_WIDTHS[int(uv2.y)]
+		length = maxf(roundf(length / w), 1.0) * w
 	add_quad(a, b, Vector3(b.x, top, b.z), Vector3(a.x, top, a.z), n, c,
 		Vector2(0.0, a.y - v0), Vector2(length, b.y - v0), Vector2(length, top - v0), Vector2(0.0, top - v0), uv2)
 

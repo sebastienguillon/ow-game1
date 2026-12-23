@@ -15,7 +15,7 @@ var gravity := 20.0
 var camera_yaw := 0.0     ## Set by Game from the camera, so "forward" is where you look.
 var grounded := true
 var stun := 0.0
-var visual: Humanoid
+var visual: Node3D        ## A Humanoid, or a Person in the realistic look: both answer the same calls.
 var _heading := 0.0
 var _area: Area3D
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -32,7 +32,7 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = FEET_GAP + 0.65
 	add_child(cs)
-	visual = Humanoid.new()
+	visual = Person.create("man_jacket") if Realistic.on else Humanoid.new()
 	visual.name = "Visual"
 	add_child(visual)
 	visual.dress(Humanoid.pack_look(1, 0, 0, 4, 0))
@@ -95,9 +95,7 @@ func _physics_process(delta: float) -> void:
 	var flat_speed := hv.length()
 	if flat_speed > 0.2 and stun <= 0.0:
 		_heading = lerp_angle(_heading, atan2(-hv.x, -hv.z), 1.0 - exp(-12.0 * delta))
-	visual.rotation = Vector3(-1.35 if stun > 0.4 else 0.0, _heading, 0.0)
-	visual.position.y = 0.3 if stun > 0.4 else 0.0
-	visual.set_limp(1.0 if stun > 0.4 else 0.0)
+	visual.pose(_heading, stun > 0.4)
 	visual.animate(flat_speed if stun <= 0.0 else 0.0, grounded, delta)
 
 

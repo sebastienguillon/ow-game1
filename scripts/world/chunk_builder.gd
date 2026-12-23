@@ -22,6 +22,8 @@ static func warm_up() -> void:
 
 
 static func city_material() -> ShaderMaterial:
+	if Realistic.on:
+		return Realistic.city_material()
 	if _city_material == null:
 		_city_material = ShaderMaterial.new()
 		_city_material.shader = preload("res://shaders/city.gdshader")
@@ -31,6 +33,8 @@ static func city_material() -> ShaderMaterial:
 ## Trunk and crown in one mesh. foliage.gdshader tints the crown (UV.x = 1) with
 ## the instance color.
 static func tree_mesh() -> ArrayMesh:
+	if Realistic.on:
+		return Realistic.tree_mesh("tiny")
 	if _tree_mesh == null:
 		var trunk := CylinderMesh.new()
 		trunk.top_radius = 0.12
@@ -104,13 +108,17 @@ static func _add_ground(mb: MeshBuilder, ch: CityChunk) -> void:
 
 static func _add_block(mb: MeshBuilder, b: Vector2i, ch: CityChunk) -> void:
 	var origin := ch.origin
+	var detailed := Realistic.on and Realistic.detailed.has(b)
+	if detailed:
+		ch.signs.append_array(FacadeBuilder.add_block(mb, b, origin))
 	var zone := City.block_zone(b)
 	var x0 := b.x * City.BLOCK - origin.x
 	var z0 := b.y * City.BLOCK - origin.z
 	var e := City.ROAD_HALF
 	var s0 := Vector3(x0 + e, 0.0, z0 + e)
 	var s1 := Vector3(x0 + City.BLOCK - e, City.CURB_H, z0 + City.BLOCK - e)
-	mb.add_box(s0, s1, SLAB_COLOR, City.S_CONCRETE, City.S_SIDEWALK)
+	if not detailed:
+		mb.add_box(s0, s1, SLAB_COLOR, City.S_CONCRETE, City.S_SIDEWALK)
 	_add_collider(ch, s0, s1)
 	if zone == City.Zone.PARK or zone == City.Zone.RESIDENTIAL:
 		var g := City.LOT_INSET
@@ -122,7 +130,9 @@ static func _add_block(mb: MeshBuilder, b: Vector2i, ch: CityChunk) -> void:
 		var col: Color = bd["color"]
 		var style: float = bd["style"]
 		var seed_value: float = bd["seed"]
-		if int(bd["roof"]) == 1:
+		if detailed:
+			pass
+		elif int(bd["roof"]) == 1:
 			mb.add_box(mn, mx, col, style, -1.0, seed_value, Color(-1.0, 0.0, 0.0), City.CURB_H)
 			mb.add_gable(mn, mx, bd["rise"], bd["ridge_x"], col, bd["roof_color"], style, seed_value, City.CURB_H)
 		else:
@@ -138,6 +148,10 @@ static func _add_trees(list: Array, ch: CityChunk) -> void:
 	var k := 0
 	for t: Dictionary in list:
 		var p: Vector3 = t["pos"] - ch.origin
+		ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
+		if Realistic.on and Realistic.detailed.has(City.block_of(t["pos"])):
+			k += 16      # SampleCorner draws this one
+			continue
 		var s: float = t["scale"]
 		var c := cos(t["yaw"]) * s
 		var sn := sin(t["yaw"]) * s
@@ -156,7 +170,6 @@ static func _add_trees(list: Array, ch: CityChunk) -> void:
 		data[k + 14] = col.b
 		data[k + 15] = 1.0
 		k += 16
-		ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
