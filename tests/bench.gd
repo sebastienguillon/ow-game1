@@ -110,8 +110,8 @@ func _start() -> void:
 		car.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP), Vector3(-1500.0, 0.6, -498.0))
 		if args.get("city", "paris") == "paris":
 			# Over the roofs, from corner to corner.
-			rush_way = Vector3(1.0, 0.0, 0.8).normalized()
-			car.global_transform = Transform3D(Basis.looking_at(rush_way, Vector3.UP), Vector3(-560.0, 34.0, -280.0))
+			rush_way = Vector3(1.0, 0.0, 0.85).normalized()
+			car.global_transform = Transform3D(Basis.looking_at(rush_way, Vector3.UP), Vector3(-1350.0, 34.0, -1100.0))
 		car.reset_physics_interpolation()
 		game._set_focus(car.global_position)
 		game.chunks.load_now()

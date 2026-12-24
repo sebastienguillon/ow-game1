@@ -44,6 +44,7 @@ const CAFES := [[Color(0.085, 0.012, 0.012), Color(0.26, 0.018, 0.02), Color(0.2
 	[Color(0.016, 0.016, 0.016), Color(0.20, 0.02, 0.035), Color(0.03, 0.03, 0.03)]]
 
 static var _modules := {}
+static var _shade_material: StandardMaterial3D
 
 
 ## The copies of one module: 12 numbers for the transform and 4 of custom data each.
@@ -65,7 +66,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 	var d := ChunkDetail.new()
 	d.key = k
 	d.origin = Vector3(k.x, 0.0, k.y) * City.CHUNK
-	var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+	var data := ParisMap.read_chunk(k)
 	var walls: PackedFloat32Array = data["walls"]
 	var homes: PackedFloat32Array = data["homes"]
 	var b := ParisDetail.new(MeshBuilder.new(), RandomNumberGenerator.new())
@@ -75,9 +76,11 @@ static func build(k: Vector2i) -> ChunkDetail:
 	var c: PackedFloat32Array = data["cafes"]
 	for i in range(0, c.size(), CAFE):
 		(cafes.get_or_add(int(c[i]), []) as Array).append([int(c[i + 1]), int(c[i + 2]), int(c[i + 3]), int(c[i + 4]), c[i + 5]])
+	var shade := PackedVector3Array()
 	for i in walls.size() / ParisFacades.WALL:
 		b._f.read(walls, i, homes)
 		if b._f.street:
+			b._stop_the_sun(shade)
 			b.rg.seed = hash(Vector3i(k.x, k.y, i))
 			b._cafes = cafes.get(i, [])
 			b._facade()
@@ -85,6 +88,13 @@ static func build(k: Vector2i) -> ChunkDetail:
 		b._put("pot", Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0))), p), Color(0.0, 0.0, 0.0, 0.5))
 	if not b.mb.is_empty():
 		d.blocks.append(b.mb.commit(null, ParisLook.material()))
+	if not shade.is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = shade
+		d.shade = ArrayMesh.new()
+		d.shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		d.shade.surface_set_material(0, _shade_material)
 	var rails: PackedFloat32Array = data["rails"]
 	for i in range(0, rails.size(), RAIL):
 		b._railing(Vector3(rails[i], rails[i + 1], rails[i + 2]), Vector3(rails[i + 3], rails[i + 4], rails[i + 5]), rails[i + 6])
@@ -117,6 +127,19 @@ const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true,
 
 static func thing(which: String) -> Mesh:
 	return _modules[which]
+
+
+## The windows are holes, and houses are hollow: without this the sun would shine through one from side to side.
+func _stop_the_sun(into: PackedVector3Array) -> void:
+	var f := _f
+	if f.length < 1.2:
+		return
+	var back := f.out * -0.5
+	var a := f.a + f.along * 0.4 + back
+	var b := f.b - f.along * 0.4 + back
+	var a1 := Vector3(a.x, f.eave - 0.1, a.z)
+	var b1 := Vector3(b.x, f.eave - 0.1, b.z)
+	into.append_array([a, a1, b1, a, b1, b])
 
 
 ## The railing of a park.
@@ -506,6 +529,8 @@ static func _shop_paint(seed_: int) -> Color:
 ## Makes them; call it on the main thread first. In all of them x runs along the wall, y up from the foot
 ## of the opening, z out of the wall. COLOR.a = 0: takes the colour of the instance (custom data).
 static func make_modules() -> void:
+	_shade_material = StandardMaterial3D.new()
+	_shade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if not _modules.is_empty():
 		return
 	var made := {}

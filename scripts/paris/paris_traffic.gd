@@ -4,6 +4,9 @@ extends TrafficManager
 
 var roads: ParisRoads
 var parking: ParisParking
+var _near := PackedInt32Array()         ## The lanes around _near_at, where new cars start...
+var _reach := PackedFloat32Array()      ## ...and their total length up to and including each.
+var _near_at := Vector3(INF, 0.0, 0.0)
 
 
 func _init() -> void:
@@ -58,9 +61,26 @@ func can_cross(arm: int) -> bool:
 	return true
 
 
+## A lane near the focus; long ones more often. -1 if there is none.
+func _random_lane() -> int:
+	if _near_at.distance_squared_to(focus) > 2500.0:
+		_near_at = focus
+		_near = roads.lanes_near(focus, spawn_max)
+		_reach.clear()
+		var total := 0.0
+		for l in _near:
+			total += roads.length_of(l)
+			_reach.append(total)
+	if _near.is_empty():
+		return -1
+	return _near[mini(_reach.bsearch(rng.randf() * _reach[-1]), _near.size() - 1)]
+
+
 func _try_spawn(at_start: bool) -> bool:
 	for attempt in 6:
-		var lane := roads.random_lane(rng)
+		var lane := _random_lane()
+		if lane < 0:
+			return false
 		var along := rng.randf() * roads.length_of(lane)
 		var at: Vector3 = roads.place_on(lane, along)[0]
 		var dist := at.distance_to(focus)

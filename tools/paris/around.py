@@ -1,5 +1,6 @@
-"""What can be seen beyond the area: the next kilometre of the city in a light version, then roofs up to the horizon
-with the landmarks that stand out of it. A step of bake.py: `bake.py around`.
+"""What is far away. Beyond the area: the next kilometre of the city in a light version, then roofs up to the horizon with
+the landmarks that stand out of it. A step of bake.py: `bake.py around`. The area itself has such a light version too, for the
+chunks that the game has not loaded: roofs() and land() are used for both.
 
 Walls are written like those of the area (see bake.py export), so the game draws the same facades on them.
 """
@@ -16,8 +17,8 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (650600, 6860400, 653600, 6863400)
-TILE = 600
+WHOLE = (649600, 6860000, 653600, 6864000)
+TILE = 500
 STREET_LEVEL = 36.0
 LANDMARKS = {"eiffel": (48.85837, 2.29448), "montparnasse": (48.84213, 2.32196), "sacre_coeur": (48.88670, 2.34310), "invalides": (48.85500, 2.31255)}
 
@@ -74,14 +75,34 @@ def build(area, bake, log):
     street = free.copy()
     street[near] = False
     base = np.array([b_["low"] for b_ in B], float)
-    # Roofs: a steep edge along the free sides, then nearly flat.
     lines = {}
     for k in np.flatnonzero(free):
         lines.setdefault(own[k], []).append(LineString([a[k], b[k]]))
+    roof, tri_of = roofs(B, [shapely.union_all(lines[k]) if k in lines else None for k in range(len(B))], h)
+    log("  %d triangles of roofs around" % len(roof))
+    # Walls towards lower neighbours are plain.
+    party = np.flatnonzero(~free & (eave[own] > eave[beside] + 0.6))
+    plain = np.stack([np.column_stack([q[party], z]) for q, z in ((a, eave[beside[party]]), (b, eave[beside[party]]), (b, eave[own[party]]), (a, eave[own[party]]))], axis=1)
+    w = np.flatnonzero(free)
+    for home in B:
+        home["base"] = float(home["low"])
+        tall = home["eave"] - home["base"]
+        home["first"] = min(BU.GROUND_FLOOR[home["style"]], tall)
+        home["floors"] = max(int(round((tall - home["first"]) / BU.FLOOR[home["style"]])), 0)
+        home["each"] = (tall - home["first"]) / home["floors"] if home["floors"] else BU.FLOOR[home["style"]]
+    ground, kinds, banks = land(area, h, False, log)
+    here = dict(zip(("ground", "ground_kind", "banks"), land(area, h, True, log)))
+    trees = green(area, h, P, log)
+    return dict(buildings=B, roof=roof, roof_of=tri_of, plain=plain, plain_of=own[party], wall_a=np.column_stack([a[w], base[own[w]]]), wall_b=np.column_stack([b[w], base[own[w]]]),
+        wall_of=own[w], wall_street=street[w], ground=ground, ground_kind=kinds, banks=banks, trees=trees, here=here)
+
+
+def roofs(B, lines, h):
+    """Light roofs: a steep edge along the free sides (lines: those of each building, or None), then nearly flat.
+    Returns the triangles, and the building of each."""
     tris, tri_of = [], []
     for k, home in enumerate(B):
-        g = home["poly"]
-        line = shapely.union_all(lines[k]) if k in lines else None
+        g, line = home["poly"], lines[k]
         if line is None or home["roof"] == BU.FLAT and not home["special"]:
             pieces, far = [g], 0
         else:
@@ -100,34 +121,19 @@ def build(area, bake, log):
             z += np.interp(q, [0, 1.5, max(far, 1.6)], [0, steep, home["rise"]])
         tris.append(np.dstack([t, z]))
         tri_of += [k] * len(t)
-    roof, tri_of = np.concatenate(tris), np.array(tri_of)
-    log("  %d triangles of roofs around" % len(roof))
-    # Walls towards lower neighbours are plain.
-    party = np.flatnonzero(~free & (eave[own] > eave[beside] + 0.6))
-    plain = np.stack([np.column_stack([q[party], z]) for q, z in ((a, eave[beside[party]]), (b, eave[beside[party]]), (b, eave[own[party]]), (a, eave[own[party]]))], axis=1)
-    w = np.flatnonzero(free)
-    for home in B:
-        home["base"] = float(home["low"])
-        tall = home["eave"] - home["base"]
-        home["first"] = min(BU.GROUND_FLOOR[home["style"]], tall)
-        home["floors"] = max(int(round((tall - home["first"]) / BU.FLOOR[home["style"]])), 0)
-        home["each"] = (tall - home["first"]) / home["floors"] if home["floors"] else BU.FLOOR[home["style"]]
-    ground, kinds, banks = land(area, h, P, log)
-    trees = green(area, h, P, log)
-    return dict(buildings=B, roof=roof, roof_of=tri_of, plain=plain, plain_of=own[party], wall_a=np.column_stack([a[w], base[own[w]]]), wall_b=np.column_stack([b[w], base[own[w]]]),
-        wall_of=own[w], wall_street=street[w], ground=ground, ground_kind=kinds, banks=banks, trees=trees)
+    return np.concatenate(tris), np.array(tri_of)
 
 
-def land(area, h, P, log):
-    """The ground, in triangles of up to 30 m, with the river cut out of it."""
+def land(area, h, inside, log):
+    """The ground in triangles of up to 25 m, with the river cut out of it: of the area, or of all the rest."""
     water = shapely.union_all([Polygon([q[:2] for q in poly[0]], [[q[:2] for q in r] for r in poly[1:]]).buffer(0)
         for g, p in sources.layer("surface_hydrographique") if p["nature"] in ("Ecoulement naturel", "Canal") and p["position_par_rapport_au_sol"] == "0"
         for poly in g["coordinates"]]).intersection(box(*WHOLE)).simplify(0.5)
-    dry = box(*WHOLE).difference(shapely.union_all([water, box(*area)]))
+    dry = box(*area).difference(water) if inside else box(*WHOLE).difference(shapely.union_all([water, box(*area)]))
     smooth = T.ndimage.percentile_filter(h.ground[::4, ::4], 70, size=5)       # 2 m per pixel: the street, not the quays below it
     level = lambda q: T.ndimage.map_coordinates(smooth, [(WHOLE[3] - q[:, 1]) / 2 - 0.5, (q[:, 0] - WHOLE[0]) / 2 - 0.5], order=1, mode="nearest")
     shapely.prepare(dry)
-    cells = [box(x, y, x + 30, y + 30) for x in range(WHOLE[0], WHOLE[2], 30) for y in range(WHOLE[1], WHOLE[3], 30)]
+    cells = [box(x, y, x + 25, y + 25) for x in range(WHOLE[0], WHOLE[2], 25) for y in range(WHOLE[1], WHOLE[3], 25)]
     cells = shapely.intersection(np.array(cells, dtype=object), dry)
     t = shapely.get_parts(shapely.constrained_delaunay_triangles(cells[shapely.area(cells) > 0.5]))
     c = shapely.get_coordinates(t).reshape(-1, 4, 2)[:, :3]
@@ -142,11 +148,11 @@ def land(area, h, P, log):
         q = shapely.get_coordinates(ring)
         for u, v in zip(q[:-1], q[1:]):
             m = (u + v) / 2
-            if area[0] < m[0] < area[2] and area[1] < m[1] < area[3] or not (WHOLE[0] + 1 < m[0] < WHOLE[2] - 1 and WHOLE[1] + 1 < m[1] < WHOLE[3] - 1):
+            if (area[0] < m[0] < area[2] and area[1] < m[1] < area[3]) != inside or not (WHOLE[0] + 1 < m[0] < WHOLE[2] - 1 and WHOLE[1] + 1 < m[1] < WHOLE[3] - 1):
                 continue
             z = level(np.array([u, v]))
             banks.append([(*u, G.RIVER - 1.5), (*v, G.RIVER - 1.5), (*v, z[1] + 0.9), (*u, z[0] + 0.9)])
-    log("  %d triangles of ground around, %d walls of banks" % (len(pos), len(banks)))
+    log("  %d triangles of ground %s, %d walls of banks" % (len(pos), "in the area" if inside else "around", len(banks)))
     return pos, kind, np.array(banks)
 
 
@@ -193,7 +199,8 @@ def horizon(log):
     Q = np.dstack([X, Y, rest(X, Y)])
     q = np.stack([Q[:-1, :-1], Q[:-1, 1:], Q[1:, 1:], Q[1:, :-1]], axis=2).reshape(-1, 4, 3)
     m = q.mean(axis=1)
-    q = q[~((abs(m[:, 0] - cx) < 1500) & (abs(m[:, 1] - cy) < 1500))]
+    half = (WHOLE[2] - WHOLE[0]) / 2
+    q = q[~((abs(m[:, 0] - cx) < half) & (abs(m[:, 1] - cy) < half))]
     tri = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)

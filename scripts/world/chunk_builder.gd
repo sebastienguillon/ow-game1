@@ -179,10 +179,10 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 			by_kind[kind] = []
 		(by_kind[kind] as Array).append(t)
 	for kind: int in by_kind:
-		ch.trees.append(_trees(by_kind[kind], kind, ch))
+		_add_kind(by_kind[kind], kind, ch)
 
 
-static func _trees(list: Array, kind: int, ch: CityChunk) -> MultiMesh:
+static func _add_kind(list: Array, kind: int, ch: CityChunk) -> void:
 	var data := PackedFloat32Array()
 	data.resize(list.size() * 16)   # zero-filled
 	var k := 0
@@ -213,11 +213,13 @@ static func _trees(list: Array, kind: int, ch: CityChunk) -> MultiMesh:
 		data[k + 14] = col.b
 		data[k + 15] = 1.0
 		k += 16
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = Look.thing_mesh(TREES[kind] + "tiny")
-	mm.instance_count = list.size()
-	mm.custom_aabb = bounds.grow(7.0).expand(bounds.end + Vector3.UP * 24.0)
-	mm.buffer = data
-	return mm
+	for which: String in ["tiny", "speck"]:
+		# Never copy the numbers from one MultiMesh to the other: reading them on a worker thread waits for ever.
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = Look.thing_mesh(TREES[kind] + which)
+		mm.instance_count = list.size()
+		mm.custom_aabb = bounds.grow(7.0).expand(bounds.end + Vector3.UP * 24.0)
+		mm.buffer = data
+		(ch.trees if which == "tiny" else ch.specks).append(mm)

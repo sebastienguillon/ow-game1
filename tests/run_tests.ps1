@@ -30,9 +30,11 @@ foreach ($g in $groups) {
     $r = $done | Where-Object { $_.Name -eq $g }
     $text = Get-Content "$logs\$g.txt" | Where-Object { $_ -and $_ -notmatch '^Godot Engine' }
     $text
-    Get-Content "$logs\$g.err" | Select-Object -First 20
+    $errors = @(Get-Content "$logs\$g.err")
+    $errors | Select-Object -First 20
     $ok += @($text | Where-Object { $_ -match '^  ok ' }).Count
     if ($r.Process.ExitCode -ne 0) { $failed++; Write-Host "  group '$g' failed (exit code $($r.Process.ExitCode))" }
+    elseif ($errors -match 'SCRIPT ERROR|Failed to load script') { $failed++; Write-Host "  group '$g' failed: script errors" }
 }
 Remove-Item -Recurse -Force $logs
 Write-Host "`n$ok checks passed, $failed of $($groups.Count) groups failed"

@@ -40,14 +40,19 @@ What that means in practice:
 ## The map is Paris in 1984
 
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
-Done since: a first car that belongs there, parks, trees, cafe terraces. Next, in the order the owner accepted: a larger area.
+Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre (2 × 2 km). Next, in the order the
+owner accepted: the landmarks of the new part, then the sounds of the city.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  550 MB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 5 minutes,
+  1.4 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 10 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. Every bake adds 25 MB to git: commit it once per piece.
+  area. Each step's file starts with what it does. Every bake adds up to 60 MB to git: commit it once per piece.
+- Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version (`far_x_y.bin`) of those that
+  are not there. A chunk is drawn exactly once; the test `_check_far_side` watches that. After a jump the player waits until the ground is loaded.
+- To enlarge the area: `AREA` in `bake.py`, and then `GARDENS`, `PARKS`, `LATER` (built since 1984), `OURS` and `SCRUBBED` (streets rebuilt since)
+  in `ground.py` and `parks.py`. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
 - Parks are laid out in `parks.py`: what the survey leaves open there is drawn by hand. After enlarging the area, add its
   parks to `GARDENS` and `PARKS`.
 - Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
@@ -58,6 +63,10 @@ Done since: a first car that belongs there, parks, trees, cafe terraces. Next, i
   the street (`ends_of_bridges`). What people and cars stand on comes from the finished triangles (`settle`).
 - Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
   goes into the game. Facades are invented on purpose, and shop names are trades.
+- The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
+  to the ground wherever that is (moat, light wells).
+- Sunlight would shine through houses, because their detailed walls have holes for windows and no floors: `ParisDetail._stop_the_sun`
+  puts shadow-only walls behind them.
 - Materials are numbers in UV2 (`paris.gdshader`, `paris_parts.gdshaderinc`), the same in `bake.py`: keep them in step.
 - Triangles are cheap here (a million cost 0.3 ms); layers of leaves are not (see `leaves.gdshader`). So leaf cards are cut to
   the twig on them, and shadows come from solid shapes (`shade` in `tools/blender/tree.py`).
@@ -110,6 +119,9 @@ Traps met so far:
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
 - In GLSL, `%` is undefined for negative numbers (on this card it wraps as unsigned). It put the shade of half the map
   192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
+- Never read a buffer back from the renderer (`MultiMesh.buffer`, `Mesh.surface_get_arrays`) on a worker thread: it waits for the main
+  thread, which waits for the workers while loading. The game then hangs without an error.
+- Trees are the dearest thing in the distance. They come in four versions: near, far, tiny, and speck from 480 m on (`CityChunk`).
 - Look at a screenshot of what you benchmark. Twice the car in the `drive` run stood still, once at the curb and once
   behind a wall in Paris, and the numbers looked fine. `drive` also needs `--demo`: `bench.cmd` adds it.
 

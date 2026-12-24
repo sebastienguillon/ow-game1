@@ -1,16 +1,20 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
-    python tools/paris/fetch.py          downloads the data (once, about 550 MB)
-    python tools/paris/bake.py           all steps, about 4 minutes
+    python tools/paris/fetch.py          downloads the data (once, about 1.4 GB)
+    python tools/paris/bake.py           all steps, about 10 minutes
     python tools/paris/bake.py terrain   from that step on, with the results of an earlier run
 
-Steps: around.py (what can be seen beyond the area; alone with `around`), ground.py (what each piece of ground is), terrain (parks.py
+Steps: around.py (what is seen from afar; alone with `around`), ground.py (what each piece of ground is), terrain (parks.py
 lays out paths and lawns, terrain.py gives the ground its heights and triangles), buildings.py (roofs and facades), roads (cafes.py finds places for
-terraces, roads.py makes lanes, lights, crosswalks, footpaths), and the export: crossings.py (bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights,
-benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
+terraces, roads.py makes lanes, lights, crosswalks, footpaths), and the export: crossings.py (bridges), notre_dame.py, churches.py, louvre.py, street_things.py
+(lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads
+them. Every chunk has two files: far_x_y.bin holds what is seen from afar and is always in memory, chunk_x_y.bin the rest, for when
+the player comes near. map.bin is for the whole map, and each landmark_N.bin holds one famous building.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
+import concurrent.futures
+import glob
 import math
 import os
 import pickle
@@ -29,12 +33,13 @@ import churches as CH
 import crossings as X
 import notre_dame as ND
 import ground as G
+import louvre as LV
 import parks as PK
 import roads as R
 import street_things as ST
 import terrain as T
 
-AREA = (651400, 6861000, 652600, 6862200)
+AREA = (650600, 6861000, 652600, 6863000)
 ORIGIN = np.array([652000.0, 6861800.0, 28.0])
 CHUNK = 200
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "paris")
@@ -73,11 +78,39 @@ def variant(v):
     return struct.pack("<II", code, len(a)) + a.tobytes()
 
 
+PACKERS = concurrent.futures.ThreadPoolExecutor(6)
+writing = []
+
+
 def write(name, value):
+    """Packs and saves a file on another core. written() waits for them all."""
     data = variant(value)
-    with open(os.path.join(OUT, name), "wb") as f:
-        f.write(struct.pack("<I", len(data)) + zlib.compress(data, 9))
-    return os.path.getsize(os.path.join(OUT, name))
+
+    def work():
+        packed = struct.pack("<I", len(data)) + zlib.compress(data, 9)
+        with open(os.path.join(OUT, name), "wb") as f:
+            f.write(packed)
+        return len(packed)
+    writing.append(PACKERS.submit(work))
+
+
+def written():
+    """How many bytes were written since the last call."""
+    size = sum(w.result() for w in writing)
+    writing.clear()
+    return size
+
+
+def clear(*kinds):
+    """Deletes the files of an earlier run: the map may have had other squares."""
+    for kind in kinds:
+        for path in glob.glob(os.path.join(OUT, kind + "_*.bin")):
+            os.remove(path)
+
+
+def fine(a, per=256):
+    """Rounded to 1/256 m: numbers with few digits in binary take less room in a file than those with few decimals."""
+    return np.round(np.asarray(a) * per) / per
 
 
 def to_game(p):
@@ -101,6 +134,10 @@ class Triangles:
         self.c.append(np.broadcast_to(color, (m, 4)))
         self.u.append(np.broadcast_to(uv2, (m, 2)))
         self.k.append(chunk)
+
+    def add_all(self, other):
+        for mine, its in zip((self.p, self.n, self.c, self.u, self.k), (other.p, other.n, other.c, other.u, other.k)):
+            mine += its
 
     def join(self):
         return [np.concatenate(a) for a in (self.p, self.n, self.c, self.u, self.k)]
@@ -346,7 +383,7 @@ def write_roads(n, tarmac, levels):
     lift = lambda q: np.round(to_game(np.column_stack([q, tarmac.at(q, rough)])), 2)
     starts = lambda items: ("int", np.concatenate([[0], np.cumsum([len(i) for i in items])]))
     lanes, turns, arms = n["lanes"], n["turns"], n["arms"]
-    return write("roads.bin", {
+    write("roads.bin", {
         "lane_at": starts([l["points"] for l in lanes]), "lane_points": ("vector3", lift(np.concatenate([l["points"] for l in lanes]))),
         "lane_from": ("int", [l["start"] for l in lanes]), "lane_to": ("int", [l["end"] for l in lanes]), "lane_speed": ("float", [l["speed"] for l in lanes]),
         "turn_at": starts([t["points"] for t in turns]), "turn_points": ("vector3", lift(np.concatenate([t["points"] for t in turns]))),
@@ -381,7 +418,8 @@ def shared(p, n, c, u):
 FINISH = {          # surface or roughness, tint or colour, style
     ND.STONE: (LIMESTONE, (.56, .545, .51), SURFACE), ND.LEAD: (ZINC, (.36, .385, .40), SURFACE), ND.GLASS: (0.25, (.018, .021, .027), PAINTED),
     ND.WOOD: (0.6, (.085, .040, .022), PAINTED), ND.IRON: (0.5, (.014, .014, .014), PAINTED), ND.DARK: (0.9, (.012, .011, .010), PAINTED),
-    CH.SLATE: (SLATE, (.95, .97, 1.0), SURFACE), CH.TILE: (SLATE, (2.3, 1.45, 1.05), SURFACE), CH.GOLD: (0.35, (.62, .38, .09), PAINTED), CH.BLUE: (0.5, (.012, .035, .16), PAINTED)}
+    CH.SLATE: (SLATE, (.95, .97, 1.0), SURFACE), CH.TILE: (SLATE, (2.3, 1.45, 1.05), SURFACE), CH.GOLD: (0.35, (.62, .38, .09), PAINTED), CH.BLUE: (0.5, (.012, .035, .16), PAINTED),
+    LV.PAINT: (0.6, (.42, .41, .38), PAINTED), LV.CLAY: (0.45, (.22, .085, .06), PAINTED), LV.BRONZE: (0.45, (.035, .085, .06), PAINTED)}
 
 
 def without(b, gone):
@@ -390,7 +428,7 @@ def without(b, gone):
     keep[gone] = False
     new = np.cumsum(keep) - 1
     out = dict(b)
-    for of, fields in (("roof_of", ("pos",)), ("quad_of", ("quad",)), ("wall_of", ("wall_a", "wall_b", "wall_za", "wall_zb", "wall_street", "wall_kind"))):
+    for of, fields in (("roof_of", ("pos",)), ("quad_of", ("quad",)), ("light_of", ("light",)), ("wall_of", ("wall_a", "wall_b", "wall_za", "wall_zb", "wall_street", "wall_kind"))):
         s = keep[b[of]]
         out[of] = new[b[of][s]]
         for f in fields:
@@ -401,7 +439,7 @@ def without(b, gone):
 
 
 def landmarks(b, levels, out, log):
-    """Models of the famous buildings. Returns the other buildings, what to collide with, all triangles, and the meshes per chunk."""
+    """Models of the famous buildings. Returns the other buildings, what to collide with, all triangles, and the meshes with their origins."""
     B = b["buildings"]
     homes = [(h["poly"], h["special"]) for h in B]
     shape = ND.outline()
@@ -414,13 +452,18 @@ def landmarks(b, levels, out, log):
         if gone:
             floors.append((plan, gone))
         log("  %s: %d triangles" % (name, len(p)))
+    p, n, finish, part, palace, arch = LV.build(lambda q: levels.at(np.zeros(len(q), int), q[:, 0], q[:, 1]))
+    models += [(p[part == i], n[part == i], finish[part == i], shapely.box(*(lambda q: (*q.min(axis=0), *q.max(axis=0)))(p[part == i][..., :2].reshape(-1, 2)))) for i in range(len(LV.PARTS))]
+    inside = shapely.union_all([shapely.Polygon(g.exterior) for g in shapely.get_parts(palace)])
+    floors += [(palace, [i for i, (g, _) in enumerate(homes) if g.intersection(inside).area > 0.5 * g.area]), (arch, [i for i, (g, _) in enumerate(homes) if g.intersection(arch.convex_hull).area > 0.5 * g.area])]
+    log("  the Louvre: %d triangles" % len(p))
     color = np.array([(*(v / 3 if FINISH[f][2] == SURFACE else v for v in FINISH[f][1]), 7 / 255) for f in range(len(FINISH))])
     uv2 = np.array([(FINISH[f][0], FINISH[f][2]) for f in range(len(FINISH))], float)
-    meshes = {}
+    meshes = []
     for p, n, finish, plan in models:
-        key = tuple(chunk_of(to_game(np.array([*plan.centroid.coords[0], 28.0]))[None, [0, 2]])[0])
+        origin = np.floor(to_game(np.array([*plan.centroid.coords[0], 28.0]))) * [1, 0, 1]
         m = np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1)
-        meshes.setdefault(key, []).append(shared(to_game(p) - np.array([key[0] * CHUNK, 0.0, key[1] * CHUNK]), m, color[finish], uv2[finish]))
+        meshes.append((origin, shared(to_game(p) - origin, m, color[finish], uv2[finish])))
     solid = []
     for shape, gone in floors:
         floor = shapely.union_all([shape.buffer(0.5), *[B[i]["poly"].buffer(0.05) for i in gone]])
@@ -429,8 +472,7 @@ def landmarks(b, levels, out, log):
         xy = c.reshape(-1, 2)
         f = to_game(np.column_stack([xy, levels.at(np.zeros(len(xy), int), xy[:, 0], xy[:, 1]) + T.STEP / 2 - 0.02]).reshape(-1, 3, 3))
         out.add(f, np.tile([0.0, 1.0, 0.0], (len(f), 3, 1)), (*(v / 3 for v in GROUND[G.SIDEWALK][1]), 0.0), (PAVING, SURFACE), chunk_of(f.mean(axis=1)[:, [0, 2]]))
-        for g in shapely.get_parts(shape):
-            ring = np.array(shapely.geometry.polygon.orient(g, 1.0).exterior.coords)
+        for ring in (np.array(q.coords) for g in shapely.get_parts(shape) for q in (lambda g: (g.exterior, *g.interiors))(shapely.geometry.polygon.orient(g, 1.0))):
             low = levels.at(np.zeros(len(ring), int), ring[:, 0], ring[:, 1]).min()
             lo, hi = np.full(len(ring) - 1, low - 2.0), np.full(len(ring) - 1, low + 14.0)
             a, b_ = ring[:-1], ring[1:]
@@ -520,10 +562,10 @@ def write_things(things):
         v, nn, cc, uu, index = shared(p, np.repeat(n[:, None], 3, axis=1) if n.ndim == 2 else n, color[f], uv2[f])
         out.update({"v%d" % i: ("vector3", np.round(v, 3)), "n%d" % i: ("vector3", nn), "c%d" % i: ("color", cc), "u%d" % i: ("vector2", uu), "i%d" % i: ("int", index)})
     ST.names_picture(things["names"], os.path.join(OUT, "names.png"), os.path.join(G.sources.RAW, "FjallaOne-Regular.ttf"))
-    return write("things.bin", out)
+    write("things.bin", out)
 
 
-def export(r, t, b, n, log):
+def export(r, t, b, n, here, log):
     n_ = n
     os.makedirs(OUT, exist_ok=True)
     out = Triangles()
@@ -534,21 +576,19 @@ def export(r, t, b, n, log):
     home_at = to_game(np.array([[*h["poly"].representative_point().coords[0], 28.0] for h in B]))[:, [0, 2]]
     home_chunk = chunk_of(home_at)
     ground_triangles(t, out)
-    log("%d triangles of bridges" % X.build(r, levels, sys.modules[__name__], out))
+    bridges = Triangles()
+    log("%d triangles of bridges" % X.build(r, levels, sys.modules[__name__], bridges))
+    out.add_all(bridges)
     n_ground = sum(len(a) for a in out.p)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
     landmark_solid = np.concatenate([landmark_solid, barriers(r, levels, out), pools(r, levels, out)])
     tarmac = Tarmac(t)
     white_lines(n, tarmac, out)
-    roads_size = write_roads(n, tarmac, levels)
+    write_roads(n, tarmac, levels)
     p, n, c, u, k = out.join()
     is_ground = np.arange(len(p)) < n_ground
     log("%d triangles" % len(p))
-    # Physics only feels the side from which a triangle turns clockwise.
-    solid = p.copy()
-    turn = np.einsum("ij,ij->i", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), n[:, 0]) > 0
-    solid[turn] = solid[turn][:, ::-1]
     picture, base = pictures(r, b, levels, landmark)
     # The height to stand on, every 50 cm.
     lift = np.array([T.RAISED.get(q, T.STEP / 2) for q in range(14)] + [0.0, 0.0])[levels.kind]
@@ -567,7 +607,7 @@ def export(r, t, b, n, log):
     rail_chunk = chunk_of((rails[:, [0, 2]] + rails[:, [3, 5]]) / 2)
     glow, lamps = ST.glow(things, area)
     street_at, streets = ST.streets(r, area)
-    things_size = write_things(things)
+    write_things(things)
     rows = np.array([(i, *row) for i, k in enumerate(ST.KINDS) for row in things[k] if k != "signal"], float)
     rows[:, 1:4] = to_game(rows[:, 1:4])
     thing_chunk = chunk_of(rows[:, [1, 3]])
@@ -585,15 +625,18 @@ def export(r, t, b, n, log):
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
     x0, z0 = (area[0] - ORIGIN[0]), -(area[3] - ORIGIN[1])
     trees = np.column_stack([to_game(planted[:, :3]), planted[:, 3:]])
-    keys, total = [], roads_size + things_size
+    clear("chunk", "far", "landmark")
+    keys = []
+    light = light_version(b, here, r, levels, bridges)
+    for q, (origin, mesh) in enumerate(meshes):
+        write("landmark_%d.bin" % q, {"origin": ("vector3", [origin]), **mesh_table(mesh, 512)})
     n_x = (area[2] - area[0]) // CHUNK
     for j in range(n_x):
         for i in range(n_x):
             key = np.array([i + int(x0 // CHUNK), j + int(z0 // CHUNK)])
             corner = np.array([key[0] * CHUNK, 0.0, key[1] * CHUNK])
-            s = (k == key).all(axis=1)
-            v, nn, cc, uu, index = shared(p[s] - corner, n[s], c[s], u[s])
-            hit = np.concatenate([solid[s & is_ground], landmark_solid[(more == key).all(axis=1)]]) - corner
+            s_ = (k == key).all(axis=1)
+            mesh = shared(p[s_] - corner, n[s_], c[s_], u[s_])
             homes = np.flatnonzero((home_chunk == key).all(axis=1))
             local = {h: m for m, h in enumerate(homes)}
             w = np.flatnonzero(np.isin(b["wall_of"], homes))
@@ -602,22 +645,23 @@ def export(r, t, b, n, log):
             wall_at = {int(i): m for m, i in enumerate(w)}
             terraces = [(wall_at[c["wall"]], c["bay"], c["bays"], c["name"], c["color"], c["deep"]) for c in cafes if c["wall"] in wall_at]
             s = (np.floor(trees[:, [0, 2]] / CHUNK) == key).all(axis=1)
-            parts = {"parts": ("int", [len(meshes.get(tuple(key), []))])}
-            for q, mesh in enumerate(meshes.get(tuple(key), [])):
-                parts.update({"%s%d" % (what, q): (kind, a) for what, kind, a in zip("vncui", ("vector3", "vector3", "color", "vector2", "int"), (np.round(mesh[0], 3), *mesh[1:]))})
-            total += write("chunk_%d_%d.bin" % tuple(key), {**parts,
-                "v": ("vector3", np.round(v, 3)), "n": ("vector3", nn), "c": ("color", cc), "u": ("vector2", uu), "i": ("int", index),
-                "hit": ("vector3", np.round(hit, 3)), "walls": ("float", np.round(walls, 3)), "homes": ("float", np.round(table, 3)),
-                "pots": ("vector3", np.round(pots[(pot_chunk == key).all(axis=1)] - corner, 2)),
-                "trees": ("float", np.round(trees[s] - [*corner, 0, 0, 0], 2)),
-                "cafes": ("float", np.array(terraces, float).ravel()), "rails": ("float", np.round(rails[(rail_chunk == key).all(axis=1)] - [*corner, *corner, 0], 2)),
-                "things": ("float", np.round(rows[(thing_chunk == key).all(axis=1)] - [0, *corner, 0, 0, 0, 0], 3)),
+            q = (light[4] == key).all(axis=1)
+            write("far_%d_%d.bin" % tuple(key), {**mesh_table(shared(light[0][q] - corner, *(a[q] for a in light[1:4])), 32),
+                "walls": ("float", fine(walls)), "homes": ("float", np.round(table, 3)), "trees": ("float", fine(trees[s] - [*corner, 0, 0, 0], 32)),
                 "picture": picture[j * CHUNK:(j + 1) * CHUNK, i * CHUNK:(i + 1) * CHUNK].tobytes()})
+            # The first triangles are the ground: one collides with them, and with those in "hit". Physics only feels the side
+            # from which a triangle turns clockwise.
+            write("chunk_%d_%d.bin" % tuple(key), {**mesh_table(mesh, 256), "ground": int((s_ & is_ground).sum()),
+                "hit": ("vector3", fine(landmark_solid[(more == key).all(axis=1)] - corner)),
+                "pots": ("vector3", fine(pots[(pot_chunk == key).all(axis=1)] - corner, 32)),
+                "cafes": ("float", np.array(terraces, float).ravel()), "rails": ("float", fine(rails[(rail_chunk == key).all(axis=1)] - [*corner, *corner, 0], 32)),
+                "things": ("float", fine(rows[(thing_chunk == key).all(axis=1)] - [0, *corner, 0, 0, 0, 0]))})
             keys += key.tolist()
-    total += write("map.bin", {"chunks": ("int", keys), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
-        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)), "guests": ("float", np.round(guests, 3)),
+    log("from afar: %d triangles, %d landmarks" % (len(light[0]), len(meshes)))
+    write("map.bin", {"chunks": ("int", keys), "landmarks": len(meshes), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
+        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "street": ("float", np.dstack([fine(base - 28, 128), fine(glow, 512)])), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)), "guests": ("float", np.round(guests, 3)),
         "plan": plan(levels, landmark, area), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
-    log("%d chunks, %.1f MB" % (len(keys) // 2, total / 1e6))
+    log("%d chunks, %.1f MB" % (len(keys) // 2, written() / 1e6))
 
 
 def settle(stand, t, area, kind):
@@ -650,18 +694,20 @@ def settle(stand, t, area, kind):
     return np.where(np.isnan(best) | np.isin(kind, (G.WATER, G.WALL)), stand, best)
 
 
+def mesh_table(mesh, per):
+    """A mesh of shared() for a file, its points rounded to 1/per m."""
+    v, n, c, u, i = mesh
+    return {"v": ("vector3", fine(v, per)), "n": ("vector3", n), "c": ("color", c), "u": ("vector2", u), "i": ("int", i)}
+
+
 def home_table(homes):
     """What the game knows of buildings, see ParisFacades."""
     return np.array([[h["base"] - 28, h["eave"] - 28, h["first"], h["floors"], h["each"], h["style"], h["seed"], h["roof"], *wall_tint(h), h["rise"]] for h in homes]).reshape(-1, 12)
 
 
-def export_around(a, log):
-    """The city beyond the area, in squares."""
+def light_city(a, out, home_tile, tile_at):
+    """Roofs, plain walls, river banks and ground of around.py. home_tile: the square of each building; tile_at: that of a place."""
     B = a["buildings"]
-    corner_at = lambda xy: np.floor((xy - np.array(AR.WHOLE[:2])) / AR.TILE).astype(int)
-    out = Triangles()
-    home_at = np.array([h["poly"].representative_point().coords[0] for h in B])
-    home_tile = corner_at(home_at)
     p = to_game(a["roof"])
     n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     n[n[:, 1] < 0] *= -1
@@ -681,34 +727,67 @@ def export_around(a, log):
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         out.add(quads(q), np.repeat(np.repeat(n, 2, axis=0)[:, None], 3, axis=1), color, uv2, np.repeat(tile, 2, axis=0))
     upright(a["plain"], (.62 / 3, .59 / 3, .53 / 3, 0.0), (PLASTER, SURFACE), home_tile[a["plain_of"]])
-    upright(a["banks"][:, [1, 0, 3, 2]], (.55 / 3, .55 / 3, .55 / 3, 0.0), (LIMESTONE, SURFACE), corner_at(a["banks"][:, 0, :2]))
+    upright(a["banks"][:, [1, 0, 3, 2]], (.55 / 3, .55 / 3, .55 / 3, 0.0), (LIMESTONE, SURFACE), tile_at(a["banks"][:, 0, :2]))
     g = to_game(a["ground"])
     for kind in (G.STREET, G.GARDEN):
         s = a["ground_kind"] == kind
         layer, tint, style = GROUND[kind]
-        out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (*(v / 3 for v in tint), 0.0), (layer, style), corner_at(a["ground"][s].mean(axis=1)[:, :2]))
+        out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (*(v / 3 for v in tint), 0.0), (layer, style), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
+
+
+def light_version(b, here, r, levels, bridges):
+    """The area as it is seen from afar: its triangles, as from Triangles.join()."""
+    B, out = b["buildings"], Triangles()
+    eave = np.array([h["eave"] for h in B])
+    plain, of = [], []
+    for p, q, i, j in b["party"]:
+        if abs(eave[i] - eave[j]) > 0.6:
+            if eave[j] > eave[i]:
+                p, q, i, j = q, p, j, i
+            plain.append([(*p, eave[j]), (*q, eave[j]), (*q, eave[i]), (*p, eave[i])])
+            of.append(i)
+    tile_at = lambda xy: chunk_of(np.column_stack([xy[:, 0] - ORIGIN[0], ORIGIN[1] - xy[:, 1]]))
+    home_tile = tile_at(np.array([h["poly"].representative_point().coords[0] for h in B]))
+    light_city({**here, "buildings": B, "roof": b["light"], "roof_of": b["light_of"], "plain": np.array(plain), "plain_of": np.array(of)}, out, home_tile, tile_at)
+    decks = shapely.intersection(np.array([g for g, _, _ in r["decks"]], dtype=object), r["water"].buffer(3.0))
+    c = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.segmentize(decks, 10.0)))).reshape(-1, 4, 2)[:, :3]
+    xy = c.reshape(-1, 2)
+    p = np.column_stack([xy, levels.at(np.full(len(xy), T.DECK), *xy.T)]).reshape(-1, 3, 3)
+    layer, tint, style = GROUND[G.BRIDGE]
+    out.add(to_game(p), np.tile([0.0, 1.0, 0.0], (len(p), 3, 1)), (*(v / 3 for v in tint), 0.0), (layer, SURFACE), tile_at(p.mean(axis=1)[:, :2]))
+    out.add_all(bridges)
+    return out.join()
+
+
+def export_around(a, log):
+    """The city beyond the area, in squares."""
+    B = a["buildings"]
+    corner_at = lambda xy: np.floor((xy - np.array(AR.WHOLE[:2])) / AR.TILE).astype(int)
+    out = Triangles()
+    home_tile = corner_at(np.array([h["poly"].representative_point().coords[0] for h in B]))
+    light_city(a, out, home_tile, corner_at)
     p, n, color = AR.horizon(log)
-    out.add(to_game(p), np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1), 0, 0, np.tile([2, 2], (len(p), 1)))
+    out.add(to_game(p), np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1), 0, 0, np.tile([(AR.WHOLE[2] - AR.WHOLE[0]) // AR.TILE // 2] * 2, (len(p), 1)))
     out.c[-1] = np.column_stack([color[:, :3], np.zeros(len(p))])
     out.u[-1] = np.column_stack([np.where(color[:, 3] > .5, ASPHALT, .7), np.where(color[:, 3] > .5, CARPET, PAINTED)])
     p, n, c, u, k = out.join()
     wa, wb, trees = to_game(a["wall_a"]), to_game(a["wall_b"]), np.column_stack([to_game(a["trees"][:, :3]), a["trees"][:, 3:]])
     wall_tile, tree_tile = home_tile[a["wall_of"]], corner_at(a["trees"][:, :2])
-    total, count = 0, (AR.WHOLE[2] - AR.WHOLE[0]) // AR.TILE
+    clear("around")
+    count = (AR.WHOLE[2] - AR.WHOLE[0]) // AR.TILE
     for j in range(count):
         for i in range(count):
             corner = np.array([AR.WHOLE[0] + i * AR.TILE - ORIGIN[0], 0.0, ORIGIN[1] - AR.WHOLE[1] - (j + 1) * AR.TILE])
             mine = lambda t: (t == [i, j]).all(axis=1)
             s = mine(k)
-            v, nn, cc, uu, index = shared(p[s] - corner, n[s], c[s], u[s])
+            mesh = mesh_table(shared(p[s] - corner, n[s], c[s], u[s]), 32)
             homes = np.flatnonzero(mine(home_tile))
             local = {h: m for m, h in enumerate(homes)}
             w = np.flatnonzero(mine(wall_tile))
             walls = np.column_stack([wa[w] - corner, wb[w] - corner, a["wall_street"][w], [local[h] for h in a["wall_of"][w]]]) if len(w) else np.zeros((0, 8))
-            total += write("around_%d_%d.bin" % (i, j), {
-                "origin": ("vector3", [corner]), "v": ("vector3", np.round(v, 2)), "n": ("vector3", nn), "c": ("color", cc), "u": ("vector2", uu), "i": ("int", index),
-                "walls": ("float", np.round(walls, 2)), "homes": ("float", np.round(home_table([B[h] for h in homes]), 3)), "trees": ("float", np.round(trees[mine(tree_tile)] - [*corner, 0, 0, 0], 2))})
-    log("around: %d triangles, %d walls, %.1f MB" % (len(p), len(wa), total / 1e6))
+            write("around_%d_%d.bin" % (i, j), {
+                "origin": ("vector3", [corner]), **mesh, "walls": ("float", fine(walls, 32)), "homes": ("float", np.round(home_table([B[h] for h in homes]), 3)), "trees": ("float", fine(trees[mine(tree_tile)] - [*corner, 0, 0, 0], 32))})
+    log("around: %d triangles, %d walls, %.1f MB" % (len(p), len(wa), written() / 1e6))
 
 
 def main():
@@ -725,7 +804,9 @@ def main():
             pickle.dump(value, f)
         return value
     if step in ("around", "all"):
-        export_around(save("around", AR.build(AREA, None, log)), log)
+        a = AR.build(AREA, None, log)
+        save("here", a.pop("here"))
+        export_around(save("around", a), log)
         if step == "around":
             return
     if again("ground"):
@@ -737,14 +818,19 @@ def main():
         r["h"] = G.Heights(AREA) if again("roads") else None
     r["faces"], r["kinds"] = PK.lay_out(r["faces"], r["kinds"], r)
     t = save("terrain", T.build(r, log)) if again("terrain") else load("terrain")
-    b = save("buildings", BU.build(r, t["levels"], log)) if again("buildings") else load("buildings")
+    if again("buildings"):
+        b = BU.build(r, t["levels"], log)
+        b["light"], b["light_of"] = AR.roofs(b["buildings"], [h["free"] for h in b["buildings"]], r["h"])
+        save("buildings", b)
+    else:
+        b = load("buildings")
     if again("roads"):
         planted = PK.trees(r, t["levels"], log)
         cafes = CF.sites(r, b, t["levels"], planted, log)
         n = save("roads", {**R.build(r, t["levels"], planted, cafes, log), "planted": planted, "cafes": cafes})
     else:
         n = load("roads")
-    export(r, t, b, n, log)
+    export(r, t, b, n, load("here"), log)
 
 
 if __name__ == "__main__":

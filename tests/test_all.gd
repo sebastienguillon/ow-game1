@@ -679,9 +679,82 @@ func _test_paris() -> void:
 	check(fastest > 2.5, "traffic flows (on average up to %.0f km/h)" % (fastest * 3.6))
 	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
 	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%d)" % (game.traffic.give_ups.size() - wrecked))
+	await _check_far_side(game)
+	await _check_louvre(game)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
+
+
+## At the other end of the map there is as much going on. Every chunk is drawn once: as it is, or as it looks from afar.
+func _check_far_side(game: Node) -> void:
+	var twice := []
+	var count := func() -> int:
+		for k: Vector2i in City.paris.chunk_keys():
+			if game.chunks.chunks.has(k) == game.around.shows(k):
+				twice.append(k)
+		return game.chunks.chunks.size()
+	var loaded: int = count.call()
+	check(loaded < City.paris.chunk_keys().size() and twice.is_empty(), "%d of %d chunks are loaded, the others drawn from afar (wrong: %s)" % [loaded, City.paris.chunk_keys().size(), twice])
+	var p: Player = game.player
+	var to := Vector3(-903.0, 0.0, 33.0)                # before the church of Saint-Germain-des-Pres
+	to.y = City.ground_height(to.x, to.z)
+	p.teleport(to)
+	var n := 0
+	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+		await process_frame
+		n += 1
+	await frames(600)
+	count.call()
+	check(game.chunks.is_loaded_at(to) and twice.is_empty(), "after a jump across the river the chunks there are loaded, and none is drawn twice (%s)" % [twice])
+	check(p.grounded and p.global_position.distance_to(to) < 3.0, "the player stands there")
+	var cars := 0
+	for d: AIDriver in game.traffic.drivers:
+		cars += int(d.pos.distance_to(to) < game.traffic.despawn_distance)
+	check(cars > 90 and game.peds.alive > 250, "with cars and people around (%d, %d)" % [cars, game.peds.alive])
+	var before := {}
+	for d: AIDriver in game.traffic.drivers:
+		before[d] = d.pos
+	await frames(300)
+	var gone := 0.0
+	for d: AIDriver in game.traffic.drivers:
+		gone += d.pos.distance_to(before.get(d, d.pos))
+	check(gone / game.traffic.drivers.size() > 8.0, "and the traffic flows there too (%.0f m in 5 s)" % (gone / game.traffic.drivers.size()))
+
+
+## One can walk into the square court of the Louvre from all four sides: no wall, no step, no hole.
+func _check_louvre(game: Node) -> void:
+	const COURT := Vector3(-528.0, 0.0, -662.0)
+	const WAYS := [Vector4(-562.0, -567.0, -546.0, -616.0), Vector4(-498.0, -752.0, -512.0, -709.0), Vector4(-430.0, -627.1, -489.0, -647.5), Vector4(-623.0, -695.0, -573.0, -678.0)]
+	var p: Player = game.player
+	p.teleport(Vector3(COURT.x, City.ground_height(COURT.x, COURT.z), COURT.z))
+	var n := 0
+	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+		await process_frame
+		n += 1
+	await frames(30)
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var barred := []
+	for w: Vector4 in WAYS:
+		var from := Vector3(w.x, 0.0, w.y)
+		var to := Vector3(w.z, 0.0, w.w)
+		var last := NAN
+		for i in int(from.distance_to(to)) + 1:
+			var at := from.move_toward(to, i)
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 11.0, at + Vector3.DOWN * 5.0, Layers.WORLD)
+			var hit := space.intersect_ray(ray)
+			var y: float = hit["position"].y if hit else -99.0
+			var stop := absf(y - last) > 0.35
+			if not is_nan(last) and not stop:
+				var side := (to - from).normalized().cross(Vector3.UP) * 1.2
+				for q: Vector3 in [Vector3.ZERO, side, -side]:
+					var back := from.move_toward(to, i - 1) + q
+					stop = stop or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD)).is_empty()
+			if stop:
+				barred.append(at.round())
+				break
+			last = y
+	check(barred.is_empty(), "the Louvre's square court is open to people on all four sides (barred at %s)" % [barred])
 
 
 ## Where the map says there is ground, there is something to stand on; and walls are solid.
@@ -771,9 +844,9 @@ func _on_path(map: ParisMap, near: Dictionary, q: Vector2, room: float) -> bool:
 ## Terraces stand before a cafe, leave the footpaths free, and have guests by day.
 func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 	var cafes := 0
-	var astray := 0
+	var astray := []
 	for k: Vector2i in map._keys:
-		var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+		var data := ParisMap.read_chunk(k)
 		var c: PackedFloat32Array = data["cafes"]
 		var f := ParisFacades.new()
 		for i in range(0, c.size(), ParisDetail.CAFE):
@@ -781,8 +854,9 @@ func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 			var from := int(c[i + 1])
 			var to := from + int(c[i + 2])
 			cafes += 1
-			astray += int(not f.shops or to > f.bays or (f.door >= from and f.door < to))
-	check(cafes > 100 and astray == 0, "%d cafes have their tables outside their own front (%d do not)" % [cafes, astray])
+			if not f.shops or to > f.bays or (f.door >= from and f.door < to):
+				astray.append((f.a + Vector3(k.x, 0.0, k.y) * City.CHUNK).round())
+	check(cafes > 100 and astray.is_empty(), "%d cafes have their tables outside their own front (wrong: %s)" % [cafes, astray])
 
 	var g: CafeGuests = game.guests
 	var rows := map.guests
@@ -813,9 +887,9 @@ func _check_parks(map: ParisMap, near: Dictionary) -> void:
 	var afloat := 0
 	var in_way := 0
 	var rails := 0
-	var barred := 0
+	var barred := []
 	for k: Vector2i in map._keys:
-		var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+		var data := ParisMap.read_chunk(k)
 		var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
 		for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
 			var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
@@ -830,11 +904,11 @@ func _check_parks(map: ParisMap, near: Dictionary) -> void:
 			rails += 1
 			for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
 				if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
-					barred += 1
+					barred.append(a.round())
 					break
 	check(trees > 1500 and afloat <= trees / 100, "%d trees stand on the ground (%d do not)" % [trees, afloat])
 	check(in_way <= trees / 100, "and leave room to walk (%d on a footpath)" % in_way)
-	check(rails > 100 and barred == 0, "no railing bars a footpath (%d of %d)" % [barred, rails])
+	check(rails > 100 and barred.is_empty(), "%d railings, and none bars a footpath (wrong: %s)" % [rails, barred])
 
 
 ## A car stops at a lamp post.

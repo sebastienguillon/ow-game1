@@ -9,7 +9,6 @@ import shapely
 from scipy import ndimage
 from shapely import STRtree
 from shapely.geometry import LineString
-from shapely.ops import polygonize
 
 import ground as G
 from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, LAWN, PATH, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
@@ -167,6 +166,21 @@ def parents(r):
     return parts
 
 
+def cut_up(lines, area, tile=200):
+    """All pieces between the lines and a grid, one tile of the map at a time on several cores."""
+    find = STRtree(lines)
+
+    def work(at):
+        x, y = at
+        b = shapely.box(x, y, x + tile, y + tile)
+        mine = shapely.intersection(lines[find.query(b, predicate="intersects")], b)
+        grid = [LineString([(u, y), (u, y + tile)]) for u in range(x, x + tile + 1, CELL)] + [LineString([(x, v), (x + tile, v)]) for v in range(y, y + tile + 1, CELL)]
+        F = shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.union_all([*mine[shapely.get_dimensions(mine) == 1], *grid], grid_size=SNAP))))
+        return F[shapely.area(F) > 0.0004]
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        return np.concatenate(list(pool.map(work, [(x, y) for x in range(area[0], area[2], tile) for y in range(area[1], area[3], tile)])))
+
+
 def build(r, log=print):
     """The triangles of the ground: positions (x, y, height), material (a kind) and chunk of each corner."""
     x0, y0, x1, y1 = r["area"]
@@ -174,10 +188,8 @@ def build(r, log=print):
     log("  heights")
     whole = parents(r)
     log("  %d joined faces" % len(whole))
-    grid = [LineString([(x, y0), (x, y1)]) for x in range(x0, x1 + 1, CELL)] + [LineString([(x0, y), (x1, y)]) for y in range(y0, y1 + 1, CELL)]
     P = np.array([g for g, _, _ in whole], dtype=object)
-    net = shapely.union_all(list(shapely.boundary(P)) + [r["built"].boundary] + grid, grid_size=SNAP)
-    F = np.array([f for f in polygonize(net) if f.area > 0.0004], dtype=object)
+    F = cut_up(np.append(shapely.get_parts(shapely.boundary(P)), shapely.get_parts(r["built"].boundary)), r["area"])
     log("  %d pieces" % len(F))
     inside = shapely.point_on_surface(F)
     owner = np.full(len(F), -1)
@@ -200,7 +212,8 @@ def build(r, log=print):
     if wall.any():
         up = r["h"].top - r["h"].ground
         c = shapely.get_coordinates(shapely.point_on_surface(P))
-        high = np.array([np.median(up[max(int((y1 - q[1]) * 2) - 1, 0):int((y1 - q[1]) * 2) + 2, max(int((q[0] - x0) * 2) - 1, 0):int((q[0] - x0) * 2) + 2]) for q in c])
+        row, col = (np.clip(v, 1, n - 2).astype(int) for v, n in zip(((y1 - c[:, 1]) * 2, (c[:, 0] - x0) * 2), up.shape))
+        high = np.array([np.median(up[i - 1:i + 2, j - 1:j + 2]) for i, j in zip(row, col)])
         high = np.where((high > 0.4) & (high < 3.5), high, 1.0)
         base = shapely.union_all([v["base"] for v in r["parks"].values()])         # what the scan sees there is the railing on it
         high[shapely.length(shapely.intersection(P, base)) > 0.5] = BASE

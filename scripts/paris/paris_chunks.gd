@@ -4,6 +4,7 @@ extends RefCounted
 
 const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
 const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
+const TREE_RANGE := 1700.0    ## Trees are drawn up to here (m).
 const TREE := 6               ## Numbers per tree in a file: place, height, half width of its crown, kind.
 ## Height and half width of the crowns of the models, by kind, as in tools/paris/parks.py.
 const TREE_SIZES := [Vector2(6.9, 2.05), Vector2(11.0, 3.6), Vector2(15.0, 4.3)]
@@ -18,14 +19,11 @@ static func build(key: Vector2i) -> CityChunk:
 	var ch := CityChunk.new()
 	ch.key = key
 	ch.origin = Vector3(key.x, 0.0, key.y) * City.CHUNK
-	var d := ParisMap.read("chunk_%d_%d.bin" % [key.x, key.y])
+	var d := ParisMap.read_chunk(key)
 	ch.base_mesh = static_mesh(d)
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
-	ch.picture = d["picture"]
-	for i: int in d["parts"][0]:
-		ch.landmarks.append(static_mesh(d, str(i)))
-		ch.landmarks[-1].surface_set_material(0, ParisLook.landmark_material())
+	ch.tree_range = TREE_RANGE
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
 	var things: PackedFloat32Array = d["things"]
@@ -127,6 +125,15 @@ static func _hits(d: Dictionary) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
 	for i in side * side:
 		out.append(PackedVector3Array())
+	# The ground comes first among the triangles that one sees.
+	var points: PackedVector3Array = d["v"]
+	var index: PackedInt32Array = d["i"]
+	for i in range(0, int(d["ground"]) * 3, 3):
+		var p := points[index[i]]
+		var q := points[index[i + 1]]
+		var r := points[index[i + 2]]
+		var m := (p + q + r) / 3.0
+		out[clampi(int(m.z / HIT_CELL), 0, side - 1) * side + clampi(int(m.x / HIT_CELL), 0, side - 1)].append_array([p, q, r])
 	var hit: PackedVector3Array = d["hit"]
 	for i in range(0, hit.size(), 3):
 		var m := (hit[i] + hit[i + 1] + hit[i + 2]) / 3.0

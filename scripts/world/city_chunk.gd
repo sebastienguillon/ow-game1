@@ -9,14 +9,15 @@ extends RefCounted
 
 ## How far trees are drawn (m).
 const TREE_RANGE := 650.0
+const SPECK_RANGE := 480.0        ## Trees are very simple from here on, measured from the middle of the chunk (m).
 
 var key := Vector2i.ZERO
 var origin := Vector3.ZERO
 var mesh: ArrayMesh
 var base_mesh: ArrayMesh          ## Stays when the detail takes the place of `mesh` (Paris).
 var court_mesh: ArrayMesh         ## The same: walls that have no detailed version.
-var landmarks: Array[ArrayMesh] = []      ## Famous buildings (Paris).
 var trees: Array[MultiMesh] = []          ## One per kind of tree.
+var specks: Array[MultiMesh] = []         ## The same trees, for far away.
 var tree_range := TREE_RANGE
 ## Collision boxes (local space): center, size, center, size...
 var boxes := PackedVector3Array()
@@ -45,20 +46,31 @@ func show(scenario: RID) -> void:
 	var xf := Transform3D(Basis.IDENTITY, origin)
 	if mesh != null:
 		_instances.append(_instance(mesh.get_rid(), scenario, xf))
-	for m: ArrayMesh in [base_mesh, court_mesh] + landmarks:
+	for m: ArrayMesh in [base_mesh, court_mesh]:
 		if m != null:
 			_always.append(_instance(m.get_rid(), scenario, xf))
 	for t in trees:
-		var i := _instance(t.get_rid(), scenario, xf)
-		RenderingServer.instance_geometry_set_visibility_range(i, 0.0, tree_range, 0.0, 0.0,
-			RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-		_instances.append(i)
+		_add_trees(t, 0.0, SPECK_RANGE, scenario, xf)
+	for t in specks:
+		_add_trees(t, SPECK_RANGE, tree_range, scenario, xf)
+
+
+func _add_trees(t: MultiMesh, begin: float, end: float, scenario: RID, xf: Transform3D) -> void:
+	var i := _instance(t.get_rid(), scenario, xf)
+	RenderingServer.instance_geometry_set_visibility_range(i, begin, end, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	_instances.append(i)
 
 
 func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
 	var i := RenderingServer.instance_create2(base, scenario)
 	RenderingServer.instance_set_transform(i, xf)
 	return i
+
+
+## Draws the chunk, or not: it stays in the world.
+func set_visible(on: bool) -> void:
+	for i in _instances + _always:
+		RenderingServer.instance_set_visible(i, on)
 
 
 ## Swaps the simple meshes for the detailed ones, or back (null).

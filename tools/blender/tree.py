@@ -1,8 +1,8 @@
 """Grows the trees and exports them as tree.glb, plus a "bush" and the texture of the leafy twigs.
 
 Three trees: the slender one of narrow sidewalks ("near", 7 m), the round one of the parks, like a chestnut ("round_near",
-11 m), and the tall plane tree of the boulevards ("plane_near", 15 m). Each also as "far" and "tiny", for the distance,
-and as "shade" and "far_shade": solid leaves that throw its shadow.
+11 m), and the tall plane tree of the boulevards ("plane_near", 15 m). Each also as "far", "tiny" and "speck", for the
+distance, and as "shade" and "far_shade": solid leaves that throw its shadow.
 
   blender --background --python tools/blender/tree.py -- <out dir or -> [--preview file.png]
 
@@ -25,7 +25,7 @@ class Shape:
     """A kind of tree. crown: height of the crown's middle; size: its half width and half height; fork: height of the
     first branches; trunk: its radius; points: more make more branches; step: length of a piece of branch; flat: how
     boxy the crown is (2: an egg); lumps: how much its outline goes in and out; tone: its range of greens; dark: rough dark bark; cards: number and size of the
-    leafy twigs of near, far, tiny."""
+    leafy twigs of near, far, tiny, speck."""
 
     def __init__(self, crown, size, fork, trunk, points, step, flat, lumps, tone, dark, cards):
         self.crown, self.size, self.fork, self.trunk = Vector((0, 0, crown)), Vector((size[0], size[0], size[1])), fork, trunk
@@ -33,9 +33,9 @@ class Shape:
 
 
 SHAPES = {
-    "": Shape(4.75, (1.95, 2.4), 2.35, .125, 620, .22, 2.0, 0.0, (0.0, 1.0), 0, ((680, .85), (150, 1.4), (60, 1.95))),
-    "round_": Shape(6.75, (3.5, 4.25), 2.9, .24, 700, .36, 2.5, .10, (0.0, .55), 1, ((820, 1.38), (220, 2.1), (100, 2.9))),
-    "plane_": Shape(9.6, (4.2, 5.4), 4.6, .30, 640, .42, 2.2, .28, (.45, 1.0), 0, ((900, 1.6), (240, 2.4), (110, 3.3)))}
+    "": Shape(4.75, (1.95, 2.4), 2.35, .125, 620, .22, 2.0, 0.0, (0.0, 1.0), 0, ((680, .85), (150, 1.4), (60, 1.95), (28, 2.4))),
+    "round_": Shape(6.75, (3.5, 4.25), 2.9, .24, 700, .36, 2.5, .10, (0.0, .55), 1, ((820, 1.38), (220, 2.1), (100, 2.9), (44, 3.9))),
+    "plane_": Shape(9.6, (4.2, 5.4), 4.6, .30, 640, .42, 2.2, .28, (.45, 1.0), 0, ((900, 1.6), (240, 2.4), (110, 3.3), (48, 4.4)))}
 S = SHAPES[""]                        # the one being made
 
 
@@ -221,14 +221,14 @@ class Builder:
                 self.f.append((a, a + 1, a + w + 1, a + w))
                 self.m.append(0)
 
-    def card(self, p, along, width, height, tile, sky, tone, bend=.25):
-        """A twig, folded a little along the middle."""
+    def card(self, p, along, width, height, tile, sky, tone, bend=.25, plain=False):
+        """A twig, folded a little along the middle. plain: a rectangle, not cut to its outline."""
         side = along.cross(Vector(rng.normal(0, 1, 3))).normalized()
         face = side.cross(along)
         base = len(self.v)
         u0, v0 = (tile % 2) * .5, (tile // 2) * .5
         halves = [[], []]
-        corners = [tuple(q) for q in TILES[tile]]
+        corners = [(-.5, 0.0), (.5, 0.0), (.5, 1.0), (-.5, 1.0)] if plain else [tuple(q) for q in TILES[tile]]
         for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]):
             for k, way in enumerate((-1, 1)):
                 if x0 * way >= 0:
@@ -343,7 +343,7 @@ def grow(name, sk, sides, thin, cards, size):
         if name.endswith("shade"):
             b.shade(p, along, h, h, int(rng.integers(4)), 4 if "far" in name else 15)
             continue
-        b.card(p, along, h, h, int(rng.integers(4)), open_sky(tip), S.tone[0] + (S.tone[1] - S.tone[0]) * rng.random())
+        b.card(p, along, h, h, int(rng.integers(4)), open_sky(tip), S.tone[0] + (S.tone[1] - S.tone[0]) * rng.random(), plain=name.endswith("speck"))
     return b.finish(name)
 
 
@@ -376,10 +376,11 @@ def main():
     for name, S in SHAPES.items():
         sk = skeleton()
         print("NODES", len(sk[0]))
-        for which, sides, thin, (cards, size) in zip(("near", "far", "tiny", "shade"), ((12, 7, 4), (6, 4, 3), (4, 3, 3), (5, 3, 3)), (0, .028, .075, .028), (*S.cards, S.cards[1])):
+        for which, sides, thin, (cards, size) in zip(("near", "far", "tiny", "shade"), ((12, 7, 4), (6, 4, 3), (4, 3, 3), (5, 3, 3)), (0, .028, .075, .028), (*S.cards[:3], S.cards[1])):
             trees.append(grow(name + which, sk, sides, thin * S.trunk / .125, cards, size))
         luck = rng.bit_generator.state
         trees.append(grow(name + "far_shade", sk, (4, 3, 3), .075 * S.trunk / .125, *S.cards[2]))
+        trees.append(grow(name + "speck", sk, (3, 3, 3), .1 * S.trunk / .125, *S.cards[3]))
         rng.bit_generator.state = luck
         if not name:
             shrub = bush()              # here: the same chance as ever

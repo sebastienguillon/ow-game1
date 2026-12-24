@@ -2,7 +2,7 @@
 
     python tools/paris/fetch.py
 
-Everything goes to tools/paris/raw/ (not in git, about 550 MB). Files that are already there are kept.
+Everything goes to tools/paris/raw/ (not in git, about 1.4 GB). Files that are already there are kept.
 Sources, all under the French "Licence Ouverte" (free to use and sell, with credit; see docs/CREDITS.md):
 - IGN, BD TOPO: buildings with their heights, streets, the river, bridges
 - IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
@@ -18,7 +18,7 @@ import urllib.request
 
 FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
-AREA = (650600, 6860400, 653600, 6863400)      # What is downloaded: the trial area and the skyline around it.
+AREA = (649600, 6859400, 653600, 6864400)      # What is downloaded: the map and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
 WFS = "https://data.geopf.fr/wfs/ows"
 WMS = "https://data.geopf.fr/wms-r/wms"

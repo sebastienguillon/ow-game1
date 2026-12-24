@@ -22,7 +22,7 @@ WIDE = {SLENDER: 2.05, ROUND: 3.6, PLANE: 4.3}       # and the half width of the
 
 
 class Park:
-    """walk: width of the sidewalk around it, where the survey has none; way: width of its paths; rail: height of its
+    """walk: width of the sidewalk around it, where the survey has none (0: it ends at its outline); way: width of its paths; rail: height of its
     railings, 0 without; ways: more paths; gravel, lawn: open places, and lawns in them; beds: lines of flowers; paved:
     what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street."""
 
@@ -33,6 +33,11 @@ class Park:
 
 def ring(x, y, r, n=20):
     return [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)]
+
+
+def band(width, *points):
+    """An alley: the outline of a line that wide."""
+    return list(LineString(points).buffer(width / 2, cap_style="flat").exterior.coords)
 
 
 LUX = lambda *q: [(651400 + x / 6.818, 6861220 - y / 6.818) for x, y in q]
@@ -47,11 +52,31 @@ PARKS = {                                 # the names of ground.GARDENS
     "saint_jacques": Park(walk=4.6, gravel=[[(652236.8, 6862187.4), (652246.4, 6862200), (652258, 6862200), (652257.5, 6862177), (652250.6, 6862167), (652246.4, 6862159), (652242, 6862162), (652243.7, 6862174), (652235.4, 6862178)]]),
     "luxembourg": Park(way=3.8, rail=2.2, line=[(651400 + x, 6861000 + y) for x, y in ((14, 214), (38, 207.5), (48, 203), (56.8, 199.5), (62.7, 195.9), (73.4, 187.4), (78.4, 182.3),
             (86.6, 172.8), (91.3, 166), (95.6, 159.6), (115.2, 124), (156.8, 49.2), (158.6, 45.5), (170.4, 23.3), (171.8, 21.6), (177, 9.3), (180.5, -2))],
-        gravel=[LUX((0, 100), (345, 100), (330, 700), (300, 960), (440, 960), (440, 1080), (500, 1115), (490, 1500), (0, 1500)), LUX((498, 1115), (815, 1225), (800, 1500), (485, 1500)),
+        gravel=[[(651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651318, 6861080), (651405, 6861085), (651401, 6860995), (651110, 6860995)],
+            LUX((0, 100), (345, 100), (330, 700), (300, 960), (440, 960), (440, 1080), (500, 1115), (490, 1500), (0, 1500)), LUX((498, 1115), (815, 1225), (800, 1500), (485, 1500)),
             LUX((965, 965), (1080, 1180), (1165, 1345), (1080, 1330), (1010, 1300), (1055, 1170))],
-        lawn=[LUX((145, 140), (270, 140), (270, 235), (145, 235)), LUX((145, 315), (265, 315), (265, 390), (145, 390)), LUX((132, 535), (270, 535), (270, 712), (132, 712)),
+        lawn=[[(651338, 6861014), (651384, 6861014), (651384, 6861051), (651338, 6861051)], [(651301, 6861088), (651314, 6861088), (651314, 6861119), (651301, 6861119)],
+            [(651301, 6861125), (651312, 6861125), (651312, 6861150), (651301, 6861150)], LUX((145, 140), (270, 140), (270, 235), (145, 235)), LUX((145, 315), (265, 315), (265, 390), (145, 390)), LUX((132, 535), (270, 535), (270, 712), (132, 712)),
             LUX((125, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (122, 1000))],
-        beds=[LUX((132, 535), (270, 535), (270, 712), (132, 712), (132, 535)), LUX((125, 1000), (122, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (125, 1000))]),
+        beds=[[(651338, 6861014), (651384, 6861014), (651384, 6861051), (651338, 6861051), (651338, 6861014)], LUX((132, 535), (270, 535), (270, 712), (132, 712), (132, 535)), LUX((125, 1000), (122, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (125, 1000))]),
+    # Under the trees in the west and along both terraces there is gravel, round the big basin there are lawns.
+    "tuileries": Park(walk=0, way=5.0, rail=1.8, ways=[[(650755, 6862839), (650873, 6862781)], [(650905, 6862818), (650888, 6862773), (650864, 6862722)], [(650693, 6862720), (650814, 6862662)],
+            [(650855, 6862705), (650829, 6862653), (650806, 6862603)],
+            [(650880, 6862707), (650955, 6862671)], [(650842, 6862595), (650868, 6862530)], [(650846, 6862852), (650872, 6862915)], [(650940, 6862826), (650975, 6862842)]],
+        gravel=[band(22, (650580, 6862851), (650796, 6862747), (650955, 6862671)), band(15, (650846, 6862852), (650796, 6862747), (650742, 6862634)), ring(650796, 6862748, 45, 48), ring(650888, 6862773, 16.5), ring(650829, 6862653, 16.5),
+            [(650580, 6863045), (650700, 6862985), (650775, 6862945), (650772, 6862893), (650735, 6862826), (650700, 6862760), (650655, 6862672), (650580, 6862690)],
+            [(650702, 6862995), (650950, 6862872), (650972, 6862830), (650935, 6862822), (650850, 6862860), (650775, 6862893), (650760, 6862940)],
+            [(650580, 6862670), (650779, 6862580), (650846, 6862550), (650885, 6862572), (650880, 6862590), (650848, 6862588), (650800, 6862605), (650745, 6862640), (650655, 6862685), (650580, 6862715)]],
+        lawn=[[(650604, 6862858), (650652, 6862882), (650644, 6862898), (650604, 6862899)]]),
+    "carrousel_north": Park(walk=0, way=4.5, rail=0, ways=[[(651036, 6862764), (650983, 6862660)], [(651082, 6862743), (651046, 6862645)]]),
+    "carrousel_south": Park(walk=0, way=4.5, rail=0, ways=[[(650976, 6862655), (650928, 6862560)], [(651012, 6862638), (650984, 6862540)]]),
+    "palais_royal": Park(walk=0, rail=0, gravel=[[(651330, 6862845), (651445, 6862845), (651510, 6863015), (651350, 6863015)]],
+        lawn=[[(651396, 6862897), (651409, 6862892), (651421, 6862943), (651408, 6862948)]], beds=[[(651396, 6862897), (651409, 6862892), (651421, 6862943), (651408, 6862948), (651396, 6862897)]]),
+    "halles": Park(walk=0, way=6.0, rail=0, ways=[[(651826, 6862728), (651980, 6862667), (652030, 6862655)], [(651945, 6862764), (651908, 6862636)], [(652002, 6862760), (651980, 6862600)], [(651760, 6862812), (651840, 6862775), (651905, 6862755)],
+            [(651790, 6862690), (651865, 6862680), (651975, 6862625)]], gravel=[band(24, (651985, 6862768), (651985, 6862598))]),
+    **{k: Park(walk=0, rail=1.2, gravel=[]) for k in ("oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east")},
+    "laurent_prache": Park(walk=0, way=2.6, rail=1.2, ways=[[(651103, 6861791), (651118, 6861789), (651131, 6861800)]]),
+    "desruelles": Park(walk=0, way=2.8, rail=1.2, ways=[[(651117, 6861742), (651160, 6861731), (651205, 6861724), (651216, 6861704)]]),
     "ecoles": Park(walk=2.0, rail=0),
     "ile_de_france": Park(walk=2.5),
     "tino_rossi": Park(walk=2.5, rail=0)}
@@ -120,7 +145,7 @@ def lay_out(faces, kinds, r):
         if park.line:
             cut = LineString(park.line).buffer(.12, cap_style="flat")
             parts = shapely.get_parts(T.flat(shapely.difference(whole, cut, grid_size=G.SNAP)))
-            by_street = shapely.area(shapely.intersection(parts, street.buffer(.5))) > .5
+            by_street = (shapely.area(shapely.intersection(parts, street.buffer(.5))) > .5) & (shapely.area(parts) < 4000)
             walk = T.flat(shapely.union_all([walk, shapely.intersection(whole, cut), *parts[by_street | (shapely.area(parts) < 12)]], grid_size=G.SNAP))
         court = T.flat(shapely.intersection(whole, shapely.union_all([Polygon(g) for g in park.court]), grid_size=G.SNAP))
         inside = T.flat(shapely.difference(whole, shapely.union_all([walk, court]), grid_size=G.SNAP))
@@ -140,7 +165,8 @@ def lay_out(faces, kinds, r):
         v["fence"] = Polygon()
         if PARKS[name].rail:
             gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), PARKS[name].way / 2 + .1)
-            v["fence"] = shapely.boundary(v["inside"]).intersection(shapely.union_all([v["walk"], base]).buffer(.06)).difference(gates)
+            line = shapely.boundary(v["inside"])
+            v["fence"] = (line.intersection(shapely.union_all([v["walk"], base]).buffer(.06)) if PARKS[name].walk else line.intersection(frame.buffer(-3))).difference(gates)
     r["parks"] = laid
     r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
         if any(p.intersection(v["inside"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
@@ -283,7 +309,7 @@ def furnish(r, levels, planted, put, height, log):
         q = spread(inner, 1.35, rng)
         if len(q):
             up = looked_up(h, area, q)
-            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg")
+            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg", "laurent_prache", "desruelles", "halles")
             clump = np.sin(q[:, 0] * .43 + 1.3 * np.sin(q[:, 1] * .31)) * np.sin(q[:, 1] * .39 + 1.1 * np.sin(q[:, 0] * .27)) > .72
             away = stems.query(q)[0] > .7
             s = away & ((up > .5) & (up < 3.0) & (rng.random(len(q)) < .8) | wild & clump & (up > 4))

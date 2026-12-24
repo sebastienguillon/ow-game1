@@ -31,6 +31,7 @@ var tod: TimeOfDay
 var city_light: CityLight
 var lamps: StreetLamps
 var signals: ParisSignals          ## Only in Paris.
+var around: ParisAround            ## Only in Paris.
 var sounds: CarSounds
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
@@ -63,15 +64,16 @@ func _ready() -> void:
 	chunks = ChunkManager.new()
 	chunks.name = "Chunks"
 	add_child(chunks)
-	var around: ParisAround
 	if City.paris != null:
 		around = ParisAround.new()
 		around.name = "Around"
 		add_child(around)
 		around.start()
+		chunks.around = around
 	city_light = CityLight.create()
 	add_child(city_light)
-	chunks.light = city_light
+	if around == null:
+		chunks.light = city_light
 	tod.city_light = city_light
 	lamps = StreetLamps.new()
 	lamps.name = "StreetLamps"
@@ -146,7 +148,7 @@ func _ready() -> void:
 	_set_focus(player.global_position)
 	chunks.load_now()
 	if around != null:
-		around.finish()
+		around.finish(city_light)
 		rig.camera.far = ParisAround.FAR
 	traffic.prefill()
 	peds.prefill()
@@ -308,6 +310,7 @@ func _physics_process(_delta: float) -> void:
 	sounds.ear_velocity = vehicle.linear_velocity if vehicle != null else player.velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
+		player.set_physics_process(not chunks.is_coming_at(player.global_position))      # else they would fall
 
 
 func _process(delta: float) -> void:

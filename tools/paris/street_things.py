@@ -28,7 +28,8 @@ FINISH = {          # colour, roughness or number, style
     BEER: ((.40, .17, .01), .15, PAINTED), SOIL: ((.03, .02, .012), .95, PAINTED)}
 KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "planter", "menu", "flowers", "shrub")
 F = ND.Frame((0, 0, 0), (0, -1, 0))
-QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie")
+QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie",
+    "Quai Malaquais", "Quai Voltaire", "Quai du Louvre")
 HEAD = {"lantern": (0.0, 3.85, 0.0, .85), "mast": (0.0, 7.75, 1.75, 2.4), "wall_lamp": (0.0, 4.25, .95, .75), "cafe_light": (0.0, 2.2, 0.0, .8)}      # where the light comes from, and how strong
 
 
@@ -311,7 +312,9 @@ def models():
 # Names given after 1984.
 THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Notre-Dame - Place Jean-Paul II": "Parvis Notre-Dame", "Quai de la Corse - Pasquale Paoli": "Quai de la Corse",
     "Place du Pont Neuf - Christo et Jeanne-Claude": "Place du Pont Neuf", "Place de l'Hôtel de Ville-Esplanade de la Libération": "Place de l'Hôtel de Ville",
-    "Quai du Marché Neuf-Maurice Grimaud": "Quai du Marché Neuf"}
+    "Quai du Marché Neuf-Maurice Grimaud": "Quai du Marché Neuf", "Quai Aimé Césaire": "Quai des Tuileries", "Quai François Mitterrand": "Quai du Louvre",
+    "Quai Valéry Giscard d'Estaing": "Quai Anatole France", "Rue Gaston Gallimard": "Rue Sébastien Bottin", "Place Michel Debré": "Carrefour de la Croix Rouge",
+    "Passage de la Canopée": "Forum des Halles"}
 
 
 def name_of(p):
@@ -328,6 +331,8 @@ def place(r, roads, levels, b, planted, cafes, log):
     kinds = levels.kind.copy()
     if cafes:
         kinds[G.paint(np.array([c["area"] for c in cafes], dtype=object), range(len(cafes)), area) >= 0] = G.WALL         # terraces are taken
+    gates = [LineString([np.array(a) - (np.array(b) - a) * .25, np.array(b) + (np.array(b) - a) * .25]).buffer(w / 2 + 1.0, cap_style="flat") for a, b, w in G.PASSAGES + G.FOOTWAYS]
+    kinds[G.paint(np.array(gates, dtype=object), range(len(gates)), area) >= 0] = G.WALL                    # nothing stands in the Louvre's gates
     kind = lambda q: kinds[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, kinds.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, kinds.shape[1] - 1)]
     inside = lambda q: area[0] + 3 < q[0] < area[2] - 3 and area[1] + 3 < q[1] < area[3] - 3
     trees = cKDTree(planted[:, :2])
@@ -338,10 +343,13 @@ def place(r, roads, levels, b, planted, cafes, log):
     arms = cKDTree(np.array([a[k] for a in roads["arms"] for k in ("a", "b")]))
     houses = STRtree(np.array([h["poly"] for h in b["buildings"]], dtype=object))
     out = {k: [] for k in (*KINDS, "cafe_light")}
-    taken = []
+    taken = {}                       # square of 8 m -> things that take room there: x, y, radius
+    widest = [0.0]
 
     def free(q, gap):
-        return all((q[0] - t[0]) ** 2 + (q[1] - t[1]) ** 2 > (gap + t[2]) ** 2 for t in taken)
+        reach = int((gap + widest[0]) // 8) + 1
+        i, j = int(q[0] // 8), int(q[1] // 8)
+        return all((q[0] - t[0]) ** 2 + (q[1] - t[1]) ** 2 > (gap + t[2]) ** 2 for u in range(i - reach, i + reach + 1) for v in range(j - reach, j + reach + 1) for t in taken.get((u, v), ()))
 
     def height(q, up=T.STEP / 2):
         k = kind(np.array(q))
@@ -351,7 +359,8 @@ def place(r, roads, levels, b, planted, cafes, log):
 
     def put(what, q, way, room, *more, z=None):
         if room:
-            taken.append((q[0], q[1], room))
+            taken.setdefault((int(q[0] // 8), int(q[1] // 8)), []).append((q[0], q[1], room))
+            widest[0] = max(widest[0], room)
         out[what].append((q[0], q[1], height(q) if z is None else z, math.atan2(way[1], way[0]), *more, *(0.0,) * (3 - len(more))))
     WALK = (G.SIDEWALK, G.COURT, G.BRIDGE_WALK)
     # Traffic lights first: they cannot stand anywhere else.
@@ -551,15 +560,14 @@ def fountains(put, free, kind, WALK, trees):
 
 
 def streets(r, area, cell=4):
-    """In which street one is: per cell the number of a name, from 1, and the names."""
+    """In which street one is: per cell the number of a name, from 1 (16 bit), and the names."""
     size = (area[2] - area[0]) // cell
     lines = [(l, name_of(p)) for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")]
     lines = [(l, n) for l, n in lines if n]
     names = sorted({n for _, n in lines})
-    assert len(names) < 256
     x, y = np.meshgrid(area[0] + (np.arange(size) + .5) * cell, area[3] - (np.arange(size) + .5) * cell)
     at, near = STRtree([l for l, _ in lines]).query_nearest(shapely.points(x.ravel(), y.ravel()), max_distance=60, all_matches=False)
-    out = np.zeros(size * size, np.uint8)
+    out = np.zeros(size * size, "<u2")
     out[at] = [names.index(lines[k][1]) + 1 for k in near]
     return out, names
 

@@ -15,8 +15,11 @@ extends Node3D
 @export var detail_in := 130.0    ## Chunks closer than this (m) are drawn in detail...
 @export var detail_out := 175.0   ## ...until they are further away than this.
 
+const PARIS_RADIUS := 3           ## The same for Paris: beyond it, ParisAround draws the city.
+
 var focus := Vector3.ZERO
-var light: CityLight               ## Told about every chunk that loads. Null in tests.
+var light: CityLight               ## Told about every chunk that loads. Null in tests, and in Paris (see ParisAround).
+var around: ParisAround            ## Draws the chunks that are not loaded (Paris).
 var chunks := {}                  ## Vector2i -> CityChunk, those in the world.
 var last_ms := 0.0                ## Time spent in the last update (profiling).
 var _last_focus := Vector3.ZERO
@@ -35,6 +38,7 @@ var _detail_at := Vector3(INF, 0.0, 0.0)  ## Where the focus was when we last lo
 
 func _ready() -> void:
 	if City.paris != null:
+		view_radius = PARIS_RADIUS
 		ParisChunks.warm_up()
 	else:
 		ChunkBuilder.warm_up()
@@ -124,6 +128,13 @@ func load_now() -> void:
 func is_loaded_at(p: Vector3) -> bool:
 	var ch: CityChunk = chunks.get(City.chunk_of(p))
 	return ch != null and ch.solid
+
+
+## True while the ground at `p` is still on its way.
+func is_coming_at(p: Vector3) -> bool:
+	var k := City.chunk_of(p)
+	var ch: CityChunk = chunks.get(k)
+	return _todo.has(k) or _jobs.has(k) if ch == null else not ch.solid and maxi(absi(k.x - _center.x), absi(k.y - _center.y)) <= solid_radius
 
 
 func pending() -> int:
@@ -245,6 +256,8 @@ func _collect_one() -> bool:
 		if light != null:
 			light.add_chunk(ch.key, ch.picture)
 			ch.picture = PackedByteArray()
+		if around != null:
+			around.set_near(ch.key, true)
 		chunks[ch.key] = ch
 	return true
 
@@ -265,6 +278,8 @@ func _refresh() -> void:
 			chunks.erase(k)
 			if light != null:
 				light.remove_chunk(k)
+			if around != null:
+				around.set_near(k, false)
 		elif d > solid_radius + 1:
 			ch.set_solid(false, RID())
 	_todo.clear()

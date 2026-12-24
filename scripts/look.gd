@@ -138,7 +138,7 @@ static func set_night(night: float) -> void:
 
 # --- Trees and street furniture ---------------------------------------------------------------
 
-## A tree ("near" with every leaf, "far", "tiny", or "shade" for its shadow; "round_near", "plane_near"... for the kinds of
+## A tree ("near" with every leaf, "far", "tiny", "speck", or "shade" for its shadow; "round_near", "plane_near"... for the kinds of
 ## tools/blender/tree.py), a "bush", or a piece of street furniture (see PROPS in tools/blender/props.py).
 static func thing_mesh(which: String) -> Mesh:
 	_load_street()
@@ -169,7 +169,7 @@ static func _load_street() -> void:
 				if mi.name.ends_with("shade"):
 					m.surface_set_material(i, shade)
 					continue
-				m.surface_set_material(i, leaves[int(mi.name.ends_with("far") or mi.name.ends_with("tiny"))] if part == "leaves" else (bark if part == "bark" else _prop))
+				m.surface_set_material(i, leaves[int(mi.name.ends_with("far") or mi.name.ends_with("tiny") or mi.name.ends_with("speck"))] if part == "leaves" else (bark if part == "bark" else _prop))
 			_street_meshes[String(mi.name)] = m
 		scene.free()
 

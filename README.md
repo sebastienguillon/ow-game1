@@ -1,12 +1,12 @@
 # OW Game 1
 
-An open-world sandbox prototype in the spirit of GTA, set in the Paris of 1984: the real streets around Notre-Dame, at true
+An open-world sandbox prototype in the spirit of GTA, set in the Paris of 1984: the real streets from the Louvre to Notre-Dame, at true
 size, to explore on foot or by car, with arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a
 day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
-More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
+More pictures: [the Louvre](docs/screenshots/13-louvre.jpg), [its square court](docs/screenshots/14-square-court.jpg), [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
 [from above](docs/screenshots/08-paris-from-above.jpg), [a terrace](docs/screenshots/10-terrace.jpg),
 [a terrace at night](docs/screenshots/11-terrace-night.jpg), [a park](docs/screenshots/12-park.jpg),
 [the small French four-door](docs/screenshots/09-rolltop.jpg).
@@ -29,7 +29,7 @@ Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git
 Godot 4.8 (standard, Windows 64-bit) from godotengine.org, put `Godot_v4.8-stable_win64.exe` and
 `Godot_v4.8-stable_win64_console.exe` in `tools/godot/`, and run `editor.cmd` once so that Godot indexes the project.
 
-Loading takes about 5 seconds. The very first launch can freeze for a few seconds more, while the graphics driver
+Loading takes about 7 seconds. The very first launch can freeze for a few seconds more, while the graphics driver
 compiles the shaders.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
@@ -37,21 +37,24 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 
 ## The map: Paris, 1984
 
-1.2 × 1.2 km so far, from the Pont Neuf to the Île Saint-Louis and from the Hôtel de Ville to the Sorbonne. It is to grow.
+2 × 2 km so far, from the Tuileries and Saint-Germain-des-Prés to the Île Saint-Louis, and from Les Halles to the Luxembourg. It is to grow.
 
 - **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, street names (those of 1984), which streets
   are one-way. Every tree stands where it does in Paris and is as tall, in the streets and in the parks. All this comes from
-  public surveys of today.
-- **Laid out after the real ones**: nine parks and gardens, from the square behind Notre-Dame to a corner of the Luxembourg, with their
+  public surveys of today. Where a street was rebuilt since, it is as in 1984: a straight road leads through the Louvre, without
+  the roundabout and the pyramid.
+- **Laid out after the real ones**: 21 parks and gardens, from the Tuileries to the square behind Notre-Dame, with their
   paths, lawns, railings, hedges, flower beds and pools. People walk through them.
-- **Placed by rule**: 168 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
-  Up to 1400 guests sit there; they come in the morning and leave after midnight.
-- **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
+- **Placed by rule**: 500 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
+  Up to 4,700 guests sit there; they come in the morning and leave after midnight.
+- **Modelled one by one**: the Louvre with its courts, the triumphal arch before it, Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
   Conciergerie, Saint-Séverin, Saint-Julien-le-Pauvre, the Sorbonne's chapel, Tour Saint-Jacques, the city hall, and
   the bridges with their arches.
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
   looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
-- Beyond the edge you see 3 × 3 km more of the real city, and roofs up to the horizon, but you can't go there.
+- Not done yet: the other churches and palaces of the new western part (Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache and so on)
+  still look like ordinary houses.
+- Beyond the edge you see 1 km more of the real city on every side, and roofs up to the horizon, but you can't go there.
 
 ### The invented city
 
@@ -132,6 +135,8 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
+- **Paris has a light version of itself**, always loaded: roofs, walls and trees of every chunk, 190,000 triangles in all. It shows
+  wherever the real chunk is not there yet or no longer. So the map can grow without filling the memory.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
 - **The crowd is arrays, not nodes.** Everyone is drawn as instances of a few meshes. Someone hit by a car
@@ -198,23 +203,25 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
-Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores, with its parks and cafes. **With vsync
-at 60 Hz, 3 of 1203 frames dropped** in a drive of 20 s.
+Paris, measured the same way on 2026-12-24, with a browser using about one and a half of the four cores. **With vsync at 60 Hz,
+0 of 1200 frames dropped** in a drive of 20 s.
 
 | Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
-| `drive` | 120 / 400 | 81 | 22.4 ms | 10.4, 13.2 ms | 4.3, 9.4 ms |
-| `drive --hour=22` | 120 / 400 | 80 | 19.7 ms | 10.8, 12.8 ms | 4.3, 9.1 ms |
-| `rush` (200 km/h over the roofs) | 59 / 151 | 83 | 19.5 ms | 10.6, 14.4 ms | 3.5, 8.0 ms |
+| `drive` | 120 / 400 | 81 | 18.3 ms | 11.1, 13.6 ms | 3.8, 7.3 ms |
+| `drive --hour=22` | 120 / 400 | 85 | 19.9 ms | 10.0, 12.8 ms | 4.0, 8.1 ms |
+| `rush` (200 km/h over the roofs) | 120 / 265 | 91 | 16.2 ms | 9.8, 13.0 ms | 3.0, 5.4 ms |
+| `crowd` | 200 / 1000 | 74 | 36.4 ms | 11.3, 13.5 ms | 6.5, 13.6 ms |
 
-Before the parks and cafes, `drive` reached 78 fps and `rush` 100: from above you see all the trees at once. Right in front of a
-full terrace the graphics card needs 11 to 13 ms.
+On 1.2 × 1.2 km the numbers were the same (81, 80 and 83 fps): the size of the map costs nothing while you play. In the `crowd` run,
+which has two to three times the usual activity, the processor could not keep up for half a second. Right in front of a full terrace
+the graphics card needs 11 to 13 ms.
 
 The sounds, added later that day, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
 with them and 12.9 ms without, and a tick 3.5 ms both times. They are mixed on a thread of their own, which keeps about
 6% of one core busy, and take 10 MB of memory.
 
-Loading takes about 4.5 s, and video memory is 1.25 GB.
+Loading takes about 7.5 s, and video memory is 1.4 GB.
 
 ## Making the invented city bigger
 

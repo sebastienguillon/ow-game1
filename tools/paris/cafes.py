@@ -24,7 +24,7 @@ AISLE = .72             # half the way to the café's door
 
 def bays_of(a, b, home):
     """What ParisFacades.read() makes of a wall: number of bays, the door's bay, and whether there are shops."""
-    a, b = np.round(a, 3), np.round(b, 3)
+    a, b = np.round(a * 256) / 256, np.round(b * 256) / 256          # as bake.py writes them
     length = math.dist(a, b)
     if length < 1.7 or home["eave"] - home["base"] < 2.4:
         return 0, -1, False

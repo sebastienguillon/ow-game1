@@ -12,6 +12,7 @@ const CYCLE := 46.0             ## Of the traffic lights (s): phase 0 has the ma
 const GREENS := [[0.0, 21.0], [25.0, 40.0]]
 const AMBER_TIME := 3.0
 const CELL := 40.0              ## Of the grid that finds links.
+const LANE_CELL := 100.0        ## Of the one that finds lanes.
 
 var lane_at: PackedInt32Array
 var lane_points: PackedVector3Array
@@ -39,7 +40,9 @@ var space_ways: PackedVector2Array      ## ...and which way they face (x, z).
 var lanes := 0
 var turns: Array[PackedInt32Array] = []         ## Lane -> turns from its end.
 var ways: Array[PackedInt32Array] = []          ## Point of `walk` -> next point, arm, next point, arm...
-var _reach := PackedFloat32Array()              ## Total length of the lanes up to and including each.
+var _lane_cells := {}                           ## Vector2i -> the lanes with their middle in that square of LANE_CELL
+var _middle := PackedVector3Array()             ## Of every lane...
+var _span := PackedFloat32Array()               ## ...and how far it reaches from there.
 var _link_cells := {}                           ## Vector2i -> PackedInt32Array of links
 
 
@@ -52,10 +55,16 @@ static func open() -> ParisRoads:
 	r.turns.resize(r.lanes)
 	for t in r.turn_from.size():
 		r.turns[r.turn_from[t]].append(t)
-	var total := 0.0
 	for l in r.lanes:
-		total += r.length_of(l)
-		r._reach.append(total)
+		var box := AABB(r.lane_points[r.lane_at[l]], Vector3.ZERO)
+		for i in range(r.lane_at[l] + 1, r.lane_at[l + 1]):
+			box = box.expand(r.lane_points[i])
+		r._middle.append(box.get_center())
+		r._span.append(box.size.length() * 0.5)
+		var c := Vector2i(floori(r._middle[l].x / LANE_CELL), floori(r._middle[l].z / LANE_CELL))
+		if not r._lane_cells.has(c):
+			r._lane_cells[c] = []
+		(r._lane_cells[c] as Array).append(l)
 	r.ways.resize(r.walk.size())
 	for i in range(0, r.links.size(), 3):
 		var a := r.links[i]
@@ -77,9 +86,17 @@ func length_of(lane: int) -> float:
 	return l
 
 
-## Any lane; long ones more often.
-func random_lane(rng: RandomNumberGenerator) -> int:
-	return mini(_reach.bsearch(rng.randf() * _reach[lanes - 1]), lanes - 1)
+## The lanes that come closer than `reach` to p.
+func lanes_near(p: Vector3, reach: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var n := ceili(reach / LANE_CELL) + 1
+	var c := Vector2i(floori(p.x / LANE_CELL), floori(p.z / LANE_CELL))
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			for l: int in _lane_cells.get(c + Vector2i(i, j), []):
+				if _middle[l].distance_to(p) < reach + _span[l]:
+					out.append(l)
+	return out
 
 
 ## The place `along` meters after the start of a lane: [position, direction].
@@ -101,6 +118,8 @@ func place_on(lane: int, along: float) -> Array:
 func nearest(p: Vector3) -> Array:
 	var best := [0, 0.0, INF]
 	for l in lanes:
+		if _middle[l].distance_to(p) - _span[l] > best[2]:
+			continue
 		var along := 0.0
 		for i in range(lane_at[l], lane_at[l + 1] - 1):
 			var a := lane_points[i]

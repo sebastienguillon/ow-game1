@@ -1,6 +1,6 @@
 class_name ParisMap
 extends RefCounted
-## The real Paris of 1984: 1.2 x 1.2 km around Notre-Dame, at true size.
+## The real Paris of 1984: 2 x 2 km from the Louvre to Notre-Dame, at true size.
 ##
 ## Everything comes from the files that tools/paris/bake.py makes out of public survey data. City asks
 ## this class instead of its own rules when `City.paris` is set. Positions: x east, z south, y above
@@ -8,7 +8,7 @@ extends RefCounted
 
 const FOLDER := "res://assets/paris/"
 const START := Vector3(106.0, 0.0, 107.0)     ## Where the player stands at first: on the square before Notre-Dame.
-const START_CAR := Vector3(107.0, 0.0, 100.6) ## And their car, at the curb, pointing west.
+const START_CAR := Vector3(107.0, 0.0, 99.2)  ## And their car, at the curb, pointing west.
 const START_VIEW := Vector3(238.0, 0.0, 133.0)
 const LAMP_CELL := 40.0
 const STREET_CELL := 4.0
@@ -16,14 +16,15 @@ const RIVER := -1.0                       ## Level of the Seine.
 
 var corner := Vector2.ZERO                ## North-west corner of the map.
 var size := 0.0                           ## Its width.
-var street: ImageTexture                  ## Smooth height of the streets, 1 m per pixel (see city_light.gdshaderinc).
+var street: ImageTexture                  ## Smooth height of the streets, and the light of their lamps, 1 m per pixel (see city_light.gdshaderinc).
 var roads: ParisRoads
 var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
 var guests := PackedFloat32Array()        ## Of the cafes, see CafeGuests.
 var plan: ImageTexture                    ## For the minimap, 1 m per pixel.
-var _street_at := PackedByteArray()       ## In which street a place is: the number of its name, from 1.
+var _street_at := PackedByteArray()       ## In which street a place is: the number of its name, from 1 (16 bit).
 var _streets := PackedStringArray()
 var _lamps := {}                          ## Vector2i -> [Vector4: where a lamp's light comes from, its strength]
+var landmarks := 0                        ## Files with famous buildings.
 var _keys := {}                           ## Vector2i -> true, the chunks there are.
 var _ground := PackedByteArray()          ## Height to stand on, every 50 cm, in cm (16 bit).
 var _row := 0
@@ -36,13 +37,12 @@ static func open() -> ParisMap:
 	m.size = d["size"]
 	m._ground = d["ground"]
 	m._row = int(m.size) * 2
+	m.landmarks = d["landmarks"]
 	var keys: PackedInt32Array = d["chunks"]
 	for i in range(0, keys.size(), 2):
 		m._keys[Vector2i(keys[i], keys[i + 1])] = true
 	var side := int(m.size)
-	var base := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["base"] as PackedFloat32Array).to_byte_array())
-	var glow := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["glow"] as PackedFloat32Array).to_byte_array())
-	m.street = ImageTexture.create_from_image(_two_channels(base, glow))
+	m.street = ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RGF, (d["street"] as PackedFloat32Array).to_byte_array()))
 	m.signals = d["signals"]
 	m.guests = d["guests"]
 	if DisplayServer.get_name() != "headless":
@@ -67,15 +67,11 @@ static func read(file: String) -> Dictionary:
 	return bytes_to_var(packed.slice(4).decompress(packed.decode_u32(0), FileAccess.COMPRESSION_DEFLATE))
 
 
-## The first channels of two pictures in one: heights, and lamp light.
-static func _two_channels(a: Image, b: Image) -> Image:
-	a.convert(Image.FORMAT_RGF)
-	b.convert(Image.FORMAT_RGF)
-	var x := a.get_data().to_float32_array()
-	var y := b.get_data().to_float32_array()
-	for i in range(0, x.size(), 2):
-		x[i + 1] = y[i]
-	return Image.create_from_data(a.get_width(), a.get_height(), false, Image.FORMAT_RGF, x.to_byte_array())
+## All about a chunk: what it looks like from close by, and those parts of its other file that both versions need.
+static func read_chunk(key: Vector2i) -> Dictionary:
+	var d := read("far_%d_%d.bin" % [key.x, key.y])
+	d.merge(read("chunk_%d_%d.bin" % [key.x, key.y]), true)
+	return d
 
 
 ## Lamps up to `reach` from p (less than LAMP_CELL): where their light comes from; w: how strong it is.
@@ -94,8 +90,12 @@ func lamps_near(p: Vector3, reach: float) -> Array:
 func street_name(p: Vector3) -> String:
 	if not holds(p.x, p.z):
 		return ""
-	var i := _street_at[int((p.z - corner.y) / STREET_CELL) * int(size / STREET_CELL) + int((p.x - corner.x) / STREET_CELL)]
+	var i := _street_at.decode_u16((int((p.z - corner.y) / STREET_CELL) * int(size / STREET_CELL) + int((p.x - corner.x) / STREET_CELL)) * 2)
 	return _streets[i - 1] if i > 0 else ""
+
+
+func chunk_keys() -> Array:
+	return _keys.keys()
 
 
 func has_chunk(k: Vector2i) -> bool:

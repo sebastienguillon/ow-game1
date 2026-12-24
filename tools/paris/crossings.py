@@ -14,7 +14,8 @@ BRIDGES = {
     "PONT NEUF": (STONE, None, 4.2), "PONT AU CHANGE": (STONE, (1, 1, 1), 3.6), "PONT NOTRE-DAME": (IRON, (1, 2.5, 1), 4.0),
     "PONT D'ARCOLE": (IRON, (1,), 0), "PONT LOUIS-PHILIPPE": (STONE, (1, 1.07, 1), 4.0), "PONT SAINT-LOUIS": (BEAM, (1,), 0),
     "PONT SAINT-MICHEL": (STONE, (1, 1, 1), 3.2), "PETIT PONT": (STONE, (1,), 0), "PONT AU DOUBLE": (IRON, (1,), 0),
-    "PONT DE L'ARCHEVECHE": (STONE, (1, 1.13, 1), 2.8), "PONT DE LA TOURNELLE": (STONE, (1, 4, 1), 4.0), "PONT MARIE": (STONE, (1, 1, 1, 1, 1), 4.0)}
+    "PONT DE L'ARCHEVECHE": (STONE, (1, 1.13, 1), 2.8), "PONT DE LA TOURNELLE": (STONE, (1, 4, 1), 4.0), "PONT MARIE": (STONE, (1, 1, 1, 1, 1), 4.0),
+    "PONT DES ARTS": (IRON, (1,) * 7, 2.6), "PONT DU CARROUSEL": (STONE, (1, 1, 1), 4.0), "PONT ROYAL": (STONE, (1, 1.12, 1.2, 1.12, 1), 4.2)}
 SMOOTH = 14                     # pieces of an arch
 PARAPET, THICK = 1.0, 0.36
 

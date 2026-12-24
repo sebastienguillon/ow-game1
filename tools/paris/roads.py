@@ -23,7 +23,10 @@ WALK = 3.6                      # Width of a crosswalk.
 CLEAR = 2.35                    # Turns that come closer than this get in each other's way.
 # For people on foot since the 1970s, or not a street at all.
 NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue Xavier Privas", "Parvis Notre-Dame", "Port ", "Voie Georges",
-    "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée")
+    "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée", "Galerie", "Péristyle",
+    "Rue Pierre Lescot", "Rue de la Ferronnerie", "Rue des Innocents", "Rue de la Cossonnerie", "Rue des Prêcheurs", "Rue Quincampoix", "Rue de Venise", "Rue Brisemiche", "Rue Brantôme",
+    "Rue Bernard de Clairvaux", "Rue Nicolas Flamel", "Rue de la Reynie", "Rue Aubry", "Rue des Lombards", "Rue Courtalon", "Rue Sainte-Opportune", "Place Sainte-Opportune", "Rue de la Lingerie",
+    "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim")
 STRAIGHT, RIGHT, LEFT, BACK = range(4)
 
 
@@ -65,7 +68,8 @@ def widths(street, tarmac):
                 r = np.hypot(*(c - p[i]).T)
                 if len(r) and r.min() < 1.5:
                     first[i] = max(first[i], r.max())
-        out.append(first)
+        # The streets drawn by hand (OURS in ground.py) say how wide they are: several share one roadway, or come out of a gate.
+        out.append(np.minimum(first, street.p["largeur_de_chaussee"] / 2) if street.p.get("ours") else first)
     street.at, street.left, street.right = at, *out
 
 
@@ -322,11 +326,14 @@ def without_dead_ends(lanes, turns, nodes, area):
 
 def in_the_way(F, kinds, ways, half=1.05, least=1.0):
     """Places where a car would hit something of the ground: walls, houses, water."""
-    lanes = shapely.union_all(shapely.buffer([LineString(w["points"]) for w in ways if len(w["points"]) > 1], half, cap_style="flat"))
+    lanes = shapely.buffer([LineString(w["points"]) for w in ways if len(w["points"]) > 1], half, cap_style="flat")
     out = []
     for kind, name in ((G.WALL, "a wall"), (G.HOUSE, "a house"), (G.WATER, "water")):
-        hit = shapely.intersection(F[kinds == kind], lanes)
-        out += [(c.x, c.y, name) for c in shapely.centroid(hit[shapely.area(hit) > least])]
+        there = F[kinds == kind]
+        i, j = shapely.STRtree(there).query(lanes, predicate="intersects")
+        hit = shapely.intersection(there[j], lanes[i])
+        s = shapely.area(hit) > least
+        out += sorted({(round(c.x), round(c.y), name) for c in shapely.centroid(hit[s])})
     return out
 
 
@@ -392,7 +399,7 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
         edge = shapely.boundary(free).simplify(0.25)
         ways.append(edge.intersection(walk.buffer(-tight)))
     parts = [g for w in ways for g in shapely.get_parts(shapely.line_merge(w)) if g.length > 6]
-    parts = around_trees(parts, trees, walk)
+    parts = around_trees(parts, trees, walk.difference(fences.buffer(0.3)))
     tree = STRtree(parts)
     # Crosswalks start at the nearest path on either side.
     joints = collections.defaultdict(list)
@@ -402,7 +409,8 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
             continue
         ends = []
         for side, other in (("a", "b"), ("b", "a")):
-            q = a[side] + (a[side] - a[other]) / max(math.dist(a[side], a[other]), 0.1) * 0.5
+            out_ = (a[side] - a[other]) / max(math.dist(a[side], a[other]), 0.1)
+            q = next((c for c in (a[side] + out_ * e for e in (0.5, 0.0, -0.5, -1.0)) if not blocked((a[side] + a[other]) / 2, c)), a[side])          # this side of a railing
             near = tree.query(Point(q), predicate="dwithin", distance=11)
             best = min(((parts[i].distance(Point(q)), i) for i in near), default=None)
             if best is None:
@@ -504,7 +512,7 @@ def lines(streets, arms, nodes, arm_of, log):
         across /= max(w, 0.1)
         # Where two of them meet on a square, only the longer one is painted.
         whole = shapely.Polygon([a["a"] - a["away"] * WALK / 2, a["b"] - a["away"] * WALK / 2, a["b"] + a["away"] * WALK / 2, a["a"] + a["away"] * WALK / 2]).buffer(-0.05)
-        if any(whole.intersection(z).area > 1.0 for z in zebras):
+        if zebras and shapely.area(shapely.intersection(whole, np.array(zebras, dtype=object))).max() > 1.0:
             continue
         zebras.append(whole)
         for k in range(max(int((w - 0.5) / 1.0), 1)):
