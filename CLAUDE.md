@@ -112,7 +112,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.
 - Cars are "inspired by" real ones, never exact replicas (the owner's choice, 2026-12-23, to stay clear of copyright
-  and trademark trouble). Give each a few clear differences of its own, such as the grille, lights and trim.
+  and trademark trouble). Give each a few clear differences of its own (trim, bumpers, rear lamps, wheels), but keep the face recognisable: the owner had an invented grille replaced.
   No real badges, emblems or maker's names: not on the models, nor in the game's texts and file names.
 - Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
   no compression for `sky.exr`, which would take over a minute to import).
