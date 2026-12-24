@@ -117,18 +117,21 @@ func place_on(lane: int, along: float) -> Array:
 ## The nearest place on a lane: [lane, meters from its start, distance].
 func nearest(p: Vector3) -> Array:
 	var best := [0, 0.0, INF]
-	for l in lanes:
-		if _middle[l].distance_to(p) - _span[l] > best[2]:
-			continue
-		var along := 0.0
-		for i in range(lane_at[l], lane_at[l + 1] - 1):
-			var a := lane_points[i]
-			var b := lane_points[i + 1]
-			var q := Geometry3D.get_closest_point_to_segment(p, a, b)
-			var d := q.distance_to(p)
-			if d < best[2]:
-				best = [l, along + a.distance_to(q), d]
-			along += a.distance_to(b)
+	var reach := 50.0
+	while best[2] > reach and reach < 20000.0:           # What lanes_near() leaves out is further away than that.
+		reach *= 2.0
+		for l in lanes_near(p, reach):
+			if _middle[l].distance_to(p) - _span[l] > best[2]:
+				continue
+			var along := 0.0
+			for i in range(lane_at[l], lane_at[l + 1] - 1):
+				var a := lane_points[i]
+				var b := lane_points[i + 1]
+				var q := Geometry3D.get_closest_point_to_segment(p, a, b)
+				var d := q.distance_to(p)
+				if d < best[2]:
+					best = [l, along + a.distance_to(q), d]
+				along += a.distance_to(b)
 	return best
 
 
@@ -166,8 +169,16 @@ func random_link(p: Vector3, rng: RandomNumberGenerator) -> int:
 ## The nearest point on a footpath.
 func nearest_walk(p: Vector3) -> Vector2:
 	var at := Vector2(p.x, p.z)
-	var best := walk[0]
-	for w in walk:
-		if w.distance_squared_to(at) < best.distance_squared_to(at):
-			best = w
+	var best := Vector2(INF, INF)
+	var c := Vector2i((at / CELL).floor())
+	var n := 0
+	while n < 500 and not best.distance_to(at) < (n - 1) * CELL:        # One square more: links lie where their middle is.
+		n += 1
+		for j in range(-n, n + 1):
+			for i in range(-n, n + 1):
+				if n == 1 or maxi(absi(i), absi(j)) == n:
+					for l: int in _link_cells.get(c + Vector2i(i, j), []):
+						for w: Vector2 in [walk[links[l]], walk[links[l + 1]]]:
+							if not best.is_finite() or w.distance_squared_to(at) < best.distance_squared_to(at):
+								best = w
 	return best

@@ -15,6 +15,7 @@ var key := Vector2i.ZERO
 var origin := Vector3.ZERO
 var mesh: ArrayMesh
 var base_mesh: ArrayMesh          ## Stays when the detail takes the place of `mesh` (Paris).
+var reach := Vector2.ZERO         ## From how far to how far `base_mesh` is drawn (m); zero: always.
 var court_mesh: ArrayMesh         ## The same: walls that have no detailed version.
 var trees: Array[MultiMesh] = []          ## One per kind of tree.
 var specks: Array[MultiMesh] = []         ## The same trees, for far away.
@@ -49,6 +50,8 @@ func show(scenario: RID) -> void:
 	for m: ArrayMesh in [base_mesh, court_mesh]:
 		if m != null:
 			_always.append(_instance(m.get_rid(), scenario, xf))
+			if m == base_mesh and reach != Vector2.ZERO:
+				RenderingServer.instance_geometry_set_visibility_range(_always[-1], reach.x, reach.y, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 	for t in trees:
 		_add_trees(t, 0.0, SPECK_RANGE, scenario, xf)
 	for t in specks:
@@ -71,6 +74,12 @@ func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
 func set_visible(on: bool) -> void:
 	for i in _instances + _always:
 		RenderingServer.instance_set_visible(i, on)
+
+
+## For what is too far away to throw a shadow.
+func without_shadow() -> void:
+	for i in _instances + _always:
+		RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 
 
 ## Swaps the simple meshes for the detailed ones, or back (null).

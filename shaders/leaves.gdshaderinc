@@ -4,7 +4,13 @@
 
 #include "res://shaders/city_light.gdshaderinc"
 
+#ifdef SMOOTH_EDGES
+#include "res://shaders/patchwork.gdshaderinc"
+#endif
+
 uniform sampler2D twigs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+
+uniform float reach = 1700.0;     // of the trees in large pieces (m)
 
 varying vec3 leaf;
 varying float sky;
@@ -16,6 +22,11 @@ void vertex() {
 	vec3 sway = vec3(sin(t * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(t * 0.7 + at.z * 0.3) * 0.04) * UV2.y;
 	sway += vec3(sin(t * 3.1 + p.x * 2.7 + p.z), sin(t * 2.3 + p.z * 3.1), cos(t * 2.7 + p.y * 2.9)) * 0.018 * UV2.y;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
+#ifdef SMOOTH_EDGES
+	if (patchwork && (place_is_loaded(at.xz) || distance(at.xz, CAMERA_POSITION_WORLD.xz) > reach)) {
+		VERTEX = vec3(0.0);
+	}
+#endif
 	sky = floor(UV2.x) / 31.0;
 	float tone = fract(UV2.x) / 0.9;
 	// Every tree has its own shade of green.

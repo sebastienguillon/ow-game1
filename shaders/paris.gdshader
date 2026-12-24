@@ -17,6 +17,7 @@ varying flat vec4 own;          // colour and seed of the instance; a = 0 withou
 varying flat vec2 where;        // a number for each instance
 
 #include "res://shaders/paris_parts.gdshaderinc"
+#include "res://shaders/patchwork.gdshaderinc"
 
 const int SURFACE = 0;
 const int STREET = 1;
@@ -34,10 +35,13 @@ const int ENAMEL = 13;          // a street name plate; own.rg = its number
 const int CARPET = 10;          // the roofs of the city, far away
 
 uniform float flood = 0.0;      // floodlights at the foot of a landmark
-uniform sampler2D names : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // street names, 8 to a row
+uniform sampler2D names : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // street names, 16 to a row
 uniform sampler2D signs : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // names, see SignNames
 
 void vertex() {
+	if (patchwork && chunk_is_loaded(CUSTOM1.r)) {
+		VERTEX = vec3(0.0);
+	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnormal = MODEL_NORMAL_MATRIX * NORMAL;
 	stretch = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
@@ -113,7 +117,7 @@ void fragment() {
 			float number = floor(own.r * 255.0 + 0.5) + floor(own.g * 255.0 + 0.5) * 256.0;
 			vec2 q = flat_uv;                                  // 0 to 1, y down
 			float rows = float(textureSize(names, 0).y) / 132.0;
-			vec2 at = (vec2(mod(number, 8.0), floor(number / 8.0)) + q) / vec2(8.0, rows);
+			vec2 at = (vec2(mod(number, 16.0), floor(number / 16.0)) + q) / vec2(16.0, rows);
 			float ink = smoothstep(0.35, 0.65, texture(names, at).r);
 			vec2 e = min(q, 1.0 - q) * vec2(0.60, 0.32);
 			float edge = min(e.x, e.y);

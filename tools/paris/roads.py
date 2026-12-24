@@ -27,6 +27,7 @@ NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue X
     "Rue Pierre Lescot", "Rue de la Ferronnerie", "Rue des Innocents", "Rue de la Cossonnerie", "Rue des Prêcheurs", "Rue Quincampoix", "Rue de Venise", "Rue Brisemiche", "Rue Brantôme",
     "Rue Bernard de Clairvaux", "Rue Nicolas Flamel", "Rue de la Reynie", "Rue Aubry", "Rue des Lombards", "Rue Courtalon", "Rue Sainte-Opportune", "Place Sainte-Opportune", "Rue de la Lingerie",
     "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim")
+NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # people get to the Arc de Triomphe through a tunnel
 STRAIGHT, RIGHT, LEFT, BACK = range(4)
 
 
@@ -51,13 +52,13 @@ def pieces_at(line, at):
 
 
 def widths(street, tarmac):
-    """Distance from the center line to the curbs on its left and right, every 2 m."""
+    """Distance from the center line to the curbs on its left and right, every 2 m. tarmac: Tarmac."""
     n = max(int(street.line.length / 2), 2)
     at = np.linspace(0.0, street.line.length, n + 1)
     p, d = pieces_at(street.line, at)
     side = np.column_stack([-d[:, 1], d[:, 0]])
     out = []
-    tarmac = shapely.clip_by_rect(tarmac, *shapely.bounds(street.line.buffer(16)))
+    tarmac = tarmac.near(shapely.bounds(street.line.buffer(16)))
     for s in (1, -1):
         rays = shapely.linestrings(np.stack([p, p + side * s * 14.0], axis=1))
         on = shapely.intersection(rays, tarmac)
@@ -123,23 +124,37 @@ def lane_line(street, way, k):
     return off
 
 
-def build(r, levels, planted, cafes, log=print):
+class Tarmac:
+    """The roadway in squares: what is asked of a small part of it does not have to look at the whole city."""
+
+    def __init__(self, faces, area, side=100):
+        tree, cells = STRtree(faces), [shapely.box(x, y, x + side, y + side) for x in range(int(area[0]), int(area[2]), side) for y in range(int(area[1]), int(area[3]), side)]
+        parts = [shapely.union_all(shapely.intersection(faces[tree.query(c, predicate="intersects")], c), grid_size=0.01) for c in cells]
+        self.tree = STRtree(np.array([p for p in parts if not p.is_empty], dtype=object))
+
+    def near(self, box):
+        """The part of the roadway in a box (x0, y0, x1, y1)."""
+        b = shapely.box(*box)
+        return shapely.union_all(shapely.intersection(self.tree.geometries[self.tree.query(b, predicate="intersects")], b), grid_size=0.01)
+
+
+def build(r, planted, cafes, log=print):
     """planted: the trees of parks.py; cafes: the terraces of cafes.py. Footpaths go around both."""
     F, kinds = np.array(r["faces"], dtype=object), np.asarray(r["kinds"])
-    tarmac = shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)
-    shapely.prepare(tarmac)
     x0, y0, x1, y1 = r["area"]
+    squares = Tarmac(F[np.isin(kinds, (G.STREET, G.BRIDGE))], r["area"])
+    tarmac = shapely.union_all(squares.tree.geometries, grid_size=0.01)
+    shapely.prepare(tarmac)
     streets = []
     frame = shapely.box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
     for line, p, curbs in r["lanes"]:
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
-        if not (curbs or line.intersection(tarmac).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or name.startswith(NO_CARS) or p["largeur_de_chaussee"] < 3:
+        if not (curbs or line.intersection(squares.near(line.buffer(1).bounds)).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or name.startswith(NO_CARS) or p["largeur_de_chaussee"] < 3:
             continue
         for part in shapely.get_parts(line.intersection(frame)):
             if part.length > 1.0:
                 streets.append(Street(part, p))
-    for s in streets:
-        widths(s, tarmac)
+    G.on_cores(lambda s: widths(s, squares), streets)
     streets = [s for s in streets if s.line.length < 14 or settle(s)]
     log("  %d streets" % len(streets))
 
@@ -188,7 +203,9 @@ def build(r, levels, planted, cafes, log=print):
             s = streets[i]
             s.ends[e] = ids[k]
             alone = len(ends) < 3
-            s.cut[e] = min(s.mouth[e] + (0.5 if alone else WALK + 1.6), s.line.length * 0.45)
+            x, y = s.line.coords[0 if e == 0 else -1][:2]
+            dead_end = len(ends) == 1 and min(x - x0, x1 - x, y - y0, y1 - y) > 25          # cars turn before the wall
+            s.cut[e] = min(s.mouth[e] + (6.0 if dead_end else 0.5 if alone else WALK + 1.6), s.line.length * 0.45)
         majors = sum(streets[i].major for i, _ in ends)
         nodes.append(dict(center=pts.mean(axis=0), ends=ends, lights=len(ends) >= 3 and majors >= 2))
     log("  %d streets between %d junctions" % (len(streets), len(nodes)))
@@ -208,7 +225,7 @@ def build(r, levels, planted, cafes, log=print):
             turn.append((math.atan2(d[1], d[0]), streets[i].width * (2 if s.major else 1), len(arms)))
             arm_of[i, e] = len(arms)
             arms.append(dict(node=j, a=q + side * left, b=q - side * right, away=d, street=i, end=e, phase=0,
-                painted=len(node["ends"]) >= 3 and (node["lights"] or s.width > 6.5)))
+                closed=s.name in NO_CROSSWALKS, painted=s.name not in NO_CROSSWALKS and len(node["ends"]) >= 3 and (node["lights"] or s.width > 6.5)))
         if turn:
             main = max(turn, key=lambda t: t[1])[0]
             for angle, _, a in turn:
@@ -353,6 +370,28 @@ def curve(p0, d0, p1, d1):
     return p0 * (1 - t) ** 3 + 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + p1 * t ** 3
 
 
+def joined(shapes, area, side=400):
+    """The union of many shapes: square by square first, on several cores."""
+    if not len(shapes):
+        return shapely.Polygon()
+    c = shapely.centroid(shapes)
+    cell = np.unique(((shapely.get_x(c) - area[0]) // side).astype(int) * 1000 + ((shapely.get_y(c) - area[1]) // side).astype(int), return_inverse=True)[1]
+    parts = G.on_cores(lambda k: shapely.union_all(shapes[cell == k], grid_size=0.01), range(cell.max() + 1))
+    return shapely.union_all(parts, grid_size=0.01)
+
+
+def edges(open_, walk, area, reach, tight, side=250):
+    """Lines that far from the edge of what is open, where there is a sidewalk with that much room. Square by square, on several cores."""
+    def work(at):
+        core, more = shapely.box(at[0], at[1], at[0] + side, at[1] + side), shapely.box(at[0] - 10, at[1] - 10, at[0] + side + 10, at[1] + side + 10)
+        free = shapely.intersection(open_, more).buffer(-reach, quad_segs=2)
+        line = shapely.boundary(free).simplify(0.25).intersection(core)
+        return shapely.get_parts(line.intersection(shapely.intersection(walk, more).buffer(-tight)))
+    shapely.prepare([open_, walk])
+    lines = np.concatenate(G.on_cores(work, [(x, y) for x in range(int(area[0]), int(area[2]), side) for y in range(int(area[1]), int(area[3]), side)]))
+    return shapely.line_merge(shapely.union_all(lines[shapely.get_dimensions(lines) == 1]))
+
+
 def around_trees(ways, trees, walk, room=0.75):
     """Ways that keep that far from the trunks, on the side where there is ground to walk on."""
     shapely.prepare(walk)
@@ -386,26 +425,23 @@ def around_trees(ways, trees, walk, room=0.75):
 def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     """Ways for people: along the walls and the water's edge, and over the crosswalks. Returns points, and links
     (from, to, arm of the crosswalk or -1)."""
-    walk = shapely.union_all(F[np.isin(kinds, (G.SIDEWALK, G.LANE, G.BRIDGE_WALK, G.PATH))], grid_size=0.01)
-    open_ = shapely.union_all([walk, shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)])
+    area = r["area"]
+    walk = joined(F[np.isin(kinds, (G.SIDEWALK, G.LANE, G.BRIDGE_WALK, G.PATH))], area)
+    open_ = shapely.union_all([walk, joined(F[np.isin(kinds, (G.STREET, G.BRIDGE))], area)])
     fences = shapely.union_all([*(v["fence"] for v in r["parks"].values()), G.FOUNTAIN]).buffer(0.05)
     open_ = open_.difference(shapely.union_all([fences, *terraces]))
-    walls = shapely.union_all([shapely.union_all(F[kinds == G.WALL], grid_size=0.01).buffer(-0.04), fences, *shapely.buffer(terraces, -0.04)])
-    shapely.prepare(walls)
+    walls = shapely.union_all([joined(F[kinds == G.WALL], area).buffer(-0.04), fences, *shapely.buffer(terraces, -0.04)])
+    shapely.prepare([walls, fences])
     blocked = lambda a, b: walls.intersects(LineString([a, b]))
-    ways = []
-    for reach, tight in ((0.85, 0.25), (3.2, 1.2)):
-        free = open_.buffer(-reach, quad_segs=2)
-        edge = shapely.boundary(free).simplify(0.25)
-        ways.append(edge.intersection(walk.buffer(-tight)))
-    parts = [g for w in ways for g in shapely.get_parts(shapely.line_merge(w)) if g.length > 6]
+    ways = [edges(open_, walk, area, reach, tight) for reach, tight in ((0.85, 0.25), (3.2, 1.2))]
+    parts = [g for w in ways for g in shapely.get_parts(w) if g.length > 6]
     parts = around_trees(parts, trees, walk.difference(fences.buffer(0.3)))
     tree = STRtree(parts)
     # Crosswalks start at the nearest path on either side.
     joints = collections.defaultdict(list)
     crossings = []
     for n, a in enumerate(arms):
-        if len(nodes[a["node"]]["ends"]) < 3 and not a["painted"]:
+        if len(nodes[a["node"]]["ends"]) < 3 and not a["painted"] or a["closed"]:
             continue
         ends = []
         for side, other in (("a", "b"), ("b", "a")):
@@ -436,13 +472,13 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
         links += [(a, b, -1) for a, b in zip(n[:-1], n[1:]) if a != b]
     for n, ends in crossings:
         (qa, pa), (qb, pb) = ends
-        if blocked(qa, pa) or blocked(qb, pb):
+        if blocked(qa, pa) or blocked(qb, pb) or fences.intersects(LineString([qa, qb])):
             continue
         a, b, c, d = node(pa), node(qa), node(qb), node(pb)
         links += [(u, v, k) for u, v, k in ((a, b, -1), (b, c, n), (c, d, -1)) if u != v]
     P = np.array(points)
     degree = np.bincount(np.array(links)[:, :2].ravel(), minlength=len(P))
-    solid = shapely.union_all(F[np.isin(kinds, (G.HOUSE, G.WATER, G.COURT))], grid_size=0.01).buffer(-0.1)
+    solid = joined(F[np.isin(kinds, (G.HOUSE, G.WATER, G.COURT))], area).buffer(-0.1)
     shapely.prepare(solid)
     loose = np.flatnonzero(degree == 1)
     t = STRtree(shapely.points(P))

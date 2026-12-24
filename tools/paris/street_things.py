@@ -325,9 +325,10 @@ def name_of(p):
     return n
 
 
-def place(r, roads, levels, b, planted, cafes, log):
-    """planted: the trees of parks.py; cafes: the terraces of cafes.py. kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
+def place(r, roads, levels, b, planted, cafes, names, log):
+    """planted: the trees of parks.py; cafes: the terraces of cafes.py; names: from names_of(). kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
     area = r["area"]
+    lamp_at.clear(), placed.clear()
     kinds = levels.kind.copy()
     if cafes:
         kinds[G.paint(np.array([c["area"] for c in cafes], dtype=object), range(len(cafes)), area) >= 0] = G.WALL         # terraces are taken
@@ -437,7 +438,7 @@ def place(r, roads, levels, b, planted, cafes, log):
                     break
             u += 25.0 if wide > 9 else 21.0
     boxes(r, levels, lines, put, kind, height)
-    plates(r, lines, b, roads, put, out)
+    plates(lines, b, roads, put, {n: i for i, n in enumerate(names)})
     fountains(put, free, kind, WALK, trees)
     out["rails"] = PK.furnish(r, levels, planted, put, height, log)
     out["guests"] = CF.furnish(cafes, put, height)
@@ -511,9 +512,18 @@ def boxes(r, levels, lines, put, kind, height):
             u += 2.12 if k % 4 else 4.2
 
 
-def plates(r, lines, b, roads, put, out):
-    """Name plates on the corners of houses."""
-    names = {}
+def district(p):
+    code = str(p.get("insee_commune_gauche") or "")[-2:]
+    return int(code) if code.isdigit() else 0
+
+
+def names_of(lanes):
+    """The names on the plates, each with its district."""
+    return sorted({(name_of(p), district(p)) for _, p, _ in lanes if name_of(p) and (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")})
+
+
+def plates(lines, b, roads, put, names):
+    """Name plates on the corners of houses. names: name, district -> its number in the picture."""
     tree = STRtree([l for l, _, _ in lines])
     nodes = cKDTree(np.array([v["center"] for v in roads["nodes"]]))
     seen = []
@@ -540,10 +550,7 @@ def plates(r, lines, b, roads, put, out):
             if any(n == name and math.dist(c, s) < 34 for s, n in seen):
                 continue
             seen.append((c, name))
-            code = str(lines[k][2].get("insee_commune_gauche") or "")[-2:]
-            index = names.setdefault((name, int(code) if code.isdigit() else 0), len(names))
-            put("plate", c + o * .02, o, 0.0, index, z=h["base"] + h["first"] + .42)
-    out["names"] = sorted(names, key=names.get)
+            put("plate", c + o * .02, o, 0.0, names[name, district(lines[k][2])], z=h["base"] + h["first"] + .42)
 
 
 def fountains(put, free, kind, WALK, trees):
@@ -559,30 +566,31 @@ def fountains(put, free, kind, WALK, trees):
             put("wallace", best, (0, -1), 1.0)
 
 
-def streets(r, area, cell=4):
+def streets(lanes, area, cell=4):
     """In which street one is: per cell the number of a name, from 1 (16 bit), and the names."""
-    size = (area[2] - area[0]) // cell
-    lines = [(l, name_of(p)) for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")]
+    across, down = (area[2] - area[0]) // cell, (area[3] - area[1]) // cell
+    lines = [(l, name_of(p)) for l, p, _ in lanes if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")]
     lines = [(l, n) for l, n in lines if n]
     names = sorted({n for _, n in lines})
-    x, y = np.meshgrid(area[0] + (np.arange(size) + .5) * cell, area[3] - (np.arange(size) + .5) * cell)
+    x, y = np.meshgrid(area[0] + (np.arange(across) + .5) * cell, area[3] - (np.arange(down) + .5) * cell)
     at, near = STRtree([l for l, _ in lines]).query_nearest(shapely.points(x.ravel(), y.ravel()), max_distance=60, all_matches=False)
-    out = np.zeros(size * size, "<u2")
-    out[at] = [names.index(lines[k][1]) + 1 for k in near]
+    number = {n: i + 1 for i, n in enumerate(names)}
+    out = np.zeros(across * down, "<u2")
+    out[at] = [number[lines[k][1]] for k in near]
     return out, names
 
 
 def glow(rows, area):
-    """Light of the lamps on the ground, 1 m per pixel, by the formula of city_lamp() in city_light.gdshaderinc."""
-    size = area[2] - area[0]
-    out = np.zeros((size, size))
+    """Light of the lamps on the ground, 1 m per pixel, by the formula of city_lamp() in city_light.gdshaderinc. rows: kind of lamp -> rows of place()."""
+    across, down = area[2] - area[0], area[3] - area[1]
+    out = np.zeros((down, across), np.float32)
     heads = []
     for k, (hx, hy, hz, power) in HEAD.items():
         for x, y, z, a, *_ in rows[k]:
             px, py = x + math.cos(a) * hz, y + math.sin(a) * hz
             heads.append((px, py, z + hy, power))
             c, r = int(px - area[0]), int(area[3] - py)
-            i, j = np.meshgrid(np.arange(max(c - 17, 0), min(c + 18, size)), np.arange(max(r - 17, 0), min(r + 18, size)))
+            i, j = np.meshgrid(np.arange(max(c - 17, 0), min(c + 18, across)), np.arange(max(r - 17, 0), min(r + 18, down)))
             dx, dy = area[0] + i + .5 - px, area[3] - j - .5 - py
             d = np.sqrt(dx ** 2 + dy ** 2 + hy ** 2)
             near = np.maximum(1 - (d / 17) ** 4, 0)
@@ -592,9 +600,9 @@ def glow(rows, area):
 
 
 def names_picture(names, path, font):
-    """The name plates as one picture: white letters on black, 8 to a row."""
+    """The name plates as one picture: white letters on black, 16 to a row."""
     from PIL import Image, ImageDraw, ImageFont
-    W, H, N = 256, 132, 8
+    W, H, N = 256, 132, 16
     im = Image.new("L", (W * N, H * ((len(names) + N - 1) // N)))
     d = ImageDraw.Draw(im)
     for i, (name, code) in enumerate(names):

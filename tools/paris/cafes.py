@@ -39,19 +39,19 @@ def ends_of(a, b):
     return tuple(np.round([*a[:2], *b[:2]], 2).tolist())
 
 
-def sites(r, b, levels, planted, log):
-    """[dict(ends, bay, bays, name, color, area: Polygon, p, along, out: its left end at the wall and
-    directions, wide, deep, rows)]. ends: see ends_of()."""
+def sites(r, b, levels, planted):
+    """All places for a terrace in a sheet of the map: [(how nice, dict(ends, bay, bays, area: Polygon, p, along, out: its left end
+    at the wall and directions, wide, deep, rows))]. ends: see ends_of()."""
     area, kinds = r["area"], levels.kind
     at = lambda q: kinds[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, kinds.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, kinds.shape[1] - 1)]
     trees = cKDTree(planted[:, :2])
     B, A, C, who = b["buildings"], np.asarray(b["wall_a"])[:, :2], np.asarray(b["wall_b"])[:, :2], b["wall_of"]
     street = np.flatnonzero(np.asarray(b["wall_street"]) > 0)
     corners = cKDTree(np.concatenate([A[street], C[street]]))
-    rng = np.random.default_rng(1984)
     found = []
     for i in street:
         p, q = A[i], C[i]
+        rng = np.random.default_rng([1984, int(p[0] * 10), int(p[1] * 10)])
         n, door, shops = bays_of(p, q, B[who[i]])
         if not shops:
             continue
@@ -83,12 +83,19 @@ def sites(r, b, levels, planted, log):
             open_ = np.isin(at(left + d * wide / 2 + o * np.arange(2, 30, 1.0)[:, None]), (G.SIDEWALK, G.STREET, G.LANE, G.GARDEN, G.GUTTER, G.CURB, G.BRIDGE, G.PATH, G.WATER, G.WALL)).sum()
             corner = min(math.dist(p, left), math.dist(q, left + d * wide)) < .3
             found.append((rows * .9 + wide * .08 + open_ * .05 + corner * 1.0 + rng.random() * 1.4, dict(ends=ends_of(p, q), bay=first, bays=last - first, p=left, along=d, out=o, wide=wide, deep=reach, rows=rows, area=shape)))
-    out, places = [], []
-    for _, c in sorted(found, key=lambda f: -f[0]):
+    return found
+
+
+def choose(found, log):
+    """The nicest of the places of all sheets, not too close to each other, with name and color."""
+    rng = np.random.default_rng(1984)
+    out, near = [], {}
+    for _, c in sorted(found, key=lambda f: (-f[0], f[1]["ends"])):
         m = np.array(c["area"].centroid.coords[0])
-        if any(math.dist(m, e) < APART for e in places):
+        i, j = int(m[0] // APART), int(m[1] // APART)
+        if any(math.dist(m, e) < APART for u in (-1, 0, 1) for v in (-1, 0, 1) for e in near.get((i + u, j + v), ())):
             continue
-        places.append(m)
+        near.setdefault((i, j), []).append(m)
         c["name"], c["color"] = int(rng.choice(NAMES)), int(rng.integers(0, 5))
         out.append(c)
     log("  %d cafés with a terrace, of %d places for one" % (len(out), len(found)))
@@ -101,9 +108,9 @@ SEAT = (.34, .30, .22)      # a chair of the model "cafe" in street_things.py: b
 def furnish(cafes, put, height):
     """Tables, hedges at both ends, the menu, light. put(kind, place, direction, room, number...). Returns the guests on
     the chairs: x, y, height of the ground, angle as in street_things.place(), a number for who it is and how they sit."""
-    rng = np.random.default_rng(5)
     guests = []
     for c in cafes:
+        rng = np.random.default_rng([5, int(c["p"][0] * 10), int(c["p"][1] * 10)])
         p, d, o = c["p"], c["along"], c["out"]
         middle = c["wide"] / 2
         busy = rng.uniform(.4, .9)

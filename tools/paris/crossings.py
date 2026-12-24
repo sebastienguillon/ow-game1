@@ -4,6 +4,7 @@ Number and kind of the arches are those of the real bridges; the rest is drawn f
 """
 import numpy as np
 import shapely
+import shapely.ops
 
 import ground as G
 import terrain as T
@@ -15,7 +16,10 @@ BRIDGES = {
     "PONT D'ARCOLE": (IRON, (1,), 0), "PONT LOUIS-PHILIPPE": (STONE, (1, 1.07, 1), 4.0), "PONT SAINT-LOUIS": (BEAM, (1,), 0),
     "PONT SAINT-MICHEL": (STONE, (1, 1, 1), 3.2), "PETIT PONT": (STONE, (1,), 0), "PONT AU DOUBLE": (IRON, (1,), 0),
     "PONT DE L'ARCHEVECHE": (STONE, (1, 1.13, 1), 2.8), "PONT DE LA TOURNELLE": (STONE, (1, 4, 1), 4.0), "PONT MARIE": (STONE, (1, 1, 1, 1, 1), 4.0),
-    "PONT DES ARTS": (IRON, (1,) * 7, 2.6), "PONT DU CARROUSEL": (STONE, (1, 1, 1), 4.0), "PONT ROYAL": (STONE, (1, 1.12, 1.2, 1.12, 1), 4.2)}
+    "PONT DES ARTS": (IRON, (1,) * 7, 2.6), "PONT DU CARROUSEL": (STONE, (1, 1, 1), 4.0), "PONT ROYAL": (STONE, (1, 1.12, 1.2, 1.12, 1), 4.2),
+    "PLE LEOPOLD": (IRON, (1, 1.6, 1), 2.0), "PONT DE LA CONCORDE": (STONE, (1, 1.14, 1.24, 1.14, 1), 3.5), "PONT ALEXANDRE": (IRON, (1,), 0),
+    "PONT DES INVALIDES": (STONE, (1, 1.06, 1.06, 1), 4.0), "PONT DE L'ALMA": (BEAM, (1, 3.5), 5.0), "PLE DEBILLY": (IRON, (1, 3.4, 1), 3.0),
+    "PONT D'IÉNA": (STONE, (1, 1, 1, 1, 1), 3.0), "PONT DE BIR": (IRON, (28, 50, 27, 25, 24, 42, 24), 3.5)}
 SMOOTH = 14                     # pieces of an arch
 PARAPET, THICK = 1.0, 0.36
 
@@ -47,27 +51,33 @@ def build(r, levels, bake, out):
     S = Shape()
     for deck, line, name in r["decks"]:
         spec = next((v for k, v in BRIDGES.items() if name.upper().startswith(k)), (STONE, (1, 1, 1), 3.5))
-        width = next((w for k, w in G.BRIDGE_WIDTHS.items() if name.upper().startswith(k)), 16.0)
+        width = G.BRIDGE_WIDTHS.get(name, 16.0)
         kind, spans, pier = spec
-        sides = []
+        sides, edges = [], []
         for s in (1, -1):
             l = line.offset_curve(s * width / 2)
-            over = [g for g in shapely.get_parts(l.intersection(crossed.buffer(0.3))) if g.geom_type == "LineString"]
+            over = [g for g in shapely.get_parts(l.intersection(crossed.buffer(0.3))) if g.geom_type == "LineString" and g.length > 8]           # not the end of one that belongs to the next sheet
             if not over:
                 break
-            g = max(over, key=lambda g: g.length)
-            sides.append(g)
+            if name in G.BRIDGE_AXES:
+                # Over an island too, and with parapets as far as the street.
+                t = [l.project(shapely.Point(q)) for g in over for q in (g.coords[0], g.coords[-1])]
+                sides.append(shapely.ops.substring(l, min(t), max(t)))
+                edges.append(l)
+            else:
+                sides.append(max(over, key=lambda g: g.length))
+                edges.append(sides[-1])
         if len(sides) < 2:
             continue
         if np.dot(*[np.subtract(g.coords[-1], g.coords[0]) for g in sides]) < 0:
-            sides[1] = sides[1].reverse()
+            sides[1], edges[1] = sides[1].reverse(), edges[1].reverse()
         length = (sides[0].length + sides[1].length) / 2
         if spans is None:
             spans = (1,) * (7 if length > 110 else 5)      # the two arms of the Pont Neuf
         z = lambda q: top_of(levels, q)
 
-        def at(side, t):
-            return shapely.get_coordinates(sides[side].interpolate(float(np.clip(t, 0, 1)), normalized=True))[0]
+        def at(side, t, of=sides):
+            return shapely.get_coordinates(of[side].interpolate(float(np.clip(t, 0, 1)), normalized=True))[0]
         p = pier / length
         room = 1 - p * (len(spans) - 1)
         t, arches = 0.0, []
@@ -131,9 +141,9 @@ def build(r, levels, bake, out):
                 S.face((*a, h), (*tip, h), (*b, h), (*m, h + 1.3), np.array([0, 0, 1.0]) + away, *stone)
         # The parapets, a little past the ends.
         for s in (0, 1):
-            n = max(int(length / 8), 2)
+            n = max(int(edges[s].length / 8), 2)
             for i in range(n):
-                a, b = at(s, i / n), at(s, (i + 1) / n)
+                a, b = at(s, i / n, edges), at(s, (i + 1) / n, edges)
                 o = at(s, 0.5) - at(1 - s, 0.5)
                 o = o / np.linalg.norm(o)
                 za, zb = z(a), z(b)
@@ -143,11 +153,12 @@ def build(r, levels, bake, out):
                 S.face((*a1, za - 0.05), (*b1, zb - 0.05), (*b1, zb + high), (*a1, za + high), np.append(-o, 0), *(stone if kind == STONE else iron))
                 S.face((*a0, za + high), (*b0, zb + high), (*b1, zb + high), (*a1, za + high), np.array([0, 0, 1.0]), *(stone if kind == STONE else iron))
                 S.face((*a0, za - 0.35), (*b0, zb - 0.35), (*b, zb - 0.35), (*a, za - 0.35), np.array([0, 0, -1.0]), *(stone if kind == STONE else iron))
-    q, n = bake.to_game(np.array(S.q)), np.array(S.n)
-    n = np.column_stack([n[:, 0], n[:, 2], -n[:, 1]])
-    chunk = bake.chunk_of(q.mean(axis=1)[:, [0, 2]])
-    out.add(bake.quads(q), np.repeat(np.repeat(n, 2, axis=0)[:, None], 3, axis=1), 0, 0, np.repeat(chunk, 2, axis=0))
-    out.c[-1], out.u[-1] = np.repeat(np.array(S.c), 2, axis=0), np.repeat(np.array(S.u), 2, axis=0)
+    if S.q:
+        q, n = bake.to_game(np.array(S.q)), np.array(S.n)
+        n = np.column_stack([n[:, 0], n[:, 2], -n[:, 1]])
+        chunk = bake.chunk_of(q.mean(axis=1)[:, [0, 2]])
+        out.add(bake.quads(q), np.repeat(np.repeat(n, 2, axis=0)[:, None], 3, axis=1), 0, 0, np.repeat(chunk, 2, axis=0))
+        out.c[-1], out.u[-1] = np.repeat(np.array(S.c), 2, axis=0), np.repeat(np.array(S.u), 2, axis=0)
     quays(r, levels, bake, out)
     return len(S.q) * 2
 

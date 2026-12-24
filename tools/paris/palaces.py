@@ -510,15 +510,22 @@ PLACES = {
 
 def build(name, homes, survey):
     """The same as churches_west.build, but the ground plan is what stands on the ground: one can walk under arches."""
-    x, y, angle, ground, names = PLACES[name]
+    return placed(PLACES[name], globals()[name], homes, survey)
+
+
+def placed(place, make, homes, survey, part=0):
+    x, y, angle, ground, names = place
     o, a = np.array([x, y]), np.radians(angle)
     turn = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
     mine = {k: survey[k] for k in names if k in survey}
     zone = shapely.union_all(list(mine.values())) if mine else Point(0, 0)
     gone = [i for i, (g, _) in enumerate(homes) if g.distance(zone) < 1 and g.intersection(zone).area > .5 * g.area]
     m = Model()
-    plan = globals()[name](m, {k: shapely.transform(g, lambda q: (q - o) @ turn.T).buffer(0) for k, g in mine.items()})
+    m.part = part
+    plan = make(m, {k: shapely.transform(g, lambda q: (q - o) @ turn.T).buffer(0) for k, g in mine.items()})
+    there = shapely.transform(plan, lambda q: q @ turn + o)
+    gone += [i for i, (g, _) in enumerate(homes) if i not in gone and g.intersects(there) and g.intersection(there).area > .5 * g.area]      # statues and fountains, for example
     p, n, f = (np.concatenate(q) for q in (m.p, m.n, m.f))
     ok = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-7
     t3 = np.array([[*turn[0], 0], [*turn[1], 0], [0, 0, 1]])
-    return p[ok] @ t3 + [*o, ground], n[ok] @ t3, f[ok], shapely.transform(plan, lambda q: q @ turn + o), gone
+    return p[ok] @ t3 + [*o, ground], n[ok] @ t3, f[ok], there, gone

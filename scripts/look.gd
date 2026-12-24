@@ -6,6 +6,7 @@ const SURFACES := ["brick_red", "brick_brown", "plaster", "concrete", "paving", 
 	"siding", "shingles", "corrugated", "grass"]      ## The layers of WallBuilder.
 const SUN_IN_SKY := 0.5951       ## Where the sun is in the photographed sky (fraction of its width).
 
+const FAR_TWIG := 1.6           ## How much larger the twigs of the trees in the distance are.
 const SHADOW_REACH := 100.0      ## How far the sun's shadows are drawn (m). city_light.gdshaderinc takes over there.
 const SKY_LIGHT := Vector3(0.76, 0.81, 0.95)      ## Average of the photographed sky, a little less blue.
 
@@ -23,6 +24,7 @@ static var _seated: Array[ArrayMesh] = []
 static var _prop: ShaderMaterial
 static var _person: ShaderMaterial
 static var _street_meshes := {}  ## Trees and street furniture, by name.
+static var _leaves: Array[ShaderMaterial] = []   ## Of nearby trees, of distant ones, and of those in large pieces.
 
 
 # --- Materials ------------------------------------------------------------------------------
@@ -145,6 +147,42 @@ static func thing_mesh(which: String) -> Mesh:
 	return _street_meshes[which]
 
 
+## Only the leaves of a tree, for those far away that are drawn many chunks at a time (see ParisAround): one in three of its
+## twigs, larger and flat. Not on a worker thread.
+static func far_crown(which: String) -> ArrayMesh:
+	var tree := thing_mesh(which) as ArrayMesh
+	var m := ArrayMesh.new()
+	for s in tree.get_surface_count():
+		if tree.surface_get_material(s) != _leaves[1]:
+			continue
+		var a := tree.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var all := {}
+		for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			all[k] = a[k].slice(0, 0)
+		var index := PackedInt32Array()
+		for i in range(0, v.size() - 5, 18):                      # A twig has six points: 1 and 2 are on its bend.
+			var middle := (v[i] + v[i + 3] + v[i + 4] + v[i + 5]) * 0.25
+			var at: int = all[Mesh.ARRAY_VERTEX].size()
+			for j: int in [i, i + 3, i + 4, i + 5]:
+				for k: int in all:
+					all[k].append(a[k][j] if k != Mesh.ARRAY_VERTEX else middle + (v[j] - middle) * FAR_TWIG)
+			index.append_array([at, at + 1, at + 2, at, at + 2, at + 3])
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		for k: int in all:
+			out[k] = all[k]
+		out[Mesh.ARRAY_INDEX] = index
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+		m.surface_set_material(m.get_surface_count() - 1, far_leaves())
+	return m
+
+
+static func far_leaves() -> ShaderMaterial:
+	_load_street()
+	return _leaves[2]
+
+
 static func _load_street() -> void:
 	if not _street_meshes.is_empty():
 		return
@@ -154,12 +192,13 @@ static func _load_street() -> void:
 	bark.shader = load("res://shaders/bark.gdshader")
 	var shade := StandardMaterial3D.new()      # only seen by the sun
 	shade.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var leaves := []      # of nearby and of distant trees
+	_leaves.clear()
 	for file in ["leaves", "leaves_far"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % file)
 		m.set_shader_parameter("twigs", load("res://assets/street/twigs.webp"))
-		leaves.append(m)
+		_leaves.append(m)
+	_leaves.append(_leaves[1].duplicate())
 	for file in ["tree", "props"]:
 		var scene := (load("res://assets/street/%s.glb" % file) as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
@@ -169,7 +208,7 @@ static func _load_street() -> void:
 				if mi.name.ends_with("shade"):
 					m.surface_set_material(i, shade)
 					continue
-				m.surface_set_material(i, leaves[int(mi.name.ends_with("far") or mi.name.ends_with("tiny") or mi.name.ends_with("speck"))] if part == "leaves" else (bark if part == "bark" else _prop))
+				m.surface_set_material(i, _leaves[int(mi.name.ends_with("far") or mi.name.ends_with("tiny") or mi.name.ends_with("speck"))] if part == "leaves" else (bark if part == "bark" else _prop))
 			_street_meshes[String(mi.name)] = m
 		scene.free()
 

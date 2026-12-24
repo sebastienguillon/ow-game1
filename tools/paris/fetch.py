@@ -2,7 +2,7 @@
 
     python tools/paris/fetch.py
 
-Everything goes to tools/paris/raw/ (not in git, about 1.4 GB). Files that are already there are kept.
+Everything goes to tools/paris/raw/ (not in git, about 3 GB). Files that are already there are kept.
 Sources, all under the French "Licence Ouverte" (free to use and sell, with credit; see docs/CREDITS.md):
 - IGN, BD TOPO: buildings with their heights, streets, the river, bridges
 - IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
@@ -18,7 +18,7 @@ import urllib.request
 
 FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
-AREA = (649600, 6859400, 653600, 6864400)      # What is downloaded: the map and the skyline around it.
+AREA = (646600, 6859400, 653600, 6866400)      # What is downloaded: the map and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
 WFS = "https://data.geopf.fr/wfs/ows"
 WMS = "https://data.geopf.fr/wms-r/wms"
@@ -26,7 +26,7 @@ CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/a
 LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
     "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
     "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere")
-DISTRICTS = (1, 2, 3, 4, 5, 6, 7)
+DISTRICTS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17)
 PAGE = 5000
 
 

@@ -18,12 +18,16 @@ varying vec3 wnormal;
 varying flat vec4 spec;
 
 #include "res://shaders/paris_parts.gdshaderinc"
+#include "res://shaders/patchwork.gdshaderinc"
 
 // Openings by style: width, foot above the floor, gap below the next floor, width of the stone around it.
 const vec4 OPENING[6] = {vec4(1.05, 0.50, 0.55, 0.0), vec4(1.12, 0.28, 0.55, 0.12), vec4(1.22, 0.16, 0.55, 0.16),
 	vec4(1.90, 0.85, 0.35, 0.0), vec4(1.70, 0.90, 0.90, 0.25), vec4(1.45, 0.35, 0.50, 0.0)};
 
 void vertex() {
+	if (patchwork && chunk_is_loaded(CUSTOM1.r)) {
+		VERTEX = vec3(0.0);
+	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnormal = MODEL_NORMAL_MATRIX * NORMAL;
 	spec = CUSTOM0;

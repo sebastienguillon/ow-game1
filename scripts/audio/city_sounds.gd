@@ -609,4 +609,4 @@ func _step(p: Person, at: Vector3, more: float) -> void:
 func floor_at(p: Vector3) -> int:
 	if _floor.is_empty() or not City.paris.holds(p.x, p.z):
 		return 0
-	return _floor[int(p.z - City.paris.corner.y) * int(City.paris.size) + int(p.x - City.paris.corner.x)]
+	return _floor[int(p.z - City.paris.corner.y) * int(City.paris.size.x) + int(p.x - City.paris.corner.x)]

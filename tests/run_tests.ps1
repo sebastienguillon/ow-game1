@@ -17,7 +17,8 @@ while ($queue.Count -or $running) {
         $p = Start-Process $godot -PassThru -NoNewWindow -RedirectStandardOutput "$logs\$g.txt" -RedirectStandardError "$logs\$g.err" `
             -ArgumentList '--headless', '--fixed-fps', '60', '--path', "`"$root`"", '-s', 'res://tests/test_all.gd', '--', "--only=$g"
         $null = $p.Handle   # keeps the exit code readable
-        try { $p.PriorityClass = 'BelowNormal' } catch {}
+        # 'streaming' drives in real time and must not wait for the others
+        if ($g -ne 'streaming') { try { $p.PriorityClass = 'BelowNormal' } catch {} }
         $running += [pscustomobject]@{ Name = $g; Process = $p }
     }
     Start-Sleep -Milliseconds 200

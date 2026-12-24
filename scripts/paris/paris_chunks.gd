@@ -5,6 +5,7 @@ extends RefCounted
 const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
 const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
 const TREE_RANGE := 1700.0    ## Trees are drawn up to here (m).
+const CHUNK_FORMAT := Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 const TREE := 6               ## Numbers per tree in a file: place, height, half width of its crown, kind.
 ## Height and half width of the crowns of the models, by kind, as in tools/paris/parks.py.
 const TREE_SIZES := [Vector2(6.9, 2.05), Vector2(11.0, 3.6), Vector2(15.0, 4.3)]
@@ -71,14 +72,19 @@ static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = d["c" + which]
 	arrays[Mesh.ARRAY_TEX_UV2] = d["u" + which]
 	arrays[Mesh.ARRAY_INDEX] = d["i" + which]
+	var pieces := d.has("of")               # The chunks of its points: seen from afar.
+	if pieces:
+		arrays[Mesh.ARRAY_CUSTOM1] = d["of"]
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	m.surface_set_material(0, ParisLook.material())
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, CHUNK_FORMAT if pieces else 0)
+	m.surface_set_material(0, ParisLook.far_material() if pieces else ParisLook.material())
 	return m
 
 
-## The walls on the street, or all the others.
-static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool) -> ArrayMesh:
+## The walls on the street, or all the others. Or all there are, seen from afar: with the chunk of each.
+static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, chunk_of := PackedInt32Array()) -> ArrayMesh:
+	var pieces := not chunk_of.is_empty()
+	var chunk := PackedFloat32Array()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -89,7 +95,7 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	var f := ParisFacades.new()
 	for i in walls.size() / ParisFacades.WALL:
 		f.read(walls, i, homes)
-		if f.street == courts:
+		if f.street == courts and not pieces:
 			continue
 		var y0 := minf(minf(f.a.y, f.b.y), f.base) - FOUNDATION
 		var at := v.size()
@@ -102,6 +108,9 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 			uv2.append(Vector2(f.floors, f.roof))
 			spec.append_array([f.first, f.each, f.bay, f.code()])
 		index.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
+		if pieces:
+			var k := float(chunk_of[i])
+			chunk.append_array([k, k, k, k])
 	if v.is_empty():
 		return null
 	var arrays := []
@@ -113,9 +122,11 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	arrays[Mesh.ARRAY_CUSTOM0] = spec
 	arrays[Mesh.ARRAY_INDEX] = index
+	if pieces:
+		arrays[Mesh.ARRAY_CUSTOM1] = chunk
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	m.surface_set_material(0, ParisLook.wall_material())
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (CHUNK_FORMAT if pieces else 0))
+	m.surface_set_material(0, ParisLook.far_wall_material() if pieces else ParisLook.wall_material())
 	return m
 
 
