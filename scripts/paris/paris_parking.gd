@@ -33,7 +33,7 @@ func _init(traffic: ParisTraffic) -> void:
 	for i in n:
 		var kind := VehicleFactory.random_kind(rng)
 		if kind == "taxi":
-			kind = "coupe"
+			kind = "rolltop"
 		_kind.append(kind)
 		_paint.append(VehicleFactory.random_color(kind, rng))
 		var p := roads.spaces[i]

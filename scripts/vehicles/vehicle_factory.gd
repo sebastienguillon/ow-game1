@@ -5,10 +5,19 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["coupe", "landau", "taxi"]
-const STATIC_SAG := 0.09        ## Suspension compression at rest (m).
+const KINDS := ["rolltop", "coupe", "landau", "taxi"]
+const SHARES := {"rolltop": 0.42, "coupe": 0.33, "landau": 0.15, "taxi": 0.10}      ## How common each kind is.
+const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 const PRESETS := {
+	# A small, simple French four-door of the 1970s: slow, narrow and very softly sprung, so it leans in corners.
+	"rolltop": {
+		"model": "rolltop", "seat": Vector3(-0.315, 0.56, 0.12), "lamps": 0.425,
+		"length": 3.84, "width": 1.48, "body_h": 0.75, "clearance": 0.21,
+		"cabin_front": -0.3, "cabin_rear": 1.45, "cabin_h": 0.6, "wheelbase": 2.4, "track": 1.26, "wheel_r": 0.295,
+		"rest": 0.36, "sag": 0.14, "level": 0.15, "com_h": 0.36, "mass": 610.0, "engine": 3700.0, "top": 40.0,
+		"grip_f": 1.2, "grip_r": 1.2, "steer": 36.0, "drive": "fwd",
+	},
 	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
 	"coupe": {
 		"model": "coupe", "seat": Vector3(-0.345, 0.42, 0.21), "lamps": 0.51,
@@ -27,6 +36,11 @@ const PRESETS := {
 	},
 }
 
+const ROLLTOP_COLORS := [
+	Color(0.80, 0.76, 0.62), Color(0.80, 0.76, 0.62), Color(0.64, 0.67, 0.65), Color(0.58, 0.69, 0.60),
+	Color(0.45, 0.59, 0.69), Color(0.70, 0.07, 0.05), Color(0.87, 0.72, 0.15), Color(0.80, 0.35, 0.07),
+	Color(0.14, 0.33, 0.45), Color(0.40, 0.08, 0.10), Color(0.68, 0.59, 0.45),
+]
 const COUPE_COLORS := [
 	Color(0.85, 0.64, 0.01), Color(0.82, 0.29, 0.03), Color(0.60, 0.05, 0.04), Color(0.82, 0.80, 0.72),
 	Color(0.30, 0.42, 0.54), Color(0.09, 0.19, 0.40), Color(0.20, 0.32, 0.12), Color(0.36, 0.19, 0.09),
@@ -47,13 +61,17 @@ static var _physics_material: PhysicsMaterial
 
 static func random_kind(rg: RandomNumberGenerator) -> String:
 	var r := rg.randf()
-	return "taxi" if r < 0.12 else ("landau" if r < 0.5 else "coupe")
+	for kind: String in KINDS:
+		r -= SHARES[kind]
+		if r < 0.0:
+			return kind
+	return KINDS[0]
 
 
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	if kind == "taxi":
 		return TAXI_COLOR
-	var colors := COUPE_COLORS if kind == "coupe" else LANDAU_COLORS
+	var colors: Array = {"rolltop": ROLLTOP_COLORS, "coupe": COUPE_COLORS, "landau": LANDAU_COLORS}[kind]
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 
@@ -65,7 +83,11 @@ static func preset_of(kind: String) -> Dictionary:
 ## Height of the vehicle's origin above the road, at rest.
 static func ride_height(kind: String) -> float:
 	var p := preset_of(kind)
-	return float(p["rest"]) + float(p["wheel_r"]) - STATIC_SAG
+	return float(p["rest"]) + float(p["wheel_r"]) - _sag(p)
+
+
+static func _sag(p: Dictionary) -> float:
+	return p.get("sag", STATIC_SAG)
 
 
 ## Creates a vehicle of `kind` (see KINDS).
@@ -98,8 +120,9 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	v.rest_length = rest
 	v.wheel_radius = r
 	v.wheelbase = p["wheelbase"]
-	v.stiffness = v.mass * 9.81 / 4.0 / STATIC_SAG
+	v.stiffness = v.mass * 9.81 / 4.0 / _sag(p)
 	v.damping = 2.0 * sqrt(v.stiffness * v.mass / 4.0) * 0.45
+	v.anti_roll_lift = p.get("level", v.anti_roll_lift)
 	v.front_drive = p["drive"] != "rwd"
 	v.rear_drive = p["drive"] != "fwd"
 	v.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -151,7 +174,7 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()
 		axle.name = "Wheel%d" % i
-		axle.position = v.wheel_mounts[i] - Vector3(0.0, v.rest_length - STATIC_SAG, 0.0)
+		axle.position = v.wheel_mounts[i] - Vector3(0.0, v.rest_length - _sag(p), 0.0)
 		v.add_child(axle)
 		v.wheel_nodes.append(axle)
 		_part(axle, "Rim", Look.car_mesh(model, "wheel")).rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X

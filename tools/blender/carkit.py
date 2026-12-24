@@ -1,4 +1,4 @@
-"""Tools shared by the scripts that build cars (coupe.py, landau.py).
+"""Tools shared by the scripts that build cars (coupe.py, landau.py, rolltop.py).
 
 A car script describes a shape and calls run(), which exports <name>.glb with these meshes: "body",
 "glass", "wheel" (centred on its axle, +X is the outer side) and "far" (the whole car in one light mesh).
@@ -21,19 +21,20 @@ def option(name, default=""):
     return ARGS[ARGS.index(name) + 1] if name in ARGS else default
 
 # Material ids, read by shaders/car.gdshader from UV.x.
-PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL = range(15)
+PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL, ENAMEL = range(16)
 GLASS = 20
 
 
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM):
         self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
         self.lift = lift            # parts lying this close to the body do not shade it (see shade_open_sky)
         self.far_only = far_only    # makes parts for the light version that stand in for fine detail
+        self.disc = disc            # material of the wheel discs, for the light version
 
 
 class Curve:
@@ -83,7 +84,7 @@ def mat(i):
                  CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
                  SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
                  AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12), VINYL: (tuple(v * .5 for v in paint), 0, .6),
-                 GLASS: ((.02, .025, .025), 0, .02)}
+                 ENAMEL: ((.52, .51, .47), 0, .35), GLASS: ((.02, .025, .025), 0, .02)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -283,10 +284,12 @@ def solid(o):
 
 
 def prism(outline, axis, a, b, material):
-    """The outline pushed straight through along one axis ("x" or "z")."""
+    """The outline pushed straight through along one axis ("x", "y" or "z")."""
     n = len(outline)
     if axis == "x":
         vs = [(a, p[0], p[1]) for p in outline] + [(b, p[0], p[1]) for p in outline]
+    elif axis == "y":
+        vs = [(p[0], a, p[1]) for p in outline] + [(p[0], b, p[1]) for p in outline]
     else:
         vs = [(p[0], p[1], a) for p in outline] + [(p[0], p[1], b) for p in outline]
     fs = [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, i + n, (i + 1) % n + n, (i + 1) % n] for i in range(n)]
@@ -414,6 +417,41 @@ def sweep(skin, frame, line, profile, material, closed=True, step=.04):
     if sum((p.center - mid[p.vertices[0] // m]).dot(p.normal) * p.area for p in me.polygons) < 0:
         me.flip_normals()
     return o
+
+
+def sheet(rows, material, look, name="sheet"):
+    """A surface through a grid of points, facing against `look`."""
+    n, m = len(rows), len(rows[0])
+    o = make(name, [p for r in rows for p in r], [[i * m + k, i * m + k + 1, (i + 1) * m + k + 1, (i + 1) * m + k] for i in range(n - 1) for k in range(m - 1)], material)
+    if sum(p.normal.dot(Vector(look)) * p.area for p in o.data.polygons) > 0:
+        o.data.flip_normals()
+    return o
+
+
+def rail(path, loop, material, back, slant=None):
+    """A closed bar that follows a path seen from above. `loop` holds (height, how far inside the path)."""
+    n, m, vs = len(path), len(loop), []
+    for i, p in enumerate(path):
+        t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        q = Vector((-t.y, t.x))
+        if q.dot(Vector((0, back)) - p) < 0:
+            q = -q
+        vs += [Vector((p.x + q.x * d, p.y + q.y * d, z)) for z, d in loop]
+    fs = [[i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m, (i + 1) * m + k] for i in range(n - 1) for k in range(m)]
+    return solid(make("rail", vs, fs + [list(range(m)), list(range((n - 1) * m, n * m))], material))
+
+
+def mirrored(objs):
+    """The same parts for the other side of the car."""
+    out = []
+    for o in objs:
+        c = o.copy()
+        c.data = o.data.copy()
+        c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+        c.data.flip_normals()
+        bpy.context.scene.collection.objects.link(c)
+        out.append(c)
+    return out
 
 
 def turned(profile, n, material, at, look):
@@ -690,7 +728,7 @@ def far_copy(spec, car, pane, target=4200):
         for y in (spec.axle, -spec.axle):
             r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
             t = lathe([(-w, rim), (-w, r - .02), (-w + .03, r), (w - .03, r), (w, r - .02), (w, rim)], 14, lambda i: TIRE)
-            d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], 14, lambda i: RIM)
+            d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], 14, lambda i: spec.disc)
             for o in (t, d):
                 solid_normals(o)
             if sum(p.normal.x * p.area for p in d.data.polygons) < 0:

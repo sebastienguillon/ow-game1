@@ -181,28 +181,6 @@ def arch_at(arch, a, grow=0.0):
 
 # --- More tools ----------------------------------------------------------------------------------
 
-def sheet(rows, material, look, name="sheet"):
-    """A surface through a grid of points, facing against `look`."""
-    n, m = len(rows), len(rows[0])
-    o = make(name, [p for r in rows for p in r], [[i * m + k, i * m + k + 1, (i + 1) * m + k + 1, (i + 1) * m + k] for i in range(n - 1) for k in range(m - 1)], material)
-    if sum(p.normal.dot(Vector(look)) * p.area for p in o.data.polygons) > 0:
-        o.data.flip_normals()
-    return o
-
-
-def rail(path, loop, material, back, slant=None):
-    """A closed bar that follows a path seen from above. `loop` holds (height, how far inside the path)."""
-    n, m, vs = len(path), len(loop), []
-    for i, p in enumerate(path):
-        t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
-        q = Vector((-t.y, t.x))
-        if q.dot(Vector((0, back)) - p) < 0:
-            q = -q
-        vs += [Vector((p.x + q.x * d, p.y + q.y * d, z)) for z, d in loop]
-    fs = [[i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m, (i + 1) * m + k] for i in range(n - 1) for k in range(m)]
-    return solid(make("rail", vs, fs + [list(range(m)), list(range((n - 1) * m, n * m))], material))
-
-
 def bumper_path(side_y, corner, mid_y, x_from=0.0, start=None):
     """Half of a bumper seen from above: along the side, around the corner and to x_from; the whole of it for 0."""
     def across(x):
@@ -236,19 +214,6 @@ def tower(skin, y0, y1, z0, z1, x_in, grow, material, ribs=False):
     o.append(tube([r[1] for r in rows], .0045, CHROME, 6))
     o.append(tube([r[-1] for r in rows], .0045, CHROME, 6))
     return o
-
-
-def mirrored(objs):
-    """The same parts for the other side of the car."""
-    out = []
-    for o in objs:
-        c = o.copy()
-        c.data = o.data.copy()
-        c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
-        c.data.flip_normals()
-        bpy.context.scene.collection.objects.link(c)
-        out.append(c)
-    return out
 
 
 def flare(skin, frame, arch):

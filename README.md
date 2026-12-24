@@ -7,7 +7,7 @@ day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
 More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
-[from above](docs/screenshots/08-paris-from-above.jpg).
+[from above](docs/screenshots/08-paris-from-above.jpg), [the small French four-door](docs/screenshots/09-rolltop.jpg).
 
 ## Run it
 
@@ -136,9 +136,10 @@ Key design choices:
   lawns; factory districts have steel halls and containers; parks have paths, benches and a fountain or flower bed.
 - **People**: five models with clothes, hair, and a walk and run modelled on measured human gait. The nearest 20 at
   most have a skeleton. The others are light copies whose walk is stored in a texture.
-- **Cars**: a sharp-edged coupé in the style of the early 1970s (yours is yellow), and a long,
-  square American luxury four-door of the early 1980s, which is also the taxi. Both have an interior and a driver, and
-  come in many colours.
+- **Cars**: a small French four-door of the 1970s with a roof of cloth, the most common one, slow and so softly sprung
+  that it leans in corners; a sharp-edged coupé in the style of the early 1970s (yours is yellow); and a long, square
+  American luxury four-door of the early 1980s, which is also the taxi. All have an interior and a driver, and come in
+  many colours.
 - **Light**: a photographed sky, daylight that knows how much sky each spot sees and bounces off sunlit walls
   (`CityLight`, made for this city of boxes), windows and cars that mirror the street, soft shadows, contact shading.
   At night every street lamp in the city gives light. The ones nearest to you also cast shadows.
@@ -168,17 +169,19 @@ To see how much room is left, the other runs don't wait for the screen:
   when many cars and people are close by.
 - Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured on 2026-12-22,
   before the city got its textures and models).
-- 0–100 km/h: 5.8 s (coupé), 7.4 s (the four-door).
+- 0–100 km/h: 5.8 s (coupé), 7.4 s (the American four-door), 9.1 s (the small French one).
 
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
 Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores. **With vsync at 60 Hz: 0, 9 and 0
-of 1800 frames dropped** in three drives of 30 s. The invented city, in turns with it: 0, 4 and 0.
+of 1800 frames dropped** in three drives of 30 s. The invented city, in turns with it: 0, 4 and 0. After the small French
+four-door was added: 1. The `drive` row was measured with it too; run in turns, the same drive reached 81 fps without it
+and 75 to 78 with it.
 
 | Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
-| `drive` | 120 / 400 | 83 | 18.5 ms | 10.6, 13.9 ms | 3.6, 7.4 ms |
+| `drive` | 120 / 400 | 78 | 19.6 ms | 10.8, 13.2 ms | 4.4, 8.5 ms |
 | `drive --hour=22` | 120 / 400 | 74 | 24.5 ms | 10.6, 13.8 ms | 5.2, 8.8 ms |
 | `rush` (200 km/h over the roofs) | 57 / 164 | 100 | 17.4 ms | 8.6, 12.2 ms | 3.2, 6.7 ms |
 

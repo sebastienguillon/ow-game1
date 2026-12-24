@@ -102,9 +102,11 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   positions: change `StreetLayout.LAMPS` in both places. The nearest ones are real lights (`StreetLamps`).
 - Models come from `tools/blender/*.py` (Blender 5.3; people also need the MPFB add-on and its MakeHuman assets).
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
-- Cars: `carkit.py` holds what all car scripts share, `coupe.py` and `landau.py` the shapes. A new model needs its own
+- Cars: `carkit.py` holds what all car scripts share, `rolltop.py`, `coupe.py` and `landau.py` the shapes. A new model needs its own
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
-  middle), a share in `random_kind` and in `TrafficManager.POOL`. Part ids (paint, chrome, lamps...) are listed in
+  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
+  `TrafficManager.POOL`, colours, and a test group. Look at the light version too (`far`, from 32 m on): what gets mangled
+  there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
