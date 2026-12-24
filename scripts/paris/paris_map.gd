@@ -19,6 +19,7 @@ var size := 0.0                           ## Its width.
 var street: ImageTexture                  ## Smooth height of the streets, 1 m per pixel (see city_light.gdshaderinc).
 var roads: ParisRoads
 var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
+var guests := PackedFloat32Array()        ## Of the cafes, see CafeGuests.
 var plan: ImageTexture                    ## For the minimap, 1 m per pixel.
 var _street_at := PackedByteArray()       ## In which street a place is: the number of its name, from 1.
 var _streets := PackedStringArray()
@@ -43,6 +44,7 @@ static func open() -> ParisMap:
 	var glow := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["glow"] as PackedFloat32Array).to_byte_array())
 	m.street = ImageTexture.create_from_image(_two_channels(base, glow))
 	m.signals = d["signals"]
+	m.guests = d["guests"]
 	if DisplayServer.get_name() != "headless":
 		var picture := Image.create_from_data(side, side, false, Image.FORMAT_RGB8, d["plan"])
 		picture.generate_mipmaps()

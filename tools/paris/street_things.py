@@ -12,22 +12,24 @@ from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString, Point, box
 
+import cafes as CF
 import ground as G
 import notre_dame as ND
 import parks as PK
 import terrain as T
 
-GREEN, IRON, LAMP, SLATS, RED, AMBER, GO, BLACK, PAPER_A, PAPER_B, PAPER_C, PLATE, WHITE, CANE, BRONZE, OWN = range(16)
+GREEN, IRON, LAMP, SLATS, RED, AMBER, GO, BLACK, PAPER_A, PAPER_B, PAPER_C, PLATE, WHITE, CANE, BRONZE, OWN, BEER, SOIL = range(18)
 PAINTED, LAMPGLASS, SIGNAL, ENAMEL = 3, 11, 12, 13        # styles of paris.gdshader
 FINISH = {          # colour, roughness or number, style
     GREEN: ((.010, .034, .021), .38, PAINTED), IRON: ((.016, .021, .019), .42, PAINTED), LAMP: ((.55, .53, .47), .2, LAMPGLASS), SLATS: ((.016, .055, .030), .5, PAINTED),
     RED: ((.10, .01, .01), 0, SIGNAL), AMBER: ((.10, .05, .005), 1, SIGNAL), GO: ((.005, .07, .03), 2, SIGNAL), BLACK: ((.01, .01, .01), .5, PAINTED),
     PAPER_A: ((.42, .33, .16), .8, PAINTED), PAPER_B: ((.36, .05, .035), .8, PAINTED), PAPER_C: ((.05, .12, .26), .8, PAINTED), PLATE: ((.012, .035, .16), 0, ENAMEL),
-    WHITE: ((.45, .44, .41), .7, PAINTED), CANE: ((.30, .19, .075), .7, PAINTED), BRONZE: ((.012, .045, .03), .45, PAINTED), OWN: ((1 / 3, 1 / 3, 1 / 3), .7, PAINTED)}
-KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "flowers", "shrub")
+    WHITE: ((.45, .44, .41), .7, PAINTED), CANE: ((.30, .19, .075), .7, PAINTED), BRONZE: ((.012, .045, .03), .45, PAINTED), OWN: ((1 / 3, 1 / 3, 1 / 3), .7, PAINTED),
+    BEER: ((.40, .17, .01), .15, PAINTED), SOIL: ((.03, .02, .012), .95, PAINTED)}
+KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "planter", "menu", "flowers", "shrub")
 F = ND.Frame((0, 0, 0), (0, -1, 0))
 QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie")
-HEAD = {"lantern": (0.0, 3.85, 0.0, .85), "mast": (0.0, 7.75, 1.75, 2.4), "wall_lamp": (0.0, 4.25, .95, .75)}      # where the light comes from, and how strong
+HEAD = {"lantern": (0.0, 3.85, 0.0, .85), "mast": (0.0, 7.75, 1.75, 2.4), "wall_lamp": (0.0, 4.25, .95, .75), "cafe_light": (0.0, 2.2, 0.0, .8)}      # where the light comes from, and how strong
 
 
 # --- Models ---------------------------------------------------------------------------------------
@@ -188,17 +190,68 @@ def books(m, open_=True):
         m.quads([F.at([[x + .03, .60], [x + .18, .60], [x + .18, .78], [x + .03, .78]], [-.305, -.305, -.375, -.375])], [F.n], int(rng.choice([BLACK, PAPER_B, PAPER_C])))
 
 
+def bistro_chair(m, x, y, way):
+    """A woven chair of a café, its seat in the colour of the house."""
+    f = ND.Frame((x, y, 0), way)
+    for side in (-1, 1):
+        leg = ND.Frame(f.at([side * .17, 0], 0.0), f.r * side)
+        shape = [LineString([(side * -.17, 0), (side * -.15, .44)]).buffer(.012, cap_style="flat", quad_segs=1),       # x runs to the back on one side, to the front on the other
+            LineString([(side * .19, 0), (side * .17, .44), (side * .23, .84)]).buffer(.012, cap_style="flat", quad_segs=1)]
+        m.relief(leg, shapely.union_all(shape), -.012, .012, CANE, back=True)
+    m.lathe((x, y, 0), [(.0, .415), (.20, .42), (.215, .44), (.205, .455)], 10, CANE)
+    m.lathe((x, y, 0), [(.205, .455), (.0, .462)], 10, OWN)
+    # The back bends around whoever sits there.
+    u = np.linspace(-1, 1, 5)
+    for lo, hi, finish, wide in ((.58, .82, OWN, .185), (.82, .86, CANE, .20), (.555, .58, CANE, .19)):
+        for k in range(4):
+            q = [f.at([wide * u[i], y_], -.225 + .05 * u[i] ** 2 - (y_ - .5) * .10) for i, y_ in ((k, lo), (k + 1, lo), (k + 1, hi), (k, hi))]
+            n = np.cross(np.array(q[1]) - q[0], np.array(q[3]) - q[0])
+            n /= np.linalg.norm(n)
+            m.quads([q], [n], finish)
+            m.quads([[c - f.n * math.copysign(.012, n @ f.n) for c in q[::-1]]], [-n], finish)      # all moved the same way: no gaps
+
+
 def cafe(m):
-    m.lathe((0, 0, 0), [(.20, 0), (.18, .03), (.03, .06), (.03, .70)], 8, BLACK)
-    m.lathe((0, 0, 0), [(.0, .69), (.30, .70), (.31, .73), (.0, .735)], 12, WHITE)
+    """A round table with two chairs side by side that look at the street, as in all of Paris. SEAT in cafes.py knows where."""
+    beside, behind, turn = CF.SEAT
+    at = (0, -.36, 0)
+    m.lathe(at, [(.20, 0), (.18, .03), (.03, .06), (.025, .70)], 8, BLACK)
+    m.lathe(at, [(.0, .69), (.29, .70), (.30, .715), (.29, .73), (.0, .732)], 14, WHITE)
     for s in (-1, 1):
-        at = np.array([s * .62, 0, 0])
-        S = ND.Frame(at, (s, 0, 0))
-        for x in (-.18, .18):
-            m.relief(ND.Frame(at + [0, x, 0], (0, np.sign(x), 0)), shapely.union_all([LineString([(-.18, 0), (-.16, .44)]).buffer(.013, quad_segs=1), LineString([(.18, 0), (.17, .44), (.23, .88)]).buffer(.013, quad_segs=1)]) if s * np.sign(x) < 0 else
-                shapely.union_all([LineString([(.18, 0), (.16, .44)]).buffer(.013, quad_segs=1), LineString([(-.18, 0), (-.17, .44), (-.23, .88)]).buffer(.013, quad_segs=1)]), -.013, .013, CANE, back=True)
-        m.lathe(at, [(.0, .42), (.21, .43), (.22, .46), (.0, .465)], 10, CANE)
-        m.relief(S, box(-.19, .58, .19, .88).buffer(.02, quad_segs=1), .19, .22, CANE, back=True)
+        way = np.array([-s * turn, -1, 0]) / math.hypot(turn, 1)
+        bistro_chair(m, s * beside, behind, way)
+    # Coffee, a beer, an ashtray.
+    m.lathe((-.13, -.27, .732), [(.0, .004), (.068, .012)], 8, WHITE)
+    m.lathe((-.13, -.27, .732), [(.022, .012), (.036, .062), (.031, .062), (.026, .05), (.0, .05)], 8, WHITE)
+    m.lathe((.12, -.25, .732), [(.026, 0), (.036, .11), (.036, .112)], 8, BEER)
+    m.lathe((.12, -.25, .732), [(.037, .11), (.038, .135), (.0, .138)], 8, WHITE)
+    m.lathe((.02, -.46, .732), [(.05, 0), (.055, .025), (.04, .025), (.035, .01), (.0, .01)], 8, PAPER_B)
+
+
+def planter(m):
+    """A box for a small hedge at the end of a terrace. Its long side looks at the tables."""
+    for f in (F, ND.Frame((0, 0, 0), (0, 1, 0))):       # seen from both sides
+        m.block(f, -.48, .48, .03, .42, -.16, .16, GREEN)
+        m.block(f, -.50, .50, .40, .45, -.18, .18, GREEN)
+    m.quads([F.at([[-.47, .452], [.47, .452], [.47, .452], [-.47, .452]], [.15, .15, -.15, -.15])], [ND.UP], SOIL)
+
+
+def menu(m):
+    """The board with the dishes of the day."""
+    for s in (1, -1):
+        f = ND.Frame((0, 0, 0), (0, -s, 0))
+        lean = lambda x, y: f.at([x, y], .26 - y * .22)
+        n = f.n * .976 + ND.UP * .215
+        m.quads([[lean(-.30, 0), lean(.30, 0), lean(.30, 1.08), lean(-.30, 1.08)]], [n], CANE)
+        m.quads([[lean(-.26, .16) + n * .004, lean(.26, .16) + n * .004, lean(.26, 1.03) + n * .004, lean(-.26, 1.03) + n * .004]], [n], BLACK)
+        rng = np.random.default_rng(8)
+        for k, y in enumerate(np.arange(.28, 1.0, .095)):
+            x0, x1 = (-.12, .12) if k == 7 else (-.21, rng.uniform(-.02, .10))
+            for a, b in ((x0, x1), (.15, .21)) if k < 7 else ((x0, x1),):
+                m.quads([[lean(a, y) + n * .007, lean(b, y) + n * .007, lean(b, y + .028) + n * .007, lean(a, y + .028) + n * .007]], [n], WHITE)
+    for s in (-1, 1):
+        g = ND.Frame((s * .30, 0, 0), (s, 0, 0))
+        m.relief(g, shapely.Polygon([(-.26, 0), (.26, 0), (.024, 1.08), (-.024, 1.08)]), -.004, .0, CANE)
 
 
 def wallace(m):
@@ -269,10 +322,13 @@ def name_of(p):
     return n
 
 
-def place(r, roads, levels, b, planted, log):
-    """planted: the trees of parks.py. kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
+def place(r, roads, levels, b, planted, cafes, log):
+    """planted: the trees of parks.py; cafes: the terraces of cafes.py. kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
     area = r["area"]
-    kind = lambda q: levels.kind[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, levels.kind.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, levels.kind.shape[1] - 1)]
+    kinds = levels.kind.copy()
+    if cafes:
+        kinds[G.paint(np.array([c["area"] for c in cafes], dtype=object), range(len(cafes)), area) >= 0] = G.WALL         # terraces are taken
+    kind = lambda q: kinds[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, kinds.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, kinds.shape[1] - 1)]
     inside = lambda q: area[0] + 3 < q[0] < area[2] - 3 and area[1] + 3 < q[1] < area[3] - 3
     trees = cKDTree(planted[:, :2])
     P = roads["paths"]
@@ -281,7 +337,7 @@ def place(r, roads, levels, b, planted, log):
     clear = lambda q, d: not len(walks.query(Point(q), predicate="dwithin", distance=d))
     arms = cKDTree(np.array([a[k] for a in roads["arms"] for k in ("a", "b")]))
     houses = STRtree(np.array([h["poly"] for h in b["buildings"]], dtype=object))
-    out = {k: [] for k in KINDS}
+    out = {k: [] for k in (*KINDS, "cafe_light")}
     taken = []
 
     def free(q, gap):
@@ -375,7 +431,8 @@ def place(r, roads, levels, b, planted, log):
     plates(r, lines, b, roads, put, out)
     fountains(put, free, kind, WALK, trees)
     out["rails"] = PK.furnish(r, levels, planted, put, height, log)
-    log("  street furniture: " + ", ".join("%d %s" % (len(out[k]), k) for k in KINDS))
+    out["guests"] = CF.furnish(cafes, put, height)
+    log("  street furniture: " + ", ".join("%d %s" % (len(out[k]), k) for k in KINDS) + "; %d guests" % len(out["guests"]))
     return out
 
 

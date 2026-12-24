@@ -12,7 +12,7 @@ const SURFACE := 0.0
 const PANE := 2.0           ## A window; UV in meters, COLOR.rg = its size / 10, UV2.x: 0 home, 1 office.
 const PAINTED := 3.0        ## COLOR = linear colour, UV2.x = roughness.
 const LOUVERS := 4.0        ## The same, with slats.
-const SHOP_GLASS := 5.0     ## UV in meters, COLOR.rg = size / 10, COLOR.b = which shop.
+const SHOP_GLASS := 5.0     ## UV in meters, COLOR.rg = size / 10, COLOR.b = which shop, UV2.x = the kind of room behind it.
 const GROOVED := 6.0        ## Stone with deep joints; UV.y = height above the ground floor.
 const CLOTH := 7.0          ## Awnings; UV2.x = 1 for stripes.
 const LETTERS := 8.0        ## Signs; UV2.x = number of the name.
@@ -29,12 +29,19 @@ const IRON_COLOR := Color(0.012, 0.012, 0.013)
 
 ## Street furniture, as in tools/paris/street_things.py.
 const KINDS := ["lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace",
-	"flowers", "shrub"]
+	"planter", "menu", "flowers", "shrub"]
 const THING := 8                                          ## Numbers per thing in a chunk's file: kind, place, angle, number, size.
-const PLANTS := 12                                        ## From this one on: sizes and colours differ.
+const PLANTS := 14                                        ## From this one on: sizes and colours differ.
+const CAFE := 6                                           ## Numbers per cafe: wall, first bay, bays, name, colour, depth of the terrace.
+const AWNINGS := [Color(0.30, 0.03, 0.03), Color(0.02, 0.10, 0.06), Color(0.03, 0.05, 0.18), Color(0.42, 0.30, 0.12), Color(0.45, 0.42, 0.36)]
 const RAIL := 7                                           ## Numbers per railing: both ends of its foot, height.
 const BLOSSOMS := [Color(0.30, 0.004, 0.006), Color(0.32, 0.03, 0.09), Color(0.40, 0.37, 0.28), Color(0.40, 0.19, 0.004),
 	Color(0.34, 0.05, 0.002), Color(0.075, 0.018, 0.20)]
+
+## The colours of a cafe: wood, awning, and the seats of its chairs.
+const CAFES := [[Color(0.085, 0.012, 0.012), Color(0.26, 0.018, 0.02), Color(0.27, 0.02, 0.015)], [Color(0.018, 0.045, 0.030), Color(0.012, 0.085, 0.045), Color(0.015, 0.12, 0.05)],
+	[Color(0.10, 0.045, 0.018), Color(0.42, 0.31, 0.14), Color(0.38, 0.27, 0.10)], [Color(0.012, 0.022, 0.060), Color(0.02, 0.04, 0.17), Color(0.03, 0.06, 0.20)],
+	[Color(0.016, 0.016, 0.016), Color(0.20, 0.02, 0.035), Color(0.03, 0.03, 0.03)]]
 
 static var _modules := {}
 
@@ -50,6 +57,7 @@ var _f: ParisFacades
 var _stone := NONE             ## UV2 of the wall's surface...
 var _tone := Color.WHITE       ## ...its colour...
 var _trim := Color.WHITE       ## ...and that of the smooth stone around things.
+var _cafes: Array = []         ## Those in the wall: [first bay, bays, name, colour, depth of the terrace].
 
 
 ## Runs on worker threads.
@@ -63,10 +71,15 @@ static func build(k: Vector2i) -> ChunkDetail:
 	var b := ParisDetail.new(MeshBuilder.new(), RandomNumberGenerator.new())
 	b._iron = MeshBuilder.new()
 	b._f = ParisFacades.new()
+	var cafes := {}                    # number of a wall -> its cafes
+	var c: PackedFloat32Array = data["cafes"]
+	for i in range(0, c.size(), CAFE):
+		(cafes.get_or_add(int(c[i]), []) as Array).append([int(c[i + 1]), int(c[i + 2]), int(c[i + 3]), int(c[i + 4]), c[i + 5]])
 	for i in walls.size() / ParisFacades.WALL:
 		b._f.read(walls, i, homes)
 		if b._f.street:
 			b.rg.seed = hash(Vector3i(k.x, k.y, i))
+			b._cafes = cafes.get(i, [])
 			b._facade()
 	for p: Vector3 in data["pots"]:
 		b._put("pot", Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0))), p), Color(0.0, 0.0, 0.0, 0.5))
@@ -79,12 +92,16 @@ static func build(k: Vector2i) -> ChunkDetail:
 		d.blocks.append(b._iron.commit(null, ParisLook.iron_material()))
 	var things: PackedFloat32Array = data["things"]
 	for i in range(0, things.size(), THING):
-		if int(things[i]) >= PLANTS:
-			var c: Color = BLOSSOMS[int(things[i + 5]) % BLOSSOMS.size()]
-			b._put(KINDS[int(things[i])], standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4]).scaled_local(Vector3.ONE * things[i + 6]), c)
-			continue
-		b._put(KINDS[int(things[i])], standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4]),
-			Color((int(things[i + 5]) % 256) / 255.0, (int(things[i + 5]) / 256) / 255.0, 0.0, 1.0))
+		var what := int(things[i])
+		var number := int(things[i + 5])
+		var place := standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4])
+		var own := Color((number % 256) / 255.0, (number / 256) / 255.0, 0.0, 1.0)
+		if what >= PLANTS:
+			own = BLOSSOMS[number % BLOSSOMS.size()]
+			place = place.scaled_local(Vector3.ONE * things[i + 6])
+		elif KINDS[what] == "cafe":
+			own = CAFES[number][2]
+		b._put(KINDS[what], place, own)
 	for which: String in b._batches:
 		d.batches.append([b._multimesh(which), CASTS.has(which)])
 	var trees: PackedFloat32Array = data["trees"]
@@ -95,7 +112,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 
 
 const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true, "wall_lamp": true, "bench": true, "morris": true, "kiosk": true,
-	"books": true, "books_shut": true, "wallace": true, "cafe": true, "shrub": true}      ## Modules that cast shadows.
+	"books": true, "books_shut": true, "wallace": true, "cafe": true, "planter": true, "menu": true, "shrub": true}      ## Modules that cast shadows.
 
 
 static func thing(which: String) -> Mesh:
@@ -317,8 +334,19 @@ func _ground_floor(foot: float) -> void:
 		for r: Array in runs:
 			var from: int = r[0]
 			while from < r[1]:
-				var n := mini(rg.randi_range(2, 3), r[1] - from)
-				if r[1] - from - n == 1:
+				var to: int = r[1]
+				var cafe: Array = []
+				for c: Array in _cafes:
+					if c[0] == from:
+						cafe = c
+					elif c[0] > from:
+						to = mini(to, c[0])
+				if not cafe.is_empty():
+					_shop(from * f.bay, (from + cafe[1]) * f.bay, h - 0.35, cafe)
+					from += cafe[1]
+					continue
+				var n := mini(rg.randi_range(2, 3), to - from)
+				if to - from - n == 1:
 					n += 1
 				_shop(from * f.bay, (from + n) * f.bay, h - 0.35)
 				from += n
@@ -384,11 +412,14 @@ static func _door_paint(seed_: int) -> Color:
 
 
 ## A wooden shop front from u0 to u1, h high: posts, a panel below the glass, a sign board, often an awning.
-func _shop(u0: float, u1: float, h: float) -> void:
+## cafe: as in _cafes. The door of one is in the middle, where cafes.py leaves a way between the tables.
+func _shop(u0: float, u1: float, h: float, cafe: Array = []) -> void:
 	var paint := _shop_paint(rg.randi())
+	if not cafe.is_empty():
+		paint = CAFES[cafe[3]][0]
 	var dark := paint * 0.7
 	var uv2 := Vector2(0.42, PAINTED)
-	var kind := rg.randi_range(0, 63)
+	var kind: int = rg.randi_range(0, 63) if cafe.is_empty() else cafe[2]
 	var sign_foot := h - 0.62
 	var l := u0 + 0.10
 	var r := u1 - 0.10
@@ -402,8 +433,11 @@ func _shop(u0: float, u1: float, h: float) -> void:
 	_slab(l - 0.08, h - 0.10, r + 0.08, h, -0.12, 0.24, paint, uv2)
 	# The door: at one end or in the middle.
 	var width := r - l - 0.48
-	var at: float = l + 0.24 + [0.0, 0.5, 1.0][rg.randi_range(0, 2)] * (width - 1.0)
-	var glass := Color(minf((u1 - u0) * 0.1, 1.0), h * 0.1, kind / 64.0, _seed)
+	var at: float = l + 0.24 + (0.5 if not cafe.is_empty() else [0.0, 0.5, 1.0][rg.randi_range(0, 2)]) * (width - 1.0)
+	# What you see inside is one room, or several behind a wide front: COLOR can only hold 10 m.
+	var room := (u1 - u0) / ceilf((u1 - u0) / 9.5)
+	var room_at := func(u: float) -> float: return u0 + floorf((u - u0) / room) * room
+	var glass := Color(room * 0.1, h * 0.1, kind / 64.0, _seed)
 	for span: Array in [[l + 0.24, at], [at + 1.0, r - 0.24]]:
 		if span[1] - span[0] < 0.3:
 			continue
@@ -413,11 +447,11 @@ func _shop(u0: float, u1: float, h: float) -> void:
 		var step: float = (span[1] - span[0]) / n
 		for i in n:
 			var a: float = span[0] + i * step
-			_glass(a, 0.5, a + step, sign_foot, -0.05, u0, glass)
+			_glass(a, 0.5, a + step, sign_foot, -0.05, room_at.call(a + step * 0.5), glass)
 			if i > 0:
 				_slab(a - 0.03, 0.5, a + 0.03, sign_foot, -0.05, 0.0, paint, uv2, true, false, false)
 		_slab(span[0], sign_foot - 0.55, span[1], sign_foot - 0.49, -0.05, 0.0, paint, uv2, false)
-	_glass(at + 0.10, 0.32, at + 0.90, sign_foot - 0.5, -0.10, u0, glass)
+	_glass(at + 0.10, 0.32, at + 0.90, sign_foot - 0.5, -0.10, room_at.call(at + 0.5), glass)
 	for q: Array in [[at, 0.0, at + 0.10, sign_foot], [at + 0.90, 0.0, at + 1.0, sign_foot], [at + 0.10, 0.0, at + 0.90, 0.32], [at + 0.10, sign_foot - 0.5, at + 0.90, sign_foot]]:
 		_slab(q[0], q[1], q[2], q[3], -0.10, -0.04, paint, uv2, true, false, false)
 	# The name.
@@ -425,31 +459,40 @@ func _shop(u0: float, u1: float, h: float) -> void:
 	var half := minf((r - l) * 0.42, 1.55)
 	mb.add_quad(_p(mid - half, sign_foot + 0.06, 0.125), _p(mid + half, sign_foot + 0.06, 0.125), _p(mid + half, h - 0.14, 0.125), _p(mid - half, h - 0.14, 0.125),
 		_n, Color(paint.r, paint.g, paint.b, _seed), Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(kind, LETTERS))
-	if rg.randf() < 0.45:
-		_awning(l, r, sign_foot - 0.02, rg.randf_range(0.9, 1.5))
+	if not cafe.is_empty():
+		_awning(l, r, sign_foot - 0.02, minf(cafe[4] + 0.15, 3.1), CAFES[cafe[3]][1], kind)
+	elif rg.randf() < 0.45:
+		_awning(l, r, sign_foot - 0.02, rg.randf_range(0.9, 1.5), AWNINGS[rg.randi_range(0, AWNINGS.size() - 1)])
 
 
 func _glass(u0: float, v0: float, u1: float, v1: float, d: float, from: float, c: Color) -> void:
 	mb.add_quad(_p(u0, v0, d), _p(u1, v0, d), _p(u1, v1, d), _p(u0, v1, d), _n, c,
-		Vector2(u0 - from, v0), Vector2(u1 - from, v0), Vector2(u1 - from, v1), Vector2(u0 - from, v1), Vector2(2.0, SHOP_GLASS))
+		Vector2(u0 - from, v0), Vector2(u1 - from, v0), Vector2(u1 - from, v1), Vector2(u0 - from, v1), Vector2(3.0 if roundi(c.b * 64.0) in ParisNames.WITH_BAR else 2.0, SHOP_GLASS))
 
 
-func _awning(l: float, r: float, v: float, reach: float) -> void:
-	var colors := [Color(0.30, 0.03, 0.03), Color(0.02, 0.10, 0.06), Color(0.03, 0.05, 0.18), Color(0.42, 0.30, 0.12), Color(0.45, 0.42, 0.36)]
-	var c: Color = colors[rg.randi_range(0, colors.size() - 1)]
+## name_: what is written along its edge, or -1.
+func _awning(l: float, r: float, v: float, reach: float, c: Color, name_ := -1) -> void:
 	c.a = _seed
-	var uv2 := Vector2(1.0 if rg.randf() < 0.4 else 0.0, CLOTH)
-	var drop := reach * 0.42
+	var uv2 := Vector2(1.0 if name_ < 0 and rg.randf() < 0.4 else 0.0, CLOTH)
+	var edge := 0.22 if name_ < 0 else 0.30
+	var drop := reach * 0.42 if name_ < 0 else clampf(v - edge - 2.2, 0.15, reach * 0.42)      # people walk under it
 	var n := (_n * drop + Vector3.UP * reach).normalized()
 	var a := _p(l, v, 0.13)
 	var b := _p(r, v, 0.13)
 	var p := _p(l, v - drop, 0.13 + reach)
 	var q := _p(r, v - drop, 0.13 + reach)
-	var down := Vector3(0.0, -0.22, 0.0)
+	var down := Vector3(0.0, -edge, 0.0)
 	var w := r - l
 	for s: float in [1.0, -1.0]:
 		mb.add_quad(a, b, q, p, n * s, c, Vector2(0.0, 0.0), Vector2(w, 0.0), Vector2(w, 1.0), Vector2(0.0, 1.0), uv2)
 		mb.add_quad(p, q, q + down, p + down, _n * s, c, Vector2(0.0, 1.0), Vector2(w, 1.0), Vector2(w, 1.2), Vector2(0.0, 1.2), uv2)
+	if name_ < 0:
+		return
+	for i in maxi(roundi(w / 4.0), 1):
+		var u := l + w * (i + 0.5) / maxi(roundi(w / 4.0), 1)
+		var y := v - drop - edge * 0.5
+		mb.add_quad(_p(u - 0.6, y - 0.115, 0.135 + reach), _p(u + 0.6, y - 0.115, 0.135 + reach), _p(u + 0.6, y + 0.115, 0.135 + reach), _p(u - 0.6, y + 0.115, 0.135 + reach),
+			_n, c, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(name_, LETTERS))
 
 
 static func _shop_paint(seed_: int) -> Color:

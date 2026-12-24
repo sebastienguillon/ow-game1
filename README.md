@@ -7,7 +7,9 @@ day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
 More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
-[from above](docs/screenshots/08-paris-from-above.jpg), [the small French four-door](docs/screenshots/09-rolltop.jpg).
+[from above](docs/screenshots/08-paris-from-above.jpg), [a terrace](docs/screenshots/10-terrace.jpg),
+[a terrace at night](docs/screenshots/11-terrace-night.jpg), [a park](docs/screenshots/12-park.jpg),
+[the small French four-door](docs/screenshots/09-rolltop.jpg).
 
 ## Run it
 
@@ -42,6 +44,8 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
   public surveys of today.
 - **Laid out after the real ones**: nine parks and gardens, from the square behind Notre-Dame to a corner of the Luxembourg, with their
   paths, lawns, railings, hedges, flower beds and pools. People walk through them.
+- **Placed by rule**: 168 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
+  Up to 1400 guests sit there; they come in the morning and leave after midnight.
 - **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
   Conciergerie, Saint-Séverin, Saint-Julien-le-Pauvre, the Sorbonne's chapel, Tour Saint-Jacques, the city hall, and
   the bridges with their arches.
@@ -108,7 +112,7 @@ scripts/
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
-  paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights and people
+  paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
   systems/                Camera rig, time of day, saved settings
   ui/                     HUD, minimap, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
@@ -194,16 +198,17 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
-Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores. **With vsync at 60 Hz: 0, 9 and 0
-of 1800 frames dropped** in three drives of 30 s. The invented city, in turns with it: 0, 4 and 0. After the small French
-four-door was added: 1. The `drive` row was measured with it too; run in turns, the same drive reached 81 fps without it
-and 75 to 78 with it.
+Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores, with its parks and cafes. **With vsync
+at 60 Hz, 3 of 1203 frames dropped** in a drive of 20 s.
 
 | Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
-| `drive` | 120 / 400 | 78 | 19.6 ms | 10.8, 13.2 ms | 4.4, 8.5 ms |
-| `drive --hour=22` | 120 / 400 | 74 | 24.5 ms | 10.6, 13.8 ms | 5.2, 8.8 ms |
-| `rush` (200 km/h over the roofs) | 57 / 164 | 100 | 17.4 ms | 8.6, 12.2 ms | 3.2, 6.7 ms |
+| `drive` | 120 / 400 | 81 | 22.4 ms | 10.4, 13.2 ms | 4.3, 9.4 ms |
+| `drive --hour=22` | 120 / 400 | 80 | 19.7 ms | 10.8, 12.8 ms | 4.3, 9.1 ms |
+| `rush` (200 km/h over the roofs) | 59 / 151 | 83 | 19.5 ms | 10.6, 14.4 ms | 3.5, 8.0 ms |
+
+Before the parks and cafes, `drive` reached 78 fps and `rush` 100: from above you see all the trees at once. Right in front of a
+full terrace the graphics card needs 11 to 13 ms.
 
 The sounds, added later that day, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
 with them and 12.9 ms without, and a tick 3.5 ms both times. They are mixed on a thread of their own, which keeps about
@@ -220,7 +225,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 
 ## Ideas for next steps
 
-- The sounds of the city itself: voices, cafes, birds, bells, the river; steps; a radio
+- The sounds of the city itself: voices, terraces, birds, bells, the river; steps; a radio
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - The rest of Paris; more kinds of car
 - Police and a wanted level; missions

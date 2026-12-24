@@ -5,8 +5,8 @@
     python tools/paris/bake.py terrain   from that step on, with the results of an earlier run
 
 Steps: around.py (what can be seen beyond the area; alone with `around`), ground.py (what each piece of ground is), terrain (parks.py
-lays out paths and lawns, terrain.py gives the ground its heights and triangles), buildings.py (roofs and facades), roads.py (lanes,
-lights, crosswalks), and the export: crossings.py (bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights,
+lays out paths and lawns, terrain.py gives the ground its heights and triangles), buildings.py (roofs and facades), roads (cafes.py finds places for
+terraces, roads.py makes lanes, lights, crosswalks, footpaths), and the export: crossings.py (bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights,
 benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
@@ -24,6 +24,7 @@ import shapely
 
 import around as AR
 import buildings as BU
+import cafes as CF
 import churches as CH
 import crossings as X
 import notre_dame as ND
@@ -555,9 +556,12 @@ def export(r, t, b, n, log):
     stand = np.choose(level, levels.maps) + lift
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
     levels.stand = stand = settle(stand, t, area, levels.kind)
+    # Landmarks have replaced some houses since cafes.py looked for places.
+    walls_at = {CF.ends_of(p_, q_): i for i, (p_, q_) in enumerate(zip(b["wall_a"], b["wall_b"]))}
+    cafes = [{**c, "wall": walls_at[c["ends"]]} for c in n_["cafes"] if c["ends"] in walls_at]
     planted = n_["planted"]
     planted[:, 2] = PK.looked_up(stand, area, planted)
-    things = ST.place(r, n_, levels, b, planted, log)
+    things = ST.place(r, n_, levels, b, planted, cafes, log)
     rails = things["rails"]
     rails[:, :3], rails[:, 3:6] = to_game(rails[:, :3]), to_game(rails[:, 3:6])
     rail_chunk = chunk_of((rails[:, [0, 2]] + rails[:, [3, 5]]) / 2)
@@ -571,6 +575,8 @@ def export(r, t, b, n, log):
     q = np.stack([rails[:, :3], rails[:, 3:6], rails[:, 3:6] + rails[:, 6:] * [0, 1, 0], rails[:, :3] + rails[:, 6:] * [0, 1, 0]], axis=1)
     landmark_solid = np.concatenate([landmark_solid, quads(q), quads(q)[:, ::-1]])
     more = chunk_of(landmark_solid.mean(axis=1)[:, [0, 2]])
+    guests = np.array(things["guests"], float).reshape(-1, 5)
+    guests[:, :3] = to_game(guests[:, :3])
     signals = np.array(things["signal"], float)[:, :6]
     signals[:, :3] = to_game(signals[:, :3])
     lamps[:, :3] = to_game(lamps[:, :3])
@@ -593,6 +599,8 @@ def export(r, t, b, n, log):
             w = np.flatnonzero(np.isin(b["wall_of"], homes))
             walls = np.column_stack([wa[w] - corner, wb[w] - corner, b["wall_street"][w], [local[h] for h in b["wall_of"][w]]]) if len(w) else np.zeros((0, 8))
             table = home_table([B[h] for h in homes])
+            wall_at = {int(i): m for m, i in enumerate(w)}
+            terraces = [(wall_at[c["wall"]], c["bay"], c["bays"], c["name"], c["color"], c["deep"]) for c in cafes if c["wall"] in wall_at]
             s = (np.floor(trees[:, [0, 2]] / CHUNK) == key).all(axis=1)
             parts = {"parts": ("int", [len(meshes.get(tuple(key), []))])}
             for q, mesh in enumerate(meshes.get(tuple(key), [])):
@@ -602,12 +610,12 @@ def export(r, t, b, n, log):
                 "hit": ("vector3", np.round(hit, 3)), "walls": ("float", np.round(walls, 3)), "homes": ("float", np.round(table, 3)),
                 "pots": ("vector3", np.round(pots[(pot_chunk == key).all(axis=1)] - corner, 2)),
                 "trees": ("float", np.round(trees[s] - [*corner, 0, 0, 0], 2)),
-                "rails": ("float", np.round(rails[(rail_chunk == key).all(axis=1)] - [*corner, *corner, 0], 2)),
+                "cafes": ("float", np.array(terraces, float).ravel()), "rails": ("float", np.round(rails[(rail_chunk == key).all(axis=1)] - [*corner, *corner, 0], 2)),
                 "things": ("float", np.round(rows[(thing_chunk == key).all(axis=1)] - [0, *corner, 0, 0, 0, 0], 3)),
                 "picture": picture[j * CHUNK:(j + 1) * CHUNK, i * CHUNK:(i + 1) * CHUNK].tobytes()})
             keys += key.tolist()
     total += write("map.bin", {"chunks": ("int", keys), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
-        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)),
+        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)), "guests": ("float", np.round(guests, 3)),
         "plan": plan(levels, landmark, area), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
     log("%d chunks, %.1f MB" % (len(keys) // 2, total / 1e6))
 
@@ -731,7 +739,8 @@ def main():
     t = save("terrain", T.build(r, log)) if again("terrain") else load("terrain")
     b = save("buildings", BU.build(r, t["levels"], log)) if again("buildings") else load("buildings")
     if again("roads"):
-        planted, cafes = PK.trees(r, t["levels"], log), []
+        planted = PK.trees(r, t["levels"], log)
+        cafes = CF.sites(r, b, t["levels"], planted, log)
         n = save("roads", {**R.build(r, t["levels"], planted, cafes, log), "planted": planted, "cafes": cafes})
     else:
         n = load("roads")

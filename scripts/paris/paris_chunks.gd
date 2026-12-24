@@ -38,6 +38,8 @@ static func build(key: Vector2i) -> CityChunk:
 				ch.boxes.append_array([p + Vector3.UP * 1.5, Vector3(1.1, 3.0, 1.1)])
 			"kiosk":
 				ch.boxes.append_array([p + Vector3.UP * 1.5, Vector3(2.4, 3.0, 2.4)])
+			"cafe", "planter":
+				ch.boxes.append_array([p + Vector3.UP * 0.4, Vector3(0.95, 0.8, 0.95) if ParisDetail.KINDS[int(things[i])] == "cafe" else Vector3(0.5, 0.8, 0.5)])
 			"bench":
 				ch.boxes.append_array([p + Vector3.UP * 0.35, Vector3(0.9, 0.7, 0.9)])
 	return ch

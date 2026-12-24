@@ -57,6 +57,9 @@ func _run() -> void:
 			await frames(2)
 	DirAccess.remove_absolute(Settings.path)
 	print("%d failure(s)" % failures)
+	for i in 6:                 # the tests run faster than time: let the sound thread end its last sounds
+		OS.delay_msec(50)
+		await process_frame
 	quit(1 if failures > 0 else 0)
 
 
@@ -625,7 +628,9 @@ func _test_paris() -> void:
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
 	_check_paris_lights(map)
-	_check_parks(map)
+	var paths := _paths_by_place(map)
+	_check_parks(map, paths)
+	_check_cafes(game, map, paths)
 	await _check_parked_look(game.traffic)
 
 	# On foot to the car, and away with it.
@@ -738,20 +743,72 @@ func _check_paris_lights(map: ParisMap) -> void:
 	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
 
 
-## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
-func _check_parks(map: ParisMap) -> void:
-	var cell := 10.0
-	var near := {}                                # Vector2i of a square -> links that touch it
+const PLACE := 10.0      ## Side of a square in _paths_by_place (m).
+
+## Which footpaths touch a square: Vector2i -> numbers in roads.links.
+func _paths_by_place(map: ParisMap) -> Dictionary:
+	var near := {}
 	var links := map.roads.links
 	for i in range(0, links.size(), 3):
 		var a := map.roads.walk[links[i]]
 		var b := map.roads.walk[links[i + 1]]
 		for k in ceili(a.distance_to(b) / 5.0) + 1:
-			var c := Vector2i((a.move_toward(b, k * 5.0) / cell).floor())
+			var c := Vector2i((a.move_toward(b, k * 5.0) / PLACE).floor())
 			for d: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 				if not near.has(c + d):
 					near[c + d] = {}
 				near[c + d][i] = true
+	return near
+
+
+func _on_path(map: ParisMap, near: Dictionary, q: Vector2, room: float) -> bool:
+	for l: int in near.get(Vector2i((q / PLACE).floor()), {}):
+		if Geometry2D.get_closest_point_to_segment(q, map.roads.walk[map.roads.links[l]], map.roads.walk[map.roads.links[l + 1]]).distance_to(q) < room:
+			return true
+	return false
+
+
+## Terraces stand before a cafe, leave the footpaths free, and have guests by day.
+func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
+	var cafes := 0
+	var astray := 0
+	for k: Vector2i in map._keys:
+		var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+		var c: PackedFloat32Array = data["cafes"]
+		var f := ParisFacades.new()
+		for i in range(0, c.size(), ParisDetail.CAFE):
+			f.read(data["walls"], int(c[i]), data["homes"])
+			var from := int(c[i + 1])
+			var to := from + int(c[i + 2])
+			cafes += 1
+			astray += int(not f.shops or to > f.bays or (f.door >= from and f.door < to))
+	check(cafes > 100 and astray == 0, "%d cafes have their tables outside their own front (%d do not)" % [cafes, astray])
+
+	var g: CafeGuests = game.guests
+	var rows := map.guests
+	var afloat := 0
+	var in_way := 0
+	for i in range(0, rows.size(), CafeGuests.GUEST):
+		afloat += int(absf(map.ground_height(rows[i], rows[i + 2]) - rows[i + 1]) > 0.25)
+		in_way += int(_on_path(map, near, Vector2(rows[i], rows[i + 2]), 0.5))
+	var n := rows.size() / CafeGuests.GUEST
+	check(n > 1000 and afloat <= n / 100 and in_way <= n / 100, "%d guests sit on the ground (%d do not) and beside the footpaths (%d on one)" % [n, afloat, in_way])
+
+	var was := [g.focus, g.hour]
+	g.focus = Vector3(rows[0], rows[1], rows[2])
+	var shown := []
+	for h: float in [4.0, 15.0, 4.0]:
+		g.hour = h
+		g.look_around(1000)
+		shown.append(g.shown())
+	check(shown[0] == 0 and shown[1] > 3 and shown[2] == 0 and not g._near.has(0), "the terraces are full by day and empty at 4 in the morning %s" % [shown])
+	g.focus = was[0]
+	g.hour = was[1]
+
+
+## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
+func _check_parks(map: ParisMap, near: Dictionary) -> void:
+	var links := map.roads.links
 	var trees := 0
 	var afloat := 0
 	var in_way := 0
@@ -765,16 +822,13 @@ func _check_parks(map: ParisMap) -> void:
 			var q := Vector2(at.x, at.z)
 			trees += 1
 			afloat += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
-			for l: int in near.get(Vector2i((q / cell).floor()), {}):
-				if Geometry2D.get_closest_point_to_segment(q, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]).distance_to(q) < 0.3:
-					in_way += 1
-					break
+			in_way += int(_on_path(map, near, q, 0.3))
 		var r: PackedFloat32Array = data["rails"]
 		for i in range(0, r.size(), ParisDetail.RAIL):
 			var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
 			var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
 			rails += 1
-			for l: int in near.get(Vector2i(((a + b) * 0.5 / cell).floor()), {}):
+			for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
 				if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
 					barred += 1
 					break
@@ -785,23 +839,27 @@ func _check_parks(map: ParisMap) -> void:
 
 ## A car stops at a lamp post.
 func _check_paris_posts(game: Node, v: Vehicle) -> void:
-	var post := Vector3.INF
-	for l: Vector4 in City.paris.lamps_near(v.global_position, 39.0):
+	var here := v.global_position
+	var posts: Array[Vector3] = []
+	for l: Vector4 in City.paris.lamps_near(here, 60.0):
 		var at := Vector3(l.x, City.ground_height(l.x, l.z), l.z)
-		if l.y - at.y < 5.0 and (post == Vector3.INF or at.distance_to(v.global_position) < post.distance_to(v.global_position)):
-			post = at                                    # a lantern: its light is right above its foot
-	if post == Vector3.INF:
-		check(false, "there is a lamp post nearby")
-		return
-	var way: Vector3 = City.nearest_lane(post)["dir"]
-	v.place(post - way * 9.0 + Vector3.UP * 0.8, way)
-	_clear_street(game.traffic, post)
-	await frames(30)
-	Input.action_press("accelerate")
-	await frames(110)
-	Input.action_release("accelerate")
-	var along: float = (v.global_position - post).dot(way)
-	check(along < 1.0, "a lamp post stops the car (%.1f m from it)" % -along)
+		if l.y - at.y > 3.0 and l.y - at.y < 5.0:        # a lantern, not a mast or a lamp under an awning
+			posts.append(at)
+	posts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(here) < b.distance_squared_to(here))
+	var nearest := v.half_extents.z + 1.2                    # it bounces back a little
+	var along := -INF
+	for post in posts.slice(0, 8):
+		var way: Vector3 = City.nearest_lane(post)["dir"]
+		v.place(post - way * 9.0 + Vector3.UP * 0.8, way)
+		_clear_street(game.traffic, post)
+		await frames(30)
+		Input.action_press("accelerate")
+		await frames(110)
+		Input.action_release("accelerate")
+		along = (v.global_position - post).dot(way)
+		if along > -nearest:
+			break                                            # else something before the post was in the way: try another
+	check(along > -nearest and along < 1.0, "a lamp post stops the car (%.1f m from it, of %d posts)" % [-along, posts.size()])
 
 
 ## What makes the city look real up close: see StreetLayout and ChunkDetail.

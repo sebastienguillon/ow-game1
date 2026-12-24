@@ -2,6 +2,7 @@
 // Their walk and run are stored in a texture: one column per vertex; for each frame, a
 // row of positions and a row of normals (see CrowdView).
 // INSTANCE_CUSTOM: x, y = cosine and sine of the step cycle, z = clip (0 walk, 1 run), w = dye.
+// People who sit (CafeGuests) go on by themselves, `pace` times per second for each clip.
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 
@@ -9,13 +10,14 @@ render_mode cull_back, diffuse_burley;
 
 uniform sampler2D motion : filter_nearest, repeat_disable;
 uniform int frames = 16;
+uniform vec2 pace = vec2(0.0);
 uniform vec4 dyes[6];      // CrowdView.DYES
 
 varying vec3 tint;
 
 void vertex() {
-	float phase = fract(atan(INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.x) / TAU + 1.0) * float(frames);
 	int clip = int(INSTANCE_CUSTOM.z + 0.5);
+	float phase = fract(atan(INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.x) / TAU + 1.0 + TIME * (clip == 0 ? pace.x : pace.y)) * float(frames);
 	int a = int(phase) % frames;
 	int b = (a + 1) % frames;
 	int base = clip * frames * 2;

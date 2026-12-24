@@ -40,7 +40,7 @@ What that means in practice:
 ## The map is Paris in 1984
 
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
-Next, in the order the owner accepted: cars that belong there, trees in the parks and cafe terraces, then a larger area.
+Done since: a first car that belongs there, parks, trees, cafe terraces. Next, in the order the owner accepted: a larger area.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
@@ -50,6 +50,8 @@ Next, in the order the owner accepted: cars that belong there, trees in the park
   area. Each step's file starts with what it does. Every bake adds 25 MB to git: commit it once per piece.
 - Parks are laid out in `parks.py`: what the survey leaves open there is drawn by hand. After enlarging the area, add its
   parks to `GARDENS` and `PARKS`.
+- Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
+  terrace must stand before the right shop front: change both together. The test `_check_cafes` notices.
 - Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
 - Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
   bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for

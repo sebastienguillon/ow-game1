@@ -38,7 +38,9 @@ func _ready() -> void:
 	for who: String in Person.PEOPLE:
 		var m := Model.new()
 		_models.append(m)
-		var mesh := _bake(who)
+		var mesh := bake(who, self, CLIPS, FRAMES)
+		for c in CLIPS.size():
+			_cycle.append(Person.ground_speed(who, null, CLIPS[c]) * (mesh.get_meta("lengths") as PackedFloat32Array)[c])
 		m.close = InstanceBatch.new(mesh, "Close" + who.to_pascal_case(), true)
 		m.distant = InstanceBatch.new(InstanceBatch.lighter(mesh, DISTANT_TRIANGLES), "Distant" + who.to_pascal_case(), false, 64)
 		add_child(m.close.node)
@@ -46,14 +48,15 @@ func _ready() -> void:
 		for k in POOL:
 			var p := Person.create(who)
 			add_child(p)
-			_put_away(p)
+			put_away(p)
 			m.idle.append(p)
 
 
-## The light mesh of a model, with its walk and run stored in a texture.
-func _bake(who: String) -> ArrayMesh:
+## The light mesh of a model, with some of its clips stored in a texture. Its meta data: "lengths" of the clips (s); of
+## people who are `sitting`, "hips": how far they were moved so that the origin is on the ground right below their hips.
+static func bake(who: String, parent: Node, clips: Array, frames: int, sitting := false) -> ArrayMesh:
 	var scene := Person.model(who)
-	add_child(scene)
+	parent.add_child(scene)
 	var anim: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
 	var source: MeshInstance3D
@@ -62,25 +65,37 @@ func _bake(who: String) -> ArrayMesh:
 			source = mi
 	var arrays := source.mesh.surface_get_arrays(0)
 	var turn := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var hips := Vector3.ZERO
+	if sitting:
+		anim.play(clips[0], 0.0)
+		anim.seek(0.0, true)
+		hips = turn * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+		hips.y = 0.0
+		turn.origin = -hips
+	var lengths := PackedFloat32Array()
 	var bytes := PackedByteArray()
 	var width := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	for c in CLIPS.size():
-		var length := anim.get_animation(CLIPS[c]).length
-		_cycle.append(Person.ground_speed(who, scene, CLIPS[c]) * length)
-		anim.play(CLIPS[c], 0.0)
-		for f in FRAMES:
-			anim.seek(length * f / FRAMES, true)
+	for clip: String in clips:
+		var length := anim.get_animation(clip).length
+		lengths.append(length)
+		if clip in Person.GAITS:
+			Person.ground_speed(who, scene, clip)      # measured once, for _ready()
+		anim.play(clip, 0.0)
+		for f in frames:
+			anim.seek(length * f / frames, true)
 			var posed := _posed(source, skel)
 			bytes.append_array((turn * (posed[Mesh.ARRAY_VERTEX] as PackedVector3Array)).to_byte_array())
-			bytes.append_array((turn * (posed[Mesh.ARRAY_NORMAL] as PackedVector3Array)).to_byte_array())
+			bytes.append_array((Transform3D(turn.basis) * (posed[Mesh.ARRAY_NORMAL] as PackedVector3Array)).to_byte_array())
 	scene.free()
-	var img := Image.create_from_data(width, CLIPS.size() * FRAMES * 2, false, Image.FORMAT_RGBF, bytes)
+	var img := Image.create_from_data(width, clips.size() * frames * 2, false, Image.FORMAT_RGBF, bytes)
 	img.convert(Image.FORMAT_RGBAH)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/person_far.gdshader")
 	mat.set_shader_parameter("motion", ImageTexture.create_from_image(img))
-	mat.set_shader_parameter("frames", FRAMES)
-	mat.set_shader_parameter("dyes", PackedColorArray(_dyes(who)))
+	mat.set_shader_parameter("frames", frames)
+	mat.set_shader_parameter("dyes", PackedColorArray(dyes(who)))
+	if sitting:
+		mat.set_shader_parameter("pace", Vector2(1.0 / lengths[0], 1.0 / lengths[1]))
 	var out: Array = []
 	out.resize(Mesh.ARRAY_MAX)
 	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]:
@@ -88,10 +103,12 @@ func _bake(who: String) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	mesh.surface_set_material(0, mat)
+	mesh.set_meta("lengths", lengths)
+	mesh.set_meta("hips", hips)
 	return mesh
 
 
-static func _dyes(who: String) -> Array:
+static func dyes(who: String) -> Array:
 	return SPORT_DYES if who == "woman_sport" else DYES
 
 
@@ -265,7 +282,7 @@ func _take(i: int, at: Vector3) -> bool:
 	_leave_batch(i)
 	p.visible = true
 	p.process_mode = Node.PROCESS_MODE_INHERIT
-	p.set_dye(_dyes(p.who)[_dye(i)])
+	p.set_dye(dyes(p.who)[_dye(i)])
 	p.start("walk", _phase[i])
 	p.reset_physics_interpolation()
 	return true
@@ -279,10 +296,10 @@ func _release(i: int) -> void:
 	_near.erase(i)
 	var a := _phase[i] * TAU
 	_join_batch(i, p.transform, Color(cos(a), sin(a), 0.0, _dye(i)))
-	_put_away(p)
+	put_away(p)
 	_models[i % _models.size()].idle.append(p)
 
 
-func _put_away(p: Person) -> void:
+static func put_away(p: Person) -> void:
 	p.visible = false
 	p.process_mode = Node.PROCESS_MODE_DISABLED

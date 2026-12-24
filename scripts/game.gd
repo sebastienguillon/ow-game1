@@ -22,6 +22,7 @@ const SEA_LEVEL := -1.2
 var chunks: ChunkManager
 var traffic: TrafficManager
 var peds: PedestrianManager
+var guests: CafeGuests                 ## Only in Paris.
 var player: Player
 var rig: CameraRig
 var hud: Hud
@@ -86,6 +87,10 @@ func _ready() -> void:
 	peds = PedestrianManager.new() if City.paris == null else ParisPeds.new()
 	peds.name = "Pedestrians"
 	add_child(peds)
+	if City.paris != null:
+		guests = CafeGuests.new()
+		guests.name = "CafeGuests"
+		add_child(guests)
 	rig = CameraRig.new()
 	rig.name = "CameraRig"
 	add_child(rig)
@@ -148,6 +153,9 @@ func _ready() -> void:
 	tod.hour = float(args.get("hour", 14.9))      # by default, the sun stands where it does in the photographed sky
 	tod.apply()
 	city_light.refresh()
+	if guests != null:
+		guests.hour = tod.hour
+		guests.look_around(100000)
 
 	hud = Hud.new()
 	add_child(hud)
@@ -268,6 +276,8 @@ func _set_focus(p: Vector3) -> void:
 	lamps.focus = p
 	if signals != null:
 		signals.focus = p
+		guests.focus = p
+		guests.hour = tod.hour
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return

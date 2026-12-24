@@ -67,6 +67,7 @@ CLIPS = {
     "idle": ("Idle_Loop", True), "talk": ("Idle_Talking_Loop", True), "walk": ("Walk_Loop", True),
     "brisk": ("Walk_Loop", True), "jog": ("Jog_Fwd_Loop", True), "sprint": ("Sprint_Loop", True),
     "jump": ("Jump_Loop", True), "fall": ("Death01", False), "drive": ("Driving_Loop", True),
+    "sit": ("Sitting_Idle_Loop", True), "chat": ("Sitting_Talking_Loop", True),
 }
 
 BONES = {"pelvis": "DEF-hips", "spine_01": "DEF-spine.001", "spine_02": "DEF-spine.002", "spine_03": "DEF-spine.003",
@@ -508,7 +509,7 @@ def fcurves(act):
                 yield from bag.fcurves
 
 
-def far_copy(body, target=1200):
+def far_copy(body, target=1800):
     """The same person for a distance: few triangles, one material, colours stored in the vertices."""
     o = body.copy()
     o.data = body.data.copy()
@@ -534,6 +535,19 @@ def far_copy(body, target=1200):
             u, v = uv[li].uv
             col[li, :3] = px[int(v * 127.99) % 128, int(u * 127.99) % 128, :3]
             col[li, 3] = 1.0 if p.material_index == wear else 0.0      # clothes can be dyed in the game
+    # With few triangles the head comes through the hair here and there: it gets the colour of the hair.
+    is_hair = [m.name.startswith("hair") for m in me.materials]
+    points = [v.co for v in me.vertices]
+    strands = [p for p in me.polygons if is_hair[p.material_index]]
+    if strands:
+        tree = BVHTree.FromPolygons(points, [list(p.vertices) for p in strands])
+        tone = np.median(col[[li for p in strands for li in p.loop_indices], :3], axis=0)
+        for p in me.polygons:
+            if is_hair[p.material_index] or p.material_index in drop or p.material_index == wear:
+                continue
+            if tree.ray_cast(p.center + p.normal * .0005, p.normal, .05)[0] is not None:
+                for li in p.loop_indices:
+                    col[li, :3] = tone
     att.data.foreach_set("color_srgb", col.ravel())
     me.color_attributes.active_color = att
     bm = bmesh.new()
@@ -581,7 +595,9 @@ def preview(folder, name, body, rig, clips):
              ("walk", "walk", 0.25, (2.6, -2.4, 1.3), (0, 0, 0.92), 55, (500, 900)),
              ("walk2", "walk", 0.5, (3.4, -0.3, 1.1), (0, 0, 0.92), 55, (500, 900)),
              ("sprint", "sprint", 0.3, (3.4, -0.6, 1.1), (0, 0, 0.92), 55, (600, 900)),
-             ("back", "walk", 0.7, (-1.2, 3.3, 1.4), (0, 0, 0.92), 55, (500, 900))]
+             ("back", "walk", 0.7, (-1.2, 3.3, 1.4), (0, 0, 0.92), 55, (500, 900)),
+             ("sit", "sit", 0.3, (2.6, -1.6, 1.1), (0, 0, 0.7), 55, (600, 900)),
+             ("chat", "chat", 0.4, (2.6, -1.6, 1.1), (0, 0, 0.7), 55, (600, 900))]
     by = {a.name: a for a in clips}
     for tag, clip, at, pos, look, lens, res in shots:
         act = by[clip]

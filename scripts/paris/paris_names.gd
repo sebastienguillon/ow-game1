@@ -13,3 +13,4 @@ const SHOPS := [
 	"HÔTEL", "TIMBRES", "MUSIQUE", "CHAPELLERIE", "GALERIE", "ENCADREMENT", "HI-FI", "PRESSE",
 	"AUTO-ÉCOLE", "CHOCOLATIER", "MAROQUINERIE", "PARFUMERIE", "LIVRES ANCIENS", "BAR À VIN", "CARTES POSTALES", "VOYAGES",
 ]
+const WITH_BAR := [1, 4, 9, 15, 18, 22, 37, 42, 61]      ## Those you see a bar and benches in.

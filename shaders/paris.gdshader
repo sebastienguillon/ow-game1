@@ -80,7 +80,7 @@ void fragment() {
 			s.albedo *= mix(slat, 0.82, clamp(fwidth(wpos.y) * 30.0, 0.0, 1.0));
 		} else if (style == SHOP_GLASS) {
 			s.albedo = vec3(0.0);
-			s.emit = room(flat_uv, normalize(dir), COLOR.rg * 10.0, vec2(floor(COLOR.b * 64.0 + 0.5) + 5.0, seed), 2, 1.0) * 0.9;
+			s.emit = room(flat_uv, normalize(dir), COLOR.rg * 10.0, vec2(floor(COLOR.b * 64.0 + 0.5) + 5.0, seed), UV2.x > 2.5 ? 3 : 2, 1.0) * 0.9;
 			vec2 wob = vec2(vnoise(p * 0.9 + wpos.y), vnoise(wpos.zy * 0.8)) - 0.5;
 			s.bent = normalize(n + (t * wob.x + b * wob.y) * 0.005);
 			s.rough = 0.04;

@@ -3,10 +3,10 @@ extends Node3D
 ## A lifelike person with a skeleton. The origin is at the feet and the person faces -Z.
 ##
 ## The models come from tools/blender/person.py. Each has the clips idle, talk, walk,
-## brisk, jog, sprint, jump, fall and drive.
+## brisk, jog, sprint, jump, fall, drive, sit and chat.
 
 const PEOPLE := ["man_jacket", "man_tee", "man_suit", "woman_casual", "woman_sport"]
-const LOOPS := ["idle", "talk", "walk", "brisk", "jog", "sprint", "jump", "drive"]
+const LOOPS := ["idle", "talk", "walk", "brisk", "jog", "sprint", "jump", "drive", "sit", "chat"]
 const GAITS := ["walk", "brisk", "jog", "sprint"]      ## All start when the left foot lands and last as long.
 const FEET_TOGETHER := 0.28      ## Moment of a step to start walking from.
 
@@ -145,6 +145,11 @@ func start(clip_: String, at: float) -> void:
 	clip = ""
 	play(clip_, 1.0, 0.0)
 	_anim.seek(at * _anim.current_animation_length, true)
+
+
+## How many times per second a clip repeats.
+func pace_of(clip_: String) -> float:
+	return 1.0 / _anim.get_animation(clip_).length
 
 
 ## Walks, jogs or sprints so that the feet match the speed. The limits differ a little on the way
