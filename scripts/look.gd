@@ -152,16 +152,19 @@ static func _load_street() -> void:
 	_prop.shader = load("res://shaders/prop.gdshader")
 	var bark := ShaderMaterial.new()
 	bark.shader = load("res://shaders/bark.gdshader")
-	var leaves := ShaderMaterial.new()
-	leaves.shader = load("res://shaders/leaves.gdshader")
-	leaves.set_shader_parameter("twigs", load("res://assets/street/twigs.webp"))
+	var leaves := []      # of nearby and of distant trees
+	for file in ["leaves", "leaves_far"]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % file)
+		m.set_shader_parameter("twigs", load("res://assets/street/twigs.webp"))
+		leaves.append(m)
 	for file in ["tree", "props"]:
 		var scene := (load("res://assets/street/%s.glb" % file) as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			var m := mi.mesh as ArrayMesh
 			for i in m.get_surface_count():
 				var part := String(m.surface_get_material(i).resource_name)
-				m.surface_set_material(i, leaves if part == "leaves" else (bark if part == "bark" else _prop))
+				m.surface_set_material(i, leaves[int(mi.name in ["far", "tiny"])] if part == "leaves" else (bark if part == "bark" else _prop))
 			_street_meshes[String(mi.name)] = m
 		scene.free()
 
