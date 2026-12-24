@@ -37,6 +37,26 @@ What that means in practice:
 - Everything that moves is updated in `_physics_process` and interpolated by the engine.
   After a teleport, call `reset_physics_interpolation`.
 
+## Paris (`--city=paris`, a trial since 2026-12-23)
+
+The owner wants to see whether the real Paris of 1984 can be the game's map. Our own city stays the default, untouched,
+until the owner decides.
+
+- `City.paris` (a `ParisMap`, or null) switches everything. `scripts/paris/` has a version of each part that depends on
+  the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
+- **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
+  550 MB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 5 minutes,
+  `bake.py export` only the last step. Each step's file starts with what it does. Every bake adds 25 MB to git: commit it
+  once per piece.
+- Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
+- Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
+  bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for
+  the street (`ends_of_bridges`). What people and cars stand on comes from the finished triangles (`settle`).
+- Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
+  goes into the game. Facades are invented on purpose, and shop names are trades.
+- Materials are numbers in UV2 (`paris.gdshader`, `paris_parts.gdshaderinc`), the same in `bake.py`: keep them in step.
+- Triangles are cheap here (a million cost 0.3 ms); layers of leaves are not (see `leaves.gdshader`).
+
 ## Settings
 
 - What the player can choose lives in `Settings` (static variables, saved at once) and in a tab of `SettingsMenu`.
@@ -46,7 +66,7 @@ What that means in practice:
 
 ## Test and measure
 
-- `run_tests.cmd` runs all tests, headless and in parallel, in about 30 s.
+- `run_tests.cmd` runs all tests, headless and in parallel, in about 40 s.
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
@@ -64,8 +84,8 @@ Traps met so far:
 - The crowd and the traffic are random in most tests. If a test fails now and then, look for the real cause.
 - In GLSL, `%` is undefined for negative numbers (on this card it wraps as unsigned). It put the shade of half the map
   192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
-- Look at a screenshot of what you benchmark. For a while the AI in the `drive` run stood still at the curb, and the
-  numbers looked fine.
+- Look at a screenshot of what you benchmark. Twice the car in the `drive` run stood still, once at the curb and once
+  behind a wall in Paris, and the numbers looked fine. `drive` also needs `--demo`: `bench.cmd` adds it.
 
 ## The look of the game (`Look`)
 

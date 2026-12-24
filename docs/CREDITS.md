@@ -25,8 +25,8 @@ Keep out data under the ODbL, such as OpenStreetMap: its terms would extend to o
 
 ## Made for this game, and fonts
 
-The shop and street names in `assets/surfaces/signs.png`, `signs_paris.png` and `assets/paris/names.png` are drawn with fonts from Google Fonts, under the SIL Open Font
-License: Abril Fatface, Alfa Slab One, Bebas Neue, Fjalla One, Limelight, Lobster, Oleo Script, Oswald, Playfair Display SC
+The shop and street names in `assets/surfaces/signs.png`, `signs_paris.png` and `assets/paris/names.png` are drawn with
+fonts from Google Fonts, under the SIL Open Font License: Abril Fatface, Alfa Slab One, Bebas Neue, Fjalla One, Limelight, Lobster, Oleo Script, Oswald, Playfair Display SC
 and Righteous. The license allows this use. The fonts themselves are not part of the game.
 
 Made for this game, by the scripts in `tools/blender/`: walking and running, the cars, the trees and their leaves, the

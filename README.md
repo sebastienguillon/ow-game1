@@ -18,9 +18,10 @@ Double-click `play.cmd` in Explorer. To add options, open a terminal in this fol
 |---|---|
 | `play.cmd` | Play |
 | `.\play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
+| `play_paris.cmd` | Play in the real Paris of 1984 (a trial, see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
-| `run_tests.cmd` | Headless tests, about 30 s |
+| `run_tests.cmd` | Headless tests, about 40 s |
 | `bench.cmd` | Frame-time benchmark in a real window |
 
 Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git, though: in a fresh clone, download
@@ -32,6 +33,24 @@ compiles the shaders.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
+
+## Paris, 1984 (trial)
+
+![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
+
+`play_paris.cmd` starts the game in a second map: 1.2 × 1.2 km around Notre-Dame at true size, from the Pont Neuf to the
+Île Saint-Louis and from the Hôtel de Ville to the Sorbonne. It takes the same options as `play.cmd`, without the `--`:
+`.\play_paris.cmd --hour=21`. More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg),
+[Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg), [from above](docs/screenshots/08-paris-from-above.jpg).
+
+- **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, trees along the streets, street names
+  (those of 1984), which streets are one-way. They come from public surveys of today.
+- **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
+  Conciergerie, Saint-Séverin, Saint-Julien-le-Pauvre, the Sorbonne's chapel, Tour Saint-Jacques, the city hall, and
+  the bridges with their arches.
+- **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
+  looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
+- Beyond the edge you see 3 × 3 km more of the real city, and roofs up to the horizon, but you can't go there.
 
 ## Controls
 
@@ -81,12 +100,14 @@ scripts/
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
+  paris/                  The trial map: reads assets/paris, builds its facades, traffic, lights and people
   systems/                Camera rig, time of day, saved settings
   ui/                     HUD, minimap, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models and textures (docs/CREDITS.md)
 tools/blender/            Scripts that build them
+tools/paris/              Scripts that turn public survey data into assets/paris/
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes)
 ```
 
@@ -150,6 +171,17 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
+Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores. **With vsync at 60 Hz: 0, 9 and 0
+of 1800 frames dropped** in three drives of 30 s. Our own city, in turns with it: 0, 4 and 0.
+
+| Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
+|---|---|---|---|---|---|
+| `drive` | 120 / 400 | 83 | 18.5 ms | 10.6, 13.9 ms | 3.6, 7.4 ms |
+| `drive --hour=22` | 120 / 400 | 74 | 24.5 ms | 10.6, 13.8 ms | 5.2, 8.8 ms |
+| `rush` (200 km/h over the roofs) | 57 / 164 | 100 | 17.4 ms | 8.6, 12.2 ms | 3.2, 6.7 ms |
+
+Loading takes about 4.5 s, and video memory is 1.25 GB.
+
 ## Making the map bigger
 
 Use `--map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
@@ -160,7 +192,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - Engine and tire sounds, crash sounds, radio
-- Highways, curved roads, bridges and hills (needs a road graph instead of the plain grid)
-- Traffic lights (they should also let more cars through), parked cars, more kinds of car
+- In our own city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
+- More kinds of car
 - Police and a wanted level; missions
 - Interiors, a save system, a big-map view
