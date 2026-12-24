@@ -133,6 +133,8 @@ func reset_upright() -> void:
 func stand_still(on: bool) -> void:
 	disable_mode = CollisionObject3D.DISABLE_MODE_MAKE_STATIC if on else CollisionObject3D.DISABLE_MODE_REMOVE
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		_update_visuals(0.0)      # nothing else will: the wheels and the driver would be those of its last trip
 
 
 ## Back to a neutral state, for reuse.
@@ -147,7 +149,7 @@ func reset_inputs(parked := false) -> void:
 
 func set_paint(c: Color) -> void:
 	paint = c
-	_brake_shown = -1.0
+	_show_look(0.0)
 
 
 ## Distance from `p` to the car's body box (0 inside).
@@ -322,5 +324,10 @@ func _update_visuals(delta: float) -> void:
 		occupant.visible = occupied or controller != null
 	var lit := 1.0 if braking or (handbrake and absf(forward_speed) > 1.0) else 0.0
 	if lit != _brake_shown:
-		_brake_shown = lit
-		body_mesh.set_instance_shader_parameter("look", Vector4(paint.r, paint.g, paint.b, lit))
+		_show_look(lit)
+
+
+## Sends the paint and the brake lights to the graphics card.
+func _show_look(lit: float) -> void:
+	_brake_shown = lit
+	body_mesh.set_instance_shader_parameter("look", Vector4(paint.r, paint.g, paint.b, lit))

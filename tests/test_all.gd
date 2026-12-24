@@ -582,6 +582,34 @@ func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
 	await frames(2)
 
 
+## Parked cars near the player are real ones that stay asleep. They must not look like whoever used them last.
+func _check_parked_look(traffic: ParisTraffic) -> void:
+	for f: TrafficManager.Fleet in traffic._fleets.values():
+		for v in f.idle:
+			v.body_mesh.set_instance_shader_parameter("look", Vector4.ZERO)
+			v.wheel_nodes[0].rotation.y = 0.5
+			v.occupant.visible = true
+	var parking := traffic.parking
+	var made := 0
+	for i in parking._shown:
+		if made < 12 and parking._state[i] == ParisParking.COPY:
+			parking._batch[i].remove(-1 - i)
+			parking._make_real(i)
+			made += 1
+	var wrong := {}
+	for i: int in parking._real:
+		var v: Vehicle = parking._real[i]
+		var c := parking._paint[i]
+		if v.body_mesh.get_instance_shader_parameter("look") != Vector4(c.r, c.g, c.b, 0.0):
+			wrong["paint"] = true
+		if absf(v.wheel_nodes[0].basis.x.z) > 0.01:
+			wrong["wheels"] = true
+		if v.occupant.visible:
+			wrong["driver"] = true
+	check(made == 12 and wrong.is_empty(), "parked cars close by have their own paint, straight wheels and no driver (%d; wrong: %s)" % [parking._real.size(), wrong.keys()])
+	await frames(2)
+
+
 ## The game in Paris.
 func _test_paris() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
@@ -597,6 +625,7 @@ func _test_paris() -> void:
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
 	_check_paris_lights(map)
+	await _check_parked_look(game.traffic)
 
 	# On foot to the car, and away with it.
 	var to_car: Vector3 = game.last_vehicle.global_position - p.global_position
