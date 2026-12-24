@@ -2,8 +2,8 @@
 cloth that rolls back. See carkit.py for how to run it.
 
 Its proportions were measured from photographs of standard cars of the period: separate fenders, a narrow
-hood between them, lamps standing on a bar, thin tall wheels. Its own: the oval grille with upright bars,
-the hood with a bright spine, bumpers of two tubes, tall tail lamps, sliding front windows, wheels with
+hood between them, a grille of flat slats in a bright frame, lamps standing on a bar, thin tall wheels.
+Its own: the hood with a bright spine, bumpers of two tubes, tall tail lamps, sliding front windows, wheels with
 a ring of holes. No badges, no maker's name.
 Its size matches the "rolltop" preset in scripts/vehicles/vehicle_factory.gd.
 """
@@ -26,8 +26,8 @@ PILLAR = Curve((.30, .606), (.80, .604), (.935, .576), (1.045, .496))        # w
 
 WAIST = .905
 WAIST_W = Curve((.62, .640), (.3, .656), (-.2, .664), (-.8, .658), (-1.2, .628), (-1.5, .584), (-1.92, .512))
-HOOD_W = Curve((.50, .588), (.65, .560), (.9, .492), (1.15, .414), (1.4, .342), (1.6, .285), (1.71, .240))      # at its shoulders
-KEEL_W = Curve((.60, .637), (.72, .588), (.88, .500), (1.05, .420), (1.3, .350), (1.5, .305), (1.71, .240))       # low down
+HOOD_W = Curve((.50, .588), (.65, .560), (.9, .492), (1.15, .414), (1.4, .355), (1.6, .315), (1.71, .292))      # at its shoulders
+KEEL_W = Curve((.60, .637), (.72, .588), (.88, .500), (1.05, .420), (1.3, .355), (1.5, .325), (1.71, .292))       # low down
 
 
 def cabin_side(z, y):
@@ -207,7 +207,8 @@ QUARTER = [(-.905, 1.355, .07), (-1.055, 1.390, .12), (-1.225, 1.285, .22), (-1.
 SCREEN = mirror_x([(0, 1.402), (.500, 1.402, .045), (.553, 1.092, .045), (0, 1.092)])                  # (x, z)
 REAR_GLASS = mirror_x([(0, 1.358), (.395, 1.350, .07), (.462, 1.118, .07), (0, 1.108)])
 LID = mirror_x([(0, 1.030), (.522, 1.030, .02), (.405, .452, .03), (0, .452)])
-GRILLE = [(.176 * math.copysign(abs(math.cos(a)) ** .75, math.cos(a)), .616 + .098 * math.copysign(abs(math.sin(a)) ** .75, math.sin(a))) for a in np.linspace(0, 2 * math.pi, 40, False).tolist()]
+GRILLE = rounded(mirror_x([(0, .530, .2), (.200, .537, .036), (.236, .712, .046), (.120, .761, .2), (0, .777, .2)]), .04)      # (x, z), its frame's outer edge
+SLATS = np.linspace(.572, .731, 6).tolist()
 
 
 # --- Parts -------------------------------------------------------------------------------------
@@ -256,18 +257,47 @@ def bow(side_y, corner, middle, n=7):
     return path + [Vector((-p.x, p.y)) for p in reversed(path[:-1])]
 
 
-def nose(skin, glass):
+def inside(outline, d):
+    """The outline (going around with its inside on the left), drawn in by d."""
+    n, out = len(outline), []
+    for i, p in enumerate(outline):
+        t = (Vector(outline[(i + 1) % n]) - Vector(outline[i - 1])).normalized()
+        out.append(Vector(p) + Vector((-t.y, t.x)) * d)
+    return out
+
+
+def half_width(outline, z):
+    for p, q in zip(outline, outline[1:]):
+        if p.x > 0 and min(p.y, q.y) <= z <= max(p.y, q.y) and p.y != q.y:
+            return p.x + (q.x - p.x) * (z - p.y) / (q.y - p.y)
+    return 0.0
+
+
+def nose(skin, glass, cuts):
     out = []
-    # Grille: an upright-barred oval in a bright ring.
-    oval = [Vector(p) for p in GRILLE]
-    out.append(patch("grille", skin, FROM_FRONT, oval, TRIM, .005, .03))
-    out.append(sweep(skin, FROM_FRONT, oval, [(-.004, -.004), (-.006, .012), (.0, .020), (.010, .021), (.018, .014), (.021, -.004)], CHROME, True, .05))
-    for x in np.linspace(-.143, .143, 13).tolist():
-        h = .098 * max(1 - (abs(x) / .176) ** 2.67, 0) ** (1 / 2.67) - .004
-        pts = [FROM_FRONT.shoot(skin, (x, .616 + h * t))[0] + Vector((0, .009, 0)) for t in (-1, -.5, 0, .5, 1)]
-        out.append(tube(pts, .0042, CHROME, 5))
+    # Grille: six flat slats and two thin uprights in front of a dark hollow, in a bright frame.
+    out.append(sweep(skin, FROM_FRONT, GRILLE, [(-.003, -.006), (-.005, .010), (.0, .018), (.010, .020), (.019, .015), (.022, .004), (.022, -.006)], CHROME, True, .05))
+    cuts.append(pocket(skin, FROM_FRONT, inside(GRILLE, .014), .055, TRIM, .06))
+
+    def blade(line, high, front, deep):
+        """A flat bar through points on the nose. `high` is half its height, in the direction across the line."""
+        t = (Vector(line[-1]) - Vector(line[0])).normalized()
+        up = Vector((-t.y, 0, t.x)) * high
+        rows = []
+        for q in line:
+            at = FROM_FRONT.shoot(skin, q)[0]
+            rows += [at + up + Vector((0, front, 0)), at - up + Vector((0, front, 0)), at - up + Vector((0, front - deep, 0)), at + up + Vector((0, front - deep, 0))]
+        m = len(line)
+        return solid(make("slat", rows, [[i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k] for i in range(m - 1) for k in range(4)]
+                          + [[0, 1, 2, 3], [m * 4 - 4 + k for k in range(4)]], RIM))
+
+    for z in SLATS:
+        w = half_width(GRILLE, z) - .018
+        out.append(blade([(x, z) for x in np.linspace(-w, w, 7).tolist()], .0038, .007, .020))
+    for x in (-.083, .083):
+        out.append(blade([(x, z) for z in (.545, .61, .68, .748)], .0025, .000, .014))
     # Bright strip on the spine, with a small rounded end.
-    spine = [h[0] + h[1] * .003 for h in (FROM_TOP.shoot(skin, (0, y)) for y in np.linspace(1.60, .62, 12))]
+    spine = [h[0] + h[1] * .003 for h in (FROM_TOP.shoot(skin, (0, y)) for y in np.linspace(1.57, .62, 12))]
     out.append(tube(spine, .0070, CHROME, 6))
     # Lamps on a bar that crosses the hood's nose.
     for s in (1, -1):
@@ -284,15 +314,14 @@ def nose(skin, glass):
         out.append(ribbon(skin, f, [(.566, .925), (.735, .700), (.835, .575)], .0060, TRIM, .0014))
         for k in range(4):
             out.append(ribbon(skin, f, [(.800 + k * .048, .900 - k * .004), (.812 + k * .048, .800 - k * .004)], .014, TRIM, .0016, False, .05))
-    # Bumper of two tubes held by two uprights, with the plate above it.
+    # Bumper of two tubes held by two uprights, and the plate on the nose above it.
     path = bow(1.660, (.665, 1.765), 1.835)
-    out += bumper(path, (.335, .425), .0165)
+    out += bumper(path, (.310, .392), .0165)
     for s in (1, -1):
-        out.append(box((s * .285, 1.832, .392), (.034, .040, .190), CHROME, .014, 2))
-        out.append(box((s * .285, 1.851, .392), (.018, .014, .150), TRIM, .005, 1))
-        out.append(box((s * .285, 1.72, .380), (.03, .20, .05), TRIM))
-    out += number_plate(Vector((0, 1.782, .485)), False, PLATE, INK, (.44, .100), CHROME)
-    out.append(box((0, 1.740, .475), (.10, .07, .05), TRIM))
+        out.append(box((s * .285, 1.832, .364), (.034, .040, .180), CHROME, .014, 2))
+        out.append(box((s * .285, 1.851, .364), (.018, .014, .140), TRIM, .005, 1))
+        out.append(box((s * .285, 1.72, .365), (.03, .20, .05), TRIM))
+    out += number_plate(Vector((0, 1.722, .468)), False, PLATE, INK, (.44, .100), CHROME)
     return out
 
 
@@ -466,15 +495,17 @@ def wheel():
 def plain_front():
     """Stands in for the grille and the number plates at a distance."""
     nose_at = Curve(*[(z, y) for y, z in HOOD[:5]])
-    oval = GRILLE[::3]
+    line = inside(GRILLE, .001)[::3]
 
     def ring(k, ahead):
-        return [Vector((x * k, nose_at(.616 + (z - .616) * k) + ahead, .616 + (z - .616) * k)) for x, z in oval + oval[:1]]
+        pts = [(x * k, .653 + (z - .653) * k) for x, z in line + line[:1]]
+        return [Vector((x, nose_at(z) - .10 * x * x + ahead, z)) for x, z in pts]
 
-    out = [sheet([ring(1.10, .020), ring(.90, .026)], CHROME, (0, -1, 0)), sheet([ring(.92, .024), ring(.02, .024)], TRIM, (0, -1, 0))]
-    for x in np.linspace(-.125, .125, 6).tolist():
-        out.append(sheet([[Vector((x + d, nose_at(z) + .029, z)) for z in (.535, .616, .697)] for d in (-.009, .009)], RIM, (0, -1, 0)))
-    for y, z, look in ((1.792, .485, -1), (-1.938, .520, 1)):
+    out = [sheet([ring(1.03, .020), ring(.89, .026)], CHROME, (0, -1, 0)), sheet([ring(.91, .024), ring(.02, .024)], TRIM, (0, -1, 0))]
+    for z in SLATS[::2] + SLATS[-1:]:
+        w = half_width(GRILLE, z) - .02
+        out.append(sheet([[Vector((x, nose_at(z + d) - .10 * x * x + .029, z + d)) for d in (-.007, .007)] for x in (-w, 0, w)], RIM, (0, -1, 0)))
+    for y, z, look in ((1.732, .468, -1), (-1.938, .520, 1)):
         out.append(sheet([[Vector((x, y, z + d)) for d in (-.050, .050)] for x in (-.22, .22)], PLATE, (0, look, 0)))
     return out
 
@@ -487,12 +518,15 @@ def build():
     smooth_cab = cab.copy()
     smooth_cab.data = cab.data.copy()
     glass = []
-    extra = nose(skin_h, glass) + tail(skin_c) + sides(skin_c, glass) + screens(skin_c, glass) + interior() + underside()
+    openings = []
+    extra = nose(skin_h, glass, openings) + tail(skin_c) + sides(skin_c, glass) + screens(skin_c, glass) + interior() + underside()
     top = cloth()
     wings = [front_fender(), rear_fender()]
     for o in wings:
         thicken(o, .010)
     wings += mirrored(wings)
+    cut(bonnet, openings)
+    finish(bonnet, 26)      # keeps the edges of its ribs
     thicken(cab, .028)
     holes = [prism(rounded(p, .05, 5), "x", -1.3, 1.3, TRIM) for p in (FRONT_PANE, REAR_PANE, QUARTER)]
     holes += [prism(rounded(SCREEN, .04), "y", .05, 1.0, TRIM), prism(rounded(REAR_GLASS, .06), "y", -1.0, -2.2, TRIM)]
@@ -502,9 +536,10 @@ def build():
     cut(top[0], [prism(rounded(REAR_GLASS, .06), "y", -1.0, -2.2, TRIM)])
     keep_reflections(cab, smooth_cab, True)
     bpy.data.objects.remove(smooth_cab)
-    extra = [o for o in extra + top + wings + [bonnet] if o]
+    extra = [o for o in extra + top + wings if o]
     for o in extra:
         finish(o)
+    extra.append(bonnet)
     print("PARTS", count(cab), sorted(((count(o), o.name) for o in extra), reverse=True)[:14])
     car, pane = join("body", [cab] + extra), join("glass", glass)
     for p in pane.data.polygons:
