@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris, sounds.
+## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -44,7 +44,7 @@ func _run() -> void:
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
 		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
-		"sounds": _test_sounds,
+		"sounds": _test_sounds, "city_sounds": _test_city_sounds,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -1158,6 +1158,106 @@ func _test_sounds() -> void:
 		_check_gears(kind)
 	await _check_own_car()
 	await _check_voices()
+
+
+func _test_city_sounds() -> void:
+	Sound.prepare()
+	var bad: Array[String] = []
+	for title: String in ["hum", "leaves", "river", "fountain", "trickle", "murmur_few1", "murmur_few2", "murmur_many1", "murmur_many2"]:
+		if Sound.file(title).loop_mode != AudioStreamWAV.LOOP_FORWARD or _seam(Sound.file(title)) > 1.0:
+			bad.append(title)
+	for title: String in ["talk_m", "talk_w", "cry_m", "cry_w", "cry_thief", "step_sole", "step_soft", "step_gravel", "step_grass",
+			"sparrow", "pigeon", "blackbird", "swifts", "cup", "plate", "glass", "spoon", "chair"]:
+		if Sound.count(title) < 2:
+			bad.append(title)
+	check(bad.is_empty(), "the loops of the city have no click, and there is more than one of every other sound %s" % [bad])
+	check(CitySounds.song("blackbird", 5.0) > 0.9 and CitySounds.song("blackbird", 13.0) < 0.3 and CitySounds.song("swifts", 19.0) > 0.9, "blackbirds sing at dawn, swifts call in the evening")
+	check(CitySounds.song("sparrow", 23.0) + CitySounds.song("blackbird", 23.0) + CitySounds.song("swifts", 23.0) + CitySounds.song("pigeon", 23.0) == 0.0, "and at night no bird does")
+	check(CitySounds.bustle(3.0) < 0.35 and CitySounds.bustle(15.0) == 1.0, "the traffic in the distance dies down at night")
+
+	# Next to the terrace of a big cafe, a quarter past two.
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"at": "378,-236", "hour": "14.2", "peds": "0", "cars": "0"}
+	root.add_child(game)
+	var c: CitySounds = game.city_sounds
+	var spent := 0.0
+	for i in 700:
+		await physics_frame
+		spent += c.last_ms
+	print("    %.2f ms a tick" % (spent / 700.0))
+	check(_sounding(c.cafes) > 0 and _heard(c, "talk_") > 0 and _heard(c, "cup") > 0, "at a cafe one hears voices (%d phrases) and cups" % _heard(c, "talk_"))
+	check(_heard(c, "step_") == 0, "nobody walks yet")
+	check(_sounding(c.leaves) > 0 and _too_far(c) == 0, "what sounds is near")
+
+	c.played.clear()
+	game.rig.yaw = _free_way(game)
+	Input.action_press("move_forward")
+	var from: Vector3 = game.player.global_position
+	await frames(240)
+	Input.action_release("move_forward")
+	await frames(20)
+	var steps := _heard(c, "step_")
+	var way := from.distance_to(game.player.global_position)
+	check(way > 3.0 and way / steps > 0.5 and way / steps < 1.6, "the player's steps are heard: %d on %.0f m" % [steps, way])
+	check(c.floor_at(Vector3(-757.0, 0.0, 747.0)) == 1 and c.floor_at(Vector3(371.0, 0.0, -238.0)) == 0 and c.floor_at(Vector3(407.0, 0.0, 213.0)) == 2, "on gravel in the park, on grass and on stone")
+
+	# Three o'clock: Notre-Dame, 400 m away, strikes three times.
+	c.played.clear()
+	game.tod.hour = 14.99
+	await frames(60 * 18)
+	check(c.played.count("bell0") == 3, "Notre-Dame strikes three at three o'clock (%d)" % c.played.count("bell0"))
+	c.played.clear()
+	game.tod.hour = 15.99
+	await frames(60 * 4)
+	check(_heard(c, "bell") == 0, "and not at four")
+	game.tod.hour = 11.99
+	await frames(60 * 14)
+	check(_heard(c, "bell") > 20, "at noon the bells ring")
+
+	c.played.clear()
+	game.peds.startled.emit(game.player.global_position, true, false)
+	c.robbed(game.player.global_position)
+	await frames(90)
+	check(_heard(c, "cry_w") == 1 and _heard(c, "cry_thief") == 1, "people cry out")
+
+	game.tod.hour = 4.0
+	await frames(200)
+	check(_sounding(c.cafes) == 0, "at four in the morning the cafe is silent")
+	game.queue_free()
+	await frames(3)
+
+
+## The camera angle in which the player can walk the furthest.
+func _free_way(game: Node) -> float:
+	var best := 0.0
+	var most := 0.0
+	var at: Vector3 = game.player.global_position + Vector3.UP * 0.5
+	for i in 24:
+		var yaw := i * TAU / 24.0
+		var to := at + Vector3(-sin(yaw), 0.0, -cos(yaw)) * 20.0
+		var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, to, Layers.WORLD))
+		var free := 20.0 if hit.is_empty() else at.distance_to(hit["position"])
+		if free > most:
+			most = free
+			best = yaw
+	return best
+
+
+func _heard(c: CitySounds, what: String) -> int:
+	return c.played.filter(func(title: String) -> bool: return title.begins_with(what)).size()
+
+
+func _sounding(loops: CitySounds.Loops) -> int:
+	return loops.players.filter(func(p: AudioStreamPlayer3D) -> bool: return p.playing).size()
+
+
+## Loops that play although their place is out of earshot.
+func _too_far(c: CitySounds) -> int:
+	var n := 0
+	for loops: CitySounds.Loops in [c.leaves, c.river, c.fountains, c.cafes]:
+		for p in loops.players:
+			n += int(p.playing and p.position.distance_to(c.camera.global_position) > loops.hear + 10.0)
+	return n
 
 
 ## The jump from the end of a loop to its start, compared with the biggest step inside it.

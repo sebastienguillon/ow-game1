@@ -9,3 +9,6 @@ __pycache__/
 # Map data for Paris, downloaded by tools/paris/fetch.py, and the Python packages its scripts need
 tools/paris/raw/
 tools/paris/.venv/
+
+# Recordings in the public domain, downloaded by tools/audio/recorded.py
+tools/audio/raw/

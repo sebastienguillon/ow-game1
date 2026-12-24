@@ -12,10 +12,26 @@ const SPEED := 343.0            ## Of sound (m/s).
 
 
 static var _files := {}
+static var _counts := {}
 
 
 static func file(title: String) -> AudioStreamWAV:
 	return _files[title]
+
+
+## One of the files title1, title2...
+static func pick(title: String) -> String:
+	return title + str(randi_range(1, count(title)))
+
+
+## How many files title1, title2... there are.
+static func count(title: String) -> int:
+	if not _counts.has(title):
+		var n := 0
+		while _files.has(title + str(n + 1)):
+			n += 1
+		_counts[title] = n
+	return _counts[title]
 
 
 ## Loads all sounds (reading them during play would make the game stutter) and makes the buses.

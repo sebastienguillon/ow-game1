@@ -178,6 +178,14 @@ func snap(i: int) -> void:
 		_batch[i].snap(i)
 
 
+func near() -> Array:
+	return _near.values()
+
+
+static func is_woman(i: int) -> bool:
+	return Person.PEOPLE[i % Person.PEOPLE.size()].begins_with("woman")
+
+
 func hide_person(i: int) -> void:
 	_release(i)
 	_leave_batch(i)

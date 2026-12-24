@@ -38,6 +38,7 @@ import ground as G
 import louvre as LV
 import parks as PK
 import roads as R
+import sounds as SO
 import sources
 import street_things as ST
 import terrain as T
@@ -684,6 +685,8 @@ def export(r, t, b, n, here, log):
         "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "street": ("float", np.dstack([fine(base - 28, 128), fine(glow, 512)])), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)), "guests": ("float", np.round(guests, 3)),
         "plan": plan(levels, landmark, area), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
     log("%d chunks, %.1f MB" % (len(keys) // 2, written() / 1e6))
+    SO.make(r, n_, levels.kind, area, OUT, to_game, write, log)
+    written()
 
 
 def settle(stand, t, area, kind):

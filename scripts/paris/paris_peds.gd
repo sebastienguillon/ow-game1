@@ -89,7 +89,7 @@ func _scare(i: int, from: Vector3) -> void:
 		_came[i] = _goal[i]
 		_goal[i] = back
 		_head_for_goal(i)
-	flee[i] = 2.5
+	_run_off(i)
 
 
 func _try_spawn(at_start: bool) -> void:

@@ -33,6 +33,7 @@ var lamps: StreetLamps
 var signals: ParisSignals          ## Only in Paris.
 var around: ParisAround            ## Only in Paris.
 var sounds: CarSounds
+var city_sounds: CitySounds
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
@@ -105,6 +106,13 @@ func _ready() -> void:
 	sounds.traffic = traffic
 	sounds.camera = rig.camera
 	add_child(sounds)
+	city_sounds = CitySounds.new()
+	city_sounds.name = "CitySounds"
+	city_sounds.camera = rig.camera
+	city_sounds.traffic = traffic
+	city_sounds.peds = peds
+	city_sounds.guests = guests
+	add_child(city_sounds)
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
 
@@ -118,6 +126,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
+	city_sounds.player = player
 	var stand := Vector3(x0 + 24.0, City.CURB_H, z0 - City.ROAD_HALF - 2.2)
 	var ahead := Vector3.LEFT
 	var park := Vector3(x0 + 20.0, 0.62, z0 - City.lane_offset(1))
@@ -308,6 +317,7 @@ func _physics_process(_delta: float) -> void:
 		vehicle.handbrake = Input.is_action_pressed("handbrake")
 	sounds.horn = vehicle != null and Input.is_action_pressed("horn")
 	sounds.ear_velocity = vehicle.linear_velocity if vehicle != null else player.velocity
+	city_sounds.ear_velocity = sounds.ear_velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
 		player.set_physics_process(not chunks.is_coming_at(player.global_position))      # else they would fall
@@ -316,6 +326,7 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	var focus := vehicle.global_position if vehicle != null else player.global_position
 	_set_focus(focus)
+	city_sounds.hour = tod.hour
 	_check_falls()
 	_update_headlights()
 	_update_hud()
@@ -380,6 +391,8 @@ func nearest_vehicle(max_dist: float) -> Vehicle:
 
 func _enter_vehicle(v: Vehicle) -> void:
 	var was_running := v.controller != null or demo
+	if v.controller != null and not demo:
+		city_sounds.robbed(player.global_position)
 	traffic.evict_driver(v)   # carjacked
 	traffic.keep_vehicle(v)
 	v.reset_inputs()

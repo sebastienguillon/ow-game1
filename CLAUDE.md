@@ -41,7 +41,7 @@ What that means in practice:
 
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
 Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre (2 × 2 km), with its churches and
-palaces. Next, in the order the owner accepted: the sounds of the city.
+palaces, the sounds of the city. Next, in the order the owner accepted: a larger area.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
@@ -84,10 +84,15 @@ palaces. Next, in the order the owner accepted: the sounds of the city.
 
 ## Sound
 
-- All sounds in `assets/sounds/` are made by `tools/audio/engines.py` and `effects.py` (Python in `tools/paris/.venv`, 20 s).
+- All sounds in `assets/sounds/` are made by the scripts in `tools/audio/` (Python in `tools/paris/.venv`): `engines.py` and
+  `effects.py` for the cars (20 s), `city.py` for the city (30 s), `recorded.py` for what is cut from recordings (downloads them the first time).
   Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
 - Whoever works on this may not be able to hear. Check spectrograms and levels per third of an octave against real recordings,
-  record a car in the game (`tests/record_car.gd`, headless), and let the owner judge.
+  record a car or a place in the game (`tests/record_car.gd`, `record_city.gd`, headless), and let the owner judge.
+- Levels: a car passing 10 m away is at about −25 dB (A-weighted). A full terrace next to you lies at −28, a street with only
+  distant traffic at −35, a quiet quay at night at −42. Steps and birds only have to stand out where it is quiet.
+- `CitySounds` finds its places in `assets/paris/sounds.bin` (`tools/paris/sounds.py`, 8 s, runs on its own once the map is baked).
+  To add a variant of a sound, add a file with the next number: `Sound.pick` counts them. Recordings must be CC0 or public domain.
 - What made the first engines sound thin: they were nearly pure tones. A real engine is mostly gas noise above about 500 Hz
   (`grain`), has nothing below its firing note (`fading`), and a small engine has next to no bass. Compare the levels of the
   half orders and the share of noise with a recording, not only the broad tone.

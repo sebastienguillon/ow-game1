@@ -19,6 +19,7 @@ var idle_clip := "idle"
 var _anim: AnimationPlayer
 var _body: MeshInstance3D
 var _air := 0.0
+var _half := 0                    ## Which half of a step cycle it was at the last look.
 
 
 ## The model as imported: node with a skeleton, the meshes "person" and "far", and the clips.
@@ -138,6 +139,17 @@ func play(clip_: String, speed := 1.0, blend := 0.25) -> void:
 	_anim.play(clip_, blend)
 	if at >= 0.0:
 		_anim.seek(at * _anim.current_animation_length)
+
+
+## Whether a foot has come down since the last call.
+func stepped() -> bool:
+	if not clip in GAITS:
+		_half = -1
+		return false
+	var half := int(_anim.current_animation_position / _anim.current_animation_length * 2.0) % 2
+	var down := half != _half and _half >= 0
+	_half = half
+	return down
 
 
 ## Jumps to a moment of a clip (0 to 1), without blending.

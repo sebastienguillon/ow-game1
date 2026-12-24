@@ -58,6 +58,15 @@ func shown() -> int:
 	return _batch.size() + _near.size()
 
 
+## The guests nearby who are talking: where their mouth is, and whether it is a woman.
+func talkers() -> Array:
+	var out: Array = []
+	for i: int in _near:
+		if CLIPS[_clip(i)] == "chat":
+			out.append({"at": _place(i).origin + Vector3.UP * 1.15, "woman": Person.PEOPLE[_who(i)].begins_with("woman")})
+	return out
+
+
 func _physics_process(_delta: float) -> void:
 	_tick += 1
 	if _tick % EVERY == 0:

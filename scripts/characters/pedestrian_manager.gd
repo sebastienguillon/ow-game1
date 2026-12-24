@@ -7,6 +7,9 @@ extends Node3D
 ## them all in a few batches. People far from the player are updated less often. Only
 ## someone who has just been hit gets a physics body, borrowed from a small pool.
 
+## Someone starts running from a car, or is hit by one.
+signal startled(at: Vector3, woman: bool, hurt: bool)
+
 enum { FREE, WALKING, DOWN }
 
 ## Crossings from each block corner (0 NW, 1 NE, 2 SE, 3 SW): [block offset, corner on that block].
@@ -122,6 +125,11 @@ func prefill() -> void:
 		if alive >= target_count:
 			return
 		_try_spawn(true)
+
+
+## Those with a skeleton: the nearest ones.
+func people_near() -> Array:
+	return _view.near()
 
 
 ## Removes a person who is far away, or decides how often to update them.
@@ -258,6 +266,12 @@ func _scare(i: int, from: Vector3) -> void:
 		_clockwise[i] = 1 - _clockwise[i]
 		_corner[i] = _next_corner(_corner[i], _clockwise[i])
 		_head_for_corner(i)
+	_run_off(i)
+
+
+func _run_off(i: int) -> void:
+	if flee[i] <= 0.0:
+		startled.emit(pos[i], CrowdView.is_woman(i), false)
 	flee[i] = 2.5
 
 
@@ -384,6 +398,7 @@ func knock_down(i: int, v: Vehicle) -> void:
 	_leave_crosswalk(i)
 	alive -= 1
 	state[i] = DOWN
+	startled.emit(pos[i], CrowdView.is_woman(i), true)
 	if _ragdolls.size() >= MAX_RAGDOLLS:
 		_retire(0)
 	var body := _borrow_body()
