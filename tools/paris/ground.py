@@ -95,6 +95,15 @@ def houses(area, survey):
     return clean([h for h in out if h[0].intersects(frame)])
 
 
+def without_huts(homes):
+    """Without kiosks, sheds and pedestals: free-standing things too small for a house. Our own street furniture takes their place."""
+    p = np.array([g for g, _ in homes], dtype=object)
+    tree = shapely.STRtree(p)
+    a, b = tree.query(p, predicate="dwithin", distance=0.5)
+    near = set(a[a != b].tolist())
+    return [h for i, h in enumerate(homes) if i in near or h[0].area > (10 if h[1]["nature"] in ("Eglise", "Chapelle", "Monument", "Tour, donjon") else 30)]
+
+
 def clean(homes, tolerance=0.5):
     """The same footprints without overlaps, slits and tiny corners. Neighbours share their party wall exactly."""
     net = shapely.union_all([g.boundary for g, _ in homes], grid_size=SNAP)
@@ -248,7 +257,7 @@ def build(area, log=print):
     survey = survey_in(area)
     h = Heights(area)
     tell("heights")
-    homes = houses(area, survey)
+    homes = without_huts(houses(area, survey))
     built = shapely.union_all([g for g, p in homes if not p["construction_legere"]], grid_size=SNAP)
     tell(len(homes), "buildings")
 

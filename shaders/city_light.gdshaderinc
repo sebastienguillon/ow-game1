@@ -86,6 +86,13 @@ float city_lamp_at(float along, float first) {
 }
 
 vec3 city_lamp_light(vec3 p, vec3 n) {
+	if (city_ground_area.z > 0.0) {
+		// Lamps stand anywhere: their light on the ground is on a map. Walls get less and less of it higher up.
+		float g = textureLod(city_ground, (p.xz + n.xz * 1.6 - city_ground_area.xy) * city_ground_area.z, 0.0).g;
+		float up = max(p.y - 3.0, 0.0) * 0.28;
+		float real = smoothstep(17.0, 26.0, distance(p.xz, city_lamps.xy));
+		return vec3(1.0, 0.539, 0.214) * g * mix(0.62, 1.0, max(n.y, 0.0)) * step(-0.5, n.y) / (1.0 + up * up) * real * city_lamps.w;
+	}
 	vec2 road = floor(p.xz / 100.0 + 0.5) * 100.0;
 	vec2 off = p.xz - road;
 	float l = 0.0;

@@ -21,6 +21,11 @@ static func wall_material() -> ShaderMaterial:
 	return _materials()[1]
 
 
+## Everything of a landmark, floodlit at night.
+static func landmark_material() -> ShaderMaterial:
+	return _materials()[3]
+
+
 ## Railings.
 static func iron_material() -> ShaderMaterial:
 	return _materials()[2]
@@ -44,6 +49,9 @@ static func _materials() -> Array[ShaderMaterial]:
 			m.set_shader_parameter("tile_size", PackedFloat32Array(TILE_SIZES))
 			_all.append(m)
 		_all[0].set_shader_parameter("signs", load("res://assets/surfaces/signs_paris.png"))
+		_all[0].set_shader_parameter("names", load("res://assets/paris/names.png"))
+		_all.append(_all[0].duplicate())
+		_all[3].set_shader_parameter("flood", 1.0)
 	return _all
 
 

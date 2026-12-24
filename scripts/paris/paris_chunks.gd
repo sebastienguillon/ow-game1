@@ -25,8 +25,21 @@ static func build(key: Vector2i) -> CityChunk:
 		var l := ParisMap.read(LANDMARKS[key])
 		for i: int in l["parts"][0]:
 			ch.landmarks.append(static_mesh(l, str(i)))
+			ch.landmarks[-1].surface_set_material(0, ParisLook.landmark_material())
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
+	var things: PackedFloat32Array = d["things"]
+	for i in range(0, things.size(), ParisDetail.THING):
+		var p := Vector3(things[i + 1], things[i + 2], things[i + 3])
+		match ParisDetail.KINDS[int(things[i])]:
+			"lantern", "mast":
+				ch.trunks.append(p + Vector3.UP * 1.6)
+			"morris", "wallace":
+				ch.boxes.append_array([p + Vector3.UP * 1.5, Vector3(1.1, 3.0, 1.1)])
+			"kiosk":
+				ch.boxes.append_array([p + Vector3.UP * 1.5, Vector3(2.4, 3.0, 2.4)])
+			"bench":
+				ch.boxes.append_array([p + Vector3.UP * 0.35, Vector3(0.9, 0.7, 0.9)])
 	return ch
 
 

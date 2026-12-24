@@ -15,7 +15,7 @@ const ENERGY := 14.0
 var focus := Vector3.ZERO
 var night := 0.0
 var _lights: Array[SpotLight3D] = []
-var _at: Array = []                    ## Vector3 of each light, or null when it is free.
+var _at: Array = []                    ## Vector4 of each light (w: strength), or null when it is free.
 var _last := Vector3(INF, 0.0, 0.0)
 
 
@@ -56,12 +56,20 @@ func _process(_delta: float) -> void:
 	for i in POOL:
 		if _at[i] != null:
 			var d := Vector2(_at[i].x - focus.x, _at[i].z - focus.z).length()
-			_lights[i].light_energy = ENERGY * night * (1.0 - smoothstep(REAL, FORMULA, d))
+			_lights[i].light_energy = ENERGY * night * _at[i].w * (1.0 - smoothstep(REAL, FORMULA, d))
 
 
 ## Gives every lamp nearby a light. One that already has a light keeps it.
 func _assign() -> void:
-	var near := StreetLayout.lamps_near(focus, FORMULA)
+	var near := []
+	if City.paris != null:
+		near = City.paris.lamps_near(focus, FORMULA)
+		near.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+			return Vector2(a.x - focus.x, a.z - focus.z).length_squared() < Vector2(b.x - focus.x, b.z - focus.z).length_squared())
+		near.resize(mini(near.size(), POOL))
+	else:
+		for p in StreetLayout.lamps_near(focus, FORMULA):
+			near.append(Vector4(p.x, p.y, p.z, 1.0))
 	for i in POOL:
 		if _at[i] != null:
 			var k := near.find(_at[i])
@@ -75,5 +83,5 @@ func _assign() -> void:
 		if i < 0:
 			return
 		_at[i] = p
-		_lights[i].position = p
+		_lights[i].position = Vector3(p.x, p.y, p.z)
 		_lights[i].visible = true

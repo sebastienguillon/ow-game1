@@ -29,6 +29,7 @@ var pause_menu: PauseMenu
 var tod: TimeOfDay
 var city_light: CityLight
 var lamps: StreetLamps
+var signals: ParisSignals          ## Only in Paris.
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
@@ -77,6 +78,10 @@ func _ready() -> void:
 	traffic = TrafficManager.new() if City.paris == null else ParisTraffic.new()
 	traffic.name = "Traffic"
 	add_child(traffic)
+	if City.paris != null:
+		signals = ParisSignals.new()
+		signals.name = "Signals"
+		add_child(signals)
 	peds = PedestrianManager.new() if City.paris == null else ParisPeds.new()
 	peds.name = "Pedestrians"
 	add_child(peds)
@@ -249,6 +254,8 @@ func _set_focus(p: Vector3) -> void:
 	peds.focus = p
 	city_light.focus = p
 	lamps.focus = p
+	if signals != null:
+		signals.focus = p
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return
@@ -268,6 +275,8 @@ func _set_focus(p: Vector3) -> void:
 # --- Loop --------------------------------------------------------------------
 
 func _physics_process(_delta: float) -> void:
+	if signals != null:
+		signals.clock = traffic.time
 	if vehicle != null and not demo:
 		vehicle.throttle = Input.get_action_strength("accelerate")
 		vehicle.brake_input = Input.get_action_strength("brake")

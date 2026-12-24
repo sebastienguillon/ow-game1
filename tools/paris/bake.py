@@ -1,11 +1,12 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
     python tools/paris/fetch.py          downloads the data (once, about 550 MB)
-    python tools/paris/bake.py           all steps, about 3 minutes
+    python tools/paris/bake.py           all steps, about 4 minutes
     python tools/paris/bake.py export    only the last one, from the results of an earlier run
 
-Steps: ground.py (what each piece of ground is), terrain.py (its heights and triangles), buildings.py (roofs
-and facades), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
+Steps: around.py (what can be seen beyond the area), ground.py (what each piece of ground is), terrain.py (its heights
+and triangles), buildings.py (roofs and facades), roads.py (lanes, lights, crosswalks), and the export: crossings.py
+(bridges), notre_dame.py, street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -26,6 +27,7 @@ import crossings as X
 import notre_dame as ND
 import ground as G
 import roads as R
+import street_things as ST
 import terrain as T
 
 AREA = (651400, 6861000, 652600, 6862200)
@@ -450,7 +452,21 @@ def wall_tint(h):
 
 # --- All of it ------------------------------------------------------------------------------------
 
+def write_things(things):
+    """The models of the street furniture, and the picture with the street names."""
+    out = {"kinds": ("int", [len(ST.KINDS)])}
+    # Alpha: only the colour of ST.OWN is mixed with that of the single thing (see own in paris.gdshader).
+    color = np.array([(*ST.FINISH[f][0], 7 / 255 if f == ST.OWN else 1.0) for f in range(len(ST.FINISH))])
+    uv2 = np.array([ST.FINISH[f][1:] for f in range(len(ST.FINISH))], float)
+    for i, (k, (p, n, f)) in enumerate(ST.models().items()):
+        v, nn, cc, uu, index = shared(p, np.repeat(n[:, None], 3, axis=1) if n.ndim == 2 else n, color[f], uv2[f])
+        out.update({"v%d" % i: ("vector3", np.round(v, 3)), "n%d" % i: ("vector3", nn), "c%d" % i: ("color", cc), "u%d" % i: ("vector2", uu), "i%d" % i: ("int", index)})
+    ST.names_picture(things["names"], os.path.join(OUT, "names.png"), os.path.join(G.sources.RAW, "FjallaOne-Regular.ttf"))
+    return write("things.bin", out)
+
+
 def export(r, t, b, n, log):
+    n_ = n
     os.makedirs(OUT, exist_ok=True)
     out = Triangles()
     area, levels = r["area"], t["levels"]
@@ -477,6 +493,16 @@ def export(r, t, b, n, log):
     solid[turn] = solid[turn][:, ::-1]
     more = chunk_of(landmark_solid.mean(axis=1)[:, [0, 2]])
     picture, base = pictures(r, b, levels, landmark)
+    things = ST.place(r, n_, levels, b, log)
+    glow, lamps = ST.glow(things, area)
+    things_size = write_things(things)
+    rows = np.array([(i, *row) for i, k in enumerate(ST.KINDS) for row in things[k] if k != "signal"], float)
+    rows[:, 1:4] = to_game(rows[:, 1:4])
+    thing_chunk = chunk_of(rows[:, [1, 3]])
+    signals = np.array(things["signal"], float)[:, :6]
+    signals[:, :3] = to_game(signals[:, :3])
+    lamps[:, :3] = to_game(lamps[:, :3])
+    b = {**b, "wall_street": np.where(np.asarray(b["wall_street"]) > 0, 1.0 + ST.depth_of_walks(b, levels, area), 0.0)}
 
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
     x0, z0 = (area[0] - ORIGIN[0]), -(area[3] - ORIGIN[1])
@@ -486,7 +512,7 @@ def export(r, t, b, n, log):
     trees, kind = trees[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))], kind[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
     tz = levels.at(np.where(kind == G.QUAY, T.LOW, T.UPPER), trees[:, 0], trees[:, 1]) + T.STEP / 2
     trees = to_game(np.column_stack([trees, tz]))
-    keys, total = [], roads_size + landmark_size
+    keys, total = [], roads_size + landmark_size + things_size
     n_x = (area[2] - area[0]) // CHUNK
     for j in range(n_x):
         for i in range(n_x):
@@ -506,6 +532,7 @@ def export(r, t, b, n, log):
                 "hit": ("vector3", np.round(hit, 3)), "walls": ("float", np.round(walls, 3)), "homes": ("float", np.round(table, 3)),
                 "pots": ("vector3", np.round(pots[(pot_chunk == key).all(axis=1)] - corner, 2)),
                 "trees": ("vector3", np.round(trees[s] - corner, 2)),
+                "things": ("float", np.round(rows[(thing_chunk == key).all(axis=1)] - [0, *corner, 0, 0, 0, 0], 3)),
                 "picture": picture[j * CHUNK:(j + 1) * CHUNK, i * CHUNK:(i + 1) * CHUNK].tobytes()})
             keys += key.tolist()
     # The height to stand on, every 50 cm, in cm.
@@ -514,7 +541,7 @@ def export(r, t, b, n, log):
     stand = np.choose(level, levels.maps) + lift
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
     total += write("map.bin", {"chunks": ("int", keys), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
-        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2))})
+        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3))})
     log("%d chunks, %.1f MB" % (len(keys) // 2, total / 1e6))
 
 

@@ -27,6 +27,10 @@ const RAIL_HEIGHT := 1.0
 
 const IRON_COLOR := Color(0.012, 0.012, 0.013)
 
+## Street furniture, as in tools/paris/street_things.py.
+const KINDS := ["lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace"]
+const THING := 8                                          ## Numbers per thing in a chunk's file: kind, place, angle, number.
+
 static var _modules := {}
 
 
@@ -65,6 +69,10 @@ static func build(k: Vector2i) -> ChunkDetail:
 		d.blocks.append(b.mb.commit(null, ParisLook.material()))
 	if not b._iron.is_empty():
 		d.blocks.append(b._iron.commit(null, ParisLook.iron_material()))
+	var things: PackedFloat32Array = data["things"]
+	for i in range(0, things.size(), THING):
+		b._put(KINDS[int(things[i])], standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4]),
+			Color((int(things[i + 5]) % 256) / 255.0, (int(things[i + 5]) / 256) / 255.0, 0.0, 1.0))
 	for which: String in b._batches:
 		d.batches.append([b._multimesh(which), CASTS.has(which)])
 	for p: Vector3 in data["trees"]:
@@ -73,7 +81,27 @@ static func build(k: Vector2i) -> ChunkDetail:
 	return d
 
 
-const CASTS := {"dormer": true, "shutters": true}      ## Modules that cast shadows.
+const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true, "wall_lamp": true, "bench": true, "morris": true, "kiosk": true,
+	"books": true, "books_shut": true, "wallace": true, "cafe": true}      ## Modules that cast shadows.
+
+
+static func thing(which: String) -> Mesh:
+	return _modules[which]
+
+
+## A thing at p that looks towards `angle` (from the east, counterclockwise from above).
+static func standing(p: Vector3, angle: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, angle + PI * 0.5), p)
+
+
+## A street name plate: its picture needs coordinates that the other models do not have.
+static func _plate() -> ArrayMesh:
+	var b := _module()
+	var c := Color(0.02, 0.05, 0.03, 1.0)
+	b._slab(-0.30, -0.16, 0.30, 0.16, 0.0, 0.012, c, Vector2(0.4, PAINTED))
+	b.mb.add_quad(Vector3(-0.30, -0.16, 0.014), Vector3(0.30, -0.16, 0.014), Vector3(0.30, 0.16, 0.014), Vector3(-0.30, 0.16, 0.014), Vector3.BACK, c,
+		Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0), Vector2(0.0, 0.0), Vector2(0.0, 13.0))
+	return b.mb.commit(null, ParisLook.material())
 
 
 func _multimesh(which: String) -> MultiMesh:
@@ -417,6 +445,10 @@ static func make_modules() -> void:
 	if not _modules.is_empty():
 		return
 	var made := {}
+	var models := ParisMap.read("things.bin")
+	for i in KINDS.size():
+		made[KINDS[i]] = ParisChunks.static_mesh(models, str(i))
+	made["plate"] = _plate()
 	for depth: Array in [["win_plain", 0.24], ["win_stone", 0.29], ["win_modern", 0.14], ["win_grand", 0.40]]:
 		var b := _module()
 		var w := NOMINAL.x * 0.5

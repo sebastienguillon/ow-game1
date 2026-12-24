@@ -28,8 +28,13 @@ const int GROOVED = 6;
 const int CLOTH = 7;
 const int LETTERS = 8;
 const int MARKING = 9;          // white paint on the road
+const int LAMP = 11;            // the glass of a street lamp
+const int SIGNAL = 12;          // a lens of a traffic light; UV2.x = which, own.r = the one that shines / 2
+const int ENAMEL = 13;          // a street name plate; own.rg = its number
 const int CARPET = 10;          // the roofs of the city, far away
 
+uniform float flood = 0.0;      // floodlights at the foot of a landmark
+uniform sampler2D names : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // street names, 8 to a row
 uniform sampler2D signs : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;     // names, see SignNames
 
 void vertex() {
@@ -94,6 +99,28 @@ void fragment() {
 			s.albedo = mix(color, ink, mark);
 			s.emit = ink * mark * night * 0.6;
 			s.rough = 0.42;
+		} else if (style == LAMP) {
+			s.albedo = vec3(0.45, 0.43, 0.38);
+			s.rough = 0.25;
+			s.emit = vec3(1.0, 0.66, 0.34) * night * 5.0;
+		} else if (style == SIGNAL) {
+			float on = 1.0 - step(0.5, abs(own.r * 2.0 - UV2.x));
+			vec3 light = UV2.x < 0.5 ? vec3(1.0, 0.03, 0.01) : (UV2.x < 1.5 ? vec3(1.0, 0.32, 0.01) : vec3(0.02, 0.85, 0.32));
+			s.albedo = light * 0.08;
+			s.rough = 0.3;
+			s.emit = light * on * 3.2;
+		} else if (style == ENAMEL) {
+			float number = floor(own.r * 255.0 + 0.5) + floor(own.g * 255.0 + 0.5) * 256.0;
+			vec2 q = flat_uv;                                  // 0 to 1, y down
+			float rows = float(textureSize(names, 0).y) / 132.0;
+			vec2 at = (vec2(mod(number, 8.0), floor(number / 8.0)) + q) / vec2(8.0, rows);
+			float ink = smoothstep(0.35, 0.65, texture(names, at).r);
+			vec2 e = min(q, 1.0 - q) * vec2(0.60, 0.32);
+			float edge = min(e.x, e.y);
+			s.albedo = mix(vec3(0.010, 0.030, 0.150), vec3(0.62), ink);
+			s.albedo = mix(vec3(0.012, 0.085, 0.045), s.albedo, step(0.019, edge));
+			s.rough = 0.28;
+			s.spec = 0.5;
 		} else if (style == CARPET) {
 			vec2 grid = p / vec2(34.0, 27.0) + vec2(vnoise(p * 0.004), vnoise(p * 0.004 + 7.0)) * 3.0;
 			vec2 id = floor(grid);
@@ -135,9 +162,14 @@ void fragment() {
 		float crack = 1.0 - smoothstep(0.0, 0.008 + fwidth(cp.x) * 0.35, abs(vnoise(cp) - 0.5));
 		s.albedo *= 1.0 - 0.4 * crack * smoothstep(0.62, 0.8, vnoise(p * 0.11 + 3.0));
 		s.spec = 0.4;
-	} else if (style != PANE && style != SHOP_GLASS && style != LETTERS) {
+	} else if (style != PANE && style != SHOP_GLASS && style != LETTERS && style < LAMP) {
 		float up = n.y > 0.7 ? 9.0 : wpos.y - city_ground_at(wpos.xz);
 		s.albedo = weathered(s.albedo, n, t, up, seed);
+	}
+	if (flood > 0.0 && night > 0.0 && style != PANE) {
+		float up = max(wpos.y - city_ground_at(wpos.xz), 0.0);
+		float spread = 0.75 + 0.35 * sin(wpos.x * 0.21 + 1.0) * sin(wpos.z * 0.23);
+		s.emit += s.albedo * vec3(1.0, 0.70, 0.38) * night * flood * 0.95 * clamp(0.6 - 0.75 * n.y, 0.0, 1.0) * spread * smoothstep(-1.0, 5.0, up) / (1.0 + up * 0.016);
 	}
 	ALBEDO = s.albedo;
 	ROUGHNESS = s.rough;

@@ -16,6 +16,7 @@ import os
 import urllib.parse
 import urllib.request
 
+FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
 AREA = (650600, 6860400, 653600, 6863400)      # What is downloaded: the trial area and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
@@ -86,6 +87,7 @@ def main():
     for d in DISTRICTS:
         name = "pcrs_%02d.zip" % d
         jobs[name] = lambda n=name, d=d: save(n, get(CITY % d))
+    jobs[FONT] = lambda: save(FONT, get("https://raw.githubusercontent.com/google/fonts/main/ofl/fjallaone/" + FONT))
     todo = {n: j for n, j in jobs.items() if not os.path.exists(os.path.join(RAW, n))}
     print("%d files, %d to download" % (len(jobs), len(todo)))
     with concurrent.futures.ThreadPoolExecutor(6) as pool:

@@ -8,12 +8,15 @@ extends RefCounted
 
 const FOLDER := "res://assets/paris/"
 const START := Vector3(176.0, 0.0, 122.0)     ## In front of Notre-Dame.
+const LAMP_CELL := 40.0
 const RIVER := -1.0                       ## Level of the Seine.
 
 var corner := Vector2.ZERO                ## North-west corner of the map.
 var size := 0.0                           ## Its width.
 var street: ImageTexture                  ## Smooth height of the streets, 1 m per pixel (see city_light.gdshaderinc).
 var roads: ParisRoads
+var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
+var _lamps := {}                          ## Vector2i -> [Vector4: where a lamp's light comes from, its strength]
 var _keys := {}                           ## Vector2i -> true, the chunks there are.
 var _ground := PackedByteArray()          ## Height to stand on, every 50 cm, in cm (16 bit).
 var _row := 0
@@ -30,7 +33,16 @@ static func open() -> ParisMap:
 	for i in range(0, keys.size(), 2):
 		m._keys[Vector2i(keys[i], keys[i + 1])] = true
 	var side := int(m.size)
-	m.street = ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["base"] as PackedFloat32Array).to_byte_array()))
+	var base := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["base"] as PackedFloat32Array).to_byte_array())
+	var glow := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["glow"] as PackedFloat32Array).to_byte_array())
+	m.street = ImageTexture.create_from_image(_two_channels(base, glow))
+	m.signals = d["signals"]
+	var lamps: PackedFloat32Array = d["lamps"]
+	for i in range(0, lamps.size(), 4):
+		var cell := Vector2i(floori(lamps[i] / LAMP_CELL), floori(lamps[i + 2] / LAMP_CELL))
+		if not m._lamps.has(cell):
+			m._lamps[cell] = []
+		(m._lamps[cell] as Array).append(Vector4(lamps[i], lamps[i + 1], lamps[i + 2], lamps[i + 3]))
 	m.roads = ParisRoads.open()
 	return m
 
@@ -39,6 +51,29 @@ static func open() -> ParisMap:
 static func read(file: String) -> Dictionary:
 	var packed := FileAccess.get_file_as_bytes(FOLDER + file)
 	return bytes_to_var(packed.slice(4).decompress(packed.decode_u32(0), FileAccess.COMPRESSION_DEFLATE))
+
+
+## The first channels of two pictures in one: heights, and lamp light.
+static func _two_channels(a: Image, b: Image) -> Image:
+	a.convert(Image.FORMAT_RGF)
+	b.convert(Image.FORMAT_RGF)
+	var x := a.get_data().to_float32_array()
+	var y := b.get_data().to_float32_array()
+	for i in range(0, x.size(), 2):
+		x[i + 1] = y[i]
+	return Image.create_from_data(a.get_width(), a.get_height(), false, Image.FORMAT_RGF, x.to_byte_array())
+
+
+## Lamps up to `reach` from p (less than LAMP_CELL): where their light comes from; w: how strong it is.
+func lamps_near(p: Vector3, reach: float) -> Array:
+	var out: Array = []
+	var c := Vector2i(floori(p.x / LAMP_CELL), floori(p.z / LAMP_CELL))
+	for j in range(-1, 2):
+		for i in range(-1, 2):
+			for l: Vector4 in _lamps.get(c + Vector2i(i, j), []):
+				if Vector2(l.x - p.x, l.z - p.z).length() < reach:
+					out.append(l)
+	return out
 
 
 func has_chunk(k: Vector2i) -> bool:
