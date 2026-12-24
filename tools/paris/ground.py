@@ -24,9 +24,11 @@ RIVER = 27.0               # level of the Seine (m above the sea)
 SNAP = 0.01                # all points lie on this grid (m)
 
 
-# Put up since 1984: a hut of the works on Notre-Dame, the pyramids in the Louvre's court, pavilions in the garden of Les Halles.
+# Put up since 1984: a hut of the works on Notre-Dame, the pyramids in the Louvre's court, pavilions in the garden of Les Halles,
+# a hall in the court of the Luxembourg.
 LATER = {"BATIMENT" + n for n in ("0000002496152967", "0000002496153230", "0000000245184969", "0000000253248239", "0000000253248246", "0000000253248248",
-    "0000000000161046", "0000000000161047", "0000000000161050", "0000000000161052", "0000002496153273", "0000002496153264")}
+    "0000000000161046", "0000000000161047", "0000000000161050", "0000000000161052", "0000002496153273", "0000002496153264", "0000002496153218")}
+FOUNTAIN = Point(651076.0, 6861409.4).buffer(11.4)          # on the Place Saint-Sulpice: palaces.py builds it, people walk around it
 
 
 # --- The streets of 1984 where they were rebuilt since ---------------------------------------------

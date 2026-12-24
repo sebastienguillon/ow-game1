@@ -388,7 +388,7 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     (from, to, arm of the crosswalk or -1)."""
     walk = shapely.union_all(F[np.isin(kinds, (G.SIDEWALK, G.LANE, G.BRIDGE_WALK, G.PATH))], grid_size=0.01)
     open_ = shapely.union_all([walk, shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)])
-    fences = shapely.union_all([v["fence"] for v in r["parks"].values()]).buffer(0.05)
+    fences = shapely.union_all([*(v["fence"] for v in r["parks"].values()), G.FOUNTAIN]).buffer(0.05)
     open_ = open_.difference(shapely.union_all([fences, *terraces]))
     walls = shapely.union_all([shapely.union_all(F[kinds == G.WALL], grid_size=0.01).buffer(-0.04), fences, *shapely.buffer(terraces, -0.04)])
     shapely.prepare(walls)

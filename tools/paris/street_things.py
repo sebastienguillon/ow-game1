@@ -331,8 +331,8 @@ def place(r, roads, levels, b, planted, cafes, log):
     kinds = levels.kind.copy()
     if cafes:
         kinds[G.paint(np.array([c["area"] for c in cafes], dtype=object), range(len(cafes)), area) >= 0] = G.WALL         # terraces are taken
-    gates = [LineString([np.array(a) - (np.array(b) - a) * .25, np.array(b) + (np.array(b) - a) * .25]).buffer(w / 2 + 1.0, cap_style="flat") for a, b, w in G.PASSAGES + G.FOOTWAYS]
-    kinds[G.paint(np.array(gates, dtype=object), range(len(gates)), area) >= 0] = G.WALL                    # nothing stands in the Louvre's gates
+    gates = [LineString([np.array(a) - (np.array(b) - a) * .25, np.array(b) + (np.array(b) - a) * .25]).buffer(w / 2 + 1.0, cap_style="flat") for a, b, w in G.PASSAGES + G.FOOTWAYS] + [G.FOUNTAIN.buffer(1.0)]
+    kinds[G.paint(np.array(gates, dtype=object), range(len(gates)), area) >= 0] = G.WALL                    # nothing stands in the Louvre's gates, nor in the fountain
     kind = lambda q: kinds[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, kinds.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, kinds.shape[1] - 1)]
     inside = lambda q: area[0] + 3 < q[0] < area[2] - 3 and area[1] + 3 < q[1] < area[3] - 3
     trees = cKDTree(planted[:, :2])

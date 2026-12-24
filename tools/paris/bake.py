@@ -6,7 +6,7 @@
 
 Steps: around.py (what is seen from afar; alone with `around`), ground.py (what each piece of ground is), terrain (parks.py
 lays out paths and lawns, terrain.py gives the ground its heights and triangles), buildings.py (roofs and facades), roads (cafes.py finds places for
-terraces, roads.py makes lanes, lights, crosswalks, footpaths), and the export: crossings.py (bridges), notre_dame.py, churches.py, louvre.py, street_things.py
+terraces, roads.py makes lanes, lights, crosswalks, footpaths), and the export: crossings.py (bridges), notre_dame.py, churches.py, churches_west.py, palaces.py, louvre.py, street_things.py
 (lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads
 them. Every chunk has two files: far_x_y.bin holds what is seen from afar and is always in memory, chunk_x_y.bin the rest, for when
 the player comes near. map.bin is for the whole map, and each landmark_N.bin holds one famous building.
@@ -30,12 +30,15 @@ import around as AR
 import buildings as BU
 import cafes as CF
 import churches as CH
+import churches_west as CW
 import crossings as X
 import notre_dame as ND
+import palaces as PA
 import ground as G
 import louvre as LV
 import parks as PK
 import roads as R
+import sources
 import street_things as ST
 import terrain as T
 
@@ -435,6 +438,11 @@ def without(b, gone):
             out[f] = np.asarray(b[f])[s]
     out["buildings"] = [h for h, k in zip(b["buildings"], keep) if k]
     out["party"] = [(p, q, new[i], new[j]) for p, q, i, j in b["party"] if keep[i] and keep[j]]
+    # The neighbors get a wall of their own on that side: what stands there now can be lower, or further away.
+    own, beside = b["shared_by"].T
+    s = keep[own] & ~keep[beside]
+    out["bared"], out["bared_by"] = b["shared"][s], new[own[s]]
+    out["quad"], out["quad_of"] = np.concatenate([out["quad"], out["bared"]]), np.concatenate([out["quad_of"], out["bared_by"]])
     return out
 
 
@@ -452,6 +460,13 @@ def landmarks(b, levels, out, log):
         if gone:
             floors.append((plan, gone))
         log("  %s: %d triangles" % (name, len(p)))
+    ids = {k for place in (*CW.PLACES.values(), *PA.PLACES.values()) for k in place[4]}
+    survey = {q["cleabs"][-16:]: shapely.union_all([shapely.Polygon([c[:2] for c in part[0]], [[c[:2] for c in hole] for hole in part[1:]]) for part in g["coordinates"]]) for g, q in sources.layer("batiment") if q["cleabs"][-16:] in ids}
+    for made_by, name in [(CW, k) for k in CW.PLACES] + [(PA, k) for k in PA.PLACES]:
+        p, n, finish, plan, gone = made_by.build(name, homes, survey)
+        models.append((p, n, finish, plan))
+        floors.append((plan, gone, *PA.PAVED.get(name, ())))
+        log("  %s: %d triangles" % (name, len(p)))
     p, n, finish, part, palace, arch = LV.build(lambda q: levels.at(np.zeros(len(q), int), q[:, 0], q[:, 1]))
     models += [(p[part == i], n[part == i], finish[part == i], shapely.box(*(lambda q: (*q.min(axis=0), *q.max(axis=0)))(p[part == i][..., :2].reshape(-1, 2)))) for i in range(len(LV.PARTS))]
     inside = shapely.union_all([shapely.Polygon(g.exterior) for g in shapely.get_parts(palace)])
@@ -465,13 +480,20 @@ def landmarks(b, levels, out, log):
         m = np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1)
         meshes.append((origin, shared(to_game(p) - origin, m, color[finish], uv2[finish])))
     solid = []
-    for shape, gone in floors:
-        floor = shapely.union_all([shape.buffer(0.5), *[B[i]["poly"].buffer(0.05) for i in gone]])
-        tri = shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.segmentize(floor, 8.0)))
-        c = shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3]
+
+    def pave(floor, above):
+        """Paving, that much higher than the ground."""
+        c = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(floor))).reshape(-1, 4, 2)[:, :3]
         xy = c.reshape(-1, 2)
-        f = to_game(np.column_stack([xy, levels.at(np.zeros(len(xy), int), xy[:, 0], xy[:, 1]) + T.STEP / 2 - 0.02]).reshape(-1, 3, 3))
+        f = to_game(np.column_stack([xy, levels.at(np.zeros(len(xy), int), xy[:, 0], xy[:, 1]) + T.STEP / 2 + above]).reshape(-1, 3, 3))
         out.add(f, np.tile([0.0, 1.0, 0.0], (len(f), 3, 1)), (*(v / 3 for v in GROUND[G.SIDEWALK][1]), 0.0), (PAVING, SURFACE), chunk_of(f.mean(axis=1)[:, [0, 2]]))
+    for shape, gone, *more in floors:
+        pave(shapely.segmentize(shapely.union_all([shape.buffer(0.5), *[B[i]["poly"].buffer(0.05) for i in gone]]), 8.0), -0.02)
+        # Over sand and grass, in small pieces that follow them.
+        for g in more:
+            x0, y0, x1, y1 = g.bounds
+            pieces = shapely.intersection(g, [shapely.box(x, y, x + 2, y + 2) for x in np.arange(x0, x1, 2.0) for y in np.arange(y0, y1, 2.0)])
+            pave(pieces[shapely.area(pieces) > 1e-3], 0.03)
         for ring in (np.array(q.coords) for g in shapely.get_parts(shape) for q in (lambda g: (g.exterior, *g.interiors))(shapely.geometry.polygon.orient(g, 1.0))):
             low = levels.at(np.zeros(len(ring), int), ring[:, 0], ring[:, 1]).min()
             lo, hi = np.full(len(ring) - 1, low - 2.0), np.full(len(ring) - 1, low + 14.0)
@@ -479,7 +501,7 @@ def landmarks(b, levels, out, log):
             walls = np.stack([np.column_stack([a, lo]), np.column_stack([b_, lo]), np.column_stack([b_, hi]), np.column_stack([a, hi])], axis=1)
             solid.append(quads(to_game(walls))[:, ::-1])           # counterclockwise walls, seen from outside: turned around
     everything = np.concatenate([p for p, _, _, _ in models])
-    return without(b, [i for _, gone in floors for i in gone]), np.concatenate(solid), everything, meshes
+    return without(b, [i for _, gone, *_ in floors for i in gone]), np.concatenate(solid), everything, meshes
 
 
 # --- What CityLight needs: heights above the city's ground, and colours -----------------------------
@@ -746,6 +768,8 @@ def light_version(b, here, r, levels, bridges):
                 p, q, i, j = q, p, j, i
             plain.append([(*p, eave[j]), (*q, eave[j]), (*q, eave[i]), (*p, eave[i])])
             of.append(i)
+    plain += b["bared"].tolist()
+    of += b["bared_by"].tolist()
     tile_at = lambda xy: chunk_of(np.column_stack([xy[:, 0] - ORIGIN[0], ORIGIN[1] - xy[:, 1]]))
     home_tile = tile_at(np.array([h["poly"].representative_point().coords[0] for h in B]))
     light_city({**here, "buildings": B, "roof": b["light"], "roof_of": b["light_of"], "plain": np.array(plain), "plain_of": np.array(of)}, out, home_tile, tile_at)

@@ -6,7 +6,7 @@ day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
-More pictures: [the Louvre](docs/screenshots/13-louvre.jpg), [its square court](docs/screenshots/14-square-court.jpg), [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
+More pictures: [the Louvre](docs/screenshots/13-louvre.jpg), [its square court](docs/screenshots/14-square-court.jpg), [the Institut](docs/screenshots/15-institut.jpg), [the columns of the Palais-Royal](docs/screenshots/16-palais-royal.jpg), [Saint-Sulpice](docs/screenshots/17-saint-sulpice.jpg), [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
 [from above](docs/screenshots/08-paris-from-above.jpg), [a terrace](docs/screenshots/10-terrace.jpg),
 [a terrace at night](docs/screenshots/11-terrace-night.jpg), [a park](docs/screenshots/12-park.jpg),
 [the small French four-door](docs/screenshots/09-rolltop.jpg).
@@ -47,13 +47,13 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
   paths, lawns, railings, hedges, flower beds and pools. People walk through them.
 - **Placed by rule**: 500 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
   Up to 4,700 guests sit there; they come in the morning and leave after midnight.
-- **Modelled one by one**: the Louvre with its courts, the triumphal arch before it, Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
-  Conciergerie, Saint-Séverin, Saint-Julien-le-Pauvre, the Sorbonne's chapel, Tour Saint-Jacques, the city hall, and
-  the bridges with their arches.
+- **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, the Louvre with its courts and the triumphal arch
+  before it, the Institut, the Luxembourg, the Palais-Royal with its arcades, the round corn exchange, the city hall, the town hall by the Louvre, the
+  towers of the Conciergerie, Tour Saint-Jacques, the fountain of Place Saint-Sulpice, the bridges with their arches, and nine
+  churches: Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
+  Saint-Julien-le-Pauvre, the Sorbonne's chapel and that of the Institut.
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
   looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
-- Not done yet: the other churches and palaces of the new western part (Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache and so on)
-  still look like ordinary houses.
 - Beyond the edge you see 1 km more of the real city on every side, and roofs up to the horizon, but you can't go there.
 
 ### The invented city
@@ -203,17 +203,19 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
-Paris, measured the same way on 2026-12-24, with a browser using about one and a half of the four cores. **With vsync at 60 Hz,
-0 of 1200 frames dropped** in a drive of 20 s.
+Paris, measured the same way on 2026-12-24, with other programs open (a browser alone used about one and a half
+of the four cores). With vsync at 60 Hz, eight drives of 20 s dropped 0, 0, 0, 1, 4, 7, 9 and 53 of 1200 frames. In
+such a drive the graphics card needs 13.2 ms at most, so the late frames probably come from the processor; how many of them are due
+to the other programs is not known.
 
 | Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
-| `drive` | 120 / 400 | 81 | 18.3 ms | 11.1, 13.6 ms | 3.8, 7.3 ms |
-| `drive --hour=22` | 120 / 400 | 85 | 19.9 ms | 10.0, 12.8 ms | 4.0, 8.1 ms |
-| `rush` (200 km/h over the roofs) | 120 / 265 | 91 | 16.2 ms | 9.8, 13.0 ms | 3.0, 5.4 ms |
-| `crowd` | 200 / 1000 | 74 | 36.4 ms | 11.3, 13.5 ms | 6.5, 13.6 ms |
+| `drive` | 120 / 400 | 87 | 19.3 ms | 9.9, 12.0 ms | 4.4, 8.7 ms |
+| `drive --hour=22` | 120 / 400 | 93 | 16.9 ms | 9.4, 11.4 ms | 4.2, 7.0 ms |
+| `rush` (200 km/h over the roofs) | 120 / 301 | 87 | 17.9 ms | 10.1, 13.7 ms | 3.1, 6.7 ms |
+| `crowd` | 200 / 1000 | 76 | 36.1 ms | 10.4, 12.2 ms | 7.1, 14.2 ms |
 
-On 1.2 × 1.2 km the numbers were the same (81, 80 and 83 fps): the size of the map costs nothing while you play. In the `crowd` run,
+On 1.2 × 1.2 km `drive` ran at 81 fps, and the churches and palaces of the new part made no measurable difference. In the `crowd` run,
 which has two to three times the usual activity, the processor could not keep up for half a second. Right in front of a full terrace
 the graphics card needs 11 to 13 ms.
 

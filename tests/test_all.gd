@@ -680,7 +680,7 @@ func _test_paris() -> void:
 	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
 	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%d)" % (game.traffic.give_ups.size() - wrecked))
 	await _check_far_side(game)
-	await _check_louvre(game)
+	await _check_palaces(game)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
@@ -722,12 +722,18 @@ func _check_far_side(game: Node) -> void:
 	check(gone / game.traffic.drivers.size() > 8.0, "and the traffic flows there too (%.0f m in 5 s)" % (gone / game.traffic.drivers.size()))
 
 
-## One can walk into the square court of the Louvre from all four sides: no wall, no step, no hole.
-func _check_louvre(game: Node) -> void:
-	const COURT := Vector3(-528.0, 0.0, -662.0)
-	const WAYS := [Vector4(-562.0, -567.0, -546.0, -616.0), Vector4(-498.0, -752.0, -512.0, -709.0), Vector4(-430.0, -627.1, -489.0, -647.5), Vector4(-623.0, -695.0, -573.0, -678.0)]
+## One can walk into the square court of the Louvre from all four sides, under the arcades of the Palais-Royal and between its columns.
+func _check_palaces(game: Node) -> void:
+	var barred := await _barred(game, [Vector4(-562.0, -567.0, -546.0, -616.0), Vector4(-498.0, -752.0, -512.0, -709.0), Vector4(-430.0, -627.1, -489.0, -647.5), Vector4(-623.0, -695.0, -573.0, -678.0)], 1.2)
+	check(barred.is_empty(), "the Louvre's square court is open to people on all four sides (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-658.7, -1096.8, -624.5, -1195.5), Vector4(-523.5, -1189.4, -568.9, -1065.0), Vector4(-625.6, -1041.8, -612.6, -1075.2)], 0.6)
+	check(barred.is_empty(), "people can walk under the arcades of the Palais-Royal and between its columns (barred at %s)" % [barred])
+
+
+## Where a wall, a step or a hole bars one of the `ways` (from x, z, to x, z), `wide` on both sides of it.
+func _barred(game: Node, ways: Array, wide: float) -> Array:
 	var p: Player = game.player
-	p.teleport(Vector3(COURT.x, City.ground_height(COURT.x, COURT.z), COURT.z))
+	p.teleport(Vector3(ways[0].x, City.ground_height(ways[0].x, ways[0].y), ways[0].y))
 	var n := 0
 	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
 		await process_frame
@@ -735,7 +741,7 @@ func _check_louvre(game: Node) -> void:
 	await frames(30)
 	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
 	var barred := []
-	for w: Vector4 in WAYS:
+	for w: Vector4 in ways:
 		var from := Vector3(w.x, 0.0, w.y)
 		var to := Vector3(w.z, 0.0, w.w)
 		var last := NAN
@@ -746,7 +752,7 @@ func _check_louvre(game: Node) -> void:
 			var y: float = hit["position"].y if hit else -99.0
 			var stop := absf(y - last) > 0.35
 			if not is_nan(last) and not stop:
-				var side := (to - from).normalized().cross(Vector3.UP) * 1.2
+				var side := (to - from).normalized().cross(Vector3.UP) * wide
 				for q: Vector3 in [Vector3.ZERO, side, -side]:
 					var back := from.move_toward(to, i - 1) + q
 					stop = stop or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD)).is_empty()
@@ -754,7 +760,7 @@ func _check_louvre(game: Node) -> void:
 				barred.append(at.round())
 				break
 			last = y
-	check(barred.is_empty(), "the Louvre's square court is open to people on all four sides (barred at %s)" % [barred])
+	return barred
 
 
 ## Where the map says there is ground, there is something to stand on; and walls are solid.

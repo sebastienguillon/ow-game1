@@ -93,7 +93,8 @@ def shape_of(b):
 def build(r, levels, log=print):
     homes = [(g, p) for g, p in r["homes"] if not p["construction_legere"]]
     frame = shapely.box(*r["area"])
-    homes = [(g, p) for g, p in homes if frame.contains(g.representative_point())]
+    # Without the grid of ground.py, which is lost on the disk: the same roofs from whichever step the bake starts.
+    homes = [(shapely.set_precision(g, 0), p) for g, p in homes if frame.contains(g.representative_point())]
     B = describe(homes, r, log)
     P = np.array([b["poly"] for b in B], dtype=object)
     log("  %d buildings" % len(B))
@@ -197,15 +198,20 @@ def build(r, levels, log=print):
     zp, zq = heights(p, f), heights(q, f)
     other = {k: i for i, k in enumerate(key(q, p))}
     strips, strip_of = [], []
+    shared = []                # the whole wall between two houses: shows when a landmark takes the place of one of them
     for i, k in enumerate(key(p, q)):
         j = other.get(k)
         if j is None:
             continue
+        o, o2 = owner[f[i]], owner[f[j]]
+        if o != o2:
+            foot = B[o]["low"] - 1.0
+            shared.append((o, o2, *p[i], foot, *q[i], foot, *q[i], zq[i], *p[i], zp[i]))
         lp, lq = zq[j], zp[j]
         if zp[i] - lp > 0.02 or zq[i] - lq > 0.02:
             strips.append((*p[i], min(lp, zp[i]), *q[i], min(lq, zq[i]), zq[i], zp[i]))
             strip_of.append(owner[f[i]])
-    strips = np.array(strips)
+    strips, shared = np.array(strips), np.array(shared)
     A, C = strips[:, :3], strips[:, 3:6]
     quad = np.stack([A, C, np.column_stack([C[:, :2], strips[:, 6]]), np.column_stack([A[:, :2], strips[:, 7]])], axis=1)
     log("  %d party walls" % len(quad))
@@ -281,7 +287,7 @@ def build(r, levels, log=print):
         home["first"], home["floors"] = first, upper
         home["each"] = (total - first) / upper if upper else 0.0
     log("  %d facades, %d on the street" % (len(A), street.sum()))
-    return dict(buildings=B, pos=pos, roof_of=owner[of], quad=quad, quad_of=np.array(strip_of),
+    return dict(buildings=B, pos=pos, roof_of=owner[of], quad=quad, quad_of=np.array(strip_of), shared=shared[:, 2:].reshape(-1, 4, 3), shared_by=shared[:, :2].astype(int),
         wall_a=A, wall_b=C, wall_of=who, wall_za=za, wall_zb=zb, wall_street=street, wall_kind=kind,
         party=[(a[i], b[i], own[i], beside[i]) for i in np.flatnonzero(beside > own)])
 

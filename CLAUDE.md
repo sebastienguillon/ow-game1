@@ -40,8 +40,8 @@ What that means in practice:
 ## The map is Paris in 1984
 
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
-Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre (2 × 2 km). Next, in the order the
-owner accepted: the landmarks of the new part, then the sounds of the city.
+Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre (2 × 2 km), with its churches and
+palaces. Next, in the order the owner accepted: the sounds of the city.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
@@ -55,6 +55,9 @@ owner accepted: the landmarks of the new part, then the sounds of the city.
   in `ground.py` and `parks.py`. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
 - Parks are laid out in `parks.py`: what the survey leaves open there is drawn by hand. After enlarging the area, add its
   parks to `GARDENS` and `PARKS`.
+- Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`. The last two share kinds of fronts (`STYLES`) and
+  roofs. `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights
+  first; both hold things of today (building sites, tents). The neighbors of a replaced house get a bare wall on that side (`bared` in `bake.py`).
 - Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
   terrace must stand before the right shop front: change both together. The test `_check_cafes` notices.
 - Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
