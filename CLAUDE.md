@@ -70,6 +70,9 @@ Next, in the order the owner accepted: cars that belong there, trees in the park
   Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
 - Whoever works on this may not be able to hear. Check spectrograms and levels per third of an octave against real recordings,
   record a car in the game (`tests/record_car.gd`, headless), and let the owner judge.
+- What made the first engines sound thin: they were nearly pure tones. A real engine is mostly gas noise above about 500 Hz
+  (`grain`), has nothing below its firing note (`fading`), and a small engine has next to no bass. Compare the levels of the
+  half orders and the share of noise with a recording, not only the broad tone.
 - **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
   `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
   checks the loops and the gears.

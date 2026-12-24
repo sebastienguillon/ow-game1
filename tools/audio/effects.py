@@ -50,7 +50,7 @@ def roll():
     rng = np.random.default_rng(101)
     n = seconds(6, HALF)
     f = freqs(n, HALF)
-    x = apply(noise(rng, n), band(f, 160, 1500, 1) * bell(f, 850, .5, 7) * bell(f, 190, .5, 4))
+    x = apply(noise(rng, n), band(f, 90, 1500, 1) * bell(f, 850, .5, 6) * bell(f, 150, .6, 7))
     x = leveled(x, 0, HALF) * (1 + .12 * wander(rng, n, HALF, 3) + .1 * wander(rng, n, HALF, 24))
     return leveled(x, -20, HALF), HALF, True
 
@@ -138,10 +138,10 @@ def crash(seed, size, glass=0.0):
                                 (300 / (c + 150)) ** .55 * rng.uniform(.3, 1.0), rng.uniform(0, 6.3)) for c in tones])
         metal = convolve(hits, panel, n)
         t = np.arange(n) / RATE
-        thump = ring(n, RATE, [(58 + 22 * (1 - size), .07 + .05 * size, 1.0, .3), (105, .05, .7, 0), (165, .035, .5, 1)])
+        thump = ring(n, RATE, [(58 + 22 * (1 - size), .09 + .09 * size, 1.0, .3), (105, .07 + .03 * size, .8, 0), (165, .05, .6, 1)])
         crunch = noise(rng, n) * convolve(np.abs(hits), np.exp(-t[:9000] / (.010 + .025 * size)), n)
         crunch = apply(crunch, band(f, 280, 3800, 1))
-        x = even(metal, 0) + even(thump, -5) + even(crunch, -5 + 4 * size)
+        x = even(metal, 0) + even(thump, 0) + even(crunch, -5 + 4 * size)
         if glass:
             chips = np.zeros(n)
             for _ in range(int(120 * glass)):
@@ -153,9 +153,9 @@ def crash(seed, size, glass=0.0):
                     s = np.arange(m) / RATE
                     chips[k:k + m] += rng.uniform(.1, 1) ** 2 * np.exp(-s / life) * np.sin(2 * np.pi * c * s)
             x += even(chips, -17)
-        x = balance(x, {45: -14, 70: -5, 125: 0, 500: -1 - 2 * size, 1000: -5, 2000: -8 + 2 * size, 4000: -13 + 3 * size,
-                        8000: -20 + 4 * size}, .7)
-        x = fade(x / np.max(np.abs(x)) * (1.5 + 1.5 * size), 0, .12)
+        x = balance(x, {45: -8, 70: 0, 125: 0, 250: -1, 500: -4, 1000: -8, 2000: -11 + 2 * size, 4000: -16 + 3 * size,
+                        8000: -23 + 4 * size}, .7)
+        x = fade(x / np.max(np.abs(x)) * (2.0 + 2.0 * size), 0, .12)
         return soft(np.tanh(x) * .9), RATE, False
     return make
 
@@ -197,7 +197,7 @@ def door(seed, opens, deep, tinny):
             land = np.zeros(n)
             land[seconds(.02)] = 1
             land[seconds(.034)] = .45
-            thud = convolve(land, ring(n, RATE, [(deep, .045, 1, .4), (deep * 1.62, .035, .7, 0), (deep * 2.7, .022, .4, 1)]), n)
+            thud = convolve(land, ring(n, RATE, [(deep, .060, 1, .4), (deep * 1.62, .045, .7, 0), (deep * 2.7, .022, .4, 1)]), n)
             panel = convolve(land, ring(n, RATE, [(c * rng.uniform(.95, 1.05), .02 + .05 * tinny, 1, c)
                                                   for c in np.geomspace(deep * 3.3, 2600, 12)]), n)
             puff = apply(noise(rng, n), low(f, 420)) * np.exp(-np.maximum(np.arange(n) / RATE - .02, 0) / .03) * (np.arange(n) > seconds(.02))
@@ -239,7 +239,7 @@ SOUNDS = {
     "horn_coupe": horn((438, 554), ((1250, 2.5, .9), (2300, 3, 1.0), (3700, 3, .5))),
     "horn_landau": horn((349, 440, 523), ((620, 1.5, 1.0), (1500, 2.5, .7), (2600, 3, .4)), -14),
     "door_open": door(301, True, 0, 0),
-    "door_rolltop": door(302, False, 150, .9), "door_coupe": door(303, False, 112, .45), "door_landau": door(304, False, 78, .12),
+    "door_rolltop": door(302, False, 150, .9), "door_coupe": door(303, False, 98, .35), "door_landau": door(304, False, 70, .1),
     "starter_rolltop": starter(401, 4.2, 520, .75), "starter_coupe": starter(402, 8.0, 610, .65),
     "starter_landau": starter(403, 13.5, 430, .7),
 }
