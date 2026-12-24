@@ -3,7 +3,6 @@ extends RefCounted
 ## Turns the files of ParisMap into CityChunks. Runs on worker threads.
 
 const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
-const LANDMARKS := {Vector2i(1, 0): "notre_dame.bin"}      ## By the chunk they stand in.
 const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
 
 
@@ -21,11 +20,9 @@ static func build(key: Vector2i) -> CityChunk:
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
 	ch.picture = d["picture"]
-	if LANDMARKS.has(key):
-		var l := ParisMap.read(LANDMARKS[key])
-		for i: int in l["parts"][0]:
-			ch.landmarks.append(static_mesh(l, str(i)))
-			ch.landmarks[-1].surface_set_material(0, ParisLook.landmark_material())
+	for i: int in d["parts"][0]:
+		ch.landmarks.append(static_mesh(d, str(i)))
+		ch.landmarks[-1].surface_set_material(0, ParisLook.landmark_material())
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
 	var things: PackedFloat32Array = d["things"]

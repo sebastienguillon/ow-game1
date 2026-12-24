@@ -6,7 +6,7 @@
 
 Steps: around.py (what can be seen beyond the area), ground.py (what each piece of ground is), terrain.py (its heights
 and triangles), buildings.py (roofs and facades), roads.py (lanes, lights, crosswalks), and the export: crossings.py
-(bridges), notre_dame.py, street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
+(bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -23,6 +23,7 @@ import shapely
 
 import around as AR
 import buildings as BU
+import churches as CH
 import crossings as X
 import notre_dame as ND
 import ground as G
@@ -344,11 +345,12 @@ def shared(p, n, c, u):
     return row[:, :3], np.round(row[:, 3:6], 3), np.round(row[:, 6:10], 3), row[:, 10:], rank[index.ravel()]
 
 
-# --- Notre-Dame, modelled instead of scanned --------------------------------------------------------
+# --- Landmarks, modelled instead of scanned --------------------------------------------------------
 
-ND_FINISH = {       # surface or roughness, tint or colour, style
+FINISH = {          # surface or roughness, tint or colour, style
     ND.STONE: (LIMESTONE, (.56, .545, .51), SURFACE), ND.LEAD: (ZINC, (.36, .385, .40), SURFACE), ND.GLASS: (0.25, (.018, .021, .027), PAINTED),
-    ND.WOOD: (0.6, (.085, .040, .022), PAINTED), ND.IRON: (0.5, (.014, .014, .014), PAINTED), ND.DARK: (0.9, (.012, .011, .010), PAINTED)}
+    ND.WOOD: (0.6, (.085, .040, .022), PAINTED), ND.IRON: (0.5, (.014, .014, .014), PAINTED), ND.DARK: (0.9, (.012, .011, .010), PAINTED),
+    CH.SLATE: (SLATE, (.95, .97, 1.0), SURFACE), CH.TILE: (SLATE, (2.3, 1.45, 1.05), SURFACE), CH.GOLD: (0.35, (.62, .38, .09), PAINTED), CH.BLUE: (0.5, (.012, .035, .16), PAINTED)}
 
 
 def without(b, gone):
@@ -367,35 +369,44 @@ def without(b, gone):
     return out
 
 
-def notre_dame(b, levels, out):
-    """Writes the model, lays a floor under it. Returns the other buildings, what to collide with, its triangles, the size."""
+def landmarks(b, levels, out, log):
+    """Models of the famous buildings. Returns the other buildings, what to collide with, all triangles, and the meshes per chunk."""
     B = b["buildings"]
+    homes = [(h["poly"], h["special"]) for h in B]
     shape = ND.outline()
-    gone = [i for i, h in enumerate(B) if h["poly"].intersection(shape).area > 0.4 * h["poly"].area]
     p, n, finish, part = ND.build()
-    q, m = to_game(p), np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1)
-    key = chunk_of(to_game(np.array([*shape.centroid.coords[0], 28.0]))[None, [0, 2]])[0]
-    corner = np.array([key[0] * CHUNK, 0.0, key[1] * CHUNK])
-    color = np.array([(*(v / 3 if ND_FINISH[f][2] == SURFACE else v for v in ND_FINISH[f][1]), 7 / 255) for f in range(6)])
-    uv2 = np.array([(ND_FINISH[f][0], ND_FINISH[f][2]) for f in range(6)], float)
-    parts = {"parts": ("int", [len(ND.PARTS)]), "key": ("int", key)}
-    for i in range(len(ND.PARTS)):
-        s = part == i
-        v, nn, cc, uu, index = shared(q[s] - corner, m[s], color[finish[s]], uv2[finish[s]])
-        parts.update({"v%d" % i: ("vector3", np.round(v, 3)), "n%d" % i: ("vector3", nn), "c%d" % i: ("color", cc), "u%d" % i: ("vector2", uu), "i%d" % i: ("int", index)})
-    size = write("notre_dame.bin", parts)
-    floor = shapely.union_all([shape.buffer(0.5), *[B[i]["poly"].buffer(0.05) for i in gone]])
-    tri = shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.segmentize(floor, 8.0)))
-    c = shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3]
-    xy = c.reshape(-1, 2)
-    f = to_game(np.column_stack([xy, levels.at(np.zeros(len(xy), int), xy[:, 0], xy[:, 1]) + T.STEP / 2 - 0.02]).reshape(-1, 3, 3))
-    out.add(f, np.tile([0.0, 1.0, 0.0], (len(f), 3, 1)), (*(v / 3 for v in GROUND[G.SIDEWALK][1]), 0.0), (PAVING, SURFACE), chunk_of(f.mean(axis=1)[:, [0, 2]]))
-    ring = np.array(shapely.geometry.polygon.orient(shape, 1.0).exterior.coords)
-    lo, hi = np.full(len(ring) - 1, ND.GROUND - 2.0), np.full(len(ring) - 1, ND.GROUND + 14.0)
-    a, b_ = ring[:-1], ring[1:]
-    walls = np.stack([np.column_stack([a, lo]), np.column_stack([b_, lo]), np.column_stack([b_, hi]), np.column_stack([a, hi])], axis=1)
-    solid = quads(to_game(walls))[:, ::-1]           # counterclockwise walls, seen from outside: turned around
-    return without(b, gone), solid, p, size
+    models = [(p[part == i], n[part == i], finish[part == i], shape) for i in range(len(ND.PARTS))]
+    floors = [(shape, [i for i, (g, _) in enumerate(homes) if g.intersection(shape).area > 0.4 * g.area])]
+    for name in CH.PLACES:
+        p, n, finish, plan, gone = CH.build(name, homes)
+        models.append((p, n, finish, plan if gone else shapely.Point(*p[..., :2].reshape(-1, 2).mean(axis=0)).buffer(1)))
+        if gone:
+            floors.append((plan, gone))
+        log("  %s: %d triangles" % (name, len(p)))
+    color = np.array([(*(v / 3 if FINISH[f][2] == SURFACE else v for v in FINISH[f][1]), 7 / 255) for f in range(len(FINISH))])
+    uv2 = np.array([(FINISH[f][0], FINISH[f][2]) for f in range(len(FINISH))], float)
+    meshes = {}
+    for p, n, finish, plan in models:
+        key = tuple(chunk_of(to_game(np.array([*plan.centroid.coords[0], 28.0]))[None, [0, 2]])[0])
+        m = np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1)
+        meshes.setdefault(key, []).append(shared(to_game(p) - np.array([key[0] * CHUNK, 0.0, key[1] * CHUNK]), m, color[finish], uv2[finish]))
+    solid = []
+    for shape, gone in floors:
+        floor = shapely.union_all([shape.buffer(0.5), *[B[i]["poly"].buffer(0.05) for i in gone]])
+        tri = shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.segmentize(floor, 8.0)))
+        c = shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3]
+        xy = c.reshape(-1, 2)
+        f = to_game(np.column_stack([xy, levels.at(np.zeros(len(xy), int), xy[:, 0], xy[:, 1]) + T.STEP / 2 - 0.02]).reshape(-1, 3, 3))
+        out.add(f, np.tile([0.0, 1.0, 0.0], (len(f), 3, 1)), (*(v / 3 for v in GROUND[G.SIDEWALK][1]), 0.0), (PAVING, SURFACE), chunk_of(f.mean(axis=1)[:, [0, 2]]))
+        for g in shapely.get_parts(shape):
+            ring = np.array(shapely.geometry.polygon.orient(g, 1.0).exterior.coords)
+            low = levels.at(np.zeros(len(ring), int), ring[:, 0], ring[:, 1]).min()
+            lo, hi = np.full(len(ring) - 1, low - 2.0), np.full(len(ring) - 1, low + 14.0)
+            a, b_ = ring[:-1], ring[1:]
+            walls = np.stack([np.column_stack([a, lo]), np.column_stack([b_, lo]), np.column_stack([b_, hi]), np.column_stack([a, hi])], axis=1)
+            solid.append(quads(to_game(walls))[:, ::-1])           # counterclockwise walls, seen from outside: turned around
+    everything = np.concatenate([p for p, _, _, _ in models])
+    return without(b, [i for _, gone in floors for i in gone]), np.concatenate(solid), everything, meshes
 
 
 # --- What CityLight needs: heights above the city's ground, and colours -----------------------------
@@ -470,8 +481,8 @@ def export(r, t, b, n, log):
     os.makedirs(OUT, exist_ok=True)
     out = Triangles()
     area, levels = r["area"], t["levels"]
-    b, landmark_solid, landmark, landmark_size = notre_dame(b, levels, out)
-    log("Notre-Dame: %d triangles, %.1f MB" % (len(landmark), landmark_size / 1e6))
+    b, landmark_solid, landmark, meshes = landmarks(b, levels, out, log)
+    log("%d triangles of landmarks" % len(landmark))
     B = b["buildings"]
     home_at = to_game(np.array([[*h["poly"].representative_point().coords[0], 28.0] for h in B]))[:, [0, 2]]
     home_chunk = chunk_of(home_at)
@@ -512,7 +523,7 @@ def export(r, t, b, n, log):
     trees, kind = trees[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))], kind[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
     tz = levels.at(np.where(kind == G.QUAY, T.LOW, T.UPPER), trees[:, 0], trees[:, 1]) + T.STEP / 2
     trees = to_game(np.column_stack([trees, tz]))
-    keys, total = [], roads_size + landmark_size + things_size
+    keys, total = [], roads_size + things_size
     n_x = (area[2] - area[0]) // CHUNK
     for j in range(n_x):
         for i in range(n_x):
@@ -527,7 +538,10 @@ def export(r, t, b, n, log):
             walls = np.column_stack([wa[w] - corner, wb[w] - corner, b["wall_street"][w], [local[h] for h in b["wall_of"][w]]]) if len(w) else np.zeros((0, 8))
             table = home_table([B[h] for h in homes])
             s = (np.floor(trees[:, [0, 2]] / CHUNK) == key).all(axis=1)
-            total += write("chunk_%d_%d.bin" % tuple(key), {
+            parts = {"parts": ("int", [len(meshes.get(tuple(key), []))])}
+            for q, mesh in enumerate(meshes.get(tuple(key), [])):
+                parts.update({"%s%d" % (what, q): (kind, a) for what, kind, a in zip("vncui", ("vector3", "vector3", "color", "vector2", "int"), (np.round(mesh[0], 3), *mesh[1:]))})
+            total += write("chunk_%d_%d.bin" % tuple(key), {**parts,
                 "v": ("vector3", np.round(v, 3)), "n": ("vector3", nn), "c": ("color", cc), "u": ("vector2", uu), "i": ("int", index),
                 "hit": ("vector3", np.round(hit, 3)), "walls": ("float", np.round(walls, 3)), "homes": ("float", np.round(table, 3)),
                 "pots": ("vector3", np.round(pots[(pot_chunk == key).all(axis=1)] - corner, 2)),
