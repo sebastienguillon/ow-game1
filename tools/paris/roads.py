@@ -285,6 +285,8 @@ def build(r, levels, log=print):
                     t["against"].append(a)
     lanes, turns = without_dead_ends(lanes, turns, nodes, r["area"])
     log("  %d lanes, %d turns, %d junctions with lights" % (len(lanes), len(turns), sum(n["lights"] for n in nodes)))
+    for x, y, k in in_the_way(F, kinds, lanes + turns):
+        log("  WARNING: %s in a lane at game position %.0f, %.0f" % (k, x - 652000, 6861800 - y))
     paths, links = footpaths(r, F, kinds, arms, nodes, log)
     spaces = parking(streets, arms, tarmac, log)
     return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces,
@@ -315,6 +317,16 @@ def without_dead_ends(lanes, turns, nodes, area):
     for n in nodes:
         n["turns"] = [rank[i] for i in n["turns"] if i in rank]
     return [l for l, ok in zip(lanes, good) if ok], out
+
+
+def in_the_way(F, kinds, ways, half=1.05, least=1.0):
+    """Places where a car would hit something of the ground: walls, houses, water."""
+    lanes = shapely.union_all(shapely.buffer([LineString(w["points"]) for w in ways if len(w["points"]) > 1], half, cap_style="flat"))
+    out = []
+    for kind, name in ((G.WALL, "a wall"), (G.HOUSE, "a house"), (G.WATER, "water")):
+        hit = shapely.intersection(F[kinds == kind], lanes)
+        out += [(c.x, c.y, name) for c in shapely.centroid(hit[shapely.area(hit) > least])]
+    return out
 
 
 def curve(p0, d0, p1, d1):

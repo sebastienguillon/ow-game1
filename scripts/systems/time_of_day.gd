@@ -31,7 +31,8 @@ func apply() -> void:
 	var low := 1.0 - smoothstep(0.0, 0.45, absf(elev))   # sunrise / sunset glow
 	night = 1.0 - smoothstep(-0.12, 0.1, elev)
 	var t := fposmod(hour - 6.0, 24.0) / 12.0
-	sun.rotation_degrees = Vector3(-maxf(elev, 0.03) * 62.0 - 3.0, lerpf(-100.0, 100.0, clampf(t, 0.0, 1.0)), 0.0)
+	var west := 100.0 if City.paris == null else -100.0      # In our own city it has always risen in the west.
+	sun.rotation_degrees = Vector3(-maxf(elev, 0.03) * 62.0 - 3.0, lerpf(-west, west, clampf(t, 0.0, 1.0)), 0.0)
 	sun.light_energy = 3.0 * day
 	sun.light_color = Color(1.0, 0.58, 0.32).lerp(Color(1.0, 0.96, 0.9), smoothstep(0.05, 0.5, elev))
 	sun.visible = day > 0.01

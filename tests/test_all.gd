@@ -553,20 +553,26 @@ func _clear_street(tm: TrafficManager, at: Vector3) -> void:
 			tm._remove_driver(tm.drivers[i], i)
 
 
-## The AI at the wheel of the player's car (--demo).
+## The AI at the wheel of the player's car (--demo), in both cities.
 func _test_demo() -> void:
+	await _demo_drive({}, 80.0, 40.0)
+	await _demo_drive({"city": "paris"}, 250.0, 120.0)
+
+
+func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	game.demo = true
+	game.args = args
 	root.add_child(game)
 	await frames(60)
 	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the city is busy from the start")
 	var driven := 0.0
 	var seconds := 1.0
-	while driven < 80.0 and seconds < 40.0:      # there may be a queue at the crossing
+	while driven < far and seconds < limit:      # there may be a queue at the crossing
 		await physics_frame
 		seconds += 1.0 / 60.0
 		driven += absf(game.vehicle.forward_speed) / 60.0
-	check(driven >= 80.0, "in demo mode, the AI drives off (%.0f m in %.0f s)" % [driven, seconds])
+	check(driven >= far, "in demo mode, the AI drives off (%.0f m in %.0f s)" % [driven, seconds])
 	game.queue_free()
 	await frames(2)
 
@@ -645,7 +651,7 @@ func _check_paris_ground(game: Node) -> void:
 	var at: Vector3 = game.player.global_position
 	var bad := 0
 	var n := 0
-	for q in _paris_ways(at, 60.0):
+	for q in _paris_ways(at, 75.0):
 		var y := City.ground_height(q.x, q.y)
 		n += 1
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 0.6, q.y), Vector3(q.x, y - 0.6, q.y), Layers.WORLD))

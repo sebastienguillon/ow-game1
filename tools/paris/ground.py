@@ -304,17 +304,28 @@ def build(area, log=print):
 
 
 def open_streets(F, kinds, r):
-    """No wall stands across a street."""
+    """No wall stands across a street, on its roadway or before a bridge."""
+    kinds = kinds.copy()
     roads = np.array([l for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")], dtype=object)
     walls = np.flatnonzero((kinds == WALL) & (shapely.area(F) < 40))
-    i, j = STRtree(roads).query(F[walls], predicate="intersects")
-    walls = walls[np.unique(i[shapely.length(shapely.intersection(F[walls][i], roads[j])) > 0.15])]
-    bridges = np.array([g for g, _, _ in r["decks"]], dtype=object)
-    kinds = kinds.copy()
-    kinds[walls] = STREET
-    if len(bridges):
-        on, _ = STRtree(bridges).query(shapely.point_on_surface(F[walls]), predicate="within")
-        kinds[walls[on]] = BRIDGE
+    W = F[walls]
+    crossed = np.zeros(len(W), bool)
+    i, j = STRtree(roads).query(W, predicate="intersects")
+    crossed[i[shapely.length(shapely.intersection(W[i], roads[j])) > 0.15]] = True
+
+    def beside(those):
+        """The share of each wall's outline that touches them."""
+        near = shapely.union_all(F[np.isin(kinds, those)], grid_size=SNAP).buffer(0.06)
+        shapely.prepare(near)
+        return shapely.length(shapely.intersection(shapely.boundary(W), near)) / shapely.length(W)
+    road = beside((STREET, BRIDGE))
+    walk = beside((SIDEWALK, COURT, LANE, BRIDGE_WALK))
+    bridges = shapely.union_all([g for g, _, _ in r["decks"]])
+    mouth = (shapely.distance(W, bridges) < 3.0) & (shapely.length(W) < 30.0)      # not the parapets of the quays
+    open_ = crossed | (road > 0.7) | mouth & (road + walk > 0.8)
+    on = shapely.within(shapely.point_on_surface(W), bridges)
+    drive = crossed | (road >= walk)
+    kinds[walls[open_]] = np.where(on, np.where(drive, BRIDGE, BRIDGE_WALK), np.where(drive, STREET, SIDEWALK))[open_]
     return kinds
 
 
