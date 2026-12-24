@@ -12,18 +12,19 @@ from shapely.geometry import LineString
 from shapely.ops import polygonize
 
 import ground as G
-from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
+from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, LAWN, PATH, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
 
 CELL = 10                       # Long faces are cut every so many meters, to follow the slope.
 CURB_WIDTH, GUTTER_WIDTH = 0.30, 0.24
 STEP = 0.14                     # Height of a curb.
+BASE = 0.55                     # Height of the low walls under the railings of parks.
 UPPER, LOW, DECK = 0, 1, 2      # Which ground: the city's, the quays by the water, the bridges.
 RAISED = {STREET: -STEP / 2, GUTTER: -STEP / 2, BRIDGE: -STEP / 2}      # all others: +STEP / 2
 
 
 def level_of(kinds):
     out = np.full(len(kinds), UPPER)
-    out[np.isin(kinds, (QUAY,))] = LOW
+    out[np.isin(kinds, (QUAY, LAWN))] = LOW
     out[np.isin(kinds, (BRIDGE, BRIDGE_WALK))] = DECK
     return out
 
@@ -141,7 +142,7 @@ def parents(r):
         # Walls stay apart: each has its own height.
         whole[k, l] = shapely.union_all(F[(kinds == k) & (level == l)], grid_size=SNAP)
     out = []
-    for road, walks, l in ((STREET, (SIDEWALK, COURT, GARDEN), UPPER), (BRIDGE, (BRIDGE_WALK,), DECK)):
+    for road, walks, l in ((STREET, (SIDEWALK, COURT, GARDEN, PATH), UPPER), (BRIDGE, (BRIDGE_WALK,), DECK)):
         if (road, l) not in whole:
             continue
         street = whole[road, l]
@@ -182,11 +183,18 @@ def build(r, log=print):
     owner = np.full(len(F), -1)
     a, b = STRtree(P).query(inside, predicate="within")
     owner[a] = b
+    # Hairlines between two faces belong to the ground beside them. Without them the walls along them had holes.
+    thin = np.flatnonzero((owner < 0) & (2 * shapely.area(F) / shapely.length(F) < 0.15))
+    thin = thin[~shapely.contains(r["built"], inside[thin])]
+    ground = np.array([i for i, (_, k, _) in enumerate(whole) if k != WALL])
+    a, b = STRtree(P[ground]).query_nearest(inside[thin], max_distance=0.3, all_matches=False)
+    owner[thin[a]] = ground[b]
+    log("  %d hairlines closed" % len(a))
     keep = owner >= 0
     F, owner = shapely.orient_polygons(F[keep]), owner[keep]
     kind = np.array([k for _, k, _ in whole])[owner]
     level = np.array([l for _, _, l in whole])[owner]
-    lift = np.array([RAISED.get(k, STEP / 2) for k in range(12)])[kind]
+    lift = np.array([RAISED.get(k, STEP / 2) for k in range(14)])[kind]
     # Walls are as high as the scan says, within reason.
     wall = kind == WALL
     if wall.any():
@@ -194,6 +202,8 @@ def build(r, log=print):
         c = shapely.get_coordinates(shapely.point_on_surface(P))
         high = np.array([np.median(up[max(int((y1 - q[1]) * 2) - 1, 0):int((y1 - q[1]) * 2) + 2, max(int((q[0] - x0) * 2) - 1, 0):int((q[0] - x0) * 2) + 2]) for q in c])
         high = np.where((high > 0.4) & (high < 3.5), high, 1.0)
+        base = shapely.union_all([v["base"] for v in r["parks"].values()])         # what the scan sees there is the railing on it
+        high[shapely.length(shapely.intersection(P, base)) > 0.5] = BASE
         lift[wall] += high[owner[wall]]
 
     def heights(x, y, face):

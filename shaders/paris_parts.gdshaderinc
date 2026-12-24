@@ -99,6 +99,14 @@ float ironwork(vec2 q, float h, float px, float kind) {
 	if (px > 0.045) {
 		return full * step(0.0, q.y) * step(q.y, h);
 	}
+	if (kind > 1.5) {
+		// Around a park: pointed bars through two rails, and a post here and there.
+		float u = abs(fract(q.x / 0.13) - 0.5) * 0.13;
+		float bar = inside(0.065 - u - 0.009 * clamp((h - q.y) / 0.10, 0.0, 1.0), px);
+		float post = inside(abs(fract(q.x / 2.4) - 0.5) * 2.4 - 0.026, px) * step(q.y, h - 0.04);
+		float beams = max(inside(abs(q.y - 0.12) - 0.016, px), inside(abs(q.y - h + 0.17) - 0.016, px));
+		return mix(max(max(bar, post), beams), full * 0.8, smoothstep(0.012, 0.045, px)) * step(0.0, q.y) * step(q.y, h);
+	}
 	float step_ = kind < 0.5 ? 0.11 : 0.14;
 	float x = abs(fract(q.x / step_) - 0.5) * step_;
 	float bars = inside(abs(x - 0.5 * step_) - 0.008, px);

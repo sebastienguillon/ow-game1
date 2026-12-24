@@ -108,7 +108,7 @@ void fragment() {
 				s.bent = n;
 				float line = inside(abs(fy - (h - 0.62)) - 0.02, px);
 				s.albedo *= 1.0 - 0.5 * line;
-				vec2 in_shop = vec2(fx + 0.5 * bw, fy);
+				vec2 in_shop = vec2(fx + 0.5 * bw, max(fy, 0.01));       // the wall goes on below the floor
 				vec3 goods = room(in_shop, normalize(dir), vec2(bw, first), id, 2, 1.0);
 				s.albedo = mix(vec3(0.0), s.albedo, solid);
 				s.emit = goods * (1.0 - solid) * 0.9;

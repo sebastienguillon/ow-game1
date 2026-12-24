@@ -7,9 +7,15 @@ extends RefCounted
 ## build() runs on worker threads. The main thread then calls show_blocks() and, over the
 ## next frames, show_things() until it returns true.
 
-## How far things are drawn: [mesh, from, to (0: no limit)] (m). See Look.thing_mesh.
+const OFF := RenderingServer.SHADOW_CASTING_SETTING_OFF
+const ONLY := RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+## How far things are drawn: [mesh, from, to (0: no limit), its shadow if not as usual] (m). See Look.thing_mesh.
+## Leaves are pictures on cards; their shadows would cost as much as they do, so solid shapes throw them instead.
 const THINGS := {
-	"tree": [["near", 0.0, 48.0], ["far", 48.0, 0.0]],
+	"tree": [["near", 0.0, 48.0, OFF], ["far", 48.0, 0.0, OFF], ["shade", 0.0, 38.0, ONLY], ["far_shade", 38.0, 115.0, ONLY]],
+	"round_tree": [["round_near", 0.0, 56.0, OFF], ["round_far", 56.0, 0.0, OFF], ["round_shade", 0.0, 38.0, ONLY], ["round_far_shade", 38.0, 115.0, ONLY]],
+	"plane_tree": [["plane_near", 0.0, 60.0, OFF], ["plane_far", 60.0, 0.0, OFF], ["plane_shade", 0.0, 38.0, ONLY], ["plane_far_shade", 38.0, 115.0, ONLY]],
 	"pit": [["pit", 0.0, 60.0]],
 	"bush": [["bush", 0.0, 130.0]],
 	"lamp": [["lamp", 0.0, 260.0]],
@@ -104,6 +110,8 @@ func show_things(scenario: RID, until: int) -> bool:
 			var i := RenderingServer.instance_create2(Look.thing_mesh(lod[0]).get_rid(), scenario)
 			RenderingServer.instance_set_transform(i, t[1])
 			RenderingServer.instance_geometry_set_visibility_range(i, lod[1], lod[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+			if lod.size() > 3:
+				RenderingServer.instance_geometry_set_cast_shadows_setting(i, lod[3])
 			_instances.append(i)
 		_shown += 1
 		if _shown % 8 == 0 and Time.get_ticks_usec() > until:

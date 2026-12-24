@@ -28,8 +28,13 @@ const RAIL_HEIGHT := 1.0
 const IRON_COLOR := Color(0.012, 0.012, 0.013)
 
 ## Street furniture, as in tools/paris/street_things.py.
-const KINDS := ["lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace"]
-const THING := 8                                          ## Numbers per thing in a chunk's file: kind, place, angle, number.
+const KINDS := ["lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace",
+	"flowers", "shrub"]
+const THING := 8                                          ## Numbers per thing in a chunk's file: kind, place, angle, number, size.
+const PLANTS := 12                                        ## From this one on: sizes and colours differ.
+const RAIL := 7                                           ## Numbers per railing: both ends of its foot, height.
+const BLOSSOMS := [Color(0.30, 0.004, 0.006), Color(0.32, 0.03, 0.09), Color(0.40, 0.37, 0.28), Color(0.40, 0.19, 0.004),
+	Color(0.34, 0.05, 0.002), Color(0.075, 0.018, 0.20)]
 
 static var _modules := {}
 
@@ -67,26 +72,42 @@ static func build(k: Vector2i) -> ChunkDetail:
 		b._put("pot", Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0))), p), Color(0.0, 0.0, 0.0, 0.5))
 	if not b.mb.is_empty():
 		d.blocks.append(b.mb.commit(null, ParisLook.material()))
+	var rails: PackedFloat32Array = data["rails"]
+	for i in range(0, rails.size(), RAIL):
+		b._railing(Vector3(rails[i], rails[i + 1], rails[i + 2]), Vector3(rails[i + 3], rails[i + 4], rails[i + 5]), rails[i + 6])
 	if not b._iron.is_empty():
 		d.blocks.append(b._iron.commit(null, ParisLook.iron_material()))
 	var things: PackedFloat32Array = data["things"]
 	for i in range(0, things.size(), THING):
+		if int(things[i]) >= PLANTS:
+			var c: Color = BLOSSOMS[int(things[i + 5]) % BLOSSOMS.size()]
+			b._put(KINDS[int(things[i])], standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4]).scaled_local(Vector3.ONE * things[i + 6]), c)
+			continue
 		b._put(KINDS[int(things[i])], standing(Vector3(things[i + 1], things[i + 2], things[i + 3]), things[i + 4]),
 			Color((int(things[i + 5]) % 256) / 255.0, (int(things[i + 5]) / 256) / 255.0, 0.0, 1.0))
 	for which: String in b._batches:
 		d.batches.append([b._multimesh(which), CASTS.has(which)])
-	for p: Vector3 in data["trees"]:
-		var t := ParisChunks.tree_at(p)
-		d.things.append(["tree", Transform3D(Basis(Vector3.UP, t["yaw"]).scaled(Vector3.ONE * float(t["scale"])), p + d.origin)])
+	var trees: PackedFloat32Array = data["trees"]
+	for i in range(0, trees.size(), ParisChunks.TREE):
+		var t := ParisChunks.tree_at(trees, i, d.origin)
+		d.things.append([ChunkBuilder.TREES[t["kind"]] + "tree", Transform3D(Basis(Vector3.UP, t["yaw"]).scaled(Vector3(t["wide"], t["scale"], t["wide"])), t["pos"])])
 	return d
 
 
 const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true, "wall_lamp": true, "bench": true, "morris": true, "kiosk": true,
-	"books": true, "books_shut": true, "wallace": true, "cafe": true}      ## Modules that cast shadows.
+	"books": true, "books_shut": true, "wallace": true, "cafe": true, "shrub": true}      ## Modules that cast shadows.
 
 
 static func thing(which: String) -> Mesh:
 	return _modules[which]
+
+
+## The railing of a park.
+func _railing(p: Vector3, q: Vector3, h: float) -> void:
+	var l := p.distance_to(q)
+	var up := Vector3(0.0, h, 0.0)
+	_iron.add_quad(p, q, q + up, p + up, (q - p).cross(up).normalized(), Color.BLACK,
+		Vector2.ZERO, Vector2(l, 0.0), Vector2(l, h), Vector2(0.0, h), Vector2(h, 2.0))
 
 
 ## A thing at p that looks towards `angle` (from the east, counterclockwise from above).
@@ -446,8 +467,9 @@ static func make_modules() -> void:
 		return
 	var made := {}
 	var models := ParisMap.read("things.bin")
-	for i in KINDS.size():
+	for i in KINDS.size() - 1:
 		made[KINDS[i]] = ParisChunks.static_mesh(models, str(i))
+	made["shrub"] = Look.thing_mesh("bush")
 	made["plate"] = _plate()
 	for depth: Array in [["win_plain", 0.24], ["win_stone", 0.29], ["win_modern", 0.14], ["win_grand", 0.40]]:
 		var b := _module()

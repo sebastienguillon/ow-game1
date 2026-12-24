@@ -37,8 +37,11 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 
 1.2 × 1.2 km so far, from the Pont Neuf to the Île Saint-Louis and from the Hôtel de Ville to the Sorbonne. It is to grow.
 
-- **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, trees along the streets, street names
-  (those of 1984), which streets are one-way. They come from public surveys of today.
+- **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, street names (those of 1984), which streets
+  are one-way. Every tree stands where it does in Paris and is as tall, in the streets and in the parks. All this comes from
+  public surveys of today.
+- **Laid out after the real ones**: nine parks and gardens, from the square behind Notre-Dame to a corner of the Luxembourg, with their
+  paths, lawns, railings, hedges, flower beds and pools. People walk through them.
 - **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, Sainte-Chapelle, the towers of the
   Conciergerie, Saint-Séverin, Saint-Julien-le-Pauvre, the Sorbonne's chapel, Tour Saint-Jacques, the city hall, and
   the bridges with their arches.
@@ -219,6 +222,6 @@ Well beyond that, shift the world back around the player from time to time ("flo
 
 - The sounds of the city itself: voices, cafes, birds, bells, the river; steps; a radio
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
-- More kinds of car
+- The rest of Paris; more kinds of car
 - Police and a wanted level; missions
 - Interiors, a save system, a big-map view

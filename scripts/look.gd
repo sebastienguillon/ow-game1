@@ -138,8 +138,8 @@ static func set_night(night: float) -> void:
 
 # --- Trees and street furniture ---------------------------------------------------------------
 
-## A tree ("near" with every leaf, "far" or "tiny"), a "bush", or a piece of street
-## furniture (see PROPS in tools/blender/props.py).
+## A tree ("near" with every leaf, "far", "tiny", or "shade" for its shadow; "round_near", "plane_near"... for the kinds of
+## tools/blender/tree.py), a "bush", or a piece of street furniture (see PROPS in tools/blender/props.py).
 static func thing_mesh(which: String) -> Mesh:
 	_load_street()
 	return _street_meshes[which]
@@ -152,6 +152,8 @@ static func _load_street() -> void:
 	_prop.shader = load("res://shaders/prop.gdshader")
 	var bark := ShaderMaterial.new()
 	bark.shader = load("res://shaders/bark.gdshader")
+	var shade := StandardMaterial3D.new()      # only seen by the sun
+	shade.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var leaves := []      # of nearby and of distant trees
 	for file in ["leaves", "leaves_far"]:
 		var m := ShaderMaterial.new()
@@ -164,7 +166,10 @@ static func _load_street() -> void:
 			var m := mi.mesh as ArrayMesh
 			for i in m.get_surface_count():
 				var part := String(m.surface_get_material(i).resource_name)
-				m.surface_set_material(i, leaves[int(mi.name in ["far", "tiny"])] if part == "leaves" else (bark if part == "bark" else _prop))
+				if mi.name.ends_with("shade"):
+					m.surface_set_material(i, shade)
+					continue
+				m.surface_set_material(i, leaves[int(mi.name.ends_with("far") or mi.name.ends_with("tiny"))] if part == "leaves" else (bark if part == "bark" else _prop))
 			_street_meshes[String(mi.name)] = m
 		scene.free()
 

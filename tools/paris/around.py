@@ -12,6 +12,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 import buildings as BU
 import ground as G
+import parks as PK
 import sources
 import terrain as T
 
@@ -150,29 +151,20 @@ def land(area, h, P, log):
 
 
 def green(area, h, P, log):
-    """Trees where the register has woods or rows of trees."""
-    rng = np.random.default_rng(7)
-    built = STRtree(P)
-    out = []
-    for g, p in sources.layer("zone_de_vegetation"):
-        if p["nature"] == "Haie":
-            continue
-        for poly in g["coordinates"]:
-            q = Polygon([c[:2] for c in poly[0]]).buffer(0)
-            n = int(q.area / 75) + 1
-            x0, y0, x1, y1 = q.bounds
-            s = np.column_stack([rng.uniform(x0, x1, n * 3), rng.uniform(y0, y1, n * 3)])
-            out.append(s[shapely.contains_xy(q, *s.T)][:n])
-    s = np.concatenate(out)
-    inside = (s[:, 0] > area[0]) & (s[:, 0] < area[2]) & (s[:, 1] > area[1]) & (s[:, 1] < area[3])
-    whole = (s[:, 0] > WHOLE[0]) & (s[:, 0] < WHOLE[2]) & (s[:, 1] > WHOLE[1]) & (s[:, 1] < WHOLE[3])
-    s = s[~inside & whole]
-    hit = np.unique(built.query(shapely.points(s), predicate="dwithin", distance=2.0)[0])
+    """The trees that the laser scan shows in the register's woods and rows of trees: as from parks.trees()."""
+    wood = np.array([p.buffer(1.0) for p in PK.register("zone_de_vegetation", ("Bois", "For", "Haie"), shapely.box(*WHOLE)) for p in shapely.get_parts(p)], dtype=object)
+    wood = np.array([q for g in wood for q in shapely.get_parts(g)], dtype=object)
+    allowed = G.paint(wood, range(len(wood)), WHOLE) >= 0
+    s = PK.crowns(np.nan_to_num(sources.heights("MNH", WHOLE)).clip(0, 40).astype(np.float32), WHOLE, allowed, 4.0)
+    s = s[~((s[:, 0] > area[0]) & (s[:, 0] < area[2]) & (s[:, 1] > area[1]) & (s[:, 1] < area[3]))]
+    hit = np.unique(STRtree(P).query(shapely.points(s[:, :2]), predicate="dwithin", distance=2.0)[0])
     s = np.delete(s, hit, axis=0)
     z = h.at(h.ground, s)
     s, z = s[z > G.RIVER + 1.5], z[z > G.RIVER + 1.5]
+    tall = np.clip(s[:, 2] * 1.04, 4.0, 24.0)
+    kind, wide = PK.sizes(s[:, :2], tall)
     log("  %d trees around" % len(s))
-    return np.column_stack([s, z])
+    return np.column_stack([s[:, :2], z, tall, wide, kind])
 
 
 # --- The horizon ----------------------------------------------------------------------------------

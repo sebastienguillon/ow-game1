@@ -2,11 +2,12 @@
 
     python tools/paris/fetch.py          downloads the data (once, about 550 MB)
     python tools/paris/bake.py           all steps, about 4 minutes
-    python tools/paris/bake.py export    only the last one, from the results of an earlier run
+    python tools/paris/bake.py terrain   from that step on, with the results of an earlier run
 
-Steps: around.py (what can be seen beyond the area), ground.py (what each piece of ground is), terrain.py (its heights
-and triangles), buildings.py (roofs and facades), roads.py (lanes, lights, crosswalks), and the export: crossings.py
-(bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
+Steps: around.py (what can be seen beyond the area; alone with `around`), ground.py (what each piece of ground is), terrain (parks.py
+lays out paths and lawns, terrain.py gives the ground its heights and triangles), buildings.py (roofs and facades), roads.py (lanes,
+lights, crosswalks), and the export: crossings.py (bridges), notre_dame.py, churches.py, street_things.py (lamps, traffic lights,
+benches, name plates), and here: everything is cut into chunks of 200 m, as scripts/paris/paris_map.gd reads them.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -27,6 +28,7 @@ import churches as CH
 import crossings as X
 import notre_dame as ND
 import ground as G
+import parks as PK
 import roads as R
 import street_things as ST
 import terrain as T
@@ -44,10 +46,10 @@ PAINTED, MARKING, CARPET = 3, 9, 10
 GROUND = {      # kind: surface, tint, style
     G.STREET: (ASPHALT, (.20, .20, .21), STREET), G.BRIDGE: (ASPHALT, (.20, .20, .21), STREET),
     G.SIDEWALK: (ASPHALT, (.35, .345, .33), SURFACE), G.BRIDGE_WALK: (ASPHALT, (.37, .365, .35), SURFACE),
-    G.COURT: (COBBLES, (.95, .95, .95), SURFACE), G.GARDEN: (GRASS, (1.0, 1.0, 1.0), SURFACE),
+    G.COURT: (COBBLES, (.95, .95, .95), SURFACE), G.GARDEN: (GRASS, (.66, .88, .46), SURFACE),
     G.QUAY: (COBBLES, (1.25, 1.22, 1.15), SURFACE), G.WALL: (LIMESTONE, (.58, .57, .55), SURFACE),
     G.CURB: (GRANITE, (.75, .75, .75), SURFACE), G.GUTTER: (COBBLES, (.85, .85, .87), SURFACE),
-    G.LANE: (COBBLES, (.95, .93, .90), SURFACE)}
+    G.LANE: (COBBLES, (.95, .93, .90), SURFACE), G.PATH: (GRAVEL, (1.35, 1.18, .92), SURFACE), G.LAWN: (GRASS, (.70, .88, .50), SURFACE)}
 
 
 # --- Godot's own format for stored values, read by bytes_to_var() -------------------------------
@@ -244,7 +246,7 @@ def barriers(r, levels, out):
     """Red and white planks where streets leave the area. Returns the triangles that stop everything at its edge."""
     x0, y0, x1, y1 = r["area"]
     F = np.array(r["faces"], dtype=object)
-    open_ = np.isin(r["kinds"], (G.STREET, G.SIDEWALK, G.LANE, G.GUTTER, G.CURB, G.BRIDGE, G.BRIDGE_WALK, G.COURT, G.GARDEN, G.QUAY))
+    open_ = np.isin(r["kinds"], (G.STREET, G.SIDEWALK, G.LANE, G.GUTTER, G.CURB, G.BRIDGE, G.BRIDGE_WALK, G.COURT, G.GARDEN, G.QUAY, G.PATH, G.LAWN))
     edge = shapely.box(x0 + 1.2, y0 + 1.2, x1 - 1.2, y1 - 1.2)
     F = F[open_ & ~shapely.within(F, edge)]
     line = shapely.line_merge(shapely.intersection(shapely.union_all(F, grid_size=0.01), edge.exterior))
@@ -298,6 +300,34 @@ def barriers(r, levels, out):
     turn = np.einsum("ij,ij->i", np.cross(stop[:, 1] - stop[:, 0], stop[:, 2] - stop[:, 0]), inward * [1, 0, 1]) > 0
     stop[turn] = stop[turn][:, ::-1]
     return stop
+
+
+def pools(r, levels, out):
+    """The water basins of the parks: a stone rim around still water. Returns the rims to collide with."""
+    solid = [np.zeros((0, 3, 3))]
+    for g in r["pools"]:
+        g = shapely.geometry.polygon.orient(g.simplify(.05), 1.0)
+        c = shapely.get_coordinates(g.exterior)
+        z = float(np.median(levels.at(np.zeros(len(c), int), c[:, 0], c[:, 1]))) + T.STEP / 2
+        rim = shapely.geometry.polygon.orient(g.buffer(.4, join_style="mitre", mitre_limit=2), 1.0)
+
+        def flat(shape, h, color, uv2):
+            tri = shapely.get_coordinates(shapely.constrained_delaunay_triangles(shape)).reshape(-1, 4, 2)[:, :3]
+            p = to_game(np.dstack([tri, np.full(tri.shape[:2], z + h)]))
+            out.add(p, np.tile([0.0, 1.0, 0.0], (len(p), 3, 1)), color, uv2, chunk_of(p.mean(axis=1)[:, [0, 2]]))
+        stone, s = (.62 / 3, .61 / 3, .58 / 3, 0.0), (LIMESTONE, SURFACE)
+        flat(g, .30, (.012, .020, .015, 0.0), (0.06, PAINTED))
+        flat(rim.difference(g), .42, stone, s)
+        for ring, turn, low in ((rim, 1, -.3), (g, -1, .25)):
+            p = shapely.get_coordinates(ring.exterior)[::turn]
+            a, b = p[:-1], p[1:]
+            d = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]
+            at = lambda q, h: np.column_stack([q, np.full(len(q), z + h)])
+            q = to_game(np.stack([at(a, low), at(b, low), at(b, .42), at(a, .42)], axis=1))
+            n = np.column_stack([d[:, 1], np.zeros(len(d)), d[:, 0]])
+            out.add(quads(q), np.repeat(np.repeat(n, 2, axis=0)[:, None], 3, axis=1), stone, s, np.repeat(chunk_of(q.mean(axis=1)[:, [0, 2]]), 2, axis=0))
+            solid += [quads(q), quads(q)[:, ::-1]]
+    return np.concatenate(solid)
 
 
 def white_lines(n, tarmac, out):
@@ -423,7 +453,8 @@ def pictures(r, b, levels, landmark):
     color[:] = (.085, .085, .088)
     for kind, tone in ((G.SIDEWALK, .16), (G.COURT, .13), (G.LANE, .14), (G.QUAY, .16), (G.WALL, .4), (G.BRIDGE_WALK, .16)):
         color[kinds == kind] = tone
-    color[kinds == G.GARDEN] = (.055, .07, .028)
+    color[np.isin(kinds, (G.GARDEN, G.LAWN))] = (.040, .064, .016)
+    color[kinds == G.PATH] = (.27, .23, .165)
     color[kinds == G.WATER] = (.03, .045, .04)
     P = np.array([h["poly"] for h in b["buildings"]], dtype=object)
     label = G.paint(P, np.argsort(-shapely.area(P)), area)[::2, ::2]
@@ -449,7 +480,7 @@ def plan(levels, landmark, area):
     """The map in the corner of the screen, 1 m per pixel (sRGB)."""
     tones = np.full((16, 3), (72, 74, 80), float)                      # houses and what is not named below
     for kinds, tone in (((G.STREET, G.BRIDGE, G.CURB, G.GUTTER, G.LANE), (168, 172, 180)), ((G.SIDEWALK, G.BRIDGE_WALK, G.QUAY), (112, 115, 122)), ((G.COURT,), (88, 91, 98)),
-            ((G.GARDEN,), (66, 112, 62)), ((G.WATER,), (44, 88, 122))):
+            ((G.GARDEN, G.LAWN), (66, 112, 62)), ((G.PATH,), (140, 132, 104)), ((G.WATER,), (44, 88, 122))):
         tones[list(kinds)] = tone
     big = tones[np.clip(levels.kind, 0, 15)]
     big = np.stack([big[i::2, j::2] for i in (0, 1) for j in (0, 1)]).mean(axis=0)
@@ -506,7 +537,7 @@ def export(r, t, b, n, log):
     n_ground = sum(len(a) for a in out.p)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
-    landmark_solid = np.concatenate([landmark_solid, barriers(r, levels, out)])
+    landmark_solid = np.concatenate([landmark_solid, barriers(r, levels, out), pools(r, levels, out)])
     tarmac = Tarmac(t)
     white_lines(n, tarmac, out)
     roads_size = write_roads(n, tarmac, levels)
@@ -517,15 +548,29 @@ def export(r, t, b, n, log):
     solid = p.copy()
     turn = np.einsum("ij,ij->i", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), n[:, 0]) > 0
     solid[turn] = solid[turn][:, ::-1]
-    more = chunk_of(landmark_solid.mean(axis=1)[:, [0, 2]])
     picture, base = pictures(r, b, levels, landmark)
-    things = ST.place(r, n_, levels, b, log)
+    # The height to stand on, every 50 cm.
+    lift = np.array([T.RAISED.get(q, T.STEP / 2) for q in range(14)] + [0.0, 0.0])[levels.kind]
+    level = np.append(T.level_of(np.arange(14)), [0, 0])[levels.kind]
+    stand = np.choose(level, levels.maps) + lift
+    stand[levels.kind == G.WATER] = G.RIVER - 1.5
+    levels.stand = stand = settle(stand, t, area, levels.kind)
+    planted = n_["planted"]
+    planted[:, 2] = PK.looked_up(stand, area, planted)
+    things = ST.place(r, n_, levels, b, planted, log)
+    rails = things["rails"]
+    rails[:, :3], rails[:, 3:6] = to_game(rails[:, :3]), to_game(rails[:, 3:6])
+    rail_chunk = chunk_of((rails[:, [0, 2]] + rails[:, [3, 5]]) / 2)
     glow, lamps = ST.glow(things, area)
     street_at, streets = ST.streets(r, area)
     things_size = write_things(things)
     rows = np.array([(i, *row) for i, k in enumerate(ST.KINDS) for row in things[k] if k != "signal"], float)
     rows[:, 1:4] = to_game(rows[:, 1:4])
     thing_chunk = chunk_of(rows[:, [1, 3]])
+    # Railings stop everything, from both sides.
+    q = np.stack([rails[:, :3], rails[:, 3:6], rails[:, 3:6] + rails[:, 6:] * [0, 1, 0], rails[:, :3] + rails[:, 6:] * [0, 1, 0]], axis=1)
+    landmark_solid = np.concatenate([landmark_solid, quads(q), quads(q)[:, ::-1]])
+    more = chunk_of(landmark_solid.mean(axis=1)[:, [0, 2]])
     signals = np.array(things["signal"], float)[:, :6]
     signals[:, :3] = to_game(signals[:, :3])
     lamps[:, :3] = to_game(lamps[:, :3])
@@ -533,12 +578,7 @@ def export(r, t, b, n, log):
 
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
     x0, z0 = (area[0] - ORIGIN[0]), -(area[3] - ORIGIN[1])
-    trees = np.array([q[0] for q, _ in r["survey"].get("Arbre", [])])
-    trees = trees[(trees[:, 0] > area[0]) & (trees[:, 0] < area[2]) & (trees[:, 1] > area[1]) & (trees[:, 1] < area[3])]
-    kind = levels.kind[((area[3] - trees[:, 1]) * 2).astype(int), ((trees[:, 0] - area[0]) * 2).astype(int)]
-    trees, kind = trees[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))], kind[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
-    tz = levels.at(np.where(kind == G.QUAY, T.LOW, T.UPPER), trees[:, 0], trees[:, 1]) + T.STEP / 2
-    trees = to_game(np.column_stack([trees, tz]))
+    trees = np.column_stack([to_game(planted[:, :3]), planted[:, 3:]])
     keys, total = [], roads_size + things_size
     n_x = (area[2] - area[0]) // CHUNK
     for j in range(n_x):
@@ -561,16 +601,11 @@ def export(r, t, b, n, log):
                 "v": ("vector3", np.round(v, 3)), "n": ("vector3", nn), "c": ("color", cc), "u": ("vector2", uu), "i": ("int", index),
                 "hit": ("vector3", np.round(hit, 3)), "walls": ("float", np.round(walls, 3)), "homes": ("float", np.round(table, 3)),
                 "pots": ("vector3", np.round(pots[(pot_chunk == key).all(axis=1)] - corner, 2)),
-                "trees": ("vector3", np.round(trees[s] - corner, 2)),
+                "trees": ("float", np.round(trees[s] - [*corner, 0, 0, 0], 2)),
+                "rails": ("float", np.round(rails[(rail_chunk == key).all(axis=1)] - [*corner, *corner, 0], 2)),
                 "things": ("float", np.round(rows[(thing_chunk == key).all(axis=1)] - [0, *corner, 0, 0, 0, 0], 3)),
                 "picture": picture[j * CHUNK:(j + 1) * CHUNK, i * CHUNK:(i + 1) * CHUNK].tobytes()})
             keys += key.tolist()
-    # The height to stand on, every 50 cm, in cm.
-    lift = np.array([T.RAISED.get(q, T.STEP / 2) for q in range(12)] + [0.0, 0.0])[levels.kind]
-    level = np.append(T.level_of(np.arange(12)), [0, 0])[levels.kind]
-    stand = np.choose(level, levels.maps) + lift
-    stand[levels.kind == G.WATER] = G.RIVER - 1.5
-    stand = settle(stand, t, area, levels.kind)
     total += write("map.bin", {"chunks": ("int", keys), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
         "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)),
         "plan": plan(levels, landmark, area), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
@@ -649,7 +684,7 @@ def export_around(a, log):
     out.c[-1] = np.column_stack([color[:, :3], np.zeros(len(p))])
     out.u[-1] = np.column_stack([np.where(color[:, 3] > .5, ASPHALT, .7), np.where(color[:, 3] > .5, CARPET, PAINTED)])
     p, n, c, u, k = out.join()
-    wa, wb, trees = to_game(a["wall_a"]), to_game(a["wall_b"]), to_game(a["trees"])
+    wa, wb, trees = to_game(a["wall_a"]), to_game(a["wall_b"]), np.column_stack([to_game(a["trees"][:, :3]), a["trees"][:, 3:]])
     wall_tile, tree_tile = home_tile[a["wall_of"]], corner_at(a["trees"][:, :2])
     total, count = 0, (AR.WHOLE[2] - AR.WHOLE[0]) // AR.TILE
     for j in range(count):
@@ -664,7 +699,7 @@ def export_around(a, log):
             walls = np.column_stack([wa[w] - corner, wb[w] - corner, a["wall_street"][w], [local[h] for h in a["wall_of"][w]]]) if len(w) else np.zeros((0, 8))
             total += write("around_%d_%d.bin" % (i, j), {
                 "origin": ("vector3", [corner]), "v": ("vector3", np.round(v, 2)), "n": ("vector3", nn), "c": ("color", cc), "u": ("vector2", uu), "i": ("int", index),
-                "walls": ("float", np.round(walls, 2)), "homes": ("float", np.round(home_table([B[h] for h in homes]), 3)), "trees": ("vector3", np.round(trees[mine(tree_tile)] - corner, 2))})
+                "walls": ("float", np.round(walls, 2)), "homes": ("float", np.round(home_table([B[h] for h in homes]), 3)), "trees": ("float", np.round(trees[mine(tree_tile)] - [*corner, 0, 0, 0], 2))})
     log("around: %d triangles, %d walls, %.1f MB" % (len(p), len(wa), total / 1e6))
 
 
@@ -674,36 +709,30 @@ def main():
     cached = lambda name: os.path.join(G.sources.RAW, name + ".pickle")
     load = lambda name: pickle.load(open(cached(name), "rb"))
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
+    order = ("all", "ground", "terrain", "buildings", "roads", "export")
+    again = lambda name: order.index(step) <= order.index(name)
 
     def save(name, value):
         with open(cached(name), "wb") as f:
             pickle.dump(value, f)
+        return value
     if step in ("around", "all"):
-        a = AR.build(AREA, None, log)
-        save("around", a)
-        export_around(a, log)
+        export_around(save("around", AR.build(AREA, None, log)), log)
         if step == "around":
             return
-    if step == "all":
+    if again("ground"):
         r = G.build(AREA, log)
         r["survey"] = {k: v for k, v in r["survey"].items() if k != "curb tree"}
         save("ground", {**r, "h": None})
     else:
         r = load("ground")
-        r["h"] = G.Heights(AREA) if step != "export" else None
-    if step in ("all", "terrain"):
-        t = T.build(r, log)
-        save("terrain", t)
-    else:
-        t = load("terrain")
-    if step in ("all", "terrain", "buildings"):
-        b = BU.build(r, t["levels"], log)
-        save("buildings", b)
-    else:
-        b = load("buildings")
-    if step in ("all", "roads"):
-        n = R.build(r, t["levels"], log)
-        save("roads", n)
+        r["h"] = G.Heights(AREA) if again("roads") else None
+    r["faces"], r["kinds"] = PK.lay_out(r["faces"], r["kinds"], r)
+    t = save("terrain", T.build(r, log)) if again("terrain") else load("terrain")
+    b = save("buildings", BU.build(r, t["levels"], log)) if again("buildings") else load("buildings")
+    if again("roads"):
+        planted, cafes = PK.trees(r, t["levels"], log), []
+        n = save("roads", {**R.build(r, t["levels"], planted, cafes, log), "planted": planted, "cafes": cafes})
     else:
         n = load("roads")
     export(r, t, b, n, log)

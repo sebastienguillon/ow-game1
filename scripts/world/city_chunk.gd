@@ -16,7 +16,7 @@ var mesh: ArrayMesh
 var base_mesh: ArrayMesh          ## Stays when the detail takes the place of `mesh` (Paris).
 var court_mesh: ArrayMesh         ## The same: walls that have no detailed version.
 var landmarks: Array[ArrayMesh] = []      ## Famous buildings (Paris).
-var trees: MultiMesh
+var trees: Array[MultiMesh] = []          ## One per kind of tree.
 var tree_range := TREE_RANGE
 ## Collision boxes (local space): center, size, center, size...
 var boxes := PackedVector3Array()
@@ -48,8 +48,8 @@ func show(scenario: RID) -> void:
 	for m: ArrayMesh in [base_mesh, court_mesh] + landmarks:
 		if m != null:
 			_always.append(_instance(m.get_rid(), scenario, xf))
-	if trees != null:
-		var i := _instance(trees.get_rid(), scenario, xf)
+	for t in trees:
+		var i := _instance(t.get_rid(), scenario, xf)
 		RenderingServer.instance_geometry_set_visibility_range(i, 0.0, tree_range, 0.0, 0.0,
 			RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		_instances.append(i)

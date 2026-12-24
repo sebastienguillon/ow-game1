@@ -14,6 +14,7 @@ from shapely.geometry import LineString, Point, box
 
 import ground as G
 import notre_dame as ND
+import parks as PK
 import terrain as T
 
 GREEN, IRON, LAMP, SLATS, RED, AMBER, GO, BLACK, PAPER_A, PAPER_B, PAPER_C, PLATE, WHITE, CANE, BRONZE, OWN = range(16)
@@ -23,7 +24,7 @@ FINISH = {          # colour, roughness or number, style
     RED: ((.10, .01, .01), 0, SIGNAL), AMBER: ((.10, .05, .005), 1, SIGNAL), GO: ((.005, .07, .03), 2, SIGNAL), BLACK: ((.01, .01, .01), .5, PAINTED),
     PAPER_A: ((.42, .33, .16), .8, PAINTED), PAPER_B: ((.36, .05, .035), .8, PAINTED), PAPER_C: ((.05, .12, .26), .8, PAINTED), PLATE: ((.012, .035, .16), 0, ENAMEL),
     WHITE: ((.45, .44, .41), .7, PAINTED), CANE: ((.30, .19, .075), .7, PAINTED), BRONZE: ((.012, .045, .03), .45, PAINTED), OWN: ((1 / 3, 1 / 3, 1 / 3), .7, PAINTED)}
-KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace")
+KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "flowers", "shrub")
 F = ND.Frame((0, 0, 0), (0, -1, 0))
 QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie")
 HEAD = {"lantern": (0.0, 3.85, 0.0, .85), "mast": (0.0, 7.75, 1.75, 2.4), "wall_lamp": (0.0, 4.25, .95, .75)}      # where the light comes from, and how strong
@@ -213,6 +214,26 @@ def wallace(m):
     m.lathe((0, 0, 0), [(.42, 2.02), (.48, 2.08), (.48, 2.16), (.38, 2.22), (.30, 2.44), (.12, 2.56), (.05, 2.62), (.07, 2.70), (0, 2.82)], 8, BRONZE)
 
 
+def flowers(m):
+    """A clump half a meter wide: leaves, and blossoms in the colour of the single clump."""
+    rng = np.random.default_rng(6)
+    for k in range(26):
+        a, r = rng.uniform(0, 6.3), .24 * math.sqrt(rng.random())
+        at, way = np.array([r * math.cos(a), r * math.sin(a), 0]), np.array([math.cos(a), math.sin(a), 0]) * rng.uniform(.03, .14)
+        side = np.array([-math.sin(a), math.cos(a), 0]) * rng.uniform(.03, .05)
+        top = at + way + ND.UP * rng.uniform(.14, .26)
+        m.quads([[at - side * .4, at + side * .4, (at + top) / 2 + side + ND.UP * .03, top]], [np.array([way[0], way[1], .1]) / np.linalg.norm([way[0], way[1], .1])], SLATS)
+        m.quads([[top, (at + top) / 2 + side + ND.UP * .03, at + side * .4, at - side * .4]], [ND.UP], SLATS)
+    for k in range(17):
+        a, r = k * 2.4, .27 * math.sqrt((k + .5) / 17)
+        c = np.array([r * math.cos(a), r * math.sin(a), rng.uniform(.24, .33)])
+        t = rng.uniform(0, 6.3)
+        rim = [c + .045 * np.array([math.cos(t + i * math.pi / 2), math.sin(t + i * math.pi / 2), rng.uniform(.1, .5)]) for i in range(4)]
+        for i in range(4):
+            n = (rim[i] + rim[(i + 1) % 4]) / 2 - c
+            m.quads([[c - ND.UP * .02, rim[i], rim[(i + 1) % 4], c - ND.UP * .02]], [np.array([n[0], n[1], .08]) / np.linalg.norm([n[0], n[1], .08])], OWN)
+
+
 def plate(m):
     m.relief(F, box(-.35, -.18, .35, .18), 0, .015, PLATE)
 
@@ -220,7 +241,7 @@ def plate(m):
 def models():
     """kind -> triangles, normals, finishes, in the game's axes."""
     out = {}
-    for k in KINDS:
+    for k in KINDS[:-1]:                # shrubs are made of leaves, as the trees
         m = ND.Model()
         if k.startswith("books"):
             books(m, k == "books")
@@ -248,13 +269,12 @@ def name_of(p):
     return n
 
 
-def place(r, roads, levels, b, log):
-    """kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
+def place(r, roads, levels, b, planted, log):
+    """planted: the trees of parks.py. kind -> rows (x, y, height, angle, a, b, c): angle: where the front looks, from the east, counterclockwise."""
     area = r["area"]
     kind = lambda q: levels.kind[np.clip(((area[3] - q[..., 1]) * 2).astype(int), 0, levels.kind.shape[0] - 1), np.clip(((q[..., 0] - area[0]) * 2).astype(int), 0, levels.kind.shape[1] - 1)]
     inside = lambda q: area[0] + 3 < q[0] < area[2] - 3 and area[1] + 3 < q[1] < area[3] - 3
-    trees = np.array([q[0] for q, _ in r["survey"]["Arbre"]])[:, :2]
-    trees = cKDTree(trees)
+    trees = cKDTree(planted[:, :2])
     P = roads["paths"]
     L = roads["links"].reshape(-1, 3)
     walks = STRtree(shapely.linestrings(np.stack([P[L[:, 0]], P[L[:, 1]]], axis=1)))
@@ -269,12 +289,15 @@ def place(r, roads, levels, b, log):
 
     def height(q, up=T.STEP / 2):
         k = kind(np.array(q))
-        return float(levels.at(np.array([T.DECK if k in (G.BRIDGE, G.BRIDGE_WALK) else T.LOW if k == G.QUAY else T.UPPER]), np.array([q[0]]), np.array([q[1]]))[0]) + up
+        z = float(levels.at(np.array([T.DECK if k in (G.BRIDGE, G.BRIDGE_WALK) else T.LOW if k == G.QUAY else T.UPPER]), np.array([q[0]]), np.array([q[1]]))[0]) + up
+        there = float(PK.looked_up(levels.stand, area, np.array(q[:2])[None])[0])
+        return there if .1 < abs(there - z) < 3 else z         # where the triangles are not as smooth as the maps
 
     def put(what, q, way, room, *more, z=None):
-        taken.append((q[0], q[1], room))
+        if room:
+            taken.append((q[0], q[1], room))
         out[what].append((q[0], q[1], height(q) if z is None else z, math.atan2(way[1], way[0]), *more, *(0.0,) * (3 - len(more))))
-    WALK = (G.SIDEWALK, G.COURT, G.GARDEN, G.BRIDGE_WALK)
+    WALK = (G.SIDEWALK, G.COURT, G.BRIDGE_WALK)
     # Traffic lights first: they cannot stand anywhere else.
     ends = {}
     for l in roads["lanes"]:
@@ -351,7 +374,8 @@ def place(r, roads, levels, b, log):
     boxes(r, levels, lines, put, kind, height)
     plates(r, lines, b, roads, put, out)
     fountains(put, free, kind, WALK, trees)
-    log("  street furniture: " + ", ".join("%d %s" % (len(v), k) for k, v in out.items()))
+    out["rails"] = PK.furnish(r, levels, planted, put, height, log)
+    log("  street furniture: " + ", ".join("%d %s" % (len(out[k]), k) for k in KINDS))
     return out
 
 

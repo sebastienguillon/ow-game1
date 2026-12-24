@@ -20,7 +20,7 @@ float band(float f, float lo, float hi, float fw) {
 }
 
 vec3 to_linear(vec3 c) {
-	return pow(c, vec3(2.2));
+	return pow(max(c, vec3(0.0)), vec3(2.2));
 }
 
 // What you see through a window. p: where the ray enters (m, from the room's lower left

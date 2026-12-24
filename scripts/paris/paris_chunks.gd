@@ -4,6 +4,9 @@ extends RefCounted
 
 const FOUNDATION := 0.7       ## Walls go this deep below the lowest ground next to them.
 const HIT_CELL := 50.0        ## The ground's collision comes in squares of this size.
+const TREE := 6               ## Numbers per tree in a file: place, height, half width of its crown, kind.
+## Height and half width of the crowns of the models, by kind, as in tools/paris/parks.py.
+const TREE_SIZES := [Vector2(6.9, 2.05), Vector2(11.0, 3.6), Vector2(15.0, 4.3)]
 
 
 static func warm_up() -> void:
@@ -40,21 +43,23 @@ static func build(key: Vector2i) -> CityChunk:
 	return ch
 
 
-## Trees at those places (inside the chunk).
-static func plant(places: PackedVector3Array, ch: CityChunk) -> void:
+## The trees of a file.
+static func plant(rows: PackedFloat32Array, ch: CityChunk) -> void:
 	var trees: Array = []
-	for p in places:
-		var t := tree_at(p)
-		t["pos"] = p + ch.origin
-		trees.append(t)
+	for i in range(0, rows.size(), TREE):
+		trees.append(tree_at(rows, i, ch.origin))
 	if not trees.is_empty():
 		ChunkBuilder.add_trees(trees, ch)
 
 
-## How the tree at `p` (inside its chunk) stands.
-static func tree_at(p: Vector3) -> Dictionary:
+## How the tree with its numbers from `i` on stands, in a chunk at `origin`.
+static func tree_at(rows: PackedFloat32Array, i: int, origin: Vector3) -> Dictionary:
+	var p := Vector3(rows[i], rows[i + 1], rows[i + 2])
+	var kind := int(rows[i + 5])
+	var size: Vector2 = TREE_SIZES[kind]
 	var seed_ := absf(fmod(p.x * 12.9898 + p.z * 78.233, 1.0))
-	return {"yaw": seed_ * TAU, "scale": 0.95 + 0.4 * fmod(seed_ * 7.3, 1.0), "color": City.TREE_COLORS[int(seed_ * 3.99)]}
+	return {"pos": p + origin, "yaw": seed_ * TAU, "kind": kind, "scale": rows[i + 3] / size.x, "wide": rows[i + 4] / size.y,
+		"color": City.TREE_COLORS[int(seed_ * 3.99)]}
 
 
 ## `which`: ending of the names in the file, when it holds several meshes.

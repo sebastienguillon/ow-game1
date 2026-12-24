@@ -10,6 +10,8 @@ extends RefCounted
 const SLAB_COLOR := Color(0.62, 0.61, 0.59)
 const GROUND_DEPTH := 20.0     ## Thickness of the ground collider.
 const SEA_WALL := 6.0          ## Depth of the promenade below street level.
+const TREES := ["", "round_", "plane_"]      ## The kinds of trees, as Look.thing_mesh names them.
+const TRUNK := 0.55            ## Width of the trunk of a big one.
 
 
 static func warm_up() -> void:
@@ -168,7 +170,19 @@ static func _far_lamp(mb: MeshBuilder, at: Vector3, arm: Vector3) -> void:
 	mb.add_quad(c - t * 1.4, c + t * 1.4, b + t * 1.4, b - t * 1.4, Vector3.DOWN, Color(1.0, 0.86, 0.62, 0.0), z, z, z, z, Vector2(1.0, WallBuilder.P_SIGN))
 
 
+## Trees seen from afar. `list`: {pos (world), yaw, scale, color, and in Paris kind (see TREES), wide (scale of the crown)}.
 static func add_trees(list: Array, ch: CityChunk) -> void:
+	var by_kind := {}
+	for t: Dictionary in list:
+		var kind: int = t.get("kind", 0)
+		if not by_kind.has(kind):
+			by_kind[kind] = []
+		(by_kind[kind] as Array).append(t)
+	for kind: int in by_kind:
+		ch.trees.append(_trees(by_kind[kind], kind, ch))
+
+
+static func _trees(list: Array, kind: int, ch: CityChunk) -> MultiMesh:
 	var data := PackedFloat32Array()
 	data.resize(list.size() * 16)   # zero-filled
 	var k := 0
@@ -176,12 +190,16 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 	for t: Dictionary in list:
 		var p: Vector3 = t["pos"] - ch.origin
 		bounds = bounds.expand(p)
-		ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
 		var s: float = t["scale"]
-		var c := cos(t["yaw"]) * s
-		var sn := sin(t["yaw"]) * s
+		var w: float = t.get("wide", s)
+		if kind == 0:
+			ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
+		else:
+			ch.boxes.append_array([p + Vector3(0.0, 1.8, 0.0), Vector3(TRUNK * w, 3.6, TRUNK * w)])
+		var c := cos(t["yaw"]) * w
+		var sn := sin(t["yaw"]) * w
 		var col: Color = t["color"]
-		# Row-major 3 x 4 transform (rotation around Y, uniform scale), then the color.
+		# Row-major 3 x 4 transform (rotation around Y, scale), then the color.
 		data[k] = c
 		data[k + 2] = sn
 		data[k + 3] = p.x
@@ -198,8 +216,8 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = Look.thing_mesh("tiny")
+	mm.mesh = Look.thing_mesh(TREES[kind] + "tiny")
 	mm.instance_count = list.size()
-	mm.custom_aabb = bounds.grow(5.0).expand(bounds.end + Vector3.UP * 10.0)
+	mm.custom_aabb = bounds.grow(7.0).expand(bounds.end + Vector3.UP * 24.0)
 	mm.buffer = data
-	ch.trees = mm
+	return mm

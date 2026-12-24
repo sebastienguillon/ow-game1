@@ -55,7 +55,8 @@ func read(walls: PackedFloat32Array, i: int, homes: PackedFloat32Array) -> void:
 	roof = int(homes[h + 7])
 	tint = Color(homes[h + 8], homes[h + 9], homes[h + 10])
 	rise = homes[h + 11]
-	bays = 0 if length < 1.7 or eave - base < 2.4 else maxi(roundi(length / BAY[style]), 1)
+	var blind := style == MONUMENT and floors == 0 and length < 12.0      # fountains, statues
+	bays = 0 if blind or length < 1.7 or eave - base < 2.4 else maxi(roundi(length / BAY[style]), 1)
 	bay = length / bays if bays > 0 else 0.0
 	shops = street and length > 3.4 and style != MONUMENT and first > 3.0 and (seed_ * 7) % 10 < (4 if style == MODERN else 7)
 	door = (seed_ * 13 + int(length)) % bays if street and bays > 1 else -1

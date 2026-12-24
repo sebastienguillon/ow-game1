@@ -1,5 +1,5 @@
 // Bark that peels off in patches, as on the plane trees of many city streets.
-// UV in meters-ish: around the trunk and along it. UV2.y = sway in the wind.
+// UV in meters-ish: around the trunk and along it. UV2.y = sway in the wind; UV2.x = 1: dark furrowed bark instead.
 shader_type spatial;
 render_mode diffuse_burley;
 
@@ -32,6 +32,9 @@ void fragment() {
 	float fine = vnoise(local * 90.0);
 	vec3 c = mix(vec3(0.115, 0.098, 0.075), vec3(0.20, 0.185, 0.135), smoothstep(0.44, 0.50, big));
 	c = mix(c, vec3(0.34, 0.32, 0.23), smoothstep(0.60, 0.65, big));
+	if (UV2.x > 0.5) {
+		c = mix(vec3(0.055, 0.044, 0.034), vec3(0.135, 0.112, 0.086), smoothstep(0.35, 0.65, vnoise(local * vec3(34.0, 9.0, 34.0))));
+	}
 	c *= 0.72 + 0.5 * fine;
 	ALBEDO = c;
 	ROUGHNESS = 0.9;

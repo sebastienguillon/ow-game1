@@ -16,10 +16,13 @@ from shapely.ops import polygonize
 
 import sources
 
-STREET, SIDEWALK, COURT, GARDEN, QUAY, WALL, WATER, BRIDGE, BRIDGE_WALK, CURB, GUTTER, LANE = range(12)
+STREET, SIDEWALK, COURT, GARDEN, QUAY, WALL, WATER, BRIDGE, BRIDGE_WALK, CURB, GUTTER, LANE, PATH, LAWN = range(14)     # LAWN: grass down by the river
 HOUSE = -2                 # a building stands on this face
 RIVER = 27.0               # level of the Seine (m above the sea)
 SNAP = 0.01                # all points lie on this grid (m)
+
+
+LATER = ("BATIMENT0000002496152967",)      # Buildings put up since 1984: a hut of the works on Notre-Dame.
 
 
 def snap(g):
@@ -61,6 +64,8 @@ def houses(area, survey):
     tree = STRtree(lines)
     raw = []
     for g, p in sources.layer("batiment"):
+        if p["cleabs"] in LATER:
+            continue
         for poly in g["coordinates"]:
             x, y = poly[0][0][:2]
             if not (area[0] - 150 < x < area[2] + 150 and area[1] - 150 < y < area[3] + 150):
@@ -522,7 +527,7 @@ def classify(faces, r, cut=()):
         open_ |= reach & (kinds == -1)
     kinds[(kinds == -1) & open_] = SIDEWALK
     kinds[kinds == -1] = COURT
-    for g in GARDENS:
+    for g in GARDENS.values():
         g = Polygon(g)
         kinds[np.isin(kinds, (COURT, SIDEWALK)) & shapely.within(inside, g) & (area > 12) & (thick > 0.8)] = GARDEN
     kinds[np.isin(kinds, (COURT, GARDEN)) & shapely.within(inside, Polygon(PAVED))] = SIDEWALK
@@ -542,22 +547,21 @@ def classify(faces, r, cut=()):
 PARVIS = [(652143, 6861732), (652237, 6861690), (652217, 6861652), (652203, 6861613), (652190, 6861622), (652160, 6861640), (652132, 6861683), (652123, 6861693)]
 # Stone all around Notre-Dame, without a line in the survey.
 PAVED = [(652211, 6861645), (652241, 6861629), (652244, 6861633), (652281, 6861613), (652298, 6861604), (652327, 6861592), (652342, 6861591), (652355, 6861597), (652363, 6861605), (652367, 6861620), (652364, 6861631), (652385, 6861660), (652246, 6861713)]
-# Parks and squares with lawns: rough outlines, the faces inside them count.
-GARDENS = [
-    [(652258, 6861590), (652290, 6861520), (652440, 6861470), (652470, 6861500), (652440, 6861600), (652375, 6861632), (652372, 6861590), (652262, 6861612)],
-    [(652062, 6861492), (652150, 6861492), (652165, 6861560), (652130, 6861592), (652085, 6861590), (652060, 6861560)],     # Viviani
-    [(651800, 6861372), (651915, 6861330), (651925, 6861420), (651800, 6861455)],               # Cluny
-    [(651535, 6862085), (651590, 6862075), (651625, 6862110), (651560, 6862170)],               # Vert-Galant
-    [(652150, 6862150), (652225, 6862130), (652260, 6862235), (652155, 6862235)],               # Tour Saint-Jacques
-    [(651395, 6860990), (651592, 6860990), (651570, 6861050), (651505, 6861165), (651440, 6861212), (651395, 6861222)],     # Luxembourg
-    [(651925, 6861210), (651980, 6861210), (651980, 6861250), (651925, 6861250)],               # Painleve
-    [(652440, 6861490), (652490, 6861480), (652490, 6861560), (652450, 6861560)],               # Ile-de-France
-    [(652408, 6861362), (652530, 6861362), (652530, 6861455), (652408, 6861455)],
-]
+# Parks and squares with lawns: rough outlines, the faces inside them count. See parks.py for what is in them.
+GARDENS = {
+    "notre_dame": [(652258, 6861590), (652290, 6861520), (652440, 6861470), (652470, 6861500), (652440, 6861600), (652375, 6861632), (652372, 6861590), (652262, 6861612)],
+    "viviani": [(652062, 6861492), (652150, 6861492), (652165, 6861560), (652130, 6861592), (652085, 6861590), (652060, 6861560)],
+    "cluny": [(651800, 6861372), (651915, 6861330), (651925, 6861420), (651800, 6861455)],
+    "vert_galant": [(651535, 6862085), (651590, 6862075), (651625, 6862110), (651560, 6862170)],
+    "saint_jacques": [(652150, 6862150), (652225, 6862130), (652260, 6862235), (652155, 6862235)],
+    "luxembourg": [(651395, 6860990), (651592, 6860990), (651570, 6861050), (651505, 6861165), (651440, 6861212), (651395, 6861222)],
+    "ecoles": [(651925, 6861210), (651980, 6861210), (651980, 6861250), (651925, 6861250)],
+    "ile_de_france": [(652440, 6861490), (652490, 6861480), (652490, 6861560), (652450, 6861560)],
+    "tino_rossi": [(652408, 6861362), (652530, 6861362), (652530, 6861455), (652408, 6861455)]}
 
 
 COLORS = {-2: (205, 190, 175), STREET: (70, 70, 80), SIDEWALK: (240, 220, 120), COURT: (225, 235, 225), GARDEN: (90, 170, 80),
-    QUAY: (190, 120, 60), WALL: (200, 0, 200), LANE: (150, 110, 90), WATER: (90, 150, 230), BRIDGE: (170, 60, 60), BRIDGE_WALK: (250, 140, 140)}
+    QUAY: (190, 120, 60), WALL: (200, 0, 200), LANE: (150, 110, 90), WATER: (90, 150, 230), BRIDGE: (170, 60, 60), BRIDGE_WALK: (250, 140, 140), PATH: (225, 205, 150), LAWN: (60, 140, 60)}
 
 
 def draw(r, where, scale, path):

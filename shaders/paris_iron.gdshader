@@ -1,5 +1,5 @@
 // Railings of Paris: cast iron drawn on a sheet that you can see through.
-// UV: meters along the railing and up from its foot. UV2: height, 0 plain or 1 with scrolls.
+// UV: meters along the railing and up from its foot. UV2: height, 0 plain, 1 with scrolls, 2 around a park.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, alpha_to_coverage;
 
@@ -34,7 +34,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	ALPHA_ANTIALIASING_EDGE = 0.1;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-	ALBEDO = vec3(0.014);
+	ALBEDO = UV2.y > 1.5 ? vec3(0.010, 0.026, 0.017) : vec3(0.014);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.4;
 	CITY_LIGHT

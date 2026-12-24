@@ -1,0 +1,306 @@
+"""The green parts of Paris for bake.py: how the parks are laid out, their railings, shrubs and flower beds, and every
+tree with its real place and height, from the street survey and the laser scan.
+
+The survey stops at the gates of the parks. Their paths come from the register's footpaths; what those leave open (where
+gravel ends and lawn begins, flower beds) is drawn by hand below, in Lambert 93.
+"""
+import math
+
+import numpy as np
+import shapely
+from scipy import ndimage
+from scipy.spatial import cKDTree
+from shapely.geometry import LineString, Point, Polygon
+
+import ground as G
+import sources
+import terrain as T
+
+SLENDER, ROUND, PLANE = range(3)          # the trees of tools/blender/tree.py, as in ParisChunks.TREES
+TALL = {SLENDER: 6.9, ROUND: 11.0, PLANE: 15.0}      # their height (m)
+WIDE = {SLENDER: 2.05, ROUND: 3.6, PLANE: 4.3}       # and the half width of their crowns
+
+
+class Park:
+    """walk: width of the sidewalk around it, where the survey has none; way: width of its paths; rail: height of its
+    railings, 0 without; ways: more paths; gravel, lawn: open places, and lawns in them; beds: lines of flowers; paved:
+    what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street."""
+
+    def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=()):
+        self.walk, self.way, self.rail, self.ways, self.gravel, self.lawn, self.beds = walk, way, rail, ways, gravel, lawn, beds
+        self.court, self.paved, self.line = court, paved, line
+
+
+def ring(x, y, r, n=20):
+    return [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)]
+
+
+LUX = lambda *q: [(651400 + x / 6.818, 6861220 - y / 6.818) for x, y in q]
+PARKS = {                                 # the names of ground.GARDENS
+    "notre_dame": Park(ways=[[(652228, 6861611), (652247, 6861602), (652273, 6861589), (652292, 6861573), (652310, 6861566), (652332, 6861563), (652363, 6861553)]],
+        gravel=[[(652386, 6861609), (652439, 6861587), (652429, 6861565), (652376, 6861585)]], lawn=[ring(652407, 6861587, 7.0)], beds=[ring(652407, 6861587, 6.4)]),
+    "viviani": Park(walk=3.6, gravel=[ring(652136.3, 6861555.7, 13.5)], lawn=[ring(652136.3, 6861555.7, 7.0)], beds=[ring(652136.3, 6861555.7, 6.4), ring(652136.3, 6861555.7, 5.6)]),
+    "cluny": Park(rail=1.8, ways=[[(651871, 6861428), (651862, 6861411), (651862, 6861399), (651875, 6861392), (651894, 6861380), (651917, 6861375)], [(651862, 6861411), (651848, 6861417), (651836, 6861426)]],
+        gravel=[ring(651862, 6861409, 9.0), ring(651836, 6861426, 4.5)], court=[[(651848, 6861362), (651884, 6861352), (651882, 6861340), (651843, 6861342)]],
+        paved=[[(651780, 6861373), (651791, 6861373), (651814, 6861358), (651827.5, 6861349.6), (651840, 6861342.4), (651853, 6861340.4), (651852, 6861315), (651780, 6861315)]]),
+    "vert_galant": Park(walk=0, rail=0),
+    "saint_jacques": Park(walk=4.6, gravel=[[(652236.8, 6862187.4), (652246.4, 6862200), (652258, 6862200), (652257.5, 6862177), (652250.6, 6862167), (652246.4, 6862159), (652242, 6862162), (652243.7, 6862174), (652235.4, 6862178)]]),
+    "luxembourg": Park(way=3.8, rail=2.2, line=[(651400 + x, 6861000 + y) for x, y in ((14, 214), (38, 207.5), (48, 203), (56.8, 199.5), (62.7, 195.9), (73.4, 187.4), (78.4, 182.3),
+            (86.6, 172.8), (91.3, 166), (95.6, 159.6), (115.2, 124), (156.8, 49.2), (158.6, 45.5), (170.4, 23.3), (171.8, 21.6), (177, 9.3), (180.5, -2))],
+        gravel=[LUX((0, 100), (345, 100), (330, 700), (300, 960), (440, 960), (440, 1080), (500, 1115), (490, 1500), (0, 1500)), LUX((498, 1115), (815, 1225), (800, 1500), (485, 1500)),
+            LUX((965, 965), (1080, 1180), (1165, 1345), (1080, 1330), (1010, 1300), (1055, 1170))],
+        lawn=[LUX((145, 140), (270, 140), (270, 235), (145, 235)), LUX((145, 315), (265, 315), (265, 390), (145, 390)), LUX((132, 535), (270, 535), (270, 712), (132, 712)),
+            LUX((125, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (122, 1000))],
+        beds=[LUX((132, 535), (270, 535), (270, 712), (132, 712), (132, 535)), LUX((125, 1000), (122, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (125, 1000))]),
+    "ecoles": Park(walk=2.0, rail=0),
+    "ile_de_france": Park(walk=2.5),
+    "tino_rossi": Park(walk=2.5, rail=0)}
+
+
+# --- The ground -----------------------------------------------------------------------------------
+
+def register(kind, natures, box):
+    """Objects of the register in that box: lines or polygons."""
+    out = []
+    for g, p in sources.layer(kind):
+        if str(p["nature"]).startswith(natures):
+            q = shapely.force_2d(shapely.geometry.shape(g))
+            if q.intersects(box):
+                out.append(q if q.geom_type.endswith("LineString") else q.buffer(0))
+    return out
+
+
+def crossings(lines, fence, room):
+    """Where paths come through a fence or a wall, with that much room to both sides. Not where they run along it."""
+    through = [q for l in lines for q in shapely.get_parts(l.intersection(fence)) if q.length < 3 * room]
+    return shapely.union_all([q.buffer(room) for q in through])
+
+
+def lay_out(faces, kinds, r):
+    """Cuts the parks out of the ground's faces: sidewalks, gravel and lawns. Fills r["parks"] for the rest of this file."""
+    F = np.array(faces, dtype=object)
+    frame = shapely.box(*r["area"])
+    trails = register("troncon_de_route", "Sentier", frame)
+    out, out_kinds, gone, laid = [], [], np.zeros(len(F), bool), {}
+
+    def put(g, kind):
+        got = []
+        for q in shapely.get_parts(shapely.get_parts(g)):
+            if q.geom_type == "Polygon" and q.area > 0.05:
+                out.append(q)
+                out_kinds.append(kind)
+                got.append(q)
+        return got
+    for name, outline in G.GARDENS.items():
+        park, outline = PARKS[name], Polygon(outline)
+        low = name == "vert_galant"
+        mine = np.flatnonzero((kinds == (G.QUAY if low else G.GARDEN)) & shapely.intersects(F, outline))
+        if low:
+            mine = mine[shapely.area(F[mine]) > 200]
+        if not len(mine):
+            continue
+        # With the frames of flower beds, which the survey draws as low walls and slabs.
+        near = np.flatnonzero(shapely.dwithin(F, outline, 25))
+        touching = near[np.isin(kinds[near], (G.SIDEWALK,)) & (2 * shapely.area(F[near]) / shapely.length(F[near]) < 1.2)]
+        around = shapely.union_all(F[mine]).buffer(.03)
+        mine = np.concatenate([mine, touching[shapely.length(shapely.intersection(shapely.boundary(F[touching]), around)) > .6 * shapely.length(F[touching])]])
+        street = shapely.union_all(F[near][np.isin(kinds[near], (G.STREET, G.BRIDGE))], grid_size=G.SNAP)
+        whole = shapely.union_all(F[mine], grid_size=G.SNAP)
+        lines = [l for l in trails if l.intersects(whole)] + [LineString(w) for w in park.ways]
+        gravel = [l.buffer(park.way / 2, cap_style="flat") for l in lines] + [Polygon(g) for g in park.gravel]
+        gravel = shapely.union_all(gravel).difference(shapely.union_all([Polygon(g) for g in park.lawn]))
+        # Gates: no wall stands across a path.
+        for k in near[(kinds[near] == G.WALL) & shapely.intersects(F[near], gravel) & shapely.dwithin(F[near], whole, .05)]:
+            opened = T.flat(shapely.intersection(F[k], crossings(lines, F[k].buffer(.2), park.way / 2), grid_size=G.SNAP))
+            if opened.area > .1:
+                gone[k] = True
+                put(opened, G.PATH)
+                put(shapely.difference(F[k], opened, grid_size=G.SNAP), G.WALL)
+        walk = T.flat(shapely.intersection(whole, shapely.union_all([street.buffer(park.walk) if park.walk else Polygon(), *[Polygon(g) for g in park.paved]]), grid_size=G.SNAP))
+        if park.line:
+            cut = LineString(park.line).buffer(.12, cap_style="flat")
+            parts = shapely.get_parts(T.flat(shapely.difference(whole, cut, grid_size=G.SNAP)))
+            by_street = shapely.area(shapely.intersection(parts, street.buffer(.5))) > .5
+            walk = T.flat(shapely.union_all([walk, shapely.intersection(whole, cut), *parts[by_street | (shapely.area(parts) < 12)]], grid_size=G.SNAP))
+        court = T.flat(shapely.intersection(whole, shapely.union_all([Polygon(g) for g in park.court]), grid_size=G.SNAP))
+        inside = T.flat(shapely.difference(whole, shapely.union_all([walk, court]), grid_size=G.SNAP))
+        lawn = T.flat(shapely.difference(inside, gravel, grid_size=G.SNAP))
+        lawn = T.flat(shapely.intersection(lawn.buffer(-.5).buffer(.5), lawn, grid_size=G.SNAP))       # no slivers
+        gravel = T.flat(shapely.difference(inside, lawn, grid_size=G.SNAP))
+        gone[mine] = True
+        put(walk, G.SIDEWALK), put(court, G.COURT), put(gravel, G.PATH), put(lawn, G.LAWN if low else G.GARDEN)
+        laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines)
+    W = np.array([f for f, k in zip([*F[~gone], *out], [*kinds[~gone], *out_kinds]) if k == G.WALL], dtype=object)
+    for name, v in laid.items():
+        # Low walls between the inside and the sidewalk: railings stand on them.
+        edge = shapely.boundary(v["inside"]).buffer(.05)
+        low = W[shapely.intersects(W, edge)] if PARKS[name].rail else W[:0]
+        v["base"] = base = shapely.union_all(low[shapely.dwithin(low, v["walk"], .05)], grid_size=G.SNAP)
+        # Railings: where the inside meets the sidewalk, or a low wall along it. Gates where paths come out.
+        v["fence"] = Polygon()
+        if PARKS[name].rail:
+            gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), PARKS[name].way / 2 + .1)
+            v["fence"] = shapely.boundary(v["inside"]).intersection(shapely.union_all([v["walk"], base]).buffer(.06)).difference(gates)
+    r["parks"] = laid
+    r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
+        if any(p.intersection(v["inside"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
+    return list(F[~gone]) + out, np.concatenate([kinds[~gone], np.array(out_kinds, int)])
+
+
+# --- Trees ----------------------------------------------------------------------------------------
+
+def looked_up(raster, area, xy):
+    c = np.clip(((xy[:, 0] - area[0]) * 2).astype(int), 0, raster.shape[1] - 1)
+    r = np.clip(((area[3] - xy[:, 1]) * 2).astype(int), 0, raster.shape[0] - 1)
+    return raster[r, c]
+
+
+def crowns(h, area, allowed, least=3.2):
+    """The tops of the trees in the laser scan: x, y, height. h: height of what stands on the ground, 50 cm per pixel."""
+    s = ndimage.gaussian_filter(h, 1.6)
+    top = (s == ndimage.maximum_filter(s, 9)) & (s > least) & allowed
+    j, i = np.nonzero(top)
+    order = np.argsort(-s[j, i])
+    j, i = j[order], i[order]
+    q = np.column_stack([area[0] + (i + .5) / 2, area[3] - (j + .5) / 2])
+    z = s[j, i]
+    tree, gone, keep = cKDTree(q), np.zeros(len(q), bool), []
+    for a in range(len(q)):
+        if not gone[a]:
+            keep.append(a)
+            gone[tree.query_ball_point(q[a], 1.6 + .16 * z[a])] = True
+    return np.column_stack([q[keep], z[keep]])
+
+
+def sizes(q, tall):
+    """The kind of each tree, and the half width of its crown: big ones leave room for their neighbours."""
+    d = cKDTree(q).query(q, k=3)[0][:, 1:].mean(axis=1) if len(q) > 2 else np.full(len(q), 9.0)
+    luck = (np.sin(q[:, 0] * 12.9898 + q[:, 1] * 78.233) * 43758.5453) % 1
+    kind = np.where(tall < 8.3, SLENDER, np.where(tall < 11.5 + 2.5 * luck, ROUND, PLANE))
+    wide = np.array([WIDE[k] for k in range(3)])[kind] * tall / np.array([TALL[k] for k in range(3)])[kind]
+    return kind, np.clip(np.minimum(wide, d * .62), wide * .62, wide * 1.1)
+
+
+# Building sites around the cathedral while it was scanned: huts, tents, scaffolding and cranes.
+SITES = [[(652226, 6861640), (652258, 6861600), (652262, 6861588), (652244, 6861606), (652224, 6861612)], [(652244, 6861626), (652262, 6861608), (652244, 6861598), (652232, 6861606)],
+    [(652288, 6861605), (652326, 6861590), (652345, 6861592), (652362, 6861570), (652345, 6861562), (652300, 6861568)], [(652366, 6861608), (652440, 6861582), (652432, 6861562), (652374, 6861582), (652364, 6861585)],
+    [(652366, 6861545), (652408, 6861530), (652404, 6861518), (652362, 6861530)], [(652310, 6861566), (652345, 6861552), (652340, 6861540), (652306, 6861552)]]
+
+
+def trees(r, levels, log):
+    """Every tree: x, y, height of its foot (the export gives it the ground's), how tall it is, half width of the crown, kind."""
+    area = r["area"]
+    h = np.nan_to_num(sources.heights("MNH", area)).clip(0, 40).astype(np.float32)
+    kind_at = levels.kind
+    survey = np.array([q[0] for q, _ in r["survey"].get("Arbre", [])])[:, :2]
+    survey = survey[(survey[:, 0] > area[0]) & (survey[:, 0] < area[2]) & (survey[:, 1] > area[1]) & (survey[:, 1] < area[3])]
+    kind = looked_up(kind_at, area, survey)
+    survey = survey[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
+    twice = cKDTree(survey).query_pairs(1.0, output_type="ndarray")          # the survey has some trees twice
+    survey = np.delete(survey, np.unique(twice[:, 1]), axis=0)
+    # A street tree is as tall as the scan sees it, away from the houses. Those planted since stand in for older ones.
+    free = np.where(ndimage.binary_dilation(kind_at == G.HOUSE, iterations=2), 0, h)
+    tall = looked_up(ndimage.maximum_filter(ndimage.gaussian_filter(free, 1.2), 7), area, survey)
+    near = cKDTree(survey).query(survey, k=min(12, len(survey)))[1]
+    usual = np.median(np.where(tall[near] > 4, tall[near], np.nan_to_num(np.nanmedian(np.where(tall > 4, tall, np.nan)))), axis=1)
+    tall = np.where(tall < np.maximum(4.0, usual * .55), usual * .85, tall)
+    tall = np.clip(tall, 5.0, 21.0)
+    # Parks and courtyards: what the scan shows.
+    wood = register("zone_de_vegetation", ("Bois", "For", "Haie"), shapely.box(*area))
+    wood = G.paint(np.array([p for g in wood for p in shapely.get_parts(g.buffer(1.5))], dtype=object), range(sum(shapely.get_num_geometries(g.buffer(1.5)) for g in wood)), area) >= 0
+    open_ = np.isin(kind_at, (G.GARDEN, G.PATH, G.LAWN)) | (kind_at == G.COURT) & wood
+    open_ &= ~ndimage.binary_dilation(kind_at == G.HOUSE, iterations=4)
+    found = crowns(h, area, open_)
+    sites = shapely.union_all([Polygon(s).buffer(0) for s in SITES])
+    found = found[~shapely.contains_xy(sites, found[:, 0], found[:, 1])]
+    found = found[cKDTree(survey).query(found[:, :2])[0] > np.maximum(3.0, found[:, 2] * .2)]
+    q = np.concatenate([survey, found[:, :2]])
+    tall = np.concatenate([tall, np.clip(found[:, 2] * 1.04, 3.2, 24.0)])
+    pools = shapely.union_all(r["pools"]).buffer(1.0)
+    paths = shapely.union_all([l.buffer(1.2) for v in r["parks"].values() for l in v["lines"]])       # room to walk
+    ok = ~shapely.contains_xy(pools, *q.T)
+    ok[len(survey):] &= ~shapely.contains_xy(paths, *q[len(survey):].T)
+    q, tall = q[ok], tall[ok]
+    kind = looked_up(kind_at, area, q)
+    z = levels.at(np.where(np.isin(kind, (G.QUAY, G.LAWN)), T.LOW, T.UPPER), q[:, 0], q[:, 1]) + T.STEP / 2
+    shape, wide = sizes(q, tall)
+    log("  %d trees: %d in the streets, %d found in parks and courts; %d slender, %d round, %d plane trees" % (len(q), len(survey), len(found), *np.bincount(shape, minlength=3)))
+    return np.column_stack([q, z, tall, wide, shape])
+
+
+# --- What stands on the ground --------------------------------------------------------------------
+
+def spread(shape, gap, rng):
+    """Places at least `gap` apart, all over a shape."""
+    if shape.is_empty:
+        return np.zeros((0, 2))
+    x0, y0, x1, y1 = shape.bounds
+    i, j = np.meshgrid(np.arange(int((x1 - x0) / gap) + 1), np.arange(int((y1 - y0) / gap / .87) + 1))
+    q = np.column_stack([(x0 + (i + j % 2 * .5) * gap).ravel(), (y0 + j * gap * .87).ravel()]) + rng.uniform(-.2, .2, (i.size, 2)) * gap
+    return q[shapely.contains_xy(shape, *q.T)]
+
+
+def along(line, gap):
+    n = max(int(line.length / gap), 1)
+    return shapely.get_coordinates(shapely.line_interpolate_point(line, (np.arange(n) + .5) * line.length / n))
+
+
+def furnish(r, levels, planted, put, height, log):
+    """Shrubs, flowers and benches in the parks. Returns their railings: a, b (x, y, height of the foot), height."""
+    area, rng = r["area"], np.random.default_rng(1984)
+    h = np.nan_to_num(sources.heights("MNH", area))
+    stems = cKDTree(planted[:, :2])
+    pools = shapely.union_all(r["pools"])
+    rails, count = [], {"shrub": 0, "flowers": 0, "bench": 0}
+
+    def plant(what, q, size):
+        put(what, q, (math.cos(size * 99), math.sin(size * 99)), 0.0, float(rng.integers(0, 6)), size)
+        count[what] += 1
+    for name, v in r["parks"].items():
+        park = PARKS[name]
+        beds = [LineString(b) for b in park.beds]
+        lawn = v["lawn"].difference(pools.buffer(.8)).difference(shapely.union_all(beds).buffer(.8) if beds else Polygon())
+        fence = v["fence"]
+        if park.rail:
+            middle = v["base"].buffer(-.1)
+            for l in shapely.get_parts(shapely.line_merge(fence)):
+                if l.geom_type != "LineString" or l.length < .8:
+                    continue
+                foot = []
+                for q in shapely.get_coordinates(shapely.segmentize(l.simplify(.12), 6.0)):
+                    on_wall = not middle.is_empty and middle.distance(Point(q)) < .4
+                    if on_wall:
+                        q = np.array(shapely.shortest_line(middle, Point(q)).coords[0])
+                    foot.append((q, height(q) + (T.BASE if on_wall else 0), park.rail - (T.BASE if on_wall else 0)))
+                rails += [(*a, za, *b, zb, min(ha, hb)) for (a, za, ha), (b, zb, hb) in zip(foot[:-1], foot[1:]) if math.dist(a, b) > .05]
+            # A hedge behind them.
+            for l in shapely.get_parts(shapely.line_merge(fence.buffer(1.0, cap_style="flat").boundary.intersection(lawn))):
+                if l.geom_type == "LineString" and l.length > 1:
+                    for q in along(l, 1.0):
+                        plant("shrub", q, rng.uniform(1.0, 1.35))
+        # Shrubs where the scan has something low, and here and there under the trees.
+        inner = lawn.buffer(-.9).difference(fence.buffer(2.0) if park.rail else Polygon())
+        q = spread(inner, 1.35, rng)
+        if len(q):
+            up = looked_up(h, area, q)
+            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg")
+            clump = np.sin(q[:, 0] * .43 + 1.3 * np.sin(q[:, 1] * .31)) * np.sin(q[:, 1] * .39 + 1.1 * np.sin(q[:, 0] * .27)) > .72
+            away = stems.query(q)[0] > .7
+            s = away & ((up > .5) & (up < 3.0) & (rng.random(len(q)) < .8) | wild & clump & (up > 4))
+            for p, t in zip(q[s], up[s]):
+                plant("shrub", p, np.clip(t, .8, 1.9) if t < 3 else rng.uniform(.8, 1.4))
+        for b in beds:
+            for q in along(b, .48):
+                plant("flowers", q, rng.uniform(.85, 1.2))
+        # Benches beside the paths, facing them.
+        green = v["lawn"].buffer(-.3)
+        for l in v["lines"]:
+            for n, u in enumerate(np.arange(6, l.length - 4, 11)):
+                a, b = (np.array(l.interpolate(u + e).coords[0][:2]) for e in (-.5, .5))
+                side = np.array([-(b - a)[1], (b - a)[0]]) / max(math.dist(a, b), 1e-6) * (1 if n % 2 else -1)
+                q = (a + b) / 2 + side * (park.way / 2 - .05 + .45)
+                if v["gravel"].contains(Point((a + b) / 2)) and green.contains(Point(q + side * .3)) and stems.query(q)[0] > 1.3 and not pools.buffer(2).contains(Point(q)):
+                    put("bench", q, -side, 1.2)
+                    count["bench"] += 1
+    log("  parks: %d shrubs, %d flowers, %d benches, %.0f m of railings" % (count["shrub"], count["flowers"], count["bench"], sum(math.dist(q[:2], q[3:5]) for q in rails)))
+    return np.array(rails, float).reshape(-1, 7)

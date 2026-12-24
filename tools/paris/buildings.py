@@ -48,9 +48,9 @@ def describe(homes, r, log):
         if not (low - 6 < eave < high + 1.0) or eave < ground + 2:
             eave = low
         rise = float(np.clip(high - eave, 0, 9))
-        special = p["nature"] in SPECIAL
+        special = p["nature"] in SPECIAL and g.area > 60        # not fountains and statues
         public = p["usage_1"] in ("Commercial et services", "Religieux") and g.area > 900
-        if special:
+        if p["nature"] in SPECIAL:
             style = MONUMENT
         elif year >= 1945:
             style = MODERN
@@ -68,7 +68,7 @@ def describe(homes, r, log):
             style = [OLD, RESTORATION, HAUSSMANN][int(rng.integers(3))]
         code = (p.get("materiaux_de_la_toiture") or "")[:1]
         roof = {"1": TILES, "2": SLATE, "3": ZINC, "4": FLAT}.get(code, SLATE if special else ZINC)
-        if rise < 1.0 or style == MODERN and rise < 2.5:
+        if rise < 1.0 or style == MODERN and rise < 2.5 or style == MONUMENT and g.area < 60:
             roof = FLAT
         elif roof == FLAT:
             roof = ZINC

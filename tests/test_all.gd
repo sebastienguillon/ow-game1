@@ -625,6 +625,7 @@ func _test_paris() -> void:
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
 	_check_paris_lights(map)
+	_check_parks(map)
 	await _check_parked_look(game.traffic)
 
 	# On foot to the car, and away with it.
@@ -735,6 +736,51 @@ func _check_paris_lights(map: ParisMap) -> void:
 		if Vector2(at.x - node.x, at.z - node.z).length() > 45.0:
 			astray += 1
 	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
+
+
+## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
+func _check_parks(map: ParisMap) -> void:
+	var cell := 10.0
+	var near := {}                                # Vector2i of a square -> links that touch it
+	var links := map.roads.links
+	for i in range(0, links.size(), 3):
+		var a := map.roads.walk[links[i]]
+		var b := map.roads.walk[links[i + 1]]
+		for k in ceili(a.distance_to(b) / 5.0) + 1:
+			var c := Vector2i((a.move_toward(b, k * 5.0) / cell).floor())
+			for d: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if not near.has(c + d):
+					near[c + d] = {}
+				near[c + d][i] = true
+	var trees := 0
+	var afloat := 0
+	var in_way := 0
+	var rails := 0
+	var barred := 0
+	for k: Vector2i in map._keys:
+		var data := ParisMap.read("chunk_%d_%d.bin" % [k.x, k.y])
+		var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
+		for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
+			var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
+			var q := Vector2(at.x, at.z)
+			trees += 1
+			afloat += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
+			for l: int in near.get(Vector2i((q / cell).floor()), {}):
+				if Geometry2D.get_closest_point_to_segment(q, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]).distance_to(q) < 0.3:
+					in_way += 1
+					break
+		var r: PackedFloat32Array = data["rails"]
+		for i in range(0, r.size(), ParisDetail.RAIL):
+			var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
+			var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
+			rails += 1
+			for l: int in near.get(Vector2i(((a + b) * 0.5 / cell).floor()), {}):
+				if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
+					barred += 1
+					break
+	check(trees > 1500 and afloat <= trees / 100, "%d trees stand on the ground (%d do not)" % [trees, afloat])
+	check(in_way <= trees / 100, "and leave room to walk (%d on a footpath)" % in_way)
+	check(rails > 100 and barred == 0, "no railing bars a footpath (%d of %d)" % [barred, rails])
 
 
 ## A car stops at a lamp post.

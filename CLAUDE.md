@@ -46,8 +46,10 @@ Next, in the order the owner accepted: cars that belong there, trees in the park
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
   550 MB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 5 minutes,
-  `bake.py export` only the last step. Each step's file starts with what it does. Every bake adds 25 MB to git: commit it
-  once per piece.
+  `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
+  area. Each step's file starts with what it does. Every bake adds 25 MB to git: commit it once per piece.
+- Parks are laid out in `parks.py`: what the survey leaves open there is drawn by hand. After enlarging the area, add its
+  parks to `GARDENS` and `PARKS`.
 - Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
 - Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
   bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for
@@ -55,7 +57,9 @@ Next, in the order the owner accepted: cars that belong there, trees in the park
 - Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - Materials are numbers in UV2 (`paris.gdshader`, `paris_parts.gdshaderinc`), the same in `bake.py`: keep them in step.
-- Triangles are cheap here (a million cost 0.3 ms); layers of leaves are not (see `leaves.gdshader`).
+- Triangles are cheap here (a million cost 0.3 ms); layers of leaves are not (see `leaves.gdshader`). So leaf cards are cut to
+  the twig on them, and shadows come from solid shapes (`shade` in `tools/blender/tree.py`).
+- A white glow around a black dot in a picture is a pixel without a valid colour: look for a negative number under `pow()`.
 
 ## Settings
 
