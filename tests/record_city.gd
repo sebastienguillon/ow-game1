@@ -1,6 +1,6 @@
 extends SceneTree
 ## Records what the city sounds like somewhere at some hour: everything, and in a second file the city without its cars.
-## The game's own options say where and when.
+## The game's own options say where and when. With --walk, the player walks straight on; --yaw=90 says which way.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/record_city.gd -- --at=-60,-290 --hour=15 --seconds=15 --wav=C:/some/place
 
 var game: Node
@@ -27,6 +27,8 @@ func _start() -> void:
 	for p in game.city_sounds.get_children():
 		_move(p)
 	game.city_sounds.child_entered_tree.connect(_move)
+	if game.args.has("walk"):
+		Input.action_press("move_forward")
 	physics_frame.connect(_tick)
 
 

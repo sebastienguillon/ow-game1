@@ -1,9 +1,9 @@
 """Makes the sounds of the city that are not recorded: bells, blackbirds, swifts, leaves, water, distant traffic,
-what one hears at a cafe apart from the voices, and footsteps.
+and what one hears at a cafe apart from the voices.
 
   tools/paris/.venv/Scripts/python.exe tools/audio/city.py [name ...] [--out folder]
 
-Voices, sparrows and pigeons are cut from recordings: see recorded.py. The game plays all of them in
+Voices, footsteps, sparrows and pigeons are cut from recordings: see recorded.py. The game plays all of them in
 scripts/audio/city_sounds.gd.
 """
 import sys
@@ -296,57 +296,6 @@ def knock():
     return peaked(fade(x, 0, .1), -4), RATE, False
 
 
-# --- Footsteps -----------------------------------------------------------------------------------------------
-
-def step(seed, shoe):
-    """One step on stone: the heel, then the sole. `shoe`: "sole" (leather) or "soft" (rubber)."""
-    def make():
-        rng = np.random.default_rng(seed)
-        n = seconds(.34)
-        f = freqs(n)
-        t = np.arange(n) / RATE
-        heel, sole, click, thud, scuff = {"sole": (1, .45, 1.0, .9, .20), "soft": (.7, .5, .16, 1.0, .30)}[shoe]
-        roll = rng.uniform(.075, .11)
-        x = np.zeros(n)
-        for at, hard in ((.006, heel), (.006 + roll, sole * rng.uniform(.7, 1.2))):
-            m = n - seconds(at)
-            k = rng.uniform(.9, 1.12)
-            x[n - m:] += hard * click * ring(m, RATE, [(c * k, life, s, c) for c, life, s in ((620, .009, .7), (1180, .007, 1), (1900, .005, .8), (3100, .0035, .5), (4700, .002, .3))])
-            x[n - m:] += hard * thud * ring(m, RATE, [(115 * k, .018, .8, .4), (205 * k, .013, .7, 0), (340 * k, .009, .5, 1)])
-        rub = apply(noise(rng, n), band(f, 900, 5200, 1)) * np.exp(-((t - .03 - roll * .6) / .035) ** 2)
-        x = x / np.max(np.abs(x)) + scuff * rub / np.max(np.abs(rub))
-        return peaked(fade(apply(x, low(f, 7500, 1)), .001, .06), -5), RATE, False
-    return make
-
-
-def crunch(seed, grass=False):
-    """One step on the gravel of a park (or its lawn): the grains shift under the heel, then under the sole."""
-    def make():
-        rng = np.random.default_rng(seed)
-        n = seconds(.42)
-        f = freqs(n)
-        x = np.zeros(n)
-        k = 90 if grass else 190
-        first = rng.random(k) < .45
-        at = np.where(first, .01 + rng.gamma(2.0, .014, k), .12 + rng.gamma(2.2, .024, k))
-        for a, s in zip(at, rng.exponential(1, k)):
-            if a < .36:
-                x[seconds(a)] += s * rng.choice((-1, 1)) * (1 if a < .1 else .8)
-        if grass:
-            x = apply(np.convolve(x, np.exp(-np.arange(700) / 160), "full")[:n] * noise(rng, n), band(f, 700, 5200, 1) * bell(f, 2300, .8, 4))
-        else:
-            grains = np.zeros(n)
-            for c in np.geomspace(900, 7000, 14) * rng.uniform(.9, 1.1, 14):          # stones of many sizes, each with its own note
-                mine = np.where(rng.random(n) < .22, x, 0)
-                grains += apply(mine, np.abs(resonance(f, c, 5)) * (1800 / c) ** .35)
-            x = grains
-        t = np.arange(n) / RATE
-        thud = ring(n, RATE, [(90, .02, 1, .3), (150, .015, .6, 0)]) + .5 * np.roll(ring(n, RATE, [(110, .02, 1, 0)]), seconds(.12)) * (t > .12)
-        x = x / np.max(np.abs(x)) + (.35 if grass else .22) * thud / np.max(np.abs(thud))
-        return peaked(fade(apply(x, low(f, 8500, 1)), .001, .08), -6), RATE, False
-    return make
-
-
 SOUNDS = {
     "bell_great": stroke(611, 185, 13), "bell_church": stroke(612, 262, 10), "bell_small": stroke(613, 415, 7, RATE),
     **{"blackbird%d" % (k + 1): blackbird(620 + k) for k in range(10)}, **{"swifts%d" % (k + 1): swifts(640 + k, 3 + k) for k in range(3)},
@@ -354,8 +303,6 @@ SOUNDS = {
     "cup1": tableware(701, "cup"), "cup2": tableware(702, "cup"), "cup3": tableware(703, "cup"), "plate1": tableware(704, "plate"), "plate2": tableware(705, "plate"),
     "glass1": tableware(706, "glass"), "glass2": tableware(707, "glass"), "spoon1": tableware(708, "spoon"), "spoon2": tableware(709, "spoon"),
     "chair1": chair(711), "chair2": chair(712), "steam": steam, "knock": knock,
-    **{"step_%s%d" % (shoe, k + 1): step(800 + 10 * i + k, shoe) for i, shoe in enumerate(("sole", "soft")) for k in range(4)},
-    **{"step_gravel%d" % (k + 1): crunch(840 + k) for k in range(4)}, **{"step_grass%d" % (k + 1): crunch(850 + k, True) for k in range(3)},
 }
 
 if __name__ == "__main__":

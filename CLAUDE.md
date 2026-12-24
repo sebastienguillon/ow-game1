@@ -96,6 +96,9 @@ palaces, the sounds of the city. Next, in the order the owner accepted: a larger
 - What made the first engines sound thin: they were nearly pure tones. A real engine is mostly gas noise above about 500 Hz
   (`grain`), has nothing below its firing note (`fading`), and a small engine has next to no bass. Compare the levels of the
   half orders and the share of noise with a recording, not only the broad tone.
+- Steps, knocks and other blows built from a few ringing tones sound like toys ("chopsticks hitting a piece of tupperware"): one note
+  stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
+  the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
 - **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
   `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
   checks the loops and the gears.

@@ -602,7 +602,7 @@ func _step(p: Person, at: Vector3, more: float) -> void:
 	if what == "":
 		what = "soft" if p.who in SOFT_SHOES else "sole"
 	var hard: float = {"walk": 0.0, "brisk": 1.0, "jog": 3.0, "sprint": 4.0}.get(p.clip, 1.0)
-	single(Sound.pick("step_" + what), at, hard + more, 0.07)
+	single(Sound.pick("step_" + what), at, hard + more + _rng.randf_range(-1.5, 1.5), 0.05)
 
 
 ## What one walks on there: 0 stone or asphalt, 1 gravel, 2 grass.

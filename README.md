@@ -183,8 +183,8 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
   whoever loses a car to you calls "Au voleur !".
-- **The voices, sparrows and pigeons are recordings**, all in the public domain; the voices are volunteers acting old French
-  comedies ([docs/CREDITS.md](docs/CREDITS.md)). Everything else in the city is generated, like the cars.
+- **The voices, footsteps, sparrows and pigeons are recordings**, all in the public domain; the voices are volunteers acting old
+  French comedies ([docs/CREDITS.md](docs/CREDITS.md)). Everything else in the city is generated, like the cars.
 
 ## Performance
 

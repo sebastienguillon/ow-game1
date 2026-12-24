@@ -1,12 +1,13 @@
-"""Cuts the sounds that come from recordings: voices, the murmur of a full cafe, sparrows and pigeons.
+"""Cuts the sounds that come from recordings: voices, the murmur of a full cafe, sparrows, pigeons and footsteps.
 
   tools/paris/.venv/Scripts/python.exe tools/audio/recorded.py [name ...] [--out folder]
 
 All recordings are in the public domain (docs/CREDITS.md). They are downloaded into tools/audio/raw the first time, which
-needs curl; reading them needs ffmpeg. The voices are those of volunteers of LibriVox who acted old French comedies: one hears
+needs curl and 7-Zip; reading them needs ffmpeg. The voices are those of volunteers of LibriVox who acted old French comedies: one hears
 single phrases at the tables nearby (TALK_M, TALK_W), cries (CRY_M, CRY_W, CRY_THIEF) and a mix of many voices, too dense to follow, from further away.
 """
 import os
+import shutil
 import subprocess
 import sys
 import numpy as np
@@ -28,9 +29,19 @@ SOURCES = {
     "dandin1.mp3": ARCHIVE + "george_dandin_2002_librivox/georgedandin_1_moliere.mp3", "dandin2.mp3": ARCHIVE + "george_dandin_2002_librivox/georgedandin_2_moliere.mp3",
     "prec10.mp3": ARCHIVE + "precieusesridicules_1012_librivox/precieusesridicules_10_moliere.mp3", "prec12.mp3": ARCHIVE + "precieusesridicules_1012_librivox/precieusesridicules_12_moliere.mp3",
     "sparrow1.oga": COMMONS + "Joseph%20Sardin%20-%20Passer%20domesticus%20tschilp%20call.oga", "sparrow2.ogg": COMMONS + "House%20Sparrow.ogg",
-    "sparrow3.ogg": COMMONS + "Passer%20domesticus.ogg", "pigeon1.ogg": COMMONS + "Ringeltaube%20%28ruft%29.ogg"}
+    "sparrow3.ogg": COMMONS + "Passer%20domesticus.ogg", "pigeon1.ogg": COMMONS + "Ringeltaube%20%28ruft%29.ogg",
+    "leather.flac": ARCHIVE + "Red_Library_Footsteps_4/R27-45-Footsteps%20on%20Hard%20Surface.flac", "gravel.flac": ARCHIVE + "Red_Library_Footsteps_4/R19-18-Footsteps%20on%20Gravel%20Path.flac",
+    "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}
+
+
+def download(name):
+    path = os.path.join(RAW, name)
+    if not os.path.exists(path):
+        os.makedirs(RAW, exist_ok=True)
+        subprocess.run(["curl", "-sfL", "--retry", "2", "-A", "sound-research/1.0 (generic script)", SOURCES[name], "-o", path], check=True)
+    return path
 
 
 def recording(name, rate=RATE):
@@ -38,8 +49,11 @@ def recording(name, rate=RATE):
     if name not in _read:
         path = os.path.join(RAW, name)
         if not os.path.exists(path):
-            os.makedirs(RAW, exist_ok=True)
-            subprocess.run(["curl", "-sfL", "--retry", "2", "-A", "sound-research/1.0 (generic script)", SOURCES[name], "-o", path], check=True)
+            if name.startswith("Fantozzi-S"):
+                packed = download("Fantozzi-footsteps.7z")
+                subprocess.run([shutil.which("7z") or "C:/Program Files/7-Zip/7z.exe", "e", "-y", "-o" + RAW, packed, "*.flac", "-r"], check=True, stdout=subprocess.DEVNULL)
+            else:
+                download(name)
         if not os.path.exists(path + ".raw"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-ac", "1", "-ar", str(rate), "-f", "s16le", path + ".part"], check=True)
             os.replace(path + ".part", path + ".raw")
@@ -222,7 +236,61 @@ def phrase(name, start, end, cry=False):
     return make
 
 
+# --- Footsteps -----------------------------------------------------------------------------------------
+
+# An earlier version built them from a few ringing tones. "Like chopsticks on a piece of tupperware": a single note stuck out by
+# 12 to 14 dB. In these it is 4 to 7 dB, as in most real steps.
+LEATHER = [3.01, 4.82, 6.16, 7.27, 8.29, 8.86, 9.40, 10.97, 12.52]       # where the heel comes down (s)
+GRAVEL = [3.60, 4.02, 4.39, 4.77, 6.69, 7.07, 8.62, 8.98]
+SINGLE = ["L1", "R1", "L2", "R2", "L3", "R3"]
+
+
+def heel(x):
+    """Where a step begins: the first moment nearly as loud as the loudest."""
+    e = np.convolve(x * x, np.ones(RATE // 200), "same")
+    return int(np.argmax(e > e.max() * .15))
+
+
+def on_ground(x, loud, dull, thud=0.0):
+    """Filtered, and as loud as the others in its loudest 200 ms."""
+    f = freqs(len(x), RATE)
+    x = apply(x, high(f, 70, 2) * low(f, dull, 1) * bell(f, 140, .8, thud))
+    n = RATE // 5
+    x = x * db(loud - max(loudness(x[i:i + n], RATE) for i in range(0, max(1, len(x) - n), n // 4)))
+    return soft(fade(x, .002, .16)), RATE, False
+
+
+def step_of(name, at, length, before=.012):
+    """A step from a recording, with the moment of the heel always at the same place."""
+    x = part(name, max(0, at - .06), at + length + .1)
+    a = max(0, heel(x) - int(before * RATE))
+    return x[a:a + int(length * RATE)]
+
+
+def on_stone(k, leather):
+    def make():
+        rub = step_of("Fantozzi-Stone%s.flac" % SINGLE[k % 6], 0, .34)
+        if not leather:
+            return on_ground(rub, -30, 4200, 3)
+        x = step_of("leather.flac", LEATHER[k], .34)
+        x = x * np.exp(-np.maximum(np.arange(len(x)) / RATE - .06, 0) / .07)         # without the room it was recorded in
+        x, rub = (y / np.sqrt(np.mean(y * y)) for y in (x, rub))
+        n = max(len(x), len(rub))
+        return on_ground(np.pad(x, (0, n - len(x))) + .7 * np.pad(rub, (0, n - len(rub))), -28.5, 5000, 3)
+    return make
+
+
+def on_gravel(k):
+    return lambda: on_ground(step_of("gravel.flac", GRAVEL[k], .36), -28, 8000)
+
+
+def on_grass(k):
+    return lambda: on_ground(step_of("Fantozzi-Sand%s.flac" % SINGLE[k], 0, .34), -32, 2600, 6)
+
+
 SOUNDS = {
+    **{"step_sole%d" % (k + 1): on_stone(k, True) for k in range(len(LEATHER))}, **{"step_soft%d" % (k + 1): on_stone(k, False) for k in range(6)},
+    **{"step_gravel%d" % (k + 1): on_gravel(k) for k in range(len(GRAVEL))}, **{"step_grass%d" % (k + 1): on_grass(k) for k in range(6)},
     **{"sparrow%d" % (k + 1): chirp(*c) for k, c in enumerate(CHIRPS)}, "pigeon1": coo(2.33, 5.25), "pigeon2": coo(5.17, 8.55),
     "murmur_few1": murmur(901, 5, .3), "murmur_few2": murmur(902, 6, .3), "murmur_many1": murmur(903, 15, .5), "murmur_many2": murmur(904, 17, .5),
     **{"%s%d" % (kind, k + 1): phrase(*p[:3], kind[:3] == "cry") for kind, rows in (("talk_m", TALK_M), ("talk_w", TALK_W), ("cry_m", CRY_M), ("cry_w", CRY_W), ("cry_thief", CRY_THIEF)) for k, p in enumerate(rows)},

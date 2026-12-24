@@ -13,15 +13,21 @@ const SPEED := 343.0            ## Of sound (m/s).
 
 static var _files := {}
 static var _counts := {}
+static var _picked := {}
 
 
 static func file(title: String) -> AudioStreamWAV:
 	return _files[title]
 
 
-## One of the files title1, title2...
+## One of the files title1, title2... Never the same twice in a row.
 static func pick(title: String) -> String:
-	return title + str(randi_range(1, count(title)))
+	var n := count(title)
+	var i := randi_range(1, n)
+	if n > 1 and i == _picked.get(title, 0):
+		i = i % n + 1
+	_picked[title] = i
+	return title + str(i)
 
 
 ## How many files title1, title2... there are.
