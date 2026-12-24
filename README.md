@@ -125,7 +125,7 @@ scripts/
   vehicles/vehicle_factory.gd  Car presets: size, engine, grip, gears
   vehicles/drivetrain.gd  Engine speed and gears of a car
   audio/                  What you hear: a voice per car, which cars get one, the city (city_sounds.gd), volume
-  ai/ai_driver.gd         One driver: route, lane changes, 4-way stops, following distance
+  ai/ai_driver.gd         One driver: route, lane changes, 4-way stops, following distance, backing up when stuck
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)

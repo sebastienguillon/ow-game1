@@ -16,6 +16,10 @@ const STOP_GAP := 3.0
 const RAIL_ACCEL := 2.8
 const RAIL_DECEL := 7.0
 const LANE_POINTS := 8.0       ## Waypoint spacing along a road (m).
+const BACK_UP_AFTER := 2.5     ## How long a driver pushes against something before backing away from it (s)...
+const BACK_UP_FOR := 2.0       ## ...for how long (s)...
+const BACK_UP_SPEED := 2.5     ## ...and how fast (m/s).
+const TRIES := 4               ## So many times, then the driver gives up.
 
 ## An intersection on the route.
 class Junction:
@@ -54,6 +58,8 @@ var wait_time := 0.0
 var held := 0.0              ## For how long something in front, and only that, has kept the car standing (s).
 var patience := 40.0          ## Longest wait (s) before giving up.
 var gone := false            ## At the end of the map: take the car away.
+var backing := 0.0           ## The car goes on backing up for so long (s).
+var _tries := 0              ## How often it has, since it last drove freely.
 
 # On rails
 var _seg_t := 0.0            ## Distance traveled along the current segment.
@@ -93,6 +99,7 @@ func leave_wheel() -> void:
 	if vehicle != null and is_instance_valid(vehicle) and vehicle.controller == self:
 		vehicle.controller = null
 	vehicle = null
+	backing = 0.0
 
 
 func give_up(reason: String) -> void:
@@ -105,6 +112,7 @@ func try_again() -> void:
 	gave_up = false
 	stuck_time = 0.0
 	wait_time = 0.0
+	_tries = 0
 	for j in pending:
 		j.granted = false
 
@@ -134,6 +142,12 @@ func think(delta: float) -> void:
 	stuck_time = stuck_time + delta if still and target > 3.0 else maxf(stuck_time - delta * 2.0, 0.0)
 	wait_time = wait_time + delta if still else 0.0
 	held = held + delta if still and stop == INF and gap < STOP_GAP + 2.5 else 0.0
+	if speed > 4.0:
+		_tries = 0
+	if vehicle != null and stuck_time > BACK_UP_AFTER and _tries < TRIES and _room_behind():
+		_tries += 1
+		stuck_time = 0.0
+		backing = BACK_UP_FOR
 	if vehicle != null and vehicle.is_flipped():
 		give_up("flipped")
 	elif vehicle != null and distance_to_path() > 7.0:
@@ -212,13 +226,26 @@ func _sense() -> float:
 	ahead.y = to.y - path[seg].y
 	ahead = ahead.normalized() if ahead.length_squared() > 0.01 else fwd
 	var reach := 6.0 + absf(speed) * 1.4
-	_query.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), pos + ahead * (half_length + 0.5) + Vector3.UP * 0.2)
-	_query.motion = ahead * reach
+	return _free_way(ahead, reach)
+
+
+## How far the way is free in a direction, from the end of the car (INF: as far as `reach`).
+func _free_way(to: Vector3, reach: float) -> float:
+	_query.transform = Transform3D(Basis.looking_at(to, Vector3.UP), pos + to * (half_length + 0.5) + Vector3.UP * 0.2)
+	_query.motion = to * reach
 	_query.exclude = [vehicle.get_rid()]
 	var res := vehicle.get_world_3d().direct_space_state.cast_motion(_query)
 	if res.size() < 2 or res[0] >= 1.0:
 		return INF
 	return res[0] * reach
+
+
+## No car and nobody behind this one.
+func _room_behind() -> bool:
+	_query.collision_mask |= Layers.PEDESTRIANS
+	var free := _free_way(-fwd, 2.5)
+	_query.collision_mask &= ~Layers.PEDESTRIANS
+	return free == INF
 
 
 # --- Physics car ---------------------------------------------------------------
@@ -238,6 +265,9 @@ func drive(delta: float, tick: int) -> void:
 	local.z -= vehicle.wheelbase * 0.5
 	var dist2 := maxf(local.x * local.x + local.z * local.z, 0.25)
 	vehicle.steer_input = clampf(atan(2.0 * vehicle.wheelbase * local.x / dist2) / vehicle.current_steer_lock(), -1.0, 1.0)
+	if backing > 0.0:
+		_back_up(delta)
+		return
 
 	var err := target_speed - speed
 	vehicle.throttle = 0.0
@@ -248,6 +278,15 @@ func drive(delta: float, tick: int) -> void:
 		vehicle.throttle = minf(0.25 + err * 0.35, 1.0)
 	elif err < -1.0:
 		vehicle.brake_input = minf(-err * 0.25, 1.0)
+
+
+## Away from what the car stands against, with the wheels the other way, so that its nose then points along the path.
+func _back_up(delta: float) -> void:
+	backing -= delta
+	vehicle.brake_reverses = backing > 0.0
+	vehicle.steer_input = -signf(vehicle.steer_input)
+	vehicle.throttle = 0.0
+	vehicle.brake_input = 1.0 if speed > -BACK_UP_SPEED else 0.0
 
 
 # --- On rails ------------------------------------------------------------------
