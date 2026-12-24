@@ -7,8 +7,11 @@ extends RefCounted
 ## the street level of the quays, in meters.
 
 const FOLDER := "res://assets/paris/"
-const START := Vector3(176.0, 0.0, 122.0)     ## In front of Notre-Dame.
+const START := Vector3(106.0, 0.0, 107.0)     ## Where the player stands at first: on the square before Notre-Dame.
+const START_CAR := Vector3(107.0, 0.0, 100.6) ## And their car, at the curb, pointing west.
+const START_VIEW := Vector3(238.0, 0.0, 133.0)
 const LAMP_CELL := 40.0
+const STREET_CELL := 4.0
 const RIVER := -1.0                       ## Level of the Seine.
 
 var corner := Vector2.ZERO                ## North-west corner of the map.
@@ -16,6 +19,9 @@ var size := 0.0                           ## Its width.
 var street: ImageTexture                  ## Smooth height of the streets, 1 m per pixel (see city_light.gdshaderinc).
 var roads: ParisRoads
 var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
+var plan: ImageTexture                    ## For the minimap, 1 m per pixel.
+var _street_at := PackedByteArray()       ## In which street a place is: the number of its name, from 1.
+var _streets := PackedStringArray()
 var _lamps := {}                          ## Vector2i -> [Vector4: where a lamp's light comes from, its strength]
 var _keys := {}                           ## Vector2i -> true, the chunks there are.
 var _ground := PackedByteArray()          ## Height to stand on, every 50 cm, in cm (16 bit).
@@ -37,6 +43,12 @@ static func open() -> ParisMap:
 	var glow := Image.create_from_data(side, side, false, Image.FORMAT_RF, (d["glow"] as PackedFloat32Array).to_byte_array())
 	m.street = ImageTexture.create_from_image(_two_channels(base, glow))
 	m.signals = d["signals"]
+	if DisplayServer.get_name() != "headless":
+		var picture := Image.create_from_data(side, side, false, Image.FORMAT_RGB8, d["plan"])
+		picture.generate_mipmaps()
+		m.plan = ImageTexture.create_from_image(picture)
+	m._street_at = d["street_at"]
+	m._streets = (d["streets"] as PackedByteArray).get_string_from_utf8().split("\n")
 	var lamps: PackedFloat32Array = d["lamps"]
 	for i in range(0, lamps.size(), 4):
 		var cell := Vector2i(floori(lamps[i] / LAMP_CELL), floori(lamps[i + 2] / LAMP_CELL))
@@ -74,6 +86,14 @@ func lamps_near(p: Vector3, reach: float) -> Array:
 				if Vector2(l.x - p.x, l.z - p.z).length() < reach:
 					out.append(l)
 	return out
+
+
+## The name of the street at p, or "" far from any.
+func street_name(p: Vector3) -> String:
+	if not holds(p.x, p.z):
+		return ""
+	var i := _street_at[int((p.z - corner.y) / STREET_CELL) * int(size / STREET_CELL) + int((p.x - corner.x) / STREET_CELL)]
+	return _streets[i - 1] if i > 0 else ""
 
 
 func has_chunk(k: Vector2i) -> bool:

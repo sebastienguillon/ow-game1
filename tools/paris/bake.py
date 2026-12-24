@@ -445,6 +445,21 @@ def pictures(r, b, levels, landmark):
     return out, base
 
 
+def plan(levels, landmark, area):
+    """The map in the corner of the screen, 1 m per pixel (sRGB)."""
+    tones = np.full((16, 3), (72, 74, 80), float)                      # houses and what is not named below
+    for kinds, tone in (((G.STREET, G.BRIDGE, G.CURB, G.GUTTER, G.LANE), (168, 172, 180)), ((G.SIDEWALK, G.BRIDGE_WALK, G.QUAY), (112, 115, 122)), ((G.COURT,), (88, 91, 98)),
+            ((G.GARDEN,), (66, 112, 62)), ((G.WATER,), (44, 88, 122))):
+        tones[list(kinds)] = tone
+    big = tones[np.clip(levels.kind, 0, 15)]
+    big = np.stack([big[i::2, j::2] for i in (0, 1) for j in (0, 1)]).mean(axis=0)
+    # Landmarks stand out.
+    u = np.random.default_rng(5).dirichlet((1, 1, 1), 12)
+    q = np.einsum("ki,tij->tkj", u, landmark).reshape(-1, 3)
+    big[(area[3] - q[:, 1]).astype(int), (q[:, 0] - area[0]).astype(int)] = (158, 128, 88)
+    return np.round(big).astype(np.uint8).tobytes()
+
+
 def wall_tint(h):
     """Tint of the walls (linear, times the surface). Also used by ParisFacades, through the file."""
     v = ((h["seed"] * 73) % 100) / 100
@@ -506,6 +521,7 @@ def export(r, t, b, n, log):
     picture, base = pictures(r, b, levels, landmark)
     things = ST.place(r, n_, levels, b, log)
     glow, lamps = ST.glow(things, area)
+    street_at, streets = ST.streets(r, area)
     things_size = write_things(things)
     rows = np.array([(i, *row) for i, k in enumerate(ST.KINDS) for row in things[k] if k != "signal"], float)
     rows[:, 1:4] = to_game(rows[:, 1:4])
@@ -554,9 +570,41 @@ def export(r, t, b, n, log):
     level = np.append(T.level_of(np.arange(12)), [0, 0])[levels.kind]
     stand = np.choose(level, levels.maps) + lift
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
+    stand = settle(stand, t, area, levels.kind)
     total += write("map.bin", {"chunks": ("int", keys), "x": int(x0), "z": int(z0), "size": int(area[2] - area[0]), "water": ("float", [G.RIVER - 28.0]),
-        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3))})
+        "ground": np.round((stand - 28) * 100).astype("<i2").tobytes(), "base": ("float", np.round(base - 28, 2)), "glow": ("float", glow), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)),
+        "plan": plan(levels, landmark, area), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
     log("%d chunks, %.1f MB" % (len(keys) // 2, total / 1e6))
+
+
+def settle(stand, t, area, kind):
+    """The heights to stand on, corrected to those of the triangles, which leave out small bumps and join levels softly."""
+    p = t["pos"][~np.isin(t["kind"], (G.WALL, G.WATER))]
+    q = np.stack([(p[..., 0] - area[0]) * 2 - 0.5, (area[3] - p[..., 1]) * 2 - 0.5, p[..., 2]], axis=-1)
+    lo, hi = np.ceil(q[..., :2].min(axis=1)).astype(int), np.floor(q[..., :2].max(axis=1)).astype(int)
+    size = hi - lo + 1
+    ok = (size > 0).all(axis=1)
+    q, lo, size = q[ok], lo[ok], size[ok]
+    best = np.full(stand.shape, np.nan)
+    flat, old = best.ravel(), stand.ravel()
+    grade = np.ceil(np.log2(size.max(axis=1) + 1)).astype(int)
+    for g in np.unique(grade):
+        s = grade == g
+        n = 2 ** g
+        i, j = np.meshgrid(np.arange(n), np.arange(n))
+        for part in np.array_split(np.flatnonzero(s), max(s.sum() * n * n // 4_000_000, 1)):
+            x, y = lo[part, 0][:, None] + i.ravel(), lo[part, 1][:, None] + j.ravel()
+            a, b, c = q[part, 0][:, None], q[part, 1][:, None], q[part, 2][:, None]
+            d = (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (c[..., 0] - a[..., 0]) * (b[..., 1] - a[..., 1])
+            d = np.where(np.abs(d) < 1e-9, np.nan, d)
+            u = ((x - a[..., 0]) * (c[..., 1] - a[..., 1]) - (c[..., 0] - a[..., 0]) * (y - a[..., 1])) / d
+            v = ((b[..., 0] - a[..., 0]) * (y - a[..., 1]) - (x - a[..., 0]) * (b[..., 1] - a[..., 1])) / d
+            z = a[..., 2] + u * (b[..., 2] - a[..., 2]) + v * (c[..., 2] - a[..., 2])
+            hit = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (x >= 0) & (y >= 0) & (x < stand.shape[1]) & (y < stand.shape[0])
+            at, z = (y * stand.shape[1] + x)[hit], z[hit]
+            closer = np.isnan(flat[at]) | (np.abs(z - old[at]) < np.abs(flat[at] - old[at]))
+            flat[at[closer]] = z[closer]
+    return np.where(np.isnan(best) | np.isin(kind, (G.WATER, G.WALL)), stand, best)
 
 
 def home_table(homes):

@@ -469,6 +469,20 @@ def fountains(put, free, kind, WALK, trees):
             put("wallace", best, (0, -1), 1.0)
 
 
+def streets(r, area, cell=4):
+    """In which street one is: per cell the number of a name, from 1, and the names."""
+    size = (area[2] - area[0]) // cell
+    lines = [(l, name_of(p)) for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")]
+    lines = [(l, n) for l, n in lines if n]
+    names = sorted({n for _, n in lines})
+    assert len(names) < 256
+    x, y = np.meshgrid(area[0] + (np.arange(size) + .5) * cell, area[3] - (np.arange(size) + .5) * cell)
+    at, near = STRtree([l for l, _ in lines]).query_nearest(shapely.points(x.ravel(), y.ravel()), max_distance=60, all_matches=False)
+    out = np.zeros(size * size, np.uint8)
+    out[at] = [names.index(lines[k][1]) + 1 for k in near]
+    return out, names
+
+
 def glow(rows, area):
     """Light of the lamps on the ground, 1 m per pixel, by the formula of city_lamp() in city_light.gdshaderinc."""
     size = area[2] - area[0]

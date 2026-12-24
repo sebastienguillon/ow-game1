@@ -62,10 +62,46 @@ class Levels:
         self.kind = kind
         h = r["h"]
         level[(level == UPPER) & self.strange(h.ground, level == UPPER)] = -1
-        inner = lambda k: ndimage.binary_erosion(level == k, iterations=2 if k != UPPER else 1)
+        down, right = np.gradient(h.deck, 0.5)
+        gentle = np.hypot(down, right) < 0.12
+        deck = self.bare_deck(level == DECK, gentle)
+        ground = self.ends_of_bridges(h, kind, level, deck, gentle)
+        inner = lambda k: deck if k is None else ndimage.binary_erosion(level == k, iterations=2 if k != UPPER else 1)
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
-                (h.ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, DECK, (4.0, 10.0, 30.0))]))
+                (ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, None, (4.0, 10.0, 30.0))]))
+
+    @staticmethod
+    def bare_deck(deck, gentle):
+        """The parts of the bridges that the scan saw: without the edges and without the trees over their ends."""
+        inside = ndimage.binary_erosion(deck, iterations=2)
+        bare = inside & gentle
+        middle = bare & ndimage.binary_erosion(deck, iterations=7)
+        bare = ndimage.binary_propagation(middle, mask=bare)
+        # Narrow bridges have no middle.
+        label, n = ndimage.label(deck)
+        seen = np.zeros(n + 1, bool)
+        seen[label[bare]] = True
+        return bare | inside & ~seen[label]
+
+    @staticmethod
+    def ends_of_bridges(h, kind, level, deck, gentle, reach=45.0, gap=0.4):
+        """The scan's ground has no bridges, and at their ends it falls to the river bank. There the street comes from the
+        scan's surface instead, and `level` forgets the sidewalks: they follow the street."""
+        away, at = ndimage.distance_transform_edt(~deck[::2, ::2], return_indices=True)
+        grow = lambda a: a.repeat(2, axis=0).repeat(2, axis=1)
+        near = grow(away) < reach
+        # Not where trees or awnings hide the street: it goes on from the bridge without a jump and without a steep slope.
+        like = np.abs(h.deck - grow(h.deck[::2, ::2][tuple(at)])) < 0.5 + 0.05 * grow(away)
+        like &= gentle & near & ~np.isin(kind, (HOUSE, WATER))
+        like = ndimage.binary_propagation(deck, mask=like | deck)
+        off = near & like & (h.deck - h.ground > gap)
+        off = ndimage.binary_opening(off, iterations=2)
+        street = off & (kind == STREET)
+        off = ndimage.binary_dilation(street, iterations=24) & near & (np.abs(h.deck - h.ground) > gap)
+        level[off & ~street & (level == UPPER)] = -1
+        level[street] = UPPER
+        return np.where(street, h.deck, h.ground)
 
     @staticmethod
     def strange(ground, known, width=20, most=0.6):

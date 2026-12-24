@@ -338,6 +338,9 @@ def footpaths(r, F, kinds, arms, nodes, log):
     (from, to, arm of the crosswalk or -1)."""
     walk = shapely.union_all(F[np.isin(kinds, (G.SIDEWALK, G.LANE, G.BRIDGE_WALK))], grid_size=0.01)
     open_ = shapely.union_all([walk, shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=0.01)])
+    walls = shapely.union_all(F[kinds == G.WALL], grid_size=0.01).buffer(-0.04)
+    shapely.prepare(walls)
+    blocked = lambda a, b: walls.intersects(LineString([a, b]))
     ways = []
     for reach, tight in ((0.85, 0.25), (3.2, 1.2)):
         free = open_.buffer(-reach, quad_segs=2)
@@ -379,6 +382,8 @@ def footpaths(r, F, kinds, arms, nodes, log):
         links += [(a, b, -1) for a, b in zip(n[:-1], n[1:]) if a != b]
     for n, ends in crossings:
         (qa, pa), (qb, pb) = ends
+        if blocked(qa, pa) or blocked(qb, pb):
+            continue
         a, b, c, d = node(pa), node(qa), node(qb), node(pb)
         links += [(u, v, k) for u, v, k in ((a, b, -1), (b, c, n), (c, d, -1)) if u != v]
     P = np.array(points)
@@ -391,7 +396,7 @@ def footpaths(r, F, kinds, arms, nodes, log):
         near = [j for j in t.query(Point(P[i]), predicate="dwithin", distance=5.0) if j != i and not any({i, j} == {u, v} for u, v, _ in links[-1:])]
         near.sort(key=lambda j: math.dist(P[i], P[j]))
         for j in near[:6]:
-            if math.dist(P[i], P[j]) > 0.3 and not solid.intersects(LineString([P[i], P[j]])):
+            if math.dist(P[i], P[j]) > 0.3 and not solid.intersects(LineString([P[i], P[j]])) and not blocked(P[i], P[j]):
                 links.append((int(i), int(j), -1))
                 break
     # Only what hangs together.

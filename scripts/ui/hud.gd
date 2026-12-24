@@ -7,6 +7,7 @@ var prompt_label: Label
 var clock_label: Label
 var stats_label: Label
 var help_label: Label
+var place_label: Label         ## The street, above the minimap.
 var minimap: Minimap
 var show_stats := false
 var _help_timer := 14.0
@@ -29,6 +30,9 @@ func _ready() -> void:
 	minimap.offset_bottom = -24.0
 	root.add_child(minimap)
 
+	place_label = _label(root, 20, Control.PRESET_BOTTOM_LEFT)
+	place_label.offset_top = -280.0
+	place_label.offset_bottom = -250.0
 	speed_label = _label(root, 40, Control.PRESET_BOTTOM_RIGHT)
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	prompt_label = _label(root, 22, Control.PRESET_CENTER_BOTTOM)

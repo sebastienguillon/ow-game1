@@ -22,6 +22,12 @@ void vertex() {
 	strength = (1.0 - smoothstep(0.15, 0.6, abs(under - road))) * smoothstep(0.5, 0.9, MODEL_MATRIX[1].y);
 	spot = vec3(MODEL_MATRIX[3].x, road + 0.015, MODEL_MATRIX[3].z);
 	spot.xz += axes.xy * VERTEX.x + axes.zw * VERTEX.z;
+	if (city_ground_area.z > 0.0) {
+		// Hills: flat under the wheels, wherever those stand.
+		road = city_ground_at(MODEL_MATRIX[3].xz);
+		strength = (1.0 - smoothstep(0.35, 0.8, abs(under - road))) * smoothstep(0.5, 0.9, MODEL_MATRIX[1].y);
+		spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + vec3(0.0, 0.025, 0.0);
+	}
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(spot, 1.0);
 }
 

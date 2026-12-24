@@ -299,8 +299,23 @@ def build(area, log=print):
     tell(len(faces), "faces with", len(cut), "sidewalks made up")
     faces, kinds = river_edge(faces, kinds, r)
     tell(len(faces), "faces with the low quays")
-    r.update(faces=faces, kinds=kinds)
+    r.update(faces=faces, kinds=open_streets(np.array(faces, dtype=object), kinds, r))
     return r
+
+
+def open_streets(F, kinds, r):
+    """No wall stands across a street."""
+    roads = np.array([l for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")], dtype=object)
+    walls = np.flatnonzero((kinds == WALL) & (shapely.area(F) < 40))
+    i, j = STRtree(roads).query(F[walls], predicate="intersects")
+    walls = walls[np.unique(i[shapely.length(shapely.intersection(F[walls][i], roads[j])) > 0.15])]
+    bridges = np.array([g for g, _, _ in r["decks"]], dtype=object)
+    kinds = kinds.copy()
+    kinds[walls] = STREET
+    if len(bridges):
+        on, _ = STRtree(bridges).query(shapely.point_on_surface(F[walls]), predicate="within")
+        kinds[walls[on]] = BRIDGE
+    return kinds
 
 
 def outline(mask, area):

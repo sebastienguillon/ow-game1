@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, coupe, landau, player, traffic, crowd, game, demo, people.
+## Groups: city, look, streaming, coupe, landau, player, traffic, crowd, game, demo, people, paris.
 
 var failures := 0
 var world: Node3D
@@ -43,7 +43,7 @@ func _run() -> void:
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
 		"coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
-		"game": _test_game, "demo": _test_demo, "people": _test_people,
+		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -569,6 +569,154 @@ func _test_demo() -> void:
 	check(driven >= 80.0, "in demo mode, the AI drives off (%.0f m in %.0f s)" % [driven, seconds])
 	game.queue_free()
 	await frames(2)
+
+
+## The game in the real Paris (--city=paris).
+func _test_paris() -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"city": "paris"}
+	root.add_child(game)
+	await frames(30)
+	var map := City.paris
+	var p: Player = game.player
+	check(p.grounded and absf(p.global_position.y - map.ground_height(p.global_position.x, p.global_position.z)) < 0.3, "the player stands on the ground (%.1f m above the sea)" % (p.global_position.y + 28.0))
+	var street := map.street_name(p.global_position)
+	check(street.contains("Notre-Dame") or street == "Rue de la Cité", "on the square before Notre-Dame (%s)" % street)
+	check(map.street_name(Vector3(0.0, 0.0, 405.0)) == "Boulevard Saint-Germain" and map.street_name(Vector3(5000.0, 0.0, 0.0)) == "", "streets have their names")
+	check(game.traffic.drivers.size() > 100 and game.peds.alive > 300 and game.traffic.parking.count(1) > 100, "there are cars, people and parked cars (%d, %d, %d)" % [
+		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
+	_check_paris_ground(game)
+	_check_paris_lights(map)
+
+	# On foot to the car, and away with it.
+	var to_car: Vector3 = game.last_vehicle.global_position - p.global_position
+	game.rig.yaw = atan2(-to_car.x, -to_car.z)
+	Input.action_press("move_forward")
+	var n := 0
+	while game.nearest_vehicle(2.6) == null and n < 600:
+		await physics_frame
+		n += 1
+	Input.action_release("move_forward")
+	check(game.nearest_vehicle(2.6) != null, "the player walks to the car (%.0f s)" % (n / 60.0))
+	game._toggle_vehicle()
+	var v: Vehicle = game.vehicle
+	check(v != null, "and gets in")
+	if v != null:
+		_clear_street(game.traffic, v.global_position)
+		Input.action_press("accelerate")
+		await frames(120)
+		Input.action_release("accelerate")
+		check(v.forward_speed > 9.0, "the car drives away (%.0f km/h after 2 s)" % (v.forward_speed * 3.6))
+		Input.action_press("brake")
+		n = 0
+		while v.forward_speed > 0.5 and n < 300:
+			await physics_frame
+			n += 1
+		Input.action_release("brake")
+		await _check_paris_posts(game, v)
+		game._toggle_vehicle()
+		await frames(20)
+		check(game.vehicle == null and p.grounded, "the player gets out")
+
+	# A minute of traffic.
+	var wrecked: int = game.traffic.give_ups.size()
+	var fastest := 0.0
+	var off_road := 0
+	for i in 60 * 40:
+		await physics_frame
+		if i % 60 == 0:
+			var sum := 0.0
+			for d: AIDriver in game.traffic.drivers:
+				sum += d.speed
+				if absf(d.pos.y - map.ground_height(d.pos.x, d.pos.z)) > 1.5:
+					off_road += 1
+			fastest = maxf(fastest, sum / game.traffic.drivers.size())
+	check(fastest > 2.5, "traffic flows (on average up to %.0f km/h)" % (fastest * 3.6))
+	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
+	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%d)" % (game.traffic.give_ups.size() - wrecked))
+	game.queue_free()
+	await frames(2)
+	check(City.paris == null, "afterwards the other city is back")
+
+
+## Where the map says there is ground, there is something to stand on; and walls are solid.
+func _check_paris_ground(game: Node) -> void:
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var at: Vector3 = game.player.global_position
+	var bad := 0
+	var n := 0
+	for q in _paris_ways(at, 60.0):
+		var y := City.ground_height(q.x, q.y)
+		n += 1
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 0.6, q.y), Vector3(q.x, y - 0.6, q.y), Layers.WORLD))
+		if hit.is_empty() or absf(hit["position"].y - y) > 0.3:
+			bad += 1
+	check(n > 100 and bad == 0, "the ground is solid (%d holes in %d places where people walk and cars drive)" % [bad, n])
+	var front := Vector3(238.2, 8.5, 133.4)              # the west front of Notre-Dame
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, front + (front - at).normalized() * 12.0, Layers.WORLD))
+	check(not hit.is_empty() and hit["position"].distance_to(front) < 25.0, "Notre-Dame is solid")
+
+
+## Points on the footpaths and lanes around a place.
+func _paris_ways(at: Vector3, reach: float) -> PackedVector2Array:
+	var roads := City.paris.roads
+	var out := PackedVector2Array()
+	for i in range(0, roads.links.size(), 3):
+		var a := roads.walk[roads.links[i]]
+		var b := roads.walk[roads.links[i + 1]]
+		out.append(a.lerp(b, 0.5))
+	for p in roads.lane_points:
+		out.append(Vector2(p.x, p.z))
+	var here := PackedVector2Array()
+	for q in out:
+		if q.distance_to(Vector2(at.x, at.z)) < reach:
+			here.append(q)
+	return here
+
+
+## Lights never give way to two streets at once, and every one belongs to a junction.
+func _check_paris_lights(map: ParisMap) -> void:
+	var both := 0
+	var green := [0, 0]
+	for n in map.roads.node.size():
+		if map.roads.node_lights[n] == 0:
+			continue
+		for t in range(0, 46):
+			var a := map.roads.light(n, 0, t)
+			var b := map.roads.light(n, 1, t)
+			if a != ParisRoads.RED and b != ParisRoads.RED:
+				both += 1
+			green[0] += int(a == ParisRoads.GREEN)
+			green[1] += int(b == ParisRoads.GREEN)
+	check(both == 0 and green[0] > 0 and green[1] > 0, "traffic lights let one street go at a time")
+	var astray := 0
+	for i in range(0, map.signals.size(), ParisSignals.CELL):
+		var at := Vector3(map.signals[i], 0.0, map.signals[i + 2])
+		var node: Vector3 = map.roads.node[int(map.signals[i + 4])]
+		if Vector2(at.x - node.x, at.z - node.z).length() > 45.0:
+			astray += 1
+	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
+
+
+## A car stops at a lamp post.
+func _check_paris_posts(game: Node, v: Vehicle) -> void:
+	var post := Vector3.INF
+	for l: Vector4 in City.paris.lamps_near(v.global_position, 39.0):
+		var at := Vector3(l.x, City.ground_height(l.x, l.z), l.z)
+		if l.y - at.y < 5.0 and (post == Vector3.INF or at.distance_to(v.global_position) < post.distance_to(v.global_position)):
+			post = at                                    # a lantern: its light is right above its foot
+	if post == Vector3.INF:
+		check(false, "there is a lamp post nearby")
+		return
+	var way: Vector3 = City.nearest_lane(post)["dir"]
+	v.place(post - way * 9.0 + Vector3.UP * 0.8, way)
+	_clear_street(game.traffic, post)
+	await frames(30)
+	Input.action_press("accelerate")
+	await frames(110)
+	Input.action_release("accelerate")
+	var along: float = (v.global_position - post).dot(way)
+	check(along < 1.0, "a lamp post stops the car (%.1f m from it)" % -along)
 
 
 ## What makes the city look real up close: see StreetLayout and ChunkDetail.

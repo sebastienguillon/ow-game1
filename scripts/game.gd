@@ -46,7 +46,7 @@ var _shot_times: Array[float] = []
 
 
 func _ready() -> void:
-	args = _parse_args()
+	args.merge(_parse_args(), true)
 	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
@@ -114,9 +114,13 @@ func _ready() -> void:
 			var at := String(args["at"]).split_floats(",")
 			stand = Vector3(at[0], 0.0, at[1])
 		stand.y = City.ground_height(stand.x, stand.z)
-		var lane := City.nearest_lane(stand)
-		park = lane["pos"] + Vector3.UP * 0.65
-		ahead = lane["dir"]
+		if args.has("at") or demo:
+			var lane := City.nearest_lane(stand)
+			park = lane["pos"] + Vector3.UP * 0.65
+			ahead = lane["dir"]
+		else:
+			park = ParisMap.START_CAR
+			park.y = City.ground_height(park.x, park.z) + 0.65
 	player.teleport(stand)
 	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
 	add_child(car)
@@ -125,6 +129,8 @@ func _ready() -> void:
 	last_vehicle = car
 	rig.follow(player, false)
 	rig.yaw = 1.35
+	if City.paris != null and not args.has("at"):
+		rig.yaw = atan2(stand.x - ParisMap.START_VIEW.x, stand.z - ParisMap.START_VIEW.z)
 
 	_set_focus(player.global_position)
 	chunks.load_now()
@@ -452,6 +458,8 @@ func _update_hud() -> void:
 	var target: Node3D = vehicle if vehicle != null else player
 	mm.center = target.global_position
 	mm.view_yaw = rig.yaw
+	if City.paris != null:
+		hud.place_label.text = City.paris.street_name(target.global_position)
 	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
 	mm.heading_yaw = atan2(-f.x, -f.z)
 	mm.traffic = traffic.drivers
