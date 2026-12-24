@@ -1,0 +1,79 @@
+class_name Sound
+extends RefCounted
+## Where the sound files are and how they reach the speakers.
+##
+## The files in assets/sounds are made by the scripts in tools/audio. Everything in the world plays on
+## the bus "World", which adds a trace of echo from the streets; "Master" carries the player's volume
+## and catches peaks.
+
+const FOLDER := "res://assets/sounds/"
+const WORLD := &"World"
+const SPEED := 343.0            ## Of sound (m/s).
+
+
+static var _files := {}
+
+
+static func file(title: String) -> AudioStreamWAV:
+	return _files[title]
+
+
+## Loads all sounds (reading them during play would make the game stutter) and makes the buses.
+static func prepare() -> void:
+	if _files.is_empty():
+		for title: String in ResourceLoader.list_directory(FOLDER):
+			if title.ends_with(".wav"):
+				_files[title.get_basename()] = load(FOLDER + title)
+	if AudioServer.get_bus_index(WORLD) < 0:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, limiter)
+		AudioServer.add_bus()
+		var bus := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus, WORLD)
+		AudioServer.set_bus_send(bus, &"Master")
+		var street := AudioEffectReverb.new()
+		street.room_size = 0.55
+		street.damping = 0.75
+		street.spread = 0.8
+		street.hipass = 0.25
+		street.predelay_msec = 45.0
+		street.predelay_feedback = 0.2
+		street.wet = 0.09
+		street.dry = 1.0
+		AudioServer.add_bus_effect(bus, street)
+	apply_volume()
+
+
+## Sets the volume the player chose. Half way up sounds about half as loud.
+static func apply_volume() -> void:
+	var part := clampf(Settings.volume / 100.0, 0.0, 1.0)
+	AudioServer.set_bus_mute(0, part <= 0.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(part * part, 0.0001)))
+
+
+## A player for a place in the world. Within `reach` meters it is at full volume.
+static func player_3d(parent: Node, stream: AudioStream, reach: float, farthest: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream
+	p.bus = WORLD
+	p.unit_size = reach
+	p.max_distance = farthest
+	p.max_db = 0.0
+	p.area_mask = 0             # no reverb zones, so no searching for them
+	p.panning_strength = 0.8
+	p.attenuation_filter_cutoff_hz = 5000.0
+	p.attenuation_filter_db = -18.0
+	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	parent.add_child(p)
+	return p
+
+
+## The change in pitch when the source and the listener move (Doppler).
+static func doppler(at: Vector3, velocity: Vector3, ear: Vector3, ear_velocity: Vector3) -> float:
+	var way := ear - at
+	var d := way.length()
+	if d < 1.0:
+		return 1.0
+	way /= d
+	return clampf((SPEED - ear_velocity.dot(way)) / (SPEED - velocity.dot(way)), 0.7, 1.4)

@@ -62,10 +62,21 @@ var paint := Color.WHITE
 var occupant: MeshInstance3D    ## Whoever sits at the wheel.
 var occupied := false           ## The player is driving.
 var animate_wheels := true      ## Off for traffic too far away for it to show.
+
+# For the sounds (see CarSounds).
+var drivetrain: Drivetrain = null       ## Only while the player drives: its shifts are felt.
+var heard := false                      ## Whether to work out `knock`.
+var knock := 0.0                        ## Biggest change of speed from hitting something, since last read (m/s).
+var thump := 0.0                        ## How far the suspension went past its stop, since last read (m).
+var slide := 0.0                        ## How much the tires slide, 0..1.
 var _driven_count := 2
 var _cornering := 10000.0
 var _brake_shown := -1.0
 var _still_time := 0.0
+var _expected := Vector3.INF    ## Velocity at the next tick, if the car hits nothing.
+var _at_stop := false
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _air: float = ProjectSettings.get_setting("physics/3d/default_linear_damp")
 
 static var _ray: PhysicsRayQueryParameters3D
 
@@ -106,6 +117,7 @@ func place(pos: Vector3, dir: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	steer_angle = 0.0
 	forward_speed = 0.0
+	_expected = Vector3.INF
 	wheel_dist.fill(ride_height)
 	reset_physics_interpolation()
 
@@ -129,6 +141,8 @@ func reset_inputs(parked := false) -> void:
 	brake_input = 0.0
 	steer_input = 0.0
 	handbrake = parked
+	drivetrain = null
+	heard = false
 
 
 func set_paint(c: Color) -> void:
@@ -167,6 +181,8 @@ func _simulate(delta: float) -> void:
 	var spin := angular_velocity
 	var speed := vel.length()
 	forward_speed = vel.dot(fwd)
+	if heard and _expected.x != INF:
+		knock = maxf(knock, vel.distance_to(_expected))
 
 	# Steering: less lock at speed; the wheel returns faster than it turns in.
 	var target := clampf(steer_input, -1.0, 1.0) * current_steer_lock()
@@ -193,6 +209,8 @@ func _simulate(delta: float) -> void:
 		var ratio := clampf(forward_speed / max_speed, 0.0, 1.0) if drive > 0.0 \
 			else clampf(-forward_speed / max_reverse_speed, 0.0, 1.0)
 		engine = drive * engine_force / _driven_count * (1.0 - pow(ratio, 3.5))
+		if drivetrain != null:
+			engine *= drivetrain.pull
 	var brakes := brake_force / WHEELS * brake_amount
 
 	var space := get_world_3d().direct_space_state
@@ -205,6 +223,8 @@ func _simulate(delta: float) -> void:
 	var force := Vector3.ZERO
 	var torque := Vector3.ZERO
 	var on_ground := 0
+	var rub := 0.0              # speed of the tire that slides fastest over the road
+	var at_stop := false
 	for i in WHEELS:
 		var mount := xf * wheel_mounts[i]
 		_ray.from = mount
@@ -226,6 +246,9 @@ func _simulate(delta: float) -> void:
 		var load := stiffness * compression - damping * pv.dot(up)
 		if compression > bump:
 			load += stiffness * 4.0 * (compression - bump)  # bump stop
+			at_stop = true
+			if not _at_stop:
+				thump = maxf(thump, compression - bump)
 		if load <= 0.0:
 			continue
 		var suspension := up * load
@@ -240,11 +263,14 @@ func _simulate(delta: float) -> void:
 		var v_long := pv.dot(wf)
 		var limit := load * (grip_front if front else grip_rear)
 		var stop := absf(v_long) * stop_gain
-		var f_lat := -pv.dot(wr) * _cornering
+		var v_lat := pv.dot(wr)
+		var f_lat := -v_lat * _cornering
 		var f_long := 0.0
 		if handbrake and not front:
 			limit *= handbrake_grip
 			f_long = -signf(v_long) * minf(stop, limit)
+			if stop > limit:
+				rub = maxf(rub, absf(v_long) + absf(v_lat))
 		else:
 			if front_drive if front else rear_drive:
 				f_long = engine
@@ -255,12 +281,17 @@ func _simulate(delta: float) -> void:
 				f_long -= signf(v_long) * minf(stop, 260.0 + absf(v_long) * 18.0)
 		var size := sqrt(f_long * f_long + f_lat * f_lat)
 		if size > limit:
+			# Too much brake locks the wheel; too much engine only makes it spin a little.
+			var excess := absf(f_long) / limit - 1.0
+			rub = maxf(rub, absf(v_lat) + (absf(v_long) * clampf(excess * 2.5, 0.0, 0.6) if braking else clampf(excess * 12.0 - 2.0, 0.0, 4.0)))
 			f_long *= limit / size
 			f_lat *= limit / size
 		var tire := wf * f_long + wr * f_lat
 		force += tire
 		torque += (arm - up * (arm.dot(up) * anti_roll_lift)).cross(tire)
 	grounded_wheels = on_ground
+	slide = clampf((rub - 0.8) / 7.0, 0.0, 1.0)
+	_at_stop = at_stop
 
 	if on_ground > 0:
 		force -= up * (downforce * speed * speed)
@@ -268,6 +299,7 @@ func _simulate(delta: float) -> void:
 		# In the air: slowly level the car so jumps land on the wheels.
 		torque += up.cross(Vector3.UP) * (mass * 3.0) - spin * (mass * 0.4)
 	force -= vel * (speed * drag)
+	_expected = (vel + (force / mass + Vector3.DOWN * _gravity) * delta) * (1.0 - _air * delta)
 	apply_central_force(force)
 	apply_torque(torque)
 	_update_visuals(delta)

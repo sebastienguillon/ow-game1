@@ -30,6 +30,7 @@ var tod: TimeOfDay
 var city_light: CityLight
 var lamps: StreetLamps
 var signals: ParisSignals          ## Only in Paris.
+var sounds: CarSounds
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
@@ -92,6 +93,11 @@ func _ready() -> void:
 	traffic.peds = peds
 	peds.camera = rig.camera
 	peds.traffic = traffic
+	sounds = CarSounds.new()
+	sounds.name = "CarSounds"
+	sounds.traffic = traffic
+	sounds.camera = rig.camera
+	add_child(sounds)
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
 
@@ -195,7 +201,7 @@ func _help_text() -> String:
 		"%s%s%s%s  move / drive" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")],
 		"Shift  run         Space  jump / handbrake",
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
-		"%s  flip your car      %s  +1 hour" % [k.call("reset_vehicle"), k.call("time_forward")],
+		"%s  horn      %s  flip your car      %s  +1 hour" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      %s  view from behind the car" % k.call("center_camera"),
 		"Esc  pause / settings / quit",
 		"F1  this help      F3  stats      F11  fullscreen",
@@ -288,6 +294,8 @@ func _physics_process(_delta: float) -> void:
 		vehicle.brake_input = Input.get_action_strength("brake")
 		vehicle.steer_input = Input.get_axis("steer_left", "steer_right")
 		vehicle.handbrake = Input.is_action_pressed("handbrake")
+	sounds.horn = vehicle != null and Input.is_action_pressed("horn")
+	sounds.ear_velocity = vehicle.linear_velocity if vehicle != null else player.velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
 
@@ -358,6 +366,7 @@ func nearest_vehicle(max_dist: float) -> Vehicle:
 
 
 func _enter_vehicle(v: Vehicle) -> void:
+	var was_running := v.controller != null or demo
 	traffic.evict_driver(v)   # carjacked
 	traffic.keep_vehicle(v)
 	v.reset_inputs()
@@ -371,6 +380,7 @@ func _enter_vehicle(v: Vehicle) -> void:
 	if v.is_flipped():
 		v.reset_upright()
 	remove_child(player)
+	sounds.enter(v, was_running)
 	peds.player_vehicle = v
 	rig.follow(v, true)
 
@@ -404,6 +414,7 @@ func _exit_vehicle() -> void:
 		player.grounded = false
 	v.reset_inputs(true)
 	v.occupied = false
+	sounds.leave(v)
 	vehicle = null
 	peds.player_vehicle = null
 	rig.follow(player, false)

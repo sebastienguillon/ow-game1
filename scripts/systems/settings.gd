@@ -5,10 +5,12 @@ extends RefCounted
 ##
 ## A new setting needs a variable with its default, a line in KEPT, and a control in SettingsMenu.
 
-const KEPT := {"auto_center": "camera"}      ## Variable -> section of the file.
+const KEPT := {"auto_center": "camera", "volume": "sound"}      ## Variable -> section of the file.
 
 ## Whether the camera swings back behind the car by itself (see CameraRig).
 static var auto_center := false
+## Of all sounds, 0..100.
+static var volume := 80
 
 static var path := "user://settings.cfg"     ## Tests use a file of their own.
 
@@ -19,7 +21,7 @@ static func load_saved() -> void:
 		return
 	var script: GDScript = Settings
 	for key: String in KEPT:
-		var value: Variant = f.get_value(KEPT[key], key, null)
+		var value: Variant = f.get_value(KEPT[key], key, script.get(key))
 		if typeof(value) == typeof(script.get(key)):      # else keep the default: someone edited the file
 			script.set(key, value)
 

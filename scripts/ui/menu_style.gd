@@ -56,13 +56,61 @@ static func toggle(parent: Control, text: String, explanation: String, value: bo
 	show.call(value)
 	b.toggled.connect(show)
 	b.toggled.connect(changed)
+	_explain(parent, explanation)
+	return b
+
+
+## A setting from 0 to 100, with a line or two that explain it. Left and right change it.
+static func slider(parent: Control, text: String, explanation: String, value: int, changed: Callable) -> HSlider:
+	var row := PanelContainer.new()
+	row.custom_minimum_size.y = 54.0
+	row.add_theme_stylebox_override("panel", box(DARK))
+	parent.add_child(row)
+	var parts := HBoxContainer.new()
+	parts.add_theme_constant_override("separation", 24)
+	row.add_child(parts)
+	var name_label := Label.new()
+	name_label.text = text
+	name_label.add_theme_font_size_override("font_size", 24)
+	parts.add_child(name_label)
+	var s := HSlider.new()
+	s.max_value = 100.0
+	s.step = 5.0
+	s.value = value
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_FILL
+	parts.add_child(s)
+	var number := Label.new()
+	number.text = str(value)
+	number.custom_minimum_size.x = 48.0
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	number.add_theme_font_size_override("font_size", 24)
+	number.add_theme_color_override("font_color", ACCENT)
+	parts.add_child(number)
+	s.value_changed.connect(func(v: float) -> void:
+		number.text = str(int(v))
+		changed.call(int(v)))
+	s.focus_entered.connect(func() -> void: row.add_theme_stylebox_override("panel", _marked()))
+	s.focus_exited.connect(func() -> void: row.add_theme_stylebox_override("panel", box(DARK)))
+	s.mouse_entered.connect(s.grab_focus)
+	_explain(parent, explanation)
+	return s
+
+
+static func _marked() -> StyleBoxFlat:
+	var m := ring()
+	m.draw_center = true
+	m.bg_color = HOVER
+	return m
+
+
+static func _explain(parent: Control, explanation: String) -> void:
 	var why := Label.new()
 	why.text = explanation
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.add_theme_font_size_override("font_size", 17)
 	why.add_theme_color_override("font_color", Color(0.75, 0.75, 0.78))
 	parent.add_child(why)
-	return b
 
 
 static func box(color: Color) -> StyleBoxFlat:

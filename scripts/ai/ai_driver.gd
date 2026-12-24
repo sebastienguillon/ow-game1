@@ -51,6 +51,7 @@ var gave_up := false
 var give_up_reason := ""
 var stuck_time := 0.0
 var wait_time := 0.0
+var held := 0.0              ## For how long something in front, and only that, has kept the car standing (s).
 var patience := 40.0          ## Longest wait (s) before giving up.
 var gone := false            ## At the end of the map: take the car away.
 
@@ -121,7 +122,8 @@ func think(delta: float) -> void:
 		_plan_segment()
 	if seg > 60:
 		_trim()
-	var target := minf(_speed_limit_ahead(), _junction_limit())
+	var stop := _junction_limit()
+	var target := minf(_speed_limit_ahead(), stop)
 	var gap := _sense() if vehicle != null else traffic.gap_ahead(self, _point_ahead(5.0 + speed * 0.5))
 	if gap < INF:
 		target = minf(target, sqrt(2.0 * BRAKE_DECEL * maxf(gap - STOP_GAP, 0.0)))
@@ -131,6 +133,7 @@ func think(delta: float) -> void:
 	var still := absf(speed) < 0.5
 	stuck_time = stuck_time + delta if still and target > 3.0 else maxf(stuck_time - delta * 2.0, 0.0)
 	wait_time = wait_time + delta if still else 0.0
+	held = held + delta if still and stop == INF and gap < STOP_GAP + 2.5 else 0.0
 	if vehicle != null and vehicle.is_flipped():
 		give_up("flipped")
 	elif vehicle != null and distance_to_path() > 7.0:

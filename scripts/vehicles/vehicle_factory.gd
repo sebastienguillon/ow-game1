@@ -9,6 +9,7 @@ const KINDS := ["rolltop", "coupe", "landau", "taxi"]
 const SHARES := {"rolltop": 0.42, "coupe": 0.33, "landau": 0.15, "taxi": 0.10}      ## How common each kind is.
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
+## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
 const PRESETS := {
 	# A small, simple French four-door of the 1970s: slow, narrow and very softly sprung, so it leans in corners.
 	"rolltop": {
@@ -17,6 +18,7 @@ const PRESETS := {
 		"cabin_front": -0.3, "cabin_rear": 1.45, "cabin_h": 0.6, "wheelbase": 2.4, "track": 1.26, "wheel_r": 0.295,
 		"rest": 0.36, "sag": 0.14, "level": 0.15, "com_h": 0.36, "mass": 610.0, "engine": 3700.0, "top": 40.0,
 		"grip_f": 1.2, "grip_r": 1.2, "steer": 36.0, "drive": "fwd",
+		"idle": 850.0, "redline": 5900.0, "gears": [8.5, 17.0, 26.0, 42.0], "loops": [850, 1800, 3300, 5400],
 	},
 	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
 	"coupe": {
@@ -25,6 +27,7 @@ const PRESETS := {
 		"cabin_front": -0.55, "cabin_rear": 1.5, "cabin_h": 0.47, "wheelbase": 2.44, "track": 1.38, "wheel_r": 0.293,
 		"rest": 0.3, "com_h": 0.33, "mass": 1055.0, "engine": 7600.0, "top": 50.0,
 		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 22.5, 32.0, 43.0, 55.0], "loops": [850, 1900, 3500, 5700],
 	},
 	# An American luxury four-door of the early 1980s: long, heavy and soft. In yellow it is the taxi.
 	"landau": {
@@ -33,6 +36,7 @@ const PRESETS := {
 		"cabin_front": -0.6, "cabin_rear": 1.6, "cabin_h": 0.46, "wheelbase": 2.98, "track": 1.57, "wheel_r": 0.34,
 		"rest": 0.3, "com_h": 0.42, "mass": 1830.0, "engine": 10800.0, "top": 47.0,
 		"grip_f": 1.3, "grip_r": 1.27, "steer": 38.0, "drive": "rwd",
+		"idle": 650.0, "redline": 4600.0, "gears": [17.0, 29.0, 45.0, 66.0], "loops": [650, 1300, 2300, 3900],
 	},
 }
 

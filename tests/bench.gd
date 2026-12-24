@@ -87,6 +87,7 @@ func _start() -> void:
 	if not args.has("vsync"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	AudioServer.set_bus_mute.call_deferred(0, true)      # the sounds are mixed, but nobody has to listen
 	_without.call_deferred(String(args.get("without", "")).split(",", false))
 	seed(1)
 	var t0 := Time.get_ticks_usec()

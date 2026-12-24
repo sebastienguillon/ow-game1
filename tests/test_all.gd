@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris.
+## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris, sounds.
 
 var failures := 0
 var world: Node3D
@@ -44,6 +44,7 @@ func _run() -> void:
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
 		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
+		"sounds": _test_sounds,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -502,9 +503,12 @@ func _test_game() -> void:
 		await frames(5)
 		check(game.vehicle == stolen and stolen.controller == null and not game.traffic.drivers.has(taken), "a traffic car can be taken from its driver")
 		Input.action_press("accelerate")
-		await frames(90)
+		var fastest := 0.0
+		for i in 90:
+			await physics_frame
+			fastest = maxf(fastest, stolen.forward_speed)       # other traffic may get in the way later
 		Input.action_release("accelerate")
-		check(is_instance_valid(stolen) and stolen.visible and absf(stolen.forward_speed) > 1.0, "and driven away (%.0f km/h)" % (stolen.forward_speed * 3.6))
+		check(stolen.visible and fastest > 3.0, "and driven away (%.0f km/h)" % (fastest * 3.6))
 	await _check_pause(game)
 	game.queue_free()
 	await frames(2)
@@ -878,6 +882,16 @@ func _check_pause(game: Node) -> void:
 	check(not Settings.auto_center, "and off again")
 	await _tap(KEY_DOWN)
 	check(menu.settings.back_button.has_focus(), "Down goes to Back")
+	for key: Key in [KEY_UP, KEY_UP, KEY_RIGHT, KEY_DOWN]:
+		await _tap(key)
+	check(menu.settings.volume.has_focus(), "the arrow keys reach the volume on the next tab")
+	var loud := AudioServer.get_bus_volume_db(0)
+	await _tap(KEY_LEFT)
+	var softer := Settings.volume
+	Settings.volume = 80
+	Settings.load_saved()
+	check(softer == 75 and Settings.volume == 75 and AudioServer.get_bus_volume_db(0) < loud, "Left turns it down, and it is saved")
+	await _tap(KEY_RIGHT)
 	await _tap(KEY_ESCAPE)
 	check(menu.visible and not menu.settings.visible and menu.settings_button.has_focus(), "Esc goes back to the pause menu")
 	await _tap(KEY_ESCAPE)
@@ -905,6 +919,196 @@ func _tap(key: Key) -> void:
 		Input.parse_input_event(ev)
 		await process_frame
 		await process_frame
+
+
+## The sound files, the gears, and which cars are heard.
+func _test_sounds() -> void:
+	Sound.prepare()
+	var bad: Array[String] = []
+	for kind: String in VehicleFactory.PRESETS:
+		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
+		var titles := [kind + "_idle"]
+		for k in range(1, loops.size()):
+			titles.append_array(["%s_on%d" % [kind, k], "%s_off%d" % [kind, k]])
+		for title: String in titles:
+			var w := Sound.file(title)
+			# In step means: a whole number of turns of the engine in every loop.
+			var cycles := w.loop_end / (w.mix_rate * 120.0 / CarVoice.REFERENCE)
+			if w.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(cycles - roundf(cycles)) > 1e-4 or _seam(w) > 1.0:
+				bad.append(title)
+	for title: String in ["roll", "wind", "skid", "scrape", "horn_rolltop", "horn_coupe", "horn_landau"]:
+		if Sound.file(title).loop_mode != AudioStreamWAV.LOOP_FORWARD or _seam(Sound.file(title)) > 1.0:
+			bad.append(title)
+	check(bad.is_empty(), "every loop runs into its start without a click, in whole turns of the engine %s" % [bad])
+
+	for kind: String in VehicleFactory.PRESETS:
+		_check_gears(kind)
+	await _check_own_car()
+	await _check_voices()
+
+
+## The jump from the end of a loop to its start, compared with the biggest step inside it.
+func _seam(w: AudioStreamWAV) -> float:
+	var samples := w.data          # once: every read of the property copies it
+	var biggest := 1
+	for i in range(2, w.loop_end * 2, 6):
+		biggest = maxi(biggest, absi(samples.decode_s16(i) - samples.decode_s16(i - 2)))
+	return absf(samples.decode_s16(0) - samples.decode_s16(w.loop_end * 2 - 2)) / biggest
+
+
+func _check_gears(kind: String) -> void:
+	var p: Dictionary = VehicleFactory.PRESETS[kind]
+	var d := Drivetrain.new(p)
+	var top: float = p["top"]
+	var step := 1.0 / 60.0
+	var highest := 1
+	var fine := true
+	for i in 60 * 14:       # up to the top speed and back
+		var speed := top * (i / 600.0 if i < 600 else maxf(1.0 - (i - 600) / 200.0, 0.0))
+		d.step(step, speed, 1.0 if i < 600 else 0.0)
+		highest = maxi(highest, d.gear)
+		fine = fine and d.rpm >= d.idle * 0.99 and d.rpm <= d.redline * 1.05
+	check(fine and highest >= d.tops.size() - 1 and d.gear == 1 and d.rpm < d.idle * 1.1,
+		"%s: changes up to gear %d and back to 1, always between idle and the redline" % [kind, highest])
+	var shifts := 0
+	for s in range(2, int(top)):
+		for throttle: float in [0.1, 0.4, 1.0]:
+			d.settle(s)
+			for i in 60:
+				d.step(step, s, throttle)
+			var gear := d.gear
+			for i in 180:
+				d.step(step, s, throttle)
+				shifts += int(d.gear != gear)
+				gear = d.gear
+	check(shifts == 0, "%s: at a steady speed it stays in one gear (%d changes)" % [kind, shifts])
+
+
+func _add_sounds(tm: TrafficManager) -> CarSounds:
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	var sounds := CarSounds.new()
+	sounds.traffic = tm
+	sounds.camera = cam
+	world.add_child(sounds)
+	return sounds
+
+
+func _check_own_car() -> void:
+	_add_ground()
+	var tm := TrafficManager.new()
+	tm.target_count = 0
+	world.add_child(tm)
+	var sounds := _add_sounds(tm)
+	var v := VehicleFactory.create("coupe", Color.WHITE)
+	world.add_child(v)
+	v.place(Vector3(0.0, v.ride_height, 0.0), Vector3.FORWARD)
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = Vector3(20.0, 4.0, 2.0)
+	wall.add_child(cs)
+	wall.position = Vector3(0.0, 2.0, -150.0)
+	world.add_child(wall)
+	v.occupied = true
+	sounds.enter(v, false)
+	check(sounds.played.has("starter_coupe") and sounds.own.drivetrain.rpm == 0.0, "a parked car has to be started")
+	await frames(90)
+	var idle := sounds.own.drivetrain.rpm
+	check(absf(idle - sounds.own.drivetrain.idle) < 120.0 and sounds.own._engine.playing, "then it idles (%.0f rpm)" % idle)
+	v.throttle = 1.0
+	var revs := 0.0
+	for i in 150:
+		await physics_frame
+		revs = maxf(revs, sounds.own.drivetrain.rpm)
+	check(revs > 5000.0 and sounds.own.drivetrain.gear > 1 and sounds.own._road.playing, "and revs when driving off (%.0f rpm)" % revs)
+	check(not sounds.own._skid.playing, "without squealing tires")
+	v.throttle = 0.0
+	v.steer_input = 1.0
+	v.handbrake = true
+	await frames(20)
+	check(v.slide > 0.4 and sounds.own._skid.playing, "the tires squeal in a slide")
+	v.reset_inputs()
+	v.drivetrain = sounds.own.drivetrain
+	v.heard = true
+	await frames(120)
+	check(not sounds.own._skid.playing, "and fall silent after it")
+	sounds.played.clear()
+	v.place(Vector3(0.0, v.ride_height, -130.0), Vector3.FORWARD)
+	v.linear_velocity = Vector3.FORWARD * 15.0
+	await frames(100)
+	check(sounds.played.any(func(s: String) -> bool: return s.begins_with("crash")), "driving into a wall is heard (%s)" % [sounds.played])
+	sounds.horn = true
+	await frames(3)
+	check(sounds._horn.playing, "the horn works")
+	sounds.horn = false
+	await frames(3)
+	check(not sounds._horn.playing, "and stops")
+	v.reset_inputs(true)
+	v.occupied = false
+	sounds.leave(v)
+	await frames(120)
+	check(not sounds.own.in_use(), "the engine stops when the player gets out")
+	sounds.queue_free()
+	tm.queue_free()
+	v.queue_free()
+	await frames(2)
+
+
+func _check_voices() -> void:
+	_add_city()
+	var tm := TrafficManager.new()
+	world.add_child(tm)
+	tm.rng.seed = 5
+	tm.focus = DOWNTOWN
+	tm.target_count = 200
+	var sounds := _add_sounds(tm)
+	sounds.camera.position = DOWNTOWN + Vector3.UP * 2.0
+	tm.prefill()
+	var most := 0
+	var wrong := 0
+	var cost := 0.0
+	for s in 20:
+		await frames(60)
+		cost += sounds.last_ms
+		var used := sounds.voices.filter(func(x: CarVoice) -> bool: return x.in_use() and not x.leaving)
+		most = maxi(most, used.size())
+		var heard := {}
+		var farthest := 0.0
+		for x: CarVoice in used:
+			heard[x.driver] = true
+			farthest = maxf(farthest, x.driver.pos.distance_to(sounds.camera.position))
+		var sure := farthest * 0.7 if used.size() == CarSounds.VOICES else CarSounds.HEAR * 0.9
+		for ai in tm.drivers:
+			wrong += int(not heard.has(ai) and ai.pos.distance_to(sounds.camera.position) < sure)
+	print("    script cost per tick %.2f ms" % (cost / 20.0))
+	check(most > 4 and wrong == 0, "of %d cars, the nearest are heard (up to %d)" % [tm.drivers.size(), most])
+	sounds.camera.position += Vector3.UP * 500.0
+	await frames(60)
+	check(not sounds.voices.any(func(x: CarVoice) -> bool: return x.in_use()), "none of them from far away")
+
+	# A driver stuck behind the player's car.
+	var ai := tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
+	await frames(20)
+	var ahead := ai._point_ahead(28.0)
+	_clear_street(tm, ahead)
+	ai = tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
+	var mine := VehicleFactory.create("coupe", Color.WHITE)
+	world.add_child(mine)
+	mine.place(ahead + Vector3.UP * mine.ride_height, ai.fwd)
+	mine.reset_inputs(true)
+	tm.keep_vehicle(mine)
+	tm.focus = ahead
+	sounds.camera.position = ahead + Vector3.UP * 3.0
+	sounds.enter(mine, true)
+	var honked := false
+	var n := 0
+	while not honked and n < 60 * 15:
+		await physics_frame
+		n += 1
+		honked = sounds._other_horn.playing and sounds._honking.driver == ai
+	check(honked, "a driver behind the player's car honks after a while (%.0f s)" % (n / 60.0))
 
 
 const DOWNTOWN := Vector3(-350.0, 0.0, -450.0)

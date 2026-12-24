@@ -64,6 +64,23 @@ Next, in the order the owner accepted: cars that belong there, trees in the park
 - The owner's rule for the camera: the view the player sets stays until the player changes it. Whatever moves it by
   itself must be a setting that is off by default.
 
+## Sound
+
+- All sounds in `assets/sounds/` are made by `tools/audio/engines.py` and `effects.py` (Python in `tools/paris/.venv`, 20 s).
+  Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
+- Whoever works on this may not be able to hear. Check spectrograms and levels per third of an octave against real recordings,
+  record a car in the game (`tests/record_car.gd`, headless), and let the owner judge.
+- **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
+  `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
+  checks the loops and the gears.
+- The loops of an engine play in step in one `AudioStreamSynchronized`, so each must hold whole turns of the engine at
+  `REFERENCE` rpm. Four samples of the start follow the end of every loop, because the player reads a little further.
+- `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
+- Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
+- Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
+  play costs a frame.
+- Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
+
 ## Test and measure
 
 - `run_tests.cmd` runs all tests, headless and in parallel, in about 40 s.

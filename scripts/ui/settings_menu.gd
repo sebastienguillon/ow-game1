@@ -6,6 +6,7 @@ signal closed
 
 var tabs: TabContainer
 var auto_center: Button
+var volume: HSlider
 var back_button: Button
 
 
@@ -34,6 +35,9 @@ func _ready() -> void:
 		+ "On: the view swings back behind the car when you stop moving it.\n"
 		+ "%s, or a click on the right stick, centers it at any time.") % center_key,
 		Settings.auto_center, func(on: bool) -> void: Settings.auto_center = on; Settings.save())
+
+	volume = MenuStyle.slider(_page("Sound"), "Volume", "Of everything you hear. 0 is silent.", Settings.volume,
+		func(to: int) -> void: Settings.volume = to; Sound.apply_volume(); Settings.save())
 
 	back_button = MenuStyle.button(self, "Back", closed.emit)
 
