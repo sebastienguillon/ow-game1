@@ -30,19 +30,19 @@ What that means in practice:
   must not touch nodes or shared mutable state. The main thread only shows them, within `ChunkManager.budget_ms`.
   The detail near the player (`ChunkDetail`) takes about 0.3 s of a core per chunk: only one is built at a time, because
   more of them slow the main thread down.
-- **Nothing about the map is stored**, except one zone byte per block. Everything else comes from the block's
+- **Nothing about the invented city is stored**, except one zone byte per block. Everything else comes from the block's
   coordinates and a seed, and must stay deterministic.
 - **Use `City.half_blocks`, `half_extent` and `coast`**, never a fixed map size: the size is an option.
 - No allocation in per-tick code where it can be avoided: reuse queries, arrays and bodies (see the pools).
 - Everything that moves is updated in `_physics_process` and interpolated by the engine.
   After a teleport, call `reset_physics_interpolation`.
 
-## Paris (`--city=paris`, a trial since 2026-12-23)
+## The map is Paris in 1984
 
-The owner wants to see whether the real Paris of 1984 can be the game's map. Our own city stays the default, untouched,
-until the owner decides.
+The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
+Next, in the order the owner accepted: cars that belong there, trees in the parks and cafe terraces, then a larger area.
 
-- `City.paris` (a `ParisMap`, or null) switches everything. `scripts/paris/` has a version of each part that depends on
+- `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
   550 MB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 5 minutes,

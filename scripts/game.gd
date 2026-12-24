@@ -7,8 +7,8 @@ extends Node3D
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
 ##   --yaw=90        initial camera direction, in degrees
-##   --city=paris    the real Paris of 1984 around Notre-Dame, instead of our own city
-##   --map-km=16     size of the map (default 4)
+##   --city=invented our own city instead of Paris
+##   --map-km=16     size of that city (default 4)
 ##   --at=X,Z        start near that position, in meters
 ##   --cars=N --peds=N   size of the traffic and of the crowd
 ##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
@@ -50,7 +50,7 @@ func _ready() -> void:
 	demo = demo or args.has("demo")
 	if args.has("map-km"):
 		City.configure(clampi(roundi(float(args["map-km"]) * 1000.0 / City.BLOCK / 2.0), 10, 100))
-	if args.get("city", "") == "paris":
+	if args.get("city", "paris") == "paris":
 		City.paris = ParisMap.open()
 		City.paris.publish()
 	Settings.load_saved()

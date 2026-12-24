@@ -444,6 +444,7 @@ func _check_gaits() -> void:
 ## The real game scene: walk to the car, get in, drive, get out.
 func _test_game() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"city": "invented"}
 	root.add_child(game)
 	await frames(30)
 	var p: Player = game.player
@@ -555,8 +556,8 @@ func _clear_street(tm: TrafficManager, at: Vector3) -> void:
 
 ## The AI at the wheel of the player's car (--demo), in both cities.
 func _test_demo() -> void:
-	await _demo_drive({}, 80.0, 40.0)
-	await _demo_drive({"city": "paris"}, 250.0, 120.0)
+	await _demo_drive({"city": "invented"}, 80.0, 40.0)
+	await _demo_drive({}, 250.0, 120.0)
 
 
 func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
@@ -577,10 +578,9 @@ func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
 	await frames(2)
 
 
-## The game in the real Paris (--city=paris).
+## The game in Paris.
 func _test_paris() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
-	game.args = {"city": "paris"}
 	root.add_child(game)
 	await frames(30)
 	var map := City.paris
@@ -777,6 +777,7 @@ func _test_look() -> void:
 ## The people, and the light at night.
 func _test_people() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"city": "invented"}
 	root.add_child(game)
 	await frames(60)
 	var p: Player = game.player

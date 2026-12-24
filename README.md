@@ -1,13 +1,13 @@
 # OW Game 1
 
-An open-world sandbox prototype in the spirit of GTA: a procedural city to explore on foot or by car,
-arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a day/night cycle.
-Built with Godot 4.8 (GDScript, Jolt physics). The city is generated in code.
+An open-world sandbox prototype in the spirit of GTA, set in the Paris of 1984: the real streets around Notre-Dame, at true
+size, to explore on foot or by car, with arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a
+day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
-![Driving through the city](docs/screenshots/02-driving.jpg)
+![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
-More pictures: [on foot](docs/screenshots/01-on-foot.jpg), [a suburb by the sea](docs/screenshots/03-suburb.jpg),
-[at night](docs/screenshots/04-night.jpg).
+More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
+[from above](docs/screenshots/08-paris-from-above.jpg).
 
 ## Run it
 
@@ -17,8 +17,7 @@ Double-click `play.cmd` in Explorer. To add options, open a terminal in this fol
 | | |
 |---|---|
 | `play.cmd` | Play |
-| `.\play.cmd -- --map-km=16` | Play on a 16 × 16 km map (the default is 4 × 4 km) |
-| `play_paris.cmd` | Play in the real Paris of 1984 (a trial, see below) |
+| `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
 | `run_tests.cmd` | Headless tests, about 40 s |
@@ -28,20 +27,15 @@ Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git
 Godot 4.8 (standard, Windows 64-bit) from godotengine.org, put `Godot_v4.8-stable_win64.exe` and
 `Godot_v4.8-stable_win64_console.exe` in `tools/godot/`, and run `editor.cmd` once so that Godot indexes the project.
 
-Loading takes about 4 seconds. The very first launch can freeze for a few seconds more, while the graphics driver
+Loading takes about 5 seconds. The very first launch can freeze for a few seconds more, while the graphics driver
 compiles the shaders.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
 
-## Paris, 1984 (trial)
+## The map: Paris, 1984
 
-![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
-
-`play_paris.cmd` starts the game in a second map: 1.2 × 1.2 km around Notre-Dame at true size, from the Pont Neuf to the
-Île Saint-Louis and from the Hôtel de Ville to the Sorbonne. It takes the same options as `play.cmd`, without the `--`:
-`.\play_paris.cmd --hour=21`. More pictures: [Notre-Dame](docs/screenshots/06-notre-dame.jpg),
-[Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg), [from above](docs/screenshots/08-paris-from-above.jpg).
+1.2 × 1.2 km so far, from the Pont Neuf to the Île Saint-Louis and from the Hôtel de Ville to the Sorbonne. It is to grow.
 
 - **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, trees along the streets, street names
   (those of 1984), which streets are one-way. They come from public surveys of today.
@@ -51,6 +45,13 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
   looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
 - Beyond the edge you see 3 × 3 km more of the real city, and roofs up to the horizon, but you can't go there.
+
+### The invented city
+
+The game's first map is still there: a city by the sea made entirely by the code, 4 × 4 km or more, with downtown, suburbs
+and factories. Start it with `.\play.cmd -- --city=invented`, and add `--map-km=16` for a larger one.
+Pictures: [driving](docs/screenshots/02-driving.jpg), [on foot](docs/screenshots/01-on-foot.jpg),
+[a suburb by the sea](docs/screenshots/03-suburb.jpg), [at night](docs/screenshots/04-night.jpg).
 
 ## Controls
 
@@ -100,7 +101,7 @@ scripts/
   ai/traffic_manager.gd   All cars around the player; which ones are physics; intersections
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
-  paris/                  The trial map: reads assets/paris, builds its facades, traffic, lights and people
+  paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights and people
   systems/                Camera rig, time of day, saved settings
   ui/                     HUD, minimap, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
@@ -113,7 +114,8 @@ tests/                    test_all.gd (tests), bench.gd (frame times), profile.g
 
 Key design choices:
 
-- **Nothing about the map is stored**, except one zone byte per block. `City` computes every block from its grid
+- **Paris is stored, the invented city is not.** The files in `assets/paris/` hold streets, outlines and heights; the game builds
+  the facades from them. The invented city has only one zone byte per block. `City` computes every block from its grid
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
@@ -150,7 +152,7 @@ The target is written in `CLAUDE.md`: extremely smooth at the highest settings o
 RTX 2060 Super and 16 GB of RAM. Measured on that PC (with 32 GB) on 2026-12-23: 2560 × 1440 window,
 4x MSAA, one run each, with web browsers running in the background. At 60 Hz, a frame has 16.7 ms.
 
-**As you play it, with vsync at 60 Hz: 0 of 900 frames dropped** in a 15 s drive.
+The invented city: **as you play it, with vsync at 60 Hz, 0 of 900 frames dropped** in a 15 s drive.
 
 To see how much room is left, the other runs don't wait for the screen:
 
@@ -172,7 +174,7 @@ At 200 cars, intersections start to saturate: at the end of a test, about one ca
 more than 5 s.
 
 Paris, measured the same way on 2026-12-24 with browsers using about two of the four cores. **With vsync at 60 Hz: 0, 9 and 0
-of 1800 frames dropped** in three drives of 30 s. Our own city, in turns with it: 0, 4 and 0.
+of 1800 frames dropped** in three drives of 30 s. The invented city, in turns with it: 0, 4 and 0.
 
 | Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
@@ -182,9 +184,9 @@ of 1800 frames dropped** in three drives of 30 s. Our own city, in turns with it
 
 Loading takes about 4.5 s, and video memory is 1.25 GB.
 
-## Making the map bigger
+## Making the invented city bigger
 
-Use `--map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
+Use `--city=invented --map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
 The center stays the same, and larger maps get more districts around it. Maps up to 20 × 20 km were tested.
 Far from the origin, 32-bit positions lose precision: a parked car wobbles by 0.1 mm at 14 km, which is invisible.
 Well beyond that, shift the world back around the player from time to time ("floating origin").
@@ -192,7 +194,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - Engine and tire sounds, crash sounds, radio
-- In our own city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
+- In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More kinds of car
 - Police and a wanted level; missions
 - Interiors, a save system, a big-map view
