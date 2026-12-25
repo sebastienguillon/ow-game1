@@ -26,6 +26,23 @@ static func landmark_material() -> ShaderMaterial:
 	return _materials()[3]
 
 
+## The same two for the city as seen from afar, in large pieces.
+static func far_material() -> ShaderMaterial:
+	return _materials()[4]
+
+
+static func far_wall_material() -> ShaderMaterial:
+	return _materials()[5]
+
+
+## Tells the large pieces which chunks they must leave out.
+static func hide_loaded(chunks: Texture2D, first: Vector2i) -> void:
+	for m: ShaderMaterial in [far_material(), far_wall_material(), Look.far_leaves()]:
+		m.set_shader_parameter("patchwork", true)
+		m.set_shader_parameter("loaded_chunks", chunks)
+		m.set_shader_parameter("first_chunk", Vector2(first))
+
+
 ## Railings.
 static func iron_material() -> ShaderMaterial:
 	return _materials()[2]
@@ -52,6 +69,8 @@ static func _materials() -> Array[ShaderMaterial]:
 		_all[0].set_shader_parameter("names", load("res://assets/paris/names.png"))
 		_all.append(_all[0].duplicate())
 		_all[3].set_shader_parameter("flood", 1.0)
+		_all.append(_all[0].duplicate())
+		_all.append(_all[1].duplicate())
 	return _all
 
 

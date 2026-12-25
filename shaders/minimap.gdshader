@@ -15,7 +15,7 @@ uniform float yaw = 0.0;
 uniform vec2 meters = vec2(400.0); // world size covered
 
 uniform sampler2D plan : source_color, filter_linear_mipmap, repeat_disable;     // Paris: the whole map as a picture
-uniform vec3 plan_area = vec3(0.0);                                              // its corner and 1 / its size, or 0
+uniform vec4 plan_area = vec4(0.0);                                              // its corner and 1 / its size, or 0
 
 void fragment() {
 	vec2 q = (UV - 0.5) * meters;
@@ -23,7 +23,7 @@ void fragment() {
 	float s = sin(yaw);
 	vec2 p = center + vec2(q.x * c + q.y * s, -q.x * s + q.y * c);
 	float px = fwidth(q.x);
-	vec2 at = (p - plan_area.xy) * plan_area.z;
+	vec2 at = (p - plan_area.xy) * plan_area.zw;
 	vec4 picture = texture(plan, at);
 
 	vec2 b = floor(p / block);

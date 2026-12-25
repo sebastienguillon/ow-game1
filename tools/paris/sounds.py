@@ -1,13 +1,10 @@
 """Where the sounds of the city come from (assets/paris/sounds.bin): bell towers, trees, cafes, fountains, the river's edge,
 and whether one walks on stone, gravel or grass.
 
-  tools/paris/.venv/Scripts/python.exe -X utf8 tools/paris/sounds.py
-
-bake.py does this at the end of every bake. Run on its own it takes a few seconds and reads what the last bake left.
+bake.py does this at the end of every bake.
 The game plays the sounds in scripts/audio/city_sounds.gd; the bells are made by tools/audio/city.py.
 """
 import os
-import pickle
 import struct
 import zlib
 
@@ -69,8 +66,8 @@ def read(path):
     return value()
 
 
-def make(r, n, kind, area, out, to_game, write, log=print):
-    """r, n: what the steps "ground" and "roads" of bake.py found; kind: what the ground is made of, every 50 cm. Reads the files of
+def make(water, n, kind, area, out, to_game, write, log=print):
+    """water: the river; n: what the step "roads" of bake.py found; kind: what the ground is made of, every meter. Reads the files of
     the finished map in the folder `out`."""
     bells = np.array([[*to_game(place_of(*b[:4])), b[4]] for b in BELLS])
     t = n["planted"]                    # place, height of the ground, height, half width, kind
@@ -83,7 +80,7 @@ def make(r, n, kind, area, out, to_game, write, log=print):
     whose = cKDTree(middle[:, [0, 2]]).query(guests[:, [0, 2]])[1]
     cafes = np.array([[*guests[whose == i, :3].mean(axis=0), (whose == i).sum()] for i in range(len(middle)) if (whose == i).any()])
 
-    edge = shapely.intersection(shapely.boundary(r["water"]), here.buffer(-2))
+    edge = shapely.intersection(shapely.boundary(water), here.buffer(-2))
     shore = np.array([[*line.interpolate(d).coords[0], G.RIVER] for line in shapely.get_parts(shapely.line_merge(edge)) for d in np.arange(SHORE / 2, line.length, SHORE)])
     shore = to_game(shore)
 
@@ -96,14 +93,7 @@ def make(r, n, kind, area, out, to_game, write, log=print):
             for q in things[things[:, 0] == ST.KINDS.index("wallace")]:
                 fountains.append([q[1] + corner[0], q[2] + 1.2, q[3] + corner[1], 0.0])
     # What one walks on, every meter: 0 stone or asphalt, 1 gravel, 2 grass.
-    floor = np.where(kind == G.PATH, 1, np.where(np.isin(kind, (G.LAWN, G.GARDEN)), 2, 0)).astype("u1")[::2, ::2]
+    floor = np.where(kind == G.PATH, 1, np.where(np.isin(kind, (G.LAWN, G.GARDEN)), 2, 0)).astype("u1")
     write("sounds.bin", {"floor": floor.tobytes(), "bells": ("float", np.round(bells, 2)), "trees": ("float", np.round(trees, 1)), "cafes": ("float", np.round(cafes, 2)),
         "shore": ("float", np.round(shore, 1)), "fountains": ("float", np.round(fountains, 2))})
     log("  sounds: %d bell towers, %d trees, %d cafes, %d places at the river, %d fountains" % (len(bells), len(trees), len(cafes), len(shore), len(fountains)))
-
-
-if __name__ == "__main__":
-    import bake
-    load = lambda name: pickle.load(open(os.path.join(G.sources.RAW, name + ".pickle"), "rb"))
-    make(load("ground"), load("roads"), load("terrain")["levels"].kind, bake.AREA, bake.OUT, bake.to_game, bake.write)
-    print("%.1f KB" % (bake.written() / 1e3))

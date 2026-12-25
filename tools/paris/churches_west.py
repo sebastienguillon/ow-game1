@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
-from churches import SLATE, column, curve, fan, lean, opening, pediment, plane, ring_of, round_top, side, spirelet, tent
+from churches import SLATE, column, curve, fan, lean, opening, pediment, plane, ring_of, rotate_plan, round_top, side, spirelet, tent
 from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, Model, disc, gable, pointed, rose, wall, window
 
 
@@ -500,7 +500,7 @@ def build(name, homes, survey):
     zone = shapely.union_all([survey[k] for k in names])
     gone = [i for i, (g, _) in enumerate(homes) if g.distance(zone) < 1 and g.intersection(zone).area > .5 * g.area]
     m = Model()
-    globals()[name](m, [shapely.transform(homes[i][0], lambda q: (q - o) @ turn.T) for i in gone])
+    globals()[name](m, [shapely.transform(homes[i][0], lambda q: rotate_plan(q - o, turn)) for i in gone])
     p, n, f = (np.concatenate(q) for q in (m.p, m.n, m.f))
     ok = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-7
     t3 = np.array([[*turn[0], 0], [*turn[1], 0], [0, 0, 1]])

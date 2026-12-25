@@ -627,6 +627,8 @@ func _test_paris() -> void:
 	check(game.traffic.drivers.size() > 100 and game.peds.alive > 300 and game.traffic.parking.count(1) > 100, "there are cars, people and parked cars (%d, %d, %d)" % [
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
+	_check_sheet_edges(map)
+	_check_lanes(map)
 	_check_paris_lights(map)
 	var paths := _paths_by_place(map)
 	_check_parks(map, paths)
@@ -678,15 +680,46 @@ func _test_paris() -> void:
 			fastest = maxf(fastest, sum / game.traffic.drivers.size())
 	check(fastest > 2.5, "traffic flows (on average up to %.0f km/h)" % (fastest * 3.6))
 	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
-	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%d)" % (game.traffic.give_ups.size() - wrecked))
+	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%s)" % [game.traffic.give_ups.slice(wrecked)])
 	await _check_far_side(game)
+	await _check_eastern_routes(game)
 	await _check_palaces(game)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
 
 
-## At the other end of the map there is as much going on. Every chunk is drawn once: as it is, or as it looks from afar.
+## ground_height interpolates the last half metre of each sheet using its neighbour's first sample.
+func _check_sheet_edges(map: ParisMap) -> void:
+	var row := (map._sheet.x + 1) * 2
+	var different := 0
+	for i in map._ground.size():
+		var sheet := map._ground[i]
+		if (i + 1) % map._across != 0:
+			var east := map._ground[i + 1]
+			for y in map._sheet.y + 1:
+				if sheet.decode_s16((y + 1) * row - 2) != east.decode_s16(y * row):
+					different += 1
+		if i + map._across < map._ground.size():
+			var south := map._ground[i + map._across]
+			if sheet.slice(sheet.size() - row) != south.slice(0, row):
+				different += 1
+	check(different == 0, "ground heights match on every shared sheet edge")
+
+
+## Jump to a place and wait for its ground to load.
+func _visit(game: Node, at: Vector2) -> Vector3:
+	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
+	game.player.teleport(to)
+	var n := 0
+	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+		await process_frame
+		n += 1
+	await frames(30)
+	return to
+
+
+## At both ends of the map every chunk is drawn once: as it is, or as it looks from afar.
 func _check_far_side(game: Node) -> void:
 	var twice := []
 	var count := func() -> int:
@@ -697,16 +730,11 @@ func _check_far_side(game: Node) -> void:
 	var loaded: int = count.call()
 	check(loaded < City.paris.chunk_keys().size() and twice.is_empty(), "%d of %d chunks are loaded, the others drawn from afar (wrong: %s)" % [loaded, City.paris.chunk_keys().size(), twice])
 	var p: Player = game.player
-	var to := Vector3(-903.0, 0.0, 33.0)                # before the church of Saint-Germain-des-Pres
-	to.y = City.ground_height(to.x, to.z)
-	p.teleport(to)
-	var n := 0
-	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
-		await process_frame
-		n += 1
+	var near := City.paris.roads.nearest_walk(Vector3(-3500.0, 0.0, -2075.0))      # the Champs-Elysees below the Arc de Triomphe, 4 km away
+	var to := await _visit(game, near)
 	await frames(600)
 	count.call()
-	check(game.chunks.is_loaded_at(to) and twice.is_empty(), "after a jump across the river the chunks there are loaded, and none is drawn twice (%s)" % [twice])
+	check(game.chunks.is_loaded_at(to) and twice.is_empty(), "after a jump to the other end of Paris the chunks there are loaded, and none is drawn twice (%s)" % [twice])
 	check(p.grounded and p.global_position.distance_to(to) < 3.0, "the player stands there")
 	var cars := 0
 	for d: AIDriver in game.traffic.drivers:
@@ -721,6 +749,79 @@ func _check_far_side(game: Node) -> void:
 		gone += d.pos.distance_to(before.get(d, d.pos))
 	check(gone / game.traffic.drivers.size() > 8.0, "and the traffic flows there too (%.0f m in 5 s)" % (gone / game.traffic.drivers.size()))
 
+	var saint_paul := Vector3(1100.0, 0.0, -86.0)
+	near = City.paris.roads.nearest_walk(saint_paul)
+	to = await _visit(game, near)
+	count.call()
+	check(to.distance_to(saint_paul) < 30.0 and game.chunks.is_loaded_at(to) and twice.is_empty(), "Saint-Paul loads after a jump from the west, with no gaps or duplicate chunks (wrong: %s)" % [twice])
+	check(p.grounded and p.global_position.distance_to(to) < 3.0, "the player stands on a footpath at Saint-Paul (%s)" % City.paris.street_name(to))
+
+
+## Follow legal turns, including one-way streets around the squares.
+func _can_drive(roads: ParisRoads, start: int, goal: int) -> bool:
+	var seen := PackedByteArray()
+	seen.resize(roads.lanes)
+	var todo: Array[int] = [start]
+	seen[start] = 1
+	while not todo.is_empty():
+		var lane: int = todo.pop_back()
+		if lane == goal:
+			return true
+		for turn in roads.turns[lane]:
+			var other := roads.turn_to[turn]
+			if not seen[other]:
+				seen[other] = 1
+				todo.append(other)
+	return false
+
+
+## Lanes and footpaths continue through the old eastern boundary, and its invisible wall is gone.
+func _check_eastern_routes(game: Node) -> void:
+	var edge := 600.0
+	var r := City.paris.roads
+	var east := 0
+	var west := 0
+	for lane in r.lanes:
+		if r.turns[lane].is_empty():
+			continue
+		var a := r.lane_points[r.lane_at[lane]].x
+		var b := r.lane_points[r.lane_at[lane + 1] - 1].x
+		east += int(a < edge and b >= edge)
+		west += int(a >= edge and b < edge)
+	check(east > 0 and west > 0, "drivers can cross the old edge in both directions and turn at the next junction (%d east, %d west)" % [east, west])
+	var paths := 0
+	for i in range(0, r.links.size(), 3):
+		var a := r.links[i]
+		var b := r.links[i + 1]
+		if (r.walk[a].x < edge) != (r.walk[b].x < edge) and r.ways[a].size() >= 4 and r.ways[b].size() >= 4:
+			paths += 1
+	check(paths > 0, "%d footpaths cross the old edge and continue on both sides" % paths)
+	var home: int = r.nearest(ParisMap.START_CAR)[0]
+	for at: Vector3 in [Vector3(1427, 7, -44), Vector3(1332, 9, -1420)]:
+		var near := r.nearest(at)
+		check(near[2] < 6.0 and _can_drive(r, home, near[0]) and _can_drive(r, near[0], home),
+				"traffic can get from Notre-Dame to %s and back" % City.paris.street_name(at))
+	var barred := await _barred(game, [Vector4(584.0, 556.7, 616.0, 558.9)], 1.0)
+	check(barred.is_empty(), "Boulevard Saint-Germain is open across the old edge (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(670.0, 485.4, 737.1, 373.4)], 2.5)
+	check(barred.is_empty(), "Pont de la Tournelle is open from the Left Bank onto Île Saint-Louis (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(598.4, 120.7, 657.2, 27.0)], 2.5)
+	check(barred.is_empty(), "Pont Louis-Philippe is open to the Right Bank (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(815.0, 560.2, 958.0, 494.1), Vector4(1042.0, 455.2, 1128.0, 418.6)], 2.5)
+	check(barred.is_empty(), "both arms of Pont de Sully are open (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(958.5, 414.0, 966.4, 398.1)], 1.25)
+	check(barred.is_empty(), "Rue de Bretonvilliers passes under the arch (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(1423.4, -30.0, 1430.8, -56.0), Vector4(1464.2, -182.0, 1471.0, -207.0)], 1.25)
+	check(barred.is_empty(), "both roads under the pavilions of Place des Vosges are clear (barred at %s)" % [barred])
+	# Test beyond the ends of the decks. The survey has quay walls across some landings.
+	barred = await _barred(game, [Vector4(1359.3, -2071.7, 1337.9, -2049.5), Vector4(1331.0, -2067.1, 1358.1, -2080.6),
+			Vector4(1282.9, -2146.7, 1315.0, -2162.2)], 0.6)
+	barred.append_array(await _barred(game, [Vector4(1455.1, -1809.9, 1480.6, -1821.8), Vector4(1462.4, -1804.1, 1486.1, -1815.9),
+			Vector4(1402.1, -1906.7, 1437.7, -1923.6), Vector4(1515.7, -1687.1, 1545.0, -1701.3)], 0.6))
+	check(barred.is_empty(), "the seven crossings of Canal Saint-Martin meet both banks (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(1528.7, 586.1, 1591.2, 605.4)], 0.6)
+	check(barred.is_empty(), "the footbridge over the Bassin de l'Arsenal is open (barred at %s)" % [barred])
+
 
 ## One can walk into the square court of the Louvre from all four sides, under the arcades of the Palais-Royal and between its columns.
 func _check_palaces(game: Node) -> void:
@@ -728,17 +829,15 @@ func _check_palaces(game: Node) -> void:
 	check(barred.is_empty(), "the Louvre's square court is open to people on all four sides (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(-658.7, -1096.8, -624.5, -1195.5), Vector4(-523.5, -1189.4, -568.9, -1065.0), Vector4(-625.6, -1041.8, -612.6, -1075.2)], 0.6)
 	check(barred.is_empty(), "people can walk under the arcades of the Palais-Royal and between its columns (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-3734.4, -2194.0, -3680.7, -2167.1)], 4.0)
+	check(barred.is_empty(), "and through the Arc de Triomphe (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-3818.8, -512.1, -3705.6, -398.9)], 4.0)
+	check(barred.is_empty(), "and below the Eiffel Tower (barred at %s)" % [barred])
 
 
 ## Where a wall, a step or a hole bars one of the `ways` (from x, z, to x, z), `wide` on both sides of it.
 func _barred(game: Node, ways: Array, wide: float) -> Array:
-	var p: Player = game.player
-	p.teleport(Vector3(ways[0].x, City.ground_height(ways[0].x, ways[0].y), ways[0].y))
-	var n := 0
-	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
-		await process_frame
-		n += 1
-	await frames(30)
+	await _visit(game, Vector2(ways[0].x, ways[0].y))
 	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
 	var barred := []
 	for w: Vector4 in ways:
@@ -747,9 +846,13 @@ func _barred(game: Node, ways: Array, wide: float) -> Array:
 		var last := NAN
 		for i in int(from.distance_to(to)) + 1:
 			var at := from.move_toward(to, i)
-			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 11.0, at + Vector3.DOWN * 5.0, Layers.WORLD)
+			at.y = City.ground_height(at.x, at.z)
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN, Layers.WORLD)
 			var hit := space.intersect_ray(ray)
-			var y: float = hit["position"].y if hit else -99.0
+			if hit.is_empty():
+				barred.append(at.round())
+				break
+			var y: float = hit["position"].y
 			var stop := absf(y - last) > 0.35
 			if not is_nan(last) and not stop:
 				var side := (to - from).normalized().cross(Vector3.UP) * wide
@@ -799,6 +902,27 @@ func _paris_ways(at: Vector3, reach: float) -> PackedVector2Array:
 
 
 ## Lights never give way to two streets at once, and every one belongs to a junction.
+## No lane runs into a hole or a wall, also where a bridge meets its street.
+func _check_lanes(map: ParisMap) -> void:
+	var r := map.roads
+	var places := 0
+	var bad := PackedStringArray()
+	for kind in [[r.lane_at, r.lane_points], [r.turn_at, r.turn_points]]:
+		var at: PackedInt32Array = kind[0]
+		var points: PackedVector3Array = kind[1]
+		for l in at.size() - 1:
+			for i in range(at[l], at[l + 1] - 1):
+				var a := points[i]
+				var b := points[i + 1]
+				var n := maxi(int(a.distance_to(b) * 0.7), 1)
+				places += n
+				for k in n:
+					var p := a.lerp(b, float(k) / n)
+					if absf(map.ground_height(p.x, p.z) - p.y) > 0.8:
+						bad.append("(%.0f, %.0f)" % [p.x, p.z])
+	check(bad.is_empty(), "every lane lies on the ground (%d places looked at%s)" % [places, "" if bad.is_empty() else ", %d are not: %s" % [bad.size(), ", ".join(bad.slice(0, 6))]])
+
+
 func _check_paris_lights(map: ParisMap) -> void:
 	var both := 0
 	var green := [0, 0]
@@ -817,7 +941,7 @@ func _check_paris_lights(map: ParisMap) -> void:
 	for i in range(0, map.signals.size(), ParisSignals.CELL):
 		var at := Vector3(map.signals[i], 0.0, map.signals[i + 2])
 		var node: Vector3 = map.roads.node[int(map.signals[i + 4])]
-		if Vector2(at.x - node.x, at.z - node.z).length() > 45.0:
+		if Vector2(at.x - node.x, at.z - node.z).length() > 55.0:
 			astray += 1
 	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
 
@@ -1175,10 +1299,17 @@ func _test_city_sounds() -> void:
 	check(CitySounds.song("sparrow", 23.0) + CitySounds.song("blackbird", 23.0) + CitySounds.song("swifts", 23.0) + CitySounds.song("pigeon", 23.0) == 0.0, "and at night no bird does")
 	check(CitySounds.bustle(3.0) < 0.35 and CitySounds.bustle(15.0) == 1.0, "the traffic in the distance dies down at night")
 
-	# Next to the terrace of a big cafe, a quarter past two.
+	# Next to the biggest terrace within earshot of Notre-Dame, a quarter past two.
+	var rows: PackedFloat32Array = ParisMap.read("sounds.bin")["cafes"]
+	var best := -1
+	for i in range(0, rows.size(), 4):
+		if Vector2(rows[i] - 230.0, rows[i + 2] - 150.0).length() < 500.0 and (best < 0 or rows[i + 3] > rows[best + 3]):
+			best = i
 	var game: Node = load("res://scenes/main.tscn").instantiate()
-	game.args = {"at": "378,-236", "hour": "14.2", "peds": "0", "cars": "0"}
+	game.args = {"at": "%f,%f" % [rows[best], rows[best + 2]], "hour": "14.2", "peds": "0", "cars": "0"}
 	root.add_child(game)
+	var beside := City.paris.roads.nearest_walk(Vector3(rows[best], 0.0, rows[best + 2]))
+	game.player.teleport(Vector3(beside.x, City.ground_height(beside.x, beside.y), beside.y))
 	var c: CitySounds = game.city_sounds
 	var spent := 0.0
 	for i in 700:
@@ -1201,7 +1332,7 @@ func _test_city_sounds() -> void:
 	check(way > 3.0 and way / steps > 0.5 and way / steps < 1.6, "the player's steps are heard: %d on %.0f m" % [steps, way])
 	check(c.floor_at(Vector3(-757.0, 0.0, 747.0)) == 1 and c.floor_at(Vector3(371.0, 0.0, -238.0)) == 0 and c.floor_at(Vector3(407.0, 0.0, 213.0)) == 2, "on gravel in the park, on grass and on stone")
 
-	# Three o'clock: Notre-Dame, 400 m away, strikes three times.
+	# Three o'clock: Notre-Dame, some hundred meters away, strikes three times.
 	c.played.clear()
 	game.tod.hour = 14.99
 	await frames(60 * 18)

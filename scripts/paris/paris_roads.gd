@@ -130,37 +130,22 @@ func place_on(lane: int, along: float) -> Array:
 ## The nearest place on a lane: [lane, meters from its start, distance]. Uses _lane_cells so cost is O(1).
 func nearest(p: Vector3) -> Array:
 	var best := [0, 0.0, INF]
-	var c := Vector2i(floori(p.x / LANE_CELL), floori(p.z / LANE_CELL))
-	var max_ring := ceili(_max_span / LANE_CELL) + 3
-	for ring in range(0, max_ring + 1):
-		for j in range(-ring, ring + 1):
-			for i in range(-ring, ring + 1):
-				if ring > 0 and absi(i) < ring and absi(j) < ring:
-					continue
-				for l: int in _lane_cells.get(c + Vector2i(i, j), []):
-					_check_lane_nearest(l, p, best)
-		if best[2] < INF and ring * LANE_CELL > best[2] + _max_span:
-			return best
-	if best[2] == INF:
-		for l in lanes:
-			_check_lane_nearest(l, p, best)
+	var reach := 50.0
+	while best[2] > reach and reach < 20000.0:           # What lanes_near() leaves out is further away than that.
+		reach *= 2.0
+		for l in lanes_near(p, reach):
+			if _middle[l].distance_to(p) - _span[l] > best[2]:
+				continue
+			var along := 0.0
+			for i in range(lane_at[l], lane_at[l + 1] - 1):
+				var a := lane_points[i]
+				var b := lane_points[i + 1]
+				var q := Geometry3D.get_closest_point_to_segment(p, a, b)
+				var d := q.distance_to(p)
+				if d < best[2]:
+					best = [l, along + a.distance_to(q), d]
+				along += a.distance_to(b)
 	return best
-
-
-func _check_lane_nearest(l: int, p: Vector3, best: Array) -> void:
-	if _middle[l].distance_to(p) - _span[l] > best[2]:
-		return
-	var along := 0.0
-	for i in range(lane_at[l], lane_at[l + 1] - 1):
-		var a := lane_points[i]
-		var b := lane_points[i + 1]
-		var q := Geometry3D.get_closest_point_to_segment(p, a, b)
-		var d := q.distance_to(p)
-		if d < best[2]:
-			best[0] = l
-			best[1] = along + a.distance_to(q)
-			best[2] = d
-		along += a.distance_to(b)
 
 
 ## What the lights show to the arms of a phase.
@@ -197,28 +182,16 @@ func random_link(p: Vector3, rng: RandomNumberGenerator) -> int:
 ## The nearest point on a footpath. Searches nearby _link_cells first (O(1) on any map size).
 func nearest_walk(p: Vector3) -> Vector2:
 	var at := Vector2(p.x, p.z)
-	var best := walk[0]
-	var best_d2 := INF
-	var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
-	for ring in range(0, 6):
-		for j in range(-ring, ring + 1):
-			for i in range(-ring, ring + 1):
-				if ring > 0 and absi(i) < ring and absi(j) < ring:
-					continue
-				for link: int in _link_cells.get(c + Vector2i(i, j), []):
-					for k in 2:
-						var w := walk[links[link + k]]
-						var d2 := w.distance_squared_to(at)
-						if d2 < best_d2:
-							best_d2 = d2
-							best = w
-		if best_d2 < INF and ring >= 1 and best_d2 <= (ring * CELL) * (ring * CELL):
-			return best
-	if best_d2 < INF:
-		return best
-	for w in walk:
-		var d2 := w.distance_squared_to(at)
-		if d2 < best_d2:
-			best_d2 = d2
-			best = w
+	var best := Vector2(INF, INF)
+	var c := Vector2i((at / CELL).floor())
+	var n := 0
+	while n < 500 and not best.distance_to(at) < (n - 1) * CELL:        # One square more: links lie where their middle is.
+		n += 1
+		for j in range(-n, n + 1):
+			for i in range(-n, n + 1):
+				if n == 1 or maxi(absi(i), absi(j)) == n:
+					for l: int in _link_cells.get(c + Vector2i(i, j), []):
+						for w: Vector2 in [walk[links[l]], walk[links[l + 1]]]:
+							if not best.is_finite() or w.distance_squared_to(at) < best.distance_squared_to(at):
+								best = w
 	return best

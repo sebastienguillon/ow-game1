@@ -54,22 +54,47 @@ class Levels:
     def __init__(self, r):
         self.x0, self.y1 = r["area"][0], r["area"][3]
         F = np.array(r["faces"], dtype=object)
-        kinds = np.append(r["kinds"], WATER)
+        kinds = np.append(r["kinds"], WATER).astype(np.int8)
         label = G.paint(F, np.argsort(-shapely.area(shapely.envelope(F))), r["area"])
         kind = kinds[label]
-        level = np.append(level_of(r["kinds"]), -1)[label]
+        level = np.append(level_of(r["kinds"]), -1).astype(np.int8)[label]
         level[np.isin(kind, (HOUSE, WATER, WALL))] = -1
         self.kind = kind
         h = r["h"]
-        level[(level == UPPER) & self.strange(h.ground, level == UPPER)] = -1
+        upper = level == UPPER
+        # On Quai d'Orléans the public road and the ramp below touch at the bend. The lower
+        # bank would pull the local median down and make the road look like a spike in the scan.
+        if shapely.box(*r["area"]).intersects(shapely.box(652540, 6861430, 652680, 6861570)):
+            row, col = np.ogrid[:kind.shape[0], :kind.shape[1]]
+            bend = (np.abs(self.x0 + col * .5 - 652610) < 70) & (np.abs(self.y1 - row * .5 - 6861500) < 70)
+            upper[bend & (h.ground < 33)] = False
+        level[(level == UPPER) & self.strange(h.ground, upper)] = -1
         down, right = np.gradient(h.deck, 0.5)
         gentle = np.hypot(down, right) < 0.12
-        deck = self.bare_deck(level == DECK, gentle)
+        # Where the roadways are known, the deck lies as high as they do: over the walks the scan may have seen the metro's viaduct.
+        known = np.array([g for g, _, name in r["decks"] if name in G.ROADWAYS] or [shapely.Polygon()], dtype=object)
+        walks = (kind == BRIDGE_WALK) & (G.paint(known, range(len(known)), r["area"]) >= 0)
+        # A canal footbridge is narrower than the scan's smoothing window. The scan there sees
+        # the water or the trees above it. Keep those readings out of the approaches too.
+        canals = [(g, line) for g, line, name in r["decks"] if name in G.CANAL_BRIDGES]
+        seen = (level == DECK) & ~walks
+        if canals:
+            span = G.paint([g.buffer(1) for g, _ in canals], range(len(canals)), r["area"])
+            seen &= span < 0
+        deck = self.bare_deck(seen, gentle)
         ground = self.ends_of_bridges(h, kind, level, deck, gentle)
         inner = lambda k: deck if k is None else ndimage.binary_erosion(level == k, iterations=2 if k != UPPER else 1)
-        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        with concurrent.futures.ThreadPoolExecutor(min(G.CORES, 3)) as pool:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
                 (ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, None, (4.0, 10.0, 30.0))]))
+        # Carry each short span from one landing to the other.
+        for i, (_, line) in enumerate(canals):
+            a, b = np.asarray(line.coords)
+            ends = self.at(np.full(2, UPPER), *np.asarray(line.coords).T)
+            row, col = np.nonzero(span == i)
+            xy = np.column_stack([self.x0 + col * .5 + .25, self.y1 - row * .5 - .25])
+            along = (xy - a) @ (b - a) / line.length ** 2
+            self.maps[DECK][row, col] = np.interp(along, [0, 1], ends)
 
     @staticmethod
     def bare_deck(deck, gentle):
@@ -153,7 +178,7 @@ def parents(r):
                 beside.append(curb)
                 out.append((curb, CURB, l))
                 whole[w, l] = flat(whole[w, l].difference(curb, grid_size=SNAP))
-        gutter = shapely.union_all(beside).buffer(GUTTER_WIDTH, join_style="mitre", mitre_limit=2)
+        gutter = shapely.union_all(beside).buffer(GUTTER_WIDTH, join_style="mitre", mitre_limit=2).buffer(0)          # the buffer can cross itself
         gutter = flat(gutter.intersection(street))
         out.append((gutter, GUTTER, l))
         whole[road, l] = flat(street.difference(gutter, grid_size=SNAP))
@@ -177,8 +202,19 @@ def cut_up(lines, area, tile=200):
         grid = [LineString([(u, y), (u, y + tile)]) for u in range(x, x + tile + 1, CELL)] + [LineString([(x, v), (x + tile, v)]) for v in range(y, y + tile + 1, CELL)]
         F = shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.union_all([*mine[shapely.get_dimensions(mine) == 1], *grid], grid_size=SNAP))))
         return F[shapely.area(F) > 0.0004]
-    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(G.CORES) as pool:
         return np.concatenate(list(pool.map(work, [(x, y) for x in range(area[0], area[2], tile) for y in range(area[1], area[3], tile)])))
+
+
+def triangles(polygons):
+    """Non-degenerate counterclockwise triangles and the polygon each belongs to."""
+    tri, of = shapely.get_parts(shapely.constrained_delaunay_triangles(polygons), return_index=True)
+    c = np.round(shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3], 2)
+    a, b = c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]
+    area2 = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    c[area2 < 0] = c[area2 < 0][:, ::-1]
+    ok = np.abs(area2) > 1e-5
+    return c[ok], of[ok]
 
 
 def build(r, log=print):
@@ -229,13 +265,8 @@ def build(r, log=print):
 
     # The triangles.
     dry = np.flatnonzero(kind != WATER)
-    tri, of = shapely.get_parts(shapely.constrained_delaunay_triangles(F[dry]), return_index=True)
+    c, of = triangles(F[dry])
     of = dry[of]
-    c = np.round(shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3], 2)
-    area2 = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
-    c[area2 < 0] = c[area2 < 0][:, ::-1]
-    ok = np.abs(area2) > 1e-5
-    c, of = c[ok], of[ok]
     log("  %d triangles" % len(c))
     corner_face = np.repeat(of, 3)
     xy = c.reshape(-1, 2)

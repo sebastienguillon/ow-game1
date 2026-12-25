@@ -28,21 +28,40 @@ STEEP = 1.5                     # The steep part ends this far from the wall.
 SPECIAL = ("Eglise", "Chapelle", "Monument", "Tour, donjon")
 
 
+def low_of(g, p, h):
+    """Height of the ground at a building: the register does not know it for all."""
+    if p["altitude_minimale_sol"]:
+        return p["altitude_minimale_sol"]
+    return float(np.percentile(h.at(h.ground, shapely.get_coordinates(g.buffer(1.5))), 10))
+
+
+def year_of(p):
+    return int(p["date_d_apparition"][:4]) if p.get("date_d_apparition") else 0
+
+
 def describe(homes, r, log):
     """Per building: heights and style."""
     h = r["h"]
-    rng = np.random.default_rng(1984)
     out = []
+    # What was built since 1984 looks like the older houses around it: something like them stood there.
+    old = [(g, p) for g, p in homes if 0 < year_of(p) < 1984 and p["nature"] not in SPECIAL]
+    older = STRtree([g for g, _ in old])
     for g, p in homes:
-        year = int(p["date_d_apparition"][:4]) if p.get("date_d_apparition") else 0
+        # The same luck in whichever sheet of the map the house is looked at.
+        rng = np.random.default_rng([1984, *(int(v) for v in g.representative_point().coords[0])])
+        year = year_of(p)
+        if year >= 1984 and old:
+            near = older.query(g, predicate="dwithin", distance=30)
+            years = sorted(year_of(old[k][1]) for k in near if old[k][0].area > 60)
+            year = years[len(years) // 2] if years else 1970
         inner = g.buffer(-0.8)
         x0, y0, x1, y1 = g.bounds
         X, Y = np.meshgrid(np.arange(x0 + 0.25, x1, 0.5), np.arange(y0 + 0.25, y1, 0.5))
         m = shapely.contains_xy(inner if inner.area > 4 else g, X, Y)
         q = np.column_stack([X[m], Y[m]])
-        z = h.at(h.top, q) if len(q) else np.array([p["altitude_minimale_sol"] + 6.0])
+        z = h.at(h.top, q) if len(q) else np.array([low_of(g, p, h) + 6.0])
         low, high = np.percentile(z, [12, 92])
-        ground = p["altitude_minimale_sol"]
+        ground = low_of(g, p, h)
         eave = p.get("altitude_minimale_toit") or 0
         # The register's gutter height, unless the laser scan clearly disagrees.
         if not (low - 6 < eave < high + 1.0) or eave < ground + 2:
@@ -180,12 +199,7 @@ def build(r, levels, log=print):
                 z[s] += np.interp(d[s], u, v)
         return z + np.where(rim[piece], 0.8, 0.0)
 
-    tri, of = shapely.get_parts(shapely.constrained_delaunay_triangles(pieces), return_index=True)
-    c = np.round(shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3], 2)
-    area2 = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
-    c[area2 < 0] = c[area2 < 0][:, ::-1]
-    ok = np.abs(area2) > 1e-5
-    c, of = c[ok], of[ok]
+    c, of = terrain.triangles(pieces)
     xy = c.reshape(-1, 2)
     pos = np.column_stack([xy, heights(xy, np.repeat(of, 3))]).reshape(-1, 3, 3)
     log("  %d triangles of roof" % len(pos))
@@ -320,22 +334,3 @@ def chimneys(B, party):
                         for h in (i, j)])
                     out.append((*m, *d, half, rng.uniform(0.2, 0.3), z.min() - 0.3, z.max() + rng.uniform(0.9, 1.7), rng.uniform(), i))
     return np.array(out)
-
-
-if __name__ == "__main__":
-    import os
-    import pickle
-    import sys
-    import time
-    t0 = time.time()
-    log = lambda *v: print("%5.1f" % (time.time() - t0), *v, flush=True)
-    r = pickle.load(open(os.path.join(G.sources.RAW, "ground.pickle"), "rb"))
-    r["h"] = G.Heights(r["area"])
-    levels = pickle.load(open(os.path.join(G.sources.RAW, "terrain.pickle"), "rb"))["levels"]
-    out = build(r, levels, log)
-    pickle.dump(out, open(os.path.join(G.sources.RAW, "buildings.pickle"), "wb"))
-    B = out["buildings"]
-    print("styles", np.bincount([b["style"] for b in B]), "roofs", np.bincount([b["roof"] for b in B]))
-    print("floors", np.bincount([b["floors"] for b in B]))
-    print("rise", np.percentile([b["rise"] for b in B], [5, 25, 50, 75, 95]))
-    print("first", np.percentile([b["first"] for b in B], [0, 5, 50, 95, 100]), "each", np.percentile([b["each"] for b in B if b["floors"]], [0, 5, 50, 95, 100]))

@@ -24,11 +24,12 @@ WIDE = {SLENDER: 2.05, ROUND: 3.6, PLANE: 4.3}       # and the half width of the
 class Park:
     """walk: width of the sidewalk around it, where the survey has none (0: it ends at its outline); way: width of its paths; rail: height of its
     railings, 0 without; ways: more paths; gravel, lawn: open places, and lawns in them; beds: lines of flowers; paved:
-    what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street."""
+    what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street;
+    tracks: width of the register's gravel roads in it, if they count."""
 
-    def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=()):
+    def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=(), tracks=0):
         self.walk, self.way, self.rail, self.ways, self.gravel, self.lawn, self.beds = walk, way, rail, ways, gravel, lawn, beds
-        self.court, self.paved, self.line = court, paved, line
+        self.court, self.paved, self.line, self.tracks = court, paved, line, tracks
 
 
 def ring(x, y, r, n=20):
@@ -40,8 +41,27 @@ def band(width, *points):
     return list(LineString(points).buffer(width / 2, cap_style="flat").exterior.coords)
 
 
+def square(origin, turn):
+    """Outlines of rectangles (from a to b along an axis, from s to t across it, to the left) in Lambert 93."""
+    (x, y), c, d = origin, math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return lambda a, b, s, t: [(x + u * c - v * d, y + u * d + v * c) for u, v in ((a, s), (b, s), (b, t), (a, t))]
+
+
+tilted = lambda x, y, w, h, turn: square((x, y), turn)(-w / 2, w / 2, -h / 2, h / 2)
+MARS = square((648237.8, 6862255.5), -45.0)                  # from the tower towards the school
+INVALIDES = square((649622.0, 6862742.0), -94.7)             # from the bridge towards the dome
 LUX = lambda *q: [(651400 + x / 6.818, 6861220 - y / 6.818) for x, y in q]
+LOUIS = square((653447.6, 6861918.2), -14.7)
+BASINS = LOUIS(-27, 27, -27, 27)
 PARKS = {                                 # the names of ground.GARDENS
+    # Square Louis XIII. Two broad alleys cross between four lawns with a basin in each.
+    "Square Louis XIII": Park(walk=0, way=3.5, rail=1.5,
+        gravel=[LOUIS(-58, 58, -6, 6), LOUIS(-6, 6, -58, 58), ring(653447.6, 6861918.2, 14),
+            *(band(2.5, *LOUIS(-40, 40, v, -v)[::2]) for v in (-40, 40)), *(ring(x, y, 5.6) for x, y in BASINS)]),
+    **{name: Park(walk=0, way=4.5, rail=0,
+        ways=[[G.at_republique(a, 3), G.at_republique(b, 3)], [G.at_republique(u, -25), G.at_republique(u, 31)]],
+        gravel=[ring(*G.at_republique(u, 3), 9)], beds=[ring(*G.at_republique(u, 3), 10)])
+        for name, a, b, u in (("republique_west", -100, -29, -66), ("republique_east", 29, 114, 73))},
     "notre_dame": Park(ways=[[(652228, 6861611), (652247, 6861602), (652273, 6861589), (652292, 6861573), (652310, 6861566), (652332, 6861563), (652363, 6861553)]],
         gravel=[[(652386, 6861609), (652439, 6861587), (652429, 6861565), (652376, 6861585)]], lawn=[ring(652407, 6861587, 7.0)], beds=[ring(652407, 6861587, 6.4)]),
     "viviani": Park(walk=3.6, gravel=[ring(652136.3, 6861555.7, 13.5)], lawn=[ring(652136.3, 6861555.7, 7.0)], beds=[ring(652136.3, 6861555.7, 6.4), ring(652136.3, 6861555.7, 5.6)]),
@@ -79,19 +99,50 @@ PARKS = {                                 # the names of ground.GARDENS
     "desruelles": Park(walk=0, way=2.8, rail=1.2, ways=[[(651117, 6861742), (651160, 6861731), (651205, 6861724), (651216, 6861704)]]),
     "ecoles": Park(walk=2.0, rail=0),
     "ile_de_france": Park(walk=2.5),
-    "tino_rossi": Park(walk=2.5, rail=0)}
+    "tino_rossi": Park(walk=2.5, rail=0),
+    # West of the Tuileries' basin: gravel with sunken lawns, more lawns between the trees.
+    "Jardin des Tuileries": Park(walk=0, way=5.0, rail=1.2, gravel=[[(650200, 6862640), (650600, 6862640), (650600, 6863090), (650200, 6863090)]],
+        lawn=[[(650383, 6863017), (650430, 6863022), (650441, 6863005), (650420, 6862992), (650400, 6862990)], [(650330, 6862905), (650385, 6862897), (650365, 6862862), (650345, 6862875)], [(650287, 6862927), (650340, 6862860), (650268, 6862885)],
+            *(tilted(x, y, 36, 34, -25.7) for x, y in ((650510, 6862932), (650566, 6862908), (650468, 6862866), (650525, 6862841), (650497, 6862985), (650553, 6862958), (650500, 6862795), (650556, 6862770)))]),
+    # Lawns in the middle, wide alleys on both sides, gardens with winding paths beyond, and gravel below the trees near the school.
+    "Champ de Mars": Park(way=3.4, rail=0, tracks=5.0, gravel=[MARS(66, 800, -40, 40), MARS(-66, 66, -66, 66), *(MARS(575, 830, s, s + 88) for s in (-128, 40))],
+        lawn=[MARS(a, b, -20, 20) for a, b in ((92, 186), (198, 302), (392, 520), (535, 660), (675, 792))], paved=[MARS(-110, 66, -36, 36)]),
+    "Jardins du Trocadéro": Park(way=3.0, rail=0, tracks=5.0, paved=[[(647778, 6862622), (647869, 6862706), (647992, 6862588), (647980, 6862556), (647935, 6862512), (647905, 6862498)]]),
+    "Esplanade des Invalides": Park(walk=2.5, way=4.0, rail=0, gravel=[[(649440, 6862250), (649760, 6862250), (649760, 6862780), (649440, 6862780)]], lawn=[INVALIDES(a, b, s, s + 31) for a, b in ((22, 100), (108, 172), (210, 292), (306, 404)) for s in (-42, 11)]),
+    "invalides_front": Park(walk=0, way=6.0, rail=0, ways=[[(649582, 6862236), q] for q in ((649480, 6862143), (649518, 6862128), (649578, 6862128), (649637, 6862122), (649682, 6862126))]),
+    **{k: Park(walk=0, way=3.0, rail=0) for k in ("foch_north", "foch_south", "breteuil_north", "breteuil_nave", "breteuil_narrow")},
+    "breteuil_south": Park(walk=0, rail=0, gravel=[ring(649493, 6861134, 15.5, 32)], lawn=[ring(649493, 6861134, 11.0, 32)]),
+    **{k: Park(walk=0, way=4.0, rail=0, tracks=5.0) for k in ("Carré Ledoyen", "Carré Marigny", "Carré de l'Élysée", "Jardin des Ambassadeurs - Line Renaud", "Carré du Rond-Point")},
+    "Grand Carré du Battoir": Park(walk=0, way=4.0, rail=0, tracks=5.0, paved=[[(649638, 6863262), (649714, 6863262), (649702, 6863008), (649618, 6863008)], [(649400, 6863200), (649422, 6863200), (649422, 6863040), (649400, 6863040)]]),
+    # Behind the houses. The school's courtyards are gravel, but for two lawns in the big one and the hedges of another;
+    # the main one of the Invalides has cobbles.
+    "yards": Park(walk=0, rail=0, court=[[(649530, 6862112), (649606, 6862112), (649606, 6861995), (649530, 6861995)]], gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)]],
+        lawn=[*(list(LineString(l).buffer(13).exterior.coords) for l in ([(648919, 6861600), (648941, 6861578)], [(648896, 6861577), (648919, 6861555)])), tilted(649057, 6861607, 52, 52, -45)])}
+SMALL = Park(walk=0, way=2.8, rail=1.2)              # all those of the register that are not in the list
+
+
+def a_way_in(outline, streets):
+    """For gardens without a path in the register: from the street to the middle, and a round place there."""
+    c = outline.representative_point()
+    gate = shapely.shortest_line(outline.exterior, streets).coords[0]
+    d = np.array(gate) - c.coords[0]
+    return LineString([c, np.array(gate) + d / max(np.hypot(*d), .1) * 2])
 
 
 # --- The ground -----------------------------------------------------------------------------------
 
-def register(kind, natures, box):
-    """Objects of the register in that box: lines or polygons."""
+OLD_PART = shapely.box(650580, 6861000, 653600, 6863000)
+
+
+def register(kind, natures, box, more=False):
+    """Objects of the register in that box: lines or polygons. more: with what is known about them."""
     out = []
     for g, p in sources.layer(kind):
         if str(p["nature"]).startswith(natures):
             q = shapely.force_2d(shapely.geometry.shape(g))
             if q.intersects(box):
-                out.append(q if q.geom_type.endswith("LineString") else q.buffer(0))
+                q = q if q.geom_type.endswith("LineString") else q.buffer(0)
+                out.append((q, p) if more else q)
     return out
 
 
@@ -105,7 +156,7 @@ def lay_out(faces, kinds, r):
     """Cuts the parks out of the ground's faces: sidewalks, gravel and lawns. Fills r["parks"] for the rest of this file."""
     F = np.array(faces, dtype=object)
     frame = shapely.box(*r["area"])
-    trails = register("troncon_de_route", "Sentier", frame)
+    trails, tracks = register("troncon_de_route", "Sentier", frame), register("troncon_de_route", ("Route empierrée", "Chemin"), frame)
     out, out_kinds, gone, laid = [], [], np.zeros(len(F), bool), {}
 
     def put(g, kind):
@@ -117,7 +168,7 @@ def lay_out(faces, kinds, r):
                 got.append(q)
         return got
     for name, outline in G.GARDENS.items():
-        park, outline = PARKS[name], Polygon(outline)
+        park, outline = PARKS.get(name, SMALL), Polygon(outline)
         low = name == "vert_galant"
         mine = np.flatnonzero((kinds == (G.QUAY if low else G.GARDEN)) & shapely.intersects(F, outline))
         if low:
@@ -133,6 +184,11 @@ def lay_out(faces, kinds, r):
         whole = shapely.union_all(F[mine], grid_size=G.SNAP)
         lines = [l for l in trails if l.intersects(whole)] + [LineString(w) for w in park.ways]
         gravel = [l.buffer(park.way / 2, cap_style="flat") for l in lines] + [Polygon(g) for g in park.gravel]
+        if name not in PARKS and not street.is_empty and not any(l.crosses(outline.exterior) for l in lines):
+            lines.append(a_way_in(outline, street))
+            gravel += [lines[-1].buffer(park.way / 2, cap_style="flat"), Point(lines[-1].coords[0]).buffer(.2 * math.sqrt(outline.area))]
+        if park.tracks:
+            gravel += [l.buffer(park.tracks / 2) for l in tracks if l.intersects(whole)]
         gravel = shapely.union_all(gravel).difference(shapely.union_all([Polygon(g) for g in park.lawn]))
         # Gates: no wall stands across a path.
         for k in near[(kinds[near] == G.WALL) & shapely.intersects(F[near], gravel) & shapely.dwithin(F[near], whole, .05)]:
@@ -154,22 +210,45 @@ def lay_out(faces, kinds, r):
         gravel = T.flat(shapely.difference(inside, lawn, grid_size=G.SNAP))
         gone[mine] = True
         put(walk, G.SIDEWALK), put(court, G.COURT), put(gravel, G.PATH), put(lawn, G.LAWN if low else G.GARDEN)
-        laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines)
+        laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines, whole=whole)
+    # The gardens behind the houses: lawn, with a gravel path along the edge. Not in the squares, and not in the old part, where all is drawn by hand.
+    squares = [g for g, p in register("zone_d_activite_ou_d_interet", "Espace public", frame, True) if p["nature_detaillee"] in ("Place", "Esplanade", "Parvis", "Carrefour", "Rond-point", "Promenade", "Terrasse")]
+    away = shapely.union_all([OLD_PART, *G.SCRUBBED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13))
+    open_ = np.isin(kinds, (G.SIDEWALK, G.COURT)) & ~gone
+    yards = shapely.union_all(F[open_], grid_size=G.SNAP).difference(away).buffer(-5).buffer(5)
+    yards = shapely.set_precision(shapely.union_all([g.simplify(.3) for g in shapely.get_parts(yards) if g.area > 500]), G.SNAP)
+    if not yards.is_empty:
+        bare, lawns = (shapely.union_all([Polygon(g) for g in v]) for v in (PARKS["yards"].gravel, PARKS["yards"].lawn))
+        green = shapely.set_precision(T.flat(yards.buffer(-2.2).difference(bare.difference(lawns))), G.SNAP)
+        path = shapely.difference(yards, green, grid_size=G.SNAP)
+        lawn, gravel = [], []
+        for k in np.flatnonzero(open_ & shapely.intersects(F, yards)):
+            gone[k] = True
+            put(shapely.difference(F[k], yards, grid_size=G.SNAP), kinds[k])
+            lawn += put(shapely.intersection(F[k], green, grid_size=G.SNAP), G.GARDEN)
+            gravel += put(shapely.intersection(F[k], path, grid_size=G.SNAP), G.PATH)
+        laid["yards"] = dict(inside=yards, lawn=shapely.union_all(lawn), gravel=shapely.union_all(gravel), walk=Polygon(), lines=[], whole=yards)
     W = np.array([f for f, k in zip([*F[~gone], *out], [*kinds[~gone], *out_kinds]) if k == G.WALL], dtype=object)
     for name, v in laid.items():
         # Low walls between the inside and the sidewalk: railings stand on them.
         edge = shapely.boundary(v["inside"]).buffer(.05)
-        low = W[shapely.intersects(W, edge)] if PARKS[name].rail else W[:0]
+        park = PARKS.get(name, SMALL)
+        low = W[shapely.intersects(W, edge)] if park.rail else W[:0]
         v["base"] = base = shapely.union_all(low[shapely.dwithin(low, v["walk"], .05)], grid_size=G.SNAP)
         # Railings: where the inside meets the sidewalk, or a low wall along it. Gates where paths come out.
         v["fence"] = Polygon()
-        if PARKS[name].rail:
-            gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), PARKS[name].way / 2 + .1)
+        if park.rail:
+            gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), park.way / 2 + .1)
             line = shapely.boundary(v["inside"])
-            v["fence"] = (line.intersection(shapely.union_all([v["walk"], base]).buffer(.06)) if PARKS[name].walk else line.intersection(frame.buffer(-3))).difference(gates)
+            v["fence"] = (line.intersection(shapely.union_all([v["walk"], base]).buffer(.06)) if park.walk else line.intersection(frame.buffer(-3))).difference(gates)
+            if name not in PARKS:
+                near = F[shapely.dwithin(F, v["inside"], 1.0) & (kinds == G.HOUSE)]
+                v["fence"] = v["fence"].difference(shapely.union_all(near).buffer(.8))
     r["parks"] = laid
     r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
-        if any(p.intersection(v["inside"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
+        if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
+    if "Square Louis XIII" in laid:
+        r["pools"] += [Point(c).buffer(3.6, quad_segs=8) for c in BASINS]
     return list(F[~gone]) + out, np.concatenate([kinds[~gone], np.array(out_kinds, int)])
 
 
@@ -283,7 +362,7 @@ def furnish(r, levels, planted, put, height, log):
         put(what, q, (math.cos(size * 99), math.sin(size * 99)), 0.0, float(rng.integers(0, 6)), size)
         count[what] += 1
     for name, v in r["parks"].items():
-        park = PARKS[name]
+        park = PARKS.get(name, SMALL)
         beds = [LineString(b) for b in park.beds]
         lawn = v["lawn"].difference(pools.buffer(.8)).difference(shapely.union_all(beds).buffer(.8) if beds else Polygon())
         fence = v["fence"]
@@ -309,7 +388,7 @@ def furnish(r, levels, planted, put, height, log):
         q = spread(inner, 1.35, rng)
         if len(q):
             up = looked_up(h, area, q)
-            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg", "laurent_prache", "desruelles", "halles")
+            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg", "laurent_prache", "desruelles", "halles") or name not in PARKS
             clump = np.sin(q[:, 0] * .43 + 1.3 * np.sin(q[:, 1] * .31)) * np.sin(q[:, 1] * .39 + 1.1 * np.sin(q[:, 0] * .27)) > .72
             away = stems.query(q)[0] > .7
             s = away & ((up > .5) & (up < 3.0) & (rng.random(len(q)) < .8) | wild & clump & (up > 4))

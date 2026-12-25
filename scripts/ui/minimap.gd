@@ -2,7 +2,7 @@ class_name Minimap
 extends Control
 ## GTA-style minimap: the city around the player, rotated so the camera looks up.
 ## The map itself is drawn by minimap.gdshader from a texture with one pixel per
-## city block, or in Paris from a plan with one pixel per metre. This script only draws the dots on top.
+## city block, or in Paris from a plan with one pixel for 2 m. This script only draws the dots on top.
 
 const PX_PER_M := 0.55
 const ZONE_COLORS := [        # in the order of City.Zone
@@ -31,7 +31,7 @@ func _ready() -> void:
 		_mat.set_shader_parameter("zones", ImageTexture.create_from_image(img))
 	else:
 		_mat.set_shader_parameter("plan", City.paris.plan)
-		_mat.set_shader_parameter("plan_area", Vector3(City.paris.corner.x, City.paris.corner.y, 1.0 / City.paris.size))
+		_mat.set_shader_parameter("plan_area", Vector4(City.paris.corner.x, City.paris.corner.y, 1.0 / City.paris.size.x, 1.0 / City.paris.size.y))
 	_mat.set_shader_parameter("half_blocks", float(City.half_blocks))
 	_mat.set_shader_parameter("coast", City.coast)
 	_mat.set_shader_parameter("zone_colors", PackedColorArray(ZONE_COLORS))

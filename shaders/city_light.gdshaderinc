@@ -20,7 +20,7 @@ global uniform vec4 city_sun_dir;             // direction to the sun
 global uniform vec4 city_lamps;               // xy: the player, z: where the city ends, w: strength of the street lamps
 
 global uniform sampler2D city_ground : filter_linear, repeat_disable;       // r: height of the streets, where they are not level
-global uniform vec4 city_ground_area;         // xy: corner of that map, z: 1 / its width; 0 when the city is level
+global uniform vec4 city_ground_area;         // xy: corner of that map, zw: 1 / its size; 0 when the city is level
 
 const float CITY_MAP_SIZE = 1600.0;                    // see CityLight
 const vec2 CITY_VOLUME_SIZE = vec2(400.0, 1600.0);
@@ -30,7 +30,7 @@ const vec3 CITY_BOUNCE = vec3(1.45, 1.33, 1.16);       // walls and pavements ar
 
 // All heights below are above the street.
 float city_ground_at(vec2 p) {
-	return city_ground_area.z > 0.0 ? textureLod(city_ground, (p - city_ground_area.xy) * city_ground_area.z, 0.0).r : 0.0;
+	return city_ground_area.z > 0.0 ? textureLod(city_ground, (p - city_ground_area.xy) * city_ground_area.zw, 0.0).r : 0.0;
 }
 
 vec3 city_volume_uvw(vec3 q, float size) {
@@ -88,7 +88,7 @@ float city_lamp_at(float along, float first) {
 vec3 city_lamp_light(vec3 p, vec3 n) {
 	if (city_ground_area.z > 0.0) {
 		// Lamps stand anywhere: their light on the ground is on a map. Walls get less and less of it higher up.
-		float g = textureLod(city_ground, (p.xz + n.xz * 1.6 - city_ground_area.xy) * city_ground_area.z, 0.0).g;
+		float g = textureLod(city_ground, (p.xz + n.xz * 1.6 - city_ground_area.xy) * city_ground_area.zw, 0.0).g;
 		float up = max(p.y - 3.0, 0.0) * 0.28;
 		float real = smoothstep(17.0, 26.0, distance(p.xz, city_lamps.xy));
 		return vec3(1.0, 0.539, 0.214) * g * mix(0.62, 1.0, max(n.y, 0.0)) * step(-0.5, n.y) / (1.0 + up * up) * real * city_lamps.w;

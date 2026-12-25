@@ -42,22 +42,34 @@ What that means in practice:
 ## The map is Paris in 1984
 
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
-Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre (2 × 2 km), with its churches and
-palaces, the sounds of the city. Next, in the order the owner accepted: a larger area.
+Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre with its churches and
+palaces, the sounds of the city, and the area grown east to the Marais and Canal Saint-Martin (6 × 3.2 km).
+The next landmarks to model are in the west (École militaire, Chaillot,
+Grand and Petit Palais, Opéra, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  1.4 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 10 minutes,
+  3 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. Every bake adds up to 60 MB to git: commit it once per piece.
-- Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version (`far_x_y.bin`) of those that
-  are not there. A chunk is drawn exactly once; the test `_check_far_side` watches that. After a jump the player waits until the ground is loaded.
-- To enlarge the area: `AREA` in `bake.py`, and then `GARDENS`, `PARKS`, `LATER` (built since 1984), `OURS` and `SCRUBBED` (streets rebuilt since)
-  in `ground.py` and `parks.py`. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
-- Parks are laid out in `parks.py`: what the survey leaves open there is drawn by hand. After enlarging the area, add its
-  parks to `GARDENS` and `PARKS`.
-- Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`. The last two share kinds of fronts (`STYLES`) and
+  area. Each step's file starts with what it does. A full bake can change about 285 MB in git. Commit it once per piece.
+- The map is baked in 24 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
+  `bake.py seams` shows where it does not. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
+  do not edit them while one runs.
+- Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
+  a whole sheet at a time (`far_i_j.bin`), and the shaders leave out the loaded chunks (`patchwork.gdshaderinc`, a mask with a pixel per
+  chunk): as 400 pieces of their own the distant chunks took 1,100 draw calls and 2 ms of the processor in a view across the city. A chunk is
+  drawn exactly once; the test `_check_far_side` watches that. After a jump the player waits until the ground is loaded.
+- What is far away must be simple: a pixel is 0.6 m wide at 600 m. The trees out there have a third of their leaf cards, larger and flat
+  (`Look.far_crown`; saves 2 ms of the graphics card), and famous buildings lose what is smaller than a pixel (`SIMPLER` in `bake.py`).
+- To enlarge the area, update `AREA` in `bake.py` (whole sheets), `WHOLE` in `around.py`, `AREA` and `DISTRICTS` in `fetch.py`, and then `GARDENS`, `PARKS`, `LATER` (built since
+  1984), `OURS`, `SCRUBBED` (streets rebuilt since) and `REOPENED` (closed to cars since) in `ground.py` and `parks.py`. Compare every sheet with
+  the photo: gardens in the middle of avenues, courtyards and bridges are where the survey says least. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
+  Run `fetch.py` again, then a full `bake.py`. The width determines the chunk numbers in every far mesh, and new street names can shift the plates on any sheet.
+- Parks are laid out in `parks.py`. Small ones come from the register with a plain layout (`SMALL`); the big ones and those that look wrong are
+  drawn by hand in `PARKS`. Open ground behind houses becomes lawn (`yards`), but not in the old part (`OLD_PART`).
+- Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`. The Eiffel Tower has a
+  simple version of its own for afar (`SIMPLE`). `louvre.py` and `palaces.py` share kinds of fronts (`STYLES`) and
   roofs. `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights
   first; both hold things of today (building sites, tents). The neighbors of a replaced house get a bare wall on that side (`bared` in `bake.py`).
 - Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
@@ -66,6 +78,10 @@ palaces, the sounds of the city. Next, in the order the owner accepted: a larger
 - Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
   bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for
   the street (`ends_of_bridges`). What people and cars stand on comes from the finished triangles (`settle`).
+- Pieces of ground must meet exactly, or cars fall through. Whatever simplifies an outline (`outline` in `ground.py`) must give two neighbors the
+  same line, so it cuts at fixed places. The test `_check_lanes` finds lanes that lie more than 0.8 m off the ground.
+- Bridges: the survey's lines on a deck are often missing or stop early. `BRIDGE_AXES` (`ground.py`) gives measured centre lines and `ROADWAYS` the part open to cars.
+  The narrow canal bridges take their height from both landings. `crossings.py` draws the raised reaches of the canal on either side of the lock.
 - Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
@@ -114,7 +130,7 @@ palaces, the sounds of the city. Next, in the order the owner accepted: a larger
 
 ## Test and measure
 
-- `run_tests.cmd` runs all tests, headless and in parallel, in about 40 s.
+- `run_tests.cmd` runs all tests, headless and in parallel, in about 80 s.
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.

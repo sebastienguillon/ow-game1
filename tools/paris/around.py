@@ -17,17 +17,19 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (649600, 6860000, 653600, 6864000)
+WHOLE = (646600, 6860000, 654600, 6865500)          # in whole squares of TILE
 TILE = 500
 STREET_LEVEL = 36.0
-LANDMARKS = {"eiffel": (48.85837, 2.29448), "montparnasse": (48.84213, 2.32196), "sacre_coeur": (48.88670, 2.34310), "invalides": (48.85500, 2.31255)}
+LANDMARKS = {"montparnasse": (48.84213, 2.32196), "sacre_coeur": (48.88670, 2.34310)}
 
 
 class Heights:
+    """Like ground.Heights, of the whole city and with one pixel per meter."""
+    scale = 1
+
     def __init__(self):
         self.x0, self.y1 = WHOLE[0], WHOLE[3]
-        self.ground = np.nan_to_num(sources.heights("MNT", WHOLE), nan=G.RIVER)
-        self.top = np.nan_to_num(sources.heights("MNS", WHOLE), nan=G.RIVER)
+        self.ground, self.top = (np.nan_to_num(sources.heights(kind, WHOLE, per_meter=1), nan=G.RIVER) for kind in ("MNT", "MNS"))
     at = G.Heights.at
 
 
@@ -46,7 +48,8 @@ def homes(area):
     return out
 
 
-def build(area, bake, log):
+def build(area, log):
+    sources.look_at(WHOLE)
     h = Heights()
     H = homes(area)
     B = BU.describe(H, {"h": h}, log)
@@ -90,11 +93,11 @@ def build(area, bake, log):
         home["first"] = min(BU.GROUND_FLOOR[home["style"]], tall)
         home["floors"] = max(int(round((tall - home["first"]) / BU.FLOOR[home["style"]])), 0)
         home["each"] = (tall - home["first"]) / home["floors"] if home["floors"] else BU.FLOOR[home["style"]]
-    ground, kinds, banks = land(area, h, False, log)
-    here = dict(zip(("ground", "ground_kind", "banks"), land(area, h, True, log)))
+    ground, kinds, banks = land(WHOLE, h, area)
+    log("  %d triangles of ground around, %d walls of banks" % (len(ground), len(banks)))
     trees = green(area, h, P, log)
     return dict(buildings=B, roof=roof, roof_of=tri_of, plain=plain, plain_of=own[party], wall_a=np.column_stack([a[w], base[own[w]]]), wall_b=np.column_stack([b[w], base[own[w]]]),
-        wall_of=own[w], wall_street=street[w], ground=ground, ground_kind=kinds, banks=banks, trees=trees, here=here)
+        wall_of=own[w], wall_street=street[w], ground=ground, ground_kind=kinds, banks=banks, trees=trees)
 
 
 def roofs(B, lines, h):
@@ -124,16 +127,18 @@ def roofs(B, lines, h):
     return np.concatenate(tris), np.array(tri_of)
 
 
-def land(area, h, inside, log):
-    """The ground in triangles of up to 25 m, with the river cut out of it: of the area, or of all the rest."""
+def land(area, h, without=None):
+    """The ground in triangles of up to 25 m, with the river cut out of it: of an area, or of what is left of it without another one.
+    Returns the triangles, their kinds, and the walls of the banks."""
     water = shapely.union_all([Polygon([q[:2] for q in poly[0]], [[q[:2] for q in r] for r in poly[1:]]).buffer(0)
         for g, p in sources.layer("surface_hydrographique") if p["nature"] in ("Ecoulement naturel", "Canal") and p["position_par_rapport_au_sol"] == "0"
-        for poly in g["coordinates"]]).intersection(box(*WHOLE)).simplify(0.5)
-    dry = box(*area).difference(water) if inside else box(*WHOLE).difference(shapely.union_all([water, box(*area)]))
-    smooth = T.ndimage.percentile_filter(h.ground[::4, ::4], 70, size=5)       # 2 m per pixel: the street, not the quays below it
-    level = lambda q: T.ndimage.map_coordinates(smooth, [(WHOLE[3] - q[:, 1]) / 2 - 0.5, (q[:, 0] - WHOLE[0]) / 2 - 0.5], order=1, mode="nearest")
+        for poly in g["coordinates"]]).simplify(0.5)
+    inner = box(*without) if without else Polygon()
+    dry = box(*area).difference(shapely.union_all([water, inner]))
+    smooth = T.ndimage.percentile_filter(h.ground[::2 * h.scale, ::2 * h.scale], 70, size=5)       # 2 m per pixel: the street, not the quays below it
+    level = lambda q: T.ndimage.map_coordinates(smooth, [(h.y1 - q[:, 1]) / 2 - 0.5, (q[:, 0] - h.x0) / 2 - 0.5], order=1, mode="nearest")
     shapely.prepare(dry)
-    cells = [box(x, y, x + 25, y + 25) for x in range(WHOLE[0], WHOLE[2], 25) for y in range(WHOLE[1], WHOLE[3], 25)]
+    cells = [box(x, y, x + 25, y + 25) for x in range(area[0], area[2], 25) for y in range(area[1], area[3], 25)]
     cells = shapely.intersection(np.array(cells, dtype=object), dry)
     t = shapely.get_parts(shapely.constrained_delaunay_triangles(cells[shapely.area(cells) > 0.5]))
     c = shapely.get_coordinates(t).reshape(-1, 4, 2)[:, :3]
@@ -148,20 +153,28 @@ def land(area, h, inside, log):
         q = shapely.get_coordinates(ring)
         for u, v in zip(q[:-1], q[1:]):
             m = (u + v) / 2
-            if (area[0] < m[0] < area[2] and area[1] < m[1] < area[3]) != inside or not (WHOLE[0] + 1 < m[0] < WHOLE[2] - 1 and WHOLE[1] + 1 < m[1] < WHOLE[3] - 1):
+            if not (area[0] <= m[0] < area[2] and area[1] <= m[1] < area[3]) or without and without[0] <= m[0] < without[2] and without[1] <= m[1] < without[3]:
                 continue
             z = level(np.array([u, v]))
             banks.append([(*u, G.RIVER - 1.5), (*v, G.RIVER - 1.5), (*v, z[1] + 0.9), (*u, z[0] + 0.9)])
-    log("  %d triangles of ground %s, %d walls of banks" % (len(pos), "in the area" if inside else "around", len(banks)))
-    return pos, kind, np.array(banks)
+    return pos, kind, np.array(banks).reshape(-1, 4, 3)
 
 
 def green(area, h, P, log):
     """The trees that the laser scan shows in the register's woods and rows of trees: as from parks.trees()."""
     wood = np.array([p.buffer(1.0) for p in PK.register("zone_de_vegetation", ("Bois", "For", "Haie"), shapely.box(*WHOLE)) for p in shapely.get_parts(p)], dtype=object)
     wood = np.array([q for g in wood for q in shapely.get_parts(g)], dtype=object)
-    allowed = G.paint(wood, range(len(wood)), WHOLE) >= 0
-    s = PK.crowns(np.nan_to_num(sources.heights("MNH", WHOLE)).clip(0, 40).astype(np.float32), WHOLE, allowed, 4.0)
+    s = []
+    for x in range(WHOLE[0], WHOLE[2], 500):
+        for y in range(WHOLE[1], WHOLE[3], 500):
+            if area[0] <= x < area[2] and area[1] <= y and y + 500 <= area[3] and x + 500 <= area[2]:
+                continue
+            tile = (x - 20, y - 20, x + 520, y + 520)
+            mine = wood[shapely.intersects(wood, box(*tile))]
+            if len(mine):
+                q = PK.crowns(np.nan_to_num(sources.heights("MNH", tile)).clip(0, 40), tile, G.paint(mine, range(len(mine)), tile) >= 0, 4.0)
+                s.append(q[(q[:, 0] >= x) & (q[:, 0] < x + 500) & (q[:, 1] >= y) & (q[:, 1] < y + 500)])
+    s = np.concatenate(s)
     s = s[~((s[:, 0] > area[0]) & (s[:, 0] < area[2]) & (s[:, 1] > area[1]) & (s[:, 1] < area[3]))]
     hit = np.unique(STRtree(P).query(shapely.points(s[:, :2]), predicate="dwithin", distance=2.0)[0])
     s = np.delete(s, hit, axis=0)
@@ -199,8 +212,7 @@ def horizon(log):
     Q = np.dstack([X, Y, rest(X, Y)])
     q = np.stack([Q[:-1, :-1], Q[:-1, 1:], Q[1:, 1:], Q[1:, :-1]], axis=2).reshape(-1, 4, 3)
     m = q.mean(axis=1)
-    half = (WHOLE[2] - WHOLE[0]) / 2
-    q = q[~((abs(m[:, 0] - cx) < half) & (abs(m[:, 1] - cy) < half))]
+    q = q[~((m[:, 0] > WHOLE[0]) & (m[:, 0] < WHOLE[2]) & (m[:, 1] > WHOLE[1]) & (m[:, 1] < WHOLE[3]))]
     tri = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)
@@ -212,35 +224,7 @@ def horizon(log):
         P.append(p)
         N.append(np.concatenate(model.n))
         C.append(np.tile([*color, 0.0], (len(p), 1)))
-    # The tower of 1889: four legs that join, three platforms.
-    m = ND.Model()
-    half = lambda z: np.interp(z, [0, 20, 57, 85, 115, 150, 200, 276, 300], [62, 51, 34.5, 26, 19.5, 14.0, 9.3, 5.2, 4.0])
-    leg = lambda z: np.interp(z, [0, 57, 115, 150, 180], [25, 15.5, 11.5, 10.5, 9.0])
     turn = np.pi / 4
-    levels_ = [0, 10, 20, 32, 44, 57, 72, 85, 100, 115, 135, 150, 170]
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            for z0, z1 in zip(levels_[:-1], levels_[1:]):
-                def ring(z):
-                    o, i = half(z), max(half(z) - leg(z), 0)
-                    return np.array([(sx * o, sy * o, z), (sx * i, sy * o, z), (sx * i, sy * i, z), (sx * o, sy * i, z)])
-                a, b = ring(z0), ring(z1)
-                for k in range(4):
-                    e = (k + 1) % 4
-                    f = np.array([a[k], a[e], b[e], b[k]])
-                    n = np.cross(f[1] - f[0], f[3] - f[0])
-                    n /= max(np.linalg.norm(n), 1e-6)
-                    mid = f.mean(axis=0) - (a.mean(axis=0) + b.mean(axis=0)) / 2
-                    m.quads([f], [n if n @ mid > 0 else -n], 0)
-    r2 = np.sqrt(2)
-    m.lathe((0, 0, 0), [(half(z) * r2, z) for z in (170, 200, 235, 276)] + [(8.5, 276), (8.5, 281), (4, 282), (3, 296), (.8, 300), (.6, 320), (0, 321)], 4, 0, True, turn)
-    for z, o, t in ((57, 37, 6), (115, 21.5, 5)):
-        m.lathe((0, 0, 0), [(o * r2, z - t), (o * r2, z), (0, z)], 4, 0, True, turn)
-    F = [ND.Frame((0, 0, 0), d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0))]
-    for f in F:
-        arch = Polygon([(-38, 38), *[(37 * math.cos(a), 12 + 37 * math.sin(a)) for a in np.linspace(math.pi * .85, math.pi * .15, 13)], (38, 38), (36, 51), (-36, 51)]).buffer(0)
-        m.relief(f, arch, 40, 42, back=True)
-    place("eiffel", m, (.10, .072, .05))
     m = ND.Model()
     m.lathe((0, 0, 0), [(1, 0), (1, 210), (0, 210)], 12, 0, False, np.pi / 12, (32, 17))
     m.p[-1] = m.p[-1] @ np.array([[.80, .60, 0], [-.60, .80, 0], [0, 0, 1]])
@@ -255,10 +239,6 @@ def horizon(log):
             m.lathe((x, y, 0), dome(4.5, 22, 26), 8)
     m.lathe((0, 34, 0), [(5, 0), (5, 62), (5.6, 62), (5, 66), (2, 80), (0, 91)], 8)
     place("sacre_coeur", m, (.62, .60, .56), 126.0)
-    m = ND.Model()
-    m.lathe((0, 0, 0), [(32, 0), (32, 30), (15, 32)], 4, 0, True, turn)
-    m.lathe((0, 0, 0), dome(14, 30, 77), 14)
-    place("invalides", m, (.16, .13, .07))
     p, n, c = np.concatenate(P), np.concatenate(N), np.concatenate(C)
     log("  %d triangles of horizon" % len(p), {k: (round(x - 652000), round(6861800 - y)) for k, (x, y) in PLACES.items()})
     return p, n, c

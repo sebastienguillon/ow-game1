@@ -139,6 +139,8 @@ func _review_near(ai: AIDriver, index: int) -> void:
 		_remove_driver(ai, index)
 		return
 	if ai.pinned:
+		if ai.gave_up:
+			ai.try_again()
 		return
 	if ai.gave_up:
 		# The car stays where it is, without a driver.
