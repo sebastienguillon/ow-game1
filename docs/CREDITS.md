@@ -18,8 +18,10 @@ used, changed and sold, but **the sources must be named wherever the game is pub
 
 - **IGN** (geoservices.ign.fr): BD TOPO (buildings, streets, railway tracks, water, borders of the arrondissements) and LiDAR HD (heights of the ground and the roofs),
   downloaded in December 2026.
-- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, steps, trees) of districts 1 to 19, state of
+- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, steps, trees) of all 20 districts, state of
   30 November 2026, downloaded in December 2026.
+- **Direction générale des Finances publiques** (data.economie.gouv.fr): FANTOIR, the register of streets, state of April 2023. It tells which
+  streets were named after 1984; only the resulting lists of names are used.
 
 The data was reworked for this game: it shows an imagined 1984 and is no accurate map. Neither source endorses the game.
 Keep out data under the ODbL, such as OpenStreetMap: its terms would extend to our own map files. Most other files on opendata.paris.fr
@@ -47,6 +49,8 @@ and the City’s accounts of the [cemetery and Pont Caulaincourt](https://www.pa
 [Square des Batignolles](https://www.paris.fr/pages/sept-choses-a-savoir-sur-le-square-des-batignolles-23593)
 and the [later redevelopment at Clichy-Batignolles](https://www.paris.fr/pages/clichy-batignolles-17e-2379/).
 The [RATP history of line 2](https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-ligne-2) informed the elevated railway.
+The landmarks in the east (the column and the old station at the Bastille, the Gare de Lyon, the locks, the Rotonde de la Villette, the bridges of the Buttes-Chaumont,
+the churches) were drawn from the survey's plans and the heights of the laser scan.
 
 ## Made for this game, and fonts
 

@@ -48,7 +48,6 @@ var _towers := PackedFloat32Array()     ## Place and note, four numbers each.
 var _bells := {}                        ## Vector2i(tower, which of its bells) -> its player.
 var _strokes: Array = []                ## [moment, tower, bell], in order.
 var _clock := 0.0
-var _floor := PackedByteArray()
 var _singles: Array[AudioStreamPlayer3D] = []
 var _next_single := 0
 var _until_clink := 1.0
@@ -189,7 +188,6 @@ func _ready() -> void:
 
 
 func _read_places(d: Dictionary) -> void:
-	_floor = d["floor"]
 	_towers = d["bells"]
 	var rows: PackedFloat32Array = d["trees"]
 	var at := PackedVector3Array()
@@ -607,6 +605,4 @@ func _step(p: Person, at: Vector3, more: float) -> void:
 
 ## What one walks on there: 0 stone or asphalt, 1 gravel, 2 grass.
 func floor_at(p: Vector3) -> int:
-	if _floor.is_empty() or not City.paris.holds(p.x, p.z):
-		return 0
-	return _floor[int(p.z - City.paris.corner.y) * int(City.paris.size.x) + int(p.x - City.paris.corner.x)]
+	return City.paris.floor_at(p) if City.paris != null else ParisMap.STONE

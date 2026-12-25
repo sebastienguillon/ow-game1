@@ -5,6 +5,7 @@ import json
 import math
 import os
 import pickle
+import shutil
 import zipfile
 
 import numpy as np
@@ -77,23 +78,25 @@ def _bounds(c):
 def _in_window(name, path, everything):
     """The items of a file that touch the window, in their order. They are kept in squares of CELL meters, sorted into them when the file
     is newer. everything() gives them all: (box, item)."""
-    folder = os.path.join(RAW, "cells", name)
-    stamp = os.path.join(folder, "stamp")
-    now = "%d %d" % (os.path.getmtime(path), os.path.getsize(path))
-    if not os.path.exists(stamp) or open(stamp).read() != now:
+    folder = os.path.join(RAW, "cells", "%s-%d-%d" % (name, os.path.getmtime(path), os.path.getsize(path)))
+    if not os.path.isdir(folder):
         cells = {}
         for n, (b, item) in enumerate(everything()):
             for i in range(int(b[0] // CELL), int(b[2] // CELL) + 1):
                 for j in range(int(b[1] // CELL), int(b[3] // CELL) + 1):
                     cells.setdefault((i, j), []).append((n, b, item))
-        os.makedirs(folder, exist_ok=True)
-        for old in glob.glob(os.path.join(folder, "*.pickle")):
-            os.remove(old)
+        mine = "%s.%d" % (folder, os.getpid())      # several processes may do this at once: the first one to finish wins
+        os.makedirs(mine)
         for at, items in cells.items():
-            with open(os.path.join(folder, "%d_%d.pickle" % at), "wb") as f:
+            with open(os.path.join(mine, "%d_%d.pickle" % at), "wb") as f:
                 pickle.dump(items, f)
-        with open(stamp, "w") as f:
-            f.write(now)
+        try:
+            os.rename(mine, folder)
+        except OSError:
+            shutil.rmtree(mine)
+        for old in glob.glob(os.path.join(RAW, "cells", name + "-*-*")):
+            if old != folder and "." not in os.path.basename(old):
+                shutil.rmtree(old, ignore_errors=True)
     x0, y0, x1, y1 = window
     found = {}
     for i in range(int(x0 // CELL), int(x1 // CELL) + 1):

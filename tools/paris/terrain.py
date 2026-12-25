@@ -11,6 +11,7 @@ from shapely import STRtree
 from shapely.geometry import LineString
 
 import ground as G
+import sources
 from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, LAWN, PATH, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
 
 CELL = 10                       # Long faces are cut every so many meters, to follow the slope.
@@ -18,6 +19,7 @@ CURB_WIDTH, GUTTER_WIDTH = 0.30, 0.24
 STEP = 0.14                     # Height of a curb.
 BASE = 0.55                     # Height of the low walls under the railings of parks.
 UPPER, LOW, DECK = 0, 1, 2      # Which ground: the city's, the quays by the water, the bridges.
+CLIFFS = (654621, 6864590, 654849, 6864821)      # where the ground is as steep as a wall: around the lake of the Buttes-Chaumont
 RAISED = {STREET: -STEP / 2, GUTTER: -STEP / 2, BRIDGE: -STEP / 2}      # all others: +STEP / 2
 
 
@@ -55,7 +57,7 @@ class Levels:
         self.x0, self.y1 = r["area"][0], r["area"][3]
         F = np.array(r["faces"], dtype=object)
         kinds = np.append(r["kinds"], WATER).astype(np.int8)
-        label = G.paint(F, np.argsort(-shapely.area(shapely.envelope(F))), r["area"])
+        label = G.paint(F, G.nested(F, r["kinds"]), r["area"])
         kind = kinds[label]
         level = np.append(level_of(r["kinds"]), -1).astype(np.int8)[label]
         level[np.isin(kind, (HOUSE, WATER, WALL))] = -1
@@ -68,7 +70,13 @@ class Levels:
             row, col = np.ogrid[:kind.shape[0], :kind.shape[1]]
             bend = (np.abs(self.x0 + col * .5 - 652610) < 70) & (np.abs(self.y1 - row * .5 - 6861500) < 70)
             upper[bend & (h.ground < 33)] = False
-        level[(level == UPPER) & self.strange(h.ground, upper)] = -1
+        strange = self.strange(h.ground, upper)
+        real = [shapely.Polygon(G.GARDENS[G.HILLS])] if G.HILLS in G.GARDENS else []    # its cliffs
+        real += [line.buffer(12) for line in G.RETAINING]
+        strange &= G.paint(np.array(real, dtype=object), range(len(real)), r["area"]) < 0
+        down = [q[:2] for g, p in sources.layer("troncon_de_route") if (p["position_par_rapport_au_sol"] or "0") < "0" for q in (g["coordinates"][0], g["coordinates"][-1])]
+        strange &= ~self.along_streets(h.ground, [l for l, p, _ in r["lanes"] if p["position_par_rapport_au_sol"] == "0"], shapely.multipoints(down) if down else shapely.Point(), r["area"])
+        level[(level == UPPER) & strange] = -1
         down, right = np.gradient(h.deck, 0.5)
         gentle = np.hypot(down, right) < 0.12
         # Where the roadways are known, the deck lies as high as they do: over the walks the scan may have seen the metro's viaduct.
@@ -87,12 +95,13 @@ class Levels:
         with concurrent.futures.ThreadPoolExecutor(min(G.CORES, 3)) as pool:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
                 (ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, None, (4.0, 10.0, 30.0))]))
-        # Join the approaches at two split-level crossings in our single-level road model.
+        # Join the approaches at three split-level crossings in our single-level road model.
         # A smaller patch eases two steep switchbacks in the garden below the Sacré-Cœur.
         for x, y, radius, sigma, fade in (
             (652123, 6864394, 110, 28, 65),  # Bellefond / Pierre Semard
             (650115, 6864461, 110, 28, 65),  # Rocher / Madrid
             (651889, 6865280, 72, 10, 25),   # Square Willette
+            (655326, 6864437, 70, 16, 45),   # Arthur Rozier / Crimée
         ):
             c, r0 = (x - self.x0) * 2, (self.y1 - y) * 2
             size = radius + 10
@@ -109,7 +118,8 @@ class Levels:
             row, col = np.nonzero(span == i)
             xy = np.column_stack([self.x0 + col * .5 + .25, self.y1 - row * .5 - .25])
             along = (xy - a) @ (b - a) / line.length ** 2
-            self.maps[DECK][row, col] = np.interp(along, [0, 1], ends)
+            along = np.clip(along, 0, 1)
+            self.maps[DECK][row, col] = np.interp(along, [0, 1], ends) + G.RISES.get(name, 0) * 4 * along * (1 - along)
             # At the Arsenal lock the scan drops to the bank under the outer lanes.
             # Match the entire width of each landing and ease back to street level beyond it.
             if G.BRIDGE_WIDTHS[name] >= 15:
@@ -167,6 +177,27 @@ class Levels:
         middle = ndimage.median_filter(mean[tuple(near)], size=int(width * 2 / f) * 2 + 1)
         off = np.abs(ground - ndimage.zoom(middle, f, order=1, grid_mode=True, mode="nearest")) > most
         return ndimage.binary_dilation(off, iterations=2)
+
+    @staticmethod
+    def along_streets(ground, lines, tunnels, area, wide=10.0, most=0.6, steep=0.3, run=20.0, ramp=150.0):
+        """Where the scan is right whatever lies around: beside the middle of a street that rises evenly for `run` m. On the slopes of Belleville and
+        Montmartre two streets can lie next to each other with a wall of 5 m in between. Not on the way down to a tunnel or to the river."""
+        height = np.full(ground.shape, np.nan, np.float32)
+        frame = shapely.box(*area).buffer(-1)
+        for l in shapely.get_parts(shapely.line_merge(shapely.union_all(lines))) if lines else ():
+            for part in shapely.get_parts(l.intersection(frame)):
+                n = int(part.length * 2) if part.geom_type == "LineString" else 0
+                if n < run * 2:
+                    continue
+                xy = shapely.get_coordinates(shapely.line_interpolate_point(part, np.arange(n) * .5))
+                row, col = ((area[3] - xy[:, 1]) * 2).astype(int), ((xy[:, 0] - area[0]) * 2).astype(int)
+                z = ground[row, col]
+                even = np.append(np.abs(z[2:] - z[:-2]) < steep, [False, False])
+                even &= (z > RIVER + 4.5) & ~(shapely.distance(shapely.points(xy), tunnels) < ramp)          # NAN if there are none
+                even = ndimage.binary_opening(even, np.ones(int(run * 2) - 4))
+                height[row[even], col[even]] = z[even]
+        away, at = ndimage.distance_transform_edt(np.isnan(height), return_indices=True)
+        return (away < wide * 2) & (np.abs(ground - height[tuple(at)]) < most) if np.isfinite(height).any() else np.zeros(ground.shape, bool)
 
     def at(self, level, x, y):
         """Between the pixels, for arrays of points."""
@@ -252,7 +283,20 @@ def build(r, log=print):
     whole = parents(r)
     log("  %d joined faces" % len(whole))
     P = np.array([g for g, _, _ in whole], dtype=object)
-    F = cut_up(np.append(shapely.get_parts(shapely.boundary(P)), shapely.get_parts(r["built"].boundary)), r["area"])
+    # The decks that rise in a curve are cut every 2 m.
+    ribs = []
+    for g, line, name in r["decks"]:
+        if name in G.RISES:
+            start, end = line.coords
+            u, v = (end[0] - start[0]) / line.length, (end[1] - start[1]) / line.length
+            for d in np.arange(2.0, line.length - 1, 2.0):
+                x, y = start[0] + u * d, start[1] + v * d
+                ribs.append(G.snap(LineString([(x - v * 3, y + u * 3), (x + v * 3, y - u * 3)]).intersection(g)))
+    # And the cliffs of the Buttes-Chaumont every 3 m.
+    a, b, c, d = CLIFFS
+    if shapely.box(*r["area"]).intersects(shapely.box(*CLIFFS)):
+        ribs += [LineString([(x, b), (x, d)]) for x in range(a, c + 1, 3)] + [LineString([(a, y), (c, y)]) for y in range(b, d + 1, 3)]
+    F = cut_up(np.concatenate([shapely.get_parts(shapely.boundary(P)), shapely.get_parts(r["built"].boundary), np.array(ribs, dtype=object)]), r["area"])
     log("  %d pieces" % len(F))
     inside = shapely.point_on_surface(F)
     owner = np.full(len(F), -1)
@@ -281,9 +325,13 @@ def build(r, log=print):
         base = shapely.union_all([v["base"] for v in r["parks"].values()])         # what the scan sees there is the railing on it
         high[shapely.length(shapely.intersection(P, base)) > 0.5] = BASE
         lift[wall] += high[owner[wall]]
+    held = wall & shapely.intersects(G.RETAINED, inside[keep])       # these stand on the higher of the two grounds
 
     def heights(x, y, face):
         z = levels.at(level[face], x, y)
+        o = held[face]
+        if o.any():
+            z[o] = np.max([levels.at(level[face[o]], x[o] + u, y[o] + v) for u, v in ((0, 0), (1.5, 0), (-1.5, 0), (0, 1.5), (0, -1.5))], axis=0)
         base = levels.at(np.zeros(len(x), int), x, y)
         # Where two grounds nearly meet, they do meet: at the ends of bridges, at the top of ramps.
         t = np.clip((np.abs(z - base) - 0.35) / 0.4, 0, 1)

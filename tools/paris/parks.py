@@ -25,11 +25,11 @@ class Park:
     """walk: width of the sidewalk around it, where the survey has none (0: it ends at its outline); way: width of its paths; rail: height of its
     railings, 0 without; ways: more paths; gravel, lawn: open places, and lawns in them; beds: lines of flowers; paved:
     what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street;
-    tracks: width of the register's gravel roads in it, if they count."""
+    tracks: width of the register's gravel roads in it, if they count; avenues: with all its roads that are closed to cars."""
 
-    def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=(), tracks=0):
+    def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=(), tracks=0, avenues=False):
         self.walk, self.way, self.rail, self.ways, self.gravel, self.lawn, self.beds = walk, way, rail, ways, gravel, lawn, beds
-        self.court, self.paved, self.line, self.tracks = court, paved, line, tracks
+        self.court, self.paved, self.line, self.tracks, self.avenues = court, paved, line, tracks, avenues
 
 
 def ring(x, y, r, n=20):
@@ -170,6 +170,7 @@ PARKS = {                                 # the names of ground.GARDENS
     "Jardins du Trocadéro": Park(way=3.0, rail=0, tracks=5.0, paved=[[(647778, 6862622), (647869, 6862706), (647992, 6862588), (647980, 6862556), (647935, 6862512), (647905, 6862498)]]),
     "Esplanade des Invalides": Park(walk=2.5, way=4.0, rail=0, gravel=[[(649440, 6862250), (649760, 6862250), (649760, 6862780), (649440, 6862780)]], lawn=[INVALIDES(a, b, s, s + 31) for a, b in ((22, 100), (108, 172), (210, 292), (306, 404)) for s in (-42, 11)]),
     "invalides_front": Park(walk=0, way=6.0, rail=0, ways=[[(649582, 6862236), q] for q in ((649480, 6862143), (649518, 6862128), (649578, 6862128), (649637, 6862122), (649682, 6862126))]),
+    G.HILLS: Park(walk=4.0, way=2.6, rail=1.2, avenues=True),
     **{k: Park(walk=0, way=3.0, rail=0) for k in ("foch_north", "foch_south", "breteuil_north", "breteuil_nave", "breteuil_narrow")},
     "breteuil_south": Park(walk=0, rail=0, gravel=[ring(649493, 6861134, 15.5, 32)], lawn=[ring(649493, 6861134, 11.0, 32)]),
     **{k: Park(walk=0, way=4.0, rail=0, tracks=5.0) for k in ("Carré Ledoyen", "Carré Marigny", "Carré de l'Élysée", "Jardin des Ambassadeurs - Line Renaud", "Carré du Rond-Point")},
@@ -178,7 +179,8 @@ PARKS = {                                 # the names of ground.GARDENS
     # the main one of the Invalides has cobbles.
     "yards": Park(walk=0, rail=0, court=[[(649530, 6862112), (649606, 6862112), (649606, 6861995), (649530, 6861995)],
         [(650405, 6864197), (650631, 6864235), (650628, 6864171), (650427, 6864127)]],       # and the two courts before Gare Saint-Lazare
-        gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)]],
+        gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)],
+            [(654940, 6860490), (655150, 6860510), (655160, 6860320), (654950, 6860360)]],       # and the goods yard of Reuilly
         lawn=[*(list(LineString(l).buffer(13).exterior.coords) for l in ([(648919, 6861600), (648941, 6861578)], [(648896, 6861577), (648919, 6861555)])), tilted(649057, 6861607, 52, 52, -45)])}
 SMALL = Park(walk=0, way=2.8, rail=1.2)              # all those of the register that are not in the list
 
@@ -212,6 +214,88 @@ def crossings(lines, fence, room):
     """Where paths come through a fence or a wall, with that much room to both sides. Not where they run along it."""
     through = [q for l in lines for q in shapely.get_parts(l.intersection(fence)) if q.length < 3 * room]
     return shapely.union_all([q.buffer(room) for q in through])
+
+
+# The cemeteries of 1804 and 1825: which faces of the survey they are, how much wider than in the register their avenues
+# are, how narrow the narrowest, whether their wall is missing in the survey.
+CEMETERIES = {"Cimetière de Montmartre": ((G.LANE,), 1.0, 4.0, False), "Cimetière du Père Lachaise": ((G.LANE, G.SIDEWALK, G.COURT), .6, 2.6, True)}
+
+
+def cemetery(how, g, F, kinds, gone, put, r):
+    """Paved avenues, gravel paths and the divisions between them, where trees and tombs stand. The survey has none of it."""
+    those, more, least, walled = how
+    # The bridge of Rue Caulaincourt leads across the one of Montmartre.
+    roads = [l.buffer(16 if q.get("nom_voie_ban_gauche") == "Rue Caulaincourt" else max(least, (q["largeur_de_chaussee"] or 0) / 2 + more)) for l, q in register("troncon_de_route", "Route", g, True)]
+    if walled:
+        g = g.difference(shapely.union_all([Polygon(q) for q in G.GARDENS.values()]))
+    plots = g.buffer(-2).difference(shapely.union_all(roads))
+    trails = register("troncon_de_route", ("Sentier", "Escalier"), g)
+    paths = shapely.union_all([l.buffer(1.7) for l in trails])
+    r["cemetery_paths"] = shapely.union_all([r.get("cemetery_paths", Polygon()), paths])
+    r["cemeteries"].append(plots.difference(paths))
+    wall = Polygon()
+    if walled:
+        # Along the edge, unless the survey has a wall or a house there. Gates where streets and paths come in.
+        solid = shapely.union_all(F[np.isin(kinds, (G.WALL, G.HOUSE)) & shapely.dwithin(F, g.boundary, 8)]).buffer(8)
+        gates = shapely.union_all([l.buffer(3.5) for l in register("troncon_de_route", ("Route", "Sentier", "Escalier"), g.boundary)])
+        wall = shapely.set_precision(g.boundary.buffer(.2).difference(shapely.union_all([solid, gates])), G.SNAP)
+    for k in np.flatnonzero(np.isin(kinds, those) & ~gone & shapely.intersects(F, plots)):
+        inside = T.flat(shapely.intersection(F[k], plots, grid_size=G.SNAP))
+        rest = shapely.difference(F[k], inside, grid_size=G.SNAP)
+        gone[k] = True
+        if walled:
+            put(shapely.intersection(rest, wall, grid_size=G.SNAP), G.WALL)
+            rest = T.flat(shapely.difference(rest, wall, grid_size=G.SNAP))
+            put(shapely.intersection(rest, g, grid_size=G.SNAP), G.LANE)
+            put(shapely.difference(rest, g, grid_size=G.SNAP), kinds[k])
+        else:
+            put(rest, G.LANE)
+        put(shapely.intersection(inside, paths, grid_size=G.SNAP), G.PATH)
+        put(shapely.difference(inside, paths, grid_size=G.SNAP), G.GARDEN)
+
+
+def tombs(r, levels, stems, put, height):
+    """Rows of tombs in the divisions of the cemeteries: modules of 4.4 x 2 m. Returns the walls around them: quads in Lambert 93, counterclockwise from outside."""
+    walls, area, count = [], r["area"], 0
+    for whole in r["cemeteries"]:
+        for plot in shapely.get_parts(whole.buffer(-.7)):
+            if plot.area < 40:
+                continue
+            c = np.array(shapely.minimum_rotated_rectangle(plot).exterior.coords)
+            i = int(np.argmax(np.hypot(*(c[1:3] - c[:2]).T)))
+            u = (c[i + 1] - c[i]) / math.dist(c[i], c[i + 1])
+            v, o = np.array([-u[1], u[0]]), c.mean(axis=0)
+            s, t = (c - o) @ u, (c - o) @ v
+            a, b = np.meshgrid(np.arange(s.min() + 2.4, s.max() - 2, 4.5), np.arange(t.min() + 1.2, t.max() - .9, 2.75))
+            q = o + a[..., None] * u + b[..., None] * v
+            shapely.prepare(plot)
+            ok = np.all([shapely.contains_xy(plot, *np.moveaxis(q + e * 2.2 * u + f * v, -1, 0)) for e in (-1, 0, 1) for f in (-1, 1)], axis=0)
+            luck = lambda m: (np.sin(q[..., 0] * 12.9898 * m + q[..., 1] * 78.233) * 43758.5453) % 1
+            ok &= luck(1) > .05
+            flat = q.reshape(-1, 2)
+            away = np.array([[abs((stems.data[j] - p) @ u) > 2.6 or abs((stems.data[j] - p) @ v) > 1.35 for j in near] == [True] * len(near) for p, near in zip(flat, stems.query_ball_point(flat, 3.0))]).reshape(ok.shape)
+            free = looked_up(levels.kind, area, flat).reshape(ok.shape) == G.GARDEN
+            inside = (flat[:, 0] > area[0] + 3) & (flat[:, 0] < area[2] - 3) & (flat[:, 1] > area[1] + 3) & (flat[:, 1] < area[3] - 3)
+            ok &= away & free & inside.reshape(ok.shape)
+            shore = plot.boundary
+            for j, i in zip(*np.nonzero(ok)):
+                p = q[j, i]
+                ends = [height(p + e * 2.0 * u) for e in (-1, 1)]
+                if abs(ends[1] - ends[0]) > 1.4:
+                    continue
+                grand = luck(3)[j, i] < (.75 if shore.distance(Point(p)) < 2.4 else .28)
+                kind = "graves_b" if grand else "graves_c" if luck(5)[j, i] < .4 else "graves"
+                way = v if j % 2 else -v
+                put(kind, p, way, 0, float(int(luck(7)[j, i] * 4)), z=sum(ends) / 2)
+                count += 1
+                k = [p - 2.2 * u - v, p + 2.2 * u - v, p + 2.2 * u + v, p - 2.2 * u + v]
+                z = [ends[0], ends[1], ends[1], ends[0]]
+                for m in range(4):
+                    if m == 1 and i + 1 < ok.shape[1] and ok[j, i + 1] or m == 3 and i and ok[j, i - 1]:
+                        continue                     # the next one stands there
+                    n = (m + 1) % 4
+                    walls.append([(*k[m], z[m] - .5), (*k[n], z[n] - .5), (*k[n], z[n] + 1.5), (*k[m], z[m] + 1.5)])
+    return np.array(walls, float).reshape(-1, 4, 3), count
 
 
 def lay_out(faces, kinds, r):
@@ -254,6 +338,13 @@ def lay_out(faces, kinds, r):
         if name not in PARKS and not street.is_empty and not any(l.crosses(outline.exterior) for l in lines):
             lines.append(a_way_in(outline, street))
             gravel += [lines[-1].buffer(park.way / 2, cap_style="flat"), Point(lines[-1].coords[0]).buffer(.2 * math.sqrt(outline.area))]
+        avenues = []
+        if park.avenues:
+            # Its bridges are no paths on the ground.
+            above = [l for l, p in register("troncon_de_route", "Sentier", whole, True) if p["position_par_rapport_au_sol"] != "0"]
+            lines = [l for l in lines if not any(l.equals(q) for q in above)] + register("troncon_de_route", "Escalier", whole)
+            avenues = [(l, (p["largeur_de_chaussee"] or 4.5) / 2 + .3) for l, p in register("troncon_de_route", ("Route", "Chemin"), whole, True) if p["acces_vehicule_leger"] != "Libre" and l.within(outline.buffer(3))]
+            gravel = [l.buffer(park.way / 2) for l in lines] + [l.buffer(w) for l, w in avenues]
         if park.tracks:
             alleys = [l for l in tracks if l.intersects(whole)]
             gravel += [l.buffer(park.tracks / 2) for l in alleys]
@@ -262,7 +353,7 @@ def lay_out(faces, kinds, r):
         gravel = shapely.union_all(gravel).difference(shapely.union_all([Polygon(g) for g in park.lawn]))
         # Gates: no wall stands across a path.
         for k in near[(kinds[near] == G.WALL) & shapely.intersects(F[near], gravel) & shapely.dwithin(F[near], whole, .05)]:
-            opened = T.flat(shapely.intersection(F[k], crossings(lines, F[k].buffer(.2), park.way / 2), grid_size=G.SNAP))
+            opened = T.flat(shapely.intersection(F[k], crossings(lines, F[k].buffer(.2), park.way / 2).union(crossings([l for l, _ in avenues], F[k].buffer(.2), 3.0)), grid_size=G.SNAP))
             if opened.area > .1:
                 gone[k] = True
                 put(opened, G.PATH)
@@ -280,27 +371,14 @@ def lay_out(faces, kinds, r):
         gravel = T.flat(shapely.difference(inside, lawn, grid_size=G.SNAP))
         gone[mine] = True
         put(walk, G.SIDEWALK), put(court, G.COURT), put(gravel, G.PATH), put(lawn, G.LAWN if low else G.GARDEN)
-        laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines, whole=whole)
-    # The survey draws the whole of Montmartre cemetery as a single lane. Keep the paved
-    # avenues, leave the Caulaincourt bridge clear and recover the trees between the paths.
-    if frame.contains(Point(650900, 6865500)):
-        for g, p in register("cimetiere", "Civil", frame, True):
-            if p["toponyme"] != "Cimetière de Montmartre":
-                continue
-            roads = [l.buffer(16 if q.get("nom_voie_ban_gauche") == "Rue Caulaincourt" else max(4, (q["largeur_de_chaussee"] or 0) / 2 + 1))
-                for l, q in register("troncon_de_route", "Route", g, True)]
-            plots = g.buffer(-2).difference(shapely.union_all(roads))
-            paths = shapely.union_all([l.buffer(1.7) for l in register("troncon_de_route", ("Sentier", "Escalier"), g)])
-            r["cemetery_paths"] = paths
-            for k in np.flatnonzero((kinds == G.LANE) & shapely.intersects(F, plots)):
-                inside = T.flat(shapely.intersection(F[k], plots, grid_size=G.SNAP))
-                gone[k] = True
-                put(shapely.difference(F[k], inside, grid_size=G.SNAP), G.LANE)
-                put(shapely.intersection(inside, paths, grid_size=G.SNAP), G.PATH)
-                put(shapely.difference(inside, paths, grid_size=G.SNAP), G.GARDEN)
+        laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines, whole=whole, avenues=avenues)
+    r["cemeteries"] = []
+    for g, p in register("cimetiere", "Civil", frame, True):
+        if p["toponyme"] in CEMETERIES:
+            cemetery(CEMETERIES[p["toponyme"]], g, F, kinds, gone, put, r)
     # The gardens behind the houses: lawn, with a gravel path along the edge. Not in the squares, and not in the old part, where all is drawn by hand.
     squares = [g for g, p in register("zone_d_activite_ou_d_interet", "Espace public", frame, True) if p["nature_detaillee"] in ("Place", "Esplanade", "Parvis", "Carrefour", "Rond-point", "Promenade", "Terrasse")]
-    away = shapely.union_all([OLD_PART, *G.SCRUBBED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13))
+    away = shapely.union_all([OLD_PART, *G.SCRUBBED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13)).difference(G.WASTE)
     # A railway cutting looks like an open courtyard in the cadastral survey.
     if r.get("railways"):
         away = away.union(shapely.union_all([l.buffer(8) for l, count in r["railways"]]))
@@ -329,9 +407,11 @@ def lay_out(faces, kinds, r):
         v["fence"] = Polygon()
         if park.rail:
             gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), park.way / 2 + .1)
+            if park.avenues:
+                gates = gates.union(crossings([l for l, _ in v["avenues"]], shapely.boundary(v["inside"]).buffer(.3), 3.2))
             line = shapely.boundary(v["inside"])
             v["fence"] = (line.intersection(shapely.union_all([v["walk"], base]).buffer(.06)) if park.walk else line.intersection(frame.buffer(-3))).difference(gates)
-            if name not in PARKS or name in ("Jardin des Plantes", "Parc Monceau", "Square Louise Michel", "Square des Batignolles"):
+            if name not in PARKS or name in ("Jardin des Plantes", "Parc Monceau", "Square Louise Michel", "Square des Batignolles", G.HILLS):
                 near = F[shapely.dwithin(F, v["inside"], 1.0) & (kinds == G.HOUSE)]
                 v["fence"] = v["fence"].difference(shapely.union_all(near).buffer(.8))
     r["parks"] = laid
@@ -415,7 +495,7 @@ def trees(r, levels, log):
     q = np.concatenate([survey, found[:, :2]])
     tall = np.concatenate([tall, np.clip(found[:, 2] * 1.04, 3.2, 24.0)])
     pools = shapely.union_all(r["pools"]).buffer(1.0)
-    paths = shapely.union_all([l.buffer(1.2) for v in r["parks"].values() for l in v["lines"]])       # room to walk
+    paths = shapely.union_all([l.buffer(1.2) for v in r["parks"].values() for l in v["lines"]] + [l.buffer(w - .2) for v in r["parks"].values() for l, w in v.get("avenues", ())])       # room to walk
     if "cemetery_paths" in r:
         paths = paths.union(r["cemetery_paths"])
     ok = ~shapely.contains_xy(pools, *q.T)
@@ -494,13 +574,14 @@ def furnish(r, levels, planted, put, height, log):
                 plant("flowers", q, rng.uniform(.85, 1.2))
         # Benches beside the paths, facing them.
         green = v["lawn"].buffer(-.3)
-        for l in v["lines"]:
+        for l, half in [*((l, park.way / 2) for l in v["lines"]), *v.get("avenues", ())]:
             for n, u in enumerate(np.arange(6, l.length - 4, 11)):
                 a, b = (np.array(l.interpolate(u + e).coords[0][:2]) for e in (-.5, .5))
                 side = np.array([-(b - a)[1], (b - a)[0]]) / max(math.dist(a, b), 1e-6) * (1 if n % 2 else -1)
-                q = (a + b) / 2 + side * (park.way / 2 - .05 + .45)
+                q = (a + b) / 2 + side * (half - .05 + .45)
                 if v["gravel"].contains(Point((a + b) / 2)) and green.contains(Point(q + side * .3)) and stems.query(q)[0] > 1.3 and not pools.buffer(2).contains(Point(q)):
                     put("bench", q, -side, 1.2)
                     count["bench"] += 1
-    log("  parks: %d shrubs, %d flowers, %d benches, %.0f m of railings" % (count["shrub"], count["flowers"], count["bench"], sum(math.dist(q[:2], q[3:5]) for q in rails)))
+    r["tombs"], n = tombs(r, levels, stems, put, height)
+    log("  parks: %d shrubs, %d flowers, %d benches, %.0f m of railings, %d rows of tombs" % (count["shrub"], count["flowers"], count["bench"], sum(math.dist(q[:2], q[3:5]) for q in rails), n))
     return np.array(rails, float).reshape(-1, 7)
