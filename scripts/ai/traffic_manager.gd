@@ -12,10 +12,10 @@ extends Node3D
 
 const THINK_NEAR := 6          ## Rail cars decide every 6 ticks (10 times per second)...
 const THINK_FAR := 12          ## ...or every 12 when far away.
-## Physics cars made while loading.
+## Physics cars made while loading (more are created on demand if needed).
 const POOL := {
-	"rolltop": 5, "fiesta": 4, "gs": 4, "peugeot504": 4, "coupe": 3, "solara": 4, "landau": 3, "taxi": 3,
-	"w123": 3, "j7": 3, "renault5": 5, "renault9": 3, "renault11": 3, "saab99": 3, "golf1": 3,
+	"rolltop": 3, "fiesta": 2, "gs": 2, "peugeot504": 2, "coupe": 2, "solara": 2, "landau": 2, "taxi": 1,
+	"w123": 1, "j7": 1, "renault5": 2, "renault9": 1, "renault11": 1, "saab99": 1, "golf1": 1,
 }
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
 const UNSEEN := 30.0           ## physics_in and physics_out are this much shorter outside the camera's view (m).

@@ -189,13 +189,13 @@ def wheel():
             (.051,.306),(.072,.284),(.074,.243),(.057,.195)]
     rim = [(-.057,0),(-.057,.197),(.057,.2),(.063,.194),(.043,.178),
            (.032,.163),(.043,.142),(.053,.133),(.068,.13),(.082,.104),(.092,.055),(.095,0)]
-    objs = [lathe(tire,40,lambda i:TIRE),
-            lathe(rim,40,lambda i: CHROME if i>=7 else ENAMEL)]
+    objs = [lathe(tire,24,lambda i:TIRE),
+            lathe(rim,24,lambda i: CHROME if i>=7 else ENAMEL)]
     # Profiles run from the inboard edge to the hubcap.
     for o in objs:
         o.data.flip_normals()
     for a in np.linspace(0,math.tau,12,False):
-        objs.append(box((.039,.162*math.cos(a),.162*math.sin(a)),(.012,.023,.042),TRIM,.005,2,rot=(a,0,0)))
+        objs.append(box((.039,.162*math.cos(a),.162*math.sin(a)),(.012,.023,.042),TRIM,.005,1,rot=(a,0,0)))
     for o in objs:
         finish(o,32)
     return join("wheel",objs)
