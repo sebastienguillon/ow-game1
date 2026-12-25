@@ -1,5 +1,5 @@
-"""What is far away. Beyond the area: the next kilometre of the city in a light version, then roofs up to the horizon with
-the landmarks that stand out of it. A step of bake.py: `bake.py around`. The area itself has such a light version too, for the
+"""What is far away. Beyond the area: the next kilometre of the city in a light version, then roofs up to the horizon.
+A step of bake.py: `bake.py around`. The area itself has such a light version too, for the
 chunks that the game has not loaded: roofs() and land() are used for both.
 
 Walls are written like those of the area (see bake.py export), so the game draws the same facades on them.
@@ -17,10 +17,8 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (646600, 6859000, 654600, 6865500)          # in whole squares of TILE
+WHOLE = (646600, 6859000, 654600, 6867000)          # in whole squares of TILE
 TILE = 500
-STREET_LEVEL = 36.0
-LANDMARKS = {"sacre_coeur": (48.88670, 2.34310)}
 
 
 class Heights:
@@ -190,22 +188,17 @@ def green(area, h, P, log):
 
 def rest(x, y):
     """Height of the roofs far away: the hills around the basin."""
-    hills = (("sacre_coeur", 84, 420), ((654900, 6864300), 62, 800), ((653900, 6858800), 22, 700), ((648300, 6863900), 22, 900), ((643800, 6863800), 105, 900),
+    hills = (((651829, 6865388), 84, 420), ((654900, 6864300), 62, 800), ((653900, 6858800), 22, 700), ((648300, 6863900), 22, 900), ((643800, 6863800), 105, 900),
         ((643500, 6856500), 110, 2600), ((657500, 6856000), 40, 2500))
     z = np.full(np.shape(x), 49.0)
-    for at, high, wide in hills:
-        cx, cy = PLACES[at] if isinstance(at, str) else at
+    for (cx, cy), high, wide in hills:
         z = z + high * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * wide ** 2))
     return z
 
 
-PLACES = {k: tuple(float(v) for v in sources.L93.forward(math.radians(lon), math.radians(lat))) for k, (lat, lon) in LANDMARKS.items()}
-
-
 def horizon(log):
-    """The roofs of the rest of the city as one surface, up to where the haze takes over, and what stands out of them.
+    """The roofs of the rest of the city as one surface, up to where the haze takes over.
     Returns triangles, normals and colours (Lambert 93); alpha 1: roofs, 0: a plain colour."""
-    import notre_dame as ND
     steps = np.concatenate([-np.array([15000, 12000, 10000, 8500, 7300]), np.arange(-6500, 6501, 250), [7300, 8500, 10000, 12000, 15000]]).astype(float)
     cx, cy = (WHOLE[0] + WHOLE[2]) / 2, (WHOLE[1] + WHOLE[3]) / 2
     X, Y = np.meshgrid(cx + steps, cy + steps)
@@ -216,24 +209,5 @@ def horizon(log):
     tri = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    P, N, C = [tri], [np.repeat(n[:, None], 3, axis=1)], [np.tile([.3, .3, .3, 1.0], (len(tri), 1))]
-
-    def place(name, model, color, z=None):
-        x, y = PLACES[name]
-        p = np.concatenate(model.p) + [x, y, STREET_LEVEL if z is None else z]
-        P.append(p)
-        N.append(np.concatenate(model.n))
-        C.append(np.tile([*color, 0.0], (len(p), 1)))
-    turn = np.pi / 4
-    dome = lambda r, z, high: [(r, z), (r, z + high * .3), (r * 1.08, z + high * .31), (r * .99, z + high * .42), (r * .86, z + high * .56), (r * .62, z + high * .70), (r * .3, z + high * .80), (r * .16, z + high * .83), (r * .16, z + high * .92), (0, z + high)]
-    m = ND.Model()
-    m.lathe((0, 0, 0), [(24, -15), (24, 24), (12, 26)], 4, 0, True, turn, (1.3, 1.6))
-    m.lathe((0, 0, 0), dome(11, 25, 58), 12)
-    for x in (-15, 15):
-        for y in (-16, 16):
-            m.lathe((x, y, 0), dome(4.5, 22, 26), 8)
-    m.lathe((0, 34, 0), [(5, 0), (5, 62), (5.6, 62), (5, 66), (2, 80), (0, 91)], 8)
-    place("sacre_coeur", m, (.62, .60, .56), 126.0)
-    p, n, c = np.concatenate(P), np.concatenate(N), np.concatenate(C)
-    log("  %d triangles of horizon" % len(p), {k: (round(x - 652000), round(6861800 - y)) for k, (x, y) in PLACES.items()})
-    return p, n, c
+    log("  %d triangles of horizon" % len(tri))
+    return tri, np.repeat(n[:, None], 3, axis=1), np.tile([.3, .3, .3, 1.0], (len(tri), 1))

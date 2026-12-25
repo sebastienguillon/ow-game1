@@ -1,5 +1,5 @@
 """The palaces of Paris, for bake.py: the Institut under its dome, the Luxembourg, the Palais-Royal with the arcades
-round its garden, the round corn exchange with the column beside it, the town hall with its bell tower next to
+round its garden, the round corn exchange with the column beside it, the Palais Garnier, the town hall with its bell tower next to
 Saint-Germain-l'Auxerrois, the fountain of the Place Saint-Sulpice and the two entrances to the Place des Vosges.
 
 The ground plans are those of the survey, the heights those of the laser scan. The fronts are drawn with the tools of
@@ -16,9 +16,12 @@ from churches import GOLD, SLATE, between, column, pediment, plane, rotate_plan,
 from churches_west import order, tower
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, Model, disc, rose, wall
 
+VERDIGRIS = 17             # copper roofs
 FLAT = []                    # a roof without a slope
 
 LV.STYLES.update({
+    "opera": dict(pitch=5.1, floors=[(.84, 5.7, "arch", None, 1, 2.4), (10.4, 5.85, "flat", None, 1, 2.64), (18.2, 2.8, "flat", None, 1, 1.87)],
+        order=[(9.2, 21.75, .88, .43, 0)], ledges=[(0, .66, .32), (8.4, .82, .64), (21.9, 1.85, .91)], rail=None),
     # The wings of the Institut that open towards the river, and the square pavilions at their ends.
     "institut": dict(pitch=3.8, floors=[(.9, 4.9, "arch", None, 1, 1.9), (8.5, 3.5, "flat", "flat", 1, 1.4)],
         order=[(.5, 6.4, .7, .25, 0), (7.6, 12.8, .62, .28, 0)], ledges=[(.0, .5, .2), (6.6, .8, .5), (12.9, 1.6, .8)], rail=14.5),
@@ -547,6 +550,194 @@ def bretonvilliers(m, s):
     return pavilion(m, BRETONVILLIERS[2], 3.8, 15.8, 21.3, STONE)
 
 
+# --- Palais Garnier ----------------------------------------------------------------------------------
+
+def loggia(m, F, half, bays, end):
+    """The five arches of the central loggia or one of the projecting bays at its ends."""
+    # The imposts carry both the arcade and the paired columns of the upper storey.
+    back = 4.2 - F.o[1]
+    piers = np.array([bays[0] - 3.35, *(bays + 3.35)])
+    arches = [round_top(4.0, 12.35, x, -4.0, 6) for x in bays]
+    m.relief(F, box(-half, -3.2, half, 9.8).difference(shapely.union_all(arches)), -back, 0)
+    # Recessed doors, visible through the open arches.
+    m.block(F, -half, half, -3.2, 9.8, -back - .3, -back)
+    for x, arch in zip(bays, arches):
+        m.relief(F, arch, -back, .03 - back, WOOD, sides=False)
+        for dx in (-.96, .96):
+            m.block(F, x + dx - .83, x + dx + .83, 2.45, 6.05, .03 - back, .09 - back, GLASS)
+        m.relief(F, arch.buffer(.34, join_style="mitre").difference(arch), 0, .23)
+        m.block(F, x - .35, x + .35, 8.15, 8.96, 0, .47)
+    for i, x in enumerate(piers):
+        m.block(F, x - .98, x + .98, -3.2, 2.15, 0, .54)
+        m.ledge(F, x - 1.1, x + 1.1, 2.13, .32, .3, .46)
+        if end:
+            m.saint(F, x, 2.4, .45, 3.86, i)
+        else:
+            m.statue(F, x, 2.4, .45, 3.86)
+        m.relief(F, disc(x, 7.63, .82, 3), 0, .23)
+        m.buds(F.at([x, 7.6], .28), (.58, .38, .72))
+    m.ledge(F, -half, half, 9.0, .84, 0, 1.0)
+
+    # Seven gilt busts of composers in round niches between the columns.
+    for x in bays:
+        m.block(F, x - 1.94, x + 1.94, 10.1, 17.1, -2.52, -2.45, GLASS)
+        for y in (12.7, 15.4):
+            m.block(F, x - 1.94, x + 1.94, y, y + .14, -2.45, -2.28, WOOD)
+        m.block(F, x - .09, x + .09, 10.1, 17.1, -2.45, -2.28, WOOD)
+        for side in (-1, 1):
+            m.lathe(F.at([x + side * 2.0, 9.77], -1.7), [(.36, 0), (.36, .44), (.23, .6), (.21, 6.45), (.41, 6.93)], 8, LV.CLAY)
+        m.block(F, x - 2.3, x + 2.3, 16.65, 17.3, -2.5, -1.34)
+        eye = disc(x, 18.62, 1.22)
+        m.relief(F, eye, -2.5, -2.42, DARK, sides=False)
+        m.relief(F, disc(x, 18.62, 1.48).difference(eye), -2.5, -1.62)
+        m.lathe(F.at([x, 17.35], -1.8), [(.43, 0), (.32, .29), (.68, .69), (.25, .97), (.38, 1.36), (.22, 1.79), (0, 1.84)], 8, GOLD)
+    LV.balustrade(m, F, -half, half, 9.77, 1.12, .48, 6.7)
+    for x in piers:
+        for dx in (-.68, .68):
+            at = F.at([x + dx, 9.8], -.13)
+            m.lathe(at, [(.68, 0), (.68, .47), (.49, .6), (.42, 9.42), (.67, 10.20), (.72, 10.43)], 8)
+            m.buds(at + UP * 9.93 + F.n * .54, (.47, .24, .45))
+    m.block(F, -half, half, 9.8, 20.25, -back - 1.1, -2.5)
+    m.block(F, -half, half, 20.23, 28.1, -back - .3, .5)
+    m.ledge(F, -half, half, 20.21, .64, .5, .47)
+    m.ledge(F, -half, half, 22.0, 1.1, .5, .94)
+    m.ledge(F, -half, half, 27.1, 1.06, .5, .94)
+    m.buds_along(F.at([-half, 22.4], 1.04), F.at([half, 22.4], 1.04), .77, (.18, .24, .24))
+    for x in piers:
+        m.buds(F.at([[x - .6, 24.7], [x, 25.3], [x + .6, 24.7]], .62), (.59, .54, 1.0))
+    if not end:
+        for x in bays:
+            for a in np.linspace(-1.3, 1.3, 8):
+                m.buds(F.at([x + 2.28 * np.sin(a), 25.86 - 1.48 * np.cos(a)], .55), (.42, .24, .34), GOLD)
+        return
+    # Curved pediment over the outer arch, and a gilded winged group on the skyline.
+    a = np.linspace(-5.3, 5.3, 21)
+    crest = Polygon(zip(a, 26.65 - .115 * a * a))
+    m.relief(F, crest, .49, .96)
+    m.relief(F, crest.difference(crest.buffer(-.38)), .95, 1.32)
+    m.block(F, -2.05, 2.05, 28.1, 30.65, -5.9, -1.4)
+    m.ledge(F, -2.25, 2.25, 30.0, .66, -1.41, .5)
+    m.statue(F, 0, 30.67, -3.4, 5.4, GOLD)
+    for sign in (-1, 1):
+        m.statue(F, sign * 1.15, 30.66, -3.25, 2.84, GOLD)
+        wing = Polygon([(sign * x, y) for x, y in ((.22, 33.4), (.67, 34.88), (3.4, 36.83), (2.79, 35.17), (1.63, 33.83))])
+        m.relief(F, wing, -3.78, -3.28, GOLD, back=True)
+
+
+def opera(m, s):
+    """Local origin on the Place de l'Opéra, halfway between the two end pavilions."""
+    whole = shapely.union_all(list(s.values()))
+    south = Frame((0, 0, 0), (0, -1, 0))
+    # The loggia is set back 2.1 m between the pavilions. Keep its arches open down to the paving.
+    plan = [box(-28, 4.2, 28, 9.5)]
+    for x, half, setback, bays in [(0, 17, 2.1, np.arange(-2, 3) * 6.7), (-22.5, 5.5, 0, np.array([0])), (22.5, 5.5, 0, np.array([0]))]:
+        loggia(m, south.moved(x=x, z=-setback), half, bays, x != 0)
+        jambs = box(x - half, setback - .34, x + half, 4.3)
+        plan.append(jambs.difference(shapely.union_all([box(c - 2, -1, c + 2, 5) for c in bays + x])))
+    for sign in (-1, 1):
+        for x, depth in ((28, 9.5), (17, 4.7)):
+            F = Frame((sign * x, 0, 0), (sign if x == 28 else -sign, 0, 0))
+            lo, hi = sorted((0, F.r[1] * depth))
+            m.block(F, lo, hi, -3, 28.1, -.34, 0)
+            if x == 28:
+                c = (lo + hi) / 2
+                m.relief(F, round_top(4.3, 8.82, c, -.6), 0, .08, WOOD, sides=False)
+                m.block(F, c - 1.65, c + 1.65, 10.1, 17.12, 0, .08, GLASS)
+                for dx in (-2.4, 2.4):
+                    LV.pilaster(m, F, c + dx, .93, 9.85, 20.25, .48)
+            for y in (9.0, 22.0, 27.1):
+                m.ledge(F, lo, hi, y, .94, 0, .75)
+
+    # The lower side galleries and the service quarters at the rear.
+    wings = box(-34, 9.5, 34, 128).union(whole.intersection(box(-30, 125, 30, 150)).simplify(.55))
+    wings = wings.union(box(-45.4, 53, 45.4, 84.2))
+    house(m, [(wings, 23.8, [(1.4, 26.2), (3.7, 26.5)], lambda c, n, court: "opera" if c[1] > 10 else None)])
+    plan.append(wings)
+    for sign in (-1, 1):
+        LV.front(m, (sign * 31 - 3, 9.5), (sign * 31 + 3, 9.5), "opera", 23.8)
+        # East and west rotundas stand out from the wings below their own small copper domes.
+        at = np.array([sign * 42.0, 68.6, 0])
+        plan.append(Point(*at[:2]).buffer(8.15, quad_segs=7))
+        m.lathe(at, [(8.15, -3), (8.15, 23.8), (8.58, 24.3), (8.58, 24.68), (7.94, 25)], 28)
+        for a in np.linspace(-1.35, 1.35, 7):
+            n = np.array([sign * np.cos(a), np.sin(a), 0])
+            G = Frame(at + n * 8.13, n)
+            LV.pilaster(m, G, 1.8, .57, 8.6, 22.7, .36)
+            for y in (1, 10, 17.1):
+                m.relief(G, round_top(1.93, 4.8, 0, y), -.08, .08, GLASS, sides=False)
+        r, y = dome(m, at, 8.0, 25, 7.3, 8, VERDIGRIS, 76, 20, LV.BRONZE)
+        lantern(m, at, r, y, 4, VERDIGRIS)
+
+    # Grand foyer and the glazed roof over the stairs.
+    m.relief(south, box(-27.9, 25.7, 27.9, 28.1), -83, -4.4, back=True)
+    LV.roof(m, box(-27.9, 1.5, 27.9, 83), [(1.92, 30.4), (6.2, 30.9)], 28.1)
+    for sign in (-1, 1):
+        plane(m, [(sign * 17, 24, 31.0), (sign * 17, 51, 31.0), (0, 49, 34.35), (0, 28, 34.35)], LEAD)
+        eave, peak = (24, 28) if sign < 0 else (51, 49)
+        plane(m, [(-17, eave, 31), (17, eave, 31), (0, peak, 34.35)], LEAD)
+        for y in (31, 37, 43):
+            plane(m, [(sign * x, y + k, 34.43 - x * .197) for x, k in ((3, 0), (11, 0), (11, 2.3), (3, 2.3))], GLASS)
+
+    def medallion(F, x, y):
+        m.relief(F, disc(x, y, 1.62, 3), -.02, .12, sides=False)
+        m.relief(F, disc(x, y, 1.29, 3), .12, .19, LV.BRONZE, sides=False)
+        m.buds(F.at([x, y], .19), (.55, .44, .86), GOLD)
+
+    # Ribbed dome over the auditorium, with a roundel on each face of its drum.
+    at = (0, 68.7, 0)
+    m.lathe(at, [(16.9, 29.5), (16.9, 39.6), (17.7, 40.1), (17.7, 40.8), (17.0, 41.1)], 40)
+    for a in np.arange(20) * np.pi / 10:
+        normal = np.array([np.sin(a), -np.cos(a), 0])
+        G = Frame(at + normal * 16.9, normal)
+        m.block(G, 2.21, 2.98, 31.3, 39.85, -.48, .18)
+        medallion(G, 0, 35.86)
+    r, y = dome(m, at, 17.2, 41.1, 7.36, 20, VERDIGRIS, 75, 40, LV.BRONZE)
+    lantern(m, at, r, y, 8.1, VERDIGRIS)
+
+    # The tall stage house has a gabled metal roof. Apollo holds the lyre on its front ridge.
+    gable = Polygon([(-28, 25), (-28, 48.6), (0, 62.4), (28, 48.6), (28, 25)])
+    m.relief(south, gable, -120, -83, back=True)
+    for sign in (-1, 1):
+        plane(m, [(0, 82.4, 62.95), (0, 120.7, 62.95), (sign * 28.7, 120.7, 48.8), (sign * 28.7, 82.4, 48.8)], LEAD)
+        for k in (89, 100, 111):
+            for i in range(3):
+                plane(m, [(sign * x, k + u, 63.04 - .493 * x) for x, u in ((6, i * 1.5), (21, i * 1.5), (21, i * 1.5 + .93), (6, i * 1.5 + .93))], SLATE)
+        G = Frame((sign * 28, 101.5, 0), (sign, 0, 0))
+        for x in range(-15, 16, 5):
+            LV.pilaster(m, G, x, .82, 27.2, 47.7, .43)
+            for y in (30, 37, 43):
+                m.block(G, x - 1, x + 1, y, y + 3.1, -.1, .11, GLASS)
+        m.ledge(G, -19, 19, 47.3, 1.3, 0, .68)
+    for sign in (-1, 1):
+        G = Frame((0, 120 if sign > 0 else 83, 0), (0, sign, 0))
+        m.ledge(G, -28, 28, 46.5, 1.22, 0, .8)
+        m.ledge(G, -28, 28, 37.55, .58, 0, .38)
+        for side in (-1, 1):
+            m.buds_along(G.at([0, 60.2], .16), G.at([side * 26, 47.4], .16), 1.2, (.8, .36, .55))
+            for x in range(9, 26, 4):
+                medallion(G, x * side, 44.18)
+                m.block(G, x * side - .38, x * side + .38, 38.3, 41.98, -.02, .13, GLASS)
+    # The rear gable, with its tall arched window and a pair of obelisks.
+    north = Frame((0, 120, 0), (0, 1, 0))
+    eye = round_top(11.9, 13.45, 0, 40.1, 8)
+    m.relief(north, eye, -.1, .12, GLASS, sides=False)
+    m.relief(north, eye.buffer(.86, join_style="mitre").difference(eye), 0, .73)
+    m.block(north, -6.1, 6.1, 45.38, 46.62, .08, .54)
+    for side in (-1, 1):
+        m.block(north, side * 2 - .35, side * 2 + .35, 40, 53.42, .08, .47)
+        m.lathe((side * 27, 119, 0), [(1.88, 47.4), (1.88, 49.15), (1.21, 49.74), (.42, 56.8), (0, 57.4)], 4, STONE, True, np.pi / 4)
+    crown = gable.difference(gable.buffer(-1.24, join_style="mitre")).intersection(box(-30, 48.7, 30, 64))
+    m.relief(south, crown, -120.35, -82.6, back=True)
+    m.block(south, -2.24, 2.24, 61.2, 63.68, -87.4, -82.2)
+    F = south.moved(z=-84.7)
+    m.statue(F, 0, 63.68, 0, 6.12, LV.BRONZE)
+    for sign in (-1, 1):
+        m.statue(F, 1.5 * sign, 63.68, .2, 3.61, LV.BRONZE)
+    lyre = disc(0, 70.34, 1.35).difference(disc(0, 70.34, .94)).difference(box(-.75, 70.78, .75, 72.0))
+    m.relief(F, lyre, .07, .42, GOLD, back=True)
+    return shapely.union_all(plan)
+
+
 # What is paved besides the ground plans, in the coordinates of the survey.
 PAVED = {"royal": [Polygon([(c[0] + 651000.0, c[1] + 6861000.0) for c in ((343.2, 1858.2), (405.8, 1836.1), (414.6, 1860.3), (349.8, 1883.2))]).buffer(1.0, join_style="mitre")]}
 
@@ -556,6 +747,7 @@ PAVED = {"royal": [Polygon([(c[0] + 651000.0, c[1] + 6861000.0) for c in ((343.2
 CORNER = (651000.0, 6861000.0)
 #       origin (Lambert 93), direction of its front if it has coordinates of its own, level of the ground (m above the sea), its ground plans in the survey
 PLACES = {
+    "opera": (650999.65, 6863692.8, 15, 35.5, ("0000000245200051", "0000000253245869", "0000000253245873", "0000000253247655")),
     "institut": (*CORNER, 0, 33.6, ("0000000253248237", "0000000253245367")),
     "luxembourg": (*CORNER, 0, 41.7, ("0000000241937839", "0000000241937840", "0000000241937837", "0000000241937838")),
     "royal": (*CORNER, 0, 33.9, ("0000000245185223", "0000002007520021", *GARDEN[0], *GARDEN[1])),

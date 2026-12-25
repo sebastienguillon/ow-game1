@@ -26,9 +26,13 @@ What that means in practice:
 Follow these rules by default on all new features, assets, shaders, and map additions:
 
 - **Vehicles (`tools/blender/carkit.py`):** always export via `carkit.run()`, which generates `far` (≤ 3,000 tris)
-  and `tiny` (≤ 1,800 tris, used beyond 105 m and for distant shadow proxies). Keep wheels ≤ 2,800 tris (24 radial
-  steps on tires/rims, bevel `seg=1` on small slots). Keep `TrafficManager.POOL` minimal (1–3 per preset; more are
-  created on demand). Distant traffic batches (`Fleet.distant`) must never attach `car_ground` decals.
+  and `tiny` (≤ 1,800 tris, used beyond 105 m and for shadow-only proxies). Keep wheels ≤ 2,800 tris (24 radial
+  steps on tires/rims, bevel `seg=1` on small slots). At startup (`VehicleFactory.prepare_details`), simplified ~11.5k-tri
+  `mid`/`detail` meshes (body + 4 wheels + transparent glass) are generated in parallel on worker threads so parked and
+  rail cars keep high visual detail up to `DETAIL_RANGE` (68 m) without adding physics bodies or scene nodes. Keep all
+  MultiMesh car meshes unlifted at road `y = 0` so `car.gdshader` dust/sheen matches `Vehicle` nodes. Keep
+  `TrafficManager.POOL` minimal (1–3 per preset; more are created on demand). `Fleet.close` and `Fleet.distant` carry no
+  `car_ground` decals and no shadows (`Fleet.shadow` casts shadows from `tiny` up to 105 m).
 - **Trees & props (`tools/blender/tree.py`):** never cast shadows from alpha-tested leaf cards; keep `shade` proxies
   ≤ 2,200 tris and `far_shade` ≤ 450 tris. In Paris detail chunks, batch trees in 3×3 cells (`ParisDetail._batch_trees`)
   with `near` → `far` → `tiny` LODs, and keep sparse prop modules (≤ 24 instances/chunk) in a single MultiMesh instead
@@ -55,10 +59,11 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 ## Rules the code follows
 
 - **No node per crowd member or per distant car.** They are entries in arrays, drawn with `InstanceBatch`, a MultiMesh
-  without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each kind has two:
-  close (with shadows) and distant (without). Before that, cars made up more than half of all triangles drawn.
-  Only cars within 75 m of the player (45 m out of view) are physics bodies (`TrafficManager`); the others follow
-  their path.
+  without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each unique car
+  model has four shared batches: `detail` (16–68 m, simplified ~11.5k-tri body+wheels+transparent glass, no shadow),
+  `close` (68–105 m, `far`, no shadow), `distant` (>105 m, `tiny`, no shadow), and `shadow` (0–105 m, `tiny`
+  shadows-only proxy). Only cars within 58–76 m of the player (28–46 m out of view) or parked within 16 m are physics
+  bodies (`TrafficManager` / `ParisParking`); the others follow their path or stand parked in the instanced batches.
 - **No world building on the main thread.** Chunks are built on worker threads (`ChunkBuilder.build`), so that code
   must not touch nodes or shared mutable state. The main thread only shows them, within `ChunkManager.budget_ms`.
   The detail near the player (`ChunkDetail`) takes about 0.3 s of a core per chunk: only one is built at a time, because
@@ -75,17 +80,17 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
 Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre with its churches and
 palaces, the sounds of the city, the area grown east to the Marais and Canal Saint-Martin, then south to
-Montparnasse, the Panthéon and the Jardin des Plantes (6 × 4 km).
+Montparnasse, the Panthéon and the Jardin des Plantes, then north past the stations to the Batignolles and Montmartre (6 × 5.6 km).
 The next landmarks to model are in the west (École militaire, Chaillot,
-Grand and Petit Palais, Opéra, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
+Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  about 3.7 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
+  about 4.2 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. A full bake can change about 340 MB in git. Commit it once per piece.
-- The map is baked in 30 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
+  area. Each step's file starts with what it does. A full bake can change about 470 MB in git. Commit it once per piece.
+- The map is baked in 42 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
   `bake.py seams` shows where it does not. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
   do not edit them while one runs.
 - Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
@@ -98,8 +103,12 @@ Grand and Petit Palais, Opéra, Orsay, the lamps of the Pont Alexandre III, the 
   1984), `OURS`, `SCRUBBED` (streets rebuilt since) and `REOPENED` (closed to cars since) in `ground.py` and `parks.py`. Compare every sheet with
   the photo: gardens in the middle of avenues, courtyards and bridges are where the survey says least. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
   Run `fetch.py` again, then a full `bake.py`. The width determines the chunk numbers in every far mesh, and new street names can shift the plates on any sheet.
-  Check `names.png` before the next expansion. At 16 plates per row it is already 14,916 pixels tall. Above 1,984 names the
-  texture would exceed 16,384 pixels. Change the column count in both `street_things.names_picture` and `paris.gdshader` together.
+  `street_things.names_picture` picks the column count for `names.png`. The shader divides the texture dimensions by the plate
+  size (256 × 132). If that size changes, update `paris.gdshader` too. Reimport the texture before checking street signs.
+- Over the railway yards the ground scan can follow the track bed under a road. Check the deck scan and join the two
+  approaches with `RAMPS` in `ground.py`. The visible tracks use the finished ground triangles in `bake.station_tracks`.
+  The elevated part of line 2 follows the 3D rail survey in `metro.py`. Its three station buildings are excluded
+  from ordinary houses in `ground.LATER`. Keep the piers clear of turning traffic and pedestrian paths.
 - Parks are laid out in `parks.py`. Small ones come from the register with a plain layout (`SMALL`); the big ones and those that look wrong are
   drawn by hand in `PARKS`. Open ground behind houses becomes lawn (`yards`), but not in the old part (`OLD_PART`).
 - Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`. The Eiffel Tower and
@@ -184,6 +193,8 @@ Traps met so far:
   192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
 - Never read a buffer back from the renderer (`MultiMesh.buffer`, `Mesh.surface_get_arrays`) on a worker thread: it waits for the main
   thread, which waits for the workers while loading. The game then hangs without an error.
+- Prepare occluder vertices and indices on workers, then create the `ArrayOccluder3D` in `CityChunk.show`.
+  Creating several at once on workers can crash Godot 4.8 during a jump across Paris, even headless.
 - Trees are the dearest thing in the distance. They come in four versions: near, far, tiny, and speck from 480 m on (`CityChunk`).
 - Look at a screenshot of what you benchmark. Twice the car in the `drive` run stood still, once at the curb and once
   behind a wall in Paris, and the numbers looked fine. `drive` also needs `--demo`: `bench.cmd` adds it.
@@ -205,9 +216,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
 - Cars: `carkit.py` holds what all car scripts share (and exports `far` and `tiny` LODs automatically via `run()`). A new model needs its own
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
-  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
-  `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
-  from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
+  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a display name in
+  `VehicleFactory.DISPLAY_NAMES`, a tier and base weight in `CarDistribution.CATALOG` (see `docs/CAR_DISTRIBUTION.md`),
+  an entry in `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`mid`/`detail`
+  36–68 m and parked 16–68 m, `far` from 68 m, `tiny` from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
 - **Paint for every new or revised vehicle.** Follow [the paint rules](docs/VEHICLE_COLORS.md).
   Look up the vehicle and trim in [the full index](docs/VEHICLE_PALETTES.md), even when `Vehicles/` is absent.

@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, paint, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets.
+## Groups: city, look, streaming, paint, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution.
 
 var failures := 0
 var world: Node3D
@@ -55,6 +55,7 @@ func _run() -> void:
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
+		"distribution": _test_distribution,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -766,6 +767,8 @@ func _test_paris() -> void:
 	await _check_far_side(game)
 	await _check_eastern_routes(game)
 	await _check_southern_routes(game)
+	await _check_northern_routes(game)
+	await _check_montmartre(game)
 	await _check_palaces(game)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
@@ -849,6 +852,15 @@ func _check_far_side(game: Node) -> void:
 	count.call()
 	check(near.distance_to(montparnasse) < 10.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
 			"the player lands at Montparnasse with every chunk drawn once (wrong: %s)" % [twice])
+	near = City.paris.roads.nearest_walk(Vector3(676.0, 0.0, -2821.0))
+	to = await _visit(game, near)
+	count.call()
+	check(near.distance_to(Vector2(676, -2821)) < 30.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
+			"the player can jump from Montparnasse to Gare du Nord with every chunk drawn once (wrong: %s)" % [twice])
+	to = await _visit(game, Vector2(-172, -3528))
+	count.call()
+	check(to.y > 90.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
+			"the player stands above Paris on the Sacré-Cœur forecourt with each chunk shown once")
 
 
 ## Follow legal turns, including one-way streets around the squares.
@@ -879,8 +891,10 @@ func _check_routes(axis: int, edge: float, destinations: Array[Vector2]) -> void
 			continue
 		var a := r.lane_points[r.lane_at[lane]][axis]
 		var b := r.lane_points[r.lane_at[lane + 1] - 1][axis]
-		outward += int(a < edge and b >= edge)
-		inward += int(a >= edge and b < edge)
+		var outside_a := a < edge if edge < 0 else a >= edge
+		var outside_b := b < edge if edge < 0 else b >= edge
+		outward += int(outside_b and not outside_a)
+		inward += int(outside_a and not outside_b)
 	check(outward > 0 and inward > 0, "drivers cross the old edge and turn at the next junction (%d out, %d back)" % [outward, inward])
 	var walk_axis := Vector2.AXIS_X if axis == Vector3.AXIS_X else Vector2.AXIS_Y
 	var paths := 0
@@ -908,8 +922,56 @@ func _check_southern_routes(game: Node) -> void:
 	check(barred.is_empty(), "Pont d'Austerlitz meets both banks of the Seine (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(1456.4, 808.1, 1488.9, 846.5), Vector4(1410.5, 841.4, 1441.9, 900.6)], 3.8)
 	check(barred.is_empty(), "Pont Morland and Voie Mazas carry traffic over the Arsenal lock (barred at %s)" % [barred])
-	# Check the portico and the glass lobby where the landmark models replace ordinary houses.
-	for approach: Vector4 in [Vector4(-75, 888, -47, 897), Vector4(-1798, 1388, -1782, 1374)]:
+	await _check_landmark_fronts(game, [Vector4(-75, 888, -47, 897), Vector4(-1798, 1388, -1782, 1374)])
+
+
+func _check_northern_routes(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, -2400.0, [Vector2(-2675, -2912), Vector2(-622, -3094), Vector2(674, -2830), Vector2(1128, -2867)])
+	check(City.paris.street_name(Vector3(1474, 0, -2555)) == "Pont Eugène-Varlin", "the canal bridge has its 1984 name")
+	check(City.ground_height(-1816.6, -3112.2) > 24.0 and City.ground_height(-1810, -3081.1) > 24.0,
+			"both carriageways of Boulevard des Batignolles span the Saint-Lazare tracks")
+	var barred := await _barred(game, [Vector4(1106.2, -2924.5, 1191.8, -2983.5), Vector4(1059.6, -2840.8, 1187.1, -2890.7)], 3.0)
+	check(barred.is_empty(), "Rue de l’Aqueduc and Rue La Fayette cross the tracks at street level (barred at %s)" % [barred])
+	check(City.ground_height(1149, -2954) > 25.0 and City.ground_height(1123, -2866) > 24.0,
+			"the bridge decks stay above the tracks at Gare de l’Est")
+	barred = await _barred(game, [Vector4(1483.6, -2549.4, 1465.1, -2560.7)], 2.0)
+	check(barred.is_empty(), "Pont Eugène-Varlin crosses the Canal Saint-Martin at the lock (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-2689, -2899, -2678, -2880.4), Vector4(-2660.1, -2897.1, -2658.7, -2890.3)], 0.6)
+	check(barred.is_empty(), "both gates beside the Rotonde de Chartres open onto Parc Monceau (barred at %s)" % [barred])
+	await _check_landmark_fronts(game, [Vector4(676, -2821, 684.85, -2849.52), Vector4(986, -2425, 993.47, -2443.77), Vector4(-997.76, -1883.14, -1001.44, -1896.86)])
+
+
+func _check_montmartre(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, -3200.0, [Vector2(-3922, -3720), Vector2(-2231, -3738), Vector2(-1354, -3247),
+			Vector2(-590, -3651), Vector2(-170, -3499), Vector2(435, -3255)])
+	var barred := await _barred(game, [Vector4(-1074, -3453, -955, -3568)], 2.5)
+	check(barred.is_empty(), "Rue Caulaincourt crosses Montmartre cemetery (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(815.1, -3318.3, 941.2, -3329.9), Vector4(942.1, -3306.6, 803.2, -3292.7)], 2.0)
+	check(barred.is_empty() and City.ground_height(875, -3324) > 27.0,
+			"both carriageways pass above the Nord tracks and below the metro (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-146, -3329, -148, -3345)], 0.6)
+	check(barred.is_empty(), "the lower gate of Square Willette is open (barred at %s)" % [barred])
+	# The upper stairs are steeper than a road. Walk the player from the terrace through the gate.
+	var start := await _visit(game, Vector2(-160, -3460))
+	var p: Player = game.player
+	game.rig.yaw = atan2(5.5, 33.0)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 420:
+		await physics_frame
+		if p.global_position.z < -3492.0:
+			break
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	check(p.global_position.z < -3492.0 and p.global_position.y > start.y + 12.0,
+			"the player can climb to Rue du Cardinal Dubois through the upper gate (%s)" % p.global_position)
+	await _check_landmark_fronts(game, [Vector4(-172.3, -3530, -173.82, -3551.94), Vector4(-971.3, -3297.18, -968.92, -3304.02),
+			Vector4(-604.94, -3659.55, -607.76, -3665.20)])
+
+
+## Check the entrances where landmark models replace ordinary houses.
+func _check_landmark_fronts(game: Node, approaches: Array[Vector4]) -> void:
+	for approach in approaches:
 		var start := await _visit(game, Vector2(approach.x, approach.y)) + Vector3.UP * 2.0
 		var front := Vector3(approach.z, start.y, approach.w)
 		var ray := PhysicsRayQueryParameters3D.create(start, front + start.direction_to(front) * 5.0, Layers.WORLD)
@@ -1236,6 +1298,15 @@ func _test_look() -> void:
 
 ## The people, and the light at night.
 func _test_people() -> void:
+	# Growing the dense array must not hide an existing café guest in the sparse index.
+	var guests := InstanceBatch.new(BoxMesh.new(), "Guests", false)
+	for id: int in [3000, 4096, 3500, 11670]:
+		guests.add(id, Transform3D(Basis.IDENTITY, Vector3(id, 0, 0)), Color.WHITE)
+	guests.remove(4096)
+	check(guests.size() == 3 and guests.place_of(11670).origin.x == 11670.0,
+		"removing a guest after the batch grows preserves the last guest's slot")
+	guests.node.free()
+
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	game.args = {"city": "invented"}
 	root.add_child(game)
@@ -1680,7 +1751,8 @@ func _check_voices() -> void:
 		for x: CarVoice in used:
 			heard[x.driver] = true
 			farthest = maxf(farthest, x.driver.pos.distance_to(sounds.camera.position))
-		var sure := farthest * 0.7 if used.size() == CarSounds.VOICES else CarSounds.HEAR * 0.9
+		var in_use := sounds.voices.filter(func(x: CarVoice) -> bool: return x.in_use()).size()
+		var sure := farthest * 0.7 if in_use == CarSounds.VOICES else CarSounds.HEAR * 0.9
 		for ai in tm.drivers:
 			wrong += int(not heard.has(ai) and ai.pos.distance_to(sounds.camera.position) < sure)
 	print("    script cost per tick %.2f ms" % (cost / 20.0))
@@ -1867,33 +1939,48 @@ func _mesh_tris(m: Mesh) -> int:
 
 ## Automated performance & asset budget guardrails (see CLAUDE.md).
 func _test_budgets() -> void:
-	# 1. Vehicle model LODs, wheel budgets, distant batches, and pool size.
+	# 1. Vehicle model LODs, wheel budgets, instanced detail batches, and pool size.
+	VehicleFactory.prepare_details()
 	var seen_models := {}
 	var bad_far := []
 	var bad_tiny := []
 	var bad_wheel := []
+	var bad_detail := []
+	var bad_origin := []
 	var bad_distant := []
 	for kind: String in VehicleFactory.KINDS:
 		var model: String = VehicleFactory.preset_of(kind)["model"]
 		var dm := VehicleFactory.distant_mesh(kind)
 		if dm.get_surface_count() != 1:
 			bad_distant.append("%s(%d)" % [kind, dm.get_surface_count()])
+		var fm := VehicleFactory.far_mesh(kind)
+		if fm.get_surface_count() != 1:
+			bad_distant.append("%s:far(%d)" % [kind, fm.get_surface_count()])
 		if seen_models.has(model):
 			continue
 		seen_models[model] = true
 		var far_t := _mesh_tris(Look.car_mesh(model, "far"))
 		var wheel_t := _mesh_tris(Look.car_mesh(model, "wheel"))
 		var tiny_t := _mesh_tris(Look.car_mesh(model, "tiny")) if Look.has_car_mesh(model, "tiny") else -1
+		var mid_m := VehicleFactory.mid_mesh(kind)
+		var det_m := VehicleFactory.detail_mesh(kind)
+		var det_t := _mesh_tris(det_m)
 		if far_t <= 0 or far_t > 3000:
 			bad_far.append("%s(%d)" % [model, far_t])
 		if tiny_t <= 0 or tiny_t > 1800:
 			bad_tiny.append("%s(%d)" % [model, tiny_t])
 		if wheel_t <= 0 or wheel_t > 2800:
 			bad_wheel.append("%s(%d)" % [model, wheel_t])
+		if mid_m.get_surface_count() != 2 or det_m.get_surface_count() != 3 or det_t < 4000 or det_t > 22000:
+			bad_detail.append("%s(mid=%d,det=%d,tris=%d)" % [model, mid_m.get_surface_count(), det_m.get_surface_count(), det_t])
+		if det_m.get_aabb().position.y < -0.05 or fm.get_aabb().position.y < -0.05:
+			bad_origin.append("%s(det=%.2f,far=%.2f)" % [model, det_m.get_aabb().position.y, fm.get_aabb().position.y])
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])
-	check(bad_distant.is_empty(), "distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
+	check(bad_detail.is_empty(), "all %d car models build simplified instanced detail LODs <= 22000 tris (%s)" % [seen_models.size(), bad_detail])
+	check(bad_origin.is_empty(), "instanced car LODs stay unlifted at road y=0 to match Vehicle shader (%s)" % [bad_origin])
+	check(bad_distant.is_empty(), "far and distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
 	var pool_total := 0
 	for n: int in TrafficManager.POOL.values():
 		pool_total += n
@@ -1994,12 +2081,34 @@ func _test_budgets() -> void:
 	tr.focus = ParisMap.START
 	var eager_park := tr.parking._place_ready.count(1)
 	tr.parking.fill()
+	tr.flush_fleets()
 	var filled_park := tr.parking._place_ready.count(1)
 	check(eager_park == 0 and filled_park > 50 and filled_park < map.roads.spaces.size() / 20,
 		"ParisParking computes transforms lazily (%d at init, %d of %d after fill)" % [eager_park, filled_park, map.roads.spaces.size()])
+	var f_r5 := tr.fleet_of("renault5")
+	check(f_r5.detail.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.close.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.distant.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.shadow.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		and f_r5.shadow.mm.mesh == VehicleFactory.distant_mesh("renault5"),
+		"Fleet casts shadows only via lightweight tiny shadow-only proxy batch")
+	check(tr.fleet_of("taxi").detail == tr.fleet_of("landau").detail and tr._batches.size() == seen_models.size() * 4,
+		"taxi shares landau MultiMesh batches (%d unique batches for %d models)" % [tr._batches.size(), seen_models.size()])
+	var detail_cars := 0
+	for k in seen_models.keys():
+		detail_cars += tr.fleet_of(k).detail.size()
+	check(ParisParking.NEAR <= 16.0 and detail_cars > 5,
+		"parked cars use instanced high-detail LODs up to %.0f m without expanding physics radius (%d in detail)" % [TrafficManager.DETAIL_RANGE, detail_cars])
+	var jump := ParisMap.START + Vector3(-500.0, 0.0, -500.0)
+	tr.focus = jump
+	tr.flush_fleets()
+	check(f_r5.detail.mm.custom_aabb.has_point(jump) and f_r5.detail.mm.custom_aabb.size.y >= 60.0,
+		"flush_fleets updates MultiMesh bounds immediately on focus jumps with hill-safe height")
 
 	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
-	check(ch.occluder != null, "Paris chunks build building-wall occluders")
+	check(ch.occluder == null and not ch.occluder_indices.is_empty(), "Paris workers prepare wall geometry without registering occluders")
+	ch.show(world.get_world_3d().scenario)
+	check(ch.occluder != null and ch.occluder.get_rid().is_valid(), "showing a Paris chunk registers its building-wall occluder")
 	ch.dispose()
 
 	var around := ParisAround.new()
@@ -2012,3 +2121,124 @@ func _test_budgets() -> void:
 	check(dup_sheet_specks == 0 and around._woods.size() > 0, "ParisAround registers far-sheet trees once (no duplicate CityChunk specks)")
 	check(around._landmarks.size() < map.landmarks, "far-only landmark LODs skip shadow tracking (%d of %d tracked)" % [around._landmarks.size(), map.landmarks])
 	City.paris = null
+
+
+## Parked headlights off, vehicle make+model names, Paris arrondissements, HUD banners, and car distribution.
+func _test_distribution() -> void:
+	# 1. Vehicle display names: every preset has a make + model.
+	var missing_names: Array[String] = []
+	for kind: String in VehicleFactory.KINDS:
+		var dn := VehicleFactory.display_name(kind)
+		if dn.is_empty() or not dn.contains(" "):
+			missing_names.append(kind)
+	check(missing_names.is_empty(), "every vehicle kind has a make + model display name (%s)" % [missing_names])
+
+	# 2. Parked headlights off (day & night), running/braking lights active only when driven.
+	var v := VehicleFactory.create("fiesta", Color(0.8, 0.2, 0.1))
+	world.add_child(v)
+	var look_parked: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
+	check(is_equal_approx(look_parked.w, 0.0), "parked vehicle starts with lights off (a=%.2f)" % look_parked.w)
+	v.occupied = true
+	v.refresh_lights()
+	var look_run: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
+	check(is_equal_approx(look_run.w, 0.5), "occupied vehicle turns running lights on (a=%.2f)" % look_run.w)
+	v.braking = true
+	v.refresh_lights()
+	var look_brake: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
+	check(is_equal_approx(look_brake.w, 1.0), "braking vehicle turns brake lights on (a=%.2f)" % look_brake.w)
+	v.occupied = false
+	v.reset_inputs(true)
+	v.refresh_lights()
+	var look_after: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
+	check(is_equal_approx(look_after.w, 0.0), "exited parked vehicle turns lights off again (a=%.2f)" % look_after.w)
+	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshader")
+	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
+		"car.gdshader gates headlamp/taillamp emission on lights_on")
+
+	# 3. HUD banners for vehicle name and arrondissement.
+	var hud := Hud.new()
+	world.add_child(hud)
+	await frames(2)
+	hud.show_vehicle(VehicleFactory.display_name("fiesta"))
+	hud._process(0.3)
+	check(hud.vehicle_label.visible and hud.vehicle_label.text == "Ford Fiesta 1.1 L" and hud.vehicle_label.modulate.a > 0.9,
+		"vehicle HUD banner shows make + model on entry")
+	hud._process(4.0)
+	check(not hud.vehicle_label.visible, "vehicle HUD banner fades out automatically")
+	hud.show_district(ParisDistricts.title(8), ParisDistricts.subtitle(8))
+	hud._process(0.4)
+	check(hud.district_box.visible and hud.district_label.text == "8e arrondissement" and hud.district_sub_label.text == "Élysée",
+		"district HUD banner shows arrondissement and official name")
+	hud._process(4.5)
+	check(not hud.district_box.visible, "district HUD banner fades out automatically")
+
+	# 4. Paris arrondissements: all 20 present, accurate landmark lookup.
+	check(ParisDistricts.INFO.size() == 20 and ParisDistricts.POLYS.size() == 20, "all 20 Paris arrondissements are defined")
+	check(ParisDistricts.at(ParisMap.START) == 4 and ParisDistricts.subtitle(4) == "Hôtel-de-Ville",
+		"Notre-Dame lies in 4e arrondissement (Hôtel-de-Ville)")
+	check(ParisDistricts.at(Vector3(-850.0, 0.0, -550.0)) == 1 and ParisDistricts.title(1) == "1er arrondissement",
+		"Louvre lies in 1er arrondissement")
+	check(ParisDistricts.at(Vector3(0.0, 0.0, 405.0)) == 5, "Boulevard Saint-Germain (east) lies in 5e arrondissement")
+	check(ParisDistricts.at(Vector3(-3650.0, 0.0, -150.0)) == 7, "Eiffel Tower lies in 7e arrondissement")
+	check(ParisDistricts.at(Vector3(-2800.0, 0.0, -1480.0)) == 8 and ParisDistricts.profile(8) == "affluent",
+		"Champs-Élysées lies in affluent 8e arrondissement")
+	check(ParisDistricts.at(Vector3(1100.0, 0.0, -1800.0)) == 10 and ParisDistricts.profile(10) == "popular",
+		"Canal Saint-Martin lies in popular 10e arrondissement")
+	check(ParisDistricts.at(Vector3(1550.0, 0.0, -1200.0)) == 11 and ParisDistricts.profile(11) == "popular",
+		"Eastern Paris (Popincourt) lies in popular 11e arrondissement")
+	check(ParisDistricts.at(Vector3(50000.0, 0.0, 50000.0)) == 0, "far outside Paris returns arrondissement 0")
+
+	# 5. Car distribution: catalog completeness, rarity, context, and neighborhood skew.
+	var uncataloged: Array[String] = []
+	for kind: String in VehicleFactory.KINDS:
+		if not CarDistribution.CATALOG.has(kind) or CarDistribution.base_weight(kind) <= 0.0:
+			uncataloged.append(kind)
+	check(uncataloged.is_empty(), "every vehicle kind is cataloged in CarDistribution (%s)" % [uncataloged])
+	var park_shares := CarDistribution.shares_for("affluent", "parking")
+	check(is_equal_approx(float(park_shares["taxi"]), 0.0), "taxis never spawn in static parking spaces")
+
+	var hist := CarDistribution.shares_for("historic", "traffic")
+	check(float(hist["renault5"]) > float(hist["landau"]) * 5.0 and float(hist["rolltop"]) > float(hist["coupe"]) * 2.5,
+		"common everyday cars spawn much more often than rare luxury/sports models")
+
+	# Sample real Paris positions (Champs-Élysées 8e vs Canal Saint-Martin 10e).
+	City.paris = ParisMap.open()
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 1984
+	var affluent_pos := Vector3(-2800.0, 0.0, -1480.0)
+	var popular_pos := Vector3(1100.0, 0.0, -1800.0)
+	var aff_upscale := 0
+	var pop_upscale := 0
+	var aff_util := 0
+	var pop_util := 0
+	const SAMPLES := 3000
+	for i in SAMPLES:
+		var ka := CarDistribution.pick(rg, affluent_pos, "traffic")
+		var kp := CarDistribution.pick(rg, popular_pos, "traffic")
+		var ta := CarDistribution.tier_of(ka)
+		var tp := CarDistribution.tier_of(kp)
+		if ta in ["executive", "sports", "luxury", "exotic"]:
+			aff_upscale += 1
+		if tp in ["executive", "sports", "luxury", "exotic"]:
+			pop_upscale += 1
+		if ta == "utility":
+			aff_util += 1
+		if tp == "utility":
+			pop_util += 1
+	check(aff_upscale > pop_upscale * 4, "luxury/executive/sports cars spawn far more often in affluent 8e (%d vs %d / %d)" % [aff_upscale, pop_upscale, SAMPLES])
+	check(pop_util > aff_util * 2, "utility vans spawn far more often in popular 10e (%d vs %d / %d)" % [pop_util, aff_util, SAMPLES])
+	City.paris = null
+
+	# Invented city zone mapping also respects affluent vs industrial skew.
+	City.configure()
+	var dt_pos := Vector3.ZERO
+	var ind_pos := Vector3.ZERO
+	for bz in range(-City.half_blocks, City.half_blocks):
+		for bx in range(-City.half_blocks, City.half_blocks):
+			var z := City.block_zone(Vector2i(bx, bz))
+			if dt_pos == Vector3.ZERO and z == City.Zone.DOWNTOWN:
+				dt_pos = City.block_center(Vector2i(bx, bz))
+			elif ind_pos == Vector3.ZERO and z == City.Zone.INDUSTRIAL:
+				ind_pos = City.block_center(Vector2i(bx, bz))
+	check(CarDistribution.profile_at(dt_pos) == "affluent" and CarDistribution.profile_at(ind_pos) == "popular",
+		"invented city maps Downtown to affluent and Industrial to popular")

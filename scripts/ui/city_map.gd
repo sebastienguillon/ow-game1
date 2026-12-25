@@ -23,6 +23,22 @@ const PLACES := {
 	"Luxembourg": Vector2(-641, 832),
 	"Panthéon": Vector2(16, 919),
 	"Jardin des Plantes": Vector2(998, 1181),
+	"Parc Monceau": Vector2(-2683, -2820),
+	"Saint-Lazare": Vector2(-1515, -2498),
+	"Opéra Garnier": Vector2(-1018, -1959),
+	"Pigalle": Vector2(-608, -3091),
+	"Gare du Nord": Vector2(685, -2850),
+	"Gare de l’Est": Vector2(993, -2444),
+	"Batignolles": Vector2(-2136, -3686),
+	"Place de Clichy": Vector2(-1354, -3247),
+	"Sacré-Cœur": Vector2(-176, -3584),
+	"La Chapelle": Vector2(1096, -3322),
+}
+const LOCAL_PLACES := {
+	"Place Blanche": Vector2(-968, -3298),
+	"Le Radet": Vector2(-609, -3668),
+	"Place du Tertre": Vector2(-340, -3562),
+	"Barbès": Vector2(376, -3262),
 }
 const INK := Color("111923")
 const PAPER := Color("f6f5ea")
@@ -117,9 +133,13 @@ func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
 	var player := _project(_player)
 	if City.paris != null:
-		var plan := bounds.intersection(Rect2(_project(_area.position), _area.size * _scale))
-		for place: String in PLACES:
-			_draw_place(place, _project(PLACES[place]), player, plan.grow(-10.0))
+		var plan := bounds.intersection(Rect2(_project(_area.position), _area.size * _scale)).grow(-10.0)
+		var places := PLACES.merged(LOCAL_PLACES) if _scale >= 0.60 else PLACES
+		var occupied: Array[Rect2] = []
+		for place: String in places:
+			occupied.append(Rect2(_project(places[place]), Vector2.ZERO).grow(7.0))
+		for place: String in places:
+			_draw_place(place, _project(places[place]), player, plan, occupied)
 	# At city scale the traffic would be a single white cloud around the player.
 	if _scale >= PX_PER_M:
 		_draw_traffic(_scale, 0.0)
@@ -147,22 +167,28 @@ func _car_dot(at: Vector2) -> void:
 	draw_circle(at, 6.0, MY_CAR, true, -1.0, true)
 
 
-func _draw_place(text: String, at: Vector2, player: Vector2, bounds: Rect2) -> void:
+func _draw_place(text: String, at: Vector2, player: Vector2, bounds: Rect2, occupied: Array[Rect2]) -> void:
 	if not bounds.has_point(at):
 		return
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var label := Rect2(clampf(at.x - width * 0.5, bounds.position.x, bounds.end.x - width), at.y + 10.0, width, 22.0)
-	if label.grow(26.0).has_point(player):
-		label.position.y = player.y + 26.0
-	if label.end.y > bounds.end.y:
-		label.position.y = at.y - 32.0
-	if not bounds.encloses(label):
-		return
 	draw_circle(at, 6.0, INK, true, -1.0, true)
 	draw_circle(at, 3.5, PAPER, true, -1.0, true)
-	var baseline := label.position.round() + Vector2(0, 17)
-	draw_string_outline(_bold, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, INK)
-	draw_string(_bold, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+	# In the overview a label can be wider than the gap between neighbouring landmarks.
+	var x := clampf(at.x - width * 0.5, bounds.position.x, bounds.end.x - width)
+	var below := Rect2(x, at.y + 10, width, 22)
+	if below.grow(26.0).has_point(player):
+		below.position.y = player.y + 26.0
+	for pos: Vector2 in [below.position, Vector2(x, at.y - 32), Vector2(at.x + 10, at.y - 11), Vector2(at.x - width - 10, at.y - 11)]:
+		var label := Rect2(pos, Vector2(width, 22))
+		if not bounds.encloses(label) or label.grow(25).has_point(player):
+			continue
+		if occupied.any(func(other: Rect2) -> bool: return label.intersects(other)):
+			continue
+		occupied.append(label.grow(6.0))
+		var baseline := pos.round() + Vector2(0, 17)
+		draw_string_outline(_bold, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, INK)
+		draw_string(_bold, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+		break
 
 
 func _draw_frame() -> void:
