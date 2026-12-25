@@ -15,81 +15,6 @@ def loft(sections, material):
     return solid(make("loft", [p for row in sections for p in row], faces, material))
 
 
-def shell(section, stations, axle, ar, height, cuts, details=None, openings=None):
-    """Use the same formers and wheel opening for all three levels of detail."""
-    rings = []
-    for y in stations:
-        half = section(y)
-        rings.append(half+[(-x,y,z) for x,y,z in reversed(half[1:-1])])
-    hull = loft(rings,PAINT)
-    skin = Skin(hull)
-    for centre in (-axle,axle):
-        arch = [(centre+ar*math.cos(a),height+ar*math.sin(a))
-                for a in np.linspace(0,math.pi,35 if details is not None else 9)]
-        arch = [(centre+ar,.07)] + arch + [(centre-ar,.07)]
-        for s in SIDES:
-            cuts.append(prism(arch,"x",s*.493,s*1.1,TRIM))
-        if details is not None:
-            lip = ribbon(skin,SIDE_R,arch,.026,PAINT,.001,crown=.006)
-            details.extend([lip]+mirrored([lip]))
-    if details is None:
-        cut(hull,cuts)
-    else:
-        if openings:
-            cuts.extend(openings(details,skin))
-        cut_body(hull,cuts)
-    return hull,skin
-
-
-def curved(points, fn, material, look, step=.08):
-    """Project a rounded polygon onto a surface parameterised by two coordinates."""
-    v,f,_ = fill(points,step)
-    mesh = make("panel",[fn(*p) for p in v],f,material)
-    if sum(p.normal.dot(Vector(look))*p.area for p in mesh.data.polygons)>0:
-        mesh.data.flip_normals()
-    return mesh
-
-
-def windscreen(parts, panes, screen, material=PAINT, sign=1, detail=True, wipers=False):
-    """screen(u, t) spans the car from -1 to 1 and runs from scuttle to roof."""
-    look = (0,-sign,-.6)
-    outer = [(-1,0),(1,0),(1,1),(-1,1)]
-    inner = [(-.947,.066),(.947,.066),(.925,.91),(-.925,.91)]
-    sections = 3 if detail else 1
-    rows = [[],[]]
-    for row,line in zip(rows,[rounded(outer,.001,sections),rounded(inner,.075,sections)]):
-        for i,p in enumerate(line):
-            n = 1 if (i+1)%(sections+1) else (8 if detail else 4)
-            for k in range(n):
-                row.append(screen(*p.lerp(line[(i+1)%len(line)],k/n)))
-    surround = sheet([row+[row[0]] for row in rows],material,look)
-    parts.append(surround)
-    if not detail:
-        return
-    thicken(surround,.018)
-    parts.append(tube(rows[1],.012,TRIM,6,True))
-    if material == PAINT:
-        parts.append(tube([p+Vector((0,.009*sign,.005)) for p in rows[1]],.004,CHROME,5,True))
-    # A little overlap behind the seals keeps the glass watertight at the corners.
-    panes.append(sheet([[screen(u*(.95-.02*t),t) for u in np.linspace(-1,1,11)]
-                        for t in np.linspace(.055,.923,5)],GLASS,look))
-    if wipers:
-        for x in (-.43,.43):
-            blade = [screen(x+t,.15+.069*t)+Vector((0,.014,.011)) for t in np.linspace(-.37,.37,11)]
-            parts.extend([tube(blade,.007,TRIM,6),
-                          tube([screen(x+.32,.048),blade[9]+Vector((0,.008,.006)),
-                                blade[5]+Vector((0,.012,.008))],.006,TRIM,6)])
-
-
-def side_window(parts,panes,outline,side,chrome=False):
-    edge = rounded(outline,.028,5)
-    frame = [side(*p) for p in resample(edge,.077)]
-    panes.append(curved(edge,side,GLASS,(-1,0,0),.17))
-    parts.append(tube(frame,.014,TRIM,6,True))
-    if chrome:
-        parts.append(tube([p+Vector((.011,0,.002)) for p in frame],.007,CHROME,6,True))
-
-
 def plate(parts,y,z,label):
     parts.extend(number_plate(Vector((0,y,z)),y<0,TRIM,PLATE,(.466,.103),edge=RIM,label=label))
 
@@ -191,10 +116,3 @@ def alloy(radius,width,rim,star):
     for o in parts:
         finish(o,34)
     return join("wheel",parts)
-
-
-def assemble(parts,panes,wheel):
-    for o in parts+panes:
-        if not o.data.polygons[0].use_smooth:
-            finish(o,38)
-    return join("body",parts),join("glass",panes),wheel

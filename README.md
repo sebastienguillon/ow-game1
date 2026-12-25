@@ -62,7 +62,8 @@ These vehicles also appear in traffic and parked at the curb.
 Run `blender --background --python tools/blender/classics.py -- assets/vehicles` for the first seven rows
 or append `--only j7,golf1` for a subset. For each remaining row, the generator uses the starter name,
 for example `blender --background --python tools/blender/targa.py -- assets/vehicles`. Both Renault 5s
-share the body sections in `tools/blender/r5.py`. Use `classics.py` with `--only renault5` for the
+share `tools/blender/r5.py`, and together with the 205, BX, GTS and Vantage they are built with the body tools in
+`tools/blender/coachwork.py`. Use `classics.py` with `--only renault5` for the
 three-door and `laureate.py` for the five-door. Run the Godot editor once after regenerating the files
 to import all three detail levels. The GTS and Vantage are rare in traffic.
 
@@ -352,8 +353,28 @@ the two runs, with the Vantage at 44 km/h in the first capture and 13 km/h in th
 | Before (`d3a305e`) | 35.41 ms | 47.00 ms | 50.14 ms | 4.23 ms | 6.26 ms | 1,171 MiB |
 | Six revised models | 33.44 ms | 41.83 ms | 45.47 ms | 4.36 ms | 5.18 ms | 1,179 MiB |
 
-Across these six cars, the largest wheel has 2,426 triangles (GTS), the largest `far` mesh has 2,860
-(205) and the largest `tiny` mesh has 1,609 (Vantage). Each mesh uses a single surface.
+### The same six cars, built again as one skin
+
+The bodies are now one surface each, drawn through lines traced from side photos (`tools/blender/coachwork.py`).
+Triangles, before (`9fcd866`) and after. "Near" is the body, the glass and four wheels:
+
+| Car | Near | `far` | `tiny` |
+|---|---:|---:|---:|
+| Renault 5 TL | 61,029 → 49,754 | 2,391 → 2,723 | 1,480 → 1,542 |
+| Renault 5 Lauréate | 63,501 → 52,850 | 2,423 → 2,723 | 1,472 → 1,544 |
+| Peugeot 205 GL | 63,131 → 55,167 | 2,860 → 2,822 | 1,386 → 1,589 |
+| Citroën BX 14 RE | 58,077 → 52,783 | 2,716 → 2,731 | 1,297 → 1,594 |
+| Aston Martin V8 Vantage | 64,410 → 64,112 | 2,298 → 2,888 | 1,609 → 1,589 |
+| Ferrari 308 GTS | 60,458 → 58,651 | 2,084 → 2,954 | 1,568 → 1,670 |
+
+The NUC ran `--bench=rush --secs=14 --warmup=9` at 1280 × 720, alternating the old and the new models twice (only the
+six `.glb` files changed). Both runs with the new models averaged about 1 ms (3%) more per frame. The two runs with the
+old ones lie as far apart, so the cost is somewhere between nothing and that. It was not measured on the RTX 2060 Super.
+
+| Models | Mean frame | Frame p99 | Longest frame | Tick p99 | Video memory |
+|---|---:|---:|---:|---:|---:|
+| Before | 35.28 / 34.13 ms | 51.00 / 45.53 ms | 54.16 / 46.53 ms | 4.18 / 4.17 ms | 1,164 / 1,164 MiB |
+| After | 35.81 / 35.66 ms | 49.61 / 50.33 ms | 51.95 / 52.58 ms | 4.61 / 4.47 ms | 1,162 / 1,162 MiB |
 
 ### Full city map
 

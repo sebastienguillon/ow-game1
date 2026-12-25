@@ -205,7 +205,14 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
   `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
   from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
-  `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
+  `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint; `PLASTIC` is
+  the charcoal of bumpers). A test checks that the tallest driver fits under the roof.
+- Build the body of a new car with `tools/blender/coachwork.py` (`bx.py` is a good example): one skin through the car's feature lines
+  (`Line`: height and half width along the length), with the wheel arches, panes and lamps cut into it or laid on it. Trace those lines in metres from a side photo
+  first and lay the result over the photo: a car is recognised by its outline, and boxes put together never got there. In the light versions a flat
+  patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
+- A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
+- `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.

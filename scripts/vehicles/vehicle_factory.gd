@@ -19,9 +19,9 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 const PRESETS := {
 	# Five-door Lauréate TL. The older three-door remains in traffic.
 	"laureate": {
-		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.095), "lamps": 0.533,
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
 		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
-		"cabin_front": -0.371, "cabin_rear": 1.36, "cabin_h": 0.53,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
 		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
@@ -41,9 +41,9 @@ const PRESETS := {
 	},
 	# Short-wheelbase, mid-engined GTS with a high-revving V8.
 	"targa": {
-		"model": "targa", "seat": Vector3(-0.351, 0.318, 0.08), "lamps": 0.573,
-		"length": 4.259, "body_z": -0.079, "width": 1.72, "body_h": 0.655, "clearance": 0.14,
-		"cabin_front": -0.61, "cabin_rear": 0.62, "cabin_h": 0.39,
+		"model": "targa", "seat": Vector3(-0.351, 0.281, 0.08), "lamps": 0.56,
+		"length": 4.232, "body_z": -0.064, "width": 1.72, "body_h": 0.66, "clearance": 0.11,
+		"cabin_front": -0.5, "cabin_rear": 0.85, "cabin_h": 0.38,
 		"wheelbase": 2.34, "track": 1.46, "wheel_r": 0.316,
 		"rest": 0.267, "sag": 0.064, "com_h": 0.278, "mass": 1380.0, "engine": 11750.0, "top": 69.5,
 		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
@@ -54,7 +54,7 @@ const PRESETS := {
 	"bx": {
 		"model": "bx", "seat": Vector3(-0.346, 0.438, 0.081), "lamps": 0.543,
 		"length": 4.23, "body_z": -0.0345, "width": 1.66, "body_h": 0.678, "clearance": 0.182,
-		"cabin_front": -0.596, "cabin_rear": 1.531, "cabin_h": 0.505,
+		"cabin_front": -0.65, "cabin_rear": 1.6, "cabin_h": 0.49,
 		"wheelbase": 2.655, "track": 1.382, "wheel_r": 0.293,
 		"rest": 0.355, "sag": 0.13, "level": 0.28, "com_h": 0.34, "mass": 910.0, "engine": 5480.0, "top": 44.5,
 		"grip_f": 1.3, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
@@ -74,9 +74,9 @@ const PRESETS := {
 	},
 	# A front-engined British grand tourer with a 5.3-litre V8.
 	"v8gt": {
-		"model": "v8gt", "seat": Vector3(-0.374, 0.438, 0.196), "lamps": 0.69,
-		"length": 4.586, "body_z": 0.11, "width": 1.829, "body_h": 0.711, "clearance": 0.171,
-		"cabin_front": -0.42, "cabin_rear": 1.39, "cabin_h": 0.439,
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.715,
+		"length": 4.65, "body_z": 0.127, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
 		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
 		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
 		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
@@ -85,9 +85,9 @@ const PRESETS := {
 	},
 	# First-series five-door 205 GL.
 	"hatch205": {
-		"model": "hatch205", "seat": Vector3(-0.321, 0.447, 0.085), "lamps": 0.542,
+		"model": "hatch205", "seat": Vector3(-0.321, 0.447, 0.125), "lamps": 0.542,
 		"length": 3.705, "body_z": -0.0375, "width": 1.562, "body_h": 0.673, "clearance": 0.178,
-		"cabin_front": -0.425, "cabin_rear": 1.375, "cabin_h": 0.525,
+		"cabin_front": -0.5, "cabin_rear": 1.42, "cabin_h": 0.525,
 		"wheelbase": 2.42, "track": 1.325, "wheel_r": 0.281,
 		"rest": 0.314, "sag": 0.095, "com_h": 0.312, "mass": 805.0, "engine": 4890.0, "top": 41.7,
 		"grip_f": 1.32, "grip_r": 1.29, "steer": 36.0, "drive": "fwd",
@@ -118,9 +118,9 @@ const PRESETS := {
 	},
 	# Renault 5 TL
 	"renault5": {
-		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.095), "lamps": 0.533,
+		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
 		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
-		"cabin_front": -0.371, "cabin_rear": 1.36, "cabin_h": 0.53,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
 		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 765.0, "engine": 4590.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
