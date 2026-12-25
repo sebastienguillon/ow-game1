@@ -217,7 +217,7 @@ static func _load_street() -> void:
 
 # --- Cars -----------------------------------------------------------------------------------
 
-## A mesh of a car model ("rolltop", "coupe" or "landau"): its "body", "glass", "wheel", "far", or optional "tiny".
+## A mesh of a car model from VehicleFactory: its "body", "glass", "wheel", "far", or optional "tiny".
 static func car_mesh(model: String, part: String) -> Mesh:
 	_load_car(model)
 	return _car_meshes[model][part]

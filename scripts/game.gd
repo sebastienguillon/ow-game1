@@ -3,6 +3,7 @@ extends Node3D
 ## and driving.
 ##
 ## Command-line options (after `--`):
+##   --car=gs        choose a VehicleFactory kind (default fiesta)
 ##   --demo          the AI drives your car (attract mode)
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
@@ -144,7 +145,10 @@ func _ready() -> void:
 			park = ParisMap.START_CAR
 			park.y = City.ground_height(park.x, park.z) + 0.65
 	player.teleport(stand)
-	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
+	var kind := String(args.get("car", "fiesta"))
+	if kind not in VehicleFactory.KINDS:
+		kind = "fiesta"
+	var car := VehicleFactory.create(kind, VehicleFactory.PALETTES[kind][0])
 	add_child(car)
 	car.place(park, ahead)
 	traffic.keep_vehicle(car)
@@ -173,6 +177,7 @@ func _ready() -> void:
 	hud.set_help_text(_help_text())
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
+	pause_menu.hud = hud
 	add_child(pause_menu)
 
 	if args.get("cam", "") == "aerial":
@@ -222,7 +227,7 @@ func _help_text() -> String:
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  horn      %s  flip your car      %s  +1 hour" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      %s  view from behind the car" % k.call("center_camera"),
-		"Esc  pause / settings / quit",
+		"%s  map      Esc  pause / settings / quit" % k.call("toggle_map"),
 		"F1  this help      F3  stats      F11  fullscreen",
 	])
 
@@ -361,6 +366,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		PauseMenu.toggle_fullscreen()
 	elif event.is_action_pressed("pause"):
 		pause_menu.open()
+	elif event.is_action_pressed("toggle_map"):
+		_update_hud()     # Even if the player just got into a car this frame.
+		pause_menu.open(true)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -418,7 +426,7 @@ func _exit_vehicle() -> void:
 	var space := get_world_3d().direct_space_state
 	var spot := Vector3.ZERO
 	for side in [-1.0, 1.0, 0.0]:
-		var local := Vector3(side * (v.half_extents.x + 0.8), 0.0, -0.3)
+		var local := Vector3(side * (v.half_extents.x + 0.8), 0.0, -1.2 if v.preset == "j7" else -0.3)
 		if side == 0.0:
 			local = Vector3(0.0, v.half_extents.y * 2.0 + 0.5, 0.0)
 		spot = v.global_transform * local
@@ -478,7 +486,8 @@ func _update_headlights() -> void:
 	if want and _headlights.get_parent() != vehicle:
 		_headlights.reparent(vehicle, false)
 	if want:
-		_headlights.position.z = -vehicle.half_extents.z
+		_headlights.position.z = -vehicle.half_extents.z + float(VehicleFactory.preset_of(vehicle.preset).get("body_z", 0.0)) - 0.05
+		_headlights.position.y = 0.34 if vehicle.preset == "j7" else 0.0
 		var apart: float = VehicleFactory.preset_of(vehicle.preset)["lamps"]
 		(_headlights.get_child(0) as Node3D).position.x = -apart
 		(_headlights.get_child(1) as Node3D).position.x = apart

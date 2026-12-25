@@ -15,12 +15,16 @@ More pictures include [Place de la République](docs/screenshots/22-republique.j
 
 ## Run it
 
-Double-click `play.cmd` in Explorer. To add options, open a terminal in this folder and type `.\play.cmd`
+Double-click `play.cmd` in Explorer. Both `play.cmd` and `demo.cmd` import missing or changed vehicle models before launch.
+To add options, open a terminal in this folder and type `.\play.cmd`
 (PowerShell doesn't find it without the `.\`). From any other folder, use the full path.
 
 | | |
 |---|---|
-| `play.cmd` | Play |
+| `play.cmd` | Play with the coral-red Ford Fiesta Mk1 |
+| `.\play.cmd -- --car=peugeot504` | Start with the ivory Peugeot 504 GL |
+| `.\play.cmd -- --car=gs` | Start with the mint-green Citroën GS 1220 Club |
+| `.\play.cmd -- --car=solara` | Start with the steel-blue Talbot Solara |
 | `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
@@ -34,6 +38,22 @@ Godot 4.8 (standard, Windows 64-bit) from godotengine.org, put `Godot_v4.8-stabl
 Loading takes about 10 seconds. The very first launch can freeze for a few seconds more, while the graphics driver
 compiles the shaders.
 
+Use `.\play.cmd -- --car=w123` to choose a starter. The Fiesta remains the default.
+These vehicles also appear in traffic and parked at the curb.
+
+| Vehicle | Starter option |
+|---|---|
+| Mercedes-Benz W123 230 E | `--car=w123` |
+| Peugeot J7 panel van | `--car=j7` |
+| Renault 5 TL | `--car=renault5` |
+| Renault 9 GTL | `--car=renault9` |
+| Renault 11 GTL | `--car=renault11` |
+| Saab 99 GL | `--car=saab99` |
+| Volkswagen Golf Mk I CL | `--car=golf1` |
+
+Rebuild all seven models with `blender --background --python tools/blender/classics.py -- assets/vehicles`.
+Append `--only j7,golf1` to rebuild a subset.
+
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
 
@@ -42,6 +62,11 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 The playable city covers **6 × 3.2 km** (19.2 km²). From Notre-Dame you can cross the Île Saint-Louis, drive east through
 the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
 lead to the bridges and locks of the Canal Saint-Martin. The Trocadéro and the Étoile mark the west of the map.
+
+Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
+North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
+Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
+to pan. **Home** shows the whole city again. Press **M** or **Esc** to resume.
 
 Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd -- --at=X,Z` on Windows.
 
@@ -84,9 +109,9 @@ Pictures: [driving](docs/screenshots/02-driving.jpg), [on foot](docs/screenshots
 
 ## Controls
 
-Keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. A gamepad works too:
-the left stick steers, the triggers drive, the right stick looks around (click it to center the view), and Start
-opens the pause menu.
+Movement keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. The map key is **M** on both layouts.
+On a gamepad the left stick steers, the triggers drive, the right stick looks around (click it to center the view),
+and Start opens the pause menu.
 
 | | On foot | Driving |
 |---|---|---|
@@ -99,6 +124,7 @@ opens the pause menu.
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
+| M | pause and open the city map | pause and open the city map |
 | Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
 
@@ -136,7 +162,7 @@ scripts/
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
   systems/                Camera rig, time of day, saved settings
-  ui/                     HUD, minimap, pause menu, settings menu
+  ui/                     HUD, minimap, full city map, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models, textures and sounds (docs/CREDITS.md)
@@ -173,10 +199,11 @@ Key design choices:
   lawns; factory districts have steel halls and containers; parks have paths, benches and a fountain or flower bed.
 - **People**: five models with clothes, hair, and a walk and run modelled on measured human gait. The nearest 20 at
   most have a skeleton. The others are light copies whose walk is stored in a texture.
-- **Cars**: a small French four-door of the 1970s with a roof of cloth, the most common one, slow and so softly sprung
-  that it leans in corners; a sharp-edged coupé in the style of the early 1970s (yours is yellow); and a long, square
-  American luxury four-door of the early 1980s, which is also the taxi. All have an interior and a driver, and come in
-  many colours.
+- **Cars**: You start beside a Ford Fiesta Mk1 1.1 L. The Peugeot 504 GL, Citroën GS 1220 Club and Talbot Solara 1.6 GLS
+  also appear in traffic and can be selected at launch. The most common car is a small French
+  four-door with a cloth roof and soft suspension that lets it lean in corners. There's also a sharp-edged
+  coupé from the early 1970s and a long American luxury sedan that doubles as a taxi. All have interiors,
+  drivers and a choice of paint colours.
 - **Light**: a photographed sky, daylight that knows how much sky each spot sees and bounces off sunlit walls
   (`CityLight`, made for this city of boxes), windows and cars that mirror the street, soft shadows, contact shading.
   At night every street lamp in the city gives light. The ones nearest to you also cast shadows.
@@ -188,7 +215,8 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
 
 - **Every sound of the cars is generated by a script; nothing is recorded.** `tools/audio/engines.py` works out an engine's sound from how the engine
   is built: when each cylinder fires, the gas that leaves it, and the pipes and mufflers it goes through. So the small
-  French car putters on two cylinders, the coupé has four, and the American one a muffled, uneven V8. `effects.py` makes tires,
+  French car putters on two cylinders, the coupé and the other European vehicles share a four-cylinder sound, and the American
+  sedan has a muffled, uneven V8. `effects.py` makes tires,
   wind, crashes, horns, doors and starters.
 - **Cars have an engine speed and gears**, worked out from how they move (`Drivetrain`). You hear the shifts, and in your
   own car you feel them. Lifting off the throttle sounds different from pulling.
@@ -228,7 +256,7 @@ To see how much room is left, the other runs don't wait for the screen:
   when many cars and people are close by.
 - Map size: 4, 16 and 20 km maps use about the same memory and the same time per tick (measured on 2026-12-22,
   before the city got its textures and models).
-- 0–100 km/h: 5.8 s (coupé), 7.4 s (the American four-door), 9.1 s (the small French one).
+- 0–100 km/h: 5.8 s (coupé), 6.5 s (Solara), 7.4 s (the American four-door), 9.1 s (the small French one).
 
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
@@ -287,6 +315,20 @@ Each pair of numbers below gives the two runs in order.
 Loading took about 0.4 seconds longer on average. Frame times varied with traffic and the route the driver took.
 Godot reported resources still in use at shutdown on the second run of each map.
 
+### Full city map
+
+The map uses the same Paris texture as the minimap. Opening it pauses the simulation. Its markers and labels
+redraw when the view changes. The two alternating pairs of `drive` runs below used the same M4 Max and settings
+as above, with the full map closed during driving.
+
+| Version | 99% of frames within | Longest frame | Video memory |
+|---|---|---|---|
+| Before | 10.92 / 11.53 ms | 14.30 / 16.77 ms | 1,686 / 1,686 MiB |
+| With the map | 10.51 / 10.74 ms | 49.03 / 19.79 ms | 1,686 / 1,686 MiB |
+
+The 49 ms frame included 44 ms of GPU time. That spike did not recur in the second run.
+Godot again reported resources still in use at shutdown on the second run of both versions.
+
 ## Making the invented city bigger
 
 Use `--city=invented --map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
@@ -300,4 +342,4 @@ Well beyond that, shift the world back around the player from time to time ("flo
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - The rest of Paris; more kinds of car
 - Police and a wanted level; missions
-- Interiors, a save system, a big-map view
+- Interiors, a save system

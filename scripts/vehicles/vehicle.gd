@@ -151,6 +151,11 @@ func reset_inputs(parked := false) -> void:
 func set_paint(c: Color) -> void:
 	paint = c
 	_show_look(0.0)
+	if preset == "w123":
+		# The steel wheel covers have body-coloured centres.
+		for axle in wheel_nodes:
+			var rim := axle.get_node("Rim") as MeshInstance3D
+			rim.set_instance_shader_parameter("look", Vector4(c.r, c.g, c.b, 0.0))
 
 
 ## Distance from `p` to the car's body box (0 inside).

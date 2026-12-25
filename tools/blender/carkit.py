@@ -1,4 +1,4 @@
-"""Tools shared by the scripts that build cars (coupe.py, landau.py, rolltop.py).
+"""Tools shared by the scripts that build cars.
 
 A car script describes a shape and calls run(), which exports <name>.glb with these meshes: "body",
 "glass", "wheel" (centred on its axle, +X is the outer side) and "far" (the whole car in one light mesh).
@@ -306,6 +306,15 @@ def cut(o, tools):
         bpy.data.objects.remove(t)
 
 
+def cut_body(hull, tools):
+    """Keep the original wing reflections across wheel tubs and cabin cutouts."""
+    original = hull.copy()
+    original.data = hull.data.copy()
+    cut(hull, tools)
+    keep_reflections(hull, original)
+    bpy.data.objects.remove(original)
+
+
 def ribbon(skin, frame, line, width, material, offset=.0012, closed=False, step=.03, crown=0.0):
     """A thin strip following a line on the skin: panel gaps, window seals, arch lips."""
     pts = resample(line, step, closed)
@@ -498,17 +507,21 @@ def bars(skin, frame, half_width_at, zs, depth, r, material):
         out.append(tube(pts, r, material, 6))
     return out
 
-def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM):
+def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM, label="7KR 4127"):
     """A number plate facing forwards, or backwards with `back`."""
     s = -1 if back else 1
     parts = [box(center, (size[0], .012, size[1]), paper, .004, 1),
              box(center + Vector((0, -.004 * s, 0)), (size[0] + .02, .010, size[1] + .02), edge, .004, 1)]
+    return parts + [lettering(label, center + Vector((0, .0068 * s, 0)), back, ink, min(.095, size[0] * (1.435 / len(label))))]
+
+
+def lettering(label, center, back, ink, height):
     t = bpy.data.curves.new("t", "FONT")
-    t.body, t.size, t.align_x, t.align_y, t.resolution_u = "7KR 4127", min(.095, size[0] * .205), "CENTER", "CENTER", 1
+    t.body, t.size, t.align_x, t.align_y, t.resolution_u = label, height, "CENTER", "CENTER", 1
     to = bpy.data.objects.new("t", t)
     bpy.context.scene.collection.objects.link(to)
     to.rotation_euler = (math.pi / 2, 0, 0 if back else math.pi)
-    to.location = center + Vector((0, .0068 * s, 0))
+    to.location = center
     bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(to)
     me.transform(to.matrix_world)
@@ -517,7 +530,7 @@ def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM):
     me.materials.append(mat(ink))
     text = bpy.data.objects.new("plate_text", me)
     bpy.context.scene.collection.objects.link(text)
-    return parts + [text]
+    return text
 
 
 def smooth_line(pts, n=8):
@@ -648,6 +661,7 @@ def shade_open_sky(o, lift, rays=48):
                     tot += c
                     if tree.ray_cast(start, q2, 1.2)[0] is None:
                         got += c
+                # Decimation can leave a zero-area corner with no normal.
                 cache[key] = got / tot if tot > 1e-6 else 1.0
             vals[li, :3] = cache[key]
     att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
@@ -746,7 +760,11 @@ def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far", include_f
                 parts.append(o)
     for o in parts:
         finish(o, 40)
-    return join(name, parts)
+    far = join(name, parts)
+    # Decimation may leave duplicate faces. Remove them before baking the
+    # per-corner light and material data so the glTF exporter needn't repair it.
+    far.data.validate()
+    return far
 
 
 def count(o):

@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -42,7 +42,17 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
+		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
+		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
+		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
+		"w123": _test_vehicle.bind("w123"),
+		"j7": _test_vehicle.bind("j7"),
+		"renault5": _test_vehicle.bind("renault5"),
+		"renault9": _test_vehicle.bind("renault9"),
+		"renault11": _test_vehicle.bind("renault11"),
+		"saab99": _test_vehicle.bind("saab99"),
+		"golf1": _test_vehicle.bind("golf1"),
+		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds,
 	}
@@ -204,6 +214,8 @@ func _test_vehicle(kind: String) -> void:
 	if true:
 		var v := VehicleFactory.create(kind, Color.WHITE)
 		world.add_child(v)
+		if kind == "peugeot504":
+			check(v.rear_drive and not v.front_drive, "the 504 is rear-wheel drive")
 		_check_room(v)
 		v.place(Vector3(0.0, 0.8, 0.0), Vector3.FORWARD)
 		await frames(90)
@@ -448,7 +460,7 @@ func _check_gaits() -> void:
 ## The real game scene: walk to the car, get in, drive, get out.
 func _test_game() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
-	game.args = {"city": "invented"}
+	game.args = {"city": "invented", "car": "solara"}
 	root.add_child(game)
 	await frames(30)
 	var p: Player = game.player
@@ -464,6 +476,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "coupe",
+		"the starter Solara uses the four-cylinder sound set")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -512,6 +526,7 @@ func _test_game() -> void:
 			fastest = maxf(fastest, stolen.forward_speed)       # other traffic may get in the way later
 		Input.action_release("accelerate")
 		check(stolen.visible and fastest > 3.0, "and driven away (%.0f km/h)" % (fastest * 3.6))
+	await _check_city_map(game, KEY_M)
 	await _check_pause(game)
 	game.queue_free()
 	await frames(2)
@@ -555,9 +570,9 @@ func _check_camera(game: Node) -> void:
 
 
 ## Removes the traffic around `at`, so that nobody drives into what is being tested.
-func _clear_street(tm: TrafficManager, at: Vector3) -> void:
+func _clear_street(tm: TrafficManager, at: Vector3, keep: AIDriver = null) -> void:
 	for i in range(tm.drivers.size() - 1, -1, -1):
-		if tm.drivers[i].pos.distance_to(at) < 70.0:
+		if tm.drivers[i] != keep and tm.drivers[i].pos.distance_to(at) < 70.0:
 			tm._remove_driver(tm.drivers[i], i)
 
 
@@ -647,7 +662,8 @@ func _test_paris() -> void:
 	check(game.nearest_vehicle(2.6) != null, "the player walks to the car (%.0f s)" % (n / 60.0))
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
-	check(v != null, "and gets in")
+	check(v != null and v.preset == "fiesta" and v.front_drive and not v.rear_drive
+			and game.sounds.own.sound_set == "coupe", "and gets in the front-drive Mk1 Fiesta with four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
@@ -684,6 +700,7 @@ func _test_paris() -> void:
 	await _check_far_side(game)
 	await _check_eastern_routes(game)
 	await _check_palaces(game)
+	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
@@ -1186,11 +1203,46 @@ func _check_picture(key: Vector2i, picture: PackedByteArray) -> void:
 		"  and its light knows every building (%d)" % seen)
 
 
+## In a moving car in the invented city, and on foot in Paris.
+func _check_city_map(game: Node, close_key: Key) -> void:
+	var menu: PauseMenu = game.pause_menu
+	await _tap(KEY_M, KEY_SEMICOLON)  # M on an AZERTY keyboard
+	var city_map := menu.city_map
+	check(paused and city_map.is_visible_in_tree(), "M opens the city map and pauses the game")
+	check(not game.hud.visible and not menu.resume_button.is_visible_in_tree(), "the HUD and pause buttons stay out of the way")
+	var screen := root.get_visible_rect().size
+	check(city_map.get_global_rect().is_equal_approx(Rect2(screen * 0.05, screen * 0.9)), "the map leaves 5% on each side")
+	var before := _snapshot(game)
+	var area := Rect2(City.paris.corner, City.paris.size) if City.paris != null else Rect2().grow(City.coast)
+	var full := city_map._scale
+	var mid := city_map.center
+	var fit := city_map.size / area.size
+	check(city_map._project(area.get_center()).is_equal_approx(city_map.size * 0.5)
+			and is_equal_approx(full, minf(fit.x, fit.y)), "the entire city fits at the same scale on both axes")
+	for i in 4:
+		await _tap(KEY_PLUS)
+	var zoomed := city_map.center
+	check(city_map._scale > full and city_map._player == Vector2(game.hud.minimap.center.x, game.hud.minimap.center.z)
+			and Rect2(Vector2.ZERO, city_map.size).has_point(city_map._project(city_map._player)), "zoom keeps the player on the map")
+	await _tap(KEY_RIGHT if zoomed.x < mid.x else KEY_LEFT)
+	check(city_map.center != zoomed, "the arrow keys pan while paused")
+	await _tap(KEY_HOME)
+	check(city_map.center.is_equal_approx(mid) and is_equal_approx(city_map._scale, full), "Home restores the overview")
+	await _tap(KEY_T)
+	await frames(10)
+	check(_snapshot(game) == before, "the city stands still and T cannot change the time")
+	await _tap(close_key)
+	check(not paused and not menu.visible and game.hud.visible and _snapshot(game) != before,
+			"%s returns straight to the moving game with its HUD" % OS.get_keycode_string(close_key))
+
+
 ## The pause menu, through real key events, while everything is moving.
 func _check_pause(game: Node) -> void:
 	var menu: PauseMenu = game.pause_menu
 	await _tap(KEY_ESCAPE)
 	check(menu.visible and paused, "Esc opens the pause menu")
+	await _tap(KEY_M)
+	check(menu.resume_button.has_focus() and not menu.city_map.is_visible_in_tree(), "M leaves the pause menu alone")
 	await frames(3)
 	var before := _snapshot(game)
 	await frames(60)
@@ -1209,6 +1261,8 @@ func _check_pause(game: Node) -> void:
 	await _tap(KEY_DOWN)
 	await _tap(KEY_ENTER)
 	check(menu.settings.visible and menu.settings.auto_center.has_focus(), "Down and Enter open the settings, on the first one")
+	await _tap(KEY_M)
+	check(menu.settings.auto_center.has_focus() and not menu.city_map.is_visible_in_tree(), "M leaves settings alone")
 	await _tap(KEY_ENTER)
 	var changed := Settings.auto_center
 	Settings.auto_center = false
@@ -1247,11 +1301,11 @@ func _snapshot(game: Node) -> Array:
 	return [car_positions, game.peds.pos.duplicate(), game.vehicle.global_position if game.vehicle != null else Vector3.ZERO, game.tod.hour]
 
 
-func _tap(key: Key) -> void:
+func _tap(key: Key, physical: Key = KEY_NONE) -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
 		ev.keycode = key
-		ev.physical_keycode = key
+		ev.physical_keycode = key if physical == KEY_NONE else physical
 		ev.pressed = down
 		Input.parse_input_event(ev)
 		await process_frame
@@ -1264,9 +1318,10 @@ func _test_sounds() -> void:
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
 		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
-		var titles := [kind + "_idle"]
+		var samples: String = VehicleFactory.PRESETS[kind].get("sound", kind)
+		var titles := [samples + "_idle"]
 		for k in range(1, loops.size()):
-			titles.append_array(["%s_on%d" % [kind, k], "%s_off%d" % [kind, k]])
+			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
 		for title: String in titles:
 			var w := Sound.file(title)
 			# In step means: a whole number of turns of the engine in every loop.
@@ -1532,10 +1587,11 @@ func _check_voices() -> void:
 	await frames(60)
 	check(not sounds.voices.any(func(x: CarVoice) -> bool: return x.in_use()), "none of them from far away")
 
-	# A driver stuck behind the player's car.
-	_clear_street(tm, City.intersection_pos(Vector2i(-4, -5)) + Vector3(48.0, 0.0, City.lane_offset(0)))
+	# Block this driver's actual route. Another driver starting in the same lane
+	# can plan a different turn and pass the parked car without stopping.
 	var ai := tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
 	var ahead := ai._point_ahead(28.0)
+	_clear_street(tm, ahead, ai)
 	var mine := VehicleFactory.create("coupe", Color.WHITE)
 	world.add_child(mine)
 	mine.place(ahead + Vector3.UP * mine.ride_height, ai.fwd)
