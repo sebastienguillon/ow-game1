@@ -53,6 +53,7 @@ func apply() -> void:
 	env.fog_light_color = Color(0.05, 0.05, 0.065).lerp(Color(0.50, 0.58, 0.68).lerp(Color(0.85, 0.6, 0.45), low * 0.8), day)
 	env.ambient_light_color = Color(0.10, 0.10, 0.13).lerp(Color(0.55, 0.52, 0.48), day)
 	env.ambient_light_energy = lerpf(0.8, 1.0, day)
+	env.glow_enabled = night > 0.01
 	Look.set_daylight(tint * bright, turn, sun, night)
 	Look.set_night(night)
 	city_light.sun_dir = to_sun

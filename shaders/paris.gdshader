@@ -158,9 +158,11 @@ void fragment() {
 			s.albedo *= mix(1.0, 0.75, smoothstep(-w, w, in_));
 			s.albedo = mix(s.albedo, vec3(0.02), 0.8 * (1.0 - smoothstep(0.03, 0.03 + w, abs(in_))));
 		}
-		vec2 cp = p * 0.55 + vec2(vnoise(p * 1.7), vnoise(p * 1.7 + 9.0)) * 0.9;
-		float crack = 1.0 - smoothstep(0.0, 0.008 + fwidth(cp.x) * 0.35, abs(vnoise(cp) - 0.5));
-		s.albedo *= 1.0 - 0.4 * crack * smoothstep(0.62, 0.8, vnoise(p * 0.11 + 3.0));
+		if (VERTEX.z > -45.0) {
+			vec2 cp = p * 0.55 + vec2(vnoise(p * 1.7), vnoise(p * 1.7 + 9.0)) * 0.9;
+			float crack = 1.0 - smoothstep(0.0, 0.008 + fwidth(cp.x) * 0.35, abs(vnoise(cp) - 0.5));
+			s.albedo *= 1.0 - 0.4 * crack * smoothstep(0.62, 0.8, vnoise(p * 0.11 + 3.0)) * smoothstep(-45.0, -30.0, VERTEX.z);
+		}
 		s.spec = 0.4;
 	} else if (style != PANE && style != SHOP_GLASS && style != LETTERS && style < LAMP) {
 		float up = n.y > 0.7 ? 9.0 : wpos.y - city_ground_at(wpos.xz);

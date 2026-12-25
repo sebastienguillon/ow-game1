@@ -69,21 +69,31 @@ void french_window(vec2 m, vec2 size, vec2 id, vec3 dir, vec3 n, vec3 t, vec3 b,
 	frame = max(frame, panel);
 
 	float lit = step(0.62, r);
-	vec2 place = m + vec2((3.4 - size.x) * 0.5, 0.2);
-	vec3 in_room = room(place, normalize(dir), vec2(3.4, max(size.y + 0.45, 2.6)), id, kind == 1 ? 1 : 0, lit);
-	// Net curtains, drawn aside or closed.
-	float half_w = 0.5 * size.x;
-	float from_side = min(m.x, size.x - m.x) / half_w;
-	float open = r2 < 0.25 ? 1.1 : (r2 < 0.8 ? 0.30 + 0.35 * r3 : 0.0);
-	float folds = 0.80 + 0.20 * sin(m.x * 70.0 + 4.0 * sin(m.y * 0.9 + r * 9.0)) * clamp(1.0 - px * 20.0, 0.0, 1.0);
-	float cloth = (1.0 - smoothstep(open - 0.03, open + 0.03, from_side + 0.10 * sin(m.y * 1.3))) * step(0.001, open);
-	vec3 net = vec3(0.33, 0.32, 0.29) * folds;
-	s.albedo = mix(vec3(0.0), net, cloth * 0.75);
-	s.emit = mix(in_room, net * vec3(1.0, 0.75, 0.45) * lit * night * 0.8, cloth * 0.8) * 0.9;
-	vec2 wob = vec2(vnoise(wpos.xz * 1.3 + wpos.y + id), vnoise(wpos.zy * 1.1 + id)) - 0.5;
-	s.bent = normalize(n + (t * wob.x + b * wob.y) * 0.012);
-	s.rough = 0.04;
-	s.spec = 0.8;
+	if (px > 0.08) {
+		// Distant windows (>~90 m): skip 3D room raytrace, curtain folds, and glass noise.
+		vec3 bulb = kind == 1 ? vec3(0.45, 0.48, 0.50) : vec3(0.50, 0.36, 0.21);
+		s.albedo = vec3(0.04);
+		s.emit = bulb * lit * mix(0.04, 0.42, night) * 0.9;
+		s.bent = n;
+		s.rough = 0.08;
+		s.spec = 0.7;
+	} else {
+		vec2 place = m + vec2((3.4 - size.x) * 0.5, 0.2);
+		vec3 in_room = room(place, normalize(dir), vec2(3.4, max(size.y + 0.45, 2.6)), id, kind == 1 ? 1 : 0, lit);
+		// Net curtains, drawn aside or closed.
+		float half_w = 0.5 * size.x;
+		float from_side = min(m.x, size.x - m.x) / half_w;
+		float open = r2 < 0.25 ? 1.1 : (r2 < 0.8 ? 0.30 + 0.35 * r3 : 0.0);
+		float folds = 0.80 + 0.20 * sin(m.x * 70.0 + 4.0 * sin(m.y * 0.9 + r * 9.0)) * clamp(1.0 - px * 20.0, 0.0, 1.0);
+		float cloth = (1.0 - smoothstep(open - 0.03, open + 0.03, from_side + 0.10 * sin(m.y * 1.3))) * step(0.001, open);
+		vec3 net = vec3(0.33, 0.32, 0.29) * folds;
+		s.albedo = mix(vec3(0.0), net, cloth * 0.75);
+		s.emit = mix(in_room, net * vec3(1.0, 0.75, 0.45) * lit * night * 0.8, cloth * 0.8) * 0.9;
+		vec2 wob = vec2(vnoise(wpos.xz * 1.3 + wpos.y + id), vnoise(wpos.zy * 1.1 + id)) - 0.5;
+		s.bent = normalize(n + (t * wob.x + b * wob.y) * 0.012);
+		s.rough = 0.04;
+		s.spec = 0.8;
+	}
 	// Shade of the lintel and the reveals.
 	float deep = 1.0 - 0.5 * exp(-(size.y - m.y) * 5.0) - 0.25 * exp(-e.x * 9.0);
 	s.albedo = mix(s.albedo, wood * (0.75 + 0.25 * smoothstep(0.0, 0.03, min(e.x, e.y))), frame) * deep;
