@@ -41,9 +41,9 @@ const PRESETS := {
 	},
 	# Short-wheelbase, mid-engined GTS with a high-revving V8.
 	"targa": {
-		"model": "targa", "seat": Vector3(-0.351, 0.281, 0.08), "lamps": 0.56,
+		"model": "targa", "seat": Vector3(-0.351, 0.252, 0.08), "lamps": 0.56,
 		"length": 4.232, "body_z": -0.064, "width": 1.72, "body_h": 0.66, "clearance": 0.11,
-		"cabin_front": -0.5, "cabin_rear": 0.85, "cabin_h": 0.38,
+		"cabin_front": -0.5, "cabin_rear": 0.85, "cabin_h": 0.36,
 		"wheelbase": 2.34, "track": 1.46, "wheel_r": 0.316,
 		"rest": 0.267, "sag": 0.064, "com_h": 0.278, "mass": 1380.0, "engine": 11750.0, "top": 69.5,
 		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
@@ -74,8 +74,8 @@ const PRESETS := {
 	},
 	# A front-engined British grand tourer with a 5.3-litre V8.
 	"v8gt": {
-		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.715,
-		"length": 4.65, "body_z": 0.127, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.688,
+		"length": 4.65, "body_z": 0.105, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
 		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
 		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
 		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,

@@ -11,7 +11,7 @@ const NEAR := 22.0           ## People closer than this (m) get a skeleton...
 const POOL := 3              ## ...at most this many of each model.
 const DISTANT := 52.0        ## People beyond this distance (m) are drawn with...
 const DISTANT_TRIANGLES := 300      ## ...about this many triangles.
-const SEATED_DEPTH := 0.17   ## Someone in a car is drawn down to this far below the hips (m).
+const SEATED_DEPTH := 0.14   ## Someone in a car is drawn down to this far below the hips (m).
 const FRAMES := 16
 const CLIPS := ["walk", "jog"]
 ## Multiplied with the clothes' own colours.

@@ -2,7 +2,7 @@
 
 Traced from side, front and rear photos. What makes the shape: straight lines and flat panels, one black moulding at the
 height where the bumpers begin, bumpers in the colour of the car that recede below like the bow of a boat, black sills
-and window frames, rear wheels half covered, and a dark sail with louvres between the rear door and the tailgate.
+and window frames, rear wheels half covered, and a broad blank sail with louvres below it between the rear door and the tailgate.
 """
 import os
 import sys
@@ -26,7 +26,7 @@ def w(inward, tail=0.0, nose=0.0):
     return lambda y: WIDTH(y) - inward - tail * smooth(-1.0, REAR, y) - nose * smooth(.9, FRONT, y)
 
 
-BOTTOM = Curve((REAR, .44), (-1.66, .43), (-1.58, .40), (-1.45, .202), (1.50, .202), (1.62, .40), (1.72, .43), (FRONT, .44))
+BOTTOM = Curve((REAR, .44), (-1.72, .42), (-1.625, .340), (-1.56, .300), (-1.45, .202), (1.50, .202), (1.62, .40), (1.72, .43), (FRONT, .44))
 LINES = [Line(BOTTOM, w(.120), 1), Line(lambda y: BOTTOM(y) + .012, w(.082), 1, fine=True), Line(lambda y: max(BOTTOM(y) + .03, SILL - .004), w(.062), 1, True, True),
          Line(lambda y: max(BOTTOM(y) + .034, SILL), w(.044), 1), Line(lambda y: max(BOTTOM(y) + .040, SILL + .012), w(.037), 2, fine=True),
          Line(lambda y: max(BOTTOM(y) + .06, .430), w(.012), 2), Line(.542, w(.003), 1, True), Line(BREAK, w(0), 1, True), Line(.625, w(.0005), 3, fine=True),
@@ -70,7 +70,6 @@ SIDE_GLASS = [[(.595, .876, .010), (.462, 1.062, .04), (.300, 1.166, .3), (.205,
               [(-.846, .878, .010), (-.868, 1.096, .012), (-1.138, .944, .020), (-1.138, .878, .010)]]
 SCREEN = mirror_x([(0, 1.312, .5), (.30, 1.304, .3), (.512, 1.285, .035), (.722, .926, .035), (.45, .934, .3), (0, .938, .5)])
 BACKLIGHT = mirror_x([(0, 1.258, .5), (.30, 1.254, .3), (.506, 1.240, .035), (.652, .975, .035), (.36, .966, .3), (0, .963, .5)])
-SAIL = [(-.925, 1.186, .006), (-1.330, 1.150, .012), (-1.790, .930, .008), (-1.246, .930, .006), (-1.232, .985, .03)]
 LOUVRE = [(-1.246, .846), (-1.246, .921), (-1.782, .921), (-1.735, .846)]
 # These two look at the rounded corners, where the lamps turn into the sides.
 CORNER_F = Frame((.78, 1.95, 0), (-1, 1, 0), (-1, -1, 0))
@@ -102,8 +101,7 @@ def shell(parts, panes):
         panes.append(g)
         parts += seal
     panes += both(clear)
-    # Dark sail behind the rear door, louvres below it in the colour of the car.
-    right.append(patch("sail", skin, SIDE_R, rounded(SAIL, .01), TRIM, .002, .05))
+    # Louvres in the sail behind the rear door, in the colour of the car.
     for i in range(5):
         z = .8535 + i * .0150
         right.append(strip(skin, SIDE_R, [(-1.252, z), (-1.738 - (z - .846) * .62, z)], .0082, .0015, PAINT, .06))
@@ -135,7 +133,7 @@ def shell(parts, panes):
     parts.append(seam(skin, FROM_TOP, [(-.762, .905), (-.42, .985), (0, 1.022), (.42, .985), (.762, .905)]))
     parts.append(patch("inlet", skin, FROM_TOP, mirror_x([(0, 1.014), (.42, .978), (.700, .912), (.690, .900), (.42, .966), (0, 1.003)]), TRIM, .002, .05))
     lid = mirror_x([(0, 1.281), (.40, 1.272), (.552, 1.255), (.600, 1.17), (.700, .985), (.735, .915), (.738, .90)])
-    parts.append(ribbon(skin, FROM_BACK, smooth_line(lid[1:] + lid[:1], 2) if False else lid, .0045, TRIM, .0015, True, .02))
+    parts.append(ribbon(skin, FROM_BACK, smooth_line(lid[1:] + lid[:1], 2) if False else lid, .0060, TRIM, .0015, True, .02))
     # Black lip below the rear window.
     parts.append(area(on(skin, FROM_BACK), [(-.690, .915), (.690, .915), (.668, .952), (-.668, .952)], TRIM, .004, 24, 3))
     parts += wiper(skin, ((.02, .955, .60, .975),), size=.0062)
@@ -179,23 +177,30 @@ def bumper(front, level=None):
         foot = Curve((.25, .092), (.33, .086), (.42, .066), (.51, .026), (.57, 0))
         rake = Curve((.256, .118), (.290, .098), (.306, .092), (.386, .038), (.394, .034), (.478, .010), (.526, 0), (.57, 0))
     else:
-        half = [(.828, -1.625), (.831, -1.760), (.826, -1.900), (.796, -1.998), (.715, -2.058), (.420, -2.098), (0, -2.112)]
+        half = [(.828, -1.625), (.831, -1.760), (.828, -1.925), (.806, -2.015), (.735, -2.065), (.420, -2.098), (0, -2.112)]
         prof = [(.560, .560, .100, .110), (.567, .567, .020, .022), (.565, .565, .005, .006), (.558, .556, 0, 0), (.505, .505, 0, 0), (.501, .501, .005, .005), (.493, .493, .005, .005),
-                (.489, .489, .001, .001), (.440, .455, .004, .010), (.340, .385, .014, .036), (.268, .352, .026, .056), (.262, .345, .046, .080)]
-        foot = Curve((.25, .165), (.40, .085), (.565, 0))
+                (.489, .489, .001, .001), (.450, .450, .003, .010), (.416, .416, .006, .020), (.400, .400, .008, .025), (.370, .370, .011, .034), (.325, .325, .016, .044),
+                (.268, .268, .026, .056), (.262, .262, .046, .080)]
+        # Upright behind the wheel down to the corner of the arch, and hollowed out below it.
+        foot = Curve((.25, .057), (.325, .057), (.370, .050), (.400, .028), (.416, 0), (.57, 0))
         rake = Curve((.25, 0), (.57, 0))
     if level:
         half = [half[i] for i in ((0, 2, 3, 4, 6) if level == "far" else (0, 3, 4, 6))]
-        prof = [prof[i] for i in ((0, 3, 4, 6, 9, 11) if front else (0, 3, 8, 9, 10, 11))]
+        prof = [prof[i] for i in ((0, 3, 4, 6, 9, 11) if front else (0, 3, 9, 11, 13, 14))]
 
     def shape(p, i, n):
         t = smooth(1.80, 2.04, abs(p.y))
-        return [(a + (b - a) * t, c + (d - c) * t) for a, b, c, d in prof]
+        row = [(a + (b - a) * t, c + (d - c) * t) for a, b, c, d in prof]
+        if not front:
+            # Behind the wheel the lower edge climbs towards the tail.
+            low = float(np.interp(abs(p.y), [1.68, 1.95, 2.01], [.262, .387, .405]))
+            row = [(z if z > .488 else .489 - (.489 - z) * (.489 - low) / .227, d) for z, d in row]
+        return row
     path = plan(half, 0 if level else 4)
     o = wrap(path, shape, PAINT)
     s, end = 1 if front else -1, abs(half[0][1])
     for v in o.data.vertices:
-        v.co.y += s * (foot(v.co.z) * smooth(end + .19, end, abs(v.co.y)) - rake(v.co.z) * smooth(1.80, 2.04, abs(v.co.y)))
+        v.co.y += s * (foot(v.co.z) * smooth(end + (.19 if front else .11), end, abs(v.co.y)) - rake(v.co.z) * smooth(1.80, 2.04, abs(v.co.y)))
     return o
 
 
@@ -213,7 +218,7 @@ def bumpers(parts):
             parts += number_plate(f(0, .462, .010), False, TRIM, PLATE, (.500, .108), label=PLATE_TEXT)
         else:
             # A dark valance below, and the end of the exhaust.
-            parts.append(sheet([[Vector((x, -2.045 + .06 * x * x + .10 * (abs(x) / .70) ** 6 + d, z)) for z, d in ((.385, .0), (.30, .04), (.262, .10))] for x in np.linspace(-.70, .70, 21)], TRIM, (0, 1, 0)))
+            parts.append(sheet([[Vector((x, -2.045 + .06 * x * x + .12 * (abs(x) / .77) ** 8 + d, z + max(.370 - z, 0) * smooth(.58, .76, abs(x)))) for z, d in ((.430, .0), (.32, .03), (.262, .10))] for x in np.linspace(-.77, .77, 25)], TRIM, (0, 1, 0)))
             parts.append(tube([(-.30, -1.70, .275), (-.32, -1.92, .290), (-.33, -2.03, .272)], .019, PLASTIC, 12))
     parts.append(box((0, 1.86, .250), (.84, .20, .03), TRIM, .008, 1))
 
@@ -261,7 +266,7 @@ def traffic(level):
     else:
         stations = [REAR, -1.95, -1.23, -1.16, -.20, .19, .32, .99, 1.06, 1.60, FRONT]
     parts, hull = light(COACH, level, stations, (ARCH_F, ARCH_B), [], ((FROM_FRONT, SCREEN), (FROM_BACK, BACKLIGHT)), .47, SILL)
-    right = [decal(hull, SIDE_R, [p[:2] for p in FRAME], TRIM, .004), decal(hull, SIDE_R, [p[:2] for p in SAIL], TRIM, .004)]
+    right = [decal(hull, SIDE_R, [p[:2] for p in FRAME], TRIM, .004)]
     right += [decal(hull, SIDE_R, rounded(p, .02, 1) if level == "far" else [q[:2] for q in p], GLASS, .009) for p in SIDE_GLASS[:3 if level == "far" else 2]]
     right += [decal(hull, FROM_FRONT, HEADLAMP, LAMP, .004), decal(hull, CORNER_F, TURN, AMBER, .005),
               decal(hull, CORNER_B, [(-.262, .584), (.066, .584), (.066, .682), (-.262, .682)], TAIL, .005),

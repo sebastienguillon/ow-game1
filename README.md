@@ -363,13 +363,15 @@ Triangles, before (`9fcd866`) and after. "Near" is the body, the glass and four 
 | Renault 5 TL | 61,029 → 49,754 | 2,391 → 2,723 | 1,480 → 1,542 |
 | Renault 5 Lauréate | 63,501 → 52,850 | 2,423 → 2,723 | 1,472 → 1,544 |
 | Peugeot 205 GL | 63,131 → 55,167 | 2,860 → 2,822 | 1,386 → 1,589 |
-| Citroën BX 14 RE | 58,077 → 52,783 | 2,716 → 2,731 | 1,297 → 1,594 |
-| Aston Martin V8 Vantage | 64,410 → 64,112 | 2,298 → 2,888 | 1,609 → 1,589 |
-| Ferrari 308 GTS | 60,458 → 58,651 | 2,084 → 2,954 | 1,568 → 1,670 |
+| Citroën BX 14 RE | 58,077 → 52,926 | 2,716 → 2,699 | 1,297 → 1,572 |
+| Aston Martin V8 Vantage | 64,410 → 61,660 | 2,298 → 2,866 | 1,609 → 1,556 |
+| Ferrari 308 GTS | 60,458 → 58,127 | 2,084 → 2,980 | 1,568 → 1,685 |
 
 The NUC ran `--bench=rush --secs=14 --warmup=9` at 1280 × 720, alternating the old and the new models twice (only the
 six `.glb` files changed). Both runs with the new models averaged about 1 ms (3%) more per frame. The two runs with the
 old ones lie as far apart, so the cost is somewhere between nothing and that. It was not measured on the RTX 2060 Super.
+The nose of the GTS, the bonnet of the Vantage and the tail of the BX were corrected after this run. The table above has
+their present counts, at most 4% away from the measured ones, so it was not repeated.
 
 | Models | Mean frame | Frame p99 | Longest frame | Tick p99 | Video memory |
 |---|---:|---:|---:|---:|---:|
