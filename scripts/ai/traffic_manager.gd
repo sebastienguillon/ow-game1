@@ -3,8 +3,8 @@ extends Node3D
 ## Keeps the streets around the player full of cars.
 ##
 ## Only cars near the player are physics Vehicles (a handful of nodes, wheel rays,
-## collisions). The others are on rails: a few numbers each, drawn together in two
-## batches per kind of car (see Fleet). Cars switch between the two as the player moves, and
+## collisions). The others are on rails: a few numbers each, drawn together in instanced
+## LOD batches per model (see Fleet). Cars switch between the two as the player moves, and
 ## Vehicle nodes are pooled, so nothing is created or freed during play.
 ##
 ## The manager also arbitrates intersections (4-way stops) and answers "what is
@@ -27,14 +27,18 @@ const UNSEEN := 30.0           ## physics_in and physics_out are this much short
 @export var physics_in := 58.0     ## Closer than this, a car gets full physics...
 @export var physics_out := 76.0    ## ...and goes back on rails beyond this.
 
+const DETAIL_RANGE := VehicleFactory.DETAIL_RANGE  ## Instanced cars closer than this keep mid-detail + transparent glass (m).
+const DETAIL_OUT := DETAIL_RANGE + 10.0            ## Hysteresis before stepping down from detail to far (m).
 const SHADOW_REACH := Look.SHADOW_REACH + 5.0      ## Cars beyond this distance are drawn without shadow (m).
 
 ## All the cars of one kind.
 class Fleet:
 	var kind := ""
 	var ride_height := 0.5
-	var close: InstanceBatch               ## On rails, close enough to cast a shadow.
-	var distant: InstanceBatch             ## On rails, further away: without shadow.
+	var detail: InstanceBatch              ## On rails / parked, within DETAIL_RANGE: simplified mid mesh + glass, no shadow.
+	var close: InstanceBatch               ## Between DETAIL_RANGE and SHADOW_REACH: light far mesh, no shadow.
+	var distant: InstanceBatch             ## Further away: tiny mesh, no shadow.
+	var shadow: InstanceBatch              ## Within SHADOW_REACH: tiny shadow-only proxy for detail & close.
 	var idle: Array[Vehicle] = []          ## Physics cars waiting to be used.
 
 ## An intersection in use: who has it, and who waits (first come, first served).
@@ -58,6 +62,8 @@ var _crossings := {}               ## Vector2i -> Crossing
 var _grid := {}                    ## Vector2i -> Array of RoadUser
 var _obstacles := {}               ## Vehicle -> RoadUser, for cars without an AI driver.
 var _fleets := {}                  ## kind -> Fleet
+var _batches: Array[InstanceBatch] = []  ## Unique MultiMesh batches (flushed once per tick).
+var _bounds_at := Vector3(INF, 0.0, 0.0)
 var _cam_pos := Vector3.ZERO
 var _cam_fwd := Vector3.FORWARD
 var _has_cam := false
@@ -65,15 +71,32 @@ var _has_cam := false
 
 func _ready() -> void:
 	rng.randomize()
+	VehicleFactory.prepare_details()
+	var shared_batches := {}       ## model -> [detail, close, distant, shadow] so taxi shares landau's MultiMeshes.
 	for kind: String in VehicleFactory.KINDS:
 		var f := Fleet.new()
 		_fleets[kind] = f
 		f.kind = kind
 		f.ride_height = VehicleFactory.ride_height(kind)
-		f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + kind.capitalize(), true)
-		f.distant = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Distant" + kind.capitalize(), false)
-		add_child(f.close.node)
-		add_child(f.distant.node)
+		var model: String = VehicleFactory.preset_of(kind)["model"]
+		if shared_batches.has(model):
+			var b: Array = shared_batches[model]
+			f.detail = b[0]
+			f.close = b[1]
+			f.distant = b[2]
+			f.shadow = b[3]
+		else:
+			f.detail = InstanceBatch.new(VehicleFactory.detail_mesh(kind), "Detail" + model.capitalize(), false)
+			f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + model.capitalize(), false)
+			f.distant = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Distant" + model.capitalize(), false)
+			f.shadow = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Shadow" + model.capitalize(), false)
+			f.shadow.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(f.detail.node)
+			add_child(f.close.node)
+			add_child(f.distant.node)
+			add_child(f.shadow.node)
+			_batches.append_array([f.detail, f.close, f.distant, f.shadow])
+			shared_batches[model] = [f.detail, f.close, f.distant, f.shadow]
 		for i in int(POOL[kind]):
 			var v := VehicleFactory.create(kind, Color.WHITE)
 			add_child(v)
@@ -111,20 +134,22 @@ func _tick(delta: float) -> void:
 			if every == 1 or turn % every == 0:
 				ai.roll(delta * every)
 				_grid_update(ai)
-				ai.rail.move(ai.id, ai.rail_transform())
+				var xf := ai.rail_transform()
+				ai.rail.move(ai.id, xf)
+				if ai.has_shadow:
+					ai.fleet.shadow.move(ai.id, xf)
 	if _tick_count % 10 == 0:
 		_review_parked()
-	if _tick_count % 30 == 1:
-		_update_bounds()
 	if drivers.size() < target_count:
 		_try_spawn(false)
 	flush_fleets()
 
 
 func flush_fleets() -> void:
-	for f: Fleet in _fleets.values():
-		f.close.flush()
-		f.distant.flush()
+	if focus.distance_squared_to(_bounds_at) > 100.0:
+		_update_bounds()
+	for b in _batches:
+		b.flush()
 
 
 ## Fills the streets at once, for the start of the game.
@@ -198,9 +223,18 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 		v.forward_speed = ai.speed
 		ai.take_wheel(v)
 		return true
-	if ai.rail != (ai.fleet.close if d < SHADOW_REACH + (12.0 if ai.rail == ai.fleet.close else 0.0) else ai.fleet.distant):
-		_show_on_rails(ai)
+	var want := _rail_batch(ai, d)
+	if ai.rail != want:
+		_show_on_rails(ai, want)
 	return false
+
+
+func _rail_batch(ai: AIDriver, d: float) -> InstanceBatch:
+	if d < (DETAIL_OUT if ai.rail == ai.fleet.detail else DETAIL_RANGE):
+		return ai.fleet.detail
+	if d < (SHADOW_REACH + 12.0 if ai.rail != ai.fleet.distant else SHADOW_REACH):
+		return ai.fleet.close
+	return ai.fleet.distant
 
 
 func _remove_driver(ai: AIDriver, index: int) -> void:
@@ -296,17 +330,30 @@ func _forget_obstacle(v: Vehicle) -> void:
 		_obstacles.erase(v)
 
 
-## Puts a car in the batch that suits its distance.
-func _show_on_rails(ai: AIDriver) -> void:
+## Puts a car in the batch that suits its distance, and keeps its lightweight shadow proxy in sync.
+func _show_on_rails(ai: AIDriver, target: InstanceBatch = null) -> void:
+	var xf := ai.rail_transform()
+	if target == null:
+		target = _rail_batch(ai, ai.pos.distance_to(focus))
 	if ai.rail != null:
 		ai.rail.remove(ai.id)
-	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < SHADOW_REACH else ai.fleet.distant
-	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.5))
+	ai.rail = target
+	ai.rail.add(ai.id, xf, Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.5))
+	var want_shadow := target != ai.fleet.distant
+	if want_shadow and not ai.has_shadow:
+		ai.fleet.shadow.add(ai.id, xf, Color.WHITE)
+		ai.has_shadow = true
+	elif not want_shadow and ai.has_shadow:
+		ai.fleet.shadow.remove(ai.id)
+		ai.has_shadow = false
 
 
 func _leave_rail(ai: AIDriver) -> void:
 	ai.rail.remove(ai.id)
 	ai.rail = null
+	if ai.has_shadow:
+		ai.fleet.shadow.remove(ai.id)
+		ai.has_shadow = false
 
 
 # --- The player's cars -----------------------------------------------------------
@@ -375,12 +422,17 @@ func _grid_remove(u: RoadUser) -> void:
 ## Bounds of the rail cars, which are all around the focus. Setting them by hand
 ## saves the engine from computing them every tick.
 func _update_bounds() -> void:
-	var close_r := Vector3(SHADOW_REACH + 25.0, 4.0, SHADOW_REACH + 25.0)
-	var far_r := Vector3(despawn_distance + 60.0, 4.0, despawn_distance + 60.0)
+	_bounds_at = focus
+	var detail_r := Vector3(DETAIL_OUT + 25.0, 35.0, DETAIL_OUT + 25.0)
+	var close_r := Vector3(SHADOW_REACH + 25.0, 50.0, SHADOW_REACH + 25.0)
+	var far_r := Vector3(despawn_distance + 60.0, 120.0, despawn_distance + 60.0)
+	var detail_box := AABB(focus - detail_r, detail_r * 2.0)
 	var close_box := AABB(focus - close_r, close_r * 2.0)
 	var far_box := AABB(focus - far_r, far_r * 2.0)
 	for f: Fleet in _fleets.values():
+		f.detail.mm.custom_aabb = detail_box
 		f.close.mm.custom_aabb = close_box
+		f.shadow.mm.custom_aabb = close_box
 		f.distant.mm.custom_aabb = far_box
 
 

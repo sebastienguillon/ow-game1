@@ -58,7 +58,8 @@ var braking := false
 var reversing := false
 var controller: AIDriver = null
 var body_mesh: MeshInstance3D
-var far_mesh: MeshInstance3D    ## Light mesh drawn beyond 36 m instead of body + glass + 4 wheels.
+var mid_mesh: MeshInstance3D    ## Mid-detail mesh with transparent glass drawn between 36 m and 68 m.
+var far_mesh: MeshInstance3D    ## Light mesh drawn beyond 68 m.
 var paint := Color.WHITE
 var occupant: MeshInstance3D    ## Whoever sits at the wheel.
 var occupied := false           ## The player is driving.
@@ -348,5 +349,7 @@ func _show_look(lit: float) -> void:
 	_brake_shown = lit
 	var look := Vector4(paint.r, paint.g, paint.b, lit)
 	body_mesh.set_instance_shader_parameter("look", look)
+	if mid_mesh != null:
+		mid_mesh.set_instance_shader_parameter("look", look)
 	if far_mesh != null:
 		far_mesh.set_instance_shader_parameter("look", look)

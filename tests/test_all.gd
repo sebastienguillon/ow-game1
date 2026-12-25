@@ -1872,33 +1872,48 @@ func _mesh_tris(m: Mesh) -> int:
 
 ## Automated performance & asset budget guardrails (see CLAUDE.md).
 func _test_budgets() -> void:
-	# 1. Vehicle model LODs, wheel budgets, distant batches, and pool size.
+	# 1. Vehicle model LODs, wheel budgets, instanced detail batches, and pool size.
+	VehicleFactory.prepare_details()
 	var seen_models := {}
 	var bad_far := []
 	var bad_tiny := []
 	var bad_wheel := []
+	var bad_detail := []
+	var bad_origin := []
 	var bad_distant := []
 	for kind: String in VehicleFactory.KINDS:
 		var model: String = VehicleFactory.preset_of(kind)["model"]
 		var dm := VehicleFactory.distant_mesh(kind)
 		if dm.get_surface_count() != 1:
 			bad_distant.append("%s(%d)" % [kind, dm.get_surface_count()])
+		var fm := VehicleFactory.far_mesh(kind)
+		if fm.get_surface_count() != 1:
+			bad_distant.append("%s:far(%d)" % [kind, fm.get_surface_count()])
 		if seen_models.has(model):
 			continue
 		seen_models[model] = true
 		var far_t := _mesh_tris(Look.car_mesh(model, "far"))
 		var wheel_t := _mesh_tris(Look.car_mesh(model, "wheel"))
 		var tiny_t := _mesh_tris(Look.car_mesh(model, "tiny")) if Look.has_car_mesh(model, "tiny") else -1
+		var mid_m := VehicleFactory.mid_mesh(kind)
+		var det_m := VehicleFactory.detail_mesh(kind)
+		var det_t := _mesh_tris(det_m)
 		if far_t <= 0 or far_t > 3000:
 			bad_far.append("%s(%d)" % [model, far_t])
 		if tiny_t <= 0 or tiny_t > 1800:
 			bad_tiny.append("%s(%d)" % [model, tiny_t])
 		if wheel_t <= 0 or wheel_t > 2800:
 			bad_wheel.append("%s(%d)" % [model, wheel_t])
+		if mid_m.get_surface_count() != 2 or det_m.get_surface_count() != 3 or det_t < 4000 or det_t > 22000:
+			bad_detail.append("%s(mid=%d,det=%d,tris=%d)" % [model, mid_m.get_surface_count(), det_m.get_surface_count(), det_t])
+		if det_m.get_aabb().position.y < -0.05 or fm.get_aabb().position.y < -0.05:
+			bad_origin.append("%s(det=%.2f,far=%.2f)" % [model, det_m.get_aabb().position.y, fm.get_aabb().position.y])
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])
-	check(bad_distant.is_empty(), "distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
+	check(bad_detail.is_empty(), "all %d car models build simplified instanced detail LODs <= 22000 tris (%s)" % [seen_models.size(), bad_detail])
+	check(bad_origin.is_empty(), "instanced car LODs stay unlifted at road y=0 to match Vehicle shader (%s)" % [bad_origin])
+	check(bad_distant.is_empty(), "far and distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
 	var pool_total := 0
 	for n: int in TrafficManager.POOL.values():
 		pool_total += n
@@ -1999,9 +2014,29 @@ func _test_budgets() -> void:
 	tr.focus = ParisMap.START
 	var eager_park := tr.parking._place_ready.count(1)
 	tr.parking.fill()
+	tr.flush_fleets()
 	var filled_park := tr.parking._place_ready.count(1)
 	check(eager_park == 0 and filled_park > 50 and filled_park < map.roads.spaces.size() / 20,
 		"ParisParking computes transforms lazily (%d at init, %d of %d after fill)" % [eager_park, filled_park, map.roads.spaces.size()])
+	var f_r5 := tr.fleet_of("renault5")
+	check(f_r5.detail.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.close.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.distant.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and f_r5.shadow.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		and f_r5.shadow.mm.mesh == VehicleFactory.distant_mesh("renault5"),
+		"Fleet casts shadows only via lightweight tiny shadow-only proxy batch")
+	check(tr.fleet_of("taxi").detail == tr.fleet_of("landau").detail and tr._batches.size() == seen_models.size() * 4,
+		"taxi shares landau MultiMesh batches (%d unique batches for %d models)" % [tr._batches.size(), seen_models.size()])
+	var detail_cars := 0
+	for k in seen_models.keys():
+		detail_cars += tr.fleet_of(k).detail.size()
+	check(ParisParking.NEAR <= 16.0 and detail_cars > 5,
+		"parked cars use instanced high-detail LODs up to %.0f m without expanding physics radius (%d in detail)" % [TrafficManager.DETAIL_RANGE, detail_cars])
+	var jump := ParisMap.START + Vector3(-500.0, 0.0, -500.0)
+	tr.focus = jump
+	tr.flush_fleets()
+	check(f_r5.detail.mm.custom_aabb.has_point(jump) and f_r5.detail.mm.custom_aabb.size.y >= 60.0,
+		"flush_fleets updates MultiMesh bounds immediately on focus jumps with hill-safe height")
 
 	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
 	check(ch.occluder != null, "Paris chunks build building-wall occluders")

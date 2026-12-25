@@ -16,6 +16,7 @@ var _state := PackedByteArray()
 var _kind: Array[String] = []
 var _paint := PackedColorArray()
 var _batch: Array[InstanceBatch] = []
+var _has_shadow := PackedByteArray()
 var _place: Array[Transform3D] = []
 var _place_ready := PackedByteArray()
 var _yaw_off := PackedFloat32Array()
@@ -35,6 +36,7 @@ func _init(traffic: ParisTraffic) -> void:
 	var n := spaces.size()
 	_state.resize(n)
 	_batch.resize(n)
+	_has_shadow.resize(n)
 	_place.resize(n)
 	_place_ready.resize(n)
 	_yaw_off.resize(n)
@@ -91,6 +93,8 @@ func _look_around(most: int) -> void:
 	var focus := _traffic.focus
 	var seen_out2 := (SEEN + 20.0) * (SEEN + 20.0)
 	var near2 := NEAR * NEAR
+	var detail_in2 := TrafficManager.DETAIL_RANGE * TrafficManager.DETAIL_RANGE
+	var detail_out2 := TrafficManager.DETAIL_OUT * TrafficManager.DETAIL_OUT
 	var shad_in2 := TrafficManager.SHADOW_REACH * TrafficManager.SHADOW_REACH
 	var shad_out2 := (TrafficManager.SHADOW_REACH + 12.0) * (TrafficManager.SHADOW_REACH + 12.0)
 	for k in range(_shown.size() - 1, -1, -1):
@@ -99,6 +103,7 @@ func _look_around(most: int) -> void:
 		if _state[i] == COPY:
 			if d2 > seen_out2:
 				_batch[i].remove(-1 - i)
+				_drop_shadow(i)
 				_state[i] = AWAY
 				_shown.remove_at(k)
 			elif d2 < near2 and most > 0:
@@ -107,9 +112,16 @@ func _look_around(most: int) -> void:
 				_make_real(i)
 			else:
 				var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
-				var want := fleet.close if d2 < (shad_out2 if _batch[i] == fleet.close else shad_in2) else fleet.distant
-				if want != _batch[i]:
-					_batch[i].remove(-1 - i)
+				var cur := _batch[i]
+				var want: InstanceBatch
+				if d2 < (detail_out2 if cur == fleet.detail else detail_in2):
+					want = fleet.detail
+				elif d2 < (shad_out2 if cur != fleet.distant else shad_in2):
+					want = fleet.close
+				else:
+					want = fleet.distant
+				if want != cur:
+					cur.remove(-1 - i)
 					_copy(i, want)
 		elif _state[i] == TAKEN:
 			_shown.remove_at(k)
@@ -128,18 +140,40 @@ func _look_around(most: int) -> void:
 					if d2 < seen2:
 						_ensure_place(i)
 						var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
-						_copy(i, fleet.close if d2 < shad_in2 else fleet.distant)
+						var want := fleet.detail if d2 < detail_in2 else (fleet.close if d2 < shad_in2 else fleet.distant)
+						_copy(i, want)
 						_state[i] = COPY
 						_shown.append(i)
 
 
+## Unlifted road-level transform for MultiMesh car batches (matches Vehicle.body_mesh local.y).
+func _copy_place(i: int) -> Transform3D:
+	var pl := _place[i]
+	return Transform3D(pl.basis, pl.origin - pl.basis.y * VehicleFactory.ride_height(_kind[i]))
+
+
 func _copy(i: int, to: InstanceBatch) -> void:
 	var p := _paint[i]
+	var xf := _copy_place(i)
+	var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
 	_batch[i] = to
-	to.add(-1 - i, _place[i], Color(p.r, p.g, p.b, 0.0))
+	to.add(-1 - i, xf, Color(p.r, p.g, p.b, 0.0))
+	if to != fleet.distant:
+		if _has_shadow[i] == 0:
+			fleet.shadow.add(-1 - i, xf, Color.WHITE)
+			_has_shadow[i] = 1
+	else:
+		_drop_shadow(i)
+
+
+func _drop_shadow(i: int) -> void:
+	if _has_shadow[i] == 1:
+		_traffic.fleet_of(_kind[i]).shadow.remove(-1 - i)
+		_has_shadow[i] = 0
 
 
 func _make_real(i: int) -> void:
+	_drop_shadow(i)
 	var v := _traffic.borrow_vehicle(_kind[i], _paint[i])
 	v.place(_place[i].origin, -_place[i].basis.z)
 	v.global_transform = _place[i]
@@ -161,7 +195,9 @@ func _watch(i: int) -> void:
 		_real.erase(i)
 		v.stand_still(false)
 		_traffic.return_vehicle(v)
-		_copy(i, _traffic.fleet_of(_kind[i]).close)
+		var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
+		var want := fleet.detail if d2 < TrafficManager.DETAIL_OUT * TrafficManager.DETAIL_OUT else (fleet.close if d2 < TrafficManager.SHADOW_REACH * TrafficManager.SHADOW_REACH else fleet.distant)
+		_copy(i, want)
 		_state[i] = COPY
 		return
 	# Wake it when a fast car comes close: it must give way when hit.

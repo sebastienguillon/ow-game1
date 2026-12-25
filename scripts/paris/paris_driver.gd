@@ -184,9 +184,9 @@ func _flat(p: Vector3) -> float:
 	return Vector2(p.x - pos.x, p.z - pos.z).length()
 
 
-## The body follows the slope of the street.
+## The body follows the slope of the street (origin on the road, matching Vehicle.body_mesh).
 func rail_transform() -> Transform3D:
 	var f := Vector3(fwd.x, _seg_dir.y, fwd.z).normalized()
 	var r := Vector3(-fwd.z, 0.0, fwd.x)
 	var up := r.cross(f)
-	return Transform3D(r, up, -f, pos + up * fleet.ride_height)
+	return Transform3D(r, up, -f, pos)

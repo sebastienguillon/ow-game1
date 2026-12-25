@@ -112,7 +112,7 @@ void fragment() {
 		}
 	}
 	CITY_LIGHT_MIRROR(0.35)
-	if (ROUGHNESS < 0.35 && VERTEX.z > -50.0) {
+	if (ROUGHNESS < 0.35 && VERTEX.z > -32.0) {
 		vec3 d = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 		if (d.y < -0.02) {
 			RADIANCE.rgb = road_beside((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, d, RADIANCE.rgb);
