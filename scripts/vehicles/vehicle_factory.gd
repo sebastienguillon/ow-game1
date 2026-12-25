@@ -5,8 +5,8 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["rolltop", "coupe", "solara", "landau", "taxi"]
-const SHARES := {"rolltop": 0.42, "coupe": 0.18, "solara": 0.15, "landau": 0.15, "taxi": 0.10}      ## How common each kind is.
+const KINDS := ["rolltop", "gs", "coupe", "solara", "landau", "taxi"]
+const SHARES := {"rolltop": 0.27, "gs": 0.15, "coupe": 0.18, "solara": 0.15, "landau": 0.15, "taxi": 0.10}      ## How common each kind is.
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
@@ -19,6 +19,16 @@ const PRESETS := {
 		"rest": 0.36, "sag": 0.14, "level": 0.15, "com_h": 0.36, "mass": 610.0, "engine": 3700.0, "top": 40.0,
 		"grip_f": 1.2, "grip_r": 1.2, "steer": 36.0, "drive": "fwd",
 		"idle": 850.0, "redline": 5900.0, "gears": [8.5, 17.0, 26.0, 42.0], "loops": [850, 1800, 3300, 5400],
+	},
+	# Citroen GS 1220 Club. Long, soft suspension travel with roll control.
+	"gs": {
+		"model": "gs", "seat": Vector3(-0.332, 0.425, 0.09), "lamps": 0.535,
+		"length": 4.12, "width": 1.608, "body_h": 0.7, "clearance": 0.184,
+		"cabin_front": -0.5, "cabin_rear": 1.39, "cabin_h": 0.465, "wheelbase": 2.55, "track": 1.354, "wheel_r": 0.306,
+		"rest": 0.36, "sag": 0.135, "level": 0.24, "com_h": 0.34, "mass": 855.0, "engine": 5010.0, "top": 42.5,
+		"grip_f": 1.26, "grip_r": 1.24, "steer": 35.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6800.0, "gears": [11.5, 20.5, 31.0, 46.5],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
 	},
 	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
 	"coupe": {
@@ -55,6 +65,10 @@ const ROLLTOP_COLORS := [
 	Color(0.45, 0.59, 0.69), Color(0.70, 0.07, 0.05), Color(0.87, 0.72, 0.15), Color(0.80, 0.35, 0.07),
 	Color(0.14, 0.33, 0.45), Color(0.40, 0.08, 0.10), Color(0.68, 0.59, 0.45),
 ]
+const GS_COLORS := [
+	Color(0.55, 0.77, 0.64), Color(0.17, 0.62, 0.71), Color(0.79, 0.71, 0.55),
+	Color(0.84, 0.82, 0.75), Color(0.68, 0.22, 0.08), Color(0.34, 0.45, 0.56),
+]
 const SOLARA_COLORS := [
 	Color(0.33, 0.52, 0.65), Color(0.85, 0.84, 0.78), Color(0.67, 0.54, 0.34),
 	Color(0.39, 0.43, 0.26), Color(0.51, 0.09, 0.10), Color(0.76, 0.77, 0.54),
@@ -89,7 +103,7 @@ static func random_kind(rg: RandomNumberGenerator) -> String:
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	if kind == "taxi":
 		return TAXI_COLOR
-	var colors: Array = {"rolltop": ROLLTOP_COLORS, "coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS}[kind]
+	var colors: Array = {"rolltop": ROLLTOP_COLORS, "gs": GS_COLORS, "coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS}[kind]
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, rolltop, gs, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -42,7 +42,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"),
+		"rolltop": _test_vehicle.bind("rolltop"), "gs": _test_vehicle.bind("gs"), "coupe": _test_vehicle.bind("coupe"),
 		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
@@ -450,7 +450,7 @@ func _check_gaits() -> void:
 ## The real game scene: walk to the car, get in, drive, get out.
 func _test_game() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
-	game.args = {"city": "invented"}
+	game.args = {"city": "invented", "car": "solara"}
 	root.add_child(game)
 	await frames(30)
 	var p: Player = game.player
@@ -650,7 +650,7 @@ func _test_paris() -> void:
 	check(game.nearest_vehicle(2.6) != null, "the player walks to the car (%.0f s)" % (n / 60.0))
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
-	check(v != null, "and gets in")
+	check(v != null and v.preset == "gs" and game.sounds.own.sound_set == "coupe", "and gets in the default GS with four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
