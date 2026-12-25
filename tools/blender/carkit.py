@@ -648,7 +648,7 @@ def shade_open_sky(o, lift, rays=48):
                     tot += c
                     if tree.ray_cast(start, q2, 1.2)[0] is None:
                         got += c
-                cache[key] = got / tot
+                cache[key] = got / tot if tot > 1e-6 else 1.0
             vals[li, :3] = cache[key]
     att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
     att.data.foreach_set("color_srgb", vals.ravel())
@@ -698,7 +698,7 @@ def drop_pieces(o, test):
     bm.free()
 
 
-def far_copy(spec, car, pane, target=4200):
+def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far", include_far_only=True):
     """The whole car in one light mesh, for traffic in the distance."""
     parts = []
     for o in (car, pane):
@@ -719,16 +719,24 @@ def far_copy(spec, car, pane, target=4200):
     # The glass of a lamp would hide it, as glass is opaque here.
     drop_pieces(parts[1], lambda piece: max((q.co - piece[0].co).length for q in piece) < .2)
     parts[0].data.normals_split_custom_set([(0, 0, 0)] * len(parts[0].data.loops))
+    wheel_budget = 4 * wheel_sides * 14
+    if not include_far_only:
+        # Also lighten glass for tiny (>105 m) meshes so glass doesn't eat the whole budget.
+        mg = parts[1].modifiers.new("dg", "DECIMATE")
+        mg.ratio = min(1.0, max(0.15, 180.0 / max(count(parts[1]), 1)))
+        bpy.context.view_layer.objects.active = parts[1]
+        bpy.ops.object.modifier_apply(modifier=mg.name)
     m = parts[0].modifiers.new("d", "DECIMATE")
-    m.ratio = min(1.0, (target - 4 * 260 - count(parts[1])) / count(parts[0]))
+    m.ratio = min(1.0, max(0.015, (target - wheel_budget - count(parts[1])) / max(count(parts[0]), 1)))
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.modifier_apply(modifier=m.name)
-    parts += spec.far_only() if spec.far_only else []
+    if include_far_only and spec.far_only:
+        parts += spec.far_only()
     for x in (1, -1):
         for y in (spec.axle, -spec.axle):
             r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
-            t = lathe([(-w, rim), (-w, r - .02), (-w + .03, r), (w - .03, r), (w, r - .02), (w, rim)], 14, lambda i: TIRE)
-            d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], 14, lambda i: spec.disc)
+            t = lathe([(-w, rim), (-w, r - .02), (-w + .03, r), (w - .03, r), (w, r - .02), (w, rim)], wheel_sides, lambda i: TIRE)
+            d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], wheel_sides, lambda i: spec.disc)
             for o in (t, d):
                 solid_normals(o)
             if sum(p.normal.x * p.area for p in d.data.polygons) < 0:
@@ -738,7 +746,7 @@ def far_copy(spec, car, pane, target=4200):
                 parts.append(o)
     for o in parts:
         finish(o, 40)
-    return join("far", parts)
+    return join(name, parts)
 
 
 def count(o):
@@ -819,14 +827,15 @@ def run(spec, build):
         for o in spots + [o for o in bpy.data.objects if o not in known]:
             bpy.data.objects.remove(o)
     if OUT != "-":
-        far = far_copy(spec, car, pane)
-        print("FAR", count(far))
-        for o in (car, wh, far):
+        far = far_copy(spec, car, pane, 2300, 10, "far", True)
+        tiny = far_copy(spec, car, pane, 850, 8, "tiny", False)
+        print("FAR", count(far), "TINY", count(tiny))
+        for o in (car, wh, far, tiny):
             shade_open_sky(o, spec.lift)
-        for o in (car, pane, wh, far):
+        for o in (car, pane, wh, far, tiny):
             tag(o)
         bpy.ops.object.select_all(action="DESELECT")
-        for o in (car, pane, wh, far):
+        for o in (car, pane, wh, far, tiny):
             o.hide_render = False
             o.select_set(True)
         os.makedirs(OUT, exist_ok=True)

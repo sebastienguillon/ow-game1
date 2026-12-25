@@ -76,7 +76,7 @@ def lower_body():
     # Stations from nose to tail, as (y, how far the section is drawn in): both ends have a small round.
     r = .040
     ys = [(FRONT - r + r * math.sin(a), r * (1 - math.cos(a))) for a in np.linspace(math.pi / 2, 0, 5)]
-    for more in (np.linspace(FRONT - r, 1.66, 9)[1:], (1.625, 1.615, 1.505, 1.495), np.linspace(1.40, .98, 8), (.965, .955), np.linspace(.88, -1.98, 50)):
+    for more in (np.linspace(FRONT - r, 1.66, 7)[1:], (1.625, 1.615, 1.505, 1.495), np.linspace(1.40, .98, 6), (.965, .955), np.linspace(.88, -1.98, 34)):
         ys += [(v, 0) for v in more]
     r = .022
     ys += [(BACK + r - r * math.sin(a), r * (1 - math.cos(a))) for a in np.linspace(0, math.pi / 2, 4)]
@@ -411,22 +411,21 @@ def interior():
 def wheel():
     w, r, rim = WHEEL_W * .5, WHEEL_R, RIM_R
     tire = [(-w + .02, rim - .004), (-w + .004, rim + .02), (-w, r - .045), (-w + .010, r - .014), (-w + .026, r - .002),
-            (-.044, r), (-.042, r - .008), (-.034, r - .008), (-.032, r), (-.005, r), (-.003, r - .008), (.003, r - .008),
-            (.005, r), (.032, r), (.034, r - .008), (.042, r - .008), (.044, r),
+            (-.034, r), (-.032, r - .008), (-.024, r - .008), (-.022, r), (.022, r), (.024, r - .008), (.032, r - .008), (.034, r),
             (w - .026, r - .002), (w - .010, r - .014), (w, r - .045), (w - .004, rim + .02), (w - .02, rim - .004)]
-    parts = [lathe(tire, 36, lambda i: TIRE)]
+    parts = [lathe(tire, 24, lambda i: TIRE)]
     barrel = [(w - .020, rim - .004), (w - .010, rim + .001), (w - .007, rim - .006), (w - .022, rim - .012), (w - .026, rim - .018),
               (w - .040, rim - .022), (w - .046, rim - .030), (w - .062, rim - .034), (-w + .04, rim - .036), (-w + .02, rim - .004)]
-    parts.append(lathe(barrel, 36, lambda i: RIM))
-    parts.append(lathe([(-.045, .0), (-.045, rim - .034)], 16, lambda i: TRIM))
-    parts.append(lathe([(-.030, .02), (-.030, .105), (-.018, .105), (-.018, .02)], 20, lambda i: REFLECTOR))
+    parts.append(lathe(barrel, 24, lambda i: RIM))
+    parts.append(lathe([(-.045, .0), (-.045, rim - .034)], 12, lambda i: TRIM))
+    parts.append(lathe([(-.030, .02), (-.030, .105), (-.018, .105), (-.018, .02)], 14, lambda i: REFLECTOR))
     # Pressed steel disc: a ring of nine slots, and six windows that leave six spokes.
     x0, edge = .016, rim - .033
     disc = solid(lathe([(x0 - .010, .0), (x0 - .010, edge), (x0, edge), (x0 + .004, .125), (x0 + .008, .100), (x0 + .012, .050), (x0 + .012, .0)],
-                       36, lambda i: RIM))
+                       24, lambda i: RIM))
     holes = []
 
-    def window(a, half_in, half_out, r0, r1, n=2):
+    def window(a, half_in, half_out, r0, r1, n=1):
         pts = [(math.cos(a + t) * r0, math.sin(a + t) * r0) for t in np.linspace(-half_in, half_in, 2)]
         pts += [(math.cos(a + t) * r1, math.sin(a + t) * r1) for t in np.linspace(half_out, -half_out, 1 + n)]
         holes.append(prism(rounded(pts, .008, n), "x", x0 - .05, x0 + .05, RIM))
@@ -435,18 +434,14 @@ def wheel():
         window(math.pi / 2 + k * 2 * math.pi / 9, .22, .22, .1235, .1425, 1)
     for k in range(3):
         a = math.pi / 2 + k * 2 * math.pi / 3
-        window(a, .12, .26, .058, .1085)
+        window(a, .12, .26, .058, .1085, 1)
         a += math.pi / 3
-        window(a, .36, .58, .054, .1085)
+        window(a, .36, .58, .054, .1085, 1)
         # Three wheel nuts, seen through the wide windows.
         parts.append(tube([(x, math.cos(a) * .075, math.sin(a) * .075) for x in (-.03, x0 + .002)], .010, CHROME, 6))
     cut(disc, holes)
-    b = disc.modifiers.new("b", "BEVEL")
-    b.width, b.segments, b.limit_method, b.angle_limit = .0022, 1, "ANGLE", math.radians(50)
-    bpy.context.view_layer.objects.active = disc
-    bpy.ops.object.modifier_apply(modifier=b.name)
     parts.append(disc)
-    parts.append(lathe([(x0 + .010, .036), (x0 + .024, .035), (x0 + .028, .031), (x0 + .028, .024), (x0 + .029, .0)], 18, lambda i: RIM))
+    parts.append(lathe([(x0 + .010, .036), (x0 + .024, .035), (x0 + .028, .031), (x0 + .028, .024), (x0 + .029, .0)], 14, lambda i: RIM))
     for o in parts:
         solid_normals(o)
         finish(o, 40)

@@ -180,8 +180,9 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	v.far_mesh = _part(v, "Far", Look.car_mesh(model, "far"))
 	v.far_mesh.position.y = -v.ride_height
 	v.far_mesh.visibility_range_begin = DETAIL_RANGE
-	# The light version casts the shadow.
-	_part(v.body_mesh, "Shadow", Look.car_mesh(model, "far")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# The lightest version casts the shadow.
+	var shad := Look.car_mesh(model, "tiny" if Look.has_car_mesh(model, "tiny") else "far")
+	_part(v.body_mesh, "Shadow", shad).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_part(v, "Ground", _ground_mesh(v.preset))
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()

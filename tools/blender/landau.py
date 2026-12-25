@@ -507,22 +507,22 @@ def interior():
 def wheel():
     w, r, rim = WHEEL_W * .5, WHEEL_R, RIM_R
     tire = [(-w + .022, rim - .004), (-w + .004, rim + .02), (-w, r - .060), (-w + .012, r - .016), (-w + .030, r - .002),
-            (-.046, r), (-.044, r - .008), (-.036, r - .008), (-.034, r), (-.005, r), (-.003, r - .008), (.003, r - .008),
-            (.005, r), (.034, r), (.036, r - .008), (.044, r - .008), (.046, r), (w - .030, r - .002), (w - .012, r - .016),
+            (-.036, r), (-.034, r - .008), (-.026, r - .008), (-.024, r), (.024, r), (.026, r - .008), (.034, r - .008), (.036, r),
+            (w - .030, r - .002), (w - .012, r - .016),
             (w, r - .060), (w - .0016, .2495), (w - .0004, .2480), (w - .0020, .2330), (w - .0040, .2315), (w - .016, rim - .004)]
-    parts = [lathe(tire, 40, lambda i: PLATE if i in (21,) else TIRE)]
-    # The cover: a polished outer ring, forty fins and a brushed middle with a low cone.
+    parts = [lathe(tire, 24, lambda i: PLATE if i in (17,) else TIRE)]
+    # The cover: a polished outer ring, twenty-four fins and a brushed middle with a low cone.
     ring = [(w - .020, rim - .002), (w - .006, rim + .001), (w - .003, rim - .004), (w - .006, rim - .013), (w - .014, rim - .020), (w - .022, rim - .023), (w - .034, rim - .024)]
-    parts.append(lathe(ring, 40, lambda i: CHROME if i < 3 else RIM))
+    parts.append(lathe(ring, 24, lambda i: CHROME if i < 3 else RIM))
     x0 = w - .022
-    parts.append(lathe([(x0 - .016, .0), (x0 - .016, rim - .02)], 20, lambda i: TRIM))
-    parts.append(lathe([(x0 - .016, .139), (x0 - .002, .139), (x0 + .002, .134), (x0 + .006, .090), (x0 + .007, .083), (x0 + .012, .080), (x0 + .019, .040), (x0 + .021, .0)], 30, lambda i: RIM))
+    parts.append(lathe([(x0 - .016, .0), (x0 - .016, rim - .02)], 12, lambda i: TRIM))
+    parts.append(lathe([(x0 - .016, .139), (x0 - .002, .139), (x0 + .002, .134), (x0 + .006, .090), (x0 + .007, .083), (x0 + .012, .080), (x0 + .019, .040), (x0 + .021, .0)], 18, lambda i: RIM))
     vs, fs = [], []
-    for k in range(40):
-        a = 2 * math.pi * k / 40
+    for k in range(24):
+        a = 2 * math.pi * k / 24
         c, s = math.cos(a), math.sin(a)
         b = len(vs)
-        for rad, half, x in ((.136, .0056, x0 - .001), (.166, .0080, x0 + .001), (.200, .0092, x0 + .001)):
+        for rad, half, x in ((.136, .0078, x0 - .001), (.166, .0110, x0 + .001), (.200, .0128, x0 + .001)):
             for dx, t in ((-.014, -half), (-.0015, -half), (.001, 0), (-.0015, half), (-.014, half)):
                 vs.append((x + dx, c * rad - s * t, s * rad + c * t))
         fs += [[b + i * 5 + j, b + i * 5 + j + 1, b + (i + 1) * 5 + j + 1, b + (i + 1) * 5 + j] for i in range(2) for j in range(4)]
@@ -530,7 +530,7 @@ def wheel():
     if sum(p.normal.x * p.area for p in fins.data.polygons) < 0:
         fins.data.flip_normals()
     parts.append(fins)
-    parts.append(lathe([(-w + .022, rim - .004), (-w + .05, rim - .02), (-w + .05, .05), (-w + .05, .0)], 20, lambda i: TRIM))
+    parts.append(lathe([(-w + .022, rim - .004), (-w + .05, rim - .02), (-w + .05, .05), (-w + .05, .0)], 12, lambda i: TRIM))
     for o in parts:
         if o is not fins:
             solid_normals(o)
