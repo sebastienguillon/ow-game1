@@ -47,7 +47,7 @@ def body(parts):
         outline = [(y+.31,.10)]+lip+[(y-.31,.10)]
         cuts.extend(prism(outline,"x",s*.43,s*1,TRIM) for s in SIDES)
         trim.append(ribbon(skin,SIDE_R,lip,.025,PAINT,.004,crown=.006))
-    cut(hull,cuts)
+    cut_body(hull,cuts)
     trim.append(ribbon(skin,SIDE_R,[(.632,.833),(.671,.633),(.663,.321),(.632,.24),
                                     (-.478,.24),(-.515,.297),(-.536,.657),(-.534,.857)],.005,TRIM))
     trim.extend([box((.772,-.368,.761),(.018,.158,.046),TRIM,.008),
@@ -227,4 +227,4 @@ def build():
 
 if __name__ == "__main__":
     run(Spec("fiesta",AXLE,RADIUS,.142,TRACK,.163,
-             lambda p: abs(p.x)<.64 and -1.51<p.y<.586 and p.z<1.225),build)
+             lambda p: abs(p.x)<.64 and -1.51<p.y<.586 and p.z<1.225,lift=.016),build)

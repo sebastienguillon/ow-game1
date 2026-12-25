@@ -6,6 +6,9 @@ import sys
 from dataclasses import dataclass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carkit import *
+from classic_wheels import wheel
+from fascias import face
+from j7 import build_j7
 
 SIDES = (-1, 1)
 
@@ -53,28 +56,83 @@ CARS = [
 ]
 
 
+# Cross sections follow the swage and shoulder of each model. Widths are
+# measured at the outside of the pressing, before the return into the sill.
+@dataclass
+class Profile:
+    waist: tuple        # shoulder heights, rear to front
+    roll: float         # radius at the top of the wing
+    tuck: float         # turn-under at the rocker
+    hip: float          # depth of the waist pressing
+    slope: float        # taper from belt to roof
+    arch: tuple         # arch heights above axles, front and rear
+    molding: float
+    crown: float        # camber across the roof
+    rise: float         # camber along the roof
+
+
+PROFILES = {
+    "w123": Profile((.949,.961,.956,.93,.88),.067,.092,.012,.37,(.354,.329),.76,.045,.038),
+    "renault5": Profile((.916,.89,.868,.826,.76),.091,.102,.008,.28,(.326,.205),.238,.057,.043),
+    "renault9": Profile((.945,.941,.906,.87,.802),.032,.073,.014,.34,(.33,.23),.504,.035,.034),
+    "renault11": Profile((.951,.932,.906,.866,.796),.047,.078,.013,.35,(.331,.245),.493,.041,.039),
+    "saab99": Profile((.901,.936,.929,.885,.814),.097,.113,.009,.42,(.355,.327),.34,.057,.049),
+    "golf1": Profile((.898,.887,.869,.835,.794),.038,.077,.014,.30,(.33,.323),.691,.038,.032),
+}
+
+
+def shoulder(c):
+    a,_,_,b,_ = c.cab
+    tail,hip,door,wing,tip = PROFILES[c.name].waist
+    return Curve((c.b,c.tail),(max(c.b+.135,b),tail),(-.78,hip),
+                 (a,door),(a+.32,wing),(c.f-.22,tip),(c.f,c.nose))
+
+
 def shell(c, parts):
     w,f,b = c.w,c.f,c.b
-    van = c.name=="j7"
-    rounded_side = c.name in ("saab99","renault5","w123")
+    profile = PROFILES[c.name]
     front,_,_,rear,post = c.cab
-    top = Curve((b,c.tail),(rear+.09,c.belt),(front-.07,c.belt),(f,c.nose))
+    top = shoulder(c)
+    saab,benz,r5,golf = (c.name==name for name in ("saab99","w123","renault5","golf1"))
     verts,faces = [],[]
-    for j,y in enumerate(np.linspace(b,f,65)):
+    # Quarter-ellipses roll the wings and bonnet into the end panels.
+    stations = [(y,0) for y in np.linspace(b+.097,f-.097,65)]
+    for angle in np.linspace(0,math.pi/2,7)[1:]:
+        inset = .097*(1-math.sin(angle))
+        turn = 1-math.cos(angle)
+        stations.insert(0,(b+inset,turn))
+        stations.append((f-inset,turn))
+    for j,(y,turn) in enumerate(stations):
         h = top(y)
-        taper = smooth(f-.41,f,y)+smooth(b+.43,b,y)
-        x = w - (.028 if van else .049)*taper
-        bottom = (.265 if van else .199)+.071*taper
-        crease = h*.749 if van else .607
-        r = .064 if rounded_side else .03
-        crown = .038 if c.name=="saab99" else .019
-        half = [(0,bottom),(x-.087,bottom),(x-.046,bottom+.033),(x-.013,bottom+.157),
-                (x,crease-.009),(x,crease),(x-.004,crease+.009),
-                (x-.012,h-r*1.6),(x-.024,h-r*.61),(x-r-.017,h-.005),
-                (x-.107,h),(x-.131,h-.004),(.5,h+.006),(.28,h+crown*.8),(0,h+crown)]
+        taper = smooth(f-.79,f,y)+smooth(b+.77,b,y)
+        x = w - .021*taper - .006*(y/2)**2 - .086*turn
+        bottom = .188 + (.116 if saab else .09)*taper + .044*turn
+        crease = h-(.249 if benz else .176 if golf else .205)
+        lo = profile.tuck
+        r = profile.roll
+        # The shoulder, sill and wing crown stand proud of the door skin.
+        half = [(0,bottom),(x-lo-.035,bottom),(x-lo,bottom+.007),(x-lo*.66,bottom+.033),
+                (x-lo*.42,bottom+.083),(x-lo*.26,bottom+.141)]
+        for t in (.26,.48,.70,.9,1):
+            half.append((x-.005-.021*(1-t)**2,bottom+.141+(crease-.016-bottom-.141)*t))
+        half.extend([(x-.002,crease-.005),(x,crease),(x-.001,crease+.009)])
+        for t in (.18,.42,.68,1):
+            half.append((x-.001-profile.hip*t*t,crease+.009+(h-r-crease-.009)*t))
+        for a in np.linspace(0,math.pi/2,7)[1:]:
+            half.append((x-.001-profile.hip-r*(1-math.cos(a)),h-r*(1-math.sin(a))))
+        # Raised fender edges with a dipped channel each side of the bonnet.
+        edge = half[-1][0]
+        lift = (.046 if saab else .029 if benz or r5 else .021)*(1-.37*taper)
+        for t in (.05,.095,.15,.25,.36,.48,.62,.76,.88,1):
+            half.append((edge*(1-t),h+lift*t*(2-t)-.009*math.exp(-((t-.095)/.081)**2)))
         loop = half+[(-u,z) for u,z in half[-2:0:-1]]
         n = len(loop)
-        verts.extend((u,y,z) for u,z in loop)
+        for u,z in loop:
+            # Rake the valances inward under the bumpers.
+            dy = .018*(u/w)**2+.017*max(0,(abs(u)-w+.164)/.126)**2
+            sign = 1 if y>0 else -1
+            inset = .096*smooth(.43,.18,z)
+            verts.append((u,y-sign*taper*(dy+inset),z-.045*turn*smooth(h-.16,h,z)))
         if j:
             for i in range(n):
                 a,d = j*n+i,j*n+(i+1)%n
@@ -83,184 +141,290 @@ def shell(c, parts):
     hull = solid(make("shell",verts,faces,PAINT))
     skin = Skin(hull)
     parts.append(hull)
-    cuts = []
-    if not van:
-        cuts.append(prism([(max(-1.22,rear+.05),.745),(-.74,.34),(.51,.34),(front-.03,1.21),(-1.22,1.21)],
-                          "x",.12-w,w-.12,CABIN))
-    else:
-        cuts.append(prism([(.702,.819),(1.786,.819),(1.83,1.505),(.702,1.505)],"x",-.883,.883,CABIN))
+    cuts = [prism([(max(-1.22,rear+.05),.745),(-.74,.34),(.51,.34),(front-.03,1.21),
+                   (-1.22,1.21)],"x",.12-w,w-.12,CABIN)]
     detail = []
-    for y in (c.axle,-c.axle):
-        skirt = y<0 and c.name=="renault5"
-        r = c.radius+.049
-        power = .41 if skirt or c.name=="renault9" else 1
-        lip = [(y+r*math.cos(a),c.radius+(.156 if skirt else r+.019)*math.sin(a)**power)
-               for a in np.linspace(0,math.pi,31)]
-        profile = [(y+r,.12)]+lip+[(y-r,.12)]
+    r = c.radius+.04
+    for axle,rise in zip((c.axle,-c.axle),profile.arch):
+        squared = rise<.26
+        power = .41 if squared else .86 if golf or r5 else .98
+        lip = [(axle+r*math.cos(a),c.radius+rise*math.sin(a)**power) for a in np.linspace(0,math.pi,33)]
+        outline = [(axle+r,.11)]+lip+[(axle-r,.11)]
         for s in SIDES:
-            cuts.append(prism(profile,"x",s*(w-.326),s*1.16,TRIM))
-            if skirt:
-                cuts.append(prism([(y-r,.17),(y+r,.17),(y+r,.658),(y-r,.658)],"x",s*.47,s*.718,TRIM))
-        detail.append(ribbon(skin,SIDE_R,lip,.027,PAINT,.002,crown=.006))
-    cut(hull,cuts)
-    if not van:
-        doors = [front-.015,post]
-        if c.name in ("w123","renault9","renault11"):
-            doors.append(-c.axle+.129)
-        for i,y in enumerate(doors):
-            end = max(-c.axle+c.radius+.076,y+.031)
-            detail.append(ribbon(skin,SIDE_R,[(y,c.belt-.003),(y,.672),(end,.507),(end,.247)],.005,TRIM))
-            if i:
-                detail.append(box((w-.009,y+.119,c.belt-.105),(.027,.15,.043),TRIM,.009))
-                if c.name!="renault5":
-                    detail.append(box((w+.007,y+.119,c.belt-.098),(.019,.134,.019),
-                                      CHROME if c.name in ("w123","saab99") else TRIM,.005))
-        detail.append(ribbon(skin,SIDE_R,[(-c.axle+r,.239),(c.axle-r,.239)],.029,TRIM,.005))
-        for a,d in [(b+.02,-c.axle-r),(-c.axle+r,c.axle-r),(c.axle+r,f-.02)]:
+            cuts.append(prism(outline,"x",s*(w-.315),s*1.16,TRIM))
+            if squared:
+                # The wheel is partly hidden behind a skirt.
+                inner = [(axle+.311*math.cos(a),c.radius+.345*math.sin(a))
+                         for a in np.linspace(0,math.pi,25)]
+                cuts.append(prism([(axle+.311,.17)]+inner+[(axle-.311,.17)],
+                                  "x",s*.47,s*(w-.052),TRIM))
+        # A pressed flare, with the lip turning in and continuing down to the sill.
+        path = [(axle+r,.228)]+lip+[(axle-r,.228)]
+        flare = .026 if golf or benz else .018
+        rows = []
+        for i,p in enumerate(path):
+            d = Vector(path[min(len(path)-1,i+1)])-Vector(path[max(0,i-1)])
+            out = Vector((d.y,-d.x)).normalized()
+            row = []
+            for t,depth in [(-.004,-.009),(0,flare*.87),(.006,flare),(.017,flare*.86),
+                            (.037,flare*.31),(.054,.002),(.062,-.002)]:
+                hit = SIDE_R.shoot(skin,Vector(p)+out*t)
+                if hit:
+                    row.append(hit[0]+Vector((depth,0,0)))
+            if len(row)==7:
+                rows.append(row)
+        detail.append(sheet(rows,PAINT,(-1,0,0)))
+        if saab:
+            detail.append(ribbon(skin,SIDE_R,path,.018,TRIM,flare+.001,crown=.003))
+    cut_body(hull,cuts)
+    # Doors wrap around the rear arch. Keep the joins below the sill moulding.
+    doors = [(front+.004,.046),(post,.009)]
+    if c.name in ("w123","renault9","renault11"):
+        doors.append((-c.axle+.027 if benz else -c.axle+.127,.27))
+    for i,(y,step) in enumerate(doors):
+        end = max(-c.axle+r+.088,y+step)
+        panel = [(y,top(y)-.016),(y+.016,.701),(end,.46),(end,.285),(end+.027,.239)]
+        if i==2:
+            panel = [(y,top(y)-.019),(y-.026,.756),(y,.703),(end-.083,.57),(end-.026,.482),
+                     (end,.321),(end+.047,.239)]
+        detail.append(ribbon(skin,SIDE_R,smooth_line(panel,4),.005,TRIM,.002))
+        if i:
+            handles(c,skin,detail,y+.139,top(y)-.099)
+    rocker = [(-c.axle+r+.018,.228),(c.axle-r-.018,.228)]
+    detail.extend([ribbon(skin,SIDE_R,rocker,.044,TRIM,.004),
+                   ribbon(skin,SIDE_R,rocker,.009,CHROME if (r5 or benz or saab) else RIM,.008)])
+    if not r5:
+        z = profile.molding
+        intervals = [(b+.176,f-.161)] if golf or benz else [
+            (b+.19,-c.axle-r-.018),(-c.axle+r+.017,c.axle-r-.017),(c.axle+r+.018,f-.19)]
+        for a,d in intervals:
             if d-a<.025:
                 continue
-            z = .54 if c.name=="w123" else .437
-            line = [(a,z),(d,z)]
-            detail.append(ribbon(skin,SIDE_R,line,.108 if c.name=="renault11" else .037,TRIM,.006,crown=.003))
-            if c.name in ("w123","saab99","golf1"):
-                detail.append(ribbon(skin,SIDE_R,[(a,z+.012),(d,z+.012)],.007,CHROME,.011))
-        for s in SIDES:
-            parts.append(ribbon(skin,FROM_TOP,[(s*(w-.166),f-.003),(s*(w-.129),f-.35),
-                                               (s*(w-.116),front+.021)],.005,TRIM))
-            if rear-b>.34:
-                parts.append(ribbon(skin,FROM_TOP,[(s*(w-.148),b+.002),(s*(w-.119),rear-.01)],.005,TRIM))
+            line = [(y,z-y*(.012 if golf or benz else .005)) for y in np.linspace(a,d,9)]
+            detail.append(ribbon(skin,SIDE_R,line,.049 if c.name=="renault11" else .031,TRIM,.005,crown=.005))
+            if benz or saab or golf:
+                detail.append(ribbon(skin,SIDE_R,[(y,v+.01) for y,v in line],.008,CHROME,.011))
     parts.extend(detail+mirrored(detail))
+    filler(c,parts,skin)
+    bonnet(c,parts,skin)
+
+
+def handles(c,skin,detail,y,z):
+    if c.name=="renault5":
+        # On the original 3-door R5 the grip is a scallop at the door edge.
+        y -= .097
+        outline = rounded([(y-.039,z-.063),(y+.028,z-.047),(y+.04,z+.045),(y-.039,z+.067)],.026)
+        detail.append(patch("recess",skin,SIDE_R,outline,TRIM,step=.019))
+    else:
+        chrome = c.name in ("saab99","w123","golf1")
+        width = .176 if chrome else .149
+        z += .012
+        outline = rounded([(y-width/2,z-.033),(y+width/2,z-.033),(y+width/2,z+.028),
+                           (y-width/2,z+.028)],.025)
+        detail.append(patch("cup",skin,SIDE_R,outline,TRIM,step=.02))
+        x = SIDE_R.shoot(skin,(y,z))[0].x
+        detail.append(box((x+.014,y,z+.012),(.028,width-.009,.024),CHROME if chrome else RIM,.011,3))
+        if chrome:
+            detail.append(box((x+.026,y+.008,z+.008),(.008,width-.051,.011),TRIM,.003))
+    pt,n,_ = SIDE_R.shoot(skin,(y-.042,z-.054))
+    detail.append(turned([(-.002,.013),(.005,.013),(.007,.009),(.007,0)],12,CHROME,pt,n))
+    detail.append(tube([pt+n*.008+Vector((0,0,dz)) for dz in (-.006,.006)],.002,TRIM,5))
+
+
+def filler(c,parts,skin):
+    y,z = {"saab99":(-1.601,.794),"renault5":(-1.495,.598),"golf1":(-1.265,.791),
+           "w123":(-1.87,.68),"renault9":(-1.455,.754),"renault11":(-1.452,.761)}[c.name]
+    if c.name in ("w123","renault9","renault11"):
+        path = rounded([(y-.093,z-.062),(y+.093,z-.062),(y+.093,z+.062),(y-.093,z+.062)],.021)
+        parts.append(ribbon(skin,SIDE_R,path,.005,TRIM,closed=True))
+    else:
+        pt,n,_ = SIDE_R.shoot(skin,(y,z))
+        parts.append(turned([(-.008,.053),(.006,.053),(.014,.042),(.016,0)],24,TRIM,pt,n))
+        parts.append(turned([(.016,.01),(.018,0)],12,RIM,pt,n))
+
+
+def bonnet(c,parts,skin):
+    a,_,_,b,_ = c.cab
+    w = c.w
+    for s in SIDES:
+        edge = [(w-.177,c.f-.068),(w-.136,c.f-.34),(w-.121,a+.036)]
+        parts.append(ribbon(skin,FROM_TOP,[(s*x,y) for x,y in edge],.005,TRIM,.002))
+        if b-c.b>.32:
+            parts.append(ribbon(skin,FROM_TOP,[(s*(w-.163),c.b+.065),(s*(w-.127),b-.037)],.005,TRIM))
+        if c.name in ("w123","golf1","renault9","renault11"):
+            parts.append(ribbon(skin,FROM_TOP,[(s*(w-.308),c.f-.096),(s*(w-.241),a+.131)],
+                                .051,PAINT,.001,crown=.006))
+        # Air intake at the base of the windscreen, pressed into the scuttle.
+        for i in range(13):
+            x = (.166 if c.name=="w123" else .045)+.019*i
+            y = a+(.219 if c.name=="saab99" else .11)
+            parts.append(ribbon(skin,FROM_TOP,[(s*x,y),(s*x,y+.087)],.009,TRIM,.002))
+    if c.name=="w123":
+        parts.append(ribbon(skin,FROM_TOP,[(0,a+.12),(0,c.f-.038)],.023,PAINT,.001,crown=.006))
+    # Tailgate outline below the rubber seal. The saloons have a separate
+    # boot shut line on top, running forward to the base of the backlight.
+    hatch = c.name in ("golf1","renault5","renault11")
+    edge = w-(.181 if c.name=="renault5" else .109 if hatch else .156)
+    basal = {"golf1":.675,"renault5":.498,"renault11":.581}.get(c.name,c.tail-.183)
+    line = [(edge,c.tail-.021),(edge-.012,basal+.03),(edge-.033,basal),(0,basal)]
+    parts.append(ribbon(skin,FROM_BACK,line+[(-x,z) for x,z in line[-2::-1]],.005,TRIM,.002))
+    if c.name=="saab99":
+        for s in SIDES:
+            parts.append(ribbon(skin,SIDE_R if s>0 else SIDE_R.mirrored(),
+                                [(a,.78),(1.39,.744),(c.f-.117,.661)],.006,TRIM,.002))
+            pt,n,_ = (SIDE_R if s>0 else SIDE_R.mirrored()).shoot(skin,(1.004,.682))
+            parts.append(turned([(0,.026),(.008,.025),(.013,0)],12,AMBER,pt,n))
+
+
+# Outlines in side elevation. Each point can specify its own corner radius.
+# The W123 has a divider inside the rear door, the 11 has a fixed quarter
+# window, and the 5 and Golf have broad, solid sail panels.
+WINDOWS = {
+    "golf1": [
+        [(.572,.887),(.158,1.3),(-.084,1.319),(-.499,1.321),(-.49,.904)],
+        [(-.56,.905),(-.574,1.319),(-1.108,1.306),(-1.345,.946),(-1.318,.913)]],
+    "renault5": [
+        [(.526,.893),(.051,1.275,.09),(-.224,1.294),(-.473,1.292),(-.47,.913)],
+        [(-.551,.915),(-.562,1.29),(-.95,1.269,.126),(-1.251,.978,.085),(-1.186,.936)]],
+    "w123": [
+        [(.795,.974),(.289,1.311,.092),(.112,1.325),(-.171,1.341),(-.155,.978)],
+        [(-.219,.978),(-.238,1.342),(-.897,1.331),(-.932,.98)],
+        [(-.968,.981),(-.934,1.328),(-1.073,1.311,.057),(-1.382,.986)]],
+    "saab99": [
+        [(.612,.954),(.226,1.297,.083),(-.17,1.321),(-.548,1.317),(-.503,.965)],
+        [(-.565,.966),(-.62,1.314),(-.91,1.293,.084),(-1.244,1.079,.126),
+         (-1.162,1.011,.086),(-.881,.98)]],
+    "renault9": [
+        [(.691,.924),(.173,1.301),(-.184,1.316),(-.164,.932)],
+        [(-.244,.935),(-.264,1.316),(-.908,1.297),(-1.154,1.118),(-1.081,.962)]],
+    "renault11": [
+        [(.691,.924),(.17,1.289),(-.18,1.31),(-.164,.932)],
+        [(-.244,.935),(-.264,1.31),(-.929,1.292),(-1.094,.954)],
+        [(-1.138,.955),(-.971,1.29),(-1.061,1.284),(-1.504,.973)]],
+}
 
 
 def cabin(c, parts, panes):
-    w,z,h = c.w,c.belt,c.height-.077
-    a,p,q,b,m = c.cab
-    benz = c.name=="w123"
-    saab = c.name=="saab99"
+    w = c.w
+    a,p,q,b,_ = c.cab
+    top = shoulder(c)
+    spec = PROFILES[c.name]
+    benz,saab,r5,golf,r11 = (c.name==name for name in ("w123","saab99","renault5","golf1","renault11"))
     chrome = benz or saab
-    rake = .385 if saab else .315
-    def side(y,v):
-        return Vector((w-.069-rake*(v-z)-.073*max(0,-y-1.128),y,v))
+    def rail_height(y):
+        t = (y-q)/(p-q)
+        return c.height-spec.crown-spec.rise*(2*t-1)**2
 
-    lights = [[(a-.096,z+.018),(p-.046,h-.024),(p-.159,h),(m+.032,h),(m+.03,z+.018)]]
-    if c.name in ("w123","renault9","renault11"):
-        split = q+.174
-        lights += [[(m-.032,z+.018),(m-.042,h),(split,h-.014),(split-.105,z+.023)],
-                   [(split-.138,z+.024),(split-.036,h-.018),(q-.041,h-.054),(b+.242,z+.034)]]
-    else:
-        lights.append([(m-.046,z+.02),(m-.052,h),(q+.108,h-.019),(b+.232,z+.047),(b+.275,z+.023)])
-    # Cut the glass openings from a single sloped panel, keeping the pillars
-    # and the gutters continuous between doors.
-    outline = [(a+.026,z-.024),(p+.02,h+.037),(q-.019,h+.032),(b-.025,z-.018)]
-    panel = prism(outline,"x",0,.028,PAINT)
-    holes = [rounded(line,.056 if saab else .032,5) for line in lights]
+    def side(y,v):
+        dz = v-top(y)
+        taper = .069*smooth(q+.286,b,y) + (.084 if saab else .025)*smooth(p-.25,a,y)
+        return Vector((w-.062-taper-spec.slope*dz+.019*math.sin(6.7*dz),y,v))
+
+    # A continuous pressing around the side glass. Subdivide the panel
+    # before giving it the tumblehome and taper of the roof.
+    ring = [(a+.023,top(a)-.051),(p+.021,rail_height(p)-.006)]
+    ring += [(t,rail_height(t)) for t in np.linspace(p,q,21)]
+    ring.extend([(q-.025,rail_height(q)-.012),(b-.018,top(b)-.046)])
+    ring += [(t,top(t)-.05) for t in np.linspace(b,a,19)]
+    holes = [rounded(line,.055 if saab or r5 else .028 if golf else .037,5) for line in WINDOWS[c.name]]
+    panel = prism(ring,"x",0,.032,PAINT)
     cut(panel,[prism(o,"x",-.1,.1,TRIM) for o in holes])
-    for v in panel.data.vertices:
-        v.co.x += side(v.co.y,v.co.z).x-.028
-    panel.data.update()
+    bm = bmesh.new()
+    bm.from_mesh(panel.data)
+    bmesh.ops.triangulate(bm,faces=bm.faces)
+    bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>.17],cuts=3)
+    for v in bm.verts:
+        v.co.x += side(v.co.y,v.co.z).x-.032
+    bm.to_mesh(panel.data)
+    bm.free()
     trim, glass = [panel],[]
     for poly in holes:
-        v,f,_ = fill(poly,.079)
-        o = make("window",[side(*pt) for pt in v],f,GLASS)
-        if sum(face.normal.x*face.area for face in o.data.polygons)<0:
-            o.data.flip_normals()
-        glass.append(o)
-        path = [side(*pt) for pt in poly]
-        trim.append(tube(path,.015,TRIM,8,True))
+        v,f,_ = fill(poly,.102)
+        obj = make("window",[side(*pt)-Vector((.008,0,0)) for pt in v],f,GLASS)
+        if sum(face.normal.x*face.area for face in obj.data.polygons)<0:
+            obj.data.flip_normals()
+        glass.append(obj)
+        path = [side(*pt) for pt in resample(poly,.067)]
+        trim.append(tube(path,.015 if chrome else .017,TRIM,7,True))
         if chrome:
-            trim.append(tube([pt+Vector((.013,0,0)) for pt in path],.006,CHROME,6,True))
-    if c.name in ("golf1","w123"):
-        trim.append(tube([side(a-.32,z+.019),side(a-.32,z+.21)],.012,TRIM))
-    if saab or c.name=="renault5":
-        for i in range(5):
-            y = b+.153+i*.023
-            trim.append(tube([side(y,z+.061)+Vector((.006,0,0)),
-                              side(y+.105,z+.194)+Vector((.006,0,0))],.006,TRIM))
-    trim.append(tube([side(a,z),side(p,h+.026),side(q,h+.026),side(b,z)],.009,CHROME if chrome else TRIM))
-    trim.extend([box((w+.007,a-.18,z+.056),(.149,.036,.027),TRIM,.007),
-                 box((w+.08,a-.181,z+.091),(.15,.064,.1),CHROME if benz else TRIM,.017,rot=(0,0,-.17)),
-                 box((w+.076,a-.214,z+.091),(.13,.009,.08),RIM,.004,rot=(0,0,-.17))])
+            trim.append(tube([pt+Vector((.013,0,0)) for pt in path],.006,CHROME,5,True))
+    if golf or r5:
+        y = a-.314
+        trim.append(tube([side(y,v) for v in np.linspace(top(y)+.019,1.099 if golf else 1.058,7)],.012,TRIM))
+    line = [side(y,top(y)+.009) for y in np.linspace(a,b,42)]
+    trim.append(tube(line,.012,TRIM,7))
+    if chrome or golf:
+        trim.append(tube([v+Vector((.01,0,-.004)) for v in line],.007,CHROME,6))
+    # Rain gutter curves from the A pillar around both ends of the roof.
+    gutter = [(a,top(a))]+bend((a,top(a)),(p,rail_height(p)-.01),(p-.3,rail_height(p-.3)-.01),.077,7)
+    gutter += [(y,rail_height(y)-.009) for y in np.linspace(p-.09,q+.09,21)]
+    gutter += bend((q+.28,rail_height(q+.28)-.01),(q,rail_height(q)-.01),(b,top(b)),.077,7)
+    gutter.append((b,top(b)))
+    trim.append(tube([side(*pt)+Vector((.007,0,0)) for pt in resample(gutter,.04,False)],
+                     .01,CHROME if chrome or golf else TRIM))
+    if r5:
+        # Vent in the rear roof pillar, ahead of the vertical tail lights.
+        vent = rounded([(-1.345,.957),(-1.122,1.24),(-1.204,1.239),(-1.451,.958)],.018)
+        v,f,_ = fill(vent,.04)
+        grille = make("air intake",[side(*pt)+Vector((.006,0,0)) for pt in v],f,TRIM)
+        if sum(p.normal.x*p.area for p in grille.data.polygons)<0:
+            grille.data.flip_normals()
+        trim.append(grille)
+        for t in np.linspace(.075,.925,12):
+            z = .956+.284*t
+            trim.append(tube([side(-1.437+.24*t+u,z)+Vector((.012,0,0)) for u in (0,.081)],.0045,SEAT,5))
+    if saab:
+        for i in range(10):
+            y = -1.392+.022*i
+            trim.append(tube([side(y+.061*t,.941+.062*t)+Vector((.009,0,0)) for t in (0,1)],.007,TRIM,6))
+    if r11:
+        trim.append(tube([side(-1.58+.45*t,.968+.32*t) for t in (0,1)],.018,TRIM))
+    # Quarter-window mirror mount with a separate rear-facing reflector.
+    y = a-.223
+    z = top(y)+.074
+    x = side(y,z).x
+    trim.extend([tube([(x,y,z-.039),(w+.058,y-.034,z-.007)],.021,TRIM),
+                 box((w+.082,y-.033,z+.022),(.155,.073,.107),CHROME if benz else TRIM,.028,4,rot=(0,0,-.22)),
+                 box((w+.078,y-.069,z+.022),(.132,.009,.083),RIM,.004,rot=(0,0,-.22))])
     parts.extend(trim+mirrored(trim))
     panes.extend(glass+mirrored(glass))
-    us = np.linspace(-1,1,23)
+    us = np.linspace(-1,1,25)
     rows = []
-    for t in np.linspace(0,1,22):
-        y = p+(q-p)*t
-        rise = math.sin(math.pi*t)
-        rows.append([(u*(side(y,h+.022).x+.009),y,h+.029+.022*rise+.026*(1-u*u)) for u in us])
+    for y in np.linspace(p,q,25):
+        z = rail_height(y)
+        rows.append([(u*(side(y,z).x+.007),y,z+spec.crown*(1-.63*u*u-.37*u**6)) for u in us])
     roof = sheet(rows,PAINT,(0,0,-1))
     thicken(roof,.029)
     parts.append(roof)
     for s,foot,eave in [(1,a,p),(-1,b,q)]:
+        bend_depth = .158 if saab and s>0 else .109 if r11 and s<0 else .066
+        if s<0:
+            bend_depth = min(bend_depth,foot-c.b-.034)
         def screen(u,t):
             y = foot+(eave-foot)*t
-            v = (max(z,c.tail if s<0 else z)+.015)*(1-t)+(h+.026)*t
-            bend = .17 if saab and s>0 else .057
-            return Vector((u*(side(y,v).x-.017),y+s*bend*(1-u*u)*(1-.9*t),v+(.026*t+.02*(1-t))*(1-u*u)))
-        panes.append(sheet([[screen(u,t) for u in us] for t in np.linspace(0,1,6)],GLASS,(0,-s,0)))
+            z = (top(foot)+.002)*(1-t)+(rail_height(eave)-.006)*t
+            dy = bend_depth*(1-t)*(1-u*u)+(.024 if not r11 or s>0 else .091)*4*t*(1-t)*(1-u**4)
+            return Vector((u*(side(y,z).x-.023),y+s*dy,
+                           z+spec.crown*t*(1-.63*u*u-.37*u**6)+(.038 if saab else .024)*(1-t)*(1-u*u)))
+        panes.append(sheet([[screen(u,t) for u in us] for t in np.linspace(0,1,8)],GLASS,(0,-s,0)))
         for t in (0,1):
             path = [screen(u,t) for u in us]
-            parts.append(tube(path,.019,TRIM))
+            parts.append(tube(path,.021,TRIM))
             if chrome:
                 parts.append(tube([v+Vector((0,s*.016,.008)) for v in path],.005,CHROME))
         for u in SIDES:
-            parts.append(tube([screen(u,t) for t in np.linspace(0,1,10)],.024,PAINT))
-        if s==1 or c.name in ("renault11","golf1","renault5"):
+            path = [screen(u,t) for t in np.linspace(0,1,13)]
+            parts.append(tube(path,.027,TRIM if r11 and s<0 else PAINT))
+            parts.append(tube([v+Vector((-.018*u,s*.012,.004)) for v in path],.012,TRIM))
+        if s==1 or r11 or golf or r5:
             for u in ((-.46,.42) if s==1 else (0,)):
-                parts.append(tube([screen(u+v,.082+.076*v)+Vector((0,s*.012,0))
+                parts.append(tube([screen(u+v,.082+.076*v)+Vector((0,s*.016,.006))
                                    for v in np.linspace(-.371,.371,11)],.008,TRIM))
-                parts.append(tube([screen(u+.24,0),screen(u,.082)+Vector((0,s*.01,0))],.005,TRIM))
-
-
-def van(c,parts,panes):
-    f,b = c.f,c.b
-    # Corrugated cargo body, sliding cab doors and split rear doors.
-    parts.extend([box((0,(b+.686)/2,1.744),(1.975,.686-b,1.033),PAINT,.065,4),
-                  box((0,(b+f-.19)/2,2.25),(1.979,f-b-.19,.158),ENAMEL,.078,6),
-                  box((0,(b+f-.158)/2,2.185),(2,f-b-.158,.038),RIM,.018)])
-    # Crown the roof across the cab and along the cargo bay.
-    roof = parts[-2]
-    bm = bmesh.new()
-    bm.from_mesh(roof.data)
-    bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>1.5],cuts=7,use_grid_fill=True)
-    for v in bm.verts:
-        x,y,z = v.co
-        v.co.z += .017*(1-x*x)*(1-((y+.205)/2.17)**2)
-    bm.to_mesh(roof.data)
-    bm.free()
-    for x in np.linspace(-.81,.81,10):
-        parts.append(box((x,-.21,2.334),(.059,3.98,.031),ENAMEL,.014))
-    for s in SIDES:
-        for z in np.linspace(.746,1.197,9):
-            parts.append(box((s*.986,(b+.51)/2,z),(.031,.4-b,.029),PAINT,.013))
-        for y in (-1.516,-.145):
-            parts.append(box((s*.985,y,1.725),(.026,1.222,.68),PAINT,.013))
-            parts.append(box((s*.998,y,1.725),(.014,1.184,.639),ENAMEL,.006))
-        parts += [box((s*.976,1.301,2.111),(.062,1.325,.157),PAINT,.024),
-                  box((s*.983,.697,1.691),(.056,.118,.838),PAINT,.017),
-                  box((s*.98,1.11,1.683),(.046,.044,.819),TRIM,.008),
-                  box((s*.99,.716,1.14),(.034,.046,.179),TRIM,.012),
-                  box((s*.979,.317,1.346),(.045,1.38,.034),RIM,.012),
-                  tube([(s*.943,f-.017,1.257),(s*.941,f-.195,2.139)],.059,PAINT),
-                  tube([(s*.978,1.814,1.341),(s*1.173,1.736,1.577)],.013,TRIM),
-                  box((s*1.164,1.736,1.653),(.135,.059,.239),TRIM,.022),
-                  box((s*1.164,1.706,1.653),(.11,.008,.214),RIM,.004)]
-        line = [(s*.965,y,z) for y,z in rounded([(.734,1.291),(.734,2.045),(f-.209,2.045),(f-.051,1.291)],.042)]
-        panes.append(make("side",line,[list(range(len(line)))[::-s]],GLASS))
-        parts.append(tube(line,.022,TRIM,8,True))
-        parts.append(tube([(s*.997,.637,.397),(s*.997,.637,1.283)],.006,TRIM))
-        parts.append(box((s*.446,b-.008,1.713),(.804,.014,.664),TRIM,.007))
-        panes.append(box((s*.446,b-.021,1.713),(.753,.013,.608),GLASS,.006))
-    parts.extend([box((0,b-.019,1.306),(.009,.015,1.712),TRIM),
-                  box((0,b-.016,.775),(1.804,.013,.013),TRIM),
-                  box((0,f-.223,2.121),(1.896,.095,.139),PAINT,.041)])
-    def screen(u,t):
-        return Vector((u*.931,f-.009-.171*t+.036*(1-u*u),1.294+.779*t))
-    panes.append(sheet([[screen(u,t) for u in np.linspace(-1,1,25)] for t in (0,1)],GLASS,(0,-1,0)))
-    for t in (0,1):
-        parts.append(tube([screen(u,t) for u in np.linspace(-1,1,25)],.026,TRIM))
-    for s in SIDES:
-        parts.append(tube([screen(s*.5+u,.1+u*.104)+Vector((0,.012,0)) for u in np.linspace(-.35,.35,9)],.012,TRIM))
+                parts.append(tube([screen(u+.24,0),screen(u,.082)+Vector((0,s*.02,.008))],.006,TRIM))
+    if c.name.startswith("renault"):
+        mount = Vector((0,p-.143,rail_height(p-.143)+spec.crown))
+        parts.append(turned([(-.006,.025),(.023,.017),(.03,.009)],14,TRIM,mount,(0,0,1)))
+        parts.append(tube([mount,mount+Vector((0,-.39,.33))],.004,TRIM,6))
 
 
 def inside(c,parts):
@@ -283,141 +447,16 @@ def inside(c,parts):
                   tube([(-x,y+.54,z+.249),(-x,y+.303,z+.34)],.036,TRIM)])
 
 
-def face(c,parts):
-    name,w,f,b = c.name,c.w,c.f,c.b
-    benz,van_body,r5,r9,r11,saab,golf = [name==k for k in ("w123","j7","renault5","renault9","renault11","saab99","golf1")]
-    chrome = benz or van_body
-    z = .912 if van_body else c.nose-.14
-    def bar(x,y,h,width,depth,height,mat,r=.006):
-        parts.append(box((x,y,h),(width,depth,height),mat,r))
-    def ring(x,y,h,r,mat):
-        parts.append(tube([(x+r*math.cos(a),y,h+r*math.sin(a)) for a in np.linspace(0,math.tau,32,False)],.006,mat,7,True))
-    def lens(x,h,r):
-        parts.append(turned([(0,r),(.028,r),(.033,r*.94),(.043,0)],28,LAMP,(x,f+.041,h),(0,1,0)))
-        ring(x,f+.074,h,r,CHROME)
-    for s,y in [(1,f),(-1,b)]:
-        level = .482 if van_body else .442 if benz else .387
-        depth = .205 if r5 else .104 if chrome else .146
-        bar(0,y+s*.049,level,2*w-.031,.128,depth,CHROME if chrome else TRIM,.041)
-        if chrome or saab:
-            bar(0,y+s*.109,level,2*w-.105,.008,.044 if chrome else .013,TRIM if chrome else CHROME,.003)
-        for k in SIDES:
-            bar(k*(w-.045),y-s*.105,level,.094,.36,depth,TRIM,.026)
-        if r5:
-            for dh in (-.057,-.026,.005):
-                bar(0,y+s*.112,level+dh,1.361,.007,.008,CABIN,.003)
-    grille = .615 if benz else .902 if van_body else 1.12 if r5 else 2*w-.119
-    gh = .422 if van_body else .318 if benz else .105 if r5 else .211
-    bar(0,f+.011,z,grille,.052,gh,TRIM,.024)
-    for i in range(9 if van_body else 6):
-        h = z+gh*((i+.5)/(9 if van_body else 6)-.5)
-        bar(0,f+.046,h,grille-.038,.02,.012,CHROME if benz or van_body else TRIM,.004)
-    if benz:
-        outline = rounded([(-.314,z-.165),(.314,z-.165),(.314,z+.182),(-.314,z+.182)],.036)
-        parts.append(tube([(x,f+.062,h) for x,h in outline],.018,CHROME,10,True))
-        bar(0,f+.067,z,.015,.017,.336,CHROME)
-        ring(0,f+.042,z+.233,.047,CHROME)
-        for a in np.linspace(0,math.tau,3,False):
-            parts.append(tube([(0,f+.042,z+.233),(.047*math.sin(a),f+.042,z+.233+.047*math.cos(a))],.005,CHROME))
-    elif golf:
-        ring(0,f+.072,z,.067,CHROME)
-        for h in (.014,-.017):
-            span = .056 if h<0 else .03
-            parts.append(tube([(-span,f+.074,z+.045),(0,f+.074,z+h-.034),(span,f+.074,z+.045)],.006,CHROME))
-    elif van_body:
-        parts.append(lettering("P E U G E O T",(0,f+.024,1.202),False,CHROME,.066))
-    elif saab:
-        bar(0,f+.058,z,.198,.016,.079,TRIM)
-        parts.append(lettering("SAAB",(0,f+.069,z),False,PLATE,.059))
-    else:
-        parts.append(tube([(0,f+.069,z+.056),(.041,f+.069,z),(0,f+.069,z-.056),(-.041,f+.069,z)],.009,CHROME,8,True))
-    for s in SIDES:
-        if benz:
-            bar(s*.547,f+.026,z,.422,.046,.225,RIM)
-            lens(s*.626,z,.096)
-            lens(s*.431,z,.074)
-        elif van_body or golf:
-            lens(s*(.718 if van_body else .548),z,.111 if van_body else .096)
-        elif r11:
-            for x in (.384,.618):
-                bar(s*x,f+.056,z,.213,.045,.147,HEAD,.013)
-        else:
-            bar(s*(w-.267 if not r5 else .545),f+.046,z,.298 if not r5 else .243,.058,.167,HEAD,.016)
-        if golf or r11:
-            bar(s*.544,f+.108,.395,.168,.017,.055,AMBER)
-        elif van_body:
-            bar(s*.875,f+.029,z,.068,.071,.104,AMBER)
-        elif r5:
-            bar(s*.539,f+.115,.434,.172,.009,.048,AMBER,.004)
-        else:
-            bar(s*(w-.092),f+.013,z,.107,.099,.203,AMBER,.016)
-            if saab:
-                bar(s*(w-.092),f+.059,z-.052,.103,.015,.084,REFLECTOR)
-    plate_z = .635 if van_body else .322 if r5 else .38
-    plate_y = f+.077 if van_body else f+.121
-    parts.extend(number_plate(Vector((0,plate_y,plate_z)),False,TRIM,PLATE,label=c.plate))
-    rz = .921 if van_body else c.tail-(.25 if r5 else .204)
-    bar(0,b-.008,rz,.561,.018,.16,TRIM if not benz else PAINT)
-    parts.extend(number_plate(Vector((0,b-.029,rz)),True,TRIM,PLATE,label=c.plate))
-    for s in SIDES:
-        if r5 or van_body:
-            x = s*(w-.103)
-            bar(x,b-.019,rz,.138,.061,.354,TRIM,.019)
-            for dh,m in [(.109,AMBER),(0,TAIL),(-.111,REFLECTOR)]:
-                bar(x,b-.047,rz+dh,.115,.035,.097,m)
-            if r5:
-                for i in range(6):
-                    bar(x,b-.008,rz+.183+.009*i,.122,.027,.005,TRIM,.002)
-        else:
-            x = w-.272
-            bar(s*x,b-.016,rz,.442,.048,.207,TRIM,.014)
-            bar(s*x,b-.043,rz-.043,.421,.028,.092,TAIL)
-            for dx,m in [(-.139,REFLECTOR),(0,TAIL),(.139,AMBER)]:
-                bar(s*(x+dx),b-.043,rz+.049,.134,.028,.081,m)
-            if benz:
-                for i in range(7):
-                    bar(s*x,b-.058,rz-.081+i*.027,.414,.005,.005,TRIM,.002)
-    if r9:
-        for s in SIDES:
-            bar(s*(w-.271),b-.059,rz+.049,.408,.006,.078,AMBER,.002)
-    if r11:
-        bar(0,b-.025,c.tail-.048,1.46,.079,.047,TRIM,.017)
-    if not van_body:
-        parts.append(lettering({"w123":"230 E","saab99":"SAAB 99","golf1":"GOLF CL",
-                                "renault5":"RENAULT 5","renault9":"RENAULT 9","renault11":"RENAULT 11"}[name],
-                               (-.433,b-.006,c.tail-.059),True,CHROME,.043))
-    parts.append(tube([(-.419,b+.217,.213),(-.419,b-.093,.19)],.024,TRIM,14))
-
-
-def wheel(c):
-    r = c.radius
-    w = min(.097,r*.266)
-    rim = r*.61
-    tire = [(-w*.8,rim),(-w,r*.82),(-w*.89,r*.946),(-w*.68,r),
-            (-.033,r),(-.029,r-.008),(-.025,r),(.025,r),(.029,r-.008),
-            (.033,r),(w*.68,r),(w*.89,r*.946),(w,r*.82),(w*.8,rim)]
-    cap = c.name in ("w123","j7","saab99")
-    profile = [(-w*.8,0),(-w*.8,rim),(w*.8,rim+.004),(w*.85,rim-.004),
-               (w*.51,rim*.79),(w*.67,rim*.64),(w*.93,rim*.58),(w,rim*.38),(w,0)]
-    objs = [lathe(tire[::-1],36,lambda i:TIRE),
-            lathe(profile[::-1],36,lambda i: CHROME if cap and i<3 else TRIM if i==0 else RIM)]
-    for a in np.linspace(0,math.tau,16 if cap else 10,False):
-        objs.append(box((w*.62,rim*.785*math.cos(a),rim*.785*math.sin(a)),(.012,.024,.038),TRIM,.005,1,rot=(a,0,0)))
-    if c.name=="w123":
-        for a in np.linspace(0,math.tau,3,False):
-            objs.append(tube([(w+.002,0,0),(w+.002,.049*math.cos(a),.049*math.sin(a))],.005,TRIM))
-    for o in objs:
-        finish(o,32)
-    return join("wheel",objs)
-
-
 def build(c):
     parts,panes = [],[]
-    shell(c,parts)
-    (van if c.name=="j7" else cabin)(c,parts,panes)
+    if c.name=="j7":
+        build_j7(c,parts,panes)
+    else:
+        shell(c,parts)
+        cabin(c,parts,panes)
+        face(c,parts)
     inside(c,parts)
-    face(c,parts)
-    for o in parts:
+    for o in parts+panes:
         finish(o,33)
     return join("body",parts),join("glass",panes),wheel(c)
 
@@ -429,5 +468,5 @@ if __name__ == "__main__":
             continue
         def hidden(pt):
             return abs(pt.x)<car.w-.13 and -.97<pt.y<car.cab[0]-.13 and pt.z<car.height-.16
-        run(Spec(car.name,car.axle,car.radius,car.radius*.532,car.track/2,car.radius*.61,hidden),
+        run(Spec(car.name,car.axle,car.radius,car.radius*.532,car.track/2,car.radius*.61,hidden,lift=.016),
             lambda: build(car))

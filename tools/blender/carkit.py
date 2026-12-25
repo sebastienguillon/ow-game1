@@ -306,6 +306,15 @@ def cut(o, tools):
         bpy.data.objects.remove(t)
 
 
+def cut_body(hull, tools):
+    """Keep the original wing reflections across wheel tubs and cabin cutouts."""
+    original = hull.copy()
+    original.data = hull.data.copy()
+    cut(hull, tools)
+    keep_reflections(hull, original)
+    bpy.data.objects.remove(original)
+
+
 def ribbon(skin, frame, line, width, material, offset=.0012, closed=False, step=.03, crown=0.0):
     """A thin strip following a line on the skin: panel gaps, window seals, arch lips."""
     pts = resample(line, step, closed)
@@ -743,7 +752,11 @@ def far_copy(spec, car, pane, target=4200):
                 parts.append(o)
     for o in parts:
         finish(o, 40)
-    return join("far", parts)
+    far = join("far", parts)
+    # Decimation may leave duplicate faces. Remove them before baking the
+    # per-corner light and material data so the glTF exporter needn't repair it.
+    far.data.validate()
+    return far
 
 
 def count(o):
