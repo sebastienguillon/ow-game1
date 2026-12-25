@@ -38,6 +38,7 @@ var kind := "landau"
 var paint := Color.WHITE
 var fleet: TrafficManager.Fleet  ## The cars of the same kind.
 var rail: InstanceBatch      ## What draws the car while it is on rails.
+var has_shadow := false      ## True while this rail car has an active shadow proxy in fleet.shadow.
 var think_every := 6         ## Ticks between decisions on rails.
 var roll_every := 1          ## Ticks between rail movement updates (1 near, 2 mid, 4 far/behind).
 var pinned := false          ## Never put on rails or removed (the player's car in demo mode).
@@ -366,10 +367,10 @@ func roll(delta: float) -> void:
 	fwd = fwd.lerp(_seg_dir, minf(speed * delta * 0.5, 1.0)).normalized()
 
 
-## Position and orientation of the car body while on rails.
+## Position and orientation of the car body while on rails (origin on the road, matching Vehicle.body_mesh).
 func rail_transform() -> Transform3D:
 	return Transform3D(Vector3(-fwd.z, 0.0, fwd.x), Vector3.UP, Vector3(-fwd.x, 0.0, -fwd.z),
-		Vector3(pos.x, fleet.ride_height, pos.z))
+		Vector3(pos.x, 0.0, pos.z))
 
 
 # --- Route planning ----------------------------------------------------------
