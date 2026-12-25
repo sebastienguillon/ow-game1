@@ -2,8 +2,8 @@ class_name ParisAround
 extends Node3D
 ## The city as it is seen from afar, always in memory: a light version of all chunks, drawn until ChunkManager has
 ## loaded the chunk itself; the famous buildings, as they are (with pre-baked reach LODs and distance-gated shadows);
-## a kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon with
-## the landmarks that stand out of them. Built once, on worker threads.
+## a kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon.
+## Built once, on worker threads.
 ##
 ## The light version comes in large pieces, a sheet of the map each: hundreds of chunks on their own would keep the processor
 ## busy. The shaders leave out the chunks that are loaded (patchwork.gdshaderinc).

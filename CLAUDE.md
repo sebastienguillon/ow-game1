@@ -81,7 +81,8 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
 Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre with its churches and
 palaces, the sounds of the city, the area grown east to the Marais and Canal Saint-Martin, then south to
-Montparnasse, the Panthéon and the Jardin des Plantes, then north past the stations to the Batignolles and Montmartre (6 × 5.6 km).
+Montparnasse, the Panthéon and the Jardin des Plantes, then north past the stations to the Batignolles and Montmartre (6 × 5.6 km), Gare Saint-Lazare, the
+outdoor stairs and the street names of 1984.
 The next landmarks to model are in the west (École militaire, Chaillot,
 Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
 
@@ -91,8 +92,9 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   about 4.2 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
   area. Each step's file starts with what it does. A full bake can change about 470 MB in git. Commit it once per piece.
-- The map is baked in 42 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
-  `bake.py seams` shows where it does not. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
+- The map is baked in 42 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
+  A sheet judges a face by the part it sees, so `seams.py` settles differences after the step ground. Every bake ends with `seams`, which lists what is
+  left: a few harmless places (two on 2026-12-25), never a long edge. The test `_check_sheet_edges` measures the finished ground on both sides of every edge. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
   do not edit them while one runs.
 - Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
   a whole sheet at a time (`far_i_j.bin`), and the shaders leave out the loaded chunks (`patchwork.gdshaderinc`, a mask with a pixel per
@@ -104,12 +106,16 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   1984), `OURS`, `SCRUBBED` (streets rebuilt since) and `REOPENED` (closed to cars since) in `ground.py` and `parks.py`. Compare every sheet with
   the photo: gardens in the middle of avenues, courtyards and bridges are where the survey says least. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
   Run `fetch.py` again, then a full `bake.py`. The width determines the chunk numbers in every far mesh, and new street names can shift the plates on any sheet.
+  Look up what the new streets were called in 1984: `THEN` in `street_things.py` has the renamed ones, `NAMELESS` those opened or named since (no plate).
   `street_things.names_picture` picks the column count for `names.png`. The shader divides the texture dimensions by the plate
   size (256 × 132). If that size changes, update `paris.gdshader` too. Reimport the texture before checking street signs.
 - Over the railway yards the ground scan can follow the track bed under a road. Check the deck scan and join the two
   approaches with `RAMPS` in `ground.py`. The visible tracks use the finished ground triangles in `bake.station_tracks`.
   The elevated part of line 2 follows the 3D rail survey in `metro.py`. Its three station buildings are excluded
   from ordinary houses in `ground.LATER`. Keep the piers clear of turning traffic and pedestrian paths.
+- `stairs.py` draws every outdoor stairway from the step edges of the street survey (`MarcheEscalier`). In parks, where the survey ends at
+  the gates, and in its gaps it follows the register's lines of kind "Escalier". The ground is never as even as the steps: it is cut out under them (`cut`),
+  and small walls close the sides. One walks on a ramp through the middle of the steps: no staircase for the physics.
 - Parks are laid out in `parks.py`. Small ones come from the register with a plain layout (`SMALL`); the big ones and those that look wrong are
   drawn by hand in `PARKS`. Open ground behind houses becomes lawn (`yards`), but not in the old part (`OLD_PART`).
 - Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`. The Eiffel Tower and
@@ -126,7 +132,8 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   same line, so it cuts at fixed places. The test `_check_lanes` finds lanes that lie more than 0.8 m off the ground.
 - Bridges: the survey's lines on a deck are often missing or stop early. `BRIDGE_AXES` (`ground.py`) gives measured centre lines and `ROADWAYS` the part open to cars.
   The narrow canal bridges take their height from both landings. `crossings.py` draws the raised reaches of the canal on either side of the lock.
-- Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
+- Only data under the Licence Ouverte (docs/CREDITS.md), never the ODbL: no OpenStreetMap, and of opendata.paris.fr only the street survey (PCRS)
+  unless the page of a file says Licence Ouverte. The borders of the arrondissements (`ParisDistricts`) come from BD TOPO through `tools/paris/districts.py`. The photos are to look at: nothing of them
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
   to the ground wherever that is (moat, light wells).

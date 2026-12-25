@@ -309,24 +309,62 @@ def models():
 
 # --- Places ---------------------------------------------------------------------------------------
 
-# Names given after 1984.
+# Streets that got their name after 1984, and what they were called then. Checked against the city's register of street names.
 THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Notre-Dame - Place Jean-Paul II": "Parvis Notre-Dame", "Quai de la Corse - Pasquale Paoli": "Quai de la Corse",
     "Place du Pont Neuf - Christo et Jeanne-Claude": "Place du Pont Neuf", "Place de l'Hôtel de Ville-Esplanade de la Libération": "Place de l'Hôtel de Ville",
     "Quai du Marché Neuf-Maurice Grimaud": "Quai du Marché Neuf", "Quai Aimé Césaire": "Quai des Tuileries", "Quai François Mitterrand": "Quai du Louvre",
     "Quai Valéry Giscard d'Estaing": "Quai Anatole France", "Rue Gaston Gallimard": "Rue Sébastien Bottin", "Place Michel Debré": "Carrefour de la Croix Rouge",
-    "Passage de la Canopée": "Forum des Halles"}
+    "Passage de la Canopée": "Forum des Halles", "Avenue Myron Herrick": "Avenue Myron T. Herrick", "Rue Bruno Coquatrix": "Rue Édouard VII", "Rue Kepler": "Rue Keppler",
+    "Place Paul-Émile Victor": "Place Jean-Henry Dunant", "Rond-point des Champs Élysées-Marcel Dassault": "Rond-point des Champs Élysées", "Rue de l'Amiral Hamelin": "Rue Hamelin",
+    "Rue du Chevalier de Saint-George": "Rue Richepance", "Rue Maria Brignole": "Rue Brignole", "Rue Benjamin Franklin": "Rue Franklin", "Quai Jacques Chirac": "Quai Branly",
+    "Rue de la Légion d'Honneur": "Rue de Bellechasse", "Rue de Buenos Aires": "Rue de Buenos Ayres", "Rue Marietta Alboni": "Rue de l'Alboni", "Rue André Mazet": "Rue Mazet",
+    "Rue Jean Pierre-Bloch": "Rue Alexis Carrel", "Rue Juliette Récamier": "Rue Récamier", "Place de Fontenoy - Unesco": "Place de Fontenoy", "Rue Marie Pape-Carpantier": "Rue Pape-Carpentier",
+    # In the east.
+    "Rue Charles-François Dupuis": "Rue Dupuis", "Rue Michel Blanc": "Rue du Parc Royal", "Rue Madame de Sévigné": "Rue de Sévigné", "Rue Milo Adoner": "Rue du Marché des Blancs Manteaux",
+    "Passage Walter Benjamin": "Rue des Écouffes", "Rue Pierre Seel": "Rue Ferdinand Duval", "Allée des Justes Parmi les Nations": "Rue Grenier sur l'Eau",
+    # In the south.
+    "Rue Germaine de Staël": "Rue de Staël", "Villa de l'Astrolabe": "Impasse de l'Astrolabe", "Villa du Mont Tonnerre": "Impasse du Mont Tonnerre", "Villa Garnier": "Impasse Garnier",
+    "Rue Caroline et William Herschel": "Rue Herschel", "Rue Marguerite Boucicaut": "Rue Boucicaut",
+    # In the north.
+    "Rue Jouffroy d'Abbans": "Rue Jouffroy", "Rue Louis Puteaux": "Rue Puteaux", "Rue de Saint-Pétersbourg": "Rue de Léningrad", "Rue Pierre Fontaine": "Rue Fontaine",
+    "Boulevard Marguerite de Rochechouart": "Boulevard de Rochechouart", "Rue Marguerite de Rochechouart": "Rue de Rochechouart", "Rue Jean-Baptiste Pigalle": "Rue Pigalle",
+    "Passage Roux": "Impasse Roux", "Rue Jean-Baptiste Say": "Rue Say", "Rue Bernoulli": "Rue Bernouilli", "Rue Catherine de la Rochefoucauld": "Rue de La Rochefoucauld",
+    "Rue Henry Monnier": "Rue Henri Monnier", "Place Napoléon III": "Place de Roubaix", "Rue Louise-Émilie de La Tour d'Auvergne": "Rue de La Tour d'Auvergne",
+    "Impasse Louise-Emilie de la Tour d'Auvergne": "Impasse de La Tour d'Auvergne", "Place de l'Europe - Simone Veil": "Place de l'Europe", "Rue Marie-Éléonore de Bellefond": "Rue de Bellefond",
+    "Place Yvon et Claire Morandat": "Place Yvon Morandat",
+    # Montmartre and the Batignolles.
+    "Rue Camille Pissarro": "Rue Pissaro", "Rue de l'Olive": "Rue L'Olive", "Place Casadesus": "Place des Quatre Frères Casadesus", "Rue Jean Oestreicher": "Rue Pablo Casals",
+    "Rue Paul Laurent": "Impasse d'Aubervilliers", "Rue Jules Renard": "Place Jules Renard"}
+
+# Opened or named since, so they have no plates.
+NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révérend Père Carré", "Place Henri Salvador", "Passage des Jacobins", "Place René Cassin", "Allée André Breton", "Rue Baltard",
+    "Allée Jules Supervielle", "Allée Blaise Cendrars", "Passage des Lingères", "Place Marguerite de Navarre", "Avenue Hussein Ier de Jordanie", "Rue Paul et Jean Lerolle", "Place Edwige Feuillère",
+    "Place de Sydney", "Place René Char", "Allée de Beaupassage Antoine Alléno", "Rue Edgar Faure", "Place Alfred Sauvy", "Rue Georges Dumézil", "Rue George Bernard Shaw", "Rue Leroi-Gourhan",
+    "Place Le Corbusier", "Allée du Révérend Père Michel Riquet", "Place Marcel Cerdan", "Place René Laennec", "Avenue Roger Cahen", "Ruelle au Père Fragile", "Place Ousmane Sow",
+    # In the east.
+    "Allée du Professeur Jean Bernard", "Impasse du 49 Faubourg Saint-Martin", "Villa du Lavoir", "Place Olympe de Gouges", "Rue de Hesse", "Rue du Grand Veneur", "Allée Arnaud Beltrame",
+    "Passage de l'Île Louviers",
+    # In the south.
+    "Rue Jacques-Henri Lartigue", "Villa Jean-Baptiste Luquet", "Rue Marie Skobtsov", "Villa Marie Vassilieff", "Passage Jaillot", "Parvis Abdelkader Mesli", "Rue David Bowie",
+    "Avenue Pierre Mendès France", "Allée du Capitaine Dronne", "Allée du Chef d'Escadron de Guillebon", "Place Bernard Halpern",
+    # In the north.
+    "Place Jan Karski", "Place de Dublin", "Rue Georg Friedrich Haendel", "Cours Paul Ricard", "Allée Louis de Funès", "Passage Roland Topor",
+    # Montmartre and the Batignolles.
+    "Rue Christine de Pisan", "Rue Mstislav Rostropovitch", "Rue de la Barrière Blanche", "Rue Georges Picquart", "Square Paul Paray", "Place Françoise Dorin", "Place Saint-Jean",
+    "Rue des Tapisseries", "Allée Yvette Guilbert", "Rue Maxime Lisbonne", "Esplanade Nathalie Sarraute", "Rue Louis Vierne", "Belvédère de la Bohème", "Rue Romy Schneider", "Place Marcel Aymé",
+    "Place de Jérusalem", "Rue Jaïc Domergue", "Rue Charles Tournemire", "Voie Bc/17", "Cité Yves Klein", "Rue Boris Vian")
+letters = lambda name: "".join(filter(str.isalpha, name.lower()))
+IN_1984 = {**{letters(new): old for new, old in THEN.items()}, **{letters(new): "" for new in NAMELESS}}
 
 
 def name_of(p):
+    """What a street of the survey was called in 1984, or "" if it had no name."""
     n = " ".join((p.get("nom_voie_ban_gauche") or p.get("nom_voie_ban_droite") or "").split())
     if not n and p.get("nom_collaboratif_gauche") == "PONT D'AUSTERLITZ":
         return "Pont d'Austerlitz"
     if p.get("nom_collaboratif_gauche") == "PONT MARIA CASARES":
         return "Pont Eugène-Varlin"
-    for new, old in THEN.items():
-        if "".join(filter(str.isalpha, n.lower())) == "".join(filter(str.isalpha, new.lower())):
-            return old
-    return n
+    return IN_1984.get(letters(n), n)
 
 
 def place(r, roads, levels, b, planted, cafes, names, log):

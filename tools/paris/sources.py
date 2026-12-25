@@ -172,6 +172,18 @@ def survey():
     return out
 
 
+def step_edges():
+    """The edges of the steps outdoors, in the street survey: a list of lines."""
+    cache = os.path.join(RAW, "survey.pickle")
+
+    def everything():
+        with open(cache, "rb") as f:
+            return [p for p, _ in pickle.load(f)["MarcheEscalier"]]
+    if window is None:
+        return everything()
+    return _in_window("steps", cache, lambda: (((*p.min(axis=0), *p.max(axis=0)), p) for p in everything()))
+
+
 def heights(kind, box, tile=1000, per_meter=2):
     """MNT (ground) or MNH (what stands on it) for box = (x0, y0, x1, y1), with 2 pixels per meter or 1; row 0 is the north edge."""
     x0, y0, x1, y1 = box

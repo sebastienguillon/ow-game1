@@ -4,7 +4,7 @@
 
 Everything goes to tools/paris/raw/ (not in git, about 4.2 GB). Files that are already there are kept.
 Sources, all under the French "Licence Ouverte" (free to use and sell, with credit; see docs/CREDITS.md):
-- IGN, BD TOPO: buildings with their heights, streets, railways, the river, bridges
+- IGN, BD TOPO: buildings with their heights, streets, railways, the river, bridges, the borders of the arrondissements
 - IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
 - IGN, BD ORTHO: aerial photos, to look at only; nothing of them is in the game
 - Ville de Paris, PCRS: the survey of the streets: curbs, facades, trees, lamps
@@ -25,7 +25,7 @@ WMS = "https://data.geopf.fr/wms-r/wms"
 CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/attachments/paris%02d_20261130_3949zip"
 LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
     "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
-    "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere", "troncon_de_voie_ferree")
+    "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere", "troncon_de_voie_ferree", "arrondissement_municipal")
 DISTRICTS = tuple(range(1, 20))
 PAGE = 5000
 

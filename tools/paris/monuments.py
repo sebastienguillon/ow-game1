@@ -1,7 +1,7 @@
 """More monuments for bake.py: the obelisk with the fountains and statues around it, the Madeleine, the dome of the
 Invalides, the column on the Place Vendome, the front of the Palais Bourbon that looks over its bridge, and the pylons of the Pont
-Alexandre III. In the east, the Monument a la Republique. On the Left Bank, the Pantheon. In the north, the Gare du Nord,
-Gare de l'Est and the mills of Montmartre.
+Alexandre III. In the east, the Monument a la Republique. On the Left Bank, the Pantheon. In the north, the Gare
+Saint-Lazare, the Gare du Nord, the Gare de l'Est and the mills of Montmartre.
 
 As in 1984: no gold on the tip of the obelisk, the bronze dark. Drawn here from their published sizes; places and directions
 are those of the survey and the laser scan. Local coordinates (m): x along a side, y to the back, z up from the ground.
@@ -15,7 +15,7 @@ from shapely.geometry import Point, Polygon, box
 import louvre as LV
 import palaces as PA
 import towers as TW
-from churches import GOLD, between, column, pediment, plane, round_top, tent
+from churches import GOLD, SLATE, between, column, pediment, plane, round_top, tent
 from churches_west import order
 from louvre import BRONZE
 from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, wall
@@ -641,7 +641,7 @@ def surveyed_plan(plans):
     return g.buffer(.15, join_style="mitre").buffer(-.15, join_style="mitre").simplify(.4)
 
 
-def lettering(m, word, x, y, out, high, finish):
+def lettering(m, word, x, y, out, high, finish, F=FRONT):
     """Draw the names as strokes so that they need no new texture."""
     paths = {
         "A": [[(0, 0), (3, 10), (6, 0)], [(1, 3), (5, 3)]],
@@ -657,23 +657,25 @@ def lettering(m, word, x, y, out, high, finish):
         "S": [[(6, 9), (5, 10), (1, 10), (0, 9), (0, 6), (6, 4), (6, 1), (5, 0), (1, 0), (0, 1)]],
         "T": [[(0, 10), (6, 10)], [(3, 10), (3, 0)]],
         "U": [[(0, 10), (0, 1), (1, 0), (5, 0), (6, 1), (6, 10)]],
-        "'": [[(3, 10), (2, 7)]]}
+        "Z": [[(0, 10), (6, 10), (0, 0), (6, 0)]],
+        "'": [[(3, 10), (2, 7)]],
+        "-": [[(1, 5), (5, 5)]]}
     for i, letter in enumerate(word):
         for path in paths.get(letter, []):
             line = shapely.LineString((np.array(path) + [(i - (len(word) - 1) / 2) * 9.5 - 3, 0]) * high * .1 + [x, y])
-            m.relief(FRONT, line.buffer(high * .063, cap_style="square", join_style="mitre"), out, out + .04, finish, sides=False)
+            m.relief(F, line.buffer(high * .063, cap_style="square", join_style="mitre"), out, out + .04, finish, sides=False)
 
 
-def station_clock(m, x, h, out, r):
+def station_clock(m, x, h, out, r, F=FRONT, finish=BRONZE):
     """The white dial, hour marks and two hands, on a dark bezel."""
     dial = Point(x, h).buffer(r, quad_segs=8)
-    m.relief(FRONT, dial.buffer(.18, quad_segs=1), out - .4, out, BRONZE)
-    m.relief(FRONT, dial, out, out + .06)
+    m.relief(F, dial.buffer(.18, quad_segs=1), out - .4, out, finish)
+    m.relief(F, dial, out, out + .06)
     for i in range(12):
         v = np.array([math.sin(i * math.pi / 6), math.cos(i * math.pi / 6)]) * r
         for start, end in ([(.72, .93), (0, .61)] if i in (2, 10) else [(.72, .93)]):
             line = shapely.LineString([[x, h] + v * s for s in (start, end)])
-            m.relief(FRONT, line.buffer(.05, cap_style="square"), out + .06, out + .1, DARK, sides=False)
+            m.relief(F, line.buffer(.05, cap_style="square"), out + .06, out + .1, DARK, sides=False)
 
 
 def fanlight(m, x, sill, r, spring, out, spokes=False):
@@ -863,6 +865,308 @@ def gare_de_l_est(m, plans):
     return surveyed_plan(plans)
 
 
+def turned(m, angle, draw):
+    """Draws in axes that are turned to the left by this angle (degrees)."""
+    a, s = math.radians(angle), type(m)()
+    draw(s)
+    back = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    for p, n, f in zip(s.p, s.n, s.f):
+        m.add(p @ back, n @ back, f)
+
+
+# The sides of the Gare Saint-Lazare. The streets beside it climb, so the ground floor has its windows high up. And the lower range between
+# the two courts: big arched windows, small ones above, a balustrade.
+LV.STYLES.update({
+    "lazare": dict(pitch=4.8, floors=[(3.7, 2.7, "arch", None, 1, 1.7), (8.9, 3.2, "flat", None, 1, 1.7), (13.4, 2.9, "arch", None, 1, 1.7), (18.95, 1.7, "flat", None, 1, 1.5)],
+        order=[(8.3, 17.7, .95, .32, 0)], ledges=[(.0, .9, .2), (7.5, .75, .4), (17.8, .85, .6), (21.6, 1.1, .8)], rail=None),
+    "lazare_link": dict(pitch=5.15, floors=[(.2, 4.2, "flat", None, 1, 3.3), (7.7, 5.6, "arch", "", 1, 3.3), (14.5, 1.7, "flat", None, 1, 1.9)],
+        order=[(6.9, 13.7, .8, .28, 0)], ledges=[(.0, .5, .2), (5.7, .8, .45), (13.8, .5, .35), (16.7, 1.1, .75)], rail=17.8),
+    "lazare_yard": dict(pitch=4.9, floors=[(4.9, 2.7, "arch", None, 1, 1.6)], order=[(.0, 8.4, .8, .22, 0)], ledges=[(.0, .5, .2), (8.4, .9, .5)], rail=None)})
+
+
+def paired_window(m, F, x):
+    """Two floors in one tall recess under a flat arch: two windows on each, and a small balustrade."""
+    w, a = 1.4, np.linspace(1, -1, 9)
+    hole = Polygon([(x - w, 8.65), (x + w, 8.65), *((x + w * q, 15.55 + .75 * math.sqrt(1 - .82 * q * q)) for q in a)])
+    panes = [box(x + e * .8 - .6, y0, x + e * .8 + .6, y1).intersection(hole.buffer(-.1)) for e in (-1, 1) for y0, y1 in ((8.9, 12.1), (13.05, 17))]
+    m.relief(F, hole.difference(shapely.union_all(panes)), -.6, -.28)
+    m.relief(F, shapely.union_all(panes), -.52, -.5, GLASS, sides=False)
+    for e in (-1, 1):
+        for x0, x1, y0, y1 in ((x + e * .8 - .05, x + e * .8 + .05, 8.9, 12.1), (x + e * .8 - .05, x + e * .8 + .05, 13.05, 15.9), (x + e * .8 - .6, x + e * .8 + .6, 11.2, 11.3), (x + e * .8 - .6, x + e * .8 + .6, 14.9, 15.0)):
+            m.relief(F, box(x0, y0, x1, y1), -.5, -.44, LV.PAINT, sides=False)
+    m.rail(F, x - w, x + w, 8.65, .8, -.02, step=.4)
+    m.block(F, x - .26, x + .26, 15.95, 16.95, 0, .24)
+    m.buds(F.at([x, 16.8], .24), (.3, .28, .5))
+    return hole
+
+
+def station_front(m, F, l):
+    """The front of the Gare Saint-Lazare on one of its two courts: seven bays between two pavilions with tall roofs."""
+    t = 12.4                                                    # width of a pavilion
+    h = l / 2 - t
+    pitch = 2 * h / 7
+    bays = (np.arange(7) - 3) * pitch
+    courses = shapely.union_all([box(-l / 2, y, l / 2, y + .46) for y in np.arange(.75, 6.9, .52)])
+
+    def rough(shape, holes, z):
+        """A ground floor of rusticated stone. Its courses stand out a little."""
+        wall(m, F, z, shape, holes, .7)
+        m.relief(F, courses.intersection(shape).difference(shapely.union_all(holes).buffer(.02)), z, z + .07)
+    # Ground floor: seven arches, in 1984 with glass doors.
+    doors = [LV.opening(m, F, x, 3.0, (-.3, 6.2, "arch", None, 1), 0) for x in bays]
+    rough(box(-h, -1.5, h, 7.6), doors, 0)
+    for x in bays:
+        m.relief(F, Polygon([(x - .22, 5.75), (x + .22, 5.75), (x + .36, 6.75), (x - .36, 6.75)]), 0, .22)
+    m.relief(F, box(-9.0, 6.42, 9.0, 7.62), 0, .1)
+    lettering(m, "GARE SAINT-LAZARE", 0, 6.62, .1, .8, DARK, F)
+    m.ledge(F, -h, h, 7.62, .7, 0, .42)
+    # Two floors behind one order of flat pillars, and an attic with small windows.
+    holes = [paired_window(m, F, x) for x in bays]
+    for x in bays:
+        holes += [LV.opening(m, F, x + e * .95, .85, (18.98, 1.72, "flat", None, 1), 0) for e in (-1, 1) if abs(x) > 1]
+    wall(m, F, 0, box(-h, 7.6, h, 22.6), holes, .4)
+    for x in (np.arange(8) - 3.5) * pitch:
+        x = min(max(x, -h + .5), h - .5)
+        LV.pilaster(m, F, x, 1.05, 8.4, 17.75, .32)
+        m.block(F, x - .42, x + .42, 18.7, 21.5, 0, .22)
+        m.buds(F.at([x, 20.7], .22), (.36, .26, .62))
+        m.block(F, x - .55, x + .55, 22.6, 23.35, -.4, .3)
+    m.ledge(F, -h, h, 17.8, .85, 0, .65)
+    m.ledge(F, -h, h, 21.6, 1.0, 0, .8)
+    m.block(F, -h, h, 22.55, 23.1, -.35, .12)
+    # The clock in its own small house on the roof, under a curved gable with the arms of the city.
+    m.block(F, -2.55, 2.55, 18.6, 25.0, -2.6, .42)
+    for e in (-1, 1):
+        m.block(F, e * 2.3 - .42, e * 2.3 + .42, 18.7, 24.9, .4, .78)
+        m.buds(F.at([e * 2.3, 24.1], .78), (.42, .3, .6))
+        m.relief(F, Polygon([(e * 2.5, 22.7), (e * 4.5, 22.7), (e * 4.2, 23.35), (e * 3.2, 23.7), (e * 2.7, 24.9), (e * 2.5, 24.9)]), -.35, .25)
+    m.ledge(F, -3.3, 3.3, 24.9, .55, .42, .7)
+    bow = Polygon([(3.3 * q, 25.45 + 1.75 * (1 - q * q)) for q in np.linspace(-1, 1, 13)])
+    m.relief(F, bow, -2.6, .55)
+    m.relief(F, bow.difference(bow.buffer(-.34, join_style="mitre")), .55, 1.1)
+    m.relief(F, Polygon([(-.85, 25.2), (.85, 25.2), (.95, 26.7), (.6, 27.4), (-.6, 27.4), (-.95, 26.7)]), .4, 1.05)
+    m.buds(F.at([[0, 26.3], [0, 27.75], [-.55, 27.7], [.55, 27.7], [-1.6, 25.95], [1.6, 25.95]], .95), [(.5, .3, .6), (.32, .3, .55), (.28, .28, .4), (.28, .28, .4), (.62, .2, .3), (.62, .2, .3)])
+    station_clock(m, 0, 21.9, .5, 1.32, F, LEAD)
+    m.lathe(F.at([0, 27], -3.2), [(.09, 0), (.06, 9.5), (0, 9.6)], 5, LEAD)
+    # Round windows in the slate, chimneys behind.
+    for x in bays:
+        if abs(x) > 1:
+            eye = Point(x, 25.5).buffer(.62, quad_segs=3)
+            m.relief(F, eye.difference(Point(x, 25.5).buffer(.4, quad_segs=3)), -2.6, -.95, LEAD)
+            m.relief(F, Point(x, 25.5).buffer(.4, quad_segs=3), -1.2, -1.15, GLASS, sides=False)
+    for x in (-2.5, -.52, .52, 2.5):
+        m.relief(F, box(x * pitch - 1.0, 26, x * pitch + 1.0, 29.7), -7.0, -5.9, back=True)
+        m.relief(F, box(x * pitch - 1.2, 29.7, x * pitch + 1.2, 30.0), -7.2, -5.7, back=True)
+    for e in (-1, 1):
+        # A pavilion: one great window with three lights, a smaller one in stone above, and a tall roof.
+        c, z = e * (h + t / 2), .45
+        a, b = c - t / 2, c + t / 2
+        gate = LV.opening(m, F, c, 3.4, (-.3, 6.3, "arch", None, 1), 0, z)
+        rough(box(a, -1.5, b, 7.6), [gate, *(LV.opening(m, F, c + k * 4.1, 1.1, (3.4, 2.1, "flat", None, 1), 0, z) for k in (-1, 1))], z)
+        m.relief(F, Polygon([(c - .24, 5.85), (c + .24, 5.85), (c + .4, 6.9), (c - .4, 6.9)]), z, z + .24)
+        m.ledge(F, a, b, 7.62, .7, z, .42)
+        great = round_top(4.3, 8.1, c, 8.75, 8)
+        panes = [q.intersection(great.buffer(-.12)) for k in (-1, 0, 1) for q in (box(c + k * 1.4 - .55, 8.9, c + k * 1.4 + .55, 12.2), box(c + k * 1.4 - .55, 13.2, c + k * 1.4 + .55, 17))]
+        m.relief(F, great.difference(shapely.union_all(panes)), z - .7, z - .3)
+        m.relief(F, shapely.union_all(panes), z - .6, z - .58, GLASS, sides=False)
+        for k in (-1, 0, 1):
+            m.relief(F, shapely.union_all([box(c + k * 1.4 - .05, 8.9, c + k * 1.4 + .05, 12.2), box(c + k * 1.4 - .55, 11.2, c + k * 1.4 + .55, 11.3), box(c + k * 1.4 - .05, 13.2, c + k * 1.4 + .05, 15.8)]), z - .58, z - .5, LV.PAINT, sides=False)
+        m.rail(F, c - 2.15, c + 2.15, 8.75, .8, z - .02, step=.43)
+        m.relief(F, great.buffer(.5, join_style="mitre").difference(great).intersection(box(a, 14.7, b, 18)), z, z + .16)
+        m.block(F, c - .3, c + .3, 16.7, 17.7, z, z + .4)
+        m.buds(F.at([[c, 17.3], [c - 1.9, 17.0], [c + 1.9, 17.0]], z + .3), [(.36, .3, .55), (.55, .16, .4), (.55, .16, .4)])
+        holes = [great]
+        holes += [LV.opening(m, F, c + k * 4.35, .8, (y, high, "flat", None, 1), 0, z) for k in (-1, 1) for y, high in ((9.0, 3.0), (13.5, 1.8))]
+        holes += [LV.opening(m, F, c + k * 1.5, .85, (18.98, 1.72, "flat", None, 1), 0, z) for k in (-1, 0, 1)]
+        wall(m, F, z, box(a, 7.6, b, 22.6), holes, .5)
+        for k in (-5.6, -3.1, 3.1, 5.6):
+            LV.pilaster(m, F, c + k, .95, 8.4, 17.75, .3, z)
+        for k in (-4.35, 4.35):
+            m.relief(F, Point(c + k, 20.1).buffer(.85, quad_segs=4).difference(Point(c + k, 20.1).buffer(.62, quad_segs=4)), z, z + .16)
+            m.buds(F.at([c + k, 20.1], z), (.5, .5, .22))
+            m.block(F, c + k - 1.2, c + k + 1.2, 12.6, 12.85, z, z + .22)
+        for k in (-5.6, -2.9, 2.9, 5.6):
+            m.block(F, c + k - .42, c + k + .42, 18.7, 21.5, z, z + .2)
+        m.ledge(F, a - .1, b + .1, 17.8, .85, z, .65)
+        m.ledge(F, a - .15, b + .15, 21.6, 1.0, z, .85)
+        m.relief(F, box(a, 22.6, b, 23.5), z - .4, z + .05, back=True)
+        # The round window that stands before the slate.
+        eye = Point(c, 25.6)
+        m.relief(F, box(c - 2.1, 22.6, c + 2.1, 25.3).union(eye.buffer(1.75, quad_segs=6)).difference(eye.buffer(.95, quad_segs=6)), -3.2, z + .05)
+        m.relief(F, eye.buffer(1.75, quad_segs=6).difference(eye.buffer(1.4, quad_segs=6)), z + .05, z + .4)
+        m.relief(F, eye.buffer(1.2, quad_segs=6).difference(eye.buffer(.95, quad_segs=6)), z + .05, z + .25)
+        m.relief(F, eye.buffer(.95, quad_segs=6), z - .3, z - .28, GLASS, sides=False)
+        for k in (-1, 1):
+            m.buds(F.at([c + k * 2.0, 24.2], z + .1), (.45, .35, 1.0))
+        m.buds(F.at([c, 27.4], z + .2), (.7, .3, .45))
+        # Slate up to a small flat hip, with lead along the edges and a finial.
+        foot, head = [(a + .3, 23.0, z - .4), (b - .3, 23.0, z - .4), (b - .3, 23.0, -11.8), (a + .3, 23.0, -11.8)], [(a + 2.3, 31.2, -2.2), (b - 2.3, 31.2, -2.2), (b - 2.3, 31.2, -9.7), (a + 2.3, 31.2, -9.7)]
+        at = lambda q: F.at([q[0], q[1]], q[2])
+        top = at((c, 32.2, -5.95))
+        for i in range(4):
+            j = (i + 1) % 4
+            plane(m, [at(foot[i]), at(foot[j]), at(head[j]), at(head[i])], SLATE)
+            plane(m, [at(head[i]), at(head[j]), top], LEAD)
+            limb(m, [at(foot[i]), at(head[i])], [.17, .17], LEAD, 5)
+            limb(m, [at(head[i]), at(head[j])], [.2, .2], LEAD, 5)
+        m.relief(F, box(a, 22.6, b, 23.5), -12.2, -11.8, back=True)
+        for u in (a, b):
+            m.relief(F.cut(u), box(-12.2, 21.5, z, 23.5), -.2, .2, back=True)
+        m.lathe(top, [(.55, -.2), (.3, .3), (.34, .6), (.1, .9), (.1, 1.5), (.26, 1.75), (.1, 2.0), (.04, 2.2), (.03, 5.4), (0, 5.45)], 8, LEAD)
+        for k, y in ((-3.6, 26.0), (3.6, 26.0), (-1.9, 28.9), (0, 28.9), (1.9, 28.9)):
+            back = z - .4 - (y - 23.0) / 8.2 * 1.85
+            m.relief(F, Point(c + k, y).buffer(.55, quad_segs=3).difference(Point(c + k, y).buffer(.33, quad_segs=3)), back - 1.0, back + .35, LEAD)
+            m.relief(F, Point(c + k, y).buffer(.33, quad_segs=3), back + .05, back + .1, GLASS, sides=False)
+
+
+# The roofs over the platforms, across the tracks: [(place, height)], first the low part next to the hall, then the high one.
+SHEDS = [[(-65, 19.6), (-40.5, 30.3), (-10.4, 18.0), (5.6, 22.6), (26.5, 14.2), (34.6, 17.4), (44.6, 13.4), (55.0, 17.5), (64.2, 14.2), (69.6, 17.4), (75.6, 14.2), (83.4, 17.5), (92.4, 13.4), (107.0, 18.6), (120.5, 14.4)],
+    [(-65, 19.6), (-40.5, 30.3), (-13.2, 18.9), (4.9, 27.6), (25.6, 18.9), (34.0, 24.6), (43.6, 18.9), (67.2, 29.0), (91.6, 18.6), (92.4, 13.8), (107.0, 21.4), (120.5, 14.4)]]
+
+
+def lazare_sheds(m):
+    """The long halls of iron, glass and zinc. Their axes follow the tracks, 19.5 degrees to the left of the building's."""
+    start = lambda u: (64.0 - .3338 * u) / .9426                    # the hall for the travellers stands across them
+    end = lambda u: min(188.6 + (u + 59.2) * .0512, 196.5)
+    west = lambda v: -66.6 + max(0.0, v - 92) * .042                  # their wall follows the Rue de Rome
+    cut = 113.0
+    for k, line in enumerate(SHEDS):
+        for (u0, h0), (u1, h1) in zip(line[:-1], line[1:]):
+            if u1 - u0 < 2:
+                continue
+            up = h1 > h0
+            low, high, hl, hh = (u0, u1, h0, h1) if up else (u1, u0, h1, h0)
+            t_ = (0, .22, .78, 1) if u1 - u0 > 9 else (0, .3, .85, 1)
+            for t0, t1, finish in zip(t_[:-1], t_[1:], (LEAD, TW.SMOKE, LEAD)):
+                a, b = low + (high - low) * t0, low + (high - low) * t1
+                ha, hb = hl + (hh - hl) * t0, hl + (hh - hl) * t1
+                f = lambda u: start(u) if k == 0 else max(cut, start(u))
+                g = lambda u: cut if k == 0 else end(u)
+                if low == -65 and t0 == 0:
+                    plane(m, [(west(f(a)), f(a), ha), (west(g(a)), g(a), ha), (b, g(b), hb), (b, f(b), hb)], finish)
+                else:
+                    plane(m, [(a, f(a), ha), (a, g(a), ha), (b, g(b), hb), (b, f(b), hb)], finish)
+                if finish == TW.SMOKE:
+                    for v in np.arange(max(f(a), f(b)) + 2.5, min(g(a), g(b)), 5.0):
+                        plane(m, np.array([(a, v, ha), (a, v + .22, ha), (b, v + .22, hb), (b, v, hb)]) + UP * .06, LEAD)
+        # A raised lantern along the big ridges.
+        for u, h in line:
+            if h > 24.5 and (k or h > 30):
+                f, g = (start(u) if k == 0 else cut), (cut if k == 0 else end(u))
+                m.relief(FRONT, box(u - 1.5, h - 1.2, u + 1.5, h + .5), -g, -f, LEAD, back=True)
+                tent(m, (u, f), (u, g), 1.75, h + .5, h + 1.1, LEAD)
+    under = lambda line: Polygon([(line[0][0], 4), *line, (line[-1][0], 4)]).buffer(0)
+    # Where the roofs step up, and the gables over the tracks: pale boards on iron, dark below. The trains go in there.
+    m.relief(FRONT, under(SHEDS[1]).difference(under(SHEDS[0]).buffer(.05)), -cut - .1, -cut, LV.PAINT)
+    F, l = between((120.5, end(120.5)), (west(end(-62)), end(-62)))
+    along = lambda u: l / 2 - (u - west(end(-62))) / (120.5 - west(end(-62))) * l
+    gable = Polygon([(along(max(u, -62.5)), h) for u, h in SHEDS[1]] + [(along(120.5), 3), (along(-62.5), 3)])
+    boards = gable.intersection(box(-l, 10.4, l, 40))
+    m.relief(F, gable, -.75, -.7, DARK, sides=False)
+    m.relief(F, boards, -.4, 0, LV.PAINT, back=True)
+    ribs = shapely.union_all([box(x - .07, 10, x + .07, 40) for x in np.arange(-l / 2 + .8, l / 2, 1.6)]).intersection(gable.buffer(-.2))
+    m.relief(F, ribs, 0, .06, LEAD, sides=False)
+    m.relief(F, box(-l / 2, 9.7, l / 2, 10.7), -.5, .22, LEAD, back=True)
+    rim = shapely.LineString([(along(max(u, -62.5)), h) for u, h in SHEDS[1]]).buffer(.34, cap_style="flat", join_style="mitre")
+    m.relief(F, rim, -.5, .3, LEAD, back=True)
+    for u, h in SHEDS[1]:
+        if h < 19.7:
+            m.block(F, along(max(u, -62)) - .3, along(max(u, -62)) + .3, 2.5, h, -.4, .26, LEAD)
+    # The wall on the Rue de Rome: posts, and arches filled with boards and glass. And the plain one on the other side.
+    F, w = between((west(188), 188), (west(92), 92))
+    m.relief(F, box(-w / 2, 0, w / 2, 19.9), -.5, -.3, LEAD)
+    bay = w / 12
+    for i in range(12):
+        x = -w / 2 + (i + .5) * bay
+        arch = Polygon([(x - bay * .42, 9.6), (x + bay * .42, 9.6), *((x + bay * .42 * q, 15.2 + 3.0 * math.sqrt(1 - q * q)) for q in np.linspace(1, -1, 11))])
+        m.relief(F, arch, -.3, -.12, LV.PAINT)
+        for q in np.linspace(-.3, .3, 6):
+            m.relief(F, box(x + q * bay - .04, 9.6, x + q * bay + .04, 15.2 + 3.0 * math.sqrt(1 - (q / .42) ** 2)), -.12, -.04, LEAD, sides=False)
+        m.block(F, x - bay / 2 - .24, x - bay / 2 + .24, 9, 19.9, -.3, .18, LEAD)
+    m.ledge(F, -w / 2, w / 2, 19.3, .7, -.3, .6, LEAD)
+    F, w = between((120.5, 24), (120.5, 197))
+    m.relief(F, box(-w / 2, 2, w / 2, 14.5), -.5, 0, LV.PAINT)
+    for x in np.arange(-w / 2, w / 2, 8.6):
+        m.block(F, x - .2, x + .2, 3, 14.5, 0, .2, LEAD)
+
+
+def gare_saint_lazare(m, plans):
+    """Lisch's station of 1889: a front on the Cour de Rome and its twin on the Cour du Havre, a lower range between them, the glass roof
+    of the hall where one waits, and the sheds. The travellers' floor lies 4.4 m above the courts, level with the tracks.
+    The scan has the western front under the canvas of a building site: its heights are those of the eastern one."""
+    main, middle, hall, _, low = (plans[k] for k in PLACES["gare_saint_lazare"][4])
+    front = lambda p, n, court: None if n[1] < -.8 and p[1] < 6 else "lazare"
+    side = lambda p, n, court: "lazare"
+    back = main.intersection(box(-87.9, 14, 130, 60)).buffer(-1, join_style="mitre").buffer(1, join_style="mitre")
+    PA.house(m, [
+        (main.intersection(box(-130, -5, -40.6, 13.7)), 22.6, None, front),
+        (main.intersection(box(52.0, -5, 130, 13.7)), 22.6, None, front),
+        (main.intersection(box(-40.6, -5, 52.0, 13.7)), 17.8, [(1.7, 21.2), (4.6, 22.3)], lambda p, n, court: "lazare_link"),
+        (main.intersection(box(-130, 13.7, -87.9, 110)), 22.0, [(2.0, 25.9), (5.0, 27.4)], side),
+        (back, 22.0, [(2.0, 25.9), (5.0, 27.0)], side),
+        (Polygon(middle.exterior), 15.6, PA.FLAT, lambda p, n, court: "lazare" if n[0] > .8 else None),
+        (hall, 13.4, None, lambda p, n, court: "lazare_link" if n[0] > .8 else None),
+        (low, 9.3, PA.FLAT, lambda p, n, court: "lazare_yard" if n[0] < 0 or n[1] > .7 else None)])
+    for a, b in (((-101.6, 2.3), (-40.6, 1.9)), ((52.3, 1.5), (110.2, 3.3))):
+        F, l = between(a, b)
+        station_front(m, F, l)
+        corners = [F.at([x, 0], z)[:2] for x, z in ((-l / 2 + 8, 0), (l / 2 - 8, 0), (l / 2 - 8, -11.7), (-l / 2 + 8, -11.7))]
+        LV.roof(m, Polygon(corners), [(2.2, 27.3), (5.0, 28.3)], 22.6)
+    # Over the travellers' hall and the rooms before it: glass.
+    line = [(-93, 55.5), (112, 53.8)]
+    tent(m, *line, 9.8, 13.4, 16.6, TW.SMOKE)
+    for t in np.linspace(0, 1, 42):
+        p = np.array(line[0]) + (np.array(line[1]) - line[0]) * t
+        for e in (-1, 1):
+            plane(m, [(p[0] - .12, p[1] + e * 9.8, 13.47), (p[0] + .12, p[1] + e * 9.8, 13.47), (p[0] + .12, p[1], 16.67), (p[0] - .12, p[1], 16.67)], LEAD)
+    m.relief(RIGHT, Polygon([(44.5, 13.3), (63.5, 13.3), (53.9, 16.7)]), 111.4, 111.9)
+    for x in np.arange(-78, 100, 26.0):
+        tent(m, (x - 9, 23), (x + 9, 23), 6.5, 15.6, 18.2, TW.SMOKE)
+        for e in (-1, 1):
+            m.relief((LEFT, RIGHT)[e > 0], Polygon([(e * 23 - 6.5, 15.6), (e * 23 + 6.5, 15.6), (e * 23, 18.2)]), e * x + 8.9, e * x + 9, LEAD)
+    # Glass canopy along the lower range.
+    F, l = between((-40.0, 4.75), (51.6, 4.4))
+    m.relief(F, box(-l / 2, 4.75, l / 2, 4.87), .1, 4.6, TW.SMOKE, back=True)
+    m.relief(F, box(-l / 2, 4.5, l / 2, 5.1), 4.6, 4.8, LEAD, back=True)
+    for x in np.linspace(-l / 2 + .3, l / 2 - .3, 19):
+        m.block(F, x - .07, x + .07, 4.72, 5.0, .1, 4.6, LEAD)
+        t = Polygon([(.1, 3.3), (4.4, 4.75), (.1, 4.75)])
+        m.relief(F.cut(x), t.difference(t.buffer(-.1, join_style="mitre")), -.06, .06, LEAD, back=True)
+    # The covered bridge to the Hotel Terminus. The street of the courts passes below.
+    G = Frame((5.0, 0, 0), (1, 0, 0))
+    for side_, H in ((1, G), (-1, Frame((5.0, 0, 0), (-1, 0, 0)))):
+        x0, x1 = (-14.2, 4.6) if side_ > 0 else (-4.6, 14.2)
+        n = 6
+        holes = [LV.opening(m, H, x0 + (i + .5) * (x1 - x0) / n, 1.9, (6.3, 2.0, "flat", None, 1), 0, 2.4) for i in range(n)]
+        wall(m, H, 2.4, box(x0, 5.2, x1, 9.0), holes, .3)
+        m.ledge(H, x0, x1, 8.8, .5, 2.4, .35)
+        m.ledge(H, x0, x1, 5.2, .5, 2.4, .2)
+    TW.floor(m, box(2.6, -14.2, 7.4, 4.6), 5.2, 5.5, STONE)
+    tent(m, (5.0, -14.2), (5.0, 4.6), 2.6, 9.3, 10.1, LEAD)
+    turned(m, 19.5, lazare_sheds)
+    # The iron turret on the corner of the Rue de Rome.
+    at = (-120.7, 156.0, 0)
+    m.lathe(at, [(3.1, 0), (3.1, 8.9), (3.35, 9.1), (3.35, 9.4), (2.7, 9.6)], 8, STONE, True, math.pi / 8)
+    m.lathe(at, [(2.55, 9.4), (2.55, 16.6), (2.75, 16.9), (3.5, 17.6), (3.5, 17.85), (2.2, 17.9), (2.2, 21.2), (2.9, 21.7), (2.9, 22.0)], 8, LV.PAINT, True, math.pi / 8)
+    m.lathe(at, [(2.9, 22.0), (2.5, 22.3), (2.3, 23.2), (1.6, 24.2), (.7, 24.75), (.2, 24.9), (.2, 25.3), (.05, 25.5), (.03, 27.5), (0, 27.6)], 16, LEAD)
+    for i in range(8):
+        a = math.pi / 8 + i * math.pi / 4
+        d = np.array([math.cos(a), math.sin(a), 0])
+        limb(m, [at + d * 2.62 + UP * 9.4, at + d * 2.62 + UP * 17.2], [.15, .15], LEAD, 6)
+        limb(m, [at + d * 2.24 + UP * 17.8, at + d * 2.24 + UP * 21.6], [.1, .1], LEAD, 6)
+        limb(m, [at + d * 3.4 + UP * 17.8, at + d * 3.4 + UP * 18.85], [.05, .05], LEAD, 4)
+        a += math.pi / 4
+        e = np.array([math.cos(a), math.sin(a), 0])
+        limb(m, [at + d * 3.4 + UP * 18.85, at + e * 3.4 + UP * 18.85], [.05, .05], LEAD, 4)
+        n = (d + e) / np.linalg.norm(d + e)
+        W = Frame(at + n * 2.36, n)
+        m.relief(W, round_top(1.3, 6.4, 0, 10.0, 6), .02, .06, TW.SMOKE, sides=False)
+        for x in (-.32, 0, .32):
+            m.block(W, x - .03, x + .03, 10.0, 16.0, .04, .1, LEAD)
+        m.relief(Frame(at + n * 2.03, n), box(-.62, 18.8, .62, 21.0), .02, .05, TW.SMOKE, sides=False)
+    return surveyed_plan(plans)
+
+
 # --- Montmartre ---------------------------------------------------------------------------------------------
 
 def sails(m, high, out, length, angle, finish):
@@ -1021,7 +1325,8 @@ PLACES = {
     "gare_de_l_est": (653000.0, 6864260.0, -21.92, 45.85, ("0000000000155816", "0000000000155817", "0000000000155829", "0000000000155821",
         "0000000000155830", "0000000227879890", "0000000227879891", "0000000227879893", "0000000227879894", "0000000227879895")),
     "pantheon": (652015.5, 6860881.4, -108.72, 58.4, ("0000000241930812", "0000000253232436")),
-    "republique": (653332.5, 6863240.9, -42.3, 37.2, ("0000000000159108",))}
+    "republique": (653332.5, 6863240.9, -42.3, 37.2, ("0000000000159108",)),
+    "gare_saint_lazare": (650514.0, 6864209.0, 10.4, 33.7, ("0000000054036020", "0000000000156615", "0000002496154714", "0000000253248719", "0000002011659724"))}
 
 
 def build(name, homes, survey, part=0):

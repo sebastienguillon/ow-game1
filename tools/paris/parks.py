@@ -176,7 +176,9 @@ PARKS = {                                 # the names of ground.GARDENS
     "Grand Carré du Battoir": Park(walk=0, way=4.0, rail=0, tracks=5.0, paved=[[(649638, 6863262), (649714, 6863262), (649702, 6863008), (649618, 6863008)], [(649400, 6863200), (649422, 6863200), (649422, 6863040), (649400, 6863040)]]),
     # Behind the houses. The school's courtyards are gravel, but for two lawns in the big one and the hedges of another;
     # the main one of the Invalides has cobbles.
-    "yards": Park(walk=0, rail=0, court=[[(649530, 6862112), (649606, 6862112), (649606, 6861995), (649530, 6861995)]], gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)]],
+    "yards": Park(walk=0, rail=0, court=[[(649530, 6862112), (649606, 6862112), (649606, 6861995), (649530, 6861995)],
+        [(650405, 6864197), (650631, 6864235), (650628, 6864171), (650427, 6864127)]],       # and the two courts before Gare Saint-Lazare
+        gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)]],
         lawn=[*(list(LineString(l).buffer(13).exterior.coords) for l in ([(648919, 6861600), (648941, 6861578)], [(648896, 6861577), (648919, 6861555)])), tilted(649057, 6861607, 52, 52, -45)])}
 SMALL = Park(walk=0, way=2.8, rail=1.2)              # all those of the register that are not in the list
 
