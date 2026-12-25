@@ -188,11 +188,12 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Performance
 
-The target is written in `CLAUDE.md`: extremely smooth at the highest settings on an i7-3770 with an
-RTX 2060 Super and 16 GB of RAM. Measured on that PC (with 32 GB) on 2026-12-23: 2560 × 1440 window,
-4x MSAA, one run each, with web browsers running in the background. At 60 Hz, a frame has 16.7 ms.
+The target is written in `CLAUDE.md`: extremely smooth at the highest settings on a balanced
+RTX 2060 Super (8 GB) PC with 16 GB of RAM (2019+ 6-core/12-thread CPU such as Ryzen 5 3600 /
+i5-10400), while remaining smooth and playable on the owner's development PC (2012 i7-3770 with an
+RTX 2060 Super, 2560 × 1440 at 60 Hz). At 60 Hz, a frame has 16.7 ms.
 
-The invented city: **as you play it, with vsync at 60 Hz, 0 of 900 frames dropped** in a 15 s drive.
+The invented city (measured on the i7-3770 + RTX 2060 Super, 2026-12-23, 2560 × 1440, 4× MSAA): **as you play it, with vsync at 60 Hz, 0 of 900 frames dropped** in a 15 s drive.
 
 To see how much room is left, the other runs don't wait for the screen:
 
@@ -213,28 +214,38 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
-Paris, measured the same way on 2026-12-24, with other programs open (a browser alone used about one and a half
-of the four cores). With vsync at 60 Hz, eight drives of 20 s dropped 0, 0, 0, 1, 4, 7, 9 and 53 of 1200 frames. In
-such a drive the graphics card needs 13.2 ms at most, so the late frames probably come from the processor; how many of them are due
-to the other programs is not known.
+Paris, measured on the same i7-3770 + RTX 2060 Super (2560 × 1387 maximized window). Before the 2026-12-25 optimization
+pass (measured 2026-12-24, 4× MSAA, 1.44 GB VRAM):
 
-| Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
+| Paris (before, 2026-12-24) | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
 | `drive` | 120 / 400 | 87 | 19.3 ms | 9.9, 12.0 ms | 4.4, 8.7 ms |
 | `drive --hour=22` | 120 / 400 | 93 | 16.9 ms | 9.4, 11.4 ms | 4.2, 7.0 ms |
 | `rush` (200 km/h over the roofs) | 120 / 301 | 87 | 17.9 ms | 10.1, 13.7 ms | 3.1, 6.7 ms |
 | `crowd` | 200 / 1000 | 76 | 36.1 ms | 10.4, 12.2 ms | 7.1, 14.2 ms |
 
-On 1.2 × 1.2 km `drive` ran at 81 fps, and the churches and palaces of the new part made no measurable difference. In the `crowd` run,
-which has two to three times the usual activity, the processor could not keep up for half a second. Right in front of a full terrace
-the graphics card needs 11 to 13 ms.
+After the 2026-12-25 engine, shader, simulation, and 3D model pass (2× MSAA, occlusion culling, 2-split shadows,
+landmark LODs, merged outer quadrants, bulk MultiMesh uploads, GPU-driven walk cycles, lighter tree/car meshes,
+0.91–0.97 GB VRAM, ~295 MB static RAM). With vsync at 60 Hz, **0 of 1200 frames dropped** in a 20 s drive (`gpu` avg 7.44 ms, max 9.05 ms; `tick` avg 2.39 ms, p99 4.60 ms):
 
-The sounds, added later that day, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
+| Paris (after, 2026-12-25) | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
+|---|---|---|---|---|---|
+| `drive` | 120 / 400 | 109 | 16.1 ms | 7.5, 9.3 ms | 3.0, 6.7 ms |
+| `drive --hour=22` | 120 / 400 | 103 | 16.4 ms | 8.0, 10.6 ms | 3.2, 6.6 ms |
+| `rush` (200 km/h over the roofs) | 120 / 188 | 127 | 12.9 ms | 6.5, 8.6 ms | 2.6, 4.5 ms |
+| `crowd` | 200 / 1000 | 105 | 16.6 ms | 6.9, 8.6 ms | 4.7, 7.8 ms |
+
+On 1.2 × 1.2 km `drive` previously ran at 81 fps, and the churches and palaces of the new part made no measurable difference.
+With the 2026-12-25 optimizations, even the `crowd` stress run (200 cars, 1000 pedestrians) stays under the 16.7 ms 60 Hz
+budget at p99 on the 2012 i7-3770, primitives per frame dropped ~3× (from ~12.3M to ~3.6–5.0M), and video memory dropped
+from 1.44 GB to ~0.92 GB.
+
+The sounds, added earlier, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
 with them and 12.9 ms without, and a tick 3.5 ms both times. They are mixed on a thread of their own, which keeps about
 6% of one core busy, and take 10 MB of memory.
 Those of the city, measured the same way, make none either: 13.7 ms a frame both times, 0.1 ms of a tick, and 18 MB of memory.
 
-Loading takes about 7.5 s, and video memory is 1.4 GB.
+Loading takes about 8.5 s, and video memory is 0.92 GB (day) to 0.97 GB (night).
 
 ## Making the invented city bigger
 
