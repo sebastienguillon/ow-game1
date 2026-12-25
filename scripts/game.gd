@@ -144,7 +144,7 @@ func _ready() -> void:
 			park = ParisMap.START_CAR
 			park.y = City.ground_height(park.x, park.z) + 0.65
 	player.teleport(stand)
-	var car := VehicleFactory.create("coupe", VehicleFactory.COUPE_COLORS[0])
+	var car := VehicleFactory.create("solara", VehicleFactory.SOLARA_COLORS[0])
 	add_child(car)
 	car.place(park, ahead)
 	traffic.keep_vehicle(car)

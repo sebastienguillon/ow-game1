@@ -15,6 +15,7 @@ const FARTHEST := 95.0
 var driver: AIDriver = null     ## Whose car this is...
 var vehicle: Vehicle = null     ## ...or the player's car.
 var kind := ""
+var sound_set := ""
 var drivetrain: Drivetrain
 var level := 0.0                ## Fades the voice in and out, 0..1.
 var leaving := false            ## Fading out, then free for another car.
@@ -48,7 +49,10 @@ func _ready() -> void:
 	_road = Sound.player_3d(self, Sound.file("roll"), reach, FARTHEST)
 	_skid = Sound.player_3d(self, Sound.file("skid"), reach, FARTHEST)
 	for car: String in VehicleFactory.PRESETS:
-		_streams[car] = _engine_stream(car, VehicleFactory.PRESETS[car]["loops"])
+		var preset := VehicleFactory.preset_of(car)
+		var samples: String = preset.get("sound", car)
+		if not _streams.has(samples):
+			_streams[samples] = _engine_stream(samples, preset["loops"])
 
 
 func in_use() -> bool:
@@ -69,7 +73,8 @@ func take(car_kind: String, ai: AIDriver, v: Vehicle, speed: float) -> void:
 	last_speed = speed
 	_throttle = 0.0
 	_slide = 0.0
-	_engine_loops = _streams[kind]
+	sound_set = preset.get("sound", kind)
+	_engine_loops = _streams[sound_set]
 	_engine.stream = _engine_loops
 	_gains.resize(_engine_loops.stream_count)
 	_gains.fill(0.0)

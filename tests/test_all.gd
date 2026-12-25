@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, coupe, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, rolltop, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -42,7 +42,9 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"), "landau": _test_vehicle.bind("landau"), "player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
+		"rolltop": _test_vehicle.bind("rolltop"), "coupe": _test_vehicle.bind("coupe"),
+		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
+		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds,
 	}
@@ -464,6 +466,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "coupe",
+		"the starter Solara uses the four-cylinder sound set")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -555,9 +559,9 @@ func _check_camera(game: Node) -> void:
 
 
 ## Removes the traffic around `at`, so that nobody drives into what is being tested.
-func _clear_street(tm: TrafficManager, at: Vector3) -> void:
+func _clear_street(tm: TrafficManager, at: Vector3, keep: AIDriver = null) -> void:
 	for i in range(tm.drivers.size() - 1, -1, -1):
-		if tm.drivers[i].pos.distance_to(at) < 70.0:
+		if tm.drivers[i] != keep and tm.drivers[i].pos.distance_to(at) < 70.0:
 			tm._remove_driver(tm.drivers[i], i)
 
 
@@ -1167,9 +1171,10 @@ func _test_sounds() -> void:
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
 		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
-		var titles := [kind + "_idle"]
+		var samples: String = VehicleFactory.PRESETS[kind].get("sound", kind)
+		var titles := [samples + "_idle"]
 		for k in range(1, loops.size()):
-			titles.append_array(["%s_on%d" % [kind, k], "%s_off%d" % [kind, k]])
+			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
 		for title: String in titles:
 			var w := Sound.file(title)
 			# In step means: a whole number of turns of the engine in every loop.
@@ -1435,12 +1440,11 @@ func _check_voices() -> void:
 	await frames(60)
 	check(not sounds.voices.any(func(x: CarVoice) -> bool: return x.in_use()), "none of them from far away")
 
-	# A driver stuck behind the player's car.
+	# Block this driver's actual route. Another driver starting in the same lane
+	# can plan a different turn and pass the parked car without stopping.
 	var ai := tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
-	await frames(20)
 	var ahead := ai._point_ahead(28.0)
-	_clear_street(tm, ahead)
-	ai = tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
+	_clear_street(tm, ahead, ai)
 	var mine := VehicleFactory.create("coupe", Color.WHITE)
 	world.add_child(mine)
 	mine.place(ahead + Vector3.UP * mine.ride_height, ai.fwd)
