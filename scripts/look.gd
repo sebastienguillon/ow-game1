@@ -151,7 +151,7 @@ static func thing_mesh(which: String) -> Mesh:
 
 ## Only the leaves of a tree, for those far away that are drawn many chunks at a time (see ParisAround): one in three of its
 ## twigs, larger and flat. Not on a worker thread.
-static func far_crown(which: String) -> ArrayMesh:
+static func far_crown(which: String, patchwork := true) -> ArrayMesh:
 	var tree := thing_mesh(which) as ArrayMesh
 	var m := ArrayMesh.new()
 	for s in tree.get_surface_count():
@@ -176,7 +176,7 @@ static func far_crown(which: String) -> ArrayMesh:
 			out[k] = all[k]
 		out[Mesh.ARRAY_INDEX] = index
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-		m.surface_set_material(m.get_surface_count() - 1, far_leaves())
+		m.surface_set_material(m.get_surface_count() - 1, far_leaves() if patchwork else _leaves[1])
 	return m
 
 

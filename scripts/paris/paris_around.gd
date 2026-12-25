@@ -1,8 +1,8 @@
 class_name ParisAround
 extends Node3D
 ## The city as it is seen from afar, always in memory: a light version of all chunks, drawn until ChunkManager has
-## loaded the chunk itself; the famous buildings, as they are (with automatic LODs and distance-gated shadows); a
-## kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon with
+## loaded the chunk itself; the famous buildings, as they are (with pre-baked reach LODs and distance-gated shadows);
+## a kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon with
 ## the landmarks that stand out of them. Built once, on worker threads.
 ##
 ## The light version comes in large pieces, a sheet of the map each: hundreds of chunks on their own would keep the processor
@@ -19,7 +19,9 @@ var _around_rows := 0
 var _parts: Array[CityChunk] = []          ## Far sheets, then landmarks, then merged around blocks.
 var _pictures: Array[Dictionary] = []      ## Of each sheet: Vector2i -> its chunk's picture for CityLight.
 var _sheet_woods: Array[Array] = []        ## Of each sheet: Array[MultiMesh] of distant trees.
-var _crowns: Array[ArrayMesh] = []         ## The trees, by kind.
+var _around_woods: Array[Array] = []       ## Of each merged around block: Array[MultiMesh] of far-crown trees.
+var _crowns: Array[ArrayMesh] = []         ## The trees for far sheets (patchwork), by kind.
+var _around_crowns: Array[ArrayMesh] = []  ## The trees for outer around blocks (non-patchwork), by kind.
 var _woods: Array[RID] = []
 var _wood_meshes: Array[MultiMesh] = []    ## Keeps MultiMesh RIDs alive while _woods references them.
 var _near := {}                            ## Vector2i -> true, the chunks that ChunkManager draws.
@@ -39,13 +41,16 @@ func start() -> void:
 	_around_cols = ceili(float(map.around.x) / AROUND_GROUP)
 	_around_rows = ceili(float(map.around.y) / AROUND_GROUP)
 	for kind in ChunkBuilder.TREES:
-		_crowns.append(Look.far_crown(kind + "speck"))
+		_crowns.append(Look.far_crown(kind + "speck", true))
+		_around_crowns.append(Look.far_crown(kind + "speck", false))
 	_mask = Image.create_empty(map.chunk_count().x, map.chunk_count().y, false, Image.FORMAT_R8)
 	_mask_texture = ImageTexture.create_from_image(_mask)
 	ParisLook.hide_loaded(_mask_texture, map.first_chunk())
-	_parts.resize(_n_sheets + _n_landmarks + _around_cols * _around_rows)
+	var n_around := _around_cols * _around_rows
+	_parts.resize(_n_sheets + _n_landmarks + n_around)
 	_pictures.resize(_n_sheets)
 	_sheet_woods.resize(_n_sheets)
+	_around_woods.resize(n_around)
 	_job = WorkerThreadPool.add_group_task(_build, _parts.size(), -1, true, "Paris around")
 
 
@@ -68,13 +73,20 @@ func finish(light: CityLight) -> void:
 				_show_trees(t, p.origin)
 			for k: Vector2i in _pictures[i]:
 				light.add_chunk(k, _pictures[i][k])
-		elif casts:
-			_landmarks.append(p)
-			var box := p.base_mesh.get_aabb() if p.base_mesh != null else AABB()
-			box.position += p.origin
-			_landmark_boxes.append(box)
+		elif is_lm:
+			if casts:
+				_landmarks.append(p)
+				var box := p.base_mesh.get_aabb() if p.base_mesh != null else AABB()
+				box.position += p.origin
+				_landmark_boxes.append(box)
+		else:
+			var b := i - _n_sheets - _n_landmarks
+			if _around_woods[b] != null:
+				for t: MultiMesh in _around_woods[b]:
+					_show_trees(t, p.origin)
 	_pictures.clear()
 	_sheet_woods.clear()
+	_around_woods.clear()
 	_update_landmark_shadows()
 
 
@@ -139,7 +151,7 @@ func _build(i: int) -> void:
 		var d := ParisMap.read("landmark_%d.bin" % (i - _n_sheets))
 		t.origin = d["origin"][0]
 		if not (d["v"] as PackedVector3Array).is_empty():
-			t.base_mesh = ParisChunks.static_mesh(d, "", true)
+			t.base_mesh = ParisChunks.static_mesh(d)
 			t.base_mesh.surface_set_material(0, ParisLook.landmark_material())
 		if d.has("reach"):
 			t.reach = Vector2(d["reach"][0], d["reach"][1])
@@ -154,7 +166,6 @@ func _build_around_block(b: int) -> CityChunk:
 	var x1 := mini(x0 + AROUND_GROUP, around.x)
 	var y1 := mini(y0 + AROUND_GROUP, around.y)
 	var t := CityChunk.new()
-	t.tree_range = ParisChunks.TREE_RANGE + 500.0
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -215,7 +226,7 @@ func _build_around_block(b: int) -> CityChunk:
 	if not walls.is_empty():
 		t.mesh = ParisChunks.flat_walls(walls, homes, false, PackedInt32Array(), true)
 	if not trees.is_empty():
-		ParisChunks.plant(trees, t)
+		_around_woods[b] = _plant_rows(trees, t.origin, _around_crowns)
 	return t
 
 
@@ -232,6 +243,34 @@ func _cut(d: Dictionary) -> Dictionary:
 	var out := {}
 	for i in numbers.size():
 		out[_key(numbers[i])] = all.slice(i * one, (i + 1) * one)
+	return out
+
+
+## Builds one far-crown MultiMesh per tree kind from flat local-space rows (used by outer around blocks).
+func _plant_rows(rows: PackedFloat32Array, origin: Vector3, crowns: Array[ArrayMesh]) -> Array:
+	var data: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var bounds: Array[AABB] = [AABB(), AABB(), AABB()]
+	for i in range(0, rows.size(), ParisChunks.TREE):
+		var tree := ParisChunks.tree_at(rows, i, origin)
+		var kind: int = tree["kind"]
+		var p: Vector3 = tree["pos"] - origin
+		var col: Color = tree["color"]
+		var x: float = cos(tree["yaw"]) * tree["wide"]
+		var z: float = sin(tree["yaw"]) * tree["wide"]
+		bounds[kind] = AABB(p, Vector3.ZERO) if data[kind].is_empty() else bounds[kind].expand(p)
+		data[kind].append_array([x, 0.0, z, p.x, 0.0, tree["scale"], 0.0, p.y, -z, 0.0, x, p.z, col.r, col.g, col.b, 1.0])
+	var out: Array = []
+	for kind in data.size():
+		if data[kind].is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = crowns[kind]
+		mm.instance_count = data[kind].size() / 16
+		mm.custom_aabb = bounds[kind].grow(7.0).expand(bounds[kind].end + Vector3.UP * 24.0)
+		mm.buffer = data[kind]
+		out.append(mm)
 	return out
 
 

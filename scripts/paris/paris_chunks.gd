@@ -65,8 +65,7 @@ static func tree_at(rows: PackedFloat32Array, i: int, origin: Vector3) -> Dictio
 
 
 ## `which`: ending of the names in the file, when it holds several meshes.
-## `generate_lods`: generates automatic LOD levels (used for heavy landmarks).
-static func static_mesh(d: Dictionary, which := "", generate_lods := false) -> ArrayMesh:
+static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = d["v" + which]
@@ -78,15 +77,8 @@ static func static_mesh(d: Dictionary, which := "", generate_lods := false) -> A
 	if pieces:
 		arrays[Mesh.ARRAY_CUSTOM1] = d["of"]
 	var flags := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (CHUNK_FORMAT if pieces else 0)
-	var m: ArrayMesh
-	if generate_lods and not pieces and (d["i" + which] as PackedInt32Array).size() > 30000:
-		var im := ImporterMesh.new()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
-		im.generate_lods(60.0, 25.0, [])
-		m = im.get_mesh()
-	else:
-		m = ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	m.surface_set_material(0, ParisLook.far_material() if pieces else ParisLook.material())
 	return m
 

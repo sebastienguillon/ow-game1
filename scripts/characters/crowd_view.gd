@@ -35,6 +35,22 @@ var _batch: Array[InstanceBatch] = []      ## What draws each person. Null for n
 var _focus := Vector3.ZERO
 
 
+static var _light_indices := {}    ## who -> simplified PackedInt32Array shared between CrowdView and CafeGuests.
+
+
+static func lighter_for(who: String, mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	if not _light_indices.has(who):
+		var light := InstanceBatch.lighter(mesh, DISTANT_TRIANGLES)
+		_light_indices[who] = light.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		return light
+	arrays[Mesh.ARRAY_INDEX] = _light_indices[who]
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	return out
+
+
 func _ready() -> void:
 	assert(Person.PEOPLE.size() == 5 and CLIPS.size() == 2 and DYES.size() == 6)      # see show_person()
 	for who: String in Person.PEOPLE:
@@ -44,7 +60,7 @@ func _ready() -> void:
 		for c in CLIPS.size():
 			_cycle.append(Person.ground_speed(who, null, CLIPS[c]) * (mesh.get_meta("lengths") as PackedFloat32Array)[c])
 		m.close = InstanceBatch.new(mesh, "Close" + who.to_pascal_case(), true)
-		m.distant = InstanceBatch.new(InstanceBatch.lighter(mesh, DISTANT_TRIANGLES), "Distant" + who.to_pascal_case(), false, 64)
+		m.distant = InstanceBatch.new(lighter_for(who, mesh), "Distant" + who.to_pascal_case(), false, 64)
 		add_child(m.close.node)
 		add_child(m.distant.node)
 		for k in POOL:

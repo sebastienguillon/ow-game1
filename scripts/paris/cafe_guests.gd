@@ -12,7 +12,7 @@ const DISTANT := 32.0        ## ...from here on with fewer triangles and no shad
 const NEAR := 14.0           ## Closer ones get a skeleton...
 const POOL := 2              ## ...at most this many of each model.
 const CLIPS := ["sit", "chat"]
-const FRAMES := 24
+const FRAMES := 16
 const EVERY := 12            ## Ticks between two looks around.
 const AT_ONCE := 60          ## Guests that may appear per look: this spreads the work.
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 		var mesh := CrowdView.bake(who, self, CLIPS, FRAMES, true)
 		m.hips = mesh.get_meta("hips")
 		m.close = InstanceBatch.new(mesh, "CloseGuest" + who.to_pascal_case(), true)
-		m.distant = InstanceBatch.new(InstanceBatch.lighter(mesh, CrowdView.DISTANT_TRIANGLES), "DistantGuest" + who.to_pascal_case(), false, 32)
+		m.distant = InstanceBatch.new(CrowdView.lighter_for(who, mesh), "DistantGuest" + who.to_pascal_case(), false, 32)
 		add_child(m.close.node)
 		add_child(m.distant.node)
 		for k in POOL:

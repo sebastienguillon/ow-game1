@@ -28,7 +28,7 @@ func _head_for_goal(i: int) -> void:
 	var to := Vector3(g.x + off - pos[i].x, 0.0, g.y + off * 0.6 - pos[i].z)
 	var d := to.length()
 	left[i] = d
-	var gy := roads.walk_y[gi]
+	var gy := roads.walk_height(gi)
 	_goal_y[i] = gy
 	_slope[i] = (gy - pos[i].y) / maxf(d, 0.05)
 	if d > 0.001:

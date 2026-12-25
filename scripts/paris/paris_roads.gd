@@ -39,9 +39,10 @@ var space_ways: PackedVector2Array      ## ...and which way they face (x, z).
 
 var lanes := 0
 var lane_length := PackedFloat32Array()         ## Precomputed length of every lane (m).
-var walk_y := PackedFloat32Array()              ## Precomputed ground height of every footpath vertex.
+var walk_y := PackedFloat32Array()              ## Cached ground height of footpath vertices (computed lazily).
 var turns: Array[PackedInt32Array] = []         ## Lane -> turns from its end.
 var ways: Array[PackedInt32Array] = []          ## Point of `walk` -> next point, arm, next point, arm...
+var _map: ParisMap
 var _lane_cells := {}                           ## Vector2i -> the lanes with their middle in that square of LANE_CELL
 var _middle := PackedVector3Array()             ## Of every lane...
 var _span := PackedFloat32Array()               ## ...and how far it reaches from there.
@@ -76,23 +77,42 @@ static func open(map: ParisMap = null) -> ParisRoads:
 		if not r._lane_cells.has(c):
 			r._lane_cells[c] = []
 		(r._lane_cells[c] as Array).append(l)
+	r._map = map
 	r.ways.resize(r.walk.size())
 	r.walk_y.resize(r.walk.size())
-	if map != null:
-		for i in r.walk.size():
-			var w := r.walk[i]
-			r.walk_y[i] = map.ground_height(w.x, w.y)
-	for i in range(0, r.links.size(), 3):
-		var a := r.links[i]
-		var b := r.links[i + 1]
-		r.ways[a].append_array([b, r.links[i + 2]])
-		r.ways[b].append_array([a, r.links[i + 2]])
-		var m := (r.walk[a] + r.walk[b]) * 0.5
-		var c := Vector2i((m / CELL).floor())
-		if not r._link_cells.has(c):
-			r._link_cells[c] = []
-		(r._link_cells[c] as Array).append(i)
+	r.walk_y.fill(NAN)
+	var links := r.links
+	var walk := r.walk
+	var ways := r.ways
+	var link_cells := r._link_cells
+	var inv_cell := 1.0 / CELL
+	for i in range(0, links.size(), 3):
+		var a := links[i]
+		var b := links[i + 1]
+		var arm := links[i + 2]
+		ways[a].append(b)
+		ways[a].append(arm)
+		ways[b].append(a)
+		ways[b].append(arm)
+		var wa := walk[a]
+		var wb := walk[b]
+		var c := Vector2i(floori((wa.x + wb.x) * 0.5 * inv_cell), floori((wa.y + wb.y) * 0.5 * inv_cell))
+		var bucket: Variant = link_cells.get(c)
+		if bucket == null:
+			link_cells[c] = [i]
+		else:
+			(bucket as Array).append(i)
 	return r
+
+
+## Ground height of footpath vertex `i`, computed and cached on first lookup.
+func walk_height(i: int) -> float:
+	var y := walk_y[i]
+	if is_nan(y):
+		var w := walk[i]
+		y = _map.ground_height(w.x, w.y) if _map != null else 0.0
+		walk_y[i] = y
+	return y
 
 
 func length_of(lane: int) -> float:
