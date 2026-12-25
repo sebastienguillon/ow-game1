@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, gs, peugeot504, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -42,7 +42,7 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "gs": _test_vehicle.bind("gs"),
+		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
 		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
 		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
@@ -207,6 +207,8 @@ func _test_vehicle(kind: String) -> void:
 	if true:
 		var v := VehicleFactory.create(kind, Color.WHITE)
 		world.add_child(v)
+		if kind == "peugeot504":
+			check(v.rear_drive and not v.front_drive, "the 504 is rear-wheel drive")
 		_check_room(v)
 		v.place(Vector3(0.0, 0.8, 0.0), Vector3.FORWARD)
 		await frames(90)
@@ -651,8 +653,8 @@ func _test_paris() -> void:
 	check(game.nearest_vehicle(2.6) != null, "the player walks to the car (%.0f s)" % (n / 60.0))
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
-	check(v != null and v.preset == "peugeot504" and v.rear_drive and not v.front_drive
-			and game.sounds.own.sound_set == "coupe", "and gets in the rear-drive 504 with four-cylinder audio")
+	check(v != null and v.preset == "fiesta" and v.front_drive and not v.rear_drive
+			and game.sounds.own.sound_set == "coupe", "and gets in the front-drive Mk1 Fiesta with four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
