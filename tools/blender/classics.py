@@ -88,6 +88,28 @@ def shoulder(c):
                  (a,door),(a+.32,wing),(c.f-.22,tip),(c.f,c.nose))
 
 
+def end_panel(verts, faces, start, n, shoulder_index, w):
+    """Follow the curved corners across the nose and boot. Keep the valance
+    in its own rows so its downward-facing normals stop below the lamps."""
+    previous = [start+n-1, start, start+1]
+    for i in range(2,shoulder_index+1):
+        x,y,z = verts[start+i]
+        # Match the setback of the side stations at the edge of each row.
+        center = y + math.copysign(setback(x,w),y)
+        row = [start+n-i,len(verts),start+i]
+        verts.append((0,center,z))
+        for k in (0,1):
+            faces.append([previous[k],previous[k+1],row[k+1],row[k]])
+        previous = row
+    # Close the two narrow strips under the crown of the bonnet or boot.
+    faces.append([previous[1]]+list(range(start+shoulder_index,start+n//2+1)))
+    faces.append([previous[1]]+list(range(start+n//2,start+n-shoulder_index+1)))
+
+
+def setback(u,w):
+    return .018*(u/w)**2+.017*max(0,(abs(u)-w+.164)/.126)**2
+
+
 def shell(c, parts):
     w,f,b = c.w,c.f,c.b
     profile = PROFILES[c.name]
@@ -118,6 +140,7 @@ def shell(c, parts):
         half.extend([(x-.002,crease-.005),(x,crease),(x-.001,crease+.009)])
         for t in (.18,.42,.68,1):
             half.append((x-.001-profile.hip*t*t,crease+.009+(h-r-crease-.009)*t))
+        shoulder_index = len(half)-1
         for a in np.linspace(0,math.pi/2,7)[1:]:
             half.append((x-.001-profile.hip-r*(1-math.cos(a)),h-r*(1-math.sin(a))))
         # Raised fender edges with a dipped channel each side of the bonnet.
@@ -129,7 +152,7 @@ def shell(c, parts):
         n = len(loop)
         for u,z in loop:
             # Rake the valances inward under the bumpers.
-            dy = .018*(u/w)**2+.017*max(0,(abs(u)-w+.164)/.126)**2
+            dy = setback(u,w)
             sign = 1 if y>0 else -1
             inset = .096*smooth(.43,.18,z)
             verts.append((u,y-sign*taper*(dy+inset),z-.045*turn*smooth(h-.16,h,z)))
@@ -137,7 +160,8 @@ def shell(c, parts):
             for i in range(n):
                 a,d = j*n+i,j*n+(i+1)%n
                 faces.append([a-n,d-n,d,a])
-    faces.extend([list(range(n)),list(range(j*n,(j+1)*n))])
+    for start in (0,j*n):
+        end_panel(verts,faces,start,n,shoulder_index,w)
     hull = solid(make("shell",verts,faces,PAINT))
     skin = Skin(hull)
     parts.append(hull)
@@ -447,6 +471,22 @@ def inside(c,parts):
                   tube([(-x,y+.54,z+.249),(-x,y+.303,z+.34)],.036,TRIM)])
 
 
+def renault9_tail(c, level):
+    # The long horizontal lamps and boot fold down to a few skewed
+    # triangles at traffic distances. Retain their outlines in low relief.
+    def band(xs, bottom, top, depth, material):
+        return sheet([[(x,c.b+setback(x,c.w)-depth,z) for x in xs]
+                      for z in (bottom,top)],material,(0,1,0))
+
+    panels = [band([-.65,0,.65],.45,.878,.009,PAINT),
+              band([-.23,.23],.578,.688,.039,TRIM)]
+    for s in SIDES:
+        panels.append(band([s*.38,s*.675,s*.778],.509,.626,.061,TAIL))
+        if level == "far":
+            panels.append(band([s*.52,s*.675,s*.778],.626,.704,.061,AMBER))
+    return panels
+
+
 def build(c):
     parts,panes = [],[]
     if c.name=="j7":
@@ -468,5 +508,7 @@ if __name__ == "__main__":
             continue
         def hidden(pt):
             return abs(pt.x)<car.w-.13 and -.97<pt.y<car.cab[0]-.13 and pt.z<car.height-.16
-        run(Spec(car.name,car.axle,car.radius,car.radius*.532,car.track/2,car.radius*.61,hidden,lift=.016),
+        trim = (lambda level: renault9_tail(car,level)) if car.name=="renault9" else None
+        run(Spec(car.name,car.axle,car.radius,car.radius*.532,car.track/2,car.radius*.61,hidden,
+                 lift=.016,far_only=trim),
             lambda: build(car))
