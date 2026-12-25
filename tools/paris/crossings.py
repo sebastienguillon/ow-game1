@@ -12,6 +12,7 @@ import terrain as T
 STONE, IRON, BEAM = range(3)
 #        kind, spans of the arches relative to each other, width of a pier (m)
 BRIDGES = {
+    "PONT D'AUSTERLITZ": (STONE, (1, 1, 1, 1, 1), 3.5),
     "PONT NEUF": (STONE, None, 4.2), "PONT AU CHANGE": (STONE, (1, 1, 1), 3.6), "PONT NOTRE-DAME": (IRON, (1, 2.5, 1), 4.0),
     "PONT D'ARCOLE": (IRON, (1,), 0), "PONT LOUIS-PHILIPPE": (STONE, (1, 1.07, 1), 4.0), "PONT SAINT-LOUIS": (BEAM, (1,), 0),
     "PONT SAINT-MICHEL": (STONE, (1, 1, 1), 3.2), "PETIT PONT": (STONE, (1,), 0), "PONT AU DOUBLE": (IRON, (1,), 0),

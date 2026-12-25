@@ -17,10 +17,10 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (646600, 6860000, 654600, 6865500)          # in whole squares of TILE
+WHOLE = (646600, 6859000, 654600, 6865500)          # in whole squares of TILE
 TILE = 500
 STREET_LEVEL = 36.0
-LANDMARKS = {"montparnasse": (48.84213, 2.32196), "sacre_coeur": (48.88670, 2.34310)}
+LANDMARKS = {"sacre_coeur": (48.88670, 2.34310)}
 
 
 class Heights:
@@ -225,11 +225,6 @@ def horizon(log):
         N.append(np.concatenate(model.n))
         C.append(np.tile([*color, 0.0], (len(p), 1)))
     turn = np.pi / 4
-    m = ND.Model()
-    m.lathe((0, 0, 0), [(1, 0), (1, 210), (0, 210)], 12, 0, False, np.pi / 12, (32, 17))
-    m.p[-1] = m.p[-1] @ np.array([[.80, .60, 0], [-.60, .80, 0], [0, 0, 1]])
-    m.n[-1] = m.n[-1] @ np.array([[.80, .60, 0], [-.60, .80, 0], [0, 0, 1]])
-    place("montparnasse", m, (.045, .04, .038))
     dome = lambda r, z, high: [(r, z), (r, z + high * .3), (r * 1.08, z + high * .31), (r * .99, z + high * .42), (r * .86, z + high * .56), (r * .62, z + high * .70), (r * .3, z + high * .80), (r * .16, z + high * .83), (r * .16, z + high * .92), (0, z + high)]
     m = ND.Model()
     m.lathe((0, 0, 0), [(24, -15), (24, 24), (12, 26)], 4, 0, True, turn, (1.3, 1.6))

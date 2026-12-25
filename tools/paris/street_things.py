@@ -319,6 +319,8 @@ THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Not
 
 def name_of(p):
     n = " ".join((p.get("nom_voie_ban_gauche") or p.get("nom_voie_ban_droite") or "").split())
+    if not n and p.get("nom_collaboratif_gauche") == "PONT D'AUSTERLITZ":
+        return "Pont d'Austerlitz"
     for new, old in THEN.items():
         if "".join(filter(str.isalpha, n.lower())) == "".join(filter(str.isalpha, new.lower())):
             return old

@@ -1,5 +1,5 @@
-"""The monuments of the west that stand free, for bake.py: the tower of 1889 on the Champ-de-Mars and the arch at the top of the
-Champs-Elysees, as they were in 1984.
+"""Free-standing landmarks for bake.py: the tower of 1889 on the Champ-de-Mars, the arch at the top of the
+Champs-Elysees and the Tour Montparnasse, as they were in 1984.
 
 Drawn here from their published sizes; places and directions are those of the survey. Local coordinates (m): x along a side, y
 to the back, z up from the ground.
@@ -15,6 +15,7 @@ from churches import GOLD, between, round_top
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, Frame, Model
 
 BROWN = 13                                  # the paint of the tower
+SMOKE, ALUMINIUM = 15, 16                  # smoked glass and the ribs between panes at Montparnasse
 SIDES = [Frame((0, 0, 0), d) for d in ((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))]
 
 
@@ -216,11 +217,9 @@ def floor(m, shape, z0, z1, finish=BROWN):
     for z, up in ((z0, -1.0), (z1, 1.0)):
         p = np.concatenate([t, np.full((*t.shape[:2], 1), z)], axis=2)
         m.add(p if up > 0 else p[:, ::-1], np.tile([0, 0, up], (len(p), 1)), finish)
-    for g in shapely.get_parts(shape):
+    for g in shapely.get_parts(shapely.orient_polygons(shape)):
         for ring in (g.exterior, *g.interiors):
-            c = np.array(shapely.geometry.polygon.orient(g, 1.0).exterior.coords if ring is g.exterior else ring.coords)
-            if ring is not g.exterior and shapely.is_ccw(ring):
-                c = c[::-1]
+            c = np.array(ring.coords)
             for p, q in zip(c[:-1], c[1:]):
                 n = np.array([q[1] - p[1], p[0] - q[0], 0]) / np.hypot(*(q - p))
                 m.quads([[(*p, z0), (*q, z0), (*q, z1), (*p, z1)]], [n], finish)
@@ -554,13 +553,59 @@ def shield(m, F, x, y, z):
     m.block(F, x - .7, x + .7, y - .12, y + .12, z + .18, z + .24)
 
 
+# --- Tour Montparnasse ----------------------------------------------------------------------------------
+
+def montparnasse(m, s):
+    """Two shallow bows meeting at pinched ends. The lift core and the landing pad rise above the office floors."""
+    # From the plan and the laser scan. The ground-floor lobby is recessed behind the supporting piers.
+    half = [(-31, -13), (-23, -15.8), (-15.5, -17.9), (-7.8, -19.1), (0, -19.5),
+            (7.8, -19.1), (15.5, -17.9), (23, -15.8), (31, -13), (26.5, -2)]
+    plan = Polygon(half + [(-x, -y) for x, y in half])
+    near = m.part == 0
+    floor(m, plan, 6.4, 7.1, IRON)
+    floor(m, plan, 199.5, 202, IRON)
+    floor(m, plan.buffer(-2), 201.9, 206, SMOKE)
+    floor(m, box(-21, -11, 21, 11), 205.9, 208.7, IRON)
+    floor(m, Point(0, 0).buffer(11, 8), 208.7, 209, LEAD)
+    if near:
+        for x in (-19, 19):
+            m.lathe((x, 0, 208.7), [(.19, 0), (.19, 2.2), (.07, 2.2), (.07, 3.8), (0, 3.8)], 6, ALUMINIUM)
+    piers = []
+    ring = np.array(plan.exterior.coords)
+    for i, (p, q) in enumerate(zip(ring, ring[1:])):
+        F, w = between(p, q)
+        a = w / 2
+        end = i % len(half) >= 8
+        # The blind service strips at both ends break up the windows. The continuous bands between storeys
+        # share their edges with the panes, so they don't flicker in distant views.
+        if near and not end:
+            levels = np.linspace(7.1, 199.5, 57)
+            for h, top in zip(levels, levels[1:]):
+                m.strip(F, -a, a, [(0, h), (0, h + 1.28)], IRON)
+                m.strip(F, -a, a, [(0, h + 1.28), (0, top)], SMOKE)
+            for x in np.linspace(-a, a, 6)[:-1]:
+                m.block(F, x - .065, x + .065, 7, 200, -.06, .16, ALUMINIUM)
+        else:
+            m.strip(F, -a, a, [(0, 7.1), (0, 199.5)], IRON if end else SMOKE)
+        piers.append(Polygon([F.at([u, 0], v)[:2] for u, v in ((-a, -1.25), (-a + .85, -1.25), (-a + .85, .08), (-a, .08))]))
+        if near:
+            m.block(F, -a, -a + .85, -6, 6.5, -1.25, .08, IRON)
+            for x in np.linspace(-a, a, 5)[1:-1]:
+                m.block(F, x - .06, x + .06, -.5, 6.5, -1.15, -.96, ALUMINIUM)
+            m.block(F, -a, a, 3.7, 3.95, -1.2, -.8, ALUMINIUM)
+    lobby = plan.buffer(-1.1, join_style="mitre")
+    floor(m, lobby, -6, 6.5, GLASS)
+    return shapely.union_all([lobby, *piers])
+
+
 # --- All of them ----------------------------------------------------------------------------------------
 
 #         middle, direction of the front (degrees from the east), level of the ground, houses of the survey they replace
 PLACES = {
     "eiffel": (648237.8, 6862255.5, 45.0, 33.9, ()),
+    "montparnasse": (650237.9, 6860443.05, 49.4, 52.0, ("0000000241929410",)),
     "arc": (648292.45, 6863980.55, 63.4, 58.7, ())}
-SIMPLE = {"eiffel": 420.0}                  # from this far on a simple version is enough, without the lattice in the beams
+SIMPLE = {"eiffel": 420.0, "montparnasse": 550.0}
 
 
 def build(name, homes, survey, part=0):

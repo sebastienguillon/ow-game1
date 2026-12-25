@@ -1,6 +1,6 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
-    python tools/paris/fetch.py                  downloads the data (once, about 3 GB)
+    python tools/paris/fetch.py                  downloads the data (once, about 3.7 GB)
     python tools/paris/bake.py                   all steps, about 25 minutes
     python tools/paris/bake.py terrain           from that step on, with the results of an earlier run
     python tools/paris/bake.py terrain 2_1 3_1   only for these sheets of the map
@@ -55,7 +55,7 @@ import sources
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6861000, 653600, 6864200)
+AREA = (647600, 6860200, 653600, 6864200)
 SHEET = (1000, 800)
 MARGIN = 160
 AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
@@ -441,7 +441,8 @@ FINISH = {          # surface or roughness, tint or colour, style
     ND.WOOD: (0.6, (.085, .040, .022), PAINTED), ND.IRON: (0.5, (.014, .014, .014), PAINTED), ND.DARK: (0.9, (.012, .011, .010), PAINTED),
     CH.SLATE: (SLATE, (.95, .97, 1.0), SURFACE), CH.TILE: (SLATE, (2.3, 1.45, 1.05), SURFACE), CH.GOLD: (0.35, (.62, .38, .09), PAINTED), CH.BLUE: (0.5, (.012, .035, .16), PAINTED),
     LV.PAINT: (0.6, (.42, .41, .38), PAINTED), LV.CLAY: (0.45, (.22, .085, .06), PAINTED), LV.BRONZE: (0.45, (.035, .085, .06), PAINTED),
-    TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED)}
+    TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED),
+    TW.SMOKE: (0.22, (.042, .058, .075), PAINTED), TW.ALUMINIUM: (0.42, (.12, .12, .115), PAINTED)}
 
 
 # From how far on (m) details of what size (m) are left out: always less than a pixel.
