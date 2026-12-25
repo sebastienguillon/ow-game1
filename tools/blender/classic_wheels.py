@@ -7,7 +7,7 @@ def polar(x, r, a):
     return (x, r * math.cos(a), r * math.sin(a))
 
 
-def spin(profile, steps=24, center=(0, 0)):
+def spin(profile, steps=36, center=(0, 0)):
     """Revolve from the hub outwards, closing the centre with a triangle fan.
     Each station names the material for the strip leading to that station.
     """
@@ -87,7 +87,7 @@ def wheel(c):
             (w*.84,r*.964), (w*.67,r), (.033,r), (.029,r-.008), (.025,r)]
     profile = tire + [(-x, z) for x, z in reversed(tire)]
     profile[2:2] = [(w*.99,r*.762), (w*1.012,r*.772), (w*.995,r*.782)]
-    parts = [spin([(x, z, TIRE if i else None) for i,(x,z) in enumerate(profile)])]
+    parts = [spin([(x, z, TIRE if i else None) for i,(x,z) in enumerate(profile)], 24)]
     # From the centre to the inner edge of the pierced steel band.
     dish = w*.52
     inner, outer = rim*.667, rim*.86
