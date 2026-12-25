@@ -19,7 +19,8 @@ BRIDGES = {
     "PONT DES ARTS": (IRON, (1,) * 7, 2.6), "PONT DU CARROUSEL": (STONE, (1, 1, 1), 4.0), "PONT ROYAL": (STONE, (1, 1.12, 1.2, 1.12, 1), 4.2),
     "PLE LEOPOLD": (IRON, (1, 1.6, 1), 2.0), "PONT DE LA CONCORDE": (STONE, (1, 1.14, 1.24, 1.14, 1), 3.5), "PONT ALEXANDRE": (IRON, (1,), 0),
     "PONT DES INVALIDES": (STONE, (1, 1.06, 1.06, 1), 4.0), "PONT DE L'ALMA": (BEAM, (1, 3.5), 5.0), "PLE DEBILLY": (IRON, (1, 3.4, 1), 3.0),
-    "PONT D'IÉNA": (STONE, (1, 1, 1, 1, 1), 3.0), "PONT DE BIR": (IRON, (28, 50, 27, 25, 24, 42, 24), 3.5)}
+    "PONT D'IÉNA": (STONE, (1, 1, 1, 1, 1), 3.0), "PONT DE BIR": (IRON, (28, 50, 27, 25, 24, 42, 24), 3.5),
+    "PONT DE SULLY": (IRON, (1, 1.1, 1), 3.0)}
 SMOOTH = 14                     # pieces of an arch
 PARAPET, THICK = 1.0, 0.36
 
@@ -51,12 +52,14 @@ def build(r, levels, bake, out):
     S = Shape()
     for deck, line, name in r["decks"]:
         spec = next((v for k, v in BRIDGES.items() if name.upper().startswith(k)), (STONE, (1, 1, 1), 3.5))
+        if name in G.CANAL_BRIDGES:
+            spec = (BEAM if name in G.ROADWAYS else IRON, (1,), 0)
         width = G.BRIDGE_WIDTHS.get(name, 16.0)
         kind, spans, pier = spec
         sides, edges = [], []
         for s in (1, -1):
             l = line.offset_curve(s * width / 2)
-            over = [g for g in shapely.get_parts(l.intersection(crossed.buffer(0.3))) if g.geom_type == "LineString" and g.length > 8]           # not the end of one that belongs to the next sheet
+            over = [g for g in shapely.get_parts(l.intersection(crossed.buffer(0.3))) if g.geom_type == "LineString" and g.length > (2 if name in G.CANAL_BRIDGES else 8)]
             if not over:
                 break
             if name in G.BRIDGE_AXES:
@@ -169,6 +172,29 @@ def top_of(levels, q):
     z, base = levels.at(np.array([T.DECK]), x, y)[0], levels.at(np.array([T.UPPER]), x, y)[0]
     t = np.clip((abs(z - base) - 0.35) / 0.4, 0, 1)
     return float(base + (z - base) * t + T.STEP / 2)
+
+
+def canal_water(area, bake, out):
+    """Above the covered section of the Canal Saint-Martin the water stands higher than the Seine.
+    The upper gate of the Écluse des Récollets separates the two reaches in the survey."""
+    frame = shapely.box(*area).intersection(shapely.box(653200, 6863300, 653700, 6864300))
+    if frame.is_empty:
+        return
+    canal = G.the_water(("Canal",)).intersection(frame)
+    if canal.is_empty:
+        return
+    a, b = np.array([653296.8, 6863950.4]), np.array([653303.8, 6863953.7])
+    gate = shapely.LineString([a - .1 * (b - a), b + .1 * (b - a)])
+    low, high = 33.0, 37.4
+    for reach in shapely.get_parts(shapely.ops.split(canal, gate)):
+        level = high if reach.centroid.y > a[1] else low
+        t = shapely.constrained_delaunay_triangles(shapely.segmentize(reach, 12))
+        c = shapely.get_coordinates(t).reshape(-1, 4, 2)[:, :3]
+        p = bake.to_game(np.dstack([c, np.full(c.shape[:2], level)]))
+        out.add(p, np.tile([0.0, 1.0, 0.0], (len(p), 3, 1)), (.008, .030, .035, 0.0), (.06, bake.PAINTED), bake.chunk_of(p.mean(axis=1)[:, [0, 2]]))
+    if frame.contains(gate):
+        q = bake.to_game(np.array([[(*a, low), (*b, low), (*b, high), (*a, high)]]))
+        out.add(bake.quads(q), np.tile([.427, 0.0, .904], (2, 3, 1)), (.055, .045, .032, 0.0), (.6, bake.PAINTED), bake.chunk_of(q.mean(axis=1)[:, [0, 2]]).repeat(2, axis=0))
 
 
 def quays(r, levels, bake, out):

@@ -18,7 +18,7 @@ import urllib.request
 
 FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
-AREA = (646600, 6859400, 653600, 6866400)      # What is downloaded: the map and the skyline around it.
+AREA = (646600, 6859400, 654600, 6866400)      # What is downloaded: the map and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
 WFS = "https://data.geopf.fr/wfs/ows"
 WMS = "https://data.geopf.fr/wms-r/wms"
@@ -26,7 +26,7 @@ CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/a
 LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
     "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
     "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere")
-DISTRICTS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17)
+DISTRICTS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17)
 PAGE = 5000
 
 
@@ -57,7 +57,19 @@ def vector(layer):
         start += PAGE
         if len(page["features"]) < PAGE:
             break
-    return save(layer + ".json", json.dumps({"features": features}).encode())
+    return save(layer + ".json", json.dumps({"bbox": AREA, "features": features}).encode())
+
+
+def current(name):
+    path = os.path.join(RAW, name)
+    if not os.path.exists(path):
+        return False
+    if not name.endswith(".json"):
+        return True
+    # A previous bake may have downloaded a smaller rectangle under the same name.
+    prefix = json.dumps({"bbox": AREA})[:-1].encode() + b","
+    with open(path, "rb") as f:
+        return f.read(len(prefix)) == prefix
 
 
 def picture(name, layer, x, y, pixels, kind):
@@ -88,15 +100,20 @@ def main():
         name = "pcrs_%02d.zip" % d
         jobs[name] = lambda n=name, d=d: save(n, get(CITY % d))
     jobs[FONT] = lambda: save(FONT, get("https://raw.githubusercontent.com/google/fonts/main/ofl/fjallaone/" + FONT))
-    todo = {n: j for n, j in jobs.items() if not os.path.exists(os.path.join(RAW, n))}
+    todo = {n: j for n, j in jobs.items() if not current(n)}
     print("%d files, %d to download" % (len(jobs), len(todo)))
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         running = {pool.submit(j): n for n, j in todo.items()}
+        failed = []
         for r in concurrent.futures.as_completed(running):
             try:
                 print(r.result(), flush=True)
             except Exception as e:
                 print("FAILED", running[r], e, flush=True)
+                failed.append(running[r])
+        if failed:
+            raise SystemExit("Run fetch.py again to retry %d failed downloads." % len(failed))
 
 
-main()
+if __name__ == "__main__":
+    main()

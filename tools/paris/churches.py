@@ -15,6 +15,11 @@ SLATE, TILE, GOLD, BLUE = range(6, 10)
 
 # --- Tools ----------------------------------------------------------------------------------------
 
+def rotate_plan(points, turn):
+    """Keep the repeated point of each ring bit-identical, even in a short last row of a SIMD batch."""
+    return np.einsum("ij,kj->ik", points, turn)
+
+
 def between(a, b):
     """A board on a wall that runs from a to b, seen from its right side; x runs from -length/2 to length/2."""
     a, b = np.array(a, float), np.array(b, float)
@@ -787,7 +792,7 @@ def build(name, homes):
         for i, (g, special) in enumerate(homes):
             if special and g.centroid.distance(Point(o)) < 45:
                 gone.append(i)
-                plans.append(shapely.transform(g, lambda q: (q - o) @ turn.T))
+                plans.append(shapely.transform(g, lambda q: rotate_plan(q - o, turn)))
         if name == "quay_towers":
             keep = [k for k, p in enumerate(plans) if p.centroid.y > -8]
         elif name == "sorbonne":

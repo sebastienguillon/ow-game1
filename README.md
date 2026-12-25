@@ -1,12 +1,13 @@
 # OW Game 1
 
-An open-world sandbox prototype in the spirit of GTA, set in the Paris of 1984: the real streets from the Arc de Triomphe and the Eiffel Tower to Notre-Dame, at true
-size, to explore on foot or by car, with arcade driving with a bit of realism, busy traffic, crowds on the sidewalks, and a
-day/night cycle. Built with Godot 4.8 (GDScript, Jolt physics).
+An open-world sandbox prototype set in Paris in 1984. Explore the city at street level, on foot or by car, from the
+Eiffel Tower to the Marais. The game combines arcade driving with busy traffic, crowds on the sidewalks and a day/night
+cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
 
-More pictures: [the Eiffel Tower](docs/screenshots/18-eiffel-tower.jpg), [the Arc de Triomphe](docs/screenshots/19-arc-de-triomphe.jpg),
+More pictures include [Place de la République](docs/screenshots/22-republique.jpg), [Place des Vosges](docs/screenshots/23-place-des-vosges.jpg),
+[the Eiffel Tower](docs/screenshots/18-eiffel-tower.jpg), [the Arc de Triomphe](docs/screenshots/19-arc-de-triomphe.jpg),
 [the Pont Alexandre III](docs/screenshots/20-pont-alexandre.jpg), [the Place de la Concorde](docs/screenshots/21-concorde.jpg), [the Louvre](docs/screenshots/13-louvre.jpg), [its square court](docs/screenshots/14-square-court.jpg), [the Institut](docs/screenshots/15-institut.jpg), [the columns of the Palais-Royal](docs/screenshots/16-palais-royal.jpg), [Saint-Sulpice](docs/screenshots/17-saint-sulpice.jpg), [Notre-Dame](docs/screenshots/06-notre-dame.jpg), [Rue Saint-Jacques at night](docs/screenshots/07-paris-night.jpg),
 [from above](docs/screenshots/08-paris-from-above.jpg), [a terrace](docs/screenshots/10-terrace.jpg),
 [a terrace at night](docs/screenshots/11-terrace-night.jpg), [a park](docs/screenshots/12-park.jpg),
@@ -38,10 +39,11 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 
 ## The map: Paris, 1984
 
-5 × 3.2 km so far: from the Trocadéro and the Étoile in the west to the Île Saint-Louis in the east, from the big boulevards behind the
-Opéra in the north to the Luxembourg and the École militaire in the south. It is to grow.
+The playable city covers **6 × 3.2 km** (19.2 km²). From Notre-Dame you can cross the Île Saint-Louis, drive east through
+the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
+lead to the bridges and locks of the Canal Saint-Martin. The Trocadéro and the Étoile mark the west of the map.
 
-Places to start, with `.\play.cmd -- --at=X,Z`:
+Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd -- --at=X,Z` on Windows.
 
 | | |
 |---|---|
@@ -51,19 +53,22 @@ Places to start, with `.\play.cmd -- --at=X,Z`:
 | Place de la Concorde | `--at=-1870,-1240` |
 | Invalides | `--at=-2440,-560` |
 | The Louvre's square court | `--at=-520,-660` |
+| Place des Vosges | `--at=1443,-103 --yaw=165` |
+| Place de la République | `--at=1301,-1396 --yaw=-35` |
+| Canal Saint-Martin | `--at=1452,-1820 --yaw=-37` |
 
-- **Real**: streets, curbs, bridges, hills, outlines and heights of all buildings, street names (those of 1984), which streets
-  are one-way. Every tree stands where it does in Paris and is as tall, in the streets and in the parks. All this comes from
-  public surveys of today. Where a street was rebuilt since, it is as in 1984: a straight road leads through the Louvre, without
-  the roundabout and the pyramid.
-- **Laid out after the real ones**: some 90 parks and gardens, from the Champ de Mars and the Tuileries to the square behind Notre-Dame, with
+- **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
+  outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
+  through the Louvre, and at République traffic circles the statue and the two gardens.
+- **Laid out after the real ones**: about 120 parks and gardens, from the Champ de Mars and the Tuileries to Square Louis XIII, with
   their paths, lawns, railings, hedges, flower beds and pools. People walk through them.
-- **Placed by rule**: 1,800 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
-  Up to 17,000 guests sit there; they come in the morning and leave after midnight.
+- **Placed by rule**: over 2,200 cafes with a terrace, wherever a shop front has enough sidewalk before it that people can still pass.
+  The terraces can seat over 21,000 guests. They fill up in the morning and empty after midnight.
 - **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, the Eiffel Tower, the Arc de Triomphe, the obelisk
   and the fountains of Place de la Concorde, the Madeleine, the dome of the Invalides, the front of the Palais Bourbon, the pylons of the Pont
   Alexandre III with their winged horses, the column of Place Vendôme, the Louvre with its courts and the triumphal arch before it, the Institut, the Luxembourg, the Palais-Royal with its arcades, the round corn exchange, the city hall, the town hall by the Louvre, the
-  towers of the Conciergerie, Tour Saint-Jacques, the fountain of Place Saint-Sulpice, the bridges with their arches, and nine
+  towers of the Conciergerie, Tour Saint-Jacques, the fountain of Place Saint-Sulpice, the Monument à la République,
+  the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the bridges with their arches, and nine
   churches: Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
   Saint-Julien-le-Pauvre, the Sorbonne's chapel and that of the Institut.
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
@@ -149,7 +154,7 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
-- **Paris has a light version of itself**, always loaded: ground, roofs, walls and trees of every chunk, a million triangles in 20 large pieces. It
+- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 480 chunks in 24 large pieces. It
   shows wherever the real chunk is not there yet or no longer. So the map can grow without filling the memory.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
@@ -249,6 +254,20 @@ with them and 12.9 ms without, and a tick 3.5 ms both times. They are mixed on a
 Those of the city, measured the same way, make none either: 13.7 ms a frame both times, 0.1 ms of a tick, and 18 MB of memory.
 
 Loading takes about 10 s, and the game uses 1.7 GB of video memory. On 2 × 2 km it was 1 s and 0.3 GB less.
+
+### Eastern expansion
+
+On 2026-12-25 an Apple M4 Max ran two alternating pairs of `drive` benchmarks from Notre-Dame at 1600 × 900
+with Metal, 120 cars and 400 pedestrians. Each run measured 10 seconds after a 6-second warm-up with vsync off.
+Each pair of numbers below gives the two runs in order.
+
+| Playable area | Load time | 99% of frames within | Longest frame | Video memory |
+|---|---|---|---|---|
+| 16 km² | 4.29 / 4.17 s | 11.10 / 10.10 ms | 11.79 / 139.40 ms | 1,607 / 1,607 MiB |
+| 19.2 km² | 4.78 / 4.55 s | 9.58 / 10.47 ms | 16.10 / 11.30 ms | 1,686 / 1,654 MiB |
+
+Loading took about 0.4 seconds longer on average. Frame times varied with traffic and the route the driver took.
+Godot reported resources still in use at shutdown on the second run of each map.
 
 ## Making the invented city bigger
 

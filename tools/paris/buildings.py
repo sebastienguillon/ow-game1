@@ -199,12 +199,7 @@ def build(r, levels, log=print):
                 z[s] += np.interp(d[s], u, v)
         return z + np.where(rim[piece], 0.8, 0.0)
 
-    tri, of = shapely.get_parts(shapely.constrained_delaunay_triangles(pieces), return_index=True)
-    c = np.round(shapely.get_coordinates(tri).reshape(-1, 4, 2)[:, :3], 2)
-    area2 = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
-    c[area2 < 0] = c[area2 < 0][:, ::-1]
-    ok = np.abs(area2) > 1e-5
-    c, of = c[ok], of[ok]
+    c, of = terrain.triangles(pieces)
     xy = c.reshape(-1, 2)
     pos = np.column_stack([xy, heights(xy, np.repeat(of, 3))]).reshape(-1, 3, 3)
     log("  %d triangles of roof" % len(pos))

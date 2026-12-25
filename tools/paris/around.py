@@ -17,7 +17,7 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (646600, 6860000, 653600, 6865500)          # in whole squares of TILE
+WHOLE = (646600, 6860000, 654600, 6865500)          # in whole squares of TILE
 TILE = 500
 STREET_LEVEL = 36.0
 LANDMARKS = {"montparnasse": (48.84213, 2.32196), "sacre_coeur": (48.88670, 2.34310)}
