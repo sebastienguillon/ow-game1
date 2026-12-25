@@ -42,7 +42,7 @@ var lane_length := PackedFloat32Array()         ## Precomputed length of every l
 var walk_y := PackedFloat32Array()              ## Cached ground height of footpath vertices (computed lazily).
 var turns: Array[PackedInt32Array] = []         ## Lane -> turns from its end.
 var ways: Array[PackedInt32Array] = []          ## Point of `walk` -> next point, arm, next point, arm...
-var _map: ParisMap
+var _map: WeakRef                               ## ParisMap owns these roads. A strong reference would keep all terrain sheets alive.
 var _lane_cells := {}                           ## Vector2i -> the lanes with their middle in that square of LANE_CELL
 var _middle := PackedVector3Array()             ## Of every lane...
 var _span := PackedFloat32Array()               ## ...and how far it reaches from there.
@@ -77,7 +77,8 @@ static func open(map: ParisMap = null) -> ParisRoads:
 		if not r._lane_cells.has(c):
 			r._lane_cells[c] = []
 		(r._lane_cells[c] as Array).append(l)
-	r._map = map
+	if map != null:
+		r._map = weakref(map)
 	r.ways.resize(r.walk.size())
 	r.walk_y.resize(r.walk.size())
 	r.walk_y.fill(NAN)
@@ -110,7 +111,8 @@ func walk_height(i: int) -> float:
 	var y := walk_y[i]
 	if is_nan(y):
 		var w := walk[i]
-		y = _map.ground_height(w.x, w.y) if _map != null else 0.0
+		var map: ParisMap = _map.get_ref() if _map != null else null
+		y = map.ground_height(w.x, w.y) if map != null else 0.0
 		walk_y[i] = y
 	return y
 

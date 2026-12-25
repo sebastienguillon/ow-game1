@@ -36,6 +36,11 @@ def ring(x, y, r, n=20):
     return [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)]
 
 
+def semicircle(center, radius, turn):
+    x, y = center
+    return [(x + radius * math.cos(a), y + radius * math.sin(a)) for a in np.radians(np.linspace(turn - 90, turn + 90, 17))]
+
+
 def band(width, *points):
     """An alley: the outline of a line that wide."""
     return list(LineString(points).buffer(width / 2, cap_style="flat").exterior.coords)
@@ -51,9 +56,56 @@ tilted = lambda x, y, w, h, turn: square((x, y), turn)(-w / 2, w / 2, -h / 2, h 
 MARS = square((648237.8, 6862255.5), -45.0)                  # from the tower towards the school
 INVALIDES = square((649622.0, 6862742.0), -94.7)             # from the bridge towards the dome
 LUX = lambda *q: [(651400 + x / 6.818, 6861220 - y / 6.818) for x, y in q]
+# The octagonal pool and the lawns along the axis from the Palais du Luxembourg to the Observatoire.
+LUX_POOL = square((651359.5, 6860968), -2.7)
+LUX_LAWNS = [LUX_POOL(-23, 23, 46, 83), semicircle(LUX_POOL(-41, 41, 0, 0)[0], 27, 177.3), semicircle(LUX_POOL(-41, 41, 0, 0)[1], 27, -2.7),
+    [*LUX_POOL(-22, 22, -96, -44)[2:], *semicircle(LUX_POOL(0, 0, -96, 0)[0], 22, -92.7)]]
+OBSERVATOIRE = square((651326, 6860336), -2.8)
+PLANTES = square((652829, 6860465), 20.8)                  # from the Grande Galerie to the Seine
+PLANTES_BEDS = [PLANTES(a, b, -19, -2) for a, b in ((19, 48), (52, 69), (73, 98))]
+MONCEAU = lambda *q: [(649000 + x, 6864000 + y) for x, y in q]
+WILLETTE = lambda *q: [(651800 + x, 6865100 + y) for x, y in q]
+BATIGNOLLES = lambda *q: [(649800 + x, 6865400 + y) for x, y in q]
 LOUIS = square((653447.6, 6861918.2), -14.7)
 BASINS = LOUIS(-27, 27, -27, 27)
 PARKS = {                                 # the names of ground.GARDENS
+    # Square Willette in 1984. Paired flights and switchbacks climb from Place Saint-Pierre to the
+    # fountain terrace. The cross paths leave two long lawns between the flights.
+    "Square Louise Michel": Park(walk=0, way=3.6, rail=1.3,
+        gravel=[WILLETTE((20, 42), (76, 44), (83, 55), (82, 71), (69, 81), (30, 79), (19, 70)),
+            ring(651850, 6865179, 10), band(9, *WILLETTE((54, 31), (52, 53))),
+            band(24, *WILLETTE((49, 80), (39, 160))), band(5, *WILLETTE((29, 122), (61, 127))),
+            WILLETTE((14, 154), (57, 155), (62, 165), (54, 183), (16, 181)),
+            band(17, *WILLETTE((37, 178), (34, 196)))],
+        lawn=[WILLETTE((41, 96), (55, 98), (51, 123), (37, 121)), WILLETTE((36, 126), (50, 128), (46, 155), (32, 153))],
+        beds=[WILLETTE((42, 97), (54, 99)), WILLETTE((38, 120), (50, 122)),
+            WILLETTE((37, 127), (49, 129)), WILLETTE((33, 152), (45, 154))]),
+    # The circuit runs from the pond to the playground along the railway.
+    "Square des Batignolles": Park(walk=0, way=3.2, rail=1.5,
+        gravel=[BATIGNOLLES((30, 68), (33, 83), (45, 87), (54, 81), (50, 66), (38, 58)),
+            ring(649818, 6865554, 8), ring(649884, 6865426, 8), ring(649921, 6865441, 7)],
+        beds=[BATIGNOLLES((60, 86), (69, 82), (82, 72)), BATIGNOLLES((88, 104), (94, 103), (103, 99))]),
+    # Parc Monceau. Wide gravel avenues meet below the rotunda. The narrower circuit runs past the Naumachie.
+    "Parc Monceau": Park(walk=0, way=3.0, rail=1.8, tracks=5.0,
+        ways=[MONCEAU((112, 489), (145, 509)), MONCEAU((526, 622), (559, 634)), MONCEAU((377, 487), (390, 454)),
+            MONCEAU((277, 473), (273, 457))],
+        gravel=[band(13, *MONCEAU((116, 491), (145, 509), (251, 577), (281, 593), (303, 601), (326, 605), (421, 611), (485, 615), (526, 622), (554, 632))),
+            band(9, *MONCEAU((389, 458), (378, 487), (366, 513), (352, 544), (342, 584), (339, 606), (334, 657))),
+            ring(649330, 6864686, 20, 32), ring(649339, 6864606, 13), ring(649485, 6864615, 10),
+            MONCEAU((105, 583), (109, 596), (119, 606), (129, 608), (149, 604), (137, 576), (132, 557), (121, 561), (110, 568))],
+        lawn=[ring(649126, 6864582, 8)],
+        beds=[MONCEAU((292, 606), (305, 612), (319, 615), (327, 621), (329, 637)),
+            MONCEAU((350, 623), (355, 619), (362, 618)), MONCEAU((385, 620), (394, 622), (398, 625)), MONCEAU((429, 604), (446, 605), (465, 606), (474, 605)),
+            MONCEAU((444, 631), (451, 641), (462, 650), (472, 654))]),
+    # Jardin des Plantes. The forecourt opens onto the long parterres. Behind the first row of trees is the École de botanique.
+    "Jardin des Plantes": Park(walk=0, way=3.0, rail=1.2,
+        gravel=[PLANTES(-49, 16, -47, 42), PLANTES(11, 505, -24, 4), PLANTES(245, 490, 3, 18), PLANTES(487, 521, -28, 27),
+            PLANTES(10, 492, -46, -40), PLANTES(10, 492, 18, 24), PLANTES(100, 110, -44, 75), PLANTES(236, 248, -28, 31), PLANTES(314, 326, -24, 21),
+            PLANTES(110, 286, 61, 66), *(PLANTES(a, a + 2, 43, 82) for a in range(121, 280, 9))],
+        lawn=[*PLANTES_BEDS, *(PLANTES(a, b, s, s + 6) for a, b in ((112, 170), (177, 235), (329, 362), (368, 401)) for s in (-19, -8)),
+            *(PLANTES(a, b, s, t) for a, b in ((251, 273), (278, 287), (292, 312)) for s, t in ((-18, -2), (3, 13))),
+            *(PLANTES(a, a + 12, s, s + 12) for a in range(414, 480, 15) for s in (-15, 2))],
+        beds=[*([*lawn, lawn[0]] for lawn in PLANTES_BEDS), *(PLANTES(a, b, s, s)[::2] for a, b in ((113, 169), (178, 234)) for s in (-16, -5))]),
     # Square Louis XIII. Two broad alleys cross between four lawns with a basin in each.
     "Square Louis XIII": Park(walk=0, way=3.5, rail=1.5,
         gravel=[LOUIS(-58, 58, -6, 6), LOUIS(-6, 6, -58, 58), ring(653447.6, 6861918.2, 14),
@@ -72,13 +124,21 @@ PARKS = {                                 # the names of ground.GARDENS
     "saint_jacques": Park(walk=4.6, gravel=[[(652236.8, 6862187.4), (652246.4, 6862200), (652258, 6862200), (652257.5, 6862177), (652250.6, 6862167), (652246.4, 6862159), (652242, 6862162), (652243.7, 6862174), (652235.4, 6862178)]]),
     "luxembourg": Park(way=3.8, rail=2.2, line=[(651400 + x, 6861000 + y) for x, y in ((14, 214), (38, 207.5), (48, 203), (56.8, 199.5), (62.7, 195.9), (73.4, 187.4), (78.4, 182.3),
             (86.6, 172.8), (91.3, 166), (95.6, 159.6), (115.2, 124), (156.8, 49.2), (158.6, 45.5), (170.4, 23.3), (171.8, 21.6), (177, 9.3), (180.5, -2))],
+        ways=[[(651008, 6860983), (651105, 6860980), (651280, 6860972)], [(651451, 6860965), (651468, 6860953), (651560, 6860949), (651593, 6860948)],
+            [(651387, 6860681), (651391, 6860795)], [(651328, 6860686), (651334, 6860810)], [(651364, 6860686), (651370, 6860810)]],
         gravel=[[(651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651318, 6861080), (651405, 6861085), (651401, 6860995), (651110, 6860995)],
+            LUX_POOL(-55, 55, -166, 102), LUX_POOL(-251, -53, -53, 34), LUX_POOL(53, 150, -73, 45), LUX_POOL(-23, 23, -268, -162),
+            band(10, (651015, 6860983), (651262, 6860973)), band(10, (651441, 6860964), (651555, 6860949)),
             LUX((0, 100), (345, 100), (330, 700), (300, 960), (440, 960), (440, 1080), (500, 1115), (490, 1500), (0, 1500)), LUX((498, 1115), (815, 1225), (800, 1500), (485, 1500)),
             LUX((965, 965), (1080, 1180), (1165, 1345), (1080, 1330), (1010, 1300), (1055, 1170))],
-        lawn=[[(651338, 6861014), (651384, 6861014), (651384, 6861051), (651338, 6861051)], [(651301, 6861088), (651314, 6861088), (651314, 6861119), (651301, 6861119)],
+        lawn=[*LUX_LAWNS, LUX_POOL(-14, 14, -254, -166), [(651301, 6861088), (651314, 6861088), (651314, 6861119), (651301, 6861119)],
             [(651301, 6861125), (651312, 6861125), (651312, 6861150), (651301, 6861150)], LUX((145, 140), (270, 140), (270, 235), (145, 235)), LUX((145, 315), (265, 315), (265, 390), (145, 390)), LUX((132, 535), (270, 535), (270, 712), (132, 712)),
             LUX((125, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (122, 1000))],
-        beds=[[(651338, 6861014), (651384, 6861014), (651384, 6861051), (651338, 6861051), (651338, 6861014)], LUX((132, 535), (270, 535), (270, 712), (132, 712), (132, 535)), LUX((125, 1000), (122, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (125, 1000))]),
+        beds=[*([*lawn, lawn[0]] for lawn in LUX_LAWNS), LUX((132, 535), (270, 535), (270, 712), (132, 712), (132, 535)), LUX((125, 1000), (122, 740), (242, 740), (242, 890), (215, 950), (170, 1000), (125, 1000))]),
+    # South of rue Auguste-Comte the twin alleys continue to the Fontaine des Quatre-Parties-du-Monde.
+    "Esplanade Gaston Monnerville": Park(walk=0, way=4.2, rail=0, gravel=[OBSERVATOIRE(-20, 24, 150, 330)], lawn=[OBSERVATOIRE(-11, 15, 163, 315)]),
+    "Jardin des Grands Explorateurs": Park(walk=0, way=4.2, rail=0, gravel=[OBSERVATOIRE(-20, 24, -45, 138), ring(651326, 6860336, 26, 32)],
+        lawn=[OBSERVATOIRE(-11, 15, 25, 122)], beds=[OBSERVATOIRE(u, u, 26, 121)[::2] for u in (-10, 14)]),
     # Under the trees in the west and along both terraces there is gravel, round the big basin there are lawns.
     "tuileries": Park(walk=0, way=5.0, rail=1.8, ways=[[(650755, 6862839), (650873, 6862781)], [(650905, 6862818), (650888, 6862773), (650864, 6862722)], [(650693, 6862720), (650814, 6862662)],
             [(650855, 6862705), (650829, 6862653), (650806, 6862603)],
@@ -171,6 +231,8 @@ def lay_out(faces, kinds, r):
         park, outline = PARKS.get(name, SMALL), Polygon(outline)
         low = name == "vert_galant"
         mine = np.flatnonzero((kinds == (G.QUAY if low else G.GARDEN)) & shapely.intersects(F, outline))
+        if name == "Esplanade Gaston Monnerville":       # The whole of the Luxembourg touches its northern edge.
+            mine = mine[~gone[mine]]
         if low:
             mine = mine[shapely.area(F[mine]) > 200]
         if not len(mine):
@@ -183,12 +245,18 @@ def lay_out(faces, kinds, r):
         street = shapely.union_all(F[near][np.isin(kinds[near], (G.STREET, G.BRIDGE))], grid_size=G.SNAP)
         whole = shapely.union_all(F[mine], grid_size=G.SNAP)
         lines = [l for l in trails if l.intersects(whole)] + [LineString(w) for w in park.ways]
+        if name == "Square Louise Michel":
+            # The register distinguishes the flights of steps from the paths between them.
+            lines += register("troncon_de_route", "Escalier", whole)
         gravel = [l.buffer(park.way / 2, cap_style="flat") for l in lines] + [Polygon(g) for g in park.gravel]
         if name not in PARKS and not street.is_empty and not any(l.crosses(outline.exterior) for l in lines):
             lines.append(a_way_in(outline, street))
             gravel += [lines[-1].buffer(park.way / 2, cap_style="flat"), Point(lines[-1].coords[0]).buffer(.2 * math.sqrt(outline.area))]
         if park.tracks:
-            gravel += [l.buffer(park.tracks / 2) for l in tracks if l.intersects(whole)]
+            alleys = [l for l in tracks if l.intersects(whole)]
+            gravel += [l.buffer(park.tracks / 2) for l in alleys]
+            if park.rail:                      # Open the gates where gravel avenues meet the street too.
+                lines += alleys
         gravel = shapely.union_all(gravel).difference(shapely.union_all([Polygon(g) for g in park.lawn]))
         # Gates: no wall stands across a path.
         for k in near[(kinds[near] == G.WALL) & shapely.intersects(F[near], gravel) & shapely.dwithin(F[near], whole, .05)]:
@@ -211,9 +279,29 @@ def lay_out(faces, kinds, r):
         gone[mine] = True
         put(walk, G.SIDEWALK), put(court, G.COURT), put(gravel, G.PATH), put(lawn, G.LAWN if low else G.GARDEN)
         laid[name] = dict(inside=inside, lawn=lawn, gravel=gravel, walk=walk, lines=lines, whole=whole)
+    # The survey draws the whole of Montmartre cemetery as a single lane. Keep the paved
+    # avenues, leave the Caulaincourt bridge clear and recover the trees between the paths.
+    if frame.contains(Point(650900, 6865500)):
+        for g, p in register("cimetiere", "Civil", frame, True):
+            if p["toponyme"] != "Cimetière de Montmartre":
+                continue
+            roads = [l.buffer(16 if q.get("nom_voie_ban_gauche") == "Rue Caulaincourt" else max(4, (q["largeur_de_chaussee"] or 0) / 2 + 1))
+                for l, q in register("troncon_de_route", "Route", g, True)]
+            plots = g.buffer(-2).difference(shapely.union_all(roads))
+            paths = shapely.union_all([l.buffer(1.7) for l in register("troncon_de_route", ("Sentier", "Escalier"), g)])
+            r["cemetery_paths"] = paths
+            for k in np.flatnonzero((kinds == G.LANE) & shapely.intersects(F, plots)):
+                inside = T.flat(shapely.intersection(F[k], plots, grid_size=G.SNAP))
+                gone[k] = True
+                put(shapely.difference(F[k], inside, grid_size=G.SNAP), G.LANE)
+                put(shapely.intersection(inside, paths, grid_size=G.SNAP), G.PATH)
+                put(shapely.difference(inside, paths, grid_size=G.SNAP), G.GARDEN)
     # The gardens behind the houses: lawn, with a gravel path along the edge. Not in the squares, and not in the old part, where all is drawn by hand.
     squares = [g for g, p in register("zone_d_activite_ou_d_interet", "Espace public", frame, True) if p["nature_detaillee"] in ("Place", "Esplanade", "Parvis", "Carrefour", "Rond-point", "Promenade", "Terrasse")]
     away = shapely.union_all([OLD_PART, *G.SCRUBBED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13))
+    # A railway cutting looks like an open courtyard in the cadastral survey.
+    if r.get("railways"):
+        away = away.union(shapely.union_all([l.buffer(8) for l, count in r["railways"]]))
     open_ = np.isin(kinds, (G.SIDEWALK, G.COURT)) & ~gone
     yards = shapely.union_all(F[open_], grid_size=G.SNAP).difference(away).buffer(-5).buffer(5)
     yards = shapely.set_precision(shapely.union_all([g.simplify(.3) for g in shapely.get_parts(yards) if g.area > 500]), G.SNAP)
@@ -241,7 +329,7 @@ def lay_out(faces, kinds, r):
             gates = crossings(v["lines"], shapely.boundary(v["inside"]).buffer(.3), park.way / 2 + .1)
             line = shapely.boundary(v["inside"])
             v["fence"] = (line.intersection(shapely.union_all([v["walk"], base]).buffer(.06)) if park.walk else line.intersection(frame.buffer(-3))).difference(gates)
-            if name not in PARKS:
+            if name not in PARKS or name in ("Jardin des Plantes", "Parc Monceau", "Square Louise Michel", "Square des Batignolles"):
                 near = F[shapely.dwithin(F, v["inside"], 1.0) & (kinds == G.HOUSE)]
                 v["fence"] = v["fence"].difference(shapely.union_all(near).buffer(.8))
     r["parks"] = laid
@@ -249,6 +337,9 @@ def lay_out(faces, kinds, r):
         if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
     if "Square Louis XIII" in laid:
         r["pools"] += [Point(c).buffer(3.6, quad_segs=8) for c in BASINS]
+    if "Square Louise Michel" in laid:
+        # The curved basin sits at the foot of the retaining wall, below the upper promenade.
+        r["pools"].append(Polygon(WILLETTE((24, 166), (24, 163), (32, 162), (40, 162), (50, 164), (50, 167), (40, 166), (32, 165))))
     return list(F[~gone]) + out, np.concatenate([kinds[~gone], np.array(out_kinds, int)])
 
 
@@ -323,6 +414,8 @@ def trees(r, levels, log):
     tall = np.concatenate([tall, np.clip(found[:, 2] * 1.04, 3.2, 24.0)])
     pools = shapely.union_all(r["pools"]).buffer(1.0)
     paths = shapely.union_all([l.buffer(1.2) for v in r["parks"].values() for l in v["lines"]])       # room to walk
+    if "cemetery_paths" in r:
+        paths = paths.union(r["cemetery_paths"])
     ok = ~shapely.contains_xy(pools, *q.T)
     ok[len(survey):] &= ~shapely.contains_xy(paths, *q[len(survey):].T)
     q, tall = q[ok], tall[ok]
@@ -388,7 +481,7 @@ def furnish(r, levels, planted, put, height, log):
         q = spread(inner, 1.35, rng)
         if len(q):
             up = looked_up(h, area, q)
-            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg", "laurent_prache", "desruelles", "halles") or name not in PARKS
+            wild = name in ("notre_dame", "viviani", "cluny", "saint_jacques", "luxembourg", "laurent_prache", "desruelles", "halles", "Parc Monceau") or name not in PARKS
             clump = np.sin(q[:, 0] * .43 + 1.3 * np.sin(q[:, 1] * .31)) * np.sin(q[:, 1] * .39 + 1.1 * np.sin(q[:, 0] * .27)) > .72
             away = stems.query(q)[0] > .7
             s = away & ((up > .5) & (up < 3.0) & (rng.random(len(q)) < .8) | wild & clump & (up > 4))

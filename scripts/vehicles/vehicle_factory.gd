@@ -8,16 +8,37 @@ extends RefCounted
 const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau", "taxi",
 	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
 	"laureate", "e21", "targa", "bx", "cinquecento", "v8gt", "hatch205"]
-const SHARES := {
-	"rolltop": 0.095, "fiesta": 0.055, "gs": 0.06, "peugeot504": 0.076, "coupe": 0.039, "solara": 0.055, "landau": 0.03, "taxi": 0.075,
-	"w123": 0.04, "j7": 0.034, "renault5": 0.064, "renault9": 0.047, "renault11": 0.039, "saab99": 0.021, "golf1": 0.04,
-	"laureate": 0.055, "e21": 0.042, "targa": 0.005, "bx": 0.041, "cinquecento": 0.035, "v8gt": 0.002, "hatch205": 0.05,
+const DISPLAY_NAMES := {
+	"w123": "Mercedes-Benz 230 E",
+	"j7": "Peugeot J7",
+	"renault5": "Renault 5 TL",
+	"renault9": "Renault 9 GTL",
+	"renault11": "Renault 11 GTL",
+	"saab99": "Saab 99 GL",
+	"golf1": "Volkswagen Golf I CL",
+	"rolltop": "Citroën 2CV 6",
+	"fiesta": "Ford Fiesta 1.1 L",
+	"gs": "Citroën GS 1220 Club",
+	"peugeot504": "Peugeot 504 GL",
+	"coupe": "Renault 17 TS",
+	"solara": "Talbot Solara 1.6 GLS",
+	"landau": "Lincoln Town Car",
+	"taxi": "Lincoln Town Car Taxi",
+	"laureate": "Renault 5 Lauréate TL",
+	"e21": "BMW 320",
+	"targa": "Ferrari 308 GTS Quattrovalvole",
+	"bx": "Citroën BX 14 RE",
+	"cinquecento": "Fiat 500 L",
+	"v8gt": "Aston Martin V8 Vantage",
+	"hatch205": "Peugeot 205 GL",
 }
+const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
+const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
 const PRESETS := {
-	# Five-door Lauréate TL. The older three-door remains in traffic.
+	# Five-door Lauréate TL, sold beside the first Supercinqs. The older three-door remains in traffic.
 	"laureate": {
 		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
 		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
@@ -240,78 +261,51 @@ const PRESETS := {
 	},
 }
 
-const ROLLTOP_COLORS := [
-	Color(0.80, 0.76, 0.62), Color(0.80, 0.76, 0.62), Color(0.64, 0.67, 0.65), Color(0.58, 0.69, 0.60),
-	Color(0.45, 0.59, 0.69), Color(0.70, 0.07, 0.05), Color(0.87, 0.72, 0.15), Color(0.80, 0.35, 0.07),
-	Color(0.14, 0.33, 0.45), Color(0.40, 0.08, 0.10), Color(0.68, 0.59, 0.45),
-]
-const FIESTA_COLORS := [
-	Color("e44832"), Color("e9ddba"), Color("e8e8de"), Color("259693"),
-	Color("acb2b6"), Color("812933"), Color("efa028"),
-]
-const GS_COLORS := [
-	Color(0.55, 0.77, 0.64), Color(0.17, 0.62, 0.71), Color(0.79, 0.71, 0.55),
-	Color(0.84, 0.82, 0.75), Color(0.68, 0.22, 0.08), Color(0.34, 0.45, 0.56),
-]
-const PEUGEOT504_COLORS := [
-	Color("e8e4d3"), Color("c4b99f"), Color("abbdca"), Color("bfc2c8"),
-	Color("773431"), Color("284258"), Color("617061"),
-]
-const SOLARA_COLORS := [
-	Color(0.33, 0.52, 0.65), Color(0.85, 0.84, 0.78), Color(0.67, 0.54, 0.34),
-	Color(0.39, 0.43, 0.26), Color(0.51, 0.09, 0.10), Color(0.76, 0.77, 0.54),
-]
-const COUPE_COLORS := [
-	Color(0.85, 0.64, 0.01), Color(0.82, 0.29, 0.03), Color(0.60, 0.05, 0.04), Color(0.82, 0.80, 0.72),
-	Color(0.30, 0.42, 0.54), Color(0.09, 0.19, 0.40), Color(0.20, 0.32, 0.12), Color(0.36, 0.19, 0.09),
-	Color(0.62, 0.50, 0.32), Color(0.46, 0.56, 0.08),
-]
-## The first one, a dark red, is the most common.
-const LANDAU_COLORS := [
-	Color(0.27, 0.015, 0.075), Color(0.27, 0.015, 0.075), Color(0.04, 0.04, 0.045), Color(0.80, 0.79, 0.74),
-	Color(0.06, 0.09, 0.20), Color(0.42, 0.52, 0.60), Color(0.50, 0.51, 0.52), Color(0.56, 0.48, 0.37),
-	Color(0.24, 0.13, 0.09), Color(0.10, 0.17, 0.13),
-]
-const TAXI_COLOR := Color(0.90, 0.65, 0.02)
+## Generated from the researched pre-1985 paint catalogue; see docs/vehicle_colors.txt.
+const PaintCatalog = preload("res://scripts/vehicles/vehicle_palettes.gd")
+const PALETTES := PaintCatalog.PALETTES
+const PAINT_NAMES := PaintCatalog.PAINT_NAMES
 
-const PALETTES := {
-	"laureate": [Color("e6e7e1"), Color("cdb79b"), Color("a1372c"), Color("b0b9bd"), Color("496993")],
-	"e21": [Color("6992aa"), Color("bcbcb1"), Color("993f2d"), Color("3c4651"), Color("ece4d1")],
-	"targa": [Color("de1111"), Color("b7bdc2"), Color("272729"), Color("eab038"), Color("dedfdb")],
-	"bx": [Color("dacf25"), Color("ac302c"), Color("c7c9c8"), Color("ede8d6"), Color("347340"), Color("45515c")],
-	"cinquecento": [Color("e6b745"), Color("c65536"), Color("c0d5be"), Color("efebd8"), Color("90b4c6")],
-	"v8gt": [Color("273f60"), Color("868786"), Color("252526"), Color("9fb9bd"), Color("27554f")],
-	"hatch205": [Color("edead9"), Color("99b1bc"), Color("c74631"), Color("babbbf"), Color("716359")],
-	"w123": [Color("d5b886"), Color("71899a"), Color("e0dbbd"), Color("334339"), Color("742d29"), Color("28272b")],
-	"j7": [Color("eee2c3"), Color("b03222"), Color("437b67"), Color("dad9cf"), Color("46739c")],
-	"renault5": [Color("75bd8c"), Color("df7756"), Color("e6e6db"), Color("345978"), Color("f3d87c"), Color("c74128")],
-	"renault9": [Color("95afc0"), Color("cebb99"), Color("f1e5d6"), Color("872b2e"), Color("365c80")],
-	"renault11": [Color("446b9d"), Color("7e2032"), Color("c4c6c8"), Color("eee4d7"), Color("3e4448")],
-	"saab99": [Color("cc5426"), Color("a3c3cf"), Color("882932"), Color("e6d9bb"), Color("466540")],
-	"golf1": [Color("d9dacf"), Color("b7bec6"), Color("a42f24"), Color("3c5a75"), Color("446947"), Color("d9a227")],
-	"rolltop": ROLLTOP_COLORS, "fiesta": FIESTA_COLORS, "gs": GS_COLORS, "peugeot504": PEUGEOT504_COLORS,
-	"coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS, "taxi": [TAXI_COLOR],
-}
-
+static var _detail_meshes := {}
+static var _mid_meshes := {}
 static var _far_meshes := {}
 static var _distant_meshes := {}
 static var _ground_meshes := {}
 static var _physics_material: PhysicsMaterial
 
 
-static func random_kind(rg: RandomNumberGenerator) -> String:
-	var r := rg.randf()
-	for kind: String in KINDS:
-		r -= SHARES[kind]
-		if r < 0.0:
-			return kind
-	return KINDS[0]
+static func display_name(kind: String) -> String:
+	return String(DISPLAY_NAMES.get(kind, kind.capitalize()))
+
+
+static func random_kind(rg: RandomNumberGenerator, pos := Vector3.INF, context := "traffic") -> String:
+	if pos.x != INF:
+		return CarDistribution.pick(rg, pos, context)
+	return CarDistribution.pick_for_profile(rg, "historic", context)
+
+
+static func default_color(kind: String) -> Color:
+	return PALETTES[kind][0]
+
+
+## Only accept a swatch from this model. The same name can have different
+## shades across years, so use its hex value to select a specific one.
+static func starter_color(kind: String, requested: String) -> Color:
+	var key := requested.strip_edges().to_lower().trim_prefix("#")
+	if not key.is_empty():
+		var colors: Array = PALETTES[kind]
+		var names: Array = PAINT_NAMES[kind]
+		for i in colors.size():
+			var paint: Color = colors[i]
+			if paint.to_html(false) == key or String(names[i]).to_lower() == key:
+				return paint
+	return default_color(kind)
 
 
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
-	if kind == "taxi":
-		return TAXI_COLOR
 	var colors: Array = PALETTES[kind]
+	if colors.size() == 1:
+		return colors[0]
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 
@@ -403,15 +397,19 @@ static func _add_box_shape(v: Vehicle, center: Vector3, size: Vector3) -> void:
 
 
 ## The meshes. The model stands on the road; vehicles have their origin at ride height.
-## Beyond 36 m, a single light "far" mesh replaces the high-detail body, glass, and 4 separate wheels.
+## Beyond MID_RANGE (36 m), a single simplified "mid" mesh (still with transparent glass & wheels) replaces
+## the 49k-tri body and 4 animated wheels; beyond DETAIL_RANGE (68 m), the light "far" mesh takes over.
 static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	var model: String = p["model"]
-	const DETAIL_RANGE := 36.0
 	v.body_mesh = _part(v, "Body", Look.car_mesh(model, "body"))
 	v.body_mesh.position.y = -v.ride_height
-	v.body_mesh.visibility_range_end = DETAIL_RANGE
+	v.body_mesh.visibility_range_end = MID_RANGE
 	var glass := _part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
-	glass.visibility_range_end = DETAIL_RANGE
+	glass.visibility_range_end = MID_RANGE
+	v.mid_mesh = _part(v, "Mid", mid_mesh(v.preset))
+	v.mid_mesh.position.y = -v.ride_height
+	v.mid_mesh.visibility_range_begin = MID_RANGE
+	v.mid_mesh.visibility_range_end = DETAIL_RANGE
 	v.far_mesh = _part(v, "Far", Look.car_mesh(model, "far"))
 	v.far_mesh.position.y = -v.ride_height
 	v.far_mesh.visibility_range_begin = DETAIL_RANGE
@@ -427,11 +425,11 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 		v.wheel_nodes.append(axle)
 		var rim := _part(axle, "Rim", Look.car_mesh(model, "wheel"))
 		rim.rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
-		rim.visibility_range_end = DETAIL_RANGE
+		rim.visibility_range_end = MID_RANGE
 	v.occupant = _part(v.body_mesh, "Occupant", Look.seated_mesh(randi() % Person.PEOPLE.size()))
 	v.occupant.position = p["seat"]
 	v.occupant.visible = false
-	v.occupant.visibility_range_end = DETAIL_RANGE
+	v.occupant.visibility_range_end = MID_RANGE
 
 
 static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
@@ -443,31 +441,234 @@ static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
 	return mi
 
 
-## Body and wheels in one mesh, for traffic drawn as MultiMesh instances.
-static func far_mesh(kind: String) -> ArrayMesh:
-	if not _far_meshes.has(kind):
-		_far_meshes[kind] = Look.lifted(Look.car_mesh(preset_of(kind)["model"], "far"), -ride_height(kind))
-		_darken_ground(_far_meshes[kind], kind)
-	return _far_meshes[kind]
+const LAMP_PARTS: Array[int] = [3, 4, 10, 12, 13]  # HEAD, TAIL, REFLECTOR, AMBER and LAMP in carkit.py
+const INSIDE_PARTS: Array[int] = [6, 9]  # CABIN and SEAT
 
 
-## Ultra-light mesh for distant traffic (>105 m): uses "tiny" if available and skips the transparent under-car quad.
-static func distant_mesh(kind: String) -> ArrayMesh:
-	if not _distant_meshes.has(kind):
+## Precomputes simplified ~17k-tri mid/detail meshes for all unique car models in parallel on worker threads.
+static func prepare_details() -> void:
+	var todo: Array[String] = []
+	for kind: String in KINDS:
 		var model: String = preset_of(kind)["model"]
+		if not _mid_meshes.has(model) and model not in todo:
+			todo.append(model)
+	if todo.is_empty():
+		return
+	# Read mesh arrays on the main thread (renderer buffers must not be read back from workers).
+	var inputs: Array = []
+	for model in todo:
+		inputs.append(_read_model_arrays(model))
+	var results: Array = []
+	results.resize(todo.size())
+	var job := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var inp: Array = inputs[i]
+		results[i] = _build_mid_arrays(inp[1], inp[2], inp[3], inp[6]),
+		todo.size(), -1, true, "Car mid LODs")
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	for i in todo.size():
+		_store_model_details(todo[i], inputs[i], results[i])
+
+
+static func _ensure_model_details(model: String) -> void:
+	if _mid_meshes.has(model):
+		return
+	var inp := _read_model_arrays(model)
+	_store_model_details(model, inp, _build_mid_arrays(inp[1], inp[2], inp[3], inp[6]))
+
+
+static func _read_model_arrays(model: String) -> Array:
+	var body := Look.car_mesh(model, "body") as ArrayMesh
+	var wheel := Look.car_mesh(model, "wheel") as ArrayMesh
+	var glass := Look.car_mesh(model, "glass") as ArrayMesh
+	return [model, body.surface_get_arrays(0), wheel.surface_get_arrays(0), glass.surface_get_arrays(0),
+		body.surface_get_material(0), glass.surface_get_material(0), preset_of(model)]
+
+
+static func _store_model_details(model: String, inp: Array, built: Array) -> void:
+	var mid := ArrayMesh.new()
+	mid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, built[0])
+	mid.surface_set_material(0, inp[4])
+	mid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, built[1])
+	mid.surface_set_material(1, inp[5])
+	_mid_meshes[model] = mid
+	var det := ArrayMesh.new()
+	det.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, built[0])
+	det.surface_set_material(0, inp[4])
+	det.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, built[1])
+	det.surface_set_material(1, inp[5])
+	_darken_ground(det, model, 0.0)
+	_detail_meshes[model] = det
+
+
+## The coarsest version of a mesh that keeps `target_tris` of them and strays no further than `max_error`.
+## Godot halves the triangles again and again, whatever that does to the shape: only its error tells a round arch from
+## a dented one (up to 0.17 looks right from 16 m away, at 1.6 a W123 had no face left).
+static func _simplify_indices(arrays: Array, target_tris: int, max_error: float) -> PackedInt32Array:
+	var orig: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	im.generate_lods(60.0, 25.0, [])
+	var best := orig
+	for k in im.get_surface_lod_count(0):
+		var idx := im.get_surface_lod_indices(0, k)
+		if idx.size() >= target_tris * 3 and idx.size() < best.size() and im.get_surface_lod_size(0, k) <= max_error:
+			best = idx
+	return best
+
+
+## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
+## What is inside may be coarser. Returns the arrays of the body, compacted.
+static func _simplify_body(arrays: Array) -> Array:
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for k in range(0, all.size(), 3):
+		var id := int(uv[all[k]].x + 0.5)
+		var g := 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		groups[g].append(all[k])
+		groups[g].append(all[k + 1])
+		groups[g].append(all[k + 2])
+	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4]]  # least triangles and greatest error of body, lamps, cabin
+	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+	for g in 3:
+		if groups[g].is_empty():
+			continue
+		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify
+		var alone := []
+		alone.resize(Mesh.ARRAY_MAX)
+		for a in 5:
+			alone[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX][a]] = part[a]
+		part = _compact_arrays(alone, _simplify_indices(alone, limits[g][0], limits[g][1]))
+		var base: int = out[0].size()
+		for a in 4:
+			out[a].append_array(part[a])
+		for i: int in part[4]:
+			out[4].append(i + base)
+	return out
+
+
+## Compacts vertex buffers to only vertices referenced by `idx` so simplified meshes use ~70% less VRAM.
+static func _compact_arrays(arrays: Array, idx: PackedInt32Array) -> Array:
+	var src_v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var src_n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var src_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var src_c: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var remap := PackedInt32Array()
+	remap.resize(src_v.size())
+	remap.fill(-1)
+	var out_v := PackedVector3Array()
+	var out_n := PackedVector3Array()
+	var out_uv := PackedVector2Array()
+	var out_c := PackedColorArray()
+	var out_i := PackedInt32Array()
+	out_i.resize(idx.size())
+	var next := 0
+	for k in idx.size():
+		var old := idx[k]
+		var m := remap[old]
+		if m < 0:
+			m = next
+			remap[old] = m
+			next += 1
+			out_v.append(src_v[old])
+			out_n.append(src_n[old])
+			out_uv.append(src_uv[old])
+			out_c.append(src_c[old])
+		out_i[k] = m
+	return [out_v, out_n, out_uv, out_c, out_i]
+
+
+## Thread-safe builder for simplified body + 4 wheels + full transparent glass (~17k tris total).
+static func _build_mid_arrays(ba: Array, wa: Array, ga: Array, p: Dictionary) -> Array:
+	var body_c := _simplify_body(ba)
+	var wheel_c := _compact_arrays(wa, _simplify_indices(wa, 420, 0.05))
+	var verts: PackedVector3Array = body_c[0]
+	var norms: PackedVector3Array = body_c[1]
+	var uvs: PackedVector2Array = body_c[2]
+	var cols: PackedColorArray = body_c[3]
+	var idx: PackedInt32Array = body_c[4]
+	var wv: PackedVector3Array = wheel_c[0]
+	var wn: PackedVector3Array = wheel_c[1]
+	var wuv: PackedVector2Array = wheel_c[2]
+	var wc: PackedColorArray = wheel_c[3]
+	var wi: PackedInt32Array = wheel_c[4]
+	var wn_flip: PackedVector3Array = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * wn
+	var half_track := float(p["track"]) * 0.5
+	var half_wb := float(p["wheelbase"]) * 0.5
+	var wr := float(p["wheel_r"])
+	var mounts := [
+		[Vector3(-half_track, wr, -half_wb), true],
+		[Vector3(half_track, wr, -half_wb), false],
+		[Vector3(-half_track, wr, half_wb), true],
+		[Vector3(half_track, wr, half_wb), false],
+	]
+	var idx_pos := idx.size()
+	idx.resize(idx_pos + wi.size() * 4)
+	for m in mounts:
+		var base := verts.size()
+		var flip: bool = m[1]
+		var xf := Transform3D(Basis(Vector3.UP, PI) if flip else Basis.IDENTITY, m[0] as Vector3)
+		verts.append_array(xf * wv)
+		norms.append_array(wn_flip if flip else wn)
+		uvs.append_array(wuv)
+		cols.append_array(wc)
+		for k in wi.size():
+			idx[idx_pos + k] = wi[k] + base
+		idx_pos += wi.size()
+	var merged := []
+	merged.resize(Mesh.ARRAY_MAX)
+	merged[Mesh.ARRAY_VERTEX] = verts
+	merged[Mesh.ARRAY_NORMAL] = norms
+	merged[Mesh.ARRAY_TEX_UV] = uvs
+	merged[Mesh.ARRAY_COLOR] = cols
+	merged[Mesh.ARRAY_INDEX] = idx
+	var gclean := []
+	gclean.resize(Mesh.ARRAY_MAX)
+	gclean[Mesh.ARRAY_VERTEX] = ga[Mesh.ARRAY_VERTEX]
+	gclean[Mesh.ARRAY_NORMAL] = ga[Mesh.ARRAY_NORMAL]
+	gclean[Mesh.ARRAY_INDEX] = ga[Mesh.ARRAY_INDEX]
+	return [merged, gclean]
+
+
+## Mid-detail body + 4 wheels + transparent glass (no under-car quad), for Vehicle nodes between MID_RANGE and DETAIL_RANGE.
+static func mid_mesh(kind: String) -> ArrayMesh:
+	var model: String = preset_of(kind)["model"]
+	_ensure_model_details(model)
+	return _mid_meshes[model]
+
+
+## Mid-detail body + 4 wheels + transparent glass + under-car patch (road at y = 0), for MultiMesh cars up to DETAIL_RANGE.
+static func detail_mesh(kind: String) -> ArrayMesh:
+	var model: String = preset_of(kind)["model"]
+	_ensure_model_details(model)
+	return _detail_meshes[model]
+
+
+## Light "far" mesh (road at y = 0, 1 opaque surface, no decal) for cars between DETAIL_RANGE (68 m) and SHADOW_REACH (105 m).
+static func far_mesh(kind: String) -> ArrayMesh:
+	var model: String = preset_of(kind)["model"]
+	if not _far_meshes.has(model):
+		_far_meshes[model] = Look.car_mesh(model, "far") as ArrayMesh
+	return _far_meshes[model]
+
+
+## Ultra-light mesh (road at y = 0) for distant traffic (>105 m) and near shadow proxies: uses "tiny" and no decal.
+static func distant_mesh(kind: String) -> ArrayMesh:
+	var model: String = preset_of(kind)["model"]
+	if not _distant_meshes.has(model):
 		var part := "tiny" if Look.has_car_mesh(model, "tiny") else "far"
-		_distant_meshes[kind] = Look.lifted(Look.car_mesh(model, part), -ride_height(kind))
-	return _distant_meshes[kind]
+		_distant_meshes[model] = Look.car_mesh(model, part) as ArrayMesh
+	return _distant_meshes[model]
 
 
-## The dark patch on the road under a car.
+## The dark patch on the road under a car (attached to Vehicle, whose origin sits at ride_height).
 static func _ground_mesh(kind: String) -> ArrayMesh:
 	if not _ground_meshes.has(kind):
 		_ground_meshes[kind] = ArrayMesh.new()
-		_darken_ground(_ground_meshes[kind], kind)
+		_darken_ground(_ground_meshes[kind], kind, -ride_height(kind))
 	return _ground_meshes[kind]
 
 
-static func _darken_ground(mesh: ArrayMesh, kind: String) -> void:
+static func _darken_ground(mesh: ArrayMesh, kind: String, road_y: float) -> void:
 	var p := preset_of(kind)
-	Look.add_under_car(mesh, Vector2(p["width"], p["length"]) * 0.5, Vector2(p["track"], p["wheelbase"]) * 0.5, -ride_height(kind))
+	Look.add_under_car(mesh, Vector2(p["width"], p["length"]) * 0.5, Vector2(p["track"], p["wheelbase"]) * 0.5, road_y)

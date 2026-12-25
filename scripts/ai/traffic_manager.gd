@@ -3,8 +3,8 @@ extends Node3D
 ## Keeps the streets around the player full of cars.
 ##
 ## Only cars near the player are physics Vehicles (a handful of nodes, wheel rays,
-## collisions). The others are on rails: a few numbers each, drawn together in two
-## batches per kind of car (see Fleet). Cars switch between the two as the player moves, and
+## collisions). The others are on rails: a few numbers each, drawn together in instanced
+## LOD batches per model (see Fleet). Cars switch between the two as the player moves, and
 ## Vehicle nodes are pooled, so nothing is created or freed during play.
 ##
 ## The manager also arbitrates intersections (4-way stops) and answers "what is
@@ -28,14 +28,18 @@ const UNSEEN := 30.0           ## physics_in and physics_out are this much short
 @export var physics_in := 58.0     ## Closer than this, a car gets full physics...
 @export var physics_out := 76.0    ## ...and goes back on rails beyond this.
 
+const DETAIL_RANGE := VehicleFactory.DETAIL_RANGE  ## Instanced cars closer than this keep mid-detail + transparent glass (m).
+const DETAIL_OUT := DETAIL_RANGE + 10.0            ## Hysteresis before stepping down from detail to far (m).
 const SHADOW_REACH := Look.SHADOW_REACH + 5.0      ## Cars beyond this distance are drawn without shadow (m).
 
 ## All the cars of one kind.
 class Fleet:
 	var kind := ""
 	var ride_height := 0.5
-	var close: InstanceBatch               ## On rails, close enough to cast a shadow.
-	var distant: InstanceBatch             ## On rails, further away: without shadow.
+	var detail: InstanceBatch              ## On rails / parked, within DETAIL_RANGE: simplified mid mesh + glass, no shadow.
+	var close: InstanceBatch               ## Between DETAIL_RANGE and SHADOW_REACH: light far mesh, no shadow.
+	var distant: InstanceBatch             ## Further away: tiny mesh, no shadow.
+	var shadow: InstanceBatch              ## Within SHADOW_REACH: tiny shadow-only proxy for detail & close.
 	var idle: Array[Vehicle] = []          ## Physics cars waiting to be used.
 
 ## An intersection in use: who has it, and who waits (first come, first served).
@@ -59,6 +63,8 @@ var _crossings := {}               ## Vector2i -> Crossing
 var _grid := {}                    ## Vector2i -> Array of RoadUser
 var _obstacles := {}               ## Vehicle -> RoadUser, for cars without an AI driver.
 var _fleets := {}                  ## kind -> Fleet
+var _batches: Array[InstanceBatch] = []  ## Unique MultiMesh batches (flushed once per tick).
+var _bounds_at := Vector3(INF, 0.0, 0.0)
 var _cam_pos := Vector3.ZERO
 var _cam_fwd := Vector3.FORWARD
 var _has_cam := false
@@ -66,17 +72,34 @@ var _has_cam := false
 
 func _ready() -> void:
 	rng.randomize()
+	VehicleFactory.prepare_details()
+	var shared_batches := {}       ## model -> [detail, close, distant, shadow] so taxi shares landau's MultiMeshes.
 	for kind: String in VehicleFactory.KINDS:
 		var f := Fleet.new()
 		_fleets[kind] = f
 		f.kind = kind
 		f.ride_height = VehicleFactory.ride_height(kind)
-		f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + kind.capitalize(), true)
-		f.distant = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Distant" + kind.capitalize(), false)
-		add_child(f.close.node)
-		add_child(f.distant.node)
+		var model: String = VehicleFactory.preset_of(kind)["model"]
+		if shared_batches.has(model):
+			var b: Array = shared_batches[model]
+			f.detail = b[0]
+			f.close = b[1]
+			f.distant = b[2]
+			f.shadow = b[3]
+		else:
+			f.detail = InstanceBatch.new(VehicleFactory.detail_mesh(kind), "Detail" + model.capitalize(), false)
+			f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + model.capitalize(), false)
+			f.distant = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Distant" + model.capitalize(), false)
+			f.shadow = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Shadow" + model.capitalize(), false)
+			f.shadow.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(f.detail.node)
+			add_child(f.close.node)
+			add_child(f.distant.node)
+			add_child(f.shadow.node)
+			_batches.append_array([f.detail, f.close, f.distant, f.shadow])
+			shared_batches[model] = [f.detail, f.close, f.distant, f.shadow]
 		for i in int(POOL[kind]):
-			var v := VehicleFactory.create(kind, Color.WHITE)
+			var v := VehicleFactory.create(kind, VehicleFactory.default_color(kind))
 			add_child(v)
 			_shelve(v)
 
@@ -111,20 +134,23 @@ func _tick(delta: float) -> void:
 			var every := ai.roll_every
 			if every == 1 or turn % every == 0:
 				ai.roll(delta * every)
-				ai.rail.move(ai.id, ai.rail_transform())
+				_grid_update(ai)
+				var xf := ai.rail_transform()
+				ai.rail.move(ai.id, xf)
+				if ai.has_shadow:
+					ai.fleet.shadow.move(ai.id, xf)
 	if _tick_count % 10 == 0:
 		_review_parked()
-	if _tick_count % 30 == 1:
-		_update_bounds()
 	if drivers.size() < target_count:
 		_try_spawn(false)
 	flush_fleets()
 
 
 func flush_fleets() -> void:
-	for f: Fleet in _fleets.values():
-		f.close.flush()
-		f.distant.flush()
+	if focus.distance_squared_to(_bounds_at) > 100.0:
+		_update_bounds()
+	for b in _batches:
+		b.flush()
 
 
 ## Fills the streets at once, for the start of the game.
@@ -148,10 +174,14 @@ func _review_near(ai: AIDriver, index: int) -> void:
 			ai.try_again()
 		return
 	if ai.gave_up:
-		# The car stays where it is, without a driver.
 		give_ups.append("%s: %s at %s" % [ai.kind, ai.give_up_reason, ai.pos])
 		if give_ups.size() > 50:
 			give_ups.pop_front()
+		var crashed := ai.give_up_reason == "flipped" or ai.give_up_reason.begins_with("off path")
+		if not crashed and _hidden(ai.pos):
+			_remove_driver(ai, index)
+			return
+		# Leave crashed wrecks where they landed; only abandon non-crashed cars if forced.
 		ai.vehicle.reset_inputs(true)
 		ai.leave_wheel()
 		_grid_remove(ai)
@@ -179,9 +209,14 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 		ai.try_again()   # in plain sight: it cannot just vanish
 	var d := sqrt(d2)
 	var behind := _has_cam and _cam_fwd.dot(ai.pos - _cam_pos) < -8.0
-	ai.think_every = THINK_NEAR if (d < 120.0 and not behind) else (THINK_FAR if (d < 220.0 and not behind) else 20)
-	ai.roll_every = 1 if (d < 100.0 and not behind) else (2 if (d < 200.0 and not behind) else 4)
+	var at_j := ai.near_junction()
+	ai.think_every = THINK_NEAR if (at_j or (d < 120.0 and not behind)) else (THINK_FAR if (d < 220.0 and not behind) else 20)
+	ai.roll_every = 1 if (at_j or (d < 100.0 and not behind)) else (2 if (d < 200.0 and not behind) else 4)
 	if d < physics_in - _shorter(ai.pos):
+		if _physics_blocked(ai.pos, ai.fwd, ai.half_length, ai.half_width):
+			ai.speed = 0.0
+			ai.target_speed = 0.0
+			return false
 		_leave_rail(ai)
 		var v := _acquire_vehicle(ai.fleet, ai.paint)
 		v.place(ai.pos + Vector3.UP * v.ride_height, ai.fwd)
@@ -189,9 +224,18 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 		v.forward_speed = ai.speed
 		ai.take_wheel(v)
 		return true
-	if ai.rail != (ai.fleet.close if d < SHADOW_REACH + (12.0 if ai.rail == ai.fleet.close else 0.0) else ai.fleet.distant):
-		_show_on_rails(ai)
+	var want := _rail_batch(ai, d)
+	if ai.rail != want:
+		_show_on_rails(ai, want)
 	return false
+
+
+func _rail_batch(ai: AIDriver, d: float) -> InstanceBatch:
+	if d < (DETAIL_OUT if ai.rail == ai.fleet.detail else DETAIL_RANGE):
+		return ai.fleet.detail
+	if d < (SHADOW_REACH + 12.0 if ai.rail != ai.fleet.distant else SHADOW_REACH):
+		return ai.fleet.close
+	return ai.fleet.distant
 
 
 func _remove_driver(ai: AIDriver, index: int) -> void:
@@ -287,17 +331,30 @@ func _forget_obstacle(v: Vehicle) -> void:
 		_obstacles.erase(v)
 
 
-## Puts a car in the batch that suits its distance.
-func _show_on_rails(ai: AIDriver) -> void:
+## Puts a car in the batch that suits its distance, and keeps its lightweight shadow proxy in sync.
+func _show_on_rails(ai: AIDriver, target: InstanceBatch = null) -> void:
+	var xf := ai.rail_transform()
+	if target == null:
+		target = _rail_batch(ai, ai.pos.distance_to(focus))
 	if ai.rail != null:
 		ai.rail.remove(ai.id)
-	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < SHADOW_REACH else ai.fleet.distant
-	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.0))
+	ai.rail = target
+	ai.rail.add(ai.id, xf, Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.5))
+	var want_shadow := target != ai.fleet.distant
+	if want_shadow and not ai.has_shadow:
+		ai.fleet.shadow.add(ai.id, xf, Color.WHITE)
+		ai.has_shadow = true
+	elif not want_shadow and ai.has_shadow:
+		ai.fleet.shadow.remove(ai.id)
+		ai.has_shadow = false
 
 
 func _leave_rail(ai: AIDriver) -> void:
 	ai.rail.remove(ai.id)
 	ai.rail = null
+	if ai.has_shadow:
+		ai.fleet.shadow.remove(ai.id)
+		ai.has_shadow = false
 
 
 # --- The player's cars -----------------------------------------------------------
@@ -366,13 +423,45 @@ func _grid_remove(u: RoadUser) -> void:
 ## Bounds of the rail cars, which are all around the focus. Setting them by hand
 ## saves the engine from computing them every tick.
 func _update_bounds() -> void:
-	var close_r := Vector3(SHADOW_REACH + 25.0, 4.0, SHADOW_REACH + 25.0)
-	var far_r := Vector3(despawn_distance + 60.0, 4.0, despawn_distance + 60.0)
+	_bounds_at = focus
+	var detail_r := Vector3(DETAIL_OUT + 25.0, 35.0, DETAIL_OUT + 25.0)
+	var close_r := Vector3(SHADOW_REACH + 25.0, 50.0, SHADOW_REACH + 25.0)
+	var far_r := Vector3(despawn_distance + 60.0, 120.0, despawn_distance + 60.0)
+	var detail_box := AABB(focus - detail_r, detail_r * 2.0)
 	var close_box := AABB(focus - close_r, close_r * 2.0)
 	var far_box := AABB(focus - far_r, far_r * 2.0)
 	for f: Fleet in _fleets.values():
+		f.detail.mm.custom_aabb = detail_box
 		f.close.mm.custom_aabb = close_box
+		f.shadow.mm.custom_aabb = close_box
 		f.distant.mm.custom_aabb = far_box
+
+
+## Free distance between `me` and the next car along its upcoming path (follows bends & turns).
+## When `rails_only` is true (physics car supplementing _sense()), skips cars that already have physics bodies.
+func gap_ahead_driver(me: AIDriver, rails_only := false) -> float:
+	var reach := 10.0 + maxf(me.speed, 0.0) * 1.8 + me.half_length
+	var s1 := minf(6.5, reach)
+	var p1 := me._point_ahead(s1)
+	var best := _gap_segment(me, me.pos, p1, 0.0, 1.5, true, rails_only)
+	if best < s1 or reach <= s1 + 0.5:
+		return best
+	var s2 := minf(15.0, reach)
+	var p2 := me._point_ahead(s2)
+	best = minf(best, _gap_segment(me, p1, p2, s1, 2.0, false, rails_only))
+	if best < s2 or reach <= s2 + 0.5:
+		return best
+	var p3 := me._point_ahead(reach)
+	return minf(best, _gap_segment(me, p2, p3, s2, 4.0, false, rails_only))
+
+
+func _gap_segment(me: RoadUser, from_p: Vector3, to_p: Vector3, base_dist: float, pad: float, first_seg: bool, rails_only := false) -> float:
+	var dx := to_p.x - from_p.x
+	var dz := to_p.z - from_p.z
+	var l := sqrt(dx * dx + dz * dz)
+	if l < 0.2:
+		return INF
+	return _gap_corridor(me, from_p, dx / l, dz / l, l + pad, base_dist, first_seg, rails_only)
 
 
 ## Free distance between `me` and the next car on the way to `target`.
@@ -382,28 +471,77 @@ func gap_ahead(me: RoadUser, target: Vector3) -> float:
 	var l := sqrt(dx * dx + dz * dz)
 	if l < 0.1:
 		return INF
-	dx /= l
-	dz /= l
-	var reach := 9.0 + me.speed * 1.6 + me.half_length
-	var a := _cell_of(me.pos)
-	var b := _cell_of(me.pos + Vector3(dx * reach, 0.0, dz * reach))
+	var reach := 9.0 + maxf(me.speed, 0.0) * 1.6 + me.half_length
+	return _gap_corridor(me, me.pos, dx / l, dz / l, reach + 5.0, 0.0, true, false)
+
+
+func _gap_corridor(me: RoadUser, origin: Vector3, dx: float, dz: float, max_along: float, base_dist: float, first_seg: bool, rails_only := false) -> float:
+	const PAD := 4.0
+	var end_x := origin.x + dx * max_along
+	var end_z := origin.z + dz * max_along
+	var cx0 := floori((minf(origin.x, end_x) - PAD) / CELL)
+	var cx1 := floori((maxf(origin.x, end_x) + PAD) / CELL)
+	var cz0 := floori((minf(origin.z, end_z) - PAD) / CELL)
+	var cz1 := floori((maxf(origin.z, end_z) + PAD) / CELL)
+	var min_ahead := -0.3 if first_seg else -1.0
 	var best := INF
-	for cz in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
-		for cx in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
+	for cz in range(cz0, cz1 + 1):
+		for cx in range(cx0, cx1 + 1):
 			var list: Variant = _grid.get(Vector2i(cx, cz))
 			if list == null:
 				continue
 			for u: RoadUser in list:
-				var rx := u.pos.x - me.pos.x
-				var rz := u.pos.z - me.pos.z
+				if u == me or absf(u.pos.y - me.pos.y) > 3.5:
+					continue
+				if rails_only and u.vehicle != null:
+					continue
+				var rx := u.pos.x - origin.x
+				var rz := u.pos.z - origin.z
 				var ahead := rx * dx + rz * dz
-				if ahead <= 0.5 or ahead > reach + 5.0 or absf(u.pos.y - me.pos.y) > 3.5:
-					continue   # this also skips `me`, and cars on a bridge above
-				var along := absf(u.fwd.x * dx + u.fwd.z * dz)
+				if ahead <= min_ahead or ahead > max_along:
+					continue
+				var dot := u.fwd.x * dx + u.fwd.z * dz
+				var along := absf(dot)
 				var across := absf(u.fwd.x * dz - u.fwd.z * dx)
-				if absf(rx * dz - rz * dx) < me.half_width + 0.3 + u.half_width * along + u.half_length * across:
-					best = minf(best, ahead - me.half_length - u.half_length * along - u.half_width * across)
+				var lat := absf(rx * dz - rz * dx)
+				var width_lim := me.half_width + u.half_width + 0.15 if dot < -0.5 else me.half_width + 0.32 + u.half_width * along + u.half_length * across
+				if lat < width_lim:
+					best = minf(best, base_dist + ahead - me.half_length - u.half_length * along - u.half_width * across)
 	return maxf(best, 0.0)
+
+
+func _physics_blocked(pos: Vector3, fwd: Vector3, hl: float, hw: float) -> bool:
+	for v in cars:
+		if absf(v.global_position.y - pos.y) > 2.5:
+			continue
+		if v.global_position.distance_squared_to(pos) > 36.0:
+			continue
+		if _boxes_overlap(pos, fwd, hl + 0.4, hw + 0.25, v.global_position, v.heading(), v.half_extents.z, v.half_extents.x):
+			return true
+	return _extra_physics_blocked(pos, fwd, hl, hw)
+
+
+func _extra_physics_blocked(_pos: Vector3, _fwd: Vector3, _hl: float, _hw: float) -> bool:
+	return false
+
+
+static func _boxes_overlap(ap: Vector3, af3: Vector3, al: float, aw: float, bp: Vector3, bf3: Vector3, bl: float, bw: float) -> bool:
+	var af := Vector2(af3.x, af3.z)
+	var afl := af.length()
+	af = af / afl if afl > 1e-4 else Vector2(0.0, -1.0)
+	var ar := Vector2(-af.y, af.x)
+	var bf := Vector2(bf3.x, bf3.z)
+	var bfl := bf.length()
+	bf = bf / bfl if bfl > 1e-4 else Vector2(0.0, -1.0)
+	var br := Vector2(-bf.y, bf.x)
+	var rel := Vector2(bp.x - ap.x, bp.z - ap.z)
+	for axis in [af, ar, bf, br]:
+		var dist := absf(rel.dot(axis))
+		var ra := al * absf(af.dot(axis)) + aw * absf(ar.dot(axis))
+		var rb := bl * absf(bf.dot(axis)) + bw * absf(br.dot(axis))
+		if dist >= ra + rb:
+			return false
+	return true
 
 
 func _occupied(pos: Vector3, radius: float) -> bool:
@@ -428,25 +566,72 @@ func request(j: AIDriver.Junction, who: AIDriver) -> bool:
 		_crossings[j.key] = c
 	for i in range(c.holders.size() - 1, -1, -1):
 		var h: Array = c.holders[i]
-		if h[0] == who:
+		var hd: AIDriver = h[0]
+		var hj: AIDriver.Junction = h[1]
+		if hd == who:
 			return true
-		if time - float(h[2]) > 9.0:
+		var age := time - float(h[2])
+		var stale := hd.gone or hd.gave_up or hd.pending.is_empty() or hd.pending[0] != hj
+		if stale or (not hj.entered and age > 4.5) or (hj.entered and age > 14.0):
+			hj.granted = false
 			c.holders.remove_at(i)
-		elif not _compatible(h[1], j):
+		elif not _compatible(hj, j):
 			return _wait(c, j, who)
+	for i in range(c.queue.size() - 1, -1, -1):
+		if time - float(c.queue[i][2]) >= 1.0:
+			c.queue.remove_at(i)
 	for q: Array in c.queue:
 		if q[0] == who:
 			break
-		if time - float(q[2]) < 1.0 and not _compatible(q[1], j):
+		if not _compatible(q[1], j):
 			return _wait(c, j, who)
-	# Do not enter when the way out is jammed.
-	var out := _way_out(j)
-	for u: RoadUser in _grid.get(_cell_of(out), []):
-		if u != who and u.speed < 1.5 and u.pos.distance_squared_to(out) < 20.0:
-			return _wait(c, j, who)
+	# Do not enter when the way out is jammed (searches neighboring cells too).
+	if _exit_blocked(j, who):
+		return _wait(c, j, who)
 	_unqueue(c, who)
 	c.holders.append([who, j, time])
 	return true
+
+
+## Registers a car that is already physically inside an intersection so cross-traffic yields to it.
+func claim_inside(j: AIDriver.Junction, who: AIDriver) -> void:
+	var c: Crossing = _crossings.get(j.key)
+	if c == null:
+		c = Crossing.new()
+		_crossings[j.key] = c
+	j.granted = true
+	for h: Array in c.holders:
+		if h[0] == who:
+			h[2] = time
+			return
+	_unqueue(c, who)
+	c.holders.append([who, j, time])
+
+
+func _exit_blocked(j: AIDriver.Junction, who: AIDriver) -> bool:
+	var out_info := _way_out_dir(j)
+	var out: Vector3 = out_info[0]
+	var dir: Vector3 = out_info[1]
+	var a := _cell_of(out - Vector3(8.0, 0.0, 8.0))
+	var b := _cell_of(out + Vector3(8.0, 0.0, 8.0))
+	for cz in range(a.y, b.y + 1):
+		for cx in range(a.x, b.x + 1):
+			var list: Variant = _grid.get(Vector2i(cx, cz))
+			if list == null:
+				continue
+			for u: RoadUser in list:
+				if u == who or u.speed >= 2.0 or absf(u.pos.y - out.y) > 3.0:
+					continue
+				var rx := u.pos.x - out.x
+				var rz := u.pos.z - out.z
+				var d2 := rx * rx + rz * rz
+				if d2 < 2.1 * 2.1:
+					return true
+				var along := rx * dir.x + rz * dir.z
+				var lat := absf(rx * dir.z - rz * dir.x)
+				if along >= -2.5 and along <= 7.0 and lat < 1.65:
+					return true
+	return false
 
 
 func _wait(c: Crossing, j: AIDriver.Junction, who: AIDriver) -> bool:
@@ -464,9 +649,10 @@ func _unqueue(c: Crossing, who: AIDriver) -> void:
 			c.queue.remove_at(i)
 
 
-## Just past the junction, where the car will go.
-func _way_out(j: AIDriver.Junction) -> Vector3:
-	return j.center + City.dir3(j.exit) * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out
+## Just past the junction, where the car will go: [position, exit_dir].
+func _way_out_dir(j: AIDriver.Junction) -> Array:
+	var d := City.dir3(j.exit)
+	return [j.center + d * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out, d]
 
 
 func _compatible(a: AIDriver.Junction, b: AIDriver.Junction) -> bool:
@@ -566,6 +752,6 @@ func _try_spawn(at_start: bool) -> bool:
 			continue
 		if _occupied(pos, 11.0):
 			continue
-		spawn_car(a, d, lane, along)
+		spawn_car(a, d, lane, along, VehicleFactory.random_kind(rng, pos, "traffic"))
 		return true
 	return false

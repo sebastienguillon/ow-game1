@@ -1,6 +1,6 @@
 class_name ParisMap
 extends RefCounted
-## Paris in 1984, from the Trocadéro and the Arc de Triomphe to the Marais and République, at true size.
+## Paris in 1984, from the Arc de Triomphe to République and from Montmartre to Montparnasse, at true size.
 ##
 ## Everything comes from the files that tools/paris/bake.py makes out of public survey data. City asks
 ## this class instead of its own rules when `City.paris` is set. Positions: x east, z south, y above
@@ -35,7 +35,7 @@ var _last := Vector2.ZERO                 ## The last place between two heights.
 
 static func open() -> ParisMap:
 	var m := ParisMap.new()
-	# Load and index roads on a worker thread in parallel with reading and blitting the 24 terrain sheets.
+	# Load and index roads on a worker thread in parallel with reading and blitting the terrain sheets.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(m), true, "Paris roads")
 	var d := read("map.bin")
 	m.corner = Vector2(d["x"], d["z"])
@@ -71,14 +71,19 @@ func _open_sheets(sheet: Vector2i) -> void:
 	var job := WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i] = read("sheet_%d_%d.bin" % [i % _across, i / _across]), count, -1, true, "Paris sheets")
 	WorkerThreadPool.wait_for_group_task_completion(job)
 	var light := Image.create_empty(int(size.x), int(size.y), false, Image.FORMAT_RGH)
-	var picture := Image.create_empty(int(size.x) / 2, int(size.y) / 2, false, Image.FORMAT_RGB8)
+	var picture: Image
+	if DisplayServer.get_name() != "headless":
+		picture = Image.create_empty(int(size.x) / 2, int(size.y) / 2, false, Image.FORMAT_RGB8)
 	for i in count:
 		var at := Vector2i(i % _across, i / _across) * sheet
 		_ground.append(parts[i]["ground"])
 		light.blit_rect(Image.create_from_data(sheet.x, sheet.y, false, Image.FORMAT_RGH, parts[i]["street"]), Rect2i(Vector2i.ZERO, sheet), at)
-		picture.blit_rect(Image.create_from_data(sheet.x / 2, sheet.y / 2, false, Image.FORMAT_RGB8, parts[i]["plan"]), Rect2i(Vector2i.ZERO, sheet / 2), at / 2)
+		if picture != null:
+			picture.blit_rect(Image.create_from_data(sheet.x / 2, sheet.y / 2, false, Image.FORMAT_RGB8, parts[i]["plan"]), Rect2i(Vector2i.ZERO, sheet / 2), at / 2)
+		# Release each sheet's source images as the composite fills. Only the ground stays in memory.
+		parts[i].clear()
 	street = ImageTexture.create_from_image(light)
-	if DisplayServer.get_name() != "headless":
+	if picture != null:
 		picture.generate_mipmaps()
 		plan = ImageTexture.create_from_image(picture)
 

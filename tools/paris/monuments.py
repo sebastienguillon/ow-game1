@@ -1,6 +1,7 @@
 """More monuments for bake.py: the obelisk with the fountains and statues around it, the Madeleine, the dome of the
 Invalides, the column on the Place Vendome, the front of the Palais Bourbon that looks over its bridge, and the pylons of the Pont
-Alexandre III. In the east, the Monument a la Republique.
+Alexandre III. In the east, the Monument a la Republique. On the Left Bank, the Pantheon. In the north, the Gare du Nord,
+Gare de l'Est and the mills of Montmartre.
 
 As in 1984: no gold on the tip of the obelisk, the bronze dark. Drawn here from their published sizes; places and directions
 are those of the survey and the laser scan. Local coordinates (m): x along a side, y to the back, z up from the ground.
@@ -14,12 +15,13 @@ from shapely.geometry import Point, Polygon, box
 import louvre as LV
 import palaces as PA
 import towers as TW
-from churches import GOLD, between, column, pediment, plane, round_top
+from churches import GOLD, between, column, pediment, plane, round_top, tent
 from churches_west import order
 from louvre import BRONZE
 from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, wall
 
 ROSE = 14                       # granite of Aswan
+SCARLET = 18                    # the painted mill on boulevard de Clichy
 FRONT, BACK, RIGHT, LEFT = (Frame((0, 0, 0), d) for d in ((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0)))
 ALL = (FRONT, RIGHT, BACK, LEFT)
 
@@ -188,6 +190,97 @@ def madeleine(m, plans):
     for s in (-1, 1):
         plane(m, [(s * out, Y0 - e - 1, eave), (s * out, Y1 + e + 1, eave), (0, Y1 + e + 1, ridge), (0, Y0 - e - 1, ridge)][::s], LEAD)
     return shapely.union_all([plan, box(-17.5, Y0 - 15.7, 17.5, Y0 - 2), box(-22.5, Y0 - 9.7, -17.5, Y0 - 2), box(17.5, Y0 - 9.7, 22.5, Y0 - 2), box(-17.5, Y1, 17.5, Y1 + 8.7)])
+
+
+# --- The Pantheon, from the rue Soufflot -------------------------------------------------------------------
+
+def pantheon_dome(m):
+    at = np.zeros(3)
+    # A gallery runs right round the drum. Keep daylight between the shafts even at a distance.
+    m.lathe(at, [(17.2, 24), (17.2, 33.3), (17.7, 33.8), (17.7, 34.6), (11.9, 34.6),
+                 (11.9, 50.5), (16.9, 50.5), (16.9, 52.3), (17.6, 52.7), (17.6, 53.3), (12.6, 53.3),
+                 (12.6, 58.8), (13.3, 59.4), (13.3, 60), (12.7, 60)], 64, flat=True)
+    m.lathe(at, [(16.5, 53.3), (12.6, 54.2)], 48, LEAD)
+    for k in range(32):
+        a = (k + .5) * math.pi / 16
+        e = np.array([math.cos(a), math.sin(a), 0])
+        column(m, e * 15.65 + UP * 34.6, .76, 15.9)
+        if k % 2:
+            continue
+        F = Frame(e * 12.6, e)
+        m.strip(F, -.65, .65, [(3.1, 53.4), (2.9, 54.5), (1.3, 56.0), (.6, 58.9), (-.2, 59)])
+        a += math.pi / 16
+        e = np.array([math.cos(a), math.sin(a), 0])
+        for r, y, h in ((11.9, 36.8, 10.6), (12.6, 54.5, 3.6)):
+            F = Frame(e * r, e)
+            q = box(-.95, y, .95, y + h)
+            m.relief(F, q, -.1, .05, GLASS, sides=False)
+            m.relief(F, q.buffer(.24, join_style="mitre").difference(q), -.15, .26)
+    PA.dome(m, at, 12.8, 60, 14, 16, LEAD, 77, 48)
+    # The stone lantern and its iron cross.
+    m.lathe(at, [(3.4, 73.3), (3.4, 75.4), (3.9, 75.8), (3.9, 76.3), (2.3, 76.3)], 24, flat=True)
+    m.lathe(at, [(2.3, 76.2), (2.3, 82.4)], 16, DARK)
+    for a in np.arange(8) * math.pi / 4:
+        column(m, (3 * math.cos(a), 3 * math.sin(a), 76.3), .34, 6)
+    m.lathe(at, [(2.2, 82.3), (3.6, 82.3), (3.8, 83), (3.8, 83.5), (3.1, 83.5)], 24)
+    m.lathe(at, [(3.2, 83.5), (2.8, 84.9), (1.5, 86), (.55, 86.4), (.55, 87), (0, 87)], 16, LEAD)
+    cross = box(-.17, 86.8, .17, 91.2).union(box(-1.5, 89.5, 1.5, 89.85))
+    m.relief(FRONT, cross, -.17, .17, BRONZE, back=True)
+
+
+def pantheon(m, plans):
+    # The walled-up windows leave great stretches of bare masonry between the pilasters.
+    plan = shapely.union_all([box(-18, -45, 18, 43), box(-40.8, -18, 40.8, 18),
+                              box(-41.5, -10, 41.5, 10), box(-25.5, 33, 25.5, 43), box(-16, 43, 16, 50)])
+    ring = np.array(shapely.orient_polygons(plan).exterior.coords)
+    for a, b in zip(ring, ring[1:]):
+        F, w = between(a, b)
+        l, r = -w / 2, w / 2
+        m.relief(F, box(l, -3, r, 25.4), -.1, 0, sides=False)
+        m.strip(F, l, r, [(.45, -2.7), (.45, 1.8), (.2, 2.2), (.2, 3.4), (0, 3.6)])
+        m.ledge(F, l, r, 19.5, .65, 0, .66)
+        m.ledge(F, l - .75, r + .75, 22.9, 1.25, 0, 1.1)
+        if w > 6:
+            for x in (l + 1.25, r - 1.25):
+                m.block(F, x - .9, x + .9, 3.4, 19.6, 0, .35)
+                m.ledge(F, x - 1, x + 1, 18.75, .8, .32, .36)
+    LV.flat(m, plan, 25.4)
+    tent(m, (0, -44), (0, 41), 12, 25.35, 32.7, LEAD, 7)
+    for s in (-1, 1):
+        tent(m, (0, 0), (s * 38, 0), 12, 25.35, 32.7, LEAD, 6)
+    pantheon_dome(m)
+
+    # Three bronze doors behind the deep portico.
+    F = FRONT.moved(z=45)
+    for x, w, h in ((-10, 1.6, 9.6), (0, 2.6, 13.2), (10, 1.6, 9.6)):
+        m.block(F, x - w, x + w, 1.8, h, 0, .55, BRONZE)
+        for side in (-1, 1):
+            u = x + side * w * .5
+            for y in np.linspace(2, h, 5)[:-1]:
+                m.block(F, u - .4 * w, u + .4 * w, y, y + (h - 2) / 4 - .22, .55, .65, DARK)
+            u = x + side * (w + .4)
+            m.block(F, u - .4, u + .4, 1.8, h, 0, .85)
+        m.ledge(F, x - w - 1, x + w + 1, h, 1, 0, 1.15)
+    m.relief(FRONT, box(-20, -3, 20, 1.8), 44.9, 61.6, back=True)
+    steps(m, FRONT, -20, 20, 66.4, 61.6, -.2, 1.8, 10)
+    for x in np.arange(-17.5, 18, 5):
+        for y in (-60, -54.5, -49):
+            if y != -49 or abs(x) > 3:
+                column(m, (x, y, 1.8), .98, 17.8)
+    m.relief(FRONT, box(-19.1, 19.6, 19.1, 24.3), 44.8, 61.5, back=True)
+    F = FRONT.moved(z=61.5)
+    m.ledge(F, -19.4, 19.4, 20.6, .5, 0, .55)
+    m.ledge(F, -20.5, 20.5, 23.1, 1.1, 0, 1.2)
+    # David d'Angers' crowded pediment.
+    gable = Polygon([(-20.5, 24.3), (20.5, 24.3), (0, 32.7)])
+    m.relief(F, gable, -17.5, 0, LEAD, front=False, back=True)
+    m.relief(F, gable, -.1, 0, sides=False)
+    m.relief(F, gable.difference(gable.buffer(-.85, join_style="mitre")), -.2, 1.25)
+    rng, figures = np.random.default_rng(1837), []
+    for x in np.arange(-14, 15, 1.4):
+        figures += TW.body(rng, x, 25.1, 6.35 - abs(x) * .38, .14)
+    TW.carving(m, F, -15.5, 15.5, 25, 31.7, figures, .17)
+    return plan.union(box(-20, -66.4, 20, -44.9))
 
 
 # --- The dome of the Invalides ------------------------------------------------------------------------------
@@ -540,6 +633,374 @@ def republique(m, plans):
     return shapely.union_all(solids)
 
 
+# --- The two stations of the tenth arrondissement -----------------------------------------------------------
+
+def surveyed_plan(plans):
+    """Keep the surveyed footprint for collision, closing narrow gaps between survey polygons."""
+    g = shapely.union_all(list(plans.values()))
+    return g.buffer(.15, join_style="mitre").buffer(-.15, join_style="mitre").simplify(.4)
+
+
+def lettering(m, word, x, y, out, high, finish):
+    """Draw the names as strokes so that they need no new texture."""
+    paths = {
+        "A": [[(0, 0), (3, 10), (6, 0)], [(1, 3), (5, 3)]],
+        "B": [[(0, 0), (0, 10), (5, 10), (6, 9), (6, 6), (5, 5), (0, 5)], [(5, 5), (6, 4), (6, 1), (5, 0), (0, 0)]],
+        "D": [[(0, 0), (0, 10), (4, 10), (6, 8), (6, 2), (4, 0), (0, 0)]],
+        "E": [[(6, 10), (0, 10), (0, 0), (6, 0)], [(0, 5), (5, 5)]],
+        "G": [[(6, 8), (4, 10), (1, 10), (0, 9), (0, 1), (1, 0), (5, 0), (6, 1), (6, 5), (3, 5)]],
+        "I": [[(1, 10), (5, 10)], [(3, 10), (3, 0)], [(1, 0), (5, 0)]],
+        "L": [[(0, 10), (0, 0), (6, 0)]],
+        "N": [[(0, 0), (0, 10), (6, 0), (6, 10)]],
+        "O": [[(0, 2), (0, 8), (2, 10), (4, 10), (6, 8), (6, 2), (4, 0), (2, 0), (0, 2)]],
+        "R": [[(0, 0), (0, 10), (5, 10), (6, 9), (6, 6), (5, 5), (0, 5)], [(3, 5), (6, 0)]],
+        "S": [[(6, 9), (5, 10), (1, 10), (0, 9), (0, 6), (6, 4), (6, 1), (5, 0), (1, 0), (0, 1)]],
+        "T": [[(0, 10), (6, 10)], [(3, 10), (3, 0)]],
+        "U": [[(0, 10), (0, 1), (1, 0), (5, 0), (6, 1), (6, 10)]],
+        "'": [[(3, 10), (2, 7)]]}
+    for i, letter in enumerate(word):
+        for path in paths.get(letter, []):
+            line = shapely.LineString((np.array(path) + [(i - (len(word) - 1) / 2) * 9.5 - 3, 0]) * high * .1 + [x, y])
+            m.relief(FRONT, line.buffer(high * .063, cap_style="square", join_style="mitre"), out, out + .04, finish, sides=False)
+
+
+def station_clock(m, x, h, out, r):
+    """The white dial, hour marks and two hands, on a dark bezel."""
+    dial = Point(x, h).buffer(r, quad_segs=8)
+    m.relief(FRONT, dial.buffer(.18, quad_segs=1), out - .4, out, BRONZE)
+    m.relief(FRONT, dial, out, out + .06)
+    for i in range(12):
+        v = np.array([math.sin(i * math.pi / 6), math.cos(i * math.pi / 6)]) * r
+        for start, end in ([(.72, .93), (0, .61)] if i in (2, 10) else [(.72, .93)]):
+            line = shapely.LineString([[x, h] + v * s for s in (start, end)])
+            m.relief(FRONT, line.buffer(.05, cap_style="square"), out + .06, out + .1, DARK, sides=False)
+
+
+def fanlight(m, x, sill, r, spring, out, spokes=False):
+    """Round-headed glass with a limestone archivolt and iron glazing bars."""
+    light = round_top(2 * r, spring - sill + r, x, sill, 12)
+    m.relief(FRONT, light, out - .05, out, GLASS, sides=False)
+    m.relief(FRONT, light.buffer(.65, join_style="mitre").difference(light), out - .14, out + .4)
+    if spokes:
+        # Two concentric half rings at the Gare de l'Est.
+        half = box(x - r, spring, x + r, spring + r)
+        for radius in (.36 * r, .7 * r):
+            ring = Point(x, spring).buffer(radius, quad_segs=10)
+            m.relief(FRONT, half.intersection(ring.difference(ring.buffer(-.15))), out, out + .17, LEAD)
+        for a in np.linspace(.0, math.pi, 17)[1:-1]:
+            line = shapely.LineString([(x, spring), (x + r * math.cos(a), spring + r * math.sin(a))])
+            m.relief(FRONT, line.buffer(.07, cap_style="flat"), out, out + .13, LEAD)
+    else:
+        for i in range(-int(r), int(r) + 1):
+            if abs(i) >= r:
+                continue
+            t = .16 if i % 4 == 0 else .045
+            m.block(FRONT, x + i - t, x + i + t, sill, spring + math.sqrt(r * r - i * i), out, out + 2 * t, STONE if i % 4 == 0 else LEAD)
+        for h in np.arange(sill + 1.8, spring + r, 1.8):
+            w = math.sqrt(r * r - max(0, h - spring) ** 2)
+            m.block(FRONT, x - w, x + w, h, h + .07, out, out + .08, LEAD)
+
+
+def train_shed(m, x, half, front, back, eave, peak):
+    """Two slopes of glass and zinc, with a raised lantern running along the ridge."""
+    section = Polygon([(x - half, -4), (x + half, -4), (x + half, eave), (x, peak), (x - half, eave)])
+    m.relief(FRONT, section, -back, -front, back=True)
+
+    def edge(t, y):
+        return x + side * half * t, y, peak + .04 + t * (eave - peak)
+
+    for side in (-1, 1):
+        for a, b, finish in ((0, .22, LEAD), (.22, .77, TW.SMOKE), (.77, 1, LEAD)):
+            plane(m, [edge(a, front), edge(a, back), edge(b, back), edge(b, front)], finish)
+        for y in np.arange(front, back - .25, 5):
+            plane(m, np.array([edge(.22, y), edge(.22, y + .23), edge(.77, y + .23), edge(.77, y)]) + UP * .07, LEAD)
+    wide = half * .105
+    m.relief(FRONT, box(x - wide, peak - 1.5, x + wide, peak + .55), -back, -front - .5, BRONZE, back=True)
+    tent(m, (x, front + .4), (x, back), wide + .18, peak + .56, peak + 1.12, LEAD)
+
+
+def station_bays(m, F, a, b, n, sill, h, out, arch=False):
+    """Repeated mullioned windows and their stone sills."""
+    step = (b - a) / n
+    for i in range(n):
+        x, r = a + (i + .5) * step, .32 * step
+        hole = round_top(2 * r, h, x, sill, 4) if arch else box(x - r, sill, x + r, sill + h)
+        m.relief(F, hole, out - .04, out + .06, GLASS, sides=False)
+        m.block(F, x - .065, x + .065, sill, sill + h, out, out + .15, LEAD)
+        m.block(F, x - r, x + r, sill + h * .65, sill + h * .65 + .13, out, out + .15, LEAD)
+        m.block(F, x - r - .17, x + r + .17, sill - .22, sill, out, out + .26)
+
+
+def gare_du_nord(m, plans):
+    """Hittorff's three arches, the northern cities and the great train shed."""
+    # The clock is slightly east of the survey origin.
+    mid = .85
+    train_shed(m, mid, 35, .55, 190, 18.3, 30.1)
+    train_shed(m, -46.6, 12.5, 10, 190, 10, 15.3)
+    train_shed(m, 56.0, 20.2, 10, 190, 9.7, 17.4)
+    for side in (-1, 1):
+        x = mid + side * 58
+        m.relief(FRONT, box(x - 22.8, -3, x + 22.8, 17.5), -11, .45, back=True)
+        station_bays(m, FRONT, x - 22, x + 22, 12, 9.5, 6.13, .45, True)
+        m.ledge(FRONT, x - 23, x + 23, 16.4, 1.12, .45, .96)
+        pediment(m, FRONT, mid + side * 69.5, 17.52, 11.4, 5.7, 1.2, 11)
+    # Main portals and doors at pavement level.
+    m.block(FRONT, -79.6, 81.3, -2.5, 8.67, -1.5, .61)
+    for a, b, count in ((-79.6, -34.3, 12), (-34.3, 36, 18), (36, 81.3, 12)):
+        station_bays(m, FRONT, a, b, count, -.32, 7.65, .61)
+        for x in np.linspace(a, b, count + 1):
+            m.lathe((x, -1.13, 0), [(.57, -.6), (.57, .41), (.42, .62), (.36, 6.81), (.57, 7.18), (.57, 7.43)], 8)
+    m.ledge(FRONT, -79.9, 81.6, 7.42, 1.24, .6, 1.3)
+    fanlight(m, mid, 9.32, 10.1, 15.13, -.48)
+    station_clock(m, mid, 16.05, .24, 1.32)
+    for side in (-1, 1):
+        fanlight(m, mid + side * 24.3, 9.31, 4.65, 14.6, -.48)
+        p = [(mid + side * 35, 18.3), (mid, 30.1)]
+        m.relief(FRONT, shapely.LineString(p).buffer(.48, cap_style="square"), -.7, .85)
+    m.block(FRONT, mid - 10.1, mid + 10.1, 7.64, 9.06, 1.41, 2.08)
+    lettering(m, "GARE DU NORD", mid, 7.92, 2.09, .86, BRONZE)
+    # Nine capitals on the attic and fourteen towns below the arches.
+    for i, d in enumerate((-77.1, -62.8, -33, -15.1, 15.1, 33, 62.8, 77.1)):
+        x = mid + d
+        h = 27.1 if abs(d) < 20 else 21.3 if abs(d) < 40 else 20.1
+        m.block(FRONT, x - 3.2, x + 3.2, -3, h, -1.2, 1.63)
+        for off in (-2.32, 2.32):
+            m.block(FRONT, x + off - .74, x + off + .74, -.9, h - 2.45, 1.6, 2.48)
+            m.ledge(FRONT, x + off - 1, x + off + 1, h - 3.4, .73, 2.42, .39)
+            m.block(FRONT, x + off - .93, x + off + .93, -.95, 1.3, 1.55, 2.72)
+            for shift in (-.58, .58):
+                m.lathe(FRONT.at([x + off + shift, h - 3.71], 2.59), [(.38, -.2), (.38, .2), (.24, .26), (0, .28)], 10, STONE, along=FRONT.n)
+        m.saint(FRONT, x + (1.8 if d > 0 else -1.8), h + .75, 1.62, 4.24, i, True)
+        station_bays(m, FRONT, x - 1.8, x + 1.8, 1, 9.6, 5.6, 1.63, True)
+        m.ledge(FRONT, x - 3.55, x + 3.55, h - .64, .93, 1.6, 1.38)
+        m.block(FRONT, x - 3.12, x + 3.12, h, h + .75, .2, 2.34)
+        lettering(m, "NORD", x, h - 2.08, 1.68, 1.04, BRONZE)
+    m.block(FRONT, mid - 1.5, mid + 1.5, 29.63, 30.98, -1.13, 1.32)
+    m.saint(FRONT, mid, 30.98, .4, 4.55, 9, True)
+    for x in (-27, -24.3, -21.6, -8.75, -6.25, -3.75, -1.25, 1.25, 3.75, 6.25, 8.75, 21.6, 24.3, 27):
+        m.block(FRONT, mid + x - .8, mid + x + .8, 8.3, 9.46, -.85, 1.24)
+        m.statue(FRONT, mid + x, 9.46, .52, 4.06)
+        m.buds(FRONT.at([mid + x + .47, 11.63], .69), (.22, .23, .62))
+        m.relief(FRONT, Point(mid + x - .34, 11.1).buffer(.48, quad_segs=3), .87, 1.06)
+    # The low western wing alongside the platforms.
+    m.relief(FRONT, box(-74.4, -4.5, -59, 11.5), -151, -11, back=True)
+    m.relief(FRONT, box(-69.8, -4.5, -59, 11.5), -190, -151, back=True)
+    for a, b, x in ((-151, -11, 74.4), (-190, -151, 69.8)):
+        station_bays(m, LEFT, a, b, round((b - a) / 4.6), 2.7, 6.8, x, True)
+        m.ledge(LEFT, a, b, 10.7, .84, x, .53)
+    return surveyed_plan(plans)
+
+
+def gare_de_l_est(m, plans):
+    """The two matching gables, each over its own arched gallery."""
+    # The passenger halls flank a low glazed court. The forecourt slopes down at the ends.
+    m.relief(FRONT, box(-88.8, -6.5, 89.5, 8.53), -43, 16.8, back=True)
+    m.relief(FRONT, box(-101, -6, 101.5, 16.8), -42.7, -29.4, back=True)
+    m.relief(FRONT, box(-18.5, 8.5, 18.5, 18.4), -6.2, 12.35, back=True)
+    station_bays(m, FRONT, -18.5, 18.5, 9, 10.1, 4.65, 12.35, True)
+    m.ledge(FRONT, -18.5, 18.5, 17.4, .83, 12.35, .63)
+    for x in np.arange(-26.4, 27, 8.8):
+        tent(m, (x, 6), (x, 29.5), 4.4, 8.53, 10.7, TW.SMOKE)
+    for x in (-81.7, -31.4, 33.25, 82.4):
+        # The four office pavilions have a rusticated corner and three upper windows.
+        m.relief(FRONT, box(x - 7.07, 8.39, x + 7.07, 18.5), -29.5, 17.6, back=True)
+        station_bays(m, FRONT, x - 6, x + 6, 3, 9.54, 4.17, 17.6, True)
+        station_bays(m, FRONT, x - 6, x + 6, 3, 14.8, 2.23, 17.6)
+        for dx in (-6.36, 6.36):
+            for y in np.arange(8.7, 17.75, .85):
+                m.block(FRONT, x + dx - .71, x + dx + .71, y, y + .77, 17.45, 17.86)
+        m.ledge(FRONT, x - 7.3, x + 7.3, 17.64, .93, 17.56, .89)
+        m.rail(FRONT, x - 6.96, x + 6.96, 18.5, .82, 17.28)
+        tent(m, (x, -17.45), (x, 29), 7.04, 18.57, 19.98, LEAD, 5)
+        m.relief(FRONT, Polygon([(x - 7.04, 18.5), (x + 7.04, 18.5), (x, 19.98)]), 16.8, 17.45, LEAD)
+    for x in (-57.3, 57.4):
+        train_shed(m, x, 14.85, -1.03, 43, 16.2, 22.9)
+        fanlight(m, x, 8.68, 11.46, 8.94, 1.14, True)
+        # A dentilled cornice follows the two rakes up to Strasbourg or Verdun.
+        for side in (-1, 1):
+            line = shapely.LineString([(x, 22.72), (x + side * 15, 15.95)])
+            m.relief(FRONT, line.buffer(.52, cap_style="square"), .94, 1.86)
+            for dx in np.arange(.42, 15, .95):
+                u, h = x + side * dx, 22.56 - dx * .45
+                m.block(FRONT, u - .22, u + .22, h - 1.08, h, 1.0, 1.48)
+        m.block(FRONT, x - 1.27, x + 1.27, 21.84, 23.45, -.72, 1.35)
+        m.saint(FRONT, x, 23.45, .35, 3.11)
+    # The recessed doors share an iron and glass canopy along the arcade.
+    for a, b in ((-89, -24.4), (26.1, 89.6)):
+        pitch = (b - a) / 14
+        for i in range(14):
+            x = a + pitch * (i + .5)
+            door = round_top(3.43, 6.27, x, -.28, 6)
+            m.relief(FRONT, door, 16.74, 16.91, TW.SMOKE, sides=False)
+            m.relief(FRONT, door.buffer(.26, join_style="mitre").difference(door), 16.79, 17.42)
+            for dx in (-.89, 0, .89):
+                m.block(FRONT, x + dx - .066, x + dx + .066, -.31, 5.95 - .46 * abs(dx), 16.89, 17.05)
+            for h in (2.62, 4.25):
+                m.block(FRONT, x - 1.72, x + 1.72, h, h + .14, 16.9, 17.04)
+            arch = box(x - pitch * .5, 4.4, x + pitch * .5, 8.52).difference(round_top(pitch - .72, 6.36, x, 0, 6))
+            m.relief(FRONT, arch, 17.61, 18.38)
+        for x in np.linspace(a, b, 15):
+            m.lathe((x, -18, 0), [(.49, -.73), (.51, .42), (.35, .57), (.28, 4.06), (.48, 4.28), (.51, 4.52)], 8)
+            m.block(FRONT, x - .07, x + .07, 7.1, 7.35, 18.2, 23.56, BRONZE)
+            t = Polygon([(18.35, 5.96), (23.31, 7.29), (18.35, 7.29)])
+            m.relief(FRONT.cut(x), t.difference(t.buffer(-.095, join_style="mitre")), -.07, .07, BRONZE, back=True)
+        m.ledge(FRONT, a, b, 7.88, .61, 18.38, .65)
+        m.rail(FRONT, a, b, 8.53, .84, 18.19, step=1.01)
+        m.block(FRONT, a, b, 7.32, 7.46, 18.02, 23.54, TW.SMOKE)
+        m.block(FRONT, a, b, 7.16, 7.56, 23.44, 23.68, BRONZE)
+        x = (a + b) / 2
+        m.block(FRONT, x - 7, x + 7, 6.35, 7.5, 23.45, 23.78, BRONZE)
+        lettering(m, "GARE DE L'EST", x, 6.55, 23.78, .77, STONE)
+        m.block(FRONT, x - 2.85, x + 2.85, 8.45, 9.54, 16.7, 18.74)
+        station_clock(m, x, 9.36, 18.97, 1.23)
+    station_bays(m, FRONT, -24.4, 26.1, 11, -.2, 6.5, 16.8, True)
+    m.ledge(FRONT, -24.4, 26.1, 7.91, .78, 16.8, 1.35)
+    for F, a, b, x in ((LEFT, -28, 17, 88.77), (RIGHT, -17, 28, 89.47)):
+        station_bays(m, F, a, b, 10, 9.65, 4.4, x, True)
+        station_bays(m, F, a, b, 10, 14.8, 2.23, x)
+        station_bays(m, F, a, b, 10, .1, 6.5, x + .05, True)
+        m.ledge(F, a, b, 17.64, .93, x, .71)
+    return surveyed_plan(plans)
+
+
+# --- Montmartre ---------------------------------------------------------------------------------------------
+
+def sails(m, high, out, length, angle, finish):
+    """Two crossed stocks on a short axle. Each carries a lattice to one side of the timber."""
+    for i in range(4):
+        a = math.radians(angle + 90 * i)
+        d = np.array([math.cos(a), math.sin(a)])
+        e = np.array([-d[1], d[0]])
+
+        def slat(a, b, u, v, depth, color):
+            p = Polygon([(0, high) + x * d + y * e for x, y in ((a, u), (b, u), (b, v), (a, v))])
+            m.relief(FRONT, p, out - depth, out + depth, color, back=True)
+
+        slat(0, length, -.11, .11, .13, finish)
+        width = .20 * length
+        for y in (.5 * width, width):
+            slat(.23 * length, length, y - .045, y + .045, .06, finish)
+        for x in np.linspace(.23 * length, length, 11):
+            slat(x - .046, x + .046, -.23, width + .12, .048, finish)
+        if finish == SCARLET:
+            pts = np.linspace(.18 * length, length, 16)[:, None] * d + [0, high]
+            m.buds(FRONT.at(pts, out + .14), (.081, .081, .081), STONE)
+    limb(m, [(0, -out + 2.2, high), (0, -out - .24, high)], [.32, .39], TW.ALUMINIUM, 12)
+    m.relief(FRONT, Point(0, high).buffer(.29, 4), out + .22, out + .5, GOLD if finish == SCARLET else WOOD)
+
+
+def moulin_rouge(m, plans):
+    """The cabaret on Place Blanche. The hall, lobby and round corner tower share one survey polygon.
+    The lettering and starry marquee are invented, like the shop fronts on the boulevard."""
+    plan = surveyed_plan(plans)
+    base = plan.difference(box(11.9, -10, 23, -5.3))
+    TW.floor(m, base, -2, 6.93, LV.PAINT)
+    TW.floor(m, plan.intersection(box(-30, 7, 11.9, 32)), 6.93, 10.83, TW.ALUMINIUM)
+    hall = plan.intersection(box(-30, 32, 60, 81))
+    TW.floor(m, hall, 6.93, 22.3, STONE)
+    TW.floor(m, hall, 22.3, 22.64, LEAD)
+    for x in (-7, 8, 24, 37):
+        tent(m, (x, 38), (x, 60), 5, 22.65, 24, LEAD)
+        m.relief(FRONT, Polygon([(x - 5, 22.6), (x + 5, 22.6), (x, 24)]), -60, -38, GLASS, back=True)
+
+    # The round bay to the east of the entrance.
+    corner = plan.intersection(box(11.9, -5.3, 23, 32))
+    TW.floor(m, corner, 6.93, 16.3, STONE)
+    at = (15.68, -5.3, 0)
+    m.lathe(at, [(3.53, -.8), (3.53, 16.2), (3.85, 16.6), (3.24, 16.9), (3.18, 18.1), (0, 18.25)], 18, LV.PAINT, True)
+    for h in (3.48, 7.12, 10.83, 14.54):
+        m.lathe(at, [(3.5, h), (3.7, h + .14), (3.7, h + .3), (3.49, h + .34)], 18, SCARLET, True)
+    for angle in range(-60, 61, 20):
+        t = math.radians(angle)
+        F = Frame(at, (math.sin(t), -math.cos(t), 0))
+        station_bays(m, F, -.6, .6, 1, .10, 3.06, 3.56)
+        for h in (4.39, 8.10, 11.81):
+            m.block(F, -.44, .44, h, h + 2.12, 3.42, 3.58, TW.SMOKE)
+            m.block(F, -.44, .44, h + 1.53, h + 1.61, 3.55, 3.62, STONE)
+
+    # Dark mirrors, brass doors and red piers below a projecting canopy.
+    m.block(FRONT, -11.12, 10.39, -1.1, 6.89, 6.25, 6.91, SCARLET)
+    for x in np.arange(-8.8, 9.0, 2.2):
+        m.block(FRONT, x - .98, x + .98, -.28, 3.55, 6.87, 6.98, GOLD)
+        for s in (-1, 1):
+            u = x + s * .47
+            m.block(FRONT, u - .425, u + .425, .18, 2.78, 6.94, 7.02, GLASS)
+            m.block(FRONT, u - .425, u + .425, 2.90, 3.43, 6.94, 7.02, TW.SMOKE)
+            if abs(x) < 6:
+                m.block(FRONT, u - .4, u + .4, 1.06, 1.15, 7, 7.13, GOLD)
+        if abs(x) > 6:
+            # Little fans in the poster cases.
+            m.block(FRONT, x - .79, x + .79, .58, 2.62, 7, 7.09, DARK)
+            for i, t in enumerate(np.linspace(-1.22, 1.22, 11)):
+                a = np.array([x, 1.42])
+                d = np.array([np.sin(t), np.cos(t)])
+                point = a + .78 * d
+                side = np.array([-d[1], d[0]]) * .09
+                m.relief(FRONT, Polygon([a, point + side, point + .24 * d, point - side]), 7.1, 7.14, GOLD if i % 2 else SCARLET, sides=False)
+    m.block(FRONT, -10.69, 10.24, 3.55, 4.12, 6.52, 8.79, DARK)
+    m.block(FRONT, -10.83, 10.38, 4.11, 4.28, 6.52, 8.93, GOLD)
+    m.block(FRONT, -10.69, 10.24, 4.3, 6.49, 6.88, 7.1, DARK)
+    for h, z in ((3.83, 8.81), (4.45, 7.12), (6.32, 7.12)):
+        m.buds_along((-10.50, -z, h), (10.10, -z, h), .34, (.09, .09, .09), GOLD)
+    lettering(m, "BAL DE NUIT", 0, 4.79, 7.12, 1.19, STONE)
+    for x in (-8.38, 8.38):
+        a = np.arange(16) * math.pi / 8
+        star = Polygon(np.column_stack([np.sin(a), np.cos(a)]) * np.tile([.81, .29], 8)[:, None] + [x, 5.4])
+        m.relief(FRONT, star, 7.1, 7.21, SCARLET)
+        m.buds((x, -7.24, 5.4), (.21, .12, .21), GOLD)
+
+    # A tapered drum, gold hoops and a conical cap above the terrace.
+    m.lathe((0, 0, 0), [(3.78, 6.8), (3.78, 7.6), (3.36, 7.8), (2.60, 14.6), (2.88, 14.8), (2.88, 15.1),
+                         (.44, 17.5), (.08, 17.9), (0, 18.4)], 24, SCARLET, True)
+    for z, r in ((7.57, 3.79), (10.04, 3.15), (13.77, 2.73), (15.0, 2.91)):
+        m.lathe((0, 0, z), [(r - .16, -.14), (r + .04, 0), (r + .04, .12), (r - .16, .15)], 24, GOLD)
+    for angle in range(0, 360, 45):
+        t = math.radians(angle)
+        F = Frame((0, 0, 0), (math.sin(t), -math.cos(t), 0))
+        m.relief(F, round_top(.93, 1.88, 0, 10.93), 2.67, 3.10, GOLD)
+        m.relief(F, round_top(.68, 1.61, 0, 11.07), 3.10, 3.13, GLASS, sides=False)
+        m.block(F, -.05, .05, 11.07, 12.69, 3.09, 3.16, GOLD)
+    m.buds((0, 0, 18.23), (.26, .26, .37), GOLD)
+    sails(m, 14.54, 4.36, 7.5, 35, SCARLET)
+    return plan
+
+
+def radet(m, plans):
+    """The wooden post mill above the corner of Rue Lepic and Rue Girardon."""
+    plan = surveyed_plan(plans)
+    TW.floor(m, plan, -1.6, 4.66, STONE)
+    TW.floor(m, plan.buffer(.16, join_style="mitre"), 4.66, 4.94, LEAD)
+    for side in shapely.get_parts(shapely.orient_polygons(plan)):
+        ring = list(side.exterior.coords)
+        for a, b in zip(ring, ring[1:]):
+            F, w = between(a, b)
+            if w < 1.7 or F.n[1] > .1:
+                continue
+            station_bays(m, F, -w / 2, w / 2, max(1, round(w / 2.3)), -.28, 3.29, .04, True)
+            m.strip(F, -w / 2, w / 2, [(.89, 2.81), (.89, 3.07), (.0, 3.48)], BRONZE)
+    m.block(FRONT, -3.47, 3.24, 3.52, 4.55, 3.41, 3.99, WOOD)
+    lettering(m, "LE RADET", -.12, 3.71, 3.99, .65, STONE)
+    m.lathe((0, 0, 4.81), [(1.03, 0), (1.03, .48), (.66, .54), (.66, 3.8)], 8, WOOD, True)
+    for F in ALL:
+        limb(m, [F.at([0, 4.94], 2.82), F.at([0, 7.28], .42)], (.29, .25), TW.BROWN, 4)
+        m.block(F, -2.61, 2.61, 7.36, 7.81, 2.04, 2.57, WOOD)
+    TW.floor(m, box(-2.41, -2.45, 2.41, 2.45), 7.65, 13.35, TW.BROWN)
+    for F in ALL:
+        for z in np.arange(8.0, 13.3, .46):
+            m.block(F, -2.42, 2.42, z - .04, z, 2.35, 2.50, WOOD)
+        for x in (-2.32, 2.32):
+            m.block(F, x - .12, x + .12, 7.75, 13.36, 2.26, 2.55, WOOD)
+        if F is not FRONT:
+            m.block(F, -.71, .71, 9.73, 11.3, 2.39, 2.55, STONE)
+            m.block(F, -.56, .56, 9.86, 11.16, 2.55, 2.59, DARK)
+            m.block(F, -.06, .06, 9.86, 11.16, 2.56, 2.64, STONE)
+    gable = Polygon([(-2.42, 13.32), (2.42, 13.32), (0, 15.26)])
+    m.relief(FRONT, gable, -2.45, 2.45, WOOD, back=True)
+    tent(m, (0, -2.81), (0, 2.81), 2.78, 13.09, 15.37, LEAD)
+    sails(m, 12.93, 3.61, 7.84, 55, WOOD)
+    return plan
+
+
 # --- All of them --------------------------------------------------------------------------------------------
 
 # The statues of the towns: place, direction of a side.
@@ -554,6 +1015,12 @@ PLACES = {
     "vendome": (650809.4, 6863258.5, 54.0, 33.5, ()),
     "bourbon": (650021.0, 6862683.5, -25.3, 38.5, ()),
     "alexandre": (649639.9, 6862845.0, 1.8, 34.8, ()),
+    "moulin_rouge": (651033.3, 6865110.4, -19.2, 62.65, ("0000002008287590", "0000002496154729")),
+    "radet": (651390.6, 6865468.5, 26.5, 108.52, ("0000000245181607", "0000000245181608", "0000000245181609")),
+    "gare_du_nord": (652685.0, 6864650.0, -17.90, 52.75, ("0000000253251654", "0000000245196200", "0000000253251658")),
+    "gare_de_l_est": (653000.0, 6864260.0, -21.92, 45.85, ("0000000000155816", "0000000000155817", "0000000000155829", "0000000000155821",
+        "0000000000155830", "0000000227879890", "0000000227879891", "0000000227879893", "0000000227879894", "0000000227879895")),
+    "pantheon": (652015.5, 6860881.4, -108.72, 58.4, ("0000000241930812", "0000000253232436")),
     "republique": (653332.5, 6863240.9, -42.3, 37.2, ("0000000000159108",))}
 
 

@@ -1,6 +1,6 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
-    python tools/paris/fetch.py                  downloads the data (once, about 3 GB)
+    python tools/paris/fetch.py                  downloads the data (once, about 4.2 GB)
     python tools/paris/bake.py                   all steps, about 25 minutes
     python tools/paris/bake.py terrain           from that step on, with the results of an earlier run
     python tools/paris/bake.py terrain 2_1 3_1   only for these sheets of the map
@@ -48,6 +48,7 @@ import towers as TW
 import monuments as MO
 import ground as G
 import louvre as LV
+import metro
 import parks as PK
 import roads as R
 import sounds as SO
@@ -55,7 +56,7 @@ import sources
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6861000, 653600, 6864200)
+AREA = (647600, 6860200, 653600, 6865800)
 SHEET = (1000, 800)
 MARGIN = 160
 AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
@@ -271,10 +272,10 @@ def chimney_triangles(b, home_chunk, out):
 
 
 class Tarmac:
-    """The exact height of the road between the corners of its triangles."""
+    """The exact height between the corners of the selected ground triangles."""
 
-    def __init__(self, t):
-        self.p = t["pos"][np.isin(t["kind"], (G.STREET, G.BRIDGE, G.GUTTER, G.LANE))]
+    def __init__(self, t, kinds=(G.STREET, G.BRIDGE, G.GUTTER, G.LANE)):
+        self.p = t["pos"][np.isin(t["kind"], kinds)]
         self.tree = shapely.STRtree(shapely.polygons(self.p[:, :, :2]))
 
     def at(self, xy, else_):
@@ -291,6 +292,49 @@ class Tarmac:
         if else_ is not None and gone.any():
             z[gone] = else_(xy[gone, 0], xy[gone, 1])
         return z
+
+
+def station_tracks(r, t, out, far):
+    """Draw the track beds behind the stations. Roads crossing the yards stay on top.
+    Rails are visible only in nearby chunks and add no steps to the collision surface."""
+    if not r.get("railways"):
+        return
+    lines = []
+    for axis, count in r["railways"]:
+        for offset in (-1.9, 1.9) if count == 2 else (0.,):
+            line = axis.offset_curve(offset).segmentize(5)
+            for part in shapely.get_parts(line):
+                xy = shapely.get_coordinates(part)
+                lines.append(np.stack([xy[:-1], xy[1:]], axis=1))
+    ends = np.concatenate(lines)
+    d = ends[:, 1] - ends[:, 0]
+    cross = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
+    ground = Tarmac(t, (G.COURT, G.SIDEWALK, G.PATH))
+    xy = ends[:, [0, 1, 1, 0]] + cross[:, None, :] * np.array([1.7, 1.7, -1.7, -1.7])[None, :, None]
+    h = ground.at(xy.reshape(-1, 2), None).reshape(-1, 4)
+    # Omit sections through the platforms and the cuttings below road bridges.
+    keep = (np.ptp(h, axis=1) < .75) & np.isfinite(ground.at(ends.mean(axis=1), None))
+    # A bridge's sidewalks and central promenade share surface types with the yard below.
+    # Cover the transition onto each approach as well as the deck itself.
+    decks = [shapely.LineString([a, b]).buffer(w / 2, cap_style="flat").buffer(3) for a, b, w in G.RAMPS]
+    keep &= ~shapely.intersects(shapely.union_all(decks), shapely.polygons(xy))
+
+    corners = np.dstack([xy[keep], h[keep]])
+
+    def strip(a, b, rise, color, surface, distant=False):
+        blend = np.array([a, a, b, b])[None, :, None]
+        points = corners[:, [0, 1, 1, 0]] * (1 - blend) + corners[:, [3, 2, 2, 3]] * blend
+        p = quads(to_game(points[:, ::-1] + [0, 0, rise]))
+        n = np.tile([0., 1., 0.], (len(p), 3, 1))
+        chunks = chunk_of(p.mean(axis=1)[:, [0, 2]])
+        out.add(p, n, color, surface, chunks)
+        if distant:
+            far.add(p, n, color, surface, chunks)
+
+    strip(0, 1, .045, (.12, .105, .092, 0.), (GRAVEL, SURFACE), distant=True)
+    for side in (-1, 1):
+        center = .5 + side * .75 / 3.4
+        strip(center - .017, center + .017, .11, (.27, .25, .22, 0.), (.4, PAINTED))
 
 
 def barriers(r, levels, out):
@@ -441,7 +485,10 @@ FINISH = {          # surface or roughness, tint or colour, style
     ND.WOOD: (0.6, (.085, .040, .022), PAINTED), ND.IRON: (0.5, (.014, .014, .014), PAINTED), ND.DARK: (0.9, (.012, .011, .010), PAINTED),
     CH.SLATE: (SLATE, (.95, .97, 1.0), SURFACE), CH.TILE: (SLATE, (2.3, 1.45, 1.05), SURFACE), CH.GOLD: (0.35, (.62, .38, .09), PAINTED), CH.BLUE: (0.5, (.012, .035, .16), PAINTED),
     LV.PAINT: (0.6, (.42, .41, .38), PAINTED), LV.CLAY: (0.45, (.22, .085, .06), PAINTED), LV.BRONZE: (0.45, (.035, .085, .06), PAINTED),
-    TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED)}
+    TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED),
+    TW.SMOKE: (0.22, (.042, .058, .075), PAINTED), TW.ALUMINIUM: (0.42, (.12, .12, .115), PAINTED),
+    PA.VERDIGRIS: (0.52, (.13, .26, .21), PAINTED), MO.SCARLET: (0.40, (.65, .018, .025), PAINTED),
+    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE)}
 
 
 # From how far on (m) details of what size (m) are left out: always less than a pixel.
@@ -974,9 +1021,11 @@ def export_sheet(i, j, log):
     X.canal_water(mine, sys.modules[__name__], water)
     out.add_all(water)
     bridges.add_all(water)
+    station_tracks(r, t, out, bridges)
+    piers = metro.build(mine, r, levels, n_, sys.modules[__name__], out, bridges)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
-    solid = np.concatenate([*[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
+    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
     tarmac = Tarmac(t)
     white_lines(n_, tarmac, area, out)
     in_core = lambda q: (q[..., 0] >= mine[0]) & (q[..., 0] < mine[2]) & (q[..., 1] >= mine[1]) & (q[..., 1] < mine[3])
