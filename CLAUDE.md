@@ -198,7 +198,8 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 
 ## Test and measure
 
-- `run_tests.cmd` runs all tests, headless and in parallel, in about 80 s.
+- `run_tests.cmd` runs all tests, headless and in parallel, in about 80 s. It starts with `tools/ensure_imports.ps1`,
+  the check that `play.cmd` and `demo.cmd` make before they start the game, and stops if that fails.
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
