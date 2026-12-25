@@ -1,6 +1,6 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
-    python tools/paris/fetch.py                  downloads the data (once, about 3.8 GB)
+    python tools/paris/fetch.py                  downloads the data (once, about 4.2 GB)
     python tools/paris/bake.py                   all steps, about 25 minutes
     python tools/paris/bake.py terrain           from that step on, with the results of an earlier run
     python tools/paris/bake.py terrain 2_1 3_1   only for these sheets of the map
@@ -48,6 +48,7 @@ import towers as TW
 import monuments as MO
 import ground as G
 import louvre as LV
+import metro
 import parks as PK
 import roads as R
 import sounds as SO
@@ -55,7 +56,7 @@ import sources
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6860200, 653600, 6865000)
+AREA = (647600, 6860200, 653600, 6865800)
 SHEET = (1000, 800)
 MARGIN = 160
 AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
@@ -313,6 +314,10 @@ def station_tracks(r, t, out, far):
     h = ground.at(xy.reshape(-1, 2), None).reshape(-1, 4)
     # Omit sections through the platforms and the cuttings below road bridges.
     keep = (np.ptp(h, axis=1) < .75) & np.isfinite(ground.at(ends.mean(axis=1), None))
+    # A bridge's sidewalks and central promenade share surface types with the yard below.
+    # Cover the transition onto each approach as well as the deck itself.
+    decks = [shapely.LineString([a, b]).buffer(w / 2, cap_style="flat").buffer(3) for a, b, w in G.RAMPS]
+    keep &= ~shapely.intersects(shapely.union_all(decks), shapely.polygons(xy))
 
     corners = np.dstack([xy[keep], h[keep]])
 
@@ -482,7 +487,8 @@ FINISH = {          # surface or roughness, tint or colour, style
     LV.PAINT: (0.6, (.42, .41, .38), PAINTED), LV.CLAY: (0.45, (.22, .085, .06), PAINTED), LV.BRONZE: (0.45, (.035, .085, .06), PAINTED),
     TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED),
     TW.SMOKE: (0.22, (.042, .058, .075), PAINTED), TW.ALUMINIUM: (0.42, (.12, .12, .115), PAINTED),
-    PA.VERDIGRIS: (0.52, (.13, .26, .21), PAINTED)}
+    PA.VERDIGRIS: (0.52, (.13, .26, .21), PAINTED), MO.SCARLET: (0.40, (.65, .018, .025), PAINTED),
+    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE)}
 
 
 # From how far on (m) details of what size (m) are left out: always less than a pixel.
@@ -1016,9 +1022,10 @@ def export_sheet(i, j, log):
     out.add_all(water)
     bridges.add_all(water)
     station_tracks(r, t, out, bridges)
+    piers = metro.build(mine, r, levels, n_, sys.modules[__name__], out, bridges)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
-    solid = np.concatenate([*[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
+    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
     tarmac = Tarmac(t)
     white_lines(n_, tarmac, area, out)
     in_core = lambda q: (q[..., 0] >= mine[0]) & (q[..., 0] < mine[2]) & (q[..., 1] >= mine[1]) & (q[..., 1] < mine[3])

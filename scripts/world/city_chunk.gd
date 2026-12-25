@@ -30,6 +30,8 @@ var trunks := PackedVector3Array()
 var props: Array = []
 ## Height and colour of what stands here, seen from above (see CityLight).
 var picture := PackedByteArray()
+var occluder_vertices := PackedVector3Array()
+var occluder_indices := PackedInt32Array()
 var occluder: ArrayOccluder3D      ## Building-wall occluder for chunks in Paris.
 var solid := false
 var detail: ChunkDetail           ## The close-up version, when the player is near.
@@ -63,7 +65,11 @@ func show(scenario: RID, cast_shadows := true) -> void:
 		_add_trees(t, 0.0, SPECK_RANGE, scenario, xf)
 	for t in specks:
 		_add_trees(t, SPECK_RANGE, tree_range, scenario, xf)
-	if occluder != null:
+	# Workers build the wall geometry. Register it here because concurrent ArrayOccluder3D
+	# creation can give Godot's occlusion culler an uninitialized RID during a jump.
+	if not occluder_vertices.is_empty():
+		occluder = ArrayOccluder3D.new()
+		occluder.set_arrays(occluder_vertices, occluder_indices)
 		_occluder_inst = RenderingServer.instance_create2(occluder.get_rid(), scenario)
 		RenderingServer.instance_set_transform(_occluder_inst, xf)
 

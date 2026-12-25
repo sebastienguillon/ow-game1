@@ -1,15 +1,19 @@
-"""The churches of the western part, for bake.py: Saint-Germain-des-Pres, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois.
+"""The western churches and the Sacre-Coeur on Montmartre for bake.py.
 
-Made like those of churches.py: from their known shapes, on the ground plans and with the heights of the survey. All four are a
-cross with aisles, so cross() draws what they have in common. Local coordinates (m): u from the crossing to the front, v to its
-left, w up.
+Like churches.py, use the ground plans and the heights of the survey. The western churches share a cross
+with aisles. On Montmartre a dome and four smaller cupolas cover the crossing and the side chapels.
+Local coordinates (m): u from the crossing to the front, v to its left, w up.
 """
 import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
 from churches import SLATE, column, curve, fan, lean, opening, pediment, plane, ring_of, rotate_plan, round_top, side, spirelet, tent
+from louvre import BRONZE
 from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, Model, disc, gable, pointed, rose, wall, window
+
+
+TRAVERTINE = 19                            # the white stone of the Sacre-Coeur
 
 
 # --- What they share --------------------------------------------------------------------------------
@@ -481,6 +485,214 @@ def auxerrois(m, plans):
         m.quads([[(30.4, .4 - w, y), (u1, .4 - w, y), (u1, .4 + w, y), (30.4, .4 + w, y)]], [n], LEAD if y > 8.7 else STONE)
 
 
+# --- The Sacre-Coeur on Montmartre -----------------------------------------------------------------
+
+def summit(m, at, size):
+    """The stone crosses above the lanterns."""
+    F = Frame(at, (1, 0, 0))
+    r = size * .065
+    for w, y, top in ((.065, -.1, 1.), (.34, .585, .715)):
+        m.relief(F, box(-w * size, y * size, w * size, top * size), -r, r, back=True)
+
+
+def cupola(m, u, v, big=False):
+    """A drum, the stone courses of the dome and a lantern with an open colonnade."""
+    r, base, spring, tip, count = (11.5, 28, 47, 69, 24) if big else (5.9, 17, 31, 43, 12)
+    at = np.array([u, v, 0.])
+    y = spring - (7.4 if big else 6.6)
+    m.lathe(at, [(r, base), (r, y - 1.3), (r + .55, y - .9), (r + .55, y - .4), (r, y), (r, spring),
+                 (r + .4, spring + .2), (r + .4, spring + .65), (r, spring + .75)], count * 2)
+    for i in range(count):
+        a = i * 2 * np.pi / count
+        normal = np.array([np.cos(a), np.sin(a), 0])
+        F = Frame(at + r * normal, normal)
+        for x in (-.58, .58):
+            pin = round_top(.81, spring - y - 2.4, x, y + 1.1, 2)
+            m.relief(F, pin, -.1, .035, GLASS, sides=False)
+            m.relief(F, pin.buffer(.15, join_style="mitre").difference(pin), -.1, .23, sides=False)
+        m.block(F, -1.6, 1.6, y + .6, y + .9, -.15, .35)
+        if big:
+            m.block(F, -.64, .64, y - 6, y - 1.9, -.1, .07, GLASS)
+    # Narrow bands of masonry sit on the smooth curve of the dome.
+    shell = [(1., 0.), (.97, .17), (.89, .37), (.74, .57), (.54, .76), (.30, .92), (.17, 1)]
+    shell = [(r * q, spring + .65 + (tip - spring - .65) * t) for q, t in shell]
+    sides = 32 if big else 20
+    m.lathe(at, shell, sides)
+    for radius, y in shell[1:-1]:
+        m.lathe(at, [(radius - .08, y - .11), (radius + .10, y), (radius - .24, y + .19)], sides)
+    width, rise = (1.92, 12.6) if big else (1.13, 7.1)
+    profile = [(1.15, -.05), (.94, .08), (.96, .14), (1.12, .17), (1.1, .22), (0, .22),
+               (0, .51), (1.05, .51), (1.12, .54), (1, .61), (.78, .70), (.12, .83), (0, .84)]
+    m.lathe(at, [(width * q, tip + rise * z) for q, z in profile], 12)
+    for a in np.arange(10) * np.pi / 5:
+        m.lathe(at + width * .83 * np.array([np.cos(a), np.sin(a), 0]), [(width * .13, tip + rise * z) for z in (.21, .52)], 5)
+    summit(m, at + UP * (tip + rise * .81), rise * .22)
+
+
+def riders(m, F, s):
+    """The bronze figures at either end of the porch, facing the city."""
+    x = s * 10.7
+    m.block(F, x - 1.0, x + 1.0, 12.1, 14.2, -3.1, .9)
+    m.ledge(F, x - 1.13, x + 1.13, 13.9, .45, .86, .34)
+    # Haunches, barrel, neck and head. The long axis of the horse runs out from the wall.
+    def mass(y, z, a, b, h):
+        m.lathe(F.at([x, y], z), [(0, -h), (.83, -.6 * h), (1, 0), (.83, h * .65), (0, h)], 8, BRONZE, wide=(a, b))
+    mass(16.1, -1, 1.52, .56, .74)
+    mass(16.97, .05, .55, .4, 1.05)
+    mass(17.67, .6, .72, .29, .41)
+    for e in (-1, 1):
+        for z in (-2.05, -.13):
+            m.lathe(F.at([x + e * .3, 14.2], z), [(.18, 0), (.105, .35), (.14, 1), (.31, 1.8)], 6, BRONZE)
+        m.lathe(F.at([x + e * .2, 17.85], .24), [(.11, 0), (.03, .44)], 5, BRONZE)
+    m.statue(F, x, 16, -1.2, 3.2, BRONZE)
+    m.block(F, x + .56, x + .68, 17.1, 19.8 if s > 0 else 18.5, -.8, -.68, BRONZE)
+    m.block(F, x + .21, x + .73, 17.82, 18.03, -1.23, -.67, BRONZE)
+
+
+def porch(m):
+    """The narthex projects beyond the surveyed footprint. Keep the three portals and both sides open."""
+    piers = []
+    F = Frame((38.6, 0, 0), (1, 0, 0))
+    arches = []
+    for x in (-6.7, 0., 6.7):
+        a = round_top(5.58, 15.1, x, -5, 8)
+        arches.append(a)
+        for rim, out in ((.23, .42), (.47, .24)):
+            m.relief(F, a.buffer(rim, join_style="mitre").difference(a), 0, out)
+        # Beaded arches and carved keystones.
+        angles = np.linspace(.08, np.pi - .08, 21)
+        beads = np.column_stack([x + np.cos(angles) * 3.16, 7.31 + np.sin(angles) * 3.16])
+        m.buds(F.at(beads, .24), (.14, .14, .15))
+        m.relief(F, Polygon([(x - .21, 10.1), (x + .21, 10.1), (x + .39, 11.06), (x - .39, 11.06)]), -.1, .53)
+        # Recessed timber doors at the far end of each vault.
+        door = round_top(4.3, 13., x, -5)
+        m.relief(F, door.buffer(.39, join_style="mitre").difference(door), -6.2, -5.68)
+        m.relief(F, door, -6.2, -6.05, WOOD)
+        m.relief(F, door.intersection(box(x - 3, 5.84, x + 3, 9)), -6.05, -5.99, GLASS)
+        for t in np.arange(1, 8) * (np.pi / 8):
+            line = LineString([(x, 5.84), (x + 2.16 * np.cos(t), 5.84 + 2.16 * np.sin(t))])
+            m.relief(F, line.buffer(.055, cap_style="flat"), -6.02, -5.93, BRONZE)
+        m.block(F, x - .069, x + .069, -4.5, 6, -6.1, -5.98, DARK)
+        for y in (1.4, 4.65, 5.79):
+            m.block(F, x - 2.1, x + 2.1, y, y + .15, -6.1, -5.98, DARK)
+        for e in (-1, 1):
+            for y in (.11, 1.84, 3.33):
+                panel = box(x + e * 1.08 - .77, y, x + e * 1.08 + .77, y + 1.14)
+                m.relief(F, panel.difference(panel.buffer(-.095, join_style="mitre")), -6.08, -5.94, WOOD)
+            m.buds(F.at([x + e * .25, 1.28], -5.95), (.12, .13, .13), BRONZE)
+    # The inner faces of the vaults remain visible when looking out from the doors.
+    m.relief(F, box(-11.65, -4.5, 11.65, 12.55).difference(shapely.union_all(arches)), -1.4, 0, back=True)
+    for x in (-10.7, -3.35, 3.35, 10.7):
+        outer = abs(x) > 10
+        w = .95 if outer else .57
+        m.block(F, x - w, x + w, -4.5, 6.65, -1.7, .16)
+        m.ledge(F, x - w, x + w, 6.65, .65, .12, .55)
+        piers.append(box(36.9, x - w, 39.05, x + w))
+        if not outer:
+            for d in (-.31, .31):
+                column(m, F.at([x + d, -.4], .32), .25, 7.12)
+    m.relief(F, box(-11.65, 10.32, 11.65, 12.6), -6.6, -.15, back=True)
+    for s in (-1, 1):
+        T = Frame((35.45, s * 11.65, 0), (0, s, 0))
+        m.relief(T, box(-3.15, -4.5, 3.15, 11.6).difference(round_top(4.25, 14.5, 0, -5)), -.97, 0, back=True)
+        piers.append(box(32.3, s * 11.15 - .5, 33.4, s * 11.15 + .5))
+        riders(m, F, s)
+    m.ledge(F, -11.8, 11.8, 11.3, .71, 0, .6)
+    m.rail(F, -9.75, 9.75, 12.35, .91, .21, step=.86)
+    return piers
+
+
+def sacre_coeur(m, plans):
+    # The low aisles follow the outline of the radiating chapels. The transept cuts through both sides.
+    outline = shapely.union_all(plans).intersection(box(-52, -30, 25, 30))
+    ring = parted(ring_of(max(shapely.get_parts(outline), key=lambda g: g.area), .9), 10.6)
+    transept = lambda p: abs(p[0]) < 10.6
+    for a, b in zip(ring[:-1], ring[1:]):
+        if min(a[0], b[0]) > 23 or transept((a + b) / 2):
+            continue
+        side(m, a, b, 15.6, pitch=4.2, low=-5, win=(1.61, 0, 5.2), sill=4.8, arched=True,
+             ledges=((1.3, .5, .2), (11.5, .52, .46), (15.0, .65, .48)))
+    inner = shapely.union_all([box(-29, -10.6, 26, 10.6), box(-10.6, -24.8, 10.6, 24.8), Point(-29, 0).buffer(10.6)])
+    lean(m, ring, inner, 15.55, 20.25, LEAD, transept)
+    for direction, extent in (((1, 0, 0), 32.45), ((0, -1, 0), 25.1), ((0, 1, 0), 25.4), ((-1, 0, 0), 29.0)):
+        front = direction[0] == 1
+        F = Frame((0, 0, 0), direction)
+        w = 10.6
+        G = F.moved(z=extent)
+        m.relief(F, box(-w, -4.5, w, 26.22), 0, extent, front=direction[0] == -1)
+        m.ledge(G, -w, w, 25.62, .68, 0, .57)
+        for s in (-1, 1):
+            plane(m, [F.at([0, 32.25], 0), F.at([0, 32.25], extent), F.at([s * w, 26.2], extent), F.at([s * w, 26.2], 0)], LEAD)
+        if direction[0] == -1:
+            continue
+        pediment(m, G, 0, 26, w, 6.45, .48)
+        y = 13.55 if front else 7.5
+        m.ledge(G, -w, w, y - .46, .52, 0, .54)
+        recesses = []
+        for x in (-6.35, 0, 6.35):
+            crown = 23.85 if x else 24.85
+            a = round_top(4.54, crown - y, x, y)
+            recesses.append(a)
+            m.relief(G, a, -.73, -.67, sides=False)
+            m.relief(G, a.buffer(.48, join_style="mitre").difference(a), -.1, .49)
+            m.relief(G, a.buffer(.85, join_style="mitre").difference(a).intersection(box(-w, 20, w, 26)), -.1, .27)
+            glass = round_top(1.47, crown - 3.1 - y, x, y + .42)
+            m.relief(G, glass, -.67, -.62, GLASS, sides=False)
+            m.relief(G, glass.buffer(.26, join_style="mitre").difference(glass), -.7, -.38)
+            for height in np.arange(y + 1.5, crown - 3, 1.6):
+                m.block(G, x - .72, x + .72, height, height + .075, -.66, -.58, LEAD)
+            for s in (-1, 1):
+                m.lathe(G.at([x + s * 2.32, y], .38), [(.36, 0), (.23, .42), (.23, crown - y - 2.82),
+                                                       (.37, crown - y - 2.27)], 8)
+        wall(m, G, 0, box(-w, -4.5, w, 26.22), recesses, .7)
+        for s in (-1, 1):
+            at = G.at([9.85 * s, 0], -.54)
+            m.lathe(at, [(1.61, -3.5), (1.61, 21), (1.85, 21.8), (1.29, 23), (1.29, 27), (1.48, 27.3),
+                         (1.29, 28), (1.29, 31), (1.41, 31.2), (1.2, 32), (.83, 33.1), (0, 34.1)], 8, flat=True, turn=np.pi / 8)
+            for sill in (23.6, 28.7):
+                m.block(G, s * 9.85 - .17, s * 9.85 + .17, sill, sill + 1.44, .6, .68, DARK)
+            summit(m, at + 33.9 * UP, 1.1)
+        if front:
+            # Christ in a gabled niche above the three arches.
+            m.relief(G, box(-3, 25.7, 3, 34.2), -.6, 1.2, back=True)
+            pediment(m, G, 0, 34, 3.1, 1.9, 1.42)
+            niche = round_top(3.66, 7.4, 0, 26.5)
+            m.relief(G, niche, 1.22, 1.3, LEAD, sides=False)
+            m.relief(G, niche.buffer(.4, join_style="mitre").difference(niche), 1.19, 1.72)
+            m.saint(G, 0, 26.72, 1.97, 5.63)
+            m.ledge(G, -3.16, 3.16, 25.73, .72, 1.0, 1.54)
+            for s in (-1, 1):
+                column(m, G.at([2.31 * s, 26.25], 1.65), .28, 5.44)
+    m.lathe((-29, 0, 0), [(10.58, 17.5), (10.58, 22.3), (10.93, 22.7), (10.6, 23), (9.17, 26),
+                           (7.2, 28.6), (4.32, 30.7), (0, 32.25)], 24, LEAD)
+    for s in (-1, 1):
+        # The lower fronts below the smaller domes.
+        F = Frame((25, s * 15.22, 0), (1, 0, 0))
+        side(m, (25, s * 15.22 - 4.93), (25, s * 15.22 + 4.93), 12, 3, -5, (1.3, 0, 6.8), 2.6, arched=True)
+        a = round_top(8.7, 9.15, 0, 9.7)
+        m.relief(F, a, -4.71, 0)
+        m.relief(F, a.buffer(.38, join_style="mitre").difference(a), -.2, .28)
+        petals = rose(0, 14.9, 2.18, 8)
+        m.relief(F, disc(0, 14.9, 2.23, 6), .02, .05, GLASS)
+        m.relief(F, disc(0, 14.9, 2.48, 6).difference(petals), .04, .18, sides=False)
+        m.ledge(F, -4.8, 4.8, 11.5, .77, 0, .5)
+        for u in (-15.3, 14.15):
+            cupola(m, u, s * 14.26)
+    cupola(m, -.47, .19, True)
+
+    # The campanile stands at the north end, along the Rue du Chevalier-de-la-Barre.
+    holes = lambda k: [round_top(1.87, 11.8, x, y, 3) for y in (37.5, 51.4) for x in (-2.9, 0, 2.9)]
+    def slits(F, w, k):
+        for y in (6, 16, 25):
+            for x in (-1.36, 1.36):
+                m.relief(F, round_top(.75, 4.2, x, y, 2), 0, .04, GLASS, sides=False)
+    tower(m, -55.9, 0, 6.28, -5, 65.5, holes, [(y, .94, .55) for y in (13, 31.5, 36, 50, 64.5)], corner=.66, more=slits)
+    m.lathe((-55.9, 0, 0), [(8.91, 65.4), (7.9, 69.25), (5.68, 71.8)], 4, flat=True, turn=np.pi / 4)
+    m.lathe((-55.9, 0, 0), [(5.9, 69), (5.3, 72.3), (4.1, 74.4), (2.31, 77), (1.5, 79), (1.5, 81), (0, 83)], 16)
+    summit(m, (-55.9, 0, 82.4), 3.4)
+    return porch(m)
+
+
 # --- Where they stand -------------------------------------------------------------------------------------------------
 
 #        the crossing (Lambert 93), direction of u (degrees from the east), level of its ground (m above the sea), its ground plans in the survey
@@ -488,7 +700,8 @@ PLACES = {
     "germain": (651171.0, 6861752.6, 165.4, 35.7, ("0000000241937884", "0000000241936804")),
     "sulpice": (651196.5, 6861423.5, 186.0, 35.0, ("0000000241937855", "0000000241937856", "0000000241937858", "0000000241937859", "0000000253245361")),
     "eustache": (651956.3, 6862795.5, 171.6, 34.2, ("0000000245159751", "0000000245159798", "0000000245185630", "0000000245185631")),
-    "auxerrois": (651673.24, 6862364.93, 167.5, 34.6, ("0000000227876612", "0000000245184933", "0000000253248238"))}
+    "auxerrois": (651673.24, 6862364.93, 167.5, 34.6, ("0000000227876612", "0000000245184933", "0000000253248238")),
+    "sacre_coeur": (651824.0, 6865384.0, -86.1, 123.6, ("0000000253248827", "0000000253248831", "0000000253248847"))}
 
 
 def build(name, homes, survey):
@@ -500,8 +713,12 @@ def build(name, homes, survey):
     zone = shapely.union_all([survey[k] for k in names])
     gone = [i for i, (g, _) in enumerate(homes) if g.distance(zone) < 1 and g.intersection(zone).area > .5 * g.area]
     m = Model()
-    globals()[name](m, [shapely.transform(homes[i][0], lambda q: rotate_plan(q - o, turn)) for i in gone])
+    piers = globals()[name](m, [shapely.transform(homes[i][0], lambda q: rotate_plan(q - o, turn)) for i in gone])
     p, n, f = (np.concatenate(q) for q in (m.p, m.n, m.f))
     ok = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-7
     t3 = np.array([[*turn[0], 0], [*turn[1], 0], [0, 0, 1]])
-    return p[ok] @ t3 + [*o, ground], n[ok] @ t3, f[ok], shapely.union_all([homes[i][0].buffer(.05) for i in gone]), gone
+    floor = [homes[i][0].buffer(.05) for i in gone]
+    if name == "sacre_coeur":
+        f[f == STONE] = TRAVERTINE
+        floor += [shapely.transform(g, lambda q: rotate_plan(q, turn.T) + o) for g in piers]
+    return p[ok] @ t3 + [*o, ground], n[ok] @ t3, f[ok], shapely.union_all(floor), gone

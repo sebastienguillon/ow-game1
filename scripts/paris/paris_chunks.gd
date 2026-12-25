@@ -24,7 +24,7 @@ static func build(key: Vector2i) -> CityChunk:
 	ch.base_mesh = static_mesh(d)
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
-	ch.occluder = build_occluder(d["walls"], d["homes"])
+	_build_occluder(ch, d["walls"], d["homes"])
 	ch.tree_range = TREE_RANGE
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
@@ -84,9 +84,9 @@ static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 
 
 ## Inset opaque building walls for Godot's software occlusion culling.
-static func build_occluder(walls: PackedFloat32Array, homes: PackedFloat32Array) -> ArrayOccluder3D:
-	var verts := PackedVector3Array()
-	var indices := PackedInt32Array()
+static func _build_occluder(ch: CityChunk, walls: PackedFloat32Array, homes: PackedFloat32Array) -> void:
+	var verts := ch.occluder_vertices
+	var indices := ch.occluder_indices
 	var f := ParisFacades.new()
 	for i in walls.size() / ParisFacades.WALL:
 		f.read(walls, i, homes)
@@ -102,11 +102,6 @@ static func build_occluder(walls: PackedFloat32Array, homes: PackedFloat32Array)
 		var at := verts.size()
 		verts.append_array([Vector3(a.x, y0, a.z), Vector3(b.x, y0, b.z), Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z)])
 		indices.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
-	if verts.is_empty():
-		return null
-	var occ := ArrayOccluder3D.new()
-	occ.set_arrays(verts, indices)
-	return occ
 
 
 ## The walls on the street, all the others (`courts`), every wall merged (`all`), or seen from afar (`chunk_of`).

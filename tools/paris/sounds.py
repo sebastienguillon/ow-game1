@@ -22,7 +22,8 @@ import street_things as ST
 
 # Tower, where its bells hang (in the coordinates of the script that builds it: along, across, up) and the note they strike (Hz).
 BELLS = (("notre_dame", 10.1, -13.55, 50.0, 185.0), ("sulpice", 63.4, -21.4, 45.0, 208.0), ("city_hall", -15.5, -19.3, 40.0, 220.0), ("eustache", 48.0, -14.9, 44.0, 233.0),
-    ("germain", 47.2, -.9, 31.0, 262.0), ("bell_tower", 0.0, 0.0, 22.0, 277.0), ("nicolas", 25.0, -14.6, 22.0, 311.0), ("severin", 21.6, -9.0, 25.0, 392.0), ("sorbonne", 0.0, 0.0, 34.0, 415.0))
+    ("germain", 47.2, -.9, 31.0, 262.0), ("bell_tower", 0.0, 0.0, 22.0, 277.0), ("nicolas", 25.0, -14.6, 22.0, 311.0), ("severin", 21.6, -9.0, 25.0, 392.0), ("sorbonne", 0.0, 0.0, 34.0, 415.0),
+    ("sacre_coeur", -55.9, 0.0, 57.0, 164.0))
 SHORE = 14.0          # between two places on the river's edge (m)
 
 

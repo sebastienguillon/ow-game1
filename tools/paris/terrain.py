@@ -87,16 +87,21 @@ class Levels:
         with concurrent.futures.ThreadPoolExecutor(min(G.CORES, 3)) as pool:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
                 (ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, None, (4.0, 10.0, 30.0))]))
-        # Two streets cross at different heights here. In the single-level road model, join
-        # all four approaches gradually instead of jumping from the lower road to the deck.
-        for x, y in ((652123, 6864394), (650115, 6864461)):  # Bellefond / Pierre Semard and Rocher / Madrid
+        # Join the approaches at two split-level crossings in our single-level road model.
+        # A smaller patch eases two steep switchbacks in the garden below the Sacré-Cœur.
+        for x, y, radius, sigma, fade in (
+            (652123, 6864394, 110, 28, 65),  # Bellefond / Pierre Semard
+            (650115, 6864461, 110, 28, 65),  # Rocher / Madrid
+            (651889, 6865280, 72, 10, 25),   # Square Willette
+        ):
             c, r0 = (x - self.x0) * 2, (self.y1 - y) * 2
-            if not (120 <= c <= kind.shape[1] - 120 and 120 <= r0 <= kind.shape[0] - 120):
+            size = radius + 10
+            if not (size <= c <= kind.shape[1] - size and size <= r0 <= kind.shape[0] - size):
                 continue
-            patch = self.maps[UPPER][r0 - 120:r0 + 120, c - 120:c + 120]
-            row, col = np.ogrid[-120:120, -120:120]
-            weight = np.clip((110 - np.hypot(row, col)) / 65, 0, 1)
-            patch += weight * (ndimage.gaussian_filter(patch, 28) - patch)
+            patch = self.maps[UPPER][r0 - size:r0 + size, c - size:c + size]
+            row, col = np.ogrid[-size:size, -size:size]
+            weight = np.clip((radius - np.hypot(row, col)) / fade, 0, 1)
+            patch += weight * (ndimage.gaussian_filter(patch, sigma) - patch)
         # Carry each short span from one landing to the other.
         for i, (_, line, name) in enumerate(canals):
             a, b = np.asarray(line.coords)

@@ -80,17 +80,17 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
 Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre with its churches and
 palaces, the sounds of the city, the area grown east to the Marais and Canal Saint-Martin, then south to
-Montparnasse, the Panthéon and the Jardin des Plantes, then north to Parc Monceau, Pigalle and the stations (6 × 4.8 km).
+Montparnasse, the Panthéon and the Jardin des Plantes, then north past the stations to the Batignolles and Montmartre (6 × 5.6 km).
 The next landmarks to model are in the west (École militaire, Chaillot,
 Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  about 3.8 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
+  about 4.2 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. A full bake can change about 400 MB in git. Commit it once per piece.
-- The map is baked in 36 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
+  area. Each step's file starts with what it does. A full bake can change about 470 MB in git. Commit it once per piece.
+- The map is baked in 42 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
   `bake.py seams` shows where it does not. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
   do not edit them while one runs.
 - Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
@@ -107,6 +107,8 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   size (256 × 132). If that size changes, update `paris.gdshader` too. Reimport the texture before checking street signs.
 - Over the railway yards the ground scan can follow the track bed under a road. Check the deck scan and join the two
   approaches with `RAMPS` in `ground.py`. The visible tracks use the finished ground triangles in `bake.station_tracks`.
+  The elevated part of line 2 follows the 3D rail survey in `metro.py`. Its three station buildings are excluded
+  from ordinary houses in `ground.LATER`. Keep the piers clear of turning traffic and pedestrian paths.
 - Parks are laid out in `parks.py`. Small ones come from the register with a plain layout (`SMALL`); the big ones and those that look wrong are
   drawn by hand in `PARKS`. Open ground behind houses becomes lawn (`yards`), but not in the old part (`OLD_PART`).
 - Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`. The Eiffel Tower and
@@ -191,6 +193,8 @@ Traps met so far:
   192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
 - Never read a buffer back from the renderer (`MultiMesh.buffer`, `Mesh.surface_get_arrays`) on a worker thread: it waits for the main
   thread, which waits for the workers while loading. The game then hangs without an error.
+- Prepare occluder vertices and indices on workers, then create the `ArrayOccluder3D` in `CityChunk.show`.
+  Creating several at once on workers can crash Godot 4.8 during a jump across Paris, even headless.
 - Trees are the dearest thing in the distance. They come in four versions: near, far, tiny, and speck from 480 m on (`CityChunk`).
 - Look at a screenshot of what you benchmark. Twice the car in the `drive` run stood still, once at the curb and once
   behind a wall in Paris, and the numbers looked fine. `drive` also needs `--demo`: `bench.cmd` adds it.
