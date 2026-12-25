@@ -8,7 +8,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coachwork import *
-from saloon import seats, steering
+from seats import seats, steering
 
 AXLE, TRACK, RADIUS = 1.3275, .691, .293
 SEAT_AT = (.346, -.081, .438)

@@ -1,258 +1,275 @@
-"""Little rear-engined two-door with the 1970 Lusso's bumper hoops and folding top.
-Run with Blender as in carkit.py. Dimensions from the 500 L handbook, p. 55.
+"""Italian rear-engined city car of the late 1960s. Run as in carkit.py.
+
+Traced from a side photo, one each from straight ahead and behind, and three quarter ones. What makes the shape: one soft egg of
+a body whose cabin leans in from a fold that runs on from the edge of the front lid, a nose panel raised between round lamps,
+wings that swell over small wheels, a tail that falls in one line from the roof, and thin bumpers with tubes over them.
 """
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smallcars import *
+from family import *
 
-AXLE, TRACK, RADIUS = .92, .564, .253
-HEIGHT = Curve((-1.492,.468),(-1.48,.546),(-1.427,.651),(-1.36,.71),(-1.295,.755),
-               (-1.158,.87),(-1.04,.884),(-.742,.89),(.431,.885),(.593,.865),
-               (.805,.843),(1.047,.809),(1.242,.768),(1.305,.744),(1.341,.712),(1.35,.681))
-WIDTH = Curve((-1.492,.492),(-1.476,.534),(-1.387,.589),(-1.275,.613),(-.992,.637),
-              (-.432,.646),(.162,.651),(.822,.642),(1.164,.632),(1.287,.598),
-              (1.33,.566),(1.35,.507))
-
-
-def section(y):
-    w,h = WIDTH(y),HEIGHT(y)
-    bottom = .163+.098*smooth(.643,1.35,y)+.061*smooth(-.648,-1.492,y)
-    # The sides swell out below the shoulder, then fall away gently to the sill.
-    # The upper wings are almost level beneath the domed luggage lid.
-    lip = .024*smooth(.535,.816,y)+.046*smooth(-1.006,-1.294,y)
-    height = h-bottom
-    half = [(0,bottom),(w-.124,bottom),(w-.086,bottom+.008),(w-.064,bottom+.023),
-            (w-.046,bottom+.051)]
-    for t,dx in [(.258,.027),(.37,.011),(.502,.003),(.587,0),(.654,.002),(.691,.005),
-                 (.713,.008),(.731,.014),(.742,.02),(.78,.026),(.823,.032),(.867,.045)]:
-        half.append((w-dx,bottom+height*t-.64*lip*t))
-    for t,d in [(.084,.067),(.064,.091),(.052,.129),(.042,.166),(.028,.231),
-                (.018,.292),(.009,.354),(.004,.419),(.001,.47),(0,w)]:
-        u = 1-d/w
-        half.append((w-d,h-t*height-lip*smooth(0,.82,u)))
-    return half
+AXLE, TRACK, RADIUS = .920, .565, .250
+SEAT_AT = (.263, -.040, .415)
+FRONT, REAR = 1.362, -1.492
+PLATE_TEXT = "3481 JF 75"
+CENTRE = Curve((REAR, .430), (-1.480, .500), (-1.462, .575), (-1.432, .640), (-1.392, .706), (-1.345, .765), (-1.300, .815), (-1.245, .863), (-1.170, .920), (-1.115, .962), (-1.075, 1.000),
+               (-1.000, 1.092), (-.930, 1.166), (-.880, 1.203), (-.800, 1.240), (-.700, 1.270), (-.600, 1.289), (-.480, 1.301), (-.300, 1.307), (-.100, 1.303), (.080, 1.294), (.220, 1.281),
+               (.300, 1.268), (.350, 1.247), (.390, 1.213), (.435, 1.156), (.500, 1.076), (.560, 1.000), (.610, .938), (.640, .909), (.665, .896), (.700, .889), (.780, .881), (.900, .866), (1.036, .843),
+               (1.157, .808), (1.225, .770), (1.275, .706), (1.305, .642), (1.330, .570), (1.350, .490), (FRONT, .420))
+KNOTS = (REAR, -1.45, -1.36, -1.28, -1.15, -.92, -.60, -.34, 0, .35, .60, .92, 1.12, 1.21, 1.27, 1.32, FRONT)
 
 
-def form(x,y,z):
-    t = smooth(.832,1.35,y)
-    q = smooth(-1.061,-1.492,y)
-    return x,y-(.137*x*x+.069*smooth(.409,.216,z))*t+(.114*x*x+.04*smooth(.325,.205,z))*q,z
+def row(*half):
+    return Curve(*zip(KNOTS, half))
 
 
-def shell(parts):
-    stations = [-1.492,-1.49,-1.485,-1.476,-1.455,-1.427,-1.393,-1.356,-1.305,-1.261,-1.207,
-                *np.linspace(-1.155,1.16,44),1.198,1.239,1.27,1.296,1.315,1.33,1.34,1.347,1.35]
-    wells = []
-    for axle,rise in ((AXLE,.317),(-AXLE,.295)):
-        path = [(axle+.282,.204)]
-        path.extend((axle+.282*math.cos(a),.258+rise*math.sin(a))
-                    for a in np.linspace(0,math.pi,35))
-        path.append((axle-.282,.204))
-        wells.append((path,.399))
-    floor = [(-.982,.725),(-.643,.258),(.456,.258),(.573,1.02),(-.982,1.02)]
-    skin = pressing(stations,section,form,wells,floor,.536,parts)
-    trim = []
-    for path,tub in wells:
-        trim.append(flare(skin,path,[(-.004,-.016),(-.003,.014),(.005,.022),(.018,.026),
-                                     (.031,.025),(.049,.019),(.074,.006),(.095,-.002)]))
-    # One uninterrupted door line down to its low round corners.
-    door = [(.548,.827),(.569,.763),(.566,.621),(.55,.365),(.539,.291),(.511,.264),
-            (.441,.257),(.046,.257),(-.193,.257),(-.26,.257),(-.325,.281),(-.344,.351),(-.35,.713),(-.361,.838)]
-    trim.append(ribbon(skin,SIDE_R,smooth_line(door,5),.0045,TRIM,.0022,step=.017))
-    trim.append(ribbon(skin,SIDE_R,[(-.556,.208),(.564,.208)],.019,CHROME,.005,crown=.006))
-    point,n,_ = SIDE_R.shoot(skin,(-.252,.771))
-    trim += [turned([(-.006,.019),(.009,.02),(.02,.012),(.021,0)],16,CHROME,point,n),
-             tube([point+Vector(p) for p in [(0,.106,.011),(.035,.081,.017),(.036,-.02,.015),
-                                              (.026,-.036,.01)]],.011,CHROME),
-             turned([(-.008,.021),(.005,.021),(.012,.017),(.013,0)],18,CHROME,
-                    *SIDE_R.shoot(skin,(1.132,.64))[:2]),
-             turned([(.011,.018),(.021,.017),(.027,.009),(.028,0)],18,AMBER,
-                    *SIDE_R.shoot(skin,(1.132,.64))[:2])]
-    # Luggage lid seams around both sides and down across the brow.
-    seam = [(.458,.625),(.472,.679),(.468,.824),(.459,1.083),(.444,1.223),
-            (.416,1.275),(.372,1.299),(.21,1.332),(0,1.342)]
-    trim.append(ribbon(skin,FROM_TOP,smooth_line(seam,4),.005,TRIM,.002))
-    parts.extend(trim+mirrored(trim))
+BELLY = row(.450, .520, .588, .618, .634, .640, .648, .654, .654, .652, .648, .638, .626, .603, .572, .530, .486)
+SWELL = row(.435, .495, .540, .560, .570, .574, .606, .630, .633, .626, .612, .592, .584, .574, .548, .505, .460)
+FOLD = row(.410, .455, .488, .508, .526, .546, .580, .600, .604, .599, .588, .570, .564, .554, .528, .482, .435)
+WAIST = row(.360, .395, .422, .440, .462, .500, .532, .550, .558, .559, .552, .530, .520, .512, .492, .450, .405)
+ROOF = [(1.00, row(.34, .36, .38, .40, .43, .474, .511, .525, .532, .537, .537, .53, .52, .50, .47, .43, .38)), (1.137, row(.30, .32, .34, .36, .39, .442, .486, .498, .502, .505, .503, .50, .49, .47, .44, .40, .35)),
+        (1.242, row(.28, .30, .32, .34, .36, .400, .450, .465, .472, .475, .472, .47, .46, .44, .41, .37, .32)), (1.360, row(.24, .26, .28, .30, .32, .355, .405, .420, .426, .428, .425, .42, .41, .39, .36, .32, .27))]
+BOTTOM = Curve((REAR, .290), (-1.38, .268), (-1.25, .245), (-1.10, .236), (1.12, .230), (1.24, .240), (FRONT, .272))
+
+
+def inward(curve, d):
+    return lambda y: curve(y) - d
+
+
+def mix(a, b, t):
+    return lambda y: a(y) + t * (b(y) - a(y))
+
+
+LINES = [Line(BOTTOM, inward(BELLY, .075), 1), Line(lambda y: BOTTOM(y) + .012, inward(BELLY, .052), 1, fine=True), Line(lambda y: BOTTOM(y) + .045, inward(BELLY, .030), 2), Line(lambda y: max(BOTTOM(y) + .08, .360), inward(BELLY, .010), 2),
+         Line(lambda y: max(BOTTOM(y) + .10, .450), BELLY, 2), Line(.530, inward(BELLY, .005), 2), Line(.590, mix(BELLY, SWELL, .46), 2), Line(.645, SWELL, 3), Line(.716, FOLD, 2, True), Line(.765, mix(FOLD, WAIST, .28), 2),
+         Line(.815, mix(FOLD, WAIST, .60), 2), Line(.860, WAIST, 3), *[Line(z, c, 3) for z, c in ROOF]]
+FALL = Curve((REAR, .12), (-1.40, .27), (-1.25, .34), (-1.10, .34), (-.90, .30), (-.60, .27), (-.30, .17), (.20, .15), (.38, .13), (.62, .10), (.75, .12), (1.0, .19), (1.20, .25), (1.30, .22), (FRONT, .14))
+
+
+def top(x, y):
+    bow = float(np.interp(y, [.25, .38, .62, .70, .76], [0, .10, .16, .08, 0]))
+    return CENTRE(y + bow * x * x) - FALL(y) * x * x
+
+
+def corner(y):
+    return .058 + .006 * smooth(.60, .80, y) + .012 * smooth(-.60, -1.10, y) - .020 * smooth(1.22, FRONT, y)
+
+
+def raised(x, z):
+    """The panel between the lamps stands out a little; its upper edge curves over the emblem."""
+    a = abs(x)
+    return smooth(.345, .305, a) * smooth(.668 - .20 * a * a, .636 - .20 * a * a, z)
+
+
+def warp(x, y, z):
+    f, b = smooth(.95, 1.25, y), smooth(-.72, -1.02, y)
+    a, s = abs(x), 1 if x > 0 else -1
+    y -= f * (.30 * x * x + .55 * max(.40 - z, 0) ** 1.2)
+    y += b * .21 * x * x + smooth(-1.25, REAR, y) * .45 * max(.42 - z, 0) ** 1.2
+    y += .009 * raised(x, z) * smooth(1.20, 1.27, y)
+    # The wings swell towards the arches.
+    if a > .45 and z < .72:
+        r = math.hypot(abs(y) - AXLE, z - RADIUS)
+        x += s * .017 * smooth(.410, .345, r) * smooth(.45, .55, a) * smooth(.24, .34, z)
+    return x, y, z
+
+
+STATIONS = [*np.linspace(REAR, -1.24, 24), *np.linspace(-1.225, -.86, 26), *np.linspace(-.82, -.62, 6), *np.linspace(-.56, .16, 14), *np.linspace(.20, .74, 34), *np.linspace(.78, 1.16, 12), *np.linspace(1.185, FRONT, 24)]
+COACH = Coach(STATIONS, LINES, top, corner, [0, .05, .11, .17, .24, .31, .39, .47, .56, .65, .74, .83, .92, 1], warp, .022, .022)
+COACH.few = {"far": [0, .3, .65, 1], "tiny": [0, .5, 1]}
+
+ARCH_F = smooth_line([(1.146, .215), (1.140, .319), (1.128, .379), (1.095, .458), (1.036, .525), (.959, .566), (.876, .578), (.799, .564), (.722, .513), (.657, .428), (.630, .335), (.612, .215)], 3)
+ARCH_B = smooth_line([(-.602, .215), (-.612, .315), (-.636, .386), (-.686, .470), (-.765, .540), (-.859, .576), (-.943, .581), (-1.029, .546), (-1.106, .465), (-1.149, .382), (-1.162, .325), (-1.166, .215)], 3)
+DOOR_GLASS = [(.440, .902, .012), (.366, 1.050, .15), (.286, 1.136, .06), (.232, 1.165, .06), (.150, 1.178, .3), (-.160, 1.188, .3), (-.244, 1.168, .045), (-.268, .960, .3), (-.250, .902, .040)]
+REAR_GLASS = [(-.356, .905, .035), (-.352, 1.090, .3), (-.352, 1.183, .030), (-.530, 1.176, .3), (-.700, 1.108, .18), (-.838, .955, .12), (-.852, .892, .028), (-.600, .887, .3)]
+SCREEN = mirror_x([(0, 1.247, .5), (.330, 1.233, .3), (.440, 1.196, .070), (.464, 1.105, .3), (.466, .975, .3), (.430, .922, .055), (.255, .931, .3), (0, .936, .5)])
+BACKLIGHT = mirror_x([(0, 1.198, .5), (.205, 1.193, .3), (.294, 1.172, .052), (.307, 1.100, .3), (.301, 1.007, .042), (.150, 1.005, .3), (0, 1.005, .5)])
+CAR = Family(COACH, (ARCH_F, ARCH_B), [DOOR_GLASS, REAR_GLASS], SCREEN, BACKLIGHT, (-.98, .50, .215, (-.42, .56)), .43, None, (.022, .030), (.007, .012), .03, .05, (.004, .016))
+LAMP_AT, LAMP_R = (.408, .601), .066
+SIDELIGHT = (.467, .466)
+CANVAS = [(-.355, .300), (.355, .300), (.372, .10), (.374, -.20), (.366, -.305), (-.366, -.305), (-.374, -.20), (-.372, .10)]
+TAIL_LAMP = [(.430, .450), (.503, .450), (.488, .644), (.419, .644)]
+
+
+def shell(parts, panes):
+    skin = CAR.shell(parts, panes)
+    right = lines(skin, SIDE_R, [(.572, .840), (.592, .800), (.594, .706), (.592, .518), (.591, .420), (.572, .350), (.510, .312)], [(-.263, .326), (-.318, .344), (-.351, .400), (-.357, .484), (-.352, .677), (-.336, .813), (-.339, .952), (-.312, 1.150)])
+    right.append(seam(skin, SIDE_R, [(.510, .312), (-.263, .326)], n=0))
+    drip = [(.622, .836), (.588, .872), (.524, .975), (.415, 1.150), (.368, 1.192), (.269, 1.213), (0, 1.224), (-.223, 1.230), (-.546, 1.215), (-.698, 1.190), (-.847, 1.118), (-.959, 1.002), (-1.040, .862)]
+    right.append(ribbon(skin, SIDE_R, eaves(COACH, smooth_line(drip, 6), .026), .012, CHROME, .008, step=.018, crown=.005))
+    # The post of the quarter light.
+    right += [ribbon(skin, SIDE_R, [(.186, 1.172), (.180, .905)], .022, TRIM, .0, step=.04, crown=.004), ribbon(skin, SIDE_R, [(.186, 1.172), (.180, .905)], .010, CHROME, .005, step=.04, crown=.003)]
+    right.append(strip(skin, SIDE_R, [(.572, .284), (-.572, .305)], .016, .007, CHROME, .1))
+    # A lever for a door handle.
+    at, nor = SIDE_R.shoot(skin, (-.302, .794))[:2]
+    right += [turned([(-.002, .019), (.006, .018), (.014, .013), (.020, .013), (.026, 0)], 20, CHROME, at, nor), tube([at + nor * .020, at + nor * .026 + Vector((0, .05, .001)), at + nor * .020 + Vector((0, .125, .002))], .0075, CHROME, 8)]
+    at, nor = SIDE_R.shoot(skin, (1.168, .650))[:2]
+    right += [turned([(-.004, .024), (.004, .023), (.006, .019)], 20, CHROME, at, nor), turned([(.004, .019), (.014, .014), (.017, 0)], 20, AMBER, at, nor)]
+    parts += both(right)
+    # The front lid: its lower edge runs round the nose and becomes the fold along the doors.
+    parts += both(lines(skin, SIDE_R, [(1.160, .702), (1.060, .708), (.902, .719), (.745, .727)], [(.745, .727), (.695, .736), (.668, .765), (.652, .815), (.640, .850)]))
+    parts.append(seam(skin, FROM_FRONT, mirror_x([(.553, .703), (.490, .701), (.383, .700), (.232, .699), (0, .698)]), n=4))
+    parts.append(ribbon(skin, FROM_TOP, [(0, y) for y in np.linspace(.715, 1.235, 16)], .026, PAINT, .0006, step=.03, crown=.0055))
+    parts.append(seam(skin, FROM_TOP, mirror_x([(.545, .640), (.520, .650), (.400, .682), (.200, .705), (0, .712)])))
+    glass = on(skin, FROM_FRONT)
+    for x0, z0, x1, z1 in ((.075, .928, .285, 1.105), (-.250, .928, -.030, 1.115)):
+        spot = lambda t, d, out=0: glass(x0 + (x1 - x0) * t + out, z0 + (z1 - z0) * t, d)
+        parts += [tube([spot(0, .004), spot(.03, .018), spot(.70, .022)], .0045, TRIM, 6), tube([spot(t, .013, .008) for t in np.linspace(.36, 1.10, 7)], .0045, TRIM, 5)]
+    roof(parts, skin)
     return skin
 
 
-EAVE = Curve((-1.144,.841),(-1.098,.944),(-1.045,1.04),(-.924,1.157),(-.807,1.219),
-             (-.675,1.253),(-.506,1.27),(-.27,1.279),(.023,1.272),(.167,1.255),
-             (.259,1.232),(.309,1.198),(.422,1.048),(.572,.84))
-EDGE = [-1.144,-1.098,-1.045,-.924,-.807,-.675,-.506,-.27,.023,.167,.259,.309,.422,.572]
-WINDOWS = [
-    [(.473,.905,.051),(.268,1.183,.071),(.174,1.215,.072),(-.282,1.239,.082),(-.319,.906,.038)],
-    [(-.385,.907,.052),(-.347,1.237,.073),(-.626,1.217,.118),(-.79,1.163,.086),
-     (-.944,1.02,.104),(-1.001,.911,.083)]]
-SCREENS = [(1,.572,.259,.482,.084,.043,.436,.552,.083),
-           (-1,-1.144,-.675,.67,.031,.208,.574,.46,.088)]
-
-
-def side(y,z):
-    h = z-.873
-    return Vector((.582-.178*h-.203*h*h-.048*smooth(-.624,-1.194,y)-.021*smooth(.223,.58,y),y,z))
-
-
-def crown(u):
-    return .039*(1-.452*u*u-.548*u**6)
-
-
-def vents(parts,s,screen):
-    if s>0:
-        return
-    # The scoop directly under the rear light feeds a row of vertical slots.
-    for x in np.linspace(-.473,.473,37):
-        parts.append(sheet([[screen(x+u,v)+Vector((0,-.003,.004)) for u in (-width,width)]
-                            for v,width in [(.044,.002),(.05,.006),(.123,.006),(.129,.002)]],
-                           CABIN,(0,1,-1)))
-    for v in (.018,.153):
-        parts.append(tube([screen(x,v) for x in np.linspace(-.526,.526,28)],.003,TRIM,5))
-
-
-def cabin(parts,panes=None):
-    greenhouse(parts,panes,EDGE,[-.675,-.506,-.27,.023,.167,.259],WINDOWS,SCREENS,
-               side,EAVE,crown,True,vents)
-    # Closed fabric sunroof raised on two transverse bows, with rolled edges.
-    def canvas(u,y):
-        r = (y+.568)/.768
-        z = EAVE(y)
-        p = u*.349/side(y,z).x
-        return Vector((.349*u,y,z+crown(p)+.009+.003*math.sin(2*math.pi*r)**2))
-    us = np.linspace(-1,1,5 if panes is None else 15)
-    ys = np.linspace(-.568,.2,4 if panes is None else 17)
-    cloth = sheet([[canvas(u,y) for u in us] for y in ys],TRIM,(0,0,-1))
+def roof(parts, skin):
+    """The folding cloth over the front seats, lying on the edges of its opening, with a roll at both ends."""
+    edge = rounded(CANVAS, .030)
+    cloth = patch("cloth", skin, FROM_TOP, edge, CABIN, .013, .045)
     parts.append(cloth)
-    if panes is None:
-        return
-    thicken(cloth,.009)
-    for y in (-.568,.2):
-        parts.append(tube([canvas(u,y) for u in us],.007,CABIN))
-    for s in SIDES:
-        parts.append(tube([canvas(s,y) for y in ys],.005,CABIN))
-    divider = [side(.183+.039*t,.907+.298*t) for t in np.linspace(0,1,8)]
-    trim = [tube(divider,.012,TRIM),tube([pt+Vector((.01,0,0)) for pt in divider],.006,CHROME)]
-    parts.extend(trim+mirrored(trim))
-    # The driver's round mirror sits on a small foot below the quarter-light.
-    parts += [tube([(-.594,.36,.83),(-.655,.36,.871),(-.68,.342,.937)],.009,CHROME),
-              turned([(-.033,.009),(-.02,.046),(-.007,.06),(.003,.06),(.004,.055),(.002,0)],
-                     24,CHROME,(-.683,.338,.944),(.272,-1,.056)),
-              turned([(.005,.054),(.006,0)],24,REFLECTOR,(-.683,.338,.944),(.272,-1,.056))]
+    parts.append(ribbon(skin, FROM_TOP, edge, .018, CABIN, .004, True, .03, .010))
+    over = on(skin, FROM_TOP)
+    for y, r, x in ((.292, .011, .350), (-.300, .015, .368)):
+        parts.append(tube([over(u, y, .008) for u in np.linspace(-x, x, 15)], r, TRIM, 8))
 
 
-def face(parts,skin):
-    trim = []
-    # Convex headlamps in deep chrome cups, with independent sidelights.
-    for z,x,r,colour in [(.568,.47,.091,LAMP),(.423,.49,.044,ENAMEL)]:
-        p = FROM_FRONT.shoot(skin,(x,z))[0]-Vector((0,.012,0))
-        axis = (.096,1,.057)
-        trim += [turned([(-.036,r),(.009,r),(.016,r*.94),(.016,0)],28,TRIM,p,axis),
-                 turned([(.002,r),(.021,r),(.029,.94*r),(.029,.865*r),(.021,.84*r)],28,CHROME,p,axis),
-                 turned([(.021,.86*r),(.032,.772*r),(.041,.482*r),(.043,0)],32,colour,p,axis)]
-    # A thin horizontal spear instead of a badge across the smooth nose.
-    trim.append(ribbon(skin,FROM_FRONT,[(0,.554),(.169,.555),(.27,.562)],.012,CHROME,.008,crown=.006))
-    # Separate amber and red lenses sit in a pinched chrome surround.
-    outline = rounded([(.474,.366),(.56,.366),(.542,.57),(.444,.57)],.019,4)
-    trim += [patch("tail",skin,FROM_BACK,outline,TRIM,.007,.018),
-             ribbon(skin,FROM_BACK,outline,.012,CHROME,.012,True,.016,.005)]
-    for v0,v1,mat_id in [(.375,.429,TAIL),(.437,.497,TAIL),(.504,.562,AMBER)]:
-        line = [(x-.119*(z-.366),z) for x,z in [(.48,v0),(.551,v0),(.551,v1),(.48,v1)]]
-        trim.append(patch("lens",skin,FROM_BACK,rounded(line,.009,3),mat_id,.018,.016))
-    seam = [(0,.36),(.332,.361),(.441,.375),(.423,.563),(.418,.679),(.44,.843)]
-    trim.append(ribbon(skin,FROM_BACK,smooth_line(seam,6),.005,TRIM,.002,step=.012))
-    # Two opposed banks of louvres on the opening engine cover.
-    for z in np.linspace(.728,.822,9):
-        trim.append(ribbon(skin,FROM_BACK,[(.119,z),(.36,z-.005)],.0095,TRIM,.0025,step=.018))
-    parts.extend(trim+mirrored(trim))
-    lock,n,_ = FROM_BACK.shoot(skin,(0,.807))
-    parts += [turned([(-.009,.02),(.011,.017),(.012,0)],18,CHROME,lock,n),
-              tube([lock,lock+n*.024+Vector((0,0,-.041))],.009,CHROME),
-              box((0,-1.488,.557),(.204,.067,.048),CHROME,.023,4,taper=(.81,.92))]
-    for z in (.376,.528):
-        parts.append(box((0,-1.49,z),(.241,.031,.007),CHROME,.003))
-    parts += [box((0,-1.496,.451),(.246,.009,.155),TRIM,.004),
-              lettering("3481",(0,-1.502,.484),True,PLATE,.087),
-              lettering("JF 75",(0,-1.502,.417),True,PLATE,.081)]
+def face(parts, skin):
+    ahead = on(skin, FROM_FRONT)
+    right = []
+    for (x, z), r, rim in ((LAMP_AT, LAMP_R, .010), (SIDELIGHT, .034, .006)):
+        p = ahead(x, z, 0)
+        look = (.10, 1, .02)
+        right.append(turned([(-.05, r + rim + .004), (.004, r + rim + .004), (.010, r + rim)], 32, PAINT, p + Vector((0, -.012, 0)), look))
+        right += round_lamp(p + Vector((.0, .010 if r > .05 else .006, 0)), r, bulge=.022 if r > .05 else .014, flutes=11 if r > .05 else 7, rim=rim, look=look)
+    parts += both(right)
+    # A plain bar where the maker's mark would be.
+    parts += [box(ahead(0, .581, .004), (.054, .012, .076), CHROME, .005, 2), box(ahead(0, .581, .0108), (.040, .003, .062), TAIL, .002, 1)]
+    parts += [box(ahead(0, .581, .0118), (.004, .003, .056), CHROME, .001, 1)]
 
 
-def bumpers(parts):
-    for s,y,z in [(1,1.415,.337),(-1,-1.555,.31)]:
-        half = [(0,y),(.317,y-s*.017),(.542,y-s*.039),(.614,y-s*.069),(.642,y-s*.111),
-                (.637,y-s*.201)]
-        path = smooth_line(mirror_x(half[::-1]),4)
-        profile = [(z+dz,d) for dz,d in [(.033,.035),(.028,.008),(.018,.001),(-.01,0),
-                                          (-.029,.007),(-.034,.029)]]
-        parts.append(rail(path,profile,CHROME,s*1.1))
-        for side_sign in SIDES:
-            parts.append(box((side_sign*.369,y-s*.056,z),(.028,.106,.043),TRIM,.006))
-    hoop = [(0,1.441,.441),(.239,1.432,.441),(.296,1.422,.425),(.324,1.425,.353),
-            (.35,1.417,.289),(.489,1.385,.282),(.614,1.345,.288),(.663,1.285,.333)]
-    parts.append(tube(smooth_line(mirror_x(hoop[::-1]),4),.013,CHROME,10))
-    rear = [(.331,-1.48,.316),(.332,-1.557,.271),(.362,-1.553,.342),(.44,-1.536,.351),
-            (.57,-1.516,.352),(.61,-1.494,.407),(.636,-1.421,.424),(.639,-1.317,.412),
-            (.642,-1.286,.321),(.589,-1.298,.313)]
-    guard = [tube(smooth_line(rear,4),.013,CHROME,10)]
-    parts.extend(guard+mirrored(guard))
-    parts.extend(number_plate(Vector((0,1.427,.297)),False,TRIM,PLATE,(.413,.094),label="3481 JF 75"))
-    parts += [tube([(-.233,-1.235,.231),(-.334,-1.405,.207),(-.331,-1.515,.187)],.018,RIM,12),
-              turned([(0,.016),(.002,0)],12,TRIM,(-.331,-1.515,.187),(0,-1,-.16))]
+def rear(parts, skin):
+    back = on(skin, FROM_BACK)
+    parts += [seam(skin, FROM_BACK, mirror_x([(.394, .952), (.275, .970), (0, .978)]), n=5), seam(skin, FROM_BACK, mirror_x([(.394, .862), (.215, .884), (0, .890)]), n=5)]
+    parts += both([seam(skin, FROM_BACK, [(.394, .952), (.396, .905), (.394, .862), (.390, .800), (.393, .720), (.405, .560), (.412, .446)], n=5)])
+    parts.append(seam(skin, FROM_BACK, mirror_x([(.412, .446), (.300, .441), (0, .441)]), n=0))
+    # The air for the engine enters through a row of slots under the window and two banks of louvres in the lid.
+    for i in range(41):
+        x = -.337 + i * .674 / 40
+        z = .948 - .175 * x * x
+        parts.append(ribbon(skin, FROM_BACK, [(x, z), (x, z - .051)], .0088, TRIM, .0012, step=.03))
+    for k in SIDES:
+        for i in range(7):
+            t = i / 6
+            line = [(k * (.128 + (.336 - .128) * u), .853 - .083 * t - .018 * u * (1 - .4 * t)) for u in np.linspace(0, 1, 6)]
+            parts += [ribbon(skin, FROM_BACK, line, .0072, TRIM, .0014, step=.05), ribbon(skin, FROM_BACK, [(x, z + .0060) for x, z in line], .0050, PAINT, .0022, step=.05, crown=.0045)]
+    # The lid's handle.
+    p = back(0, .868, 0)
+    parts += [turned([(-.004, .017), (.008, .016), (.014, .012), (.016, 0)], 20, CHROME, p, (0, -1, .8)), tube([p + Vector((0, -.012, .006)), p + Vector((0, -.030, -.012)), p + Vector((0, -.036, -.052))], .0075, CHROME, 8)]
+    lamp = rounded(TAIL_LAMP, .012, 4)
+    right = [patch("bed", skin, FROM_BACK, rounded([(p[0] + (.005 if p[0] > .46 else -.005), p[1] + (.005 if p[1] > .5 else -.005)) for p in TAIL_LAMP], .016, 4), CHROME, .010, .03), ribbon(skin, FROM_BACK, lamp, .012, CHROME, .012, True, .02, .004)]
+    side = lambda z: (.430 - (z - .450) * .0585, .503 - (z - .450) * .078)
+    for z0, z1, m in ((.456, .508, TAIL), (.512, .572, TAIL), (.576, .638, AMBER)):
+        a, b = side(z0), side(z1)
+        right.append(quad_lens(lambda u, v, d: back(u, v, d + .014), [(a[0] + .006, z0), (a[1] - .006, z0), (b[1] - .006, z1), (b[0] + .006, z1)], m, .010, 5, 6))
+    parts += both(right)
+    y = back(0, .560, 0).y - .014
+    lean = Matrix.Translation((0, y, .558)) @ Matrix.Rotation(-.10, 4, "X")
+    plate = [box((0, 0, 0), (.276, .012, .200), TRIM, .006, 1), box((0, .005, 0), (.288, .008, .212), CHROME, .006, 1), lettering("3481", Vector((0, -.0068, .047)), True, PLATE, .098), lettering("JF 75", Vector((0, -.0068, -.047)), True, PLATE, .094)]
+    for o in plate:
+        o.data.transform(lean)
+    parts += plate
+    parts += [box((0, back(0, .708, .016).y, .708), (.240, .062, .052), CHROME, .024, 4), box((0, back(0, .684, .022).y, .682), (.200, .040, .008), PLATE, .003, 1)]
+
+
+def beam(front):
+    half = [(.584, 1.236), (.566, 1.278), (.512, 1.326), (.388, 1.380), (.200, 1.408), (0, 1.415)] if front else [(.618, -1.300), (.606, -1.380), (.552, -1.452), (.420, -1.514), (.220, -1.543), (0, -1.550)]
+    return half, (.352 if front else .358), (.420 if front else .440)
+
+
+def bumpers(parts, skin):
+    for front in (True, False):
+        half, z0, z1 = beam(front)
+        h = z1 - z0
+        profile = [(z0 + .010, .040), (z0 + .002, .018), (z0, .010), (z0 + h * .10, .003), (z0 + h * .30, 0), (z0 + h * .62, .001), (z0 + h * .78, .005), (z0 + h * .86, .012), (z1 - .003, .016), (z1, .024), (z1 - .010, .040)]
+        parts.append(wrap(plan(half, 4), profile, CHROME))
+    # The tubes above the bumpers.
+    hoop = [(.416, 1.330, .312), (.430, 1.376, .318), (.426, 1.396, .350), (.410, 1.400, .410), (.390, 1.405, .464), (.356, 1.410, .497), (.310, 1.414, .509), (.150, 1.422, .511), (0, 1.424, .512)]
+    parts.append(tube(smooth_line(mirror_x(hoop), 4), .0115, CHROME, 10))
+    guard = [(.306, -1.500, .302), (.312, -1.556, .296), (.322, -1.575, .330), (.334, -1.574, .395), (.352, -1.568, .438), (.395, -1.553, .458), (.500, -1.510, .462), (.562, -1.466, .478), (.600, -1.405, .508), (.620, -1.330, .521), (.634, -1.262, .508),
+             (.640, -1.228, .470), (.636, -1.222, .380), (.622, -1.232, .322), (.590, -1.250, .306)]
+    parts += both([tube(smooth_line(guard, 4), .0115, CHROME, 10)])
+    parts += number_plate(Vector((0, 1.410, .292)), False, TRIM, PLATE, (.412, .094), label=PLATE_TEXT)
+    parts += both([box((.150, 1.395, .335), (.020, .050, .050), TRIM, .003, 1)])
+    parts += [box((0, -1.330, .300), (.62, .22, .10), TRIM, .020, 1), tube([(.120, -1.300, .235), (.235, -1.420, .232), (.262, -1.545, .216)], .017, RIM, 12), turned([(0, .013), (.002, 0)], 12, TRIM, (.262, -1.546, .216), (.2, -1, -.12))]
+
+
+def wheel():
+    """A plain painted rim with a rolled edge, and a tall bright cap over the middle."""
+    t = .0625
+    tire = [(.046, .162), (.056, .176), (t, .196), (t, .212), (.057, .234), (.049, .245), (.036, .2495), (.024, RADIUS), (.022, .244), (.018, .244), (.016, RADIUS)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[::-1]])], 24),
+             spin([(.072, 0, None), (.072, .016, CHROME), (.066, .022, CHROME), (.064, .044, CHROME), (.056, .062, CHROME), (.038, .078, CHROME), (.030, .084, CHROME), (.028, .090, CHROME), (.018, .091, TRIM)], 24),
+             spin([(.016, .088, None), (.020, .100, RIM), (.021, .122, RIM), (.017, .136, RIM), (.022, .142, RIM), (.040, .147, RIM), (.048, .152, RIM), (.053, .160, RIM), (.050, .167, RIM), (.042, .168, RIM), (-.050, .164, TRIM), (-.050, 0, TRIM)], 24)]
+    for o in parts:
+        finish(o, 38)
+    return join("wheel", parts)
 
 
 def interior(parts):
-    seating(parts,.263,-.04,.415,-.614,True)
-    parts += [box((0,.48,.72),(1.113,.196,.188),CABIN,.047,3),
-              box((0,.401,.765),(1.052,.065,.088),VINYL,.026,3),
-              box((-.262,.361,.795),(.324,.116,.107),TRIM,.027,3),
-              box((-.262,.301,.795),(.285,.008,.072),ENAMEL,.003),
-              box((-.262,.296,.796),(.24,.006,.02),TRIM,.002),
-              box((0,.241,1.153),(.171,.025,.065),ENAMEL,.012,3),
-              box((0,.229,1.154),(.155,.006,.047),RIM,.002),
-              tube([(0,.248,1.238),(0,.243,1.155)],.007,CHROME)]
-    for x in (.035,.108,.184,.259):
-        parts.append(turned([(-.01,.012),(.011,.011),(.012,0)],12,TRIM,(x,.368,.758),(0,-1,0)))
+    """Low pleated seats, a painted dashboard with one dial, and a bench behind."""
+    x, y, z = SEAT_AT
+    for u in (-x, x):
+        parts.append(box((u, y + .034, z - .074), (.440, .412, .120), VINYL, .050, 3))
+        for k in range(6):
+            parts.append(box((u + (k - 2.5) * .066, y - .174, z + .205), (.060, .070, .360), VINYL, .018, 2, rot=(.218, 0, 0)))
+        parts.append(box((u, y - .212, z + .204), (.450, .105, .470), VINYL, .048, 4, rot=(.218, 0, 0), taper=(.87, 1)))
+    parts += [box((0, -.600, .420), (.92, .36, .11), VINYL, .046, 3), box((0, -.800, .660), (.90, .11, .40), VINYL, .046, 3, rot=(.22, 0, 0))]
+    at = Matrix.Translation((-x, y + .312, z + .338)) @ Matrix.Rotation(1.086, 4, "X")
+    for p in [tube([(.180 * math.cos(a), .180 * math.sin(a), 0) for a in np.linspace(0, math.tau, 32, False)], .010, TRIM, 8, True), box((0, 0, 0), (.350, .034, .014), RIM, .006),
+              turned([(-.218, .026), (-.006, .032), (.008, .040), (.022, .034), (.022, 0)], 18, TRIM, (0, 0, 0), (0, 0, 1))]:
+        p.data.transform(at)
+        parts.append(p)
+    parts += [box((0, .500, .745), (1.02, .190, .170), PAINT, .040, 3), box((0, .470, .828), (1.00, .200, .040), TRIM, .016, 2), box((-x, .380, .815), (.250, .110, .092), TRIM, .026, 3), box((-x, .323, .816), (.205, .006, .062), INK, .003, 1), box((-x, .319, .800), (.165, .003, .014), PLATE, .001, 1),
+              tube([(0, .138, .261), (0, .060, .500)], .009, CHROME), turned([(-.026, .018), (-.012, .025), (.013, .023), (.018, 0)], 12, TRIM, (0, .060, .500), (0, -.24, 1)), box((0, -.10, .245), (1.02, 1.10, .02), CABIN)]
+    parts += looking_glass(.300, 1.165, (0, 1.232))
 
 
 def traffic(level):
-    # Only the main pressing and glass go through automatic reduction. Re-form
-    # the pillars, sunroof and brightwork from their original stations.
-    parts = []
-    cabin(parts)
-    for s,y,z in [(1,1.413,.337),(-1,-1.553,.31)]:
-        half = [(0,y),(.411,y-s*.019),(.608,y-s*.043),(.646,y-s*.114),(.64,y-s*.194)]
-        path = [Vector(p) for p in mirror_x(half[::-1])]
-        parts.append(rail(path,[(z+.034,.046),(z+.034,0),(z-.034,0),(z-.034,.046)],CHROME,s*1.1))
-    parts += [box((0,1.423,.299),(.417,.012,.101),TRIM),
-              box((0,-1.507,.451),(.25,.012,.16),TRIM)]
-    for s in SIDES:
-        parts.append(turned([(0,.093),(.031,.091),(.048,0)],12,LAMP,(s*.47,1.317,.567),(s*.14,1,.06)))
-        parts.append(turned([(0,.043),(.016,0)],8,ENAMEL,(s*.49,1.345,.421),(s*.14,1,.06)))
-        parts.append(sheet([[(s*x,y,z) for x in (a,b)] for z,y,a,b in
-                            [(.364,-1.492,.476,.569),(.492,-1.478,.454,.552)]],
-                           TAIL,(0,1,0)))
-        parts.append(sheet([[(s*x,y,z) for x in (a,b)] for z,y,a,b in
-                            [(.492,-1.478,.454,.552),(.566,-1.454,.447,.538)]],AMBER,(0,1,0)))
-        parts.append(sheet([[(s*x,y,z) for x in (.116,.36)] for z,y in
-                            [(.726,-1.361),(.823,-1.24)]],CABIN,(0,1,-1)))
-        if level=="far":
-            parts.append(tube([side(.183,.905),side(.222,1.207)],.009,CHROME,4))
-    if level=="far":
-        parts.append(tube([(-.33,1.421,.31),(-.29,1.432,.437),(.29,1.432,.437),(.33,1.421,.31)],
-                          .014,CHROME,4))
-    return parts
+    if level == "far":
+        stations = [REAR, -1.455, -1.385, -1.27, -1.13, -1.03, -.90, -.72, -.35, .10, .30, .385, .52, .64, .72, .98, 1.17, 1.265, 1.325, FRONT]
+    else:
+        stations = [REAR, -1.42, -1.25, -1.04, -.88, -.65, .10, .33, .62, .72, 1.05, 1.24, 1.32, FRONT]
+    parts, hull = CAR.light(level, stations)
+    parts.append(decal(hull, FROM_TOP, CANVAS if level == "far" else [CANVAS[i] for i in (0, 1, 4, 5)], CABIN, .008))
+    n = 10 if level == "far" else 6
+    disc = lambda x, z, r, n: [(x + r * math.cos(i * math.tau / n), z + r * math.sin(i * math.tau / n)) for i in range(n)]
+    right = [decal(hull, FROM_FRONT, disc(*LAMP_AT, .074, n), LAMP, .012)]
+    split = [(.424, .574), (.493, .574)]
+    right += [decal(hull, FROM_BACK, [TAIL_LAMP[0], TAIL_LAMP[1], split[1], split[0]], TAIL, .006), decal(hull, FROM_BACK, [split[0], split[1], TAIL_LAMP[2], TAIL_LAMP[3]], AMBER, .006)]
+    if level == "far":
+        right += [decal(hull, FROM_FRONT, disc(*SIDELIGHT, .038, 6), PLATE, .010), decal(hull, FROM_BACK, [(.128, .765), (.336, .755), (.336, .836), (.128, .854)], TRIM, .004), box((.602, -.250, .796), (.022, .130, .016), CHROME)]
+    parts += both(right)
+    for front in (True, False):
+        half, z0, z1 = beam(front)
+        half = [half[i] for i in ((0, 1, 2, 3, 5) if level == "far" else (0, 2, 3, 5))]
+        parts.append(wrap(plan(half, 0), [(z0, .035), (z0, 0), (z1, .002), (z1, .035)], CHROME))
+    if level == "far":
+        parts.append(decal(hull, FROM_BACK, [(-.337, .877), (.337, .877), (.337, .929), (0, .948), (-.337, .929)], TRIM, .004))
+        parts.append(tube([(-.428, 1.394, .33), (-.390, 1.405, .467), (-.31, 1.415, .509), (.31, 1.415, .509), (.390, 1.405, .467), (.428, 1.394, .33)], .012, CHROME, 4))
+        parts += both([tube([(.318, -1.570, .30), (.352, -1.568, .438), (.562, -1.466, .478), (.620, -1.330, .521), (.638, -1.225, .44)], .012, CHROME, 4)])
+    return parts + [box((0, 1.410, .292), (.412, .012, .094), TRIM), box((0, COACH.warp(0, -1.470, .56)[1] - .022, .558), (.276, .012, .200), TRIM), box((0, -1.442, .708), (.236, .05, .05), CHROME)]
 
 
 def build():
-    parts,panes = [],[]
-    skin = shell(parts)
-    cabin(parts,panes)
-    face(parts,skin)
-    bumpers(parts)
+    parts, panes = [], []
+    skin = shell(parts, panes)
+    face(parts, skin)
+    rear(parts, skin)
+    bumpers(parts, skin)
     interior(parts)
-    for o in parts+panes:
-        finish(o,38)
-    return join("body",parts),join("glass",panes),steel_wheel(RADIUS,.125,.162,True)
+    # The driver's round mirror on a thin stalk.
+    parts += [tube([(-.548, .440, .862), (-.590, .438, .880), (-.612, .428, .930)], .006, CHROME), turned([(-.030, .006), (-.022, .034), (-.008, .049), (.003, .051), (.004, .047), (.002, 0)], 24, CHROME, (-.618, .424, .944), (.20, -1, .05)),
+              turned([(.004, .047), (.005, 0)], 24, REFLECTOR, (-.618, .424, .944), (.20, -1, .05))]
+    return done(parts, panes, wheel())
 
 
 if __name__ == "__main__":
-    run(Spec("cinquecento",AXLE,RADIUS,.125,TRACK,.162,lambda p:p.z>.164,
-             lift=.018,far_only=traffic,disc=ENAMEL),build)
+    run(Spec("cinquecento", AXLE, RADIUS, .125, TRACK, .168, lambda p: True, lift=.018, far_only=traffic, disc=RIM, far_glass=False), build)

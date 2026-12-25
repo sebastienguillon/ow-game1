@@ -59,13 +59,11 @@ These vehicles also appear in traffic and parked at the curb.
 | Peugeot 205 GL | `--car=hatch205` |
 | Peugeot 504 GL | `--car=peugeot504` |
 
-Run `blender --background --python tools/blender/classics.py -- assets/vehicles` for the first seven rows
-or append `--only j7,golf1` for a subset. For each remaining row, the generator uses the starter name,
-for example `blender --background --python tools/blender/targa.py -- assets/vehicles`. Both Renault 5s
-share `tools/blender/r5.py`, and together with the 205, BX, GTS and Vantage they are built with the body tools in
-`tools/blender/coachwork.py`. Use `classics.py` with `--only renault5` for the
-three-door and `laureate.py` for the five-door. Run the Godot editor once after regenerating the files
-to import all three detail levels. The GTS and Vantage are rare in traffic.
+Each car has a script named after its starter option. Run it with Blender to build the model again, for example
+`blender --background --python tools/blender/golf1.py -- assets/vehicles`. Both Renault 5s come from
+`tools/blender/r5.py`: run that one for the three-door and `laureate.py` for the five-door. Run the Godot editor once
+afterwards to import all three detail levels. The bodies are built with the tools in `tools/blender/coachwork.py` and
+`tools/blender/family.py`, except that of the 504, which has its own. The GTS and Vantage are rare in traffic.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
@@ -377,6 +375,30 @@ their present counts, at most 4% away from the measured ones, so it was not repe
 |---|---:|---:|---:|---:|---:|
 | Before | 35.28 / 34.13 ms | 51.00 / 45.53 ms | 54.16 / 46.53 ms | 4.18 / 4.17 ms | 1,164 / 1,164 MiB |
 | After | 35.81 / 35.66 ms | 49.61 / 50.33 ms | 51.95 / 52.58 ms | 4.61 / 4.47 ms | 1,162 / 1,162 MiB |
+
+### The other eight, built the same way
+
+The W123, J7, Renault 9 and 11, Saab, Golf, BMW and Fiat 500 now have a body of their own each, drawn from three to seven
+photos through cameras solved from landmarks. Triangles, before (`d117e30`) and after:
+
+| Car | Near | `far` | `tiny` |
+|---|---:|---:|---:|
+| Mercedes-Benz W123 | 65,007 → 72,546 | 2,560 → 2,902 | 1,614 → 1,640 |
+| Peugeot J7 | 43,811 → 61,867 | 2,268 → 2,896 | 1,097 → 1,527 |
+| Renault 9 GTL | 49,760 → 52,816 | 2,282 → 2,508 | 1,102 → 1,400 |
+| Renault 11 GTL | 53,302 → 53,798 | 2,245 → 2,952 | 1,107 → 1,613 |
+| Saab 99 GL | 56,182 → 60,543 | 2,245 → 2,781 | 1,165 → 1,513 |
+| Volkswagen Golf Mk I | 54,252 → 57,606 | 2,243 → 2,716 | 1,155 → 1,488 |
+| BMW 320 (E21) | 65,339 → 75,676 | 2,820 → 2,963 | 1,370 → 1,763 |
+| Fiat 500 L | 50,797 → 58,870 | 2,879 → 2,878 | 1,378 → 1,612 |
+
+The same alternating `rush` runs on the NUC show no measurable cost: the average frame was a little shorter with the new
+models in both pairs, the slowest frames went either way, and two runs of the same version differ by more. It was not measured on the RTX 2060 Super.
+
+| Models | Mean frame | Frame p99 | Longest frame | Tick p99 | Video memory |
+|---|---:|---:|---:|---:|---:|
+| Before | 39.20 / 34.67 ms | 53.55 / 45.72 ms | 57.58 / 47.10 ms | 4.76 / 4.28 ms | 1,162 / 1,161 MiB |
+| After | 36.66 / 34.30 ms | 57.02 / 44.00 ms | 67.64 / 46.34 ms | 4.61 / 4.57 ms | 1,164 / 1,164 MiB |
 
 ### Full city map
 

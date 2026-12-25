@@ -207,7 +207,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint; `PLASTIC` is
   the charcoal of bumpers). A test checks that the tallest driver fits under the roof.
-- Build the body of a new car with `tools/blender/coachwork.py` (`bx.py` is a good example): one skin through the car's feature lines
+- Build the body of a new car with `tools/blender/coachwork.py` and `family.py` (openings, glass, arches, seats and light versions in one go; `golf1.py` is a good example): one skin through the car's feature lines
   (`Line`: height and half width along the length), with the wheel arches, panes and lamps cut into it or laid on it. Trace those lines in metres from a side photo
   first and lay the result over the photo: a car is recognised by its outline, and boxes put together never got there. Lay it over a front and a
   front quarter photo too, through a camera solved from the wheels: from the side nobody sees that a bonnet is crowned or a nose too wide. The distance
@@ -216,6 +216,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Close to a step (the shoulder under the windows) the curve through the next lines sags: put a line right above the step and others halfway up. The sides of a cabin
   bulge, from sill to roof and along the car, so print the half widths over both: the GTS's grille lay in a dish 3 cm deep, which only its bent blades gave away.
   In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
+  Never make a car by changing the numbers of another one's body: five cars built that way all came out as the same box (rebuilt 2026-12-25).
+- Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
+  and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
+  and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
 - A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
 - `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.

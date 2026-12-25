@@ -37,6 +37,8 @@ class Coach:
         self.stations, self.nose_r, self.tail_r = sorted(stations), nose_r, tail_r
         self.floor, self.bevel = floor, bevel
         self.few = {"far": [0, .22, .6, 1], "tiny": [0, .45, 1]}   # columns of the light versions
+        # Columns of the end panels from the middle to the side. The light versions have none, unless the ends are strongly bowed.
+        self.cols = {None: 7, "far": 0, "tiny": 0}
 
     def flank(self, y):
         """Half width of the body over the height, at y."""
@@ -62,7 +64,7 @@ class Coach:
 
     def edge(self, y, x):
         """Height at which the flank meets the top."""
-        lo, hi = at(self.lines[0].z, y) + .02, 1.9
+        lo, hi = at(self.lines[0].z, y) + .02, max(1.9, self.top(0, y) + .1)
         for _ in range(26):
             mid = (lo + hi) / 2
             if self.top(x(mid), y) > mid:
@@ -141,14 +143,14 @@ class Coach:
         for j in (0, len(rings) - 1):
             y, inset = rings[j]
             half = self.half(y, inset, level)
-            if level:
+            cols = self.cols[level]
+            if not cols:
                 for i in range(1, m):
                     k = i - 1
                     faces.append(list(dict.fromkeys([j * n + p for p in (k, i, (n - i) % n, (n - k) % n)])))
                 continue
             # The end panels get a grid of their own, so that they can be bowed.
             rows, ids = [], [j * n + i for i in range(1, m)]
-            cols = 7
             grid = [[None] * (2 * cols + 1) for _ in ids]
             for r, i in enumerate(range(1, m)):
                 p = half[i]
@@ -177,9 +179,10 @@ class Coach:
         bm.free()
         return o
 
-    def room(self, y0, y1, floor, wall=.035, lid=.03, shelf=None):
+    def room(self, y0, y1, floor, wall=.035, lid=.03, shelf=None, close=False):
         """The space inside, to be cut out of the hull: it follows the skin at the distance `wall`.
-        shelf: (y, height) behind which the floor steps up over the rear wheels."""
+        shelf: (y, height) behind which the floor steps up over the rear wheels. close: follow a sharp step in the flank
+        too, such as the shoulder below the windows, where straight pieces between few heights would break through the skin."""
         verts, faces = [], []
         ys = [y0] + [y for y in self.stations[::2] if y0 + .02 < y < y1 - .02] + [y1]
         if shelf:
@@ -189,8 +192,9 @@ class Coach:
             floor = shelf[1] if shelf and y < shelf[0] else base
             x = self.flank(y)
             top = self.edge(y, x) - lid
-            zs = [floor + (top - floor) * t for t in (0, .2, .4, .55, .7, .82, .92, 1)]
-            half = [(x(max(z, floor + .1)) - wall - (.03 if i == len(zs) - 1 else 0), z) for i, z in enumerate(zs)]
+            zs = [floor + (top - floor) * t for t in ((0, .2, .4, .55, .7, .82, .92, 1) if not close else (0, .2, .35, .45, .50, .54, .58, .62, .66, .7, .82, .92, 1))]
+            width = (lambda z: min(x(z + d) for d in (-.025, 0, .025))) if close else x
+            half = [(width(max(z, floor + .1)) - wall - (.03 if i == len(zs) - 1 else 0), z) for i, z in enumerate(zs)]
             xt = half[-1][0]
             half += [(xt * t, max(self.top(xt * t, y) - lid, top)) for t in (.7, .35, 0)]
             loop = half + [(-a, b) for a, b in half[-2::-1]]

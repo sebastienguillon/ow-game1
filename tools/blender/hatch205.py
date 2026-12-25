@@ -8,7 +8,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coachwork import *
-from smallcars import seating
+from seats import seating
 
 AXLE, TRACK, RADIUS = 1.21, .6625, .281
 FRONT, REAR = 1.838, -1.800
@@ -230,7 +230,7 @@ def bumpers(parts):
 
 
 def interior(parts):
-    seating(parts, .321, -.125, .447, -.880, False)
+    seating(parts, .321, -.125, .447, -.880)
     parts += [box((0, .560, .770), (1.30, .40, .20), CABIN, .050, 3), box((-.315, .420, .855), (.46, .24, .11), TRIM, .034, 3),
               box((0, .430, .620), (.20, .14, .26), CABIN, .020, 2), box((0, -.36, .262), (1.32, 1.9, .02), CABIN),
               box((0, -1.32, .872), (1.24, .34, .025), CABIN, .008, 1), box((0, .185, 1.268), (.21, .032, .066), TRIM, .014, 3),

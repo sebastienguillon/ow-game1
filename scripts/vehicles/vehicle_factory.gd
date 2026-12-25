@@ -30,10 +30,10 @@ const PRESETS := {
 	},
 	# Two-door 320, with a straight six and rear-wheel drive.
 	"e21": {
-		"model": "e21", "seat": Vector3(-0.339, 0.438, 0.133), "lamps": 0.573,
-		"length": 4.355, "body_z": 0.171, "width": 1.61, "body_h": 0.715, "clearance": 0.194,
-		"cabin_front": -0.5, "cabin_rear": 1.31, "cabin_h": 0.471,
-		"wheelbase": 2.563, "track": 1.394, "wheel_r": 0.295,
+		"model": "e21", "seat": Vector3(-0.339, 0.438, 0.133), "lamps": 0.549,
+		"length": 4.372, "body_z": 0.151, "width": 1.61, "body_h": 0.715, "clearance": 0.194,
+		"cabin_front": -0.55, "cabin_rear": 1.36, "cabin_h": 0.485,
+		"wheelbase": 2.563, "track": 1.404, "wheel_r": 0.287,
 		"rest": 0.311, "sag": 0.086, "com_h": 0.335, "mass": 1100.0, "engine": 7650.0, "top": 50.3,
 		"grip_f": 1.34, "grip_r": 1.29, "steer": 35.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 24.0, 35.5, 48.0, 57.0],
@@ -63,10 +63,10 @@ const PRESETS := {
 	},
 	# Rear-engined 500 L. Short gearing and narrow tyres.
 	"cinquecento": {
-		"model": "cinquecento", "seat": Vector3(-0.263, 0.415, 0.04), "lamps": 0.47,
-		"length": 3.025, "body_z": 0.0585, "width": 1.32, "body_h": 0.657, "clearance": 0.163,
-		"cabin_front": -0.39, "cabin_rear": 1.05, "cabin_h": 0.505,
-		"wheelbase": 1.84, "track": 1.128, "wheel_r": 0.253,
+		"model": "cinquecento", "seat": Vector3(-0.263, 0.415, 0.04), "lamps": 0.408,
+		"length": 3.023, "body_z": 0.076, "width": 1.32, "body_h": 0.657, "clearance": 0.163,
+		"cabin_front": -0.4, "cabin_rear": 0.92, "cabin_h": 0.498,
+		"wheelbase": 1.84, "track": 1.13, "wheel_r": 0.25,
 		"rest": 0.296, "sag": 0.092, "com_h": 0.268, "mass": 530.0, "engine": 2950.0, "top": 37.5,
 		"grip_f": 1.19, "grip_r": 1.22, "steer": 37.0, "drive": "rwd",
 		"idle": 850.0, "redline": 5600.0, "gears": [8.0, 14.0, 23.0, 39.0],
@@ -97,9 +97,9 @@ const PRESETS := {
 	# Mercedes-Benz W123 230 E
 	"w123": {
 		"model": "w123", "seat": Vector3(-0.361, 0.495, 0.068), "lamps": 0.53,
-		"length": 4.725, "body_z": 0.122, "width": 1.786, "body_h": 0.756, "clearance": 0.2,
-		"cabin_front": -0.630, "cabin_rear": 1.426, "cabin_h": 0.482,
-		"wheelbase": 2.795, "track": 1.446, "wheel_r": 0.321,
+		"length": 4.75, "body_z": 0.176, "width": 1.786, "body_h": 0.756, "clearance": 0.2,
+		"cabin_front": -0.58, "cabin_rear": 1.42, "cabin_h": 0.442,
+		"wheelbase": 2.795, "track": 1.456, "wheel_r": 0.308,
 		"rest": 0.340, "sag": 0.115, "com_h": 0.39, "mass": 1360.0, "engine": 9150.0, "top": 49.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [14.0, 25.0, 37.0, 53.0],
@@ -107,10 +107,10 @@ const PRESETS := {
 	},
 	# Peugeot J7 panel van
 	"j7": {
-		"model": "j7", "seat": Vector3(-0.507, 1.012, -1.198), "lamps": 0.718,
-		"length": 4.74, "body_z": 0.11, "width": 2, "body_h": 1.090, "clearance": 0.2,
-		"cabin_front": -2.030, "cabin_rear": 2.310, "cabin_h": 1.060,
-		"wheelbase": 2.5, "track": 1.6, "wheel_r": 0.348,
+		"model": "j7", "seat": Vector3(-0.47, 0.965, -1.25), "lamps": 0.748,
+		"length": 4.725, "body_z": -0.09, "width": 2, "body_h": 1.090, "clearance": 0.2,
+		"cabin_front": -2.12, "cabin_rear": 2.2, "cabin_h": 0.95,
+		"wheelbase": 2.5, "track": 1.6, "wheel_r": 0.32,
 		"rest": 0.346, "sag": 0.121, "com_h": 0.47, "mass": 1670.0, "engine": 10400.0, "top": 36.0,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 33.0, "drive": "fwd",
 		"idle": 850.0, "redline": 5400.0, "gears": [9.0, 17.0, 25.0, 38.0],
@@ -129,10 +129,10 @@ const PRESETS := {
 	},
 	# Renault 9 GTL
 	"renault9": {
-		"model": "renault9", "seat": Vector3(-0.339, 0.469, 0.084), "lamps": 0.56,
-		"length": 4.063, "body_z": 0.089, "width": 1.65, "body_h": 0.708, "clearance": 0.2,
-		"cabin_front": -0.508, "cabin_rear": 1.244, "cabin_h": 0.497,
-		"wheelbase": 2.477, "track": 1.368, "wheel_r": 0.29,
+		"model": "renault9", "seat": Vector3(-0.339, 0.465, 0.1), "lamps": 0.496,
+		"length": 4.137, "body_z": 0.058, "width": 1.63, "body_h": 0.708, "clearance": 0.2,
+		"cabin_front": -0.48, "cabin_rear": 1.16, "cabin_h": 0.44,
+		"wheelbase": 2.477, "track": 1.364, "wheel_r": 0.285,
 		"rest": 0.326, "sag": 0.101, "com_h": 0.34, "mass": 875.0, "engine": 5330.0, "top": 43.8,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 28.0, 38.0, 49.0],
@@ -140,10 +140,10 @@ const PRESETS := {
 	},
 	# Renault 11 GTL
 	"renault11": {
-		"model": "renault11", "seat": Vector3(-0.339, 0.469, 0.084), "lamps": 0.57,
-		"length": 3.973, "body_z": 0.044, "width": 1.66, "body_h": 0.708, "clearance": 0.2,
-		"cabin_front": -0.508, "cabin_rear": 1.497, "cabin_h": 0.492,
-		"wheelbase": 2.483, "track": 1.368, "wheel_r": 0.29,
+		"model": "renault11", "seat": Vector3(-0.339, 0.465, 0.1), "lamps": 0.49,
+		"length": 4.001, "body_z": -0.01, "width": 1.63, "body_h": 0.708, "clearance": 0.2,
+		"cabin_front": -0.48, "cabin_rear": 1.42, "cabin_h": 0.44,
+		"wheelbase": 2.483, "track": 1.364, "wheel_r": 0.285,
 		"rest": 0.323, "sag": 0.098, "com_h": 0.336, "mass": 915.0, "engine": 5710.0, "top": 44.4,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 29.0, 39.0, 50.0],
@@ -151,10 +151,10 @@ const PRESETS := {
 	},
 	# Saab 99 GL
 	"saab99": {
-		"model": "saab99", "seat": Vector3(-0.35, 0.47, 0.124), "lamps": 0.58,
-		"length": 4.53, "body_z": 0.106, "width": 1.69, "body_h": 0.731, "clearance": 0.2,
-		"cabin_front": -0.507, "cabin_rear": 1.290, "cabin_h": 0.499,
-		"wheelbase": 2.473, "track": 1.397, "wheel_r": 0.312,
+		"model": "saab99", "seat": Vector3(-0.345, 0.47, 0.124), "lamps": 0.45,
+		"length": 4.373, "body_z": 0.056, "width": 1.68, "body_h": 0.731, "clearance": 0.2,
+		"cabin_front": -0.56, "cabin_rear": 1.3, "cabin_h": 0.445,
+		"wheelbase": 2.473, "track": 1.412, "wheel_r": 0.312,
 		"rest": 0.330, "sag": 0.105, "com_h": 0.35, "mass": 1120.0, "engine": 7240.0, "top": 46.6,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 34.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [13.0, 23.0, 34.0, 51.0],
@@ -162,10 +162,10 @@ const PRESETS := {
 	},
 	# Volkswagen Golf Mk I CL
 	"golf1": {
-		"model": "golf1", "seat": Vector3(-0.328, 0.458, 0.079), "lamps": 0.548,
-		"length": 3.705, "body_z": 0.022, "width": 1.61, "body_h": 0.671, "clearance": 0.2,
-		"cabin_front": -0.434, "cabin_rear": 1.502, "cabin_h": 0.539,
-		"wheelbase": 2.4, "track": 1.368, "wheel_r": 0.285,
+		"model": "golf1", "seat": Vector3(-0.332, 0.458, 0.095), "lamps": 0.545,
+		"length": 3.725, "body_z": -0.072, "width": 1.61, "body_h": 0.671, "clearance": 0.2,
+		"cabin_front": -0.47, "cabin_rear": 1.47, "cabin_h": 0.51,
+		"wheelbase": 2.4, "track": 1.376, "wheel_r": 0.285,
 		"rest": 0.318, "sag": 0.093, "com_h": 0.316, "mass": 810.0, "engine": 5150.0, "top": 42.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 46.0],
