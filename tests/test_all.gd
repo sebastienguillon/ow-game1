@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
 
 var failures := 0
 var world: Node3D
@@ -45,6 +45,13 @@ func _run() -> void:
 		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
 		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
 		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
+		"w123": _test_vehicle.bind("w123"),
+		"j7": _test_vehicle.bind("j7"),
+		"renault5": _test_vehicle.bind("renault5"),
+		"renault9": _test_vehicle.bind("renault9"),
+		"renault11": _test_vehicle.bind("renault11"),
+		"saab99": _test_vehicle.bind("saab99"),
+		"golf1": _test_vehicle.bind("golf1"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds,

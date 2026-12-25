@@ -45,7 +45,7 @@ def shell(parts):
         cuts.extend([prism([(1.63,.105)]+arch+[(.92,.105)],"x",s*.46,s*1,TRIM),
                      prism(skirt,"x",s*.45,s*1,TRIM),
                      prism([(-1.64,.15),(-1.64,.67),(-.91,.67),(-.91,.15)],"x",s*.48,s*.762,TRIM)])
-    cut(hull,cuts)
+    cut_body(hull,cuts)
     detail = [ribbon(skin,SIDE_R,arch,.018,PAINT,.003,crown=.004),
               ribbon(skin,SIDE_R,[(-1.63,.415),(-1.6,.434),(-.949,.412),(-.924,.388)],.015,PAINT,.003,crown=.004)]
     for line in [[(.739,.876),(.769,.706),(.775,.419),(.726,.252),(-.873,.252),(-.933,.398),
@@ -214,4 +214,4 @@ def build():
 
 if __name__ == "__main__":
     run(Spec("gs",AXLE,RADIUS,.145,TRACK,.198,
-             lambda p: abs(p.x)<.666 and -1.32<p.y<.657 and p.z<1.225,disc=ENAMEL),build)
+             lambda p: abs(p.x)<.666 and -1.32<p.y<.657 and p.z<1.225,lift=.016,disc=ENAMEL),build)

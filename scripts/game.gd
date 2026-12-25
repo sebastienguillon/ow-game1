@@ -424,7 +424,7 @@ func _exit_vehicle() -> void:
 	var space := get_world_3d().direct_space_state
 	var spot := Vector3.ZERO
 	for side in [-1.0, 1.0, 0.0]:
-		var local := Vector3(side * (v.half_extents.x + 0.8), 0.0, -0.3)
+		var local := Vector3(side * (v.half_extents.x + 0.8), 0.0, -1.2 if v.preset == "j7" else -0.3)
 		if side == 0.0:
 			local = Vector3(0.0, v.half_extents.y * 2.0 + 0.5, 0.0)
 		spot = v.global_transform * local
@@ -484,7 +484,8 @@ func _update_headlights() -> void:
 	if want and _headlights.get_parent() != vehicle:
 		_headlights.reparent(vehicle, false)
 	if want:
-		_headlights.position.z = -vehicle.half_extents.z
+		_headlights.position.z = -vehicle.half_extents.z + float(VehicleFactory.preset_of(vehicle.preset).get("body_z", 0.0)) - 0.05
+		_headlights.position.y = 0.34 if vehicle.preset == "j7" else 0.0
 		var apart: float = VehicleFactory.preset_of(vehicle.preset)["lamps"]
 		(_headlights.get_child(0) as Node3D).position.x = -apart
 		(_headlights.get_child(1) as Node3D).position.x = apart

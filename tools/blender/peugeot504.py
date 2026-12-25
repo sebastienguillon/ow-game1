@@ -46,7 +46,7 @@ def body(parts):
         outline = [(y+.368,.105)]+lip+[(y-.368,.105)]
         openings.extend(prism(outline,"x",s*.46,s*1.1,TRIM) for s in SIDES)
         trim.append(ribbon(skin,SIDE_R,lip,.025,PAINT,.003,crown=.006))
-    cut(hull,openings)
+    cut_body(hull,openings)
     for line in [[(.749,.9),(.786,.63),(.752,.321),(.716,.26),(-.934,.26),
                   (-1.006,.472),(-1.111,.598),(-1.177,.639),(-1.195,.91)],
                  [(-.283,.91),(-.25,.601),(-.243,.26)]]:
@@ -218,4 +218,4 @@ def build():
 
 if __name__ == "__main__":
     run(Spec("peugeot504",AXLE,RADIUS,.166,TRACK,.19,
-             lambda p: abs(p.x)<.693 and -1.32<p.y<.674 and p.z<1.253),build)
+             lambda p: abs(p.x)<.693 and -1.32<p.y<.674 and p.z<1.253,lift=.016),build)

@@ -47,7 +47,7 @@ def body():
         parts.append(ribbon(skin, SIDE_R, arch[1:-1], .023, PAINT, .003, crown=.005))
     # Wheel tubs and the footwell are dark inside.
     holes.append(prism([(-1.22, .71), (-.93, .342), (.635, .342), (.77, 1.1), (-1.22, 1.1)], "x", -.716, .716, CABIN))
-    cut(hull, holes)
+    cut_body(hull, holes)
     for line in [[(.815,.87),(.845,.67),(.842,.39),(.8,.261),(-.923,.261),(-.933,.437),(-1.04,.59),(-1.23,.7),(-1.25,.875)],
                  [(-.22,.876),(-.235,.65),(-.225,.264)]]:
         parts.append(ribbon(skin, SIDE_R, line, .005, TRIM))
@@ -188,6 +188,9 @@ def wheel():
                lathe([(-.069,0),(-.069,.172),(.069,.177),(.077,.17),(.051,.154),
                       (.042,.126),(.069,.104),(.073,.061),(.084,.056),(.084,0)],36,
                      lambda i: CHROME if i in (2,3,7) else TRIM if i in (0,8) else RIM)]
+    # Both profiles run from the inboard edge to the hubcap.
+    for o in objects:
+        o.data.flip_normals()
     for a in np.linspace(0,math.tau,16,False):
         objects.append(box((.052,.137*math.cos(a),.137*math.sin(a)),(.012,.024,.037),TRIM,.005,1,rot=(a,0,0)))
     for a in np.linspace(0,math.tau,4,False):
@@ -218,4 +221,4 @@ def build():
 
 if __name__ == "__main__":
     run(Spec("solara", AXLE, RADIUS, .17, TRACK, .177,
-             lambda p: abs(p.x)<.712 and -1.2<p.y<.71 and p.z<1.24), build)
+             lambda p: abs(p.x)<.712 and -1.2<p.y<.71 and p.z<1.24, lift=.016), build)
