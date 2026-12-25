@@ -171,7 +171,7 @@ static func _far_lamp(mb: MeshBuilder, at: Vector3, arm: Vector3) -> void:
 
 
 ## Trees seen from afar. `list`: {pos (world), yaw, scale, color, and in Paris kind (see TREES), wide (scale of the crown)}.
-static func add_trees(list: Array, ch: CityChunk) -> void:
+static func add_trees(list: Array, ch: CityChunk, specks_only := false) -> void:
 	var by_kind := {}
 	for t: Dictionary in list:
 		var kind: int = t.get("kind", 0)
@@ -179,10 +179,10 @@ static func add_trees(list: Array, ch: CityChunk) -> void:
 			by_kind[kind] = []
 		(by_kind[kind] as Array).append(t)
 	for kind: int in by_kind:
-		_add_kind(by_kind[kind], kind, ch)
+		_add_kind(by_kind[kind], kind, ch, specks_only)
 
 
-static func _add_kind(list: Array, kind: int, ch: CityChunk) -> void:
+static func _add_kind(list: Array, kind: int, ch: CityChunk, specks_only := false) -> void:
 	var data := PackedFloat32Array()
 	data.resize(list.size() * 16)   # zero-filled
 	var k := 0
@@ -192,10 +192,11 @@ static func _add_kind(list: Array, kind: int, ch: CityChunk) -> void:
 		bounds = bounds.expand(p)
 		var s: float = t["scale"]
 		var w: float = t.get("wide", s)
-		if kind == 0:
-			ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
-		else:
-			ch.boxes.append_array([p + Vector3(0.0, 1.8, 0.0), Vector3(TRUNK * w, 3.6, TRUNK * w)])
+		if not specks_only:
+			if kind == 0:
+				ch.trunks.append(p + Vector3(0.0, 1.6, 0.0))
+			else:
+				ch.boxes.append_array([p + Vector3(0.0, 1.8, 0.0), Vector3(TRUNK * w, 3.6, TRUNK * w)])
 		var c := cos(t["yaw"]) * w
 		var sn := sin(t["yaw"]) * w
 		var col: Color = t["color"]
@@ -213,7 +214,8 @@ static func _add_kind(list: Array, kind: int, ch: CityChunk) -> void:
 		data[k + 14] = col.b
 		data[k + 15] = 1.0
 		k += 16
-	for which: String in ["tiny", "speck"]:
+	var versions := ["speck"] if specks_only else ["tiny", "speck"]
+	for which: String in versions:
 		# Never copy the numbers from one MultiMesh to the other: reading them on a worker thread waits for ever.
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

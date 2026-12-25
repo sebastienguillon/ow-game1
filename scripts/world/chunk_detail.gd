@@ -103,8 +103,17 @@ func show_blocks(scenario: RID) -> void:
 	for b: Array in batches:
 		var i := RenderingServer.instance_create2((b[0] as MultiMesh).get_rid(), scenario)
 		RenderingServer.instance_set_transform(i, xf)
-		if not b[1]:
-			RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		var shadow: Variant = b[1]
+		if shadow is bool:
+			if not shadow:
+				RenderingServer.instance_geometry_set_cast_shadows_setting(i, OFF)
+		else:
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, int(shadow))
+		if b.size() > 2:
+			var begin: float = b[2]
+			var end: float = b[3]
+			if begin > 0.0 or end > 0.0:
+				RenderingServer.instance_geometry_set_visibility_range(i, begin, end, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		_instances.append(i)
 
 

@@ -15,7 +15,7 @@ extends Node3D
 @export var detail_in := 130.0    ## Chunks closer than this (m) are drawn in detail...
 @export var detail_out := 175.0   ## ...until they are further away than this.
 
-const PARIS_RADIUS := 3           ## The same for Paris: beyond it, ParisAround draws the city.
+const PARIS_RADIUS := 2           ## The same for Paris: beyond it, ParisAround draws the city.
 
 var focus := Vector3.ZERO
 var light: CityLight               ## Told about every chunk that loads. Null in tests, and in Paris (see ParisAround).
@@ -252,7 +252,7 @@ func _collect_one() -> bool:
 		WorkerThreadPool.wait_for_task_completion(id)   # it has finished: this releases the task
 	_jobs.erase(ch.key)
 	if _distance(ch.key) <= view_radius + 1 and not chunks.has(ch.key):
-		ch.show(get_world_3d().scenario)
+		ch.show(get_world_3d().scenario, _distance(ch.key) <= solid_radius)
 		if light != null:
 			light.add_chunk(ch.key, ch.picture)
 			ch.picture = PackedByteArray()
@@ -282,6 +282,9 @@ func _refresh() -> void:
 				around.set_near(k, false)
 		elif d > solid_radius + 1:
 			ch.set_solid(false, RID())
+			ch.set_cast_shadows(false)
+		else:
+			ch.set_cast_shadows(d <= solid_radius)
 	_todo.clear()
 	var ahead := focus
 	if _travel.length() > 0.02:

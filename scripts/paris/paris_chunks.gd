@@ -23,6 +23,7 @@ static func build(key: Vector2i) -> CityChunk:
 	ch.base_mesh = static_mesh(d)
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
+	ch.occluder = build_occluder(d["walls"], d["homes"])
 	ch.tree_range = TREE_RANGE
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
@@ -44,12 +45,12 @@ static func build(key: Vector2i) -> CityChunk:
 
 
 ## The trees of a file.
-static func plant(rows: PackedFloat32Array, ch: CityChunk) -> void:
+static func plant(rows: PackedFloat32Array, ch: CityChunk, specks_only := false) -> void:
 	var trees: Array = []
 	for i in range(0, rows.size(), TREE):
 		trees.append(tree_at(rows, i, ch.origin))
 	if not trees.is_empty():
-		ChunkBuilder.add_trees(trees, ch)
+		ChunkBuilder.add_trees(trees, ch, specks_only)
 
 
 ## How the tree with its numbers from `i` on stands, in a chunk at `origin`.
@@ -63,7 +64,8 @@ static func tree_at(rows: PackedFloat32Array, i: int, origin: Vector3) -> Dictio
 
 
 ## `which`: ending of the names in the file, when it holds several meshes.
-static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
+## `generate_lods`: generates automatic LOD levels (used for heavy landmarks).
+static func static_mesh(d: Dictionary, which := "", generate_lods := false) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = d["v" + which]
@@ -71,14 +73,47 @@ static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = d["c" + which]
 	arrays[Mesh.ARRAY_TEX_UV2] = d["u" + which]
 	arrays[Mesh.ARRAY_INDEX] = d["i" + which]
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var m: ArrayMesh
+	if generate_lods and (d["i" + which] as PackedInt32Array).size() > 6000:
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		im.generate_lods(60.0, 25.0, [])
+		m = im.get_mesh()
+	else:
+		m = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	m.surface_set_material(0, ParisLook.material())
 	return m
 
 
-## The walls on the street, or all the others.
-static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool) -> ArrayMesh:
+## Inset opaque building walls for Godot's software occlusion culling.
+static func build_occluder(walls: PackedFloat32Array, homes: PackedFloat32Array) -> ArrayOccluder3D:
+	var verts := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var f := ParisFacades.new()
+	for i in walls.size() / ParisFacades.WALL:
+		f.read(walls, i, homes)
+		if f.length < 3.0:
+			continue
+		var y0 := minf(f.a.y, f.b.y) - 0.5
+		var y1 := f.eave - 0.6
+		if y1 - y0 < 4.0:
+			continue
+		var back := f.out * -0.85
+		var a := f.a + f.along * 0.5 + back
+		var b := f.b - f.along * 0.5 + back
+		var at := verts.size()
+		verts.append_array([Vector3(a.x, y0, a.z), Vector3(b.x, y0, b.z), Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z)])
+		indices.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
+	if verts.is_empty():
+		return null
+	var occ := ArrayOccluder3D.new()
+	occ.set_arrays(verts, indices)
+	return occ
+
+
+## The walls on the street, all the others (`courts`), or every wall merged into one mesh (`all`).
+static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, all := false) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -89,7 +124,7 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	var f := ParisFacades.new()
 	for i in walls.size() / ParisFacades.WALL:
 		f.read(walls, i, homes)
-		if f.street == courts:
+		if not all and f.street == courts:
 			continue
 		var y0 := minf(minf(f.a.y, f.b.y), f.base) - FOUNDATION
 		var at := v.size()
@@ -114,7 +149,8 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	arrays[Mesh.ARRAY_CUSTOM0] = spec
 	arrays[Mesh.ARRAY_INDEX] = index
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
 	m.surface_set_material(0, ParisLook.wall_material())
 	return m
 

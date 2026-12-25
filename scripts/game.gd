@@ -289,6 +289,8 @@ func _set_focus(p: Vector3) -> void:
 		signals.focus = p
 		guests.focus = p
 		guests.hour = tod.hour
+	if around != null:
+		around.focus = p
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return

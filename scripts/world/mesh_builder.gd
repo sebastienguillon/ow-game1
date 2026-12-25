@@ -87,7 +87,7 @@ func _wall(a: Vector3, b: Vector3, top: float, n: Vector3, c: Color, uv2: Vector
 
 
 ## Turns the collected triangles into a surface of `mesh` (a new ArrayMesh if null).
-func commit(mesh: ArrayMesh = null, material: Material = null) -> ArrayMesh:
+func commit(mesh: ArrayMesh = null, material: Material = null, compress := false) -> ArrayMesh:
 	if mesh == null:
 		mesh = ArrayMesh.new()
 	if is_empty():
@@ -100,7 +100,7 @@ func commit(mesh: ArrayMesh = null, material: Material = null) -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_INDEX] = indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if compress else 0)
 	if material != null:
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 	return mesh

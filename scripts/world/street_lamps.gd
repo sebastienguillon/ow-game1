@@ -8,6 +8,7 @@ extends Node3D
 ## both sides fade with the distance to `focus`, so that their sum never changes.
 
 const POOL := 8
+const SHADOW_POOL := 3       ## Only the closest lamps cast shadows (saves ~3.5 ms Render CPU at night).
 const REAL := 20.0           ## Up to here the light is all real... (m, on the ground)
 const FORMULA := 27.0        ## ...and from here on all formula. Both also in city_light.gdshaderinc.
 const ENERGY := 14.0
@@ -28,7 +29,7 @@ func _ready() -> void:
 		l.spot_angle = 68.0
 		l.spot_angle_attenuation = 0.8
 		l.spot_attenuation = 1.0
-		l.shadow_enabled = true
+		l.shadow_enabled = i < SHADOW_POOL
 		l.visible = false
 		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(l)
@@ -59,29 +60,36 @@ func _process(_delta: float) -> void:
 			_lights[i].light_energy = ENERGY * night * _at[i].w * (1.0 - smoothstep(REAL, FORMULA, d))
 
 
-## Gives every lamp nearby a light. One that already has a light keeps it.
+## Gives every lamp nearby a light. The SHADOW_POOL closest get the shadow-casting slots (0..SHADOW_POOL-1).
 func _assign() -> void:
 	var near := []
 	if City.paris != null:
 		near = City.paris.lamps_near(focus, FORMULA)
-		near.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-			return Vector2(a.x - focus.x, a.z - focus.z).length_squared() < Vector2(b.x - focus.x, b.z - focus.z).length_squared())
-		near.resize(mini(near.size(), POOL))
 	else:
 		for p in StreetLayout.lamps_near(focus, FORMULA):
 			near.append(Vector4(p.x, p.y, p.z, 1.0))
-	for i in POOL:
+	near.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+		return Vector2(a.x - focus.x, a.z - focus.z).length_squared() < Vector2(b.x - focus.x, b.z - focus.z).length_squared())
+	near.resize(mini(near.size(), POOL))
+	var shadow_want := near.slice(0, mini(near.size(), SHADOW_POOL))
+	var plain_want := near.slice(mini(near.size(), SHADOW_POOL))
+	_fill_range(0, SHADOW_POOL, shadow_want)
+	_fill_range(SHADOW_POOL, POOL, plain_want)
+
+
+func _fill_range(from: int, to: int, want: Array) -> void:
+	for i in range(from, to):
 		if _at[i] != null:
-			var k := near.find(_at[i])
+			var k := want.find(_at[i])
 			if k >= 0:
-				near.remove_at(k)
+				want.remove_at(k)
 			else:
 				_at[i] = null
 				_lights[i].visible = false
-	for p in near:
-		var i := _at.find(null)
-		if i < 0:
-			return
-		_at[i] = p
-		_lights[i].position = Vector3(p.x, p.y, p.z)
-		_lights[i].visible = true
+	for p in want:
+		for i in range(from, to):
+			if _at[i] == null:
+				_at[i] = p
+				_lights[i].position = Vector3(p.x, p.y, p.z)
+				_lights[i].visible = true
+				break
