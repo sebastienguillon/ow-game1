@@ -22,12 +22,17 @@ NEAR = 16.0                     # Junctions closer than this are one.
 WALK = 3.6                      # Width of a crosswalk.
 CLEAR = 2.35                    # Turns that come closer than this get in each other's way.
 # For people on foot since the 1970s, or not a street at all.
-NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue Xavier Privas", "Parvis Notre-Dame", "Port ", "Voie Georges",
+NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue Xavier Privas", "Parvis Notre-Dame", "Port ", "PORT SAINT-BERNARD", "Square Alban Satragne", "Voie Georges",
     "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée", "Galerie", "Péristyle",
     "Rue Pierre Lescot", "Rue de la Ferronnerie", "Rue des Innocents", "Rue de la Cossonnerie", "Rue des Prêcheurs", "Rue Quincampoix", "Rue de Venise", "Rue Brisemiche", "Rue Brantôme",
     "Rue Bernard de Clairvaux", "Rue Nicolas Flamel", "Rue de la Reynie", "Rue Aubry", "Rue des Lombards", "Rue Courtalon", "Rue Sainte-Opportune", "Place Sainte-Opportune", "Rue de la Lingerie",
     "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim")
 NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # people get to the Arc de Triomphe through a tunnel
+# The survey loses the curbs in a square or yard. Keep to the width in the register there.
+KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin", "Rue Charles V", "Rue du Petit Musc", "Rue Albert Thomas")
+# On these tight turns keep going into the junction a little longer to clear the corner house.
+WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
+    ("Rue du Pas de la Mule", "Rue des Tournelles")}
 STRAIGHT, RIGHT, LEFT, BACK = range(4)
 
 
@@ -70,7 +75,8 @@ def widths(street, tarmac):
                 if len(r) and r.min() < 1.5:
                     first[i] = max(first[i], r.max())
         # The streets drawn by hand (OURS in ground.py) say how wide they are: several share one roadway, or come out of a gate.
-        out.append(np.minimum(first, street.p["largeur_de_chaussee"] / 2) if street.p.get("ours") else first)
+        known = street.p.get("ours") or street.name in KNOWN_WIDTH
+        out.append(np.minimum(first, street.p["largeur_de_chaussee"] / 2) if known else first)
     street.at, street.left, street.right = at, *out
 
 
@@ -149,6 +155,11 @@ def build(r, planted, cafes, log=print):
     frame = shapely.box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
     for line, p, curbs in r["lanes"]:
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
+        if p["cleabs"] == "TRONROUT0000000000195207":    # service ramp to the low quay beside Pont de Sully
+            continue
+        if name == "Rue Roger Verlomme":
+            # The register cuts across the sidewalk. Follow the bend between the surveyed curbs.
+            line = LineString([line.coords[0], (653568, 6862028.64), line.coords[-1]])
         if not (curbs or line.intersection(squares.near(line.buffer(1).bounds)).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or name.startswith(NO_CARS) or p["largeur_de_chaussee"] < 3:
             continue
         for part in shapely.get_parts(line.intersection(frame)):
@@ -285,7 +296,9 @@ def build(r, planted, cafes, log=print):
                     else:
                         to = [to[-1] if kind == LEFT else to[0]]
                     for m in to:
-                        turns.append(dict(node=j, start=n, end=m, kind=kind, points=curve(p0, d0, lanes[m]["points"][0], arms[b]["away"])))
+                        pair = streets[arms[a]["street"]].name, streets[arms[b]["street"]].name
+                        points = curve(p0, d0, lanes[m]["points"][0], arms[b]["away"], 1.65 if pair in WIDE_TURNS else 1.0)
+                        turns.append(dict(node=j, start=n, end=m, kind=kind, points=points))
         # Leave out the ways over a sidewalk, if there is another.
         mine = turns[first:]
         del turns[first:]
@@ -354,7 +367,7 @@ def in_the_way(F, kinds, ways, half=1.05, least=1.0):
     return out
 
 
-def curve(p0, d0, p1, d1):
+def curve(p0, d0, p1, d1, reach=1.0):
     """A smooth way from one lane to the next."""
     l = math.dist(p0, p1)
     # Where the two lanes would meet is the best place to turn around.
@@ -366,7 +379,7 @@ def curve(p0, d0, p1, d1):
         if 0 < u < l * 1.5 and 0 < -v < l * 1.5:
             h0, h1 = u * 0.62, -v * 0.62
     t = np.linspace(0, 1, max(int(l / 1.6), 6) + 1)[:, None]
-    a, b = p0 + d0 * h0, p1 - d1 * h1
+    a, b = p0 + d0 * (h0 * reach), p1 - d1 * (h1 * reach)
     return p0 * (1 - t) ** 3 + 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + p1 * t ** 3
 
 
@@ -436,6 +449,9 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     ways = [edges(open_, walk, area, reach, tight) for reach, tight in ((0.85, 0.25), (3.2, 1.2))]
     parts = [g for w in ways for g in shapely.get_parts(w) if g.length > 6]
     parts = around_trees(parts, trees, walk.difference(fences.buffer(0.3)))
+    # The nearby road bridge breaks up the paths along the edges of this narrow footbridge.
+    # Keep one continuous path between the two landings.
+    parts.append(LineString(G.BRIDGE_AXES["passerelle Maria Schneider"]))
     tree = STRtree(parts)
     # Crosswalks start at the nearest path on either side.
     joints = collections.defaultdict(list)

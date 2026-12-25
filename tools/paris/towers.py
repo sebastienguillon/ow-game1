@@ -210,7 +210,8 @@ def deck(m, b, h, w, hole, band, thick=.55, rail=1.15):
 def floor(m, shape, z0, z1, finish=BROWN):
     """A flat plate."""
     t = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(shape))).reshape(-1, 4, 2)[:, :3]
-    x = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+    x = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
     t[x < 0] = t[x < 0][:, ::-1]
     for z, up in ((z0, -1.0), (z1, 1.0)):
         p = np.concatenate([t, np.full((*t.shape[:2], 1), z)], axis=2)

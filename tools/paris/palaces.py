@@ -1,6 +1,6 @@
-"""The palaces of the western part, for bake.py: the Institut under its dome, the Luxembourg, the Palais-Royal with the arcades
+"""The palaces of Paris, for bake.py: the Institut under its dome, the Luxembourg, the Palais-Royal with the arcades
 round its garden, the round corn exchange with the column beside it, the town hall with its bell tower next to
-Saint-Germain-l'Auxerrois, and the fountain of the Place Saint-Sulpice.
+Saint-Germain-l'Auxerrois, the fountain of the Place Saint-Sulpice and the two entrances to the Place des Vosges.
 
 The ground plans are those of the survey, the heights those of the laser scan. The fronts are drawn with the tools of
 louvre.py: bays, floors and orders in the known proportions. Local coordinates (m): x to the east, y to the north.
@@ -11,8 +11,8 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 
 import louvre as LV
-from ground import FOUNTAIN
-from churches import GOLD, SLATE, between, column, pediment, plane, round_top
+from ground import BRETONVILLIERS, FOUNTAIN, VOSGES
+from churches import GOLD, SLATE, between, column, pediment, plane, rotate_plan, round_top
 from churches_west import order, tower
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, Model, disc, rose, wall
 
@@ -490,6 +490,63 @@ def fountain(m, s):
     return Polygon([(11.4 * np.cos(a), 11.4 * np.sin(a)) for a in np.arange(8) * np.pi / 4 + turn])
 
 
+# --- Place des Vosges: the two pavilions over the street ---------------------------------------------------
+
+def pavilion(m, width, deep, eave, ridge, finish=LV.CLAY):
+    """Local x runs through the gate towards the square. Only the jambs stand on the ground.
+    The houses on both sides of the cut in ground.with_passages keep their own walls and roofs."""
+    r, half, spring = width / 2 - .16, width / 2 + .76, 3.0
+    gate = round_top(2 * r, spring + r + 1.5, 0, -1.5, 10)
+    front = Frame((deep, 0, 0), (1, 0, 0))
+    # One continuous stone vault, with a projecting ring of wedge-shaped stones at either end.
+    m.relief(front, box(-half, -1, half, 6.8).difference(gate), -2 * deep, 0, back=True)
+    for sign in (-1, 1):
+        F = Frame((sign * deep, 0, 0), (sign, 0, 0))
+        for i in range(19):
+            a, b = np.pi * i / 19 + .004, np.pi * (i + 1) / 19 - .004
+            outer = r + (.75 if i == 9 else .46)
+            stone = Polygon([(s * np.cos(t), spring + s * np.sin(t)) for s, t in ((r, a), (outer, a), (outer, b), (r, b))])
+            m.relief(F, stone, 0, .35 if i == 9 else .19)
+        for side in (-1, 1):
+            x = side * (half + r) / 2
+            for y in np.arange(0, spring, .5):
+                m.block(F, x - .45, x + .45, y, y + .47, 0, .28 if y in (0, 2.5) else .16)
+            # Alternating long and short quoins in the red brick.
+            for j, y in enumerate(np.arange(6.8, eave - .55, .55)):
+                a, b = sorted((side * half, side * (half - (.42 if j % 2 else .65))))
+                m.block(F, a, b, y, y + .53, 0, .11)
+        holes = [LV.opening(m, F, x, 1.4 if x == 0 else 1.18, floor, 0)
+                 for x in (-2.32, 0, 2.32) for floor in ((7.7, 3.0, "flat", "flat", 1), (12.2, 2.6, "flat", "", 1))]
+        wall(m, F, 0, box(-half, 6.8, half, eave), holes, .4, finish)
+        for y, high, out in ((6.72, .5, .42), (11.46, .28, .23), (eave - .65, .65, .52)):
+            m.ledge(F, -half, half, y, high, 0, out)
+        LV.dormer(m, F, 0, eave + .1, 1, .05)
+        G = Frame((0, sign * half, 0), (0, sign, 0))
+        m.relief(G, box(-deep, 6.8, deep, eave), -.4, 0, LV.CLAY, sides=False)
+        m.ledge(G, -deep, deep, eave - .65, .65, 0, .52)
+
+    # The long slopes face the street and the garden. Lead ridge with a finial at each end.
+    for sign in (-1, 1):
+        x, y = sign * (deep + .45), sign * (half + .45)
+        plane(m, [(x, -abs(y), eave), (x, abs(y), eave), (0, 2.6, ridge), (0, -2.6, ridge)], SLATE)
+        plane(m, [(-abs(x), y, eave), (abs(x), y, eave), (0, sign * 2.6, ridge)], SLATE)
+        m.lathe((0, sign * 2.5, ridge), [(.18, -.4), (.18, .2), (.09, .3), (.16, .5), (.08, .68), (.01, 1.12)], 8, LEAD)
+    m.relief(Frame((0, 0, 0), (1, 0, 0)), box(-2.6, ridge - .18, 2.6, ridge + .1), -.12, .12, LEAD, back=True)
+    return shapely.union_all([box(-deep, r, deep, half), box(-deep, -half, deep, -r)])
+
+
+def pavillon_du_roi(m, s):
+    return pavilion(m, VOSGES[0][2], 6.6, 16.2, 26.3)
+
+
+def pavillon_de_la_reine(m, s):
+    return pavilion(m, VOSGES[1][2], 6.5, 16.7, 26.0)
+
+
+def bretonvilliers(m, s):
+    return pavilion(m, BRETONVILLIERS[2], 3.8, 15.8, 21.3, STONE)
+
+
 # What is paved besides the ground plans, in the coordinates of the survey.
 PAVED = {"royal": [Polygon([(c[0] + 651000.0, c[1] + 6861000.0) for c in ((343.2, 1858.2), (405.8, 1836.1), (414.6, 1860.3), (349.8, 1883.2))]).buffer(1.0, join_style="mitre")]}
 
@@ -505,7 +562,11 @@ PLACES = {
     "exchange": (*CORNER, 0, 35.6, ("0000000000161034", "0000000000161035")),
     "town_hall": (*CORNER, 0, 34.8, ("0000000253248245", "0000000245185615", "0000000253248244")),
     "bell_tower": (651648.0, 6862400.0, 163.4, 34.8, ("0000000253248241",)),
-    "fountain": (*FOUNTAIN.centroid.coords[0], 6.0, 35.3, ())}
+    "fountain": (*FOUNTAIN.centroid.coords[0], 6.0, 35.3, ()),
+    # Midpoints of the stretches of Rue de Birague and Rue de Béarn below the roofs.
+    "pavillon_du_roi": (653427.46, 6861844.28, 74.11, 35.3, ()),
+    "pavillon_de_la_reine": (653467.22, 6861993.10, 254.78, 35.0, ()),
+    "bretonvilliers": (652962.75, 6861394.57, 63.53, 33.85, ())}
 
 
 def build(name, homes, survey):
@@ -522,8 +583,8 @@ def placed(place, make, homes, survey, part=0):
     gone = [i for i, (g, _) in enumerate(homes) if g.distance(zone) < 1 and g.intersection(zone).area > .5 * g.area]
     m = Model()
     m.part = part
-    plan = make(m, {k: shapely.transform(g, lambda q: (q - o) @ turn.T).buffer(0) for k, g in mine.items()})
-    there = shapely.transform(plan, lambda q: q @ turn + o)
+    plan = make(m, {k: shapely.transform(g, lambda q: rotate_plan(q - o, turn)).buffer(0) for k, g in mine.items()})
+    there = shapely.transform(plan, lambda q: rotate_plan(q, turn.T) + o)
     gone += [i for i, (g, _) in enumerate(homes) if i not in gone and g.intersects(there) and g.intersection(there).area > .5 * g.area]      # statues and fountains, for example
     p, n, f = (np.concatenate(q) for q in (m.p, m.n, m.f))
     ok = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-7

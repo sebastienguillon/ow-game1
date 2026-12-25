@@ -147,10 +147,11 @@ def _district(path):
 def survey():
     """The street survey (PCRS) in the window: {kind: [(points, extra), ...]}, without the objects that two districts share."""
     cache = os.path.join(RAW, "survey.pickle")      # written by this script
-    if not os.path.exists(cache):
+    districts = sorted(glob.glob(os.path.join(RAW, "pcrs_*.zip")))
+    if not os.path.exists(cache) or any(os.path.getmtime(path) > os.path.getmtime(cache) for path in districts):
         out, seen = {}, set()
         with concurrent.futures.ProcessPoolExecutor(3) as pool:
-            for kinds, points in pool.map(_district, sorted(glob.glob(os.path.join(RAW, "pcrs_*.zip")))):
+            for kinds, points in pool.map(_district, districts):
                 mine = {(k, i) for k, i, _ in kinds}
                 for (kind, ident, extra), p in zip(kinds, points):
                     if (kind, ident) not in seen:

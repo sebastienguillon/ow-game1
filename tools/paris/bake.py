@@ -55,10 +55,10 @@ import sources
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6861000, 652600, 6864200)
+AREA = (647600, 6861000, 653600, 6864200)
 SHEET = (1000, 800)
 MARGIN = 160
-AT_ONCE = 3                     # sheets; each takes up to 2 GB of memory
+AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
 ORIGIN = np.array([652000.0, 6861800.0, 28.0])
 CHUNK = 200
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "paris")
@@ -968,6 +968,11 @@ def export_sheet(i, j, log):
         X.build(r, levels, sys.modules[__name__], bridges)
         out.add_all(bridges)
     n_ground = sum(len(a) for a in out.p)
+    # The raised water belongs in both views, after the triangles that stop the player.
+    water = Triangles()
+    X.canal_water(mine, sys.modules[__name__], water)
+    out.add_all(water)
+    bridges.add_all(water)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
     solid = np.concatenate([*[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
@@ -1061,7 +1066,14 @@ def assemble(log):
         z[q["places"]] = q["heights"]
     write_roads(n, z)
     write_things(ST.names_of(whole["streets"]))
+    # ParisMap interpolates across the last row and column. Copy each sample from the
+    # sheet that owns it, including the southeast corner where four sheets meet.
     for (i, j), q in parts.items():
+        if i + 1 < ACROSS:
+            q["ground"][:, -1] = parts[i + 1, j]["ground"][:, 0]
+    for (i, j), q in parts.items():
+        if j + 1 < DOWN:
+            q["ground"][-1, :] = parts[i, j + 1]["ground"][0, :]
         lit = glow[j * SHEET[1]:(j + 1) * SHEET[1], i * SHEET[0]:(i + 1) * SHEET[0]].astype("<f2")
         write("sheet_%d_%d.bin" % (i, j), {"ground": q["ground"].tobytes(), "street": np.dstack([q["base"], lit]).tobytes(), "plan": q["plan"].tobytes()})
     meshes = [m for _, k in to_build() for m in load("landmarks/" + k)["meshes"]]

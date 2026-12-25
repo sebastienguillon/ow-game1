@@ -51,7 +51,17 @@ tilted = lambda x, y, w, h, turn: square((x, y), turn)(-w / 2, w / 2, -h / 2, h 
 MARS = square((648237.8, 6862255.5), -45.0)                  # from the tower towards the school
 INVALIDES = square((649622.0, 6862742.0), -94.7)             # from the bridge towards the dome
 LUX = lambda *q: [(651400 + x / 6.818, 6861220 - y / 6.818) for x, y in q]
+LOUIS = square((653447.6, 6861918.2), -14.7)
+BASINS = LOUIS(-27, 27, -27, 27)
 PARKS = {                                 # the names of ground.GARDENS
+    # Square Louis XIII. Two broad alleys cross between four lawns with a basin in each.
+    "Square Louis XIII": Park(walk=0, way=3.5, rail=1.5,
+        gravel=[LOUIS(-58, 58, -6, 6), LOUIS(-6, 6, -58, 58), ring(653447.6, 6861918.2, 14),
+            *(band(2.5, *LOUIS(-40, 40, v, -v)[::2]) for v in (-40, 40)), *(ring(x, y, 5.6) for x, y in BASINS)]),
+    **{name: Park(walk=0, way=4.5, rail=0,
+        ways=[[G.at_republique(a, 3), G.at_republique(b, 3)], [G.at_republique(u, -25), G.at_republique(u, 31)]],
+        gravel=[ring(*G.at_republique(u, 3), 9)], beds=[ring(*G.at_republique(u, 3), 10)])
+        for name, a, b, u in (("republique_west", -100, -29, -66), ("republique_east", 29, 114, 73))},
     "notre_dame": Park(ways=[[(652228, 6861611), (652247, 6861602), (652273, 6861589), (652292, 6861573), (652310, 6861566), (652332, 6861563), (652363, 6861553)]],
         gravel=[[(652386, 6861609), (652439, 6861587), (652429, 6861565), (652376, 6861585)]], lawn=[ring(652407, 6861587, 7.0)], beds=[ring(652407, 6861587, 6.4)]),
     "viviani": Park(walk=3.6, gravel=[ring(652136.3, 6861555.7, 13.5)], lawn=[ring(652136.3, 6861555.7, 7.0)], beds=[ring(652136.3, 6861555.7, 6.4), ring(652136.3, 6861555.7, 5.6)]),
@@ -121,7 +131,7 @@ def a_way_in(outline, streets):
 
 # --- The ground -----------------------------------------------------------------------------------
 
-OLD_PART = shapely.box(650580, 6861000, 652600, 6863000)
+OLD_PART = shapely.box(650580, 6861000, 653600, 6863000)
 
 
 def register(kind, natures, box, more=False):
@@ -237,6 +247,8 @@ def lay_out(faces, kinds, r):
     r["parks"] = laid
     r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
         if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n != "viviani")]      # Viviani's is from 1995
+    if "Square Louis XIII" in laid:
+        r["pools"] += [Point(c).buffer(3.6, quad_segs=8) for c in BASINS]
     return list(F[~gone]) + out, np.concatenate([kinds[~gone], np.array(out_kinds, int)])
 
 

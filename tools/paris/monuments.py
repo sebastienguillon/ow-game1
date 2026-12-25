@@ -1,6 +1,6 @@
-"""More monuments of the west, for bake.py: the obelisk with the fountains and statues around it, the Madeleine, the dome of the
+"""More monuments for bake.py: the obelisk with the fountains and statues around it, the Madeleine, the dome of the
 Invalides, the column on the Place Vendome, the front of the Palais Bourbon that looks over its bridge, and the pylons of the Pont
-Alexandre III.
+Alexandre III. In the east, the Monument a la Republique.
 
 As in 1984: no gold on the tip of the obelisk, the bronze dark. Drawn here from their published sizes; places and directions
 are those of the survey and the laser scan. Local coordinates (m): x along a side, y to the back, z up from the ground.
@@ -430,6 +430,116 @@ def alexandre(m, plans):
     return shapely.union_all(out)
 
 
+# --- Place de la Republique ---------------------------------------------------------------------------------
+
+def marianne(m, base):
+    """The bronze on top, 9.5 m from the hem of the gown to the Phrygian cap."""
+    at = np.array([0, 0, base])
+    # Folds hang from the belt. The left foot, a step forward, lifts the hem.
+    m.lathe(at, [(1.35, 0), (1.29, .45), (1.15, 2.2), (1.22, 4.1), (.94, 5.2), (1.25, 6.4), (1.27, 7.05),
+        (.61, 7.55), (.38, 7.65), (.38, 8.15)], 16, BRONZE, wide=(1, .72))
+    t = np.linspace(0, 1, 5)
+    for a in np.arange(16) * math.pi / 8:
+        edge = max(0, np.cos(a + 1.0)) ** 6
+        x = (1.33 - .35 * t) * np.cos(a + .23 * t)
+        y = (.96 - .27 * t) * np.sin(a + .23 * t) - edge * (.6 - .55 * t)
+        limb(m, at + np.column_stack([x, y, .14 + 5.25 * t]), (.24, .20, .18, .16, .08), BRONZE, 6)
+    m.lathe(at, [(1.02, 5.0), (1.1, 5.08), (1.05, 5.35), (.96, 5.4)], 16, BRONZE, wide=(1, .76))
+    put = lambda p, widths: limb(m, at + p, widths, BRONZE)
+    for i in range(3):
+        put([(-1.16, -.25, 7.14), (-.54, -.84, 6.8 - .22 * i), (.48, -.85, 6.35 - .25 * i), (1.14, -.1, 6.1 - .25 * i)], (.23, .15, .16, .23))
+    # Hair, face, nose and the forward-folded tip of the cap.
+    m.lathe(at + [0, .23, 0], [(.48, 7.37), (.71, 7.86), (.68, 8.43), (.55, 8.75), (0, 8.93)], 12, BRONZE)
+    m.lathe(at + [0, -.21, 0], [(.13, 7.78), (.36, 7.89), (.52, 8.28), (.51, 8.74), (0, 9)], 12, BRONZE)
+    m.buds(at + [0, -.71, 8.25], (.10, .16, .21), BRONZE)
+    for s in (-1, 1):
+        put([(.05 * s, -.72, 8.45), (.23 * s, -.71, 8.5), (.39 * s, -.57, 8.42)], (.04, .075, .04))
+        put([(.51 * s, -.19, 8.58), (.57 * s, -.25, 8.26), (.61 * s, -.18, 7.79), (.48 * s, -.36, 7.52)], (.09, .12, .15, .12))
+    put([(-.18, -.62, 8.06), (0, -.68, 8.04), (.18, -.62, 8.06)], (.015, .048, .015))
+    m.lathe(at, [(.68, 8.55), (.74, 8.72), (.59, 9.12), (.25, 9.35), (0, 9.41)], 12, BRONZE, wide=(1, 1.12))
+    put([(0, 0, 9.02), (0, -.38, 9.16), (-.08, -.71, 9.05), (-.08, -.83, 8.88)], (.4, .34, .24, .1))
+    # The left hand rests on a tablet, the right holds up an olive branch.
+    F = FRONT.moved(y=base)
+    m.relief(F, box(.68, 1.85, 2.18, 5.05), -.02, .44, BRONZE, back=True)
+    m.relief(F, box(.77, 1.94, 2.09, 4.96).difference(box(.87, 2.04, 1.99, 4.86)), .44, .53, BRONZE)
+    put([(1.0, 0, 7), (1.53, .05, 6.57), (1.75, -.08, 5.85), (1.61, -.49, 5.22), (1.31, -.54, 5.12)], (.46, .42, .29, .2, .24))
+    put([(-.96, 0, 7), (-1.68, -.14, 7.24), (-2.28, -.45, 7.62), (-3.05, -.68, 8.55), (-3.27, -.72, 8.81)], (.46, .39, .28, .18, .24))
+    put([(-3.13, -.7, 8.46), (-3.47, -.75, 9.27), (-3.88, -.72, 9.93)], (.07, .06, .04))
+    for i in range(7):
+        p = np.array([-3.39 - .078 * i, -.74, 9.06 + .134 * i])
+        d = np.array([.32 if i % 2 else -.47, .04, .35])
+        put([p, p + d * .6, p + d], (.035, .12, .016))
+
+
+def lion(m):
+    """The lion guarding the ballot box, on the side facing the centre of Paris."""
+    m.block(FRONT, -3.0, 3.0, -.8, .83, 4.0, 8.52)
+    m.block(FRONT, -2.7, 2.7, .83, 1.16, 4.0, 8.3)
+    m.block(FRONT, -2.4, 2.4, 1.16, 1.34, 5.5, 8.16, BRONZE)
+    m.block(FRONT, -2.0, -1.05, 1.34, 2.3, 7.1, 8.08, BRONZE)
+    m.block(FRONT, -2.08, -.97, 2.28, 2.44, 7.02, 8.16, BRONZE)
+    limb(m, [(1.69, -7.06, 2.43), (.95, -7.18, 2.54), (.16, -7.26, 2.52), (-.76, -7.33, 2.72), (-1.2, -7.38, 3.38)],
+        (.41, .61, .49, .75, .53), BRONZE, 12)
+    for s in (-1, 1):
+        y = -7.26 + .32 * s
+        limb(m, [(1.2, y, 2.65), (1.05, y, 2.22), (1.42, y, 1.78), (1.36, y, 1.46), (1.13, y, 1.44)], (.32, .3, .15, .11, .16), BRONZE)
+        x, floor = (-.66, 1.44) if s == 1 else (-1.35, 2.52)
+        limb(m, [(-.72, y, 2.9), (-.55, y, 2.44), (x, y, floor), (x - .27, y, floor)], (.29, .19, .12, .16), BRONZE)
+    limb(m, [(1.54, -7.05, 2.65), (2.03, -7.28, 2.25), (2.17, -7.51, 1.69), (1.96, -7.88, 1.48)], (.095, .07, .06, .14), BRONZE)
+    m.lathe((-1.03, -7.3, 3.33), [(.3, -.9), (.67, -.32), (.72, .24), (.52, .68), (.16, .84), (0, .87)], 12, BRONZE)
+    limb(m, [(-1.13, -7.45, 3.65), (-1.51, -7.73, 3.53), (-1.68, -7.88, 3.39)], (.43, .32, .21), BRONZE)
+    m.buds([(-1.58, -7.36, 3.91), (-1, -7.85, 3.91)], (.15, .13, .23), BRONZE)
+    for a in np.arange(12) * math.pi / 6:
+        m.buds((-1.04 + .6 * math.cos(a), -7.3 + .6 * math.sin(a), 3.26), (.22, .21, .68), BRONZE)
+
+
+def republique(m, plans):
+    """The twelve reliefs on the base, three seated figures around the column, and four flagstaffs (removed in 1988)."""
+    at = (0, 0, 0)
+    m.lathe(at, [(7.1, -1), (7.1, .54), (6.76, .58), (6.76, 1.08), (6.5, 1.21), (6.45, 3.28), (6.83, 3.55),
+        (6.83, 3.85), (6.55, 3.98), (4.38, 3.98), (4.08, 4.35), (3.77, 4.43), (3.74, 5.45), (3.29, 5.88),
+        (2.83, 6.07), (2.76, 12.77), (2.98, 12.89), (3.16, 13.3), (3.16, 13.62), (2.58, 13.7),
+        (2.49, 14.68), (2.64, 14.78), (2.64, 15.16), (0, 15.19)], 48)
+    for k in range(12):
+        a = (k + .5) * math.pi / 6
+        n = np.array([math.sin(a), -math.cos(a), 0])
+        F = Frame(n * 6.5, n)
+        first = len(m.f)
+        m.block(F, -1.35, 1.35, 1.43, 3.04, -.27, 0, BRONZE)
+        TW.frieze(m, F, -1.3, 1.3, 1.48, 2.93, .12, .12, 1883 + k)
+        paint(m, first, BRONZE)
+        # A scalloped garland below the cornice.
+        t = np.linspace(-1, 1, 9)
+        m.buds(Frame(n * 2.76, n).at(np.column_stack([t * .72, 12.02 + .46 * t ** 2]), -.08 * t ** 2), (.17, .17, .19), BRONZE)
+    for k, a in enumerate((math.pi / 3, math.pi, -math.pi / 3)):
+        n = np.array([math.sin(a), -math.cos(a), 0])
+        F = Frame(n * 3.64, n)
+        m.block(F, -1.37, 1.37, 3.94, 5.94, -1.25, .79)
+        m.ledge(F, -1.43, 1.43, 5.72, .36, .79, .2)
+        m.saint(F, 0, 4.32, .24, 6.24, k + 1)
+        for side in (-1, 1):
+            limb(m, F.at([[side * .42, 6.55], [side * .53, 6.53], [side * .62, 5.87], [side * .66, 4.42], [side * .66, 4.18]],
+                [.35, 1.6, 1.97, 2.03, 2.4]), (.66, .64, .54, .38, .32), STONE)
+            limb(m, F.at([[side * .68, 8.98], [side * .95, 7.93], [side * .63, 7.18]],
+                [.23, .6, 1.34]), (.27, .23, .18), STONE)
+    # The city's arms, a ship in relief on a shield.
+    shield = Polygon([(-.79, 11.76), (.79, 11.76), (.71, 10.77), (.48, 10.47), (0, 10.25), (-.48, 10.47), (-.71, 10.77)])
+    m.relief(FRONT, shield, 2.58, 2.84, BRONZE)
+    m.relief(FRONT, shield.difference(shield.buffer(-.07)), 2.84, 2.91)
+    for q in [[(-.59, 10.94), (.61, 10.94), (.34, 10.66), (-.27, 10.66)], [(-.42, 11), (.31, 11), (.07, 11.58)]]:
+        m.relief(FRONT, Polygon(q), 2.84, 2.92)
+    lion(m)
+    m.lathe(at, [(1.95, 15.15), (1.95, 15.48), (1.75, 15.58), (0, 15.58)], 24, BRONZE)
+    marianne(m, 15.56)
+    solids = [Point(0, 0).buffer(7.1, quad_segs=8), box(-3, -8.52, 3, -4)]
+    for x in (-7.8, 7.8):
+        for y in (-7.8, 7.8):
+            m.lathe((x, y, 0), [(.72, -1.5), (.72, .62), (.6, .69), (.58, 1.22), (.41, 1.35), (.3, 2.92),
+                (.42, 3.33), (.42, 3.5), (.23, 3.75), (.09, 23.88), (.27, 24.16), (.17, 24.51), (0, 25)], 12, BRONZE)
+            solids.append(Point(x, y).buffer(.72, quad_segs=3))
+    return shapely.union_all(solids)
+
+
 # --- All of them --------------------------------------------------------------------------------------------
 
 # The statues of the towns: place, direction of a side.
@@ -443,7 +553,8 @@ PLACES = {
     "dome": (649556.6, 6861884.5, -4.8, 38.7, ("0000000253244903", "0000000253244904")),
     "vendome": (650809.4, 6863258.5, 54.0, 33.5, ()),
     "bourbon": (650021.0, 6862683.5, -25.3, 38.5, ()),
-    "alexandre": (649639.9, 6862845.0, 1.8, 34.8, ())}
+    "alexandre": (649639.9, 6862845.0, 1.8, 34.8, ()),
+    "republique": (653332.5, 6863240.9, -42.3, 37.2, ("0000000000159108",))}
 
 
 def build(name, homes, survey, part=0):

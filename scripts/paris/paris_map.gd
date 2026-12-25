@@ -1,6 +1,6 @@
 class_name ParisMap
 extends RefCounted
-## The real Paris of 1984: 5 x 3.2 km from the Trocadéro and the Arc de Triomphe to Notre-Dame, at true size.
+## Paris in 1984, from the Trocadéro and the Arc de Triomphe to the Marais and République, at true size.
 ##
 ## Everything comes from the files that tools/paris/bake.py makes out of public survey data. City asks
 ## this class instead of its own rules when `City.paris` is set. Positions: x east, z south, y above
