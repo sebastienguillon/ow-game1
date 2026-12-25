@@ -481,22 +481,22 @@ def wheel():
     from classic_wheels import spin, vents
 
     # Tall 145-15 sidewalls, with a moulded bead just above the rolled rim.
-    half = [(.057,.197),(.068,.218),(.071,.23),(.0725,.247),(.07,.273),
-            (.062,.294),(.049,.305),(.026,.306),(.022,.298),(.018,.306)]
+    half = [(.057,.197),(.068,.218),(.0725,.247),(.062,.294),
+            (.049,.305),(.026,.306),(.022,.298),(.018,.306)]
     tire = half + [(-x,r) for x,r in reversed(half)]
     tire[2:2] = [(.07,.224),(.072,.226)]
     # Only the small dome is polished. The slotted pressed wheel and lip
     # around it are pale enamel, stepped well back from the hubcap.
-    dome = [(.081,0,None),(.081,.012,TRIM),(.084,.015,CHROME),(.084,.023,CHROME),
+    dome = [(.081,0,None),(.081,.012,TRIM),(.084,.018,CHROME),
             (.082,.044,CHROME),(.077,.067,CHROME),(.069,.089,CHROME),
-            (.063,.098,CHROME),(.058,.101,CHROME),(.054,.102,CHROME),
-            (.053,.105,TRIM),(.056,.108,ENAMEL),(.056,.115,ENAMEL),
+            (.058,.101,CHROME),(.054,.102,CHROME),
+            (.053,.105,TRIM),(.056,.112,ENAMEL),
             (.052,.121,ENAMEL),(.040,.137,ENAMEL),(.038,.145,ENAMEL)]
     rim = [(.038,.166,None),(.042,.174,ENAMEL),(.057,.183,ENAMEL),
            (.058,.189,ENAMEL),(.062,.192,CHROME),(.063,.197,ENAMEL),
            (.058,.201,ENAMEL),(-.057,.201,TRIM),(-.057,0,TRIM)]
     screw = [(.087,0,None),(.087,.008,RIM),(.085,.01,CHROME),(.081,.01,RIM)]
-    parts = [lathe(tire,48,lambda i:TIRE), spin(dome), spin(screw,6),
+    parts = [lathe(tire,24,lambda i:TIRE), spin(dome), spin(screw,6),
              vents(.038,.145,.166,12,.54,ENAMEL,.68), spin(rim)]
     for o in parts:
         finish(o,36)

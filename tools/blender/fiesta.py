@@ -202,10 +202,10 @@ def wheel():
             (.026,.268),(.05,.268),(.067,.247),(.071,.211),(.055,.158)]
     rim = [(-.055,0),(-.055,.16),(.055,.165),(.06,.157),(.04,.143),
            (.032,.123),(.046,.097),(.049,.072),(.058,.046),(.065,.04),(.065,0)]
-    objs = [lathe(tire[::-1],36,lambda i:TIRE),
-            lathe(rim[::-1],36,lambda i: TRIM if i<2 else CHROME if i==7 else RIM)]
+    objs = [lathe(tire[::-1],24,lambda i:TIRE),
+            lathe(rim[::-1],24,lambda i: TRIM if i<2 else CHROME if i==7 else RIM)]
     for a in np.linspace(0,math.tau,12,False):
-        objs.append(box((.04,.121*math.cos(a),.121*math.sin(a)),(.011,.026,.041),TRIM,.005,2,rot=(a,0,0)))
+        objs.append(box((.04,.121*math.cos(a),.121*math.sin(a)),(.011,.026,.041),TRIM,.005,1,rot=(a,0,0)))
     for a in np.linspace(0,math.tau,4,False):
         objs.append(turned([(0,.011),(.009,.011),(.011,0)],6,CHROME,
                            (.052,.059*math.cos(a),.059*math.sin(a)),(1,0,0)))
