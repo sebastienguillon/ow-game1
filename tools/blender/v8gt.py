@@ -9,6 +9,7 @@ front wheel.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from coachwork import *
 from grand_touring import alloy, cockpit
 
@@ -146,8 +147,7 @@ def round_lamp(at, r, depth=.03):
 def face(parts, skin):
     ahead = on(skin, FROM_FRONT)
     parts.append(ribbon(skin, FROM_FRONT, rounded(GRILLE, .02), .015, CHROME, .004, True, .02, .006))
-    # An invented mark: a slim bright spindle.
-    parts.append(tube([ahead(x, .738, .002 + .004 * (1 - (x / .05) ** 2)) for x in np.linspace(-.05, .05, 7)], .0045, CHROME, 6))
+    parts += badges.wings(badges.spot(skin, FROM_FRONT, (0, .742)), .112)
     right = []
     for x, z, r in LAMPS:
         # A dark well in a painted eyebrow around the main lamp.
@@ -178,8 +178,9 @@ def rear(parts, skin):
     right.append(seam(skin, FROM_BACK, [(.622, .866), (.622, .812), (.612, .806), (0, .806)], n=0))
     parts += both(right)
     at = back(0, .752, .0)
-    parts += [turned([(-.012, .020), (.006, .020), (.010, .014), (.010, 0)], 18, CHROME, at, (0, -1, 0)),
-              tube([back(x, .838, .003 + .003 * (1 - (x / .05) ** 2)) for x in np.linspace(-.05, .05, 7)], .0045, CHROME, 6)]
+    parts.append(turned([(-.012, .020), (.006, .020), (.010, .014), (.010, 0)], 18, CHROME, at, (0, -1, 0)))
+    parts += badges.wings(badges.spot(skin, FROM_BACK, (0, .836)), .116)
+    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (.500, .836), True), "V8 VANTAGE", .0165, .172, spacing=1.1)
 
 
 def bumper(front, level=None):

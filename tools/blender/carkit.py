@@ -22,7 +22,8 @@ def option(name, default=""):
 
 # Material ids, read by shaders/car.gdshader from UV.x.
 PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL, ENAMEL, PLASTIC = range(17)
-GLASS = 20
+BLUE, RED, YELLOW, GREEN = range(17, 21)  # the enamel of emblems
+GLASS = 24
 
 
 class Spec:
@@ -85,7 +86,8 @@ def mat(i):
                  CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
                  SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
                  AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12), VINYL: (tuple(v * .5 for v in paint), 0, .6),
-                 ENAMEL: ((.52, .51, .47), 0, .35), PLASTIC: ((.05, .051, .054), 0, .55), GLASS: ((.02, .025, .025), 0, .02)}
+                 ENAMEL: ((.52, .51, .47), 0, .35), PLASTIC: ((.05, .051, .054), 0, .55), BLUE: ((.012, .09, .42), 0, .2), RED: ((.30, .012, .016), 0, .2),
+                 YELLOW: ((.76, .44, .004), 0, .2), GREEN: ((.01, .16, .05), 0, .2), GLASS: ((.02, .025, .025), 0, .02)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -701,16 +703,17 @@ def shade_open_sky(o, lift, rays=48):
 
 
 def tag(o):
-    """Writes the material id into UV.x and leaves one material on the mesh."""
+    """Writes the material id into UV.x and leaves one material on the mesh. In the game UV.y is 1 for emblems and 2 for lettering (badges.py), else 0."""
     me = o.data
     ids = [int(m.name.split(".")[0][1:]) for m in me.materials]
     for uv in list(me.uv_layers):
         me.uv_layers.remove(uv)
     layer = me.uv_layers.new(name="UVMap")
+    badge = me.attributes.get("badge")
     for p in me.polygons:
+        v = 1.0 - (badge.data[p.index].value if badge else 0)  # glTF flips V
         for li in p.loop_indices:
-            # glTF flips V, and only U carries information here.
-            layer.data[li].uv = (float(ids[p.material_index]), 1.0)
+            layer.data[li].uv = (float(ids[p.material_index]), v)
     one = bpy.data.materials.get("car") or bpy.data.materials.new("car")
     me.materials.clear()
     me.materials.append(one)

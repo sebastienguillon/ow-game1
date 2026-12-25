@@ -1942,6 +1942,19 @@ func _part_area(mesh: Mesh, ids: Array[int]) -> float:
 	return area
 
 
+## The surface of the emblems (`badge` 1) or the lettering (2) of a car, which its models carry in UV.y.
+func _badge_area(mesh: Mesh, badge: int) -> float:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var area := 0.0
+	for k in range(0, idx.size(), 3):
+		if int(uv[idx[k]].y + 0.5) == badge:
+			area += (v[idx[k + 1]] - v[idx[k]]).cross(v[idx[k + 2]] - v[idx[k]]).length() * 0.5
+	return area
+
+
 ## Automated performance & asset budget guardrails (see CLAUDE.md).
 func _test_budgets() -> void:
 	# 1. Vehicle model LODs, wheel budgets, instanced detail batches, and pool size.
@@ -1953,6 +1966,7 @@ func _test_budgets() -> void:
 	var bad_detail := []
 	var bad_origin := []
 	var bad_shape := []
+	var bad_badges := []
 	var bad_distant := []
 	for kind: String in VehicleFactory.PRESETS:
 		check(kind in VehicleFactory.KINDS and not VehicleFactory.PALETTES.get(kind, []).is_empty(),
@@ -1991,9 +2005,15 @@ func _test_budgets() -> void:
 		var off := (mid_m.get_aabb().size - body.get_aabb().size).abs()
 		if lamps < 0.85 or off.x > 0.03 or off.z > 0.03:
 			bad_shape.append("%s(lamps %d%%, width off by %.2f m, length by %.2f m)" % [model, lamps * 100, off.x, off.z])
+		# Its maker's emblem stays on; the lettering, a pixel high from there, doesn't. (The Saab only has lettering.)
+		var emblems := _badge_area(body, 1)
+		var letters := _badge_area(body, 2)
+		if emblems + letters < 0.0005 or _badge_area(mid_m, 1) < emblems * 0.6 or _badge_area(mid_m, 2) > 0.0:
+			bad_badges.append("%s(emblems %.1f cm2, %.1f simplified, letters %.1f cm2)" % [model, emblems * 1e4, _badge_area(mid_m, 1) * 1e4, letters * 1e4])
 		if det_m.get_aabb().position.y < -0.05 or fm.get_aabb().position.y < -0.05:
 			bad_origin.append("%s(det=%.2f,far=%.2f)" % [model, det_m.get_aabb().position.y, fm.get_aabb().position.y])
 	check(bad_shape.is_empty(), "simplified cars at 16-68 m keep their lamps and their outline (%s)" % [bad_shape])
+	check(bad_badges.is_empty(), "every car wears its maker's badges, and keeps the emblems at 16-68 m (%s)" % [bad_badges])
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])

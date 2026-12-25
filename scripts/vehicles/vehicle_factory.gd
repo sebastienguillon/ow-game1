@@ -517,20 +517,25 @@ static func _simplify_indices(arrays: Array, target_tris: int, max_error: float)
 
 
 ## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
-## What is inside may be coarser. Returns the arrays of the body, compacted.
+## So are the emblems (UV.y = 1), which are small pieces that would be dropped. Lettering (UV.y = 2) is left out: from 16 m on
+## it is a pixel or two high. What is inside may be coarser.
+## Returns the arrays of the body, compacted.
 static func _simplify_body(arrays: Array) -> Array:
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for k in range(0, all.size(), 3):
 		var id := int(uv[all[k]].x + 0.5)
-		var g := 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		var badge := int(uv[all[k]].y + 0.5)
+		if badge == 2:
+			continue
+		var g := 3 if badge == 1 else 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
 		groups[g].append(all[k])
 		groups[g].append(all[k + 1])
 		groups[g].append(all[k + 2])
-	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4]]  # least triangles and greatest error of body, lamps, cabin
+	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4], [0, 0.01]]  # least triangles and greatest error of body, lamps, cabin, emblems
 	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	for g in 3:
+	for g in 4:
 		if groups[g].is_empty():
 			continue
 		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify

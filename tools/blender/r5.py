@@ -7,6 +7,7 @@ plastic bumpers that wrap around to the wheel arches.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from coachwork import *
 from seats import seating
 
@@ -198,8 +199,7 @@ def face(parts, skin, five):
     for z in (.626, .638, .650, .660):
         half = .416 - (z - .616) * .55
         parts.append(tube([ahead(x, z, -.012) for x in np.linspace(-half, half, 9)], .0035, CABIN, 4))
-    # A plain bright bar where the maker's emblem would be: never the real shape.
-    parts.append(tube([ahead(x, .704, .004) for x in (-.034, 0, .034)], .0055, CHROME, 6))
+    parts += badges.lozenge(badges.spot(skin, FROM_FRONT, (0, .716)), .076)
     parts += both(right)
     parts += wiper(skin, ((-.12, .932, -.56, .975), (.42, .938, .03, .985)))
 
@@ -233,10 +233,14 @@ def tail(parts, skin, five):
         parts.append(box(q + Vector((-s * .020, -.030, 0)), (.022, .026, .060), REFLECTOR, .005, 1, rot=(-.5, 0, 0)))
     q, nor, _ = FROM_BACK.shoot(skin, (0, .672))
     parts += [turned([(-.004, .020), (.010, .019), (.013, .013), (.013, 0)], 18, CHROME, q, nor), box(q + nor * .013, (.003, .004, .014), TRIM)]
-    for x, label in ((-.40, "1.1"), (.42, "TL")):
-        q, nor, _ = FROM_BACK.shoot(skin, (x, .690))
-        parts.append(box(q + nor * .003, (.105, .008, .024), TRIM, .003, 1))
-        parts.append(lettering(label, q + nor * .009, True, PLATE, .024))
+    if five:
+        parts += badges.label(badges.spot(skin, FROM_BACK, (-.400, .690), True), .118, .022, "RENAULT 5", PLATE, TRIM, .0125, .098)
+        parts += badges.shadowed(badges.spot(skin, FROM_BACK, (.400, .694), True), "Lauréate", .024, .125, bold=.0, slant=.35)
+        for s, frame in ((1, SIDE_R), (-1, SIDE_R.mirrored())):
+            parts.append(badges.word(badges.spot(skin, frame, (-1.290, coachline(-1.290) - .030), True), "TL", .032, TAIL, slant=.3, z1=.003))
+    else:
+        parts += badges.label(badges.spot(skin, FROM_BACK, (-.395, .690), True), .128, .025, "RENAULT 5", PLATE, BLUE, .0140, .108)
+        parts += badges.label(badges.spot(skin, FROM_BACK, (.415, .690), True), .048, .025, "TL", PLATE, TRIM, .0140)
     q = [back(x, z, .012) for x, z in ((.045, .962), (.115, 1.00), (.30, 1.035))]
     parts += [tube([back(.03, .940, .002), back(.045, .962, .016), back(.16, 1.012, .018)], .0045, TRIM, 5),
               tube(q, .005, TRIM, 5), turned([(0, .016), (.016, .013), (.018, 0)], 12, TRIM, back(.03, .938, 0), (0, -.7, .7))]

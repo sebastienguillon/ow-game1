@@ -6,6 +6,7 @@ bumper, a glass hatch that wraps around the tail in a black surround, a black li
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from renault9 import *
 from renault9 import top as saloon_top, warp as saloon_warp, corner as saloon_corner
 
@@ -99,7 +100,7 @@ def face(parts, skin):
     parts.append(patch("panel", skin, FROM_FRONT, rounded(box_of(-.660, .660, .568, .722), .006), TRIM, .002, .05))
     for z in np.linspace(.582, .708, 9):
         parts.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(-.306, .306, 9)], .0060, .012, PLASTIC, .1))
-    parts.append(box(ahead(0, .648, .016), (.017, .010, .058), RIM, .004, 2))
+    parts += badges.lozenge(badges.Place(ahead(0, .646, .012), (0, 1, .08)), .094)
     # Ribbed black corners, and a frame with a slim post between the lamps.
     right = [patch("corner", skin, CORNER_F, rounded(box_of(-.066, .048, .568, .722), .004), TRIM, .0035, .02)]
     right += [strip(skin, CORNER_F, [(-.060, z), (.040, z)], .0055, .006, PLASTIC, .03) for z in np.linspace(.582, .708, 9)]
@@ -121,6 +122,7 @@ def rear(parts, skin):
     parts += number_plate(Vector((0, back(0, .664, 0).y - .008, .664)), True, TRIM, PLATE, (.480, .104), label=PLATE_TEXT)
     at = back(0, .862, 0)
     parts += [box(at, (.040, .012, .040), TRIM, .005, 1), turned([(.004, .012), (.010, .011), (.011, 0)], 18, CHROME, at, (0, -1, 0))]
+    parts += badges.label(badges.spot(skin, FROM_BACK, (-.455, .764), True), .165, .021, "RENAULT 11 GTL", PLATE, TRIM, .0115, .150)
     parts.append(tube([(-.40, -1.66, .28), (-.42, -1.84, .285), (-.42, -1.91, .270)], .019, PLASTIC, 12))
 
 

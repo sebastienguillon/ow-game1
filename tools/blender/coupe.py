@@ -2,11 +2,12 @@
 See carkit.py for how to run it.
 
 Its cues are period ones: a wedge nose with four round lamps in a black grille, a fold along the flank, a
-long raked windscreen, louvres behind the side windows and a glass hatch. No badges, no maker's name.
+long raked windscreen, louvres behind the side windows and a glass hatch. The maker's lozenge in the grille, the model's name on the tail and in a round badge behind the windows.
 Its size matches the "coupe" preset in scripts/vehicles/vehicle_factory.gd.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE, WHEEL_R, WHEEL_X, WHEEL_W = 1.22, .293, .69, .175
@@ -230,6 +231,7 @@ def nose(skin, cuts, glass):
     # Grille bars between the lamps.
     for z in np.linspace(.486, .688, 13):
         out.append(tube([FROM_FRONT.shoot(skin, (x, z))[0] - Vector((0, .040, 0)) for x in np.linspace(-.335, .335, 7)], .0048, TRIM, 4))
+    out += badges.lozenge(badges.Place(FROM_FRONT.shoot(skin, (0, .588))[0] - Vector((0, .036, 0)), (0, 1, 0)), .082)
     for x in (-.338, .338):
         out.append(box(FROM_FRONT.shoot(skin, (x, .585))[0] - Vector((0, .055, 0)), (.007, .06, .225), TRIM))
     # Overriders.
@@ -284,6 +286,8 @@ def tail(skin, cuts):
     h = FROM_BACK.shoot(skin, (0, .765))
     out.append(turned([(0, .016), (.008, .015), (.010, .010), (.010, 0)], 12, CHROME, h[0], h[1]))
 
+    for x, text, wide in ((-.262, "RENAULT 17", .190), (.330, "TS", .036)):
+        out += badges.shadowed(badges.spot(skin, FROM_BACK, (x, .757), True), text, .0215, wide)
     bumper = rear_bumper()
     skin_b = Skin(bumper)
 
@@ -338,6 +342,11 @@ def sides(skin_b, skin_c, body_cuts, cabin_cuts):
         out.append(sweep(skin_b, f, [(.875, .3105), (-.885, .3105)], [(-.008, .0), (-.007, .005), (.007, .005), (.008, .0)], CHROME, False, .12))
         for ay, r in ((AXLE, ARCH_F), (-AXLE, ARCH_B)):
             out.append(flare(skin_b, f, ay, r))
+    # A round badge between the side windows and the louvres.
+    for f in SIDES:
+        disc = badges.spot(skin_c, f, (-.972, 1.066))
+        out += [badges.plate(disc, badges.circle(.036, 32), CHROME, 0, .005), badges.plate(disc, badges.circle(.0325, 32), TRIM, .004, .0056),
+                badges.word(disc.moved(-.007, .001), "17", .027, PLATE, .030, .005, .0064, .0), badges.word(disc.moved(.0175, -.0075), "TS", .0095, PLATE, .013, .005, .0064, .0)]
     # Fuel cap, on the left.
     h = SIDES[1].shoot(skin_b, (-1.515, .770))
     out.append(turned([(0, .055), (.006, .055), (.010, .051), (.009, .044), (.004, .041), (.004, .036), (.010, .031), (.015, .018), (.016, 0)], 24, CHROME, h[0], h[1]))
@@ -349,7 +358,7 @@ def sides(skin_b, skin_c, body_cuts, cabin_cuts):
     return out
 
 
-def top_side(skin_b, skin_c, body_cuts, glass):
+def top_side(skin_b, skin_c, body_cuts, cabin_cuts, glass):
     out = []
 
     def wider(outline, k, dy, middle):
@@ -364,6 +373,8 @@ def top_side(skin_b, skin_c, body_cuts, glass):
     # Hatch: black around the glass, a black lid below, a bright frame, and a small lip at the end.
     out.append(ribbon(skin_c, FROM_TOP, wider(REAR_GLASS, 1.035, .011, -1.4), .046, TRIM, .0012, True, .05, .001))
     out.append(patch("lid", skin_c, FROM_TOP, rounded(HATCH_LID, .01), TRIM, .005, .05))
+    # Hollow behind the lid, or the paint breaks through it in the light versions.
+    cabin_cuts.append(pocket(skin_c, FROM_TOP, rounded(mirror_x([(0, -1.650), (.556, -1.648), (.604, -1.962), (0, -1.964)]), .01), .020, TRIM, .08))
     out.append(ribbon(skin_c, FROM_TOP, rounded(HATCH, .02), .015, CHROME, .0020, True, .05, .005))
     lip = [FROM_TOP.shoot(skin_c, (x, -1.975))[0] for x in np.linspace(-.625, .625, 9)]
     out.append(tube([p + Vector((0, -.012, .006)) for p in lip], .012, TRIM, 8))
@@ -458,7 +469,7 @@ def build():
     body_cuts, cabin_cuts = [], []
     glass = [patch("glass", skin_c, f, rounded(WINDOW, .03), GLASS, -.005, .08) for f in SIDES]
     extra = nose(skin_b, body_cuts, glass) + tail(skin_b, body_cuts)
-    extra += sides(skin_b, skin_c, body_cuts, cabin_cuts) + top_side(skin_b, skin_c, body_cuts, glass) + interior()
+    extra += sides(skin_b, skin_c, body_cuts, cabin_cuts) + top_side(skin_b, skin_c, body_cuts, cabin_cuts, glass) + interior()
     for ay, r in ((AXLE, ARCH_F), (-AXLE, ARCH_B)):
         arch = [(ay + math.cos(a) * r, WHEEL_R + math.sin(a) * r) for a in np.linspace(0, 2 * math.pi, 44, False)]
         body_cuts += [prism(arch, "x", s * .52, s * 1.2, TRIM) for s in (1, -1)]
