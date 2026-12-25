@@ -131,7 +131,8 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   same line, so it cuts at fixed places. The test `_check_lanes` finds lanes that lie more than 0.8 m off the ground.
 - Bridges: the survey's lines on a deck are often missing or stop early. `BRIDGE_AXES` (`ground.py`) gives measured centre lines and `ROADWAYS` the part open to cars.
   The narrow canal bridges take their height from both landings. `crossings.py` draws the raised reaches of the canal on either side of the lock.
-- Only data under the Licence Ouverte (docs/CREDITS.md), never OpenStreetMap. The photos are to look at: nothing of them
+- Only data under the Licence Ouverte (docs/CREDITS.md), never the ODbL: no OpenStreetMap, and of opendata.paris.fr only the street survey (PCRS)
+  unless the page of a file says Licence Ouverte. The borders of the arrondissements (`ParisDistricts`) come from BD TOPO through `tools/paris/districts.py`. The photos are to look at: nothing of them
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
   to the ground wherever that is (moat, light wells).
