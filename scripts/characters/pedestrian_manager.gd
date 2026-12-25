@@ -58,6 +58,8 @@ var _clockwise := PackedByteArray()
 var _stride := PackedInt32Array()         ## Updated every this many ticks.
 var _crosswalk: Array[Vector3i] = []      ## The crosswalk in use (see _arm_key), if crossing.
 var _crossing := PackedByteArray()
+var _goal_y := PackedFloat32Array()       ## Target ground height along the current sidewalk link (Paris).
+var _slope := PackedFloat32Array()        ## Height change per meter along the current sidewalk link (Paris).
 
 var _free: Array[int] = []
 var _on_crosswalks := {}                  ## Vector3i -> Array of indices
@@ -66,6 +68,9 @@ var _idle_bodies: Array[RigidBody3D] = []
 var _view := CrowdView.new()
 var _rng := RandomNumberGenerator.new()
 var _tick_count := 0
+var _cam_pos := Vector3.ZERO
+var _cam_fwd := Vector3.FORWARD
+var _has_cam := false
 
 
 func _ready() -> void:
@@ -78,15 +83,17 @@ func _ready() -> void:
 func _resize(count: int) -> void:
 	var old := state.size()
 	for a: Variant in [state, pos, step, left, walk_speed, flee, _yaw, _turning, _cos, _sin, _size, _inset, _block,
-			_corner, _clockwise, _stride, _crosswalk, _crossing]:
+			_corner, _clockwise, _stride, _crosswalk, _crossing, _goal_y, _slope]:
 		a.resize(count)
 	for i in range(count - 1, old - 1, -1):
 		_free.append(i)
 	_view.resize(count)
 	for i in count:
 		if state[i] == WALKING:
-			_write(i, 0.0, 0.0)
+			_view.set_motion(i, walk_speed[i] * (3.2 if flee[i] > 0.0 else 1.0), flee[i] > 0.0)
+			_write(i, walk_speed[i], 0.0)
 			_view.snap(i)
+	_view.flush()
 
 
 func _physics_process(delta: float) -> void:
@@ -99,6 +106,10 @@ func _tick(delta: float) -> void:
 	_tick_count += 1
 	if target_count > state.size():
 		_resize(target_count)
+	_has_cam = camera != null
+	if _has_cam:
+		_cam_pos = camera.global_position
+		_cam_fwd = -camera.global_basis.z
 	var n := state.size()
 	for i in n:
 		if state[i] == WALKING:
@@ -110,21 +121,23 @@ func _tick(delta: float) -> void:
 	if _tick_count % 30 == 1:
 		var reach := Vector3(despawn_distance + 60.0, 20.0, despawn_distance + 60.0)
 		_view.bounds(AABB(focus - reach, reach * 2.0))
-	if _tick_count % 8 == 0:
+	if _tick_count % 12 == 0:
 		_view.choose_near(state, pos, _stride, focus)
 	_cars_versus_people()
 	_update_ragdolls(delta)
 	for k in 3:
 		if alive < target_count:
 			_try_spawn(false)
+	_view.flush()
 
 
 ## Fills the sidewalks at once, for the start of the game.
 func prefill() -> void:
 	for i in target_count * 4:
 		if alive >= target_count:
-			return
+			break
 		_try_spawn(true)
+	_view.flush()
 
 
 ## Those with a skeleton: the nearest ones.
@@ -136,12 +149,18 @@ func people_near() -> Array:
 func _review(i: int) -> void:
 	if state[i] != WALKING:
 		return
-	var d := pos[i].distance_to(focus)
-	if d > despawn_distance:
+	var p := pos[i]
+	var d2 := p.distance_squared_to(focus)
+	if d2 > despawn_distance * despawn_distance:
 		_remove(i)
+		return
+	if flee[i] > 0.0:
+		_stride[i] = 1
+	elif _has_cam and d2 > 625.0 and _cam_fwd.dot(p - _cam_pos) < -4.0:
+		_stride[i] = 16
 	else:
-		_stride[i] = 1 if d < 50.0 else (2 if d < 100.0 else (4 if d < 150.0 else 8))
-		_view.review(i, d)
+		_stride[i] = 1 if d2 < 784.0 else (2 if d2 < 4225.0 else (4 if d2 < 13225.0 else 8))
+	_view.review(i, sqrt(d2))
 
 
 # --- Walking -----------------------------------------------------------------------
@@ -150,33 +169,40 @@ func _walk(i: int, delta: float) -> void:
 	var speed := walk_speed[i]
 	if flee[i] > 0.0:
 		flee[i] -= delta
-		speed *= 3.2
+		if flee[i] <= 0.0:
+			flee[i] = 0.0
+			_view.set_motion(i, speed, false)
+		else:
+			speed *= 3.2
 	var s := speed * delta
 	if left[i] <= s:
 		_arrive(i)
 	left[i] -= s
 	var p := pos[i] + step[i] * s
-	if hilly or _crossing[i] == 1:
+	if hilly:
+		if _crossing[i] == 1 or _view.is_near(i):
+			p.y = move_toward(p.y, City.ground_height(p.x, p.z), 2.5 * delta)
+		else:
+			p.y = move_toward(p.y, _goal_y[i], absf(_slope[i]) * s + 0.1 * delta)
+	elif _crossing[i] == 1:
 		p.y = move_toward(p.y, City.ground_height(p.x, p.z), 2.5 * delta)
 	elif p.y != City.CURB_H:
 		p.y = move_toward(p.y, City.CURB_H, 2.5 * delta)
 	pos[i] = p
-	if _turning[i] == 1:
+	var turned := _turning[i] == 1
+	if turned:
 		var dir := step[i]
 		var goal := atan2(-dir.x, -dir.z)
 		_yaw[i] = lerp_angle(_yaw[i], goal, minf(TURN_RATE * delta, 1.0))
 		if absf(angle_difference(_yaw[i], goal)) < 0.01:
 			_turning[i] = 0
 		_face(i)
-	_write(i, speed, s)
+	_view.show_flat(i, _cos[i], _sin[i], _size[i], p, speed, turned)
 
 
-## Shows the person where they are now; the engine interpolates between ticks. `moved` is the
-## distance covered since the last time.
-func _write(i: int, speed: float, moved: float) -> void:
-	var c := _cos[i]
-	var s := _sin[i]
-	_view.show_person(i, Transform3D(Vector3(c, 0.0, -s), Vector3(0.0, _size[i], 0.0), Vector3(s, 0.0, c), pos[i]), speed, moved)
+## Shows the person where they are now; the engine interpolates between ticks.
+func _write(i: int, speed: float, _moved: float) -> void:
+	_view.show_flat(i, _cos[i], _sin[i], _size[i], pos[i], speed)
 
 
 func _face(i: int) -> void:
@@ -272,6 +298,8 @@ func _scare(i: int, from: Vector3) -> void:
 func _run_off(i: int) -> void:
 	if flee[i] <= 0.0:
 		startled.emit(pos[i], CrowdView.is_woman(i), false)
+		_stride[i] = 1
+		_view.set_motion(i, walk_speed[i] * 3.2, true)
 	flee[i] = 2.5
 
 
@@ -321,7 +349,8 @@ func _place_person(i: int, p: Vector3) -> void:
 func _show_new(i: int) -> void:
 	_yaw[i] = atan2(-step[i].x, -step[i].z)
 	_face(i)
-	_write(i, 0.0, 0.0)
+	_view.set_motion(i, walk_speed[i], false)
+	_write(i, walk_speed[i], 0.0)
 	_view.snap(i)
 
 

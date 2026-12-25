@@ -6,7 +6,7 @@ extends RefCounted
 enum { AWAY, COPY, REAL, TAKEN }
 
 const SEEN := 230.0             ## Parked cars are shown up to here (m)...
-const NEAR := 32.0              ## ...and are real ones closer than this.
+const NEAR := 16.0              ## ...and are real ones closer than this.
 const FULL := 0.86              ## Share of the spaces in use.
 const CELL := 50.0
 
@@ -59,7 +59,7 @@ func fill() -> void:
 
 
 func tick(count: int) -> void:
-	if count % 5 == 0:
+	if count % 10 == 0:
 		_look_around(3)
 	for i: int in _real:
 		_watch(i)
@@ -67,21 +67,25 @@ func tick(count: int) -> void:
 
 func _look_around(most: int) -> void:
 	var focus := _traffic.focus
+	var seen_out2 := (SEEN + 20.0) * (SEEN + 20.0)
+	var near2 := NEAR * NEAR
+	var shad_in2 := TrafficManager.SHADOW_REACH * TrafficManager.SHADOW_REACH
+	var shad_out2 := (TrafficManager.SHADOW_REACH + 12.0) * (TrafficManager.SHADOW_REACH + 12.0)
 	for k in range(_shown.size() - 1, -1, -1):
 		var i := _shown[k]
-		var d := _place[i].origin.distance_to(focus)
+		var d2 := _place[i].origin.distance_squared_to(focus)
 		if _state[i] == COPY:
-			if d > SEEN + 20.0:
+			if d2 > seen_out2:
 				_batch[i].remove(-1 - i)
 				_state[i] = AWAY
 				_shown.remove_at(k)
-			elif d < NEAR and most > 0:
+			elif d2 < near2 and most > 0:
 				most -= 1
 				_batch[i].remove(-1 - i)
 				_make_real(i)
 			else:
 				var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
-				var want := fleet.close if d < TrafficManager.SHADOW_REACH + (12.0 if _batch[i] == fleet.close else 0.0) else fleet.distant
+				var want := fleet.close if d2 < (shad_out2 if _batch[i] == fleet.close else shad_in2) else fleet.distant
 				if want != _batch[i]:
 					_batch[i].remove(-1 - i)
 					_copy(i, want)
@@ -90,16 +94,17 @@ func _look_around(most: int) -> void:
 	if _last.distance_squared_to(focus) < 100.0:
 		return
 	_last = focus
+	var seen2 := SEEN * SEEN
 	var reach := ceili(SEEN / CELL)
 	var c := Vector2i(floori(focus.x / CELL), floori(focus.z / CELL))
 	for dz in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
 			for i: int in _cells.get(c + Vector2i(dx, dz), []):
 				if _state[i] == AWAY:
-					var d := _place[i].origin.distance_to(focus)
-					if d < SEEN:
+					var d2 := _place[i].origin.distance_squared_to(focus)
+					if d2 < seen2:
 						var fleet: TrafficManager.Fleet = _traffic.fleet_of(_kind[i])
-						_copy(i, fleet.close if d < TrafficManager.SHADOW_REACH else fleet.distant)
+						_copy(i, fleet.close if d2 < shad_in2 else fleet.distant)
 						_state[i] = COPY
 						_shown.append(i)
 
@@ -127,8 +132,8 @@ func _watch(i: int) -> void:
 	if v.controller != null or v.occupied:
 		_let_go(i, v)
 		return
-	var d := _place[i].origin.distance_to(_traffic.focus)
-	if d > NEAR + 10.0:
+	var d2 := _place[i].origin.distance_squared_to(_traffic.focus)
+	if d2 > (NEAR + 10.0) * (NEAR + 10.0):
 		_real.erase(i)
 		v.stand_still(false)
 		_traffic.return_vehicle(v)

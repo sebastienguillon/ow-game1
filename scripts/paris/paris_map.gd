@@ -59,7 +59,7 @@ static func open() -> ParisMap:
 		if not m._lamps.has(cell):
 			m._lamps[cell] = []
 		(m._lamps[cell] as Array).append(Vector4(lamps[i], lamps[i + 1], lamps[i + 2], lamps[i + 3]))
-	m.roads = ParisRoads.open()
+	m.roads = ParisRoads.open(m)
 	return m
 
 

@@ -178,8 +178,18 @@ static func _load_street() -> void:
 
 # --- Cars -----------------------------------------------------------------------------------
 
-## A mesh of a car model ("rolltop", "coupe" or "landau"): its "body", "glass", "wheel" or "far".
+## A mesh of a car model ("rolltop", "coupe" or "landau"): its "body", "glass", "wheel", "far", or optional "tiny".
 static func car_mesh(model: String, part: String) -> Mesh:
+	_load_car(model)
+	return _car_meshes[model][part]
+
+
+static func has_car_mesh(model: String, part: String) -> bool:
+	_load_car(model)
+	return (_car_meshes[model] as Dictionary).has(part)
+
+
+static func _load_car(model: String) -> void:
 	if not _car_meshes.has(model):
 		var parts := {}
 		var scene := (load("res://assets/vehicles/%s.glb" % model) as PackedScene).instantiate()
@@ -189,7 +199,6 @@ static func car_mesh(model: String, part: String) -> Mesh:
 			parts[String(mi.name)] = m
 		scene.free()
 		_car_meshes[model] = parts
-	return _car_meshes[model][part]
 
 
 ## Adds the dark patch on the road under a car to `mesh`. `half` is half the car's width and length,

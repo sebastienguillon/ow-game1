@@ -8,9 +8,9 @@ extends Node3D
 const GUEST := 5             ## Numbers per guest: place, angle, a number for who it is.
 const CELL := 60.0
 const REACH := 120.0         ## Up to here you see guests (m)...
-const DISTANT := 42.0        ## ...from here on with fewer triangles and no shadow.
+const DISTANT := 32.0        ## ...from here on with fewer triangles and no shadow.
 const NEAR := 14.0           ## Closer ones get a skeleton...
-const POOL := 3              ## ...at most this many of each model.
+const POOL := 2              ## ...at most this many of each model.
 const CLIPS := ["sit", "chat"]
 const FRAMES := 24
 const EVERY := 12            ## Ticks between two looks around.
@@ -31,6 +31,9 @@ var _models: Array[Model] = []
 var _batch := {}                            ## Guest -> the InstanceBatch that draws it.
 var _near := {}                             ## Guest -> Person.
 var _tick := 0
+var _last_focus := Vector3(INF, 0.0, 0.0)
+var _last_hour := -10.0
+var _more := false
 
 
 func _ready() -> void:
@@ -70,6 +73,9 @@ func talkers() -> Array:
 func _physics_process(_delta: float) -> void:
 	_tick += 1
 	if _tick % EVERY == 0:
+		if not _more and _last_focus.distance_squared_to(focus) < 9.0 and absf(hour - _last_hour) < 0.08:
+			last_ms = 0.0
+			return
 		var t := Time.get_ticks_usec()
 		look_around(AT_ONCE)
 		last_ms = (Time.get_ticks_usec() - t) * 0.001
@@ -88,6 +94,9 @@ func _place(i: int) -> Transform3D:
 
 ## Shows and hides guests as the player moves, at most `most` new ones.
 func look_around(most: int) -> void:
+	_last_focus = focus
+	_last_hour = hour
+	_more = false
 	var full := busy(hour)
 	var ranked: Array = []
 	var wanted := {}
@@ -137,14 +146,18 @@ func look_around(most: int) -> void:
 		if now != null:
 			now.remove(i)
 		elif most <= 0:
+			_more = true
 			continue
 		else:
 			most -= 1
 		_join(i, best)
-	var box := AABB(focus - Vector3(REACH + 20.0, 20.0, REACH + 20.0), Vector3(REACH + 20.0, 20.0, REACH + 20.0) * 2.0)
+	var close_box := AABB(focus - Vector3(DISTANT + 16.0, 20.0, DISTANT + 16.0), Vector3(DISTANT + 16.0, 20.0, DISTANT + 16.0) * 2.0)
+	var far_box := AABB(focus - Vector3(REACH + 20.0, 20.0, REACH + 20.0), Vector3(REACH + 20.0, 20.0, REACH + 20.0) * 2.0)
 	for m in _models:
-		m.close.mm.custom_aabb = box
-		m.distant.mm.custom_aabb = box
+		m.close.mm.custom_aabb = close_box
+		m.distant.mm.custom_aabb = far_box
+		m.close.flush()
+		m.distant.flush()
 
 
 func _who(i: int) -> int:

@@ -19,13 +19,14 @@ func _ready() -> void:
 
 
 func _tick(delta: float) -> void:
-	super(delta)
 	parking.tick(_tick_count)
+	super(delta)
 
 
 func prefill() -> void:
 	super()
 	parking.fill()
+	flush_fleets()
 
 
 func _make_driver() -> AIDriver:

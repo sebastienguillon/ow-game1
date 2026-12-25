@@ -1402,11 +1402,9 @@ func _check_voices() -> void:
 	check(not sounds.voices.any(func(x: CarVoice) -> bool: return x.in_use()), "none of them from far away")
 
 	# A driver stuck behind the player's car.
+	_clear_street(tm, City.intersection_pos(Vector2i(-4, -5)) + Vector3(48.0, 0.0, City.lane_offset(0)))
 	var ai := tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
-	await frames(20)
 	var ahead := ai._point_ahead(28.0)
-	_clear_street(tm, ahead)
-	ai = tm.spawn_car(Vector2i(-4, -5), Vector2i(1, 0), 0, 20.0, "rolltop")
 	var mine := VehicleFactory.create("coupe", Color.WHITE)
 	world.add_child(mine)
 	mine.place(ahead + Vector3.UP * mine.ride_height, ai.fwd)
