@@ -498,12 +498,12 @@ def bars(skin, frame, half_width_at, zs, depth, r, material):
         out.append(tube(pts, r, material, 6))
     return out
 
-def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM):
+def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM, label="7KR 4127"):
     """A number plate facing forwards, or backwards with `back`."""
     s = -1 if back else 1
     parts = [box(center, (size[0], .012, size[1]), paper, .004, 1),
              box(center + Vector((0, -.004 * s, 0)), (size[0] + .02, .010, size[1] + .02), edge, .004, 1)]
-    return parts + [lettering("7KR 4127", center + Vector((0, .0068 * s, 0)), back, ink, min(.095, size[0] * .205))]
+    return parts + [lettering(label, center + Vector((0, .0068 * s, 0)), back, ink, min(.095, size[0] * (1.435 / len(label))))]
 
 
 def lettering(label, center, back, ink, height):
@@ -652,7 +652,8 @@ def shade_open_sky(o, lift, rays=48):
                     tot += c
                     if tree.ray_cast(start, q2, 1.2)[0] is None:
                         got += c
-                cache[key] = got / tot
+                # Decimation can leave a zero-area corner with no normal.
+                cache[key] = got / tot if tot else 1.0
             vals[li, :3] = cache[key]
     att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
     att.data.foreach_set("color_srgb", vals.ravel())

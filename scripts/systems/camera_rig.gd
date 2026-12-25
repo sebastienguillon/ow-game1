@@ -100,7 +100,8 @@ func _process(delta: float) -> void:
 		pitch = lerpf(pitch, _tilt, 1.0 - exp(-2.0 * delta))
 		desired_dist = 6.8 + clampf(speed / 50.0, 0.0, 1.0) * 2.2
 		fov = 70.0 + clampf(speed / 45.0, 0.0, 1.0) * 14.0
-		_pivot = _pivot.lerp(t.origin + Vector3.UP * 1.7, 1.0 - exp(-14.0 * delta))
+		var lift := maxf(1.7, v.half_extents.y * 2.0 + 0.26)
+		_pivot = _pivot.lerp(t.origin + Vector3.UP * lift, 1.0 - exp(-14.0 * delta))
 		arm.position = Vector3.ZERO
 	else:
 		_pivot = _pivot.lerp(t.origin + Vector3.UP * 1.55, 1.0 - exp(-20.0 * delta))
@@ -122,4 +123,5 @@ func snap() -> void:
 	_heading = _heading_of(target.global_basis)
 	_side = 0.0
 	yaw = _heading
-	_pivot = target.global_position + Vector3.UP * (1.7 if vehicle_mode else 1.55)
+	var lift := maxf(1.7, (target as Vehicle).half_extents.y * 2.0 + 0.26) if vehicle_mode else 1.55
+	_pivot = target.global_position + Vector3.UP * lift
