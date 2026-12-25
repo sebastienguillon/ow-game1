@@ -54,7 +54,7 @@ func _run() -> void:
 		"golf1": _test_vehicle.bind("golf1"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
-		"sounds": _test_sounds, "city_sounds": _test_city_sounds,
+		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 	}
 	for name: String in groups:
 		if only == "" or only == name:
@@ -1748,3 +1748,165 @@ func _test_crowd() -> void:
 	check(pm.state[victim] == PedestrianManager.DOWN, "someone hit at speed is knocked down")
 	await frames(120)
 	check(pm.pos[victim].y > -0.5 and pm.pos[victim].y < 4.0, "and ends up on the ground (y %.2f)" % pm.pos[victim].y)
+
+
+func _mesh_tris(m: Mesh) -> int:
+	if m == null:
+		return -1
+	var tot := 0
+	for s in m.get_surface_count():
+		var a: Array = m.surface_get_arrays(s)
+		if a[Mesh.ARRAY_INDEX] != null:
+			tot += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		elif a[Mesh.ARRAY_VERTEX] != null:
+			tot += (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return tot
+
+
+## Automated performance & asset budget guardrails (see CLAUDE.md).
+func _test_budgets() -> void:
+	# 1. Vehicle model LODs, wheel budgets, distant batches, and pool size.
+	var seen_models := {}
+	var bad_far := []
+	var bad_tiny := []
+	var bad_wheel := []
+	var bad_distant := []
+	for kind: String in VehicleFactory.KINDS:
+		var model: String = VehicleFactory.preset_of(kind)["model"]
+		var dm := VehicleFactory.distant_mesh(kind)
+		if dm.get_surface_count() != 1:
+			bad_distant.append("%s(%d)" % [kind, dm.get_surface_count()])
+		if seen_models.has(model):
+			continue
+		seen_models[model] = true
+		var far_t := _mesh_tris(Look.car_mesh(model, "far"))
+		var wheel_t := _mesh_tris(Look.car_mesh(model, "wheel"))
+		var tiny_t := _mesh_tris(Look.car_mesh(model, "tiny")) if Look.has_car_mesh(model, "tiny") else -1
+		if far_t <= 0 or far_t > 3000:
+			bad_far.append("%s(%d)" % [model, far_t])
+		if tiny_t <= 0 or tiny_t > 1800:
+			bad_tiny.append("%s(%d)" % [model, tiny_t])
+		if wheel_t <= 0 or wheel_t > 2800:
+			bad_wheel.append("%s(%d)" % [model, wheel_t])
+	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
+	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
+	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])
+	check(bad_distant.is_empty(), "distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
+	var pool_total := 0
+	for n: int in TrafficManager.POOL.values():
+		pool_total += n
+	check(pool_total <= 32, "TrafficManager.POOL stays lean at startup (%d pooled cars)" % pool_total)
+
+	# 2. Tree shadow proxies and bush budgets.
+	var bad_trees := []
+	for name: String in ["shade", "round_shade", "plane_shade"]:
+		var t := _mesh_tris(Look.thing_mesh(name))
+		if t <= 0 or t > 2200:
+			bad_trees.append("%s(%d)" % [name, t])
+	for name: String in ["far_shade", "round_far_shade", "plane_far_shade"]:
+		var t := _mesh_tris(Look.thing_mesh(name))
+		if t <= 0 or t > 450:
+			bad_trees.append("%s(%d)" % [name, t])
+	var bush_t := _mesh_tris(Look.thing_mesh("bush"))
+	if bush_t <= 0 or bush_t > 500:
+		bad_trees.append("bush(%d)" % bush_t)
+	check(bad_trees.is_empty(), "tree shadow proxies and bush stay within triangle budgets (%s)" % [bad_trees])
+
+	# 3. Surface normal maps capped at <= 1024 px in .import files.
+	var dir := DirAccess.open("res://assets/surfaces")
+	var normals_checked := 0
+	var bad_normals := []
+	if dir != null:
+		for f: String in dir.get_files():
+			if not f.ends_with("_normal.webp.import"):
+				continue
+			normals_checked += 1
+			var text := FileAccess.get_file_as_string("res://assets/surfaces/" + f)
+			var limit := 0
+			for line in text.split("\n"):
+				if line.begins_with("process/size_limit="):
+					limit = int(line.trim_prefix("process/size_limit="))
+					break
+			if limit <= 0 or limit > 1024:
+				bad_normals.append("%s(%d)" % [f, limit])
+	check(normals_checked >= 15 and bad_normals.is_empty(), "%d surface normal maps capped <= 1024 px (%s)" % [normals_checked, bad_normals])
+
+	# 4. Rendering settings: occlusion culling, MSAA <= 2x, 2-split shadows, dusk/night-only Glow.
+	check(bool(ProjectSettings.get_setting("rendering/occlusion_culling/use_occlusion_culling", false)), "occlusion culling is enabled in project.godot")
+	var msaa := int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0))
+	check(msaa <= 1, "MSAA stays at 2x or lower (setting %d)" % msaa)
+	var env := Environment.new()
+	var sun := DirectionalLight3D.new()
+	var moon := DirectionalLight3D.new()
+	world.add_child(sun)
+	world.add_child(moon)
+	Look.light(env, sun)
+	check(sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS and not sun.directional_shadow_blend_splits,
+		"sun uses 2 unblended shadow splits")
+	var light := CityLight.create()
+	world.add_child(light)
+	var lamps := StreetLamps.new()
+	world.add_child(lamps)
+	var tod := TimeOfDay.new()
+	tod.sun = sun
+	tod.moon = moon
+	tod.env = env
+	tod.city_light = light
+	tod.lamps = lamps
+	world.add_child(tod)
+	tod.hour = 14.0
+	tod.apply()
+	var day_glow := env.glow_enabled
+	tod.hour = 22.0
+	tod.apply()
+	var night_glow := env.glow_enabled
+	check(not day_glow and night_glow, "Glow is off by day and on at night")
+
+	# 5. Shader invariants: dedicated lightweight far shaders and no per-vertex inverse(MODEL_MATRIX).
+	check(ParisLook.far_material().shader != ParisLook.material().shader and ParisLook.far_wall_material().shader != ParisLook.wall_material().shader,
+		"distant Paris sheets use dedicated lightweight far shaders")
+	check(ParisLook.around_material().shader == ParisLook.far_material().shader and ParisLook.around_wall_material().shader == ParisLook.far_wall_material().shader,
+		"outer around blocks share the lightweight far shaders")
+	var bad_shaders := []
+	for path: String in ["res://shaders/leaves.gdshaderinc", "res://shaders/bark.gdshader"]:
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			var code := line.split("//")[0]
+			if code.contains("inverse(MODEL_MATRIX)"):
+				bad_shaders.append(path)
+				break
+	check(bad_shaders.is_empty(), "foliage shaders avoid per-vertex inverse(MODEL_MATRIX) (%s)" % [bad_shaders])
+
+	# 6. Paris 19.2 km2 lazy startup, occluders, and ParisAround invariants.
+	var map := ParisMap.open()
+	City.paris = map
+	var lazy_walk := 0
+	for y in map.roads.walk_y:
+		if is_nan(y):
+			lazy_walk += 1
+	check(lazy_walk == map.roads.walk.size() and lazy_walk > 100000, "ParisRoads.walk_y stays 100%% lazy at startup (%d verts)" % lazy_walk)
+	var h0 := map.roads.walk_height(0)
+	check(not is_nan(h0) and not is_nan(map.roads.walk_y[0]), "walk_height() computes and caches on first access")
+
+	var tr := ParisTraffic.new()
+	world.add_child(tr)
+	tr.focus = ParisMap.START
+	var eager_park := tr.parking._place_ready.count(1)
+	tr.parking.fill()
+	var filled_park := tr.parking._place_ready.count(1)
+	check(eager_park == 0 and filled_park > 50 and filled_park < map.roads.spaces.size() / 20,
+		"ParisParking computes transforms lazily (%d at init, %d of %d after fill)" % [eager_park, filled_park, map.roads.spaces.size()])
+
+	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
+	check(ch.occluder != null, "Paris chunks build building-wall occluders")
+	ch.dispose()
+
+	var around := ParisAround.new()
+	world.add_child(around)
+	around.start()
+	around.finish(light)
+	var dup_sheet_specks := 0
+	for i in around._n_sheets:
+		dup_sheet_specks += around._parts[i].specks.size()
+	check(dup_sheet_specks == 0 and around._woods.size() > 0, "ParisAround registers far-sheet trees once (no duplicate CityChunk specks)")
+	check(around._landmarks.size() < map.landmarks, "far-only landmark LODs skip shadow tracking (%d of %d tracked)" % [around._landmarks.size(), map.landmarks])
+	City.paris = null

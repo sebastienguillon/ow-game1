@@ -21,6 +21,37 @@ What that means in practice:
 - Cost must depend on what is near the player, never on the size of the map.
 - Measure before and after any change that can cost frame time. Write the numbers down in README.md.
 
+### Performance budgets and defaults (checked by `tests/test_all.gd --only=budgets`)
+
+Follow these rules by default on all new features, assets, shaders, and map additions:
+
+- **Vehicles (`tools/blender/carkit.py`):** always export via `carkit.run()`, which generates `far` (≤ 3,000 tris)
+  and `tiny` (≤ 1,800 tris, used beyond 105 m and for distant shadow proxies). Keep wheels ≤ 2,800 tris (24 radial
+  steps on tires/rims, bevel `seg=1` on small slots). Keep `TrafficManager.POOL` minimal (1–3 per preset; more are
+  created on demand). Distant traffic batches (`Fleet.distant`) must never attach `car_ground` decals.
+- **Trees & props (`tools/blender/tree.py`):** never cast shadows from alpha-tested leaf cards; keep `shade` proxies
+  ≤ 2,200 tris and `far_shade` ≤ 450 tris. In Paris detail chunks, batch trees in 3×3 cells (`ParisDetail._batch_trees`)
+  with `near` → `far` → `tiny` LODs, and keep sparse prop modules (≤ 24 instances/chunk) in a single MultiMesh instead
+  of splitting into 4 quadrants.
+- **Textures & VRAM:** cap all `assets/surfaces/*_normal.webp.import` files at `process/size_limit=1024` (color maps
+  stay full res). Load individual textures with `ResourceLoader.CACHE_MODE_IGNORE` when packing `Texture2DArray`s so
+  temporary 2D textures aren't pinned in VRAM. Compress static chunk/landmark meshes with `Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES`.
+- **Rendering, shadows & post-FX:** keep occlusion culling enabled (`project.godot`, inset `ArrayOccluder3D` on Paris
+  chunks), 2× MSAA (`msaa_3d = 1`), 2-split sun shadows (`SHADOW_PARALLEL_2_SPLITS`, `3072`, `SHADOW_QUALITY_SOFT_LOW`),
+  half-res `ENV_SSAO_QUALITY_LOW`, and Glow enabled only at dusk/night (`TimeOfDay.apply()`). Never enable shadows on
+  distant `far` sheets, merged outer `around` blocks, or `ChunkDetail` / `CityChunk` / landmark instances beyond
+  `Look.SHADOW_REACH`. Keep `ParisAround` far-sheet trees out of `CityChunk.specks` so they are never registered twice.
+- **Shaders:** keep close-up shaders (`paris.gdshader`, `paris_wall.gdshader`) lean — put distant (>400 m) geometry on
+  dedicated lightweight shaders (`paris_far.gdshader`, `paris_wall_far.gdshader`) instead of adding heavy branches to
+  near shaders (extra register pressure hurts warp occupancy on RTX 2060 Super). Never call `inverse(MODEL_MATRIX)` in a
+  vertex shader (use orthogonal dot-div-len2). Guard expensive fragment effects (reflections, cracks, room raycasts,
+  car specular details) by view distance (`VERTEX.z`), and put `patchwork` checks first in `if/else` (never `return;` in
+  Godot `vertex()`/`fragment()`).
+- **CPU simulation & O(1) startup:** any table that grows with map area (footpath heights, parking transforms, street
+  furniture, signals) must be spatially bucketed and computed lazily on first visibility/access, or loaded on worker
+  threads in parallel. Batch MultiMesh updates through `InstanceBatch` (`multimesh_set_buffer_interpolated`), animate
+  distant crowds on the GPU (`person_far.gdshader`), and stride off-camera / distant AI updates.
+
 ## Rules the code follows
 
 - **No node per crowd member or per distant car.** They are entries in arrays, drawn with `InstanceBatch`, a MultiMesh
@@ -169,11 +200,11 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   positions: change `StreetLayout.LAMPS` in both places. The nearest ones are real lights (`StreetLamps`).
 - Models come from `tools/blender/*.py` (Blender 5.3; people also need the MPFB add-on and its MakeHuman assets).
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
-- Cars: `carkit.py` holds what all car scripts share, `rolltop.py`, `coupe.py` and `landau.py` the shapes. A new model needs its own
+- Cars: `carkit.py` holds what all car scripts share (and exports `far` and `tiny` LODs automatically via `run()`). A new model needs its own
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
   middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
-  `TrafficManager.POOL`, colours, and a test group. Look at the light version too (`far`, from 32 m on): what gets mangled
-  there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
+  `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
+  from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
