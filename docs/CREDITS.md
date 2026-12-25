@@ -36,6 +36,13 @@ and the [City of Paris on Parc Monceau](https://www.paris.fr/lieux/parc-monceau-
 The game retains the [former name of Pont Eugène-Varlin](https://mairie10.paris.fr/pages/les-passerelles-du-canal-saint-martin-porteront-les-noms-de-grandes-comediennes-20731)
 and omits the modern [rooftop garden above the tracks at Gare de l’Est](https://www.paris.fr/lieux/jardin-marielle-franco-19534).
 
+On Montmartre, references include the [basilica’s description of its façade](https://www.sacre-coeur-montmartre.com/decouvrir/patrimoine-et-art-sacre/lentree-et-sa-facade/),
+the Musée Carnavalet’s view of [Le Radet](https://www.parismuseescollections.paris.fr/fr/musee-carnavalet/oeuvres/le-moulin-le-radet-ancien-moulin-de-la-galette-a-montmartre-montmartre-0)
+and the City’s accounts of the [cemetery and Pont Caulaincourt](https://www.paris.fr/lieux/cimetiere-de-montmartre-5061),
+[Square des Batignolles](https://www.paris.fr/pages/sept-choses-a-savoir-sur-le-square-des-batignolles-23593)
+and the [later redevelopment at Clichy-Batignolles](https://www.paris.fr/pages/clichy-batignolles-17e-2379/).
+The [RATP history of line 2](https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-ligne-2) informed the elevated railway.
+
 ## Made for this game, and fonts
 
 The shop and street names in `assets/surfaces/signs.png`, `signs_paris.png` and `assets/paris/names.png` are drawn with

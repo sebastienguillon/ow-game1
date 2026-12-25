@@ -26,13 +26,16 @@ NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue X
     "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée", "Galerie", "Péristyle",
     "Rue Pierre Lescot", "Rue de la Ferronnerie", "Rue des Innocents", "Rue de la Cossonnerie", "Rue des Prêcheurs", "Rue Quincampoix", "Rue de Venise", "Rue Brisemiche", "Rue Brantôme",
     "Rue Bernard de Clairvaux", "Rue Nicolas Flamel", "Rue de la Reynie", "Rue Aubry", "Rue des Lombards", "Rue Courtalon", "Rue Sainte-Opportune", "Place Sainte-Opportune", "Rue de la Lingerie",
-    "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim")
+    "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim",
+    # Restricted drives through gated courtyards and the promenade in the 17th.
+    "Square du Graisivaudan", "Square de Vivarais", "Rue de la Crèche", "PROM BERNARD LAFAY")
 NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # people get to the Arc de Triomphe through a tunnel
 # The survey loses the curbs in a square or yard. Keep to the width in the register there.
 KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin", "Rue Charles V", "Rue du Petit Musc", "Rue Albert Thomas",
     "PONT D'AUSTERLITZ", "R JEAN FOURASTIE", "Rue de la Rosière", "Rue de Lourmel", "Rue Auguste Comte", "Rue Berthollet",
     "Quai Saint-Bernard", "Rue Soufflot", "Boulevard de Courcelles", "Avenue de Villiers", "Rue Léon Droux",
-    "Rue Bossuet", "Avenue Trudaine", "Rue de Chéroy", "PONT MARIA CASARES")
+    "Rue Bossuet", "Avenue Trudaine", "Rue de Chéroy", "PONT MARIA CASARES",
+    "Rue du Mont Cenis", "Rue de Saussure", "Rue Jean Oestreicher")
 # On these tight turns keep going into the junction a little longer to clear the corner house.
 WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
     ("Rue du Pas de la Mule", "Rue des Tournelles"), ("Boulevard Saint-Germain", "Quai Saint-Bernard")}

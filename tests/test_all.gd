@@ -733,6 +733,7 @@ func _test_paris() -> void:
 	await _check_eastern_routes(game)
 	await _check_southern_routes(game)
 	await _check_northern_routes(game)
+	await _check_montmartre(game)
 	await _check_palaces(game)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
@@ -821,6 +822,10 @@ func _check_far_side(game: Node) -> void:
 	count.call()
 	check(near.distance_to(Vector2(676, -2821)) < 30.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
 			"the player can jump from Montparnasse to Gare du Nord with every chunk drawn once (wrong: %s)" % [twice])
+	to = await _visit(game, Vector2(-172, -3528))
+	count.call()
+	check(to.y > 90.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
+			"the player stands above Paris on the Sacré-Cœur forecourt with each chunk shown once")
 
 
 ## Follow legal turns, including one-way streets around the squares.
@@ -899,6 +904,34 @@ func _check_northern_routes(game: Node) -> void:
 	barred = await _barred(game, [Vector4(-2689, -2899, -2678, -2880.4), Vector4(-2660.1, -2897.1, -2658.7, -2890.3)], 0.6)
 	check(barred.is_empty(), "both gates beside the Rotonde de Chartres open onto Parc Monceau (barred at %s)" % [barred])
 	await _check_landmark_fronts(game, [Vector4(676, -2821, 684.85, -2849.52), Vector4(986, -2425, 993.47, -2443.77), Vector4(-997.76, -1883.14, -1001.44, -1896.86)])
+
+
+func _check_montmartre(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, -3200.0, [Vector2(-3922, -3720), Vector2(-2231, -3738), Vector2(-1354, -3247),
+			Vector2(-590, -3651), Vector2(-170, -3499), Vector2(435, -3255)])
+	var barred := await _barred(game, [Vector4(-1074, -3453, -955, -3568)], 2.5)
+	check(barred.is_empty(), "Rue Caulaincourt crosses Montmartre cemetery (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(815.1, -3318.3, 941.2, -3329.9), Vector4(942.1, -3306.6, 803.2, -3292.7)], 2.0)
+	check(barred.is_empty() and City.ground_height(875, -3324) > 27.0,
+			"both carriageways pass above the Nord tracks and below the metro (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-146, -3329, -148, -3345)], 0.6)
+	check(barred.is_empty(), "the lower gate of Square Willette is open (barred at %s)" % [barred])
+	# The upper stairs are steeper than a road. Walk the player from the terrace through the gate.
+	var start := await _visit(game, Vector2(-160, -3460))
+	var p: Player = game.player
+	game.rig.yaw = atan2(5.5, 33.0)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 420:
+		await physics_frame
+		if p.global_position.z < -3492.0:
+			break
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	check(p.global_position.z < -3492.0 and p.global_position.y > start.y + 12.0,
+			"the player can climb to Rue du Cardinal Dubois through the upper gate (%s)" % p.global_position)
+	await _check_landmark_fronts(game, [Vector4(-172.3, -3530, -173.82, -3551.94), Vector4(-971.3, -3297.18, -968.92, -3304.02),
+			Vector4(-604.94, -3659.55, -607.76, -3665.20)])
 
 
 ## Check the entrances where landmark models replace ordinary houses.
@@ -2002,7 +2035,9 @@ func _test_budgets() -> void:
 		"ParisParking computes transforms lazily (%d at init, %d of %d after fill)" % [eager_park, filled_park, map.roads.spaces.size()])
 
 	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
-	check(ch.occluder != null, "Paris chunks build building-wall occluders")
+	check(ch.occluder == null and not ch.occluder_indices.is_empty(), "Paris workers prepare wall geometry without registering occluders")
+	ch.show(world.get_world_3d().scenario)
+	check(ch.occluder != null and ch.occluder.get_rid().is_valid(), "showing a Paris chunk registers its building-wall occluder")
 	ch.dispose()
 
 	var around := ParisAround.new()
