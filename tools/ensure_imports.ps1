@@ -9,10 +9,12 @@ function Test-GameImports {
     foreach ($source in $sources) {
         $settings = "$($source.FullName).import"
         if (!(Test-Path -LiteralPath $settings)) { return $false }
-        if ((Get-Content -Raw -LiteralPath $settings) -notmatch '(?m)^path="res://([^"]+)"') { return $false }
+        # A texture compressed for video memory names its format ('path.s3tc="...-<hash>.s3tc.ctex"'),
+        # but its stamp is '...-<hash>.md5' like any other.
+        if ((Get-Content -Raw -LiteralPath $settings) -notmatch '(?m)^path(?:\.\w+)?="res://(([^"]+-[0-9a-f]{32})\.[^"]+)"') { return $false }
         $imported = Join-Path $root $Matches[1]
+        $stamp = Join-Path $root "$($Matches[2]).md5"
         if (!(Test-Path -LiteralPath $imported)) { return $false }
-        $stamp = [IO.Path]::ChangeExtension($imported, 'md5')
         if (!(Test-Path -LiteralPath $stamp)) { return $false }
         $hash = (Get-FileHash -LiteralPath $source.FullName -Algorithm MD5).Hash
         if ((Get-Content -Raw -LiteralPath $stamp) -notmatch "source_md5=`"$hash`"") { return $false }
