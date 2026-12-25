@@ -207,12 +207,12 @@ class Coach:
 
 
 def behind(hull, y):
-    """The skin without what lies ahead of y: rays from the front reach the foot of the screen behind a raised bonnet."""
+    """The skin without what lies ahead of y (a number, or a curve over x): rays from the front reach the foot of the screen behind a raised bonnet."""
     o = hull.copy()
     o.data = hull.data.copy()
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(v.co.y for v in f.verts) > y], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(v.co.y - at(y, v.co.x) for v in f.verts) > 0], context="FACES")
     bm.to_mesh(o.data)
     bm.free()
     skin = Skin(o)

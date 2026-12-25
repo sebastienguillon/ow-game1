@@ -363,7 +363,7 @@ Triangles, before (`9fcd866`) and after. "Near" is the body, the glass and four 
 | Peugeot 205 GL | 63,131 → 55,167 | 2,860 → 2,822 | 1,386 → 1,589 |
 | Citroën BX 14 RE | 58,077 → 52,926 | 2,716 → 2,699 | 1,297 → 1,572 |
 | Aston Martin V8 Vantage | 64,410 → 61,660 | 2,298 → 2,866 | 1,609 → 1,556 |
-| Ferrari 308 GTS | 60,458 → 59,084 | 2,084 → 2,921 | 1,568 → 1,716 |
+| Ferrari 308 GTS | 60,458 → 59,118 | 2,084 → 2,948 | 1,568 → 1,725 |
 
 The NUC ran `--bench=rush --secs=14 --warmup=9` at 1280 × 720, alternating the old and the new models twice (only the
 six `.glb` files changed). Both runs with the new models averaged about 1 ms (3%) more per frame. The two runs with the

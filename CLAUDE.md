@@ -215,6 +215,8 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Then look at it from behind and from above as well: narrowing the GTS's cabin to fit a front photo pinched its rear buttresses into a hollow trough, and no overlay showed it.
   Close to a step (the shoulder under the windows) the curve through the next lines sags: put a line right above the step and others halfway up. The sides of a cabin
   bulge, from sill to roof and along the car, so print the half widths over both: the GTS's grille lay in a dish 3 cm deep, which only its bent blades gave away.
+  A windscreen pillar is a strip of even width between two straight lines (the screen's edge and the side window's): measure both lines first and let the corner of the skin follow them.
+  The GTS's screen was laid on a corner that bowed outwards, and the paint left over between them made a wedge.
   In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
   Never make a car by changing the numbers of another one's body: five cars built that way all came out as the same box (rebuilt 2026-12-25).
 - Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),

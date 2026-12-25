@@ -16,8 +16,8 @@ FRONT, REAR = 2.160, -1.968
 SILL, WAIST = .276, .489
 PLATE_TEXT = "5928 VX 75"
 # The middle of the car: roof, screen, bonnet.
-CENTRE = Curve((-.52, 1.100), (-.46, 1.115), (-.36, 1.130), (-.15, 1.137), (.03, 1.126), (.125, 1.098), (.185, 1.067), (.42, .950), (.70, .815), (.800, .778), (.850, .779),
-               (.95, .789), (1.05, .795), (1.15, .794), (1.296, .780), (1.456, .752), (1.616, .712), (1.716, .684), (1.85, .648), (1.946, .620), (2.06, .574), (FRONT, .528))
+CENTRE = Curve((-.52, 1.100), (-.46, 1.115), (-.36, 1.130), (-.15, 1.137), (.03, 1.126), (.125, 1.098), (.200, 1.065), (.45, .955), (.70, .845), (.82, .793), (.862, .777),
+               (.900, .781), (.96, .789), (1.05, .795), (1.15, .794), (1.296, .780), (1.456, .752), (1.616, .712), (1.716, .684), (1.85, .648), (1.946, .620), (2.06, .574), (FRONT, .528))
 # The crest of the sail panels falls in a straight line, seen from the side as well as from above. The engine lid between them is domed.
 SAIL = Curve((REAR, .800), (-1.86, .804), (-1.68, .834), (-1.48, .881), (-1.28, .930), (-1.00, .994), (-.70, 1.050), (-.50, 1.078), (-.44, 1.080))
 RAIL = Curve((REAR, .694), (-1.90, .688), (-1.68, .660), (-1.48, .6285), (-1.28, .593), (-1.00, .5455), (-.85, .5225), (-.70, .502), (-.60, .4905), (-.50, .4795))
@@ -53,6 +53,12 @@ def old_side(y):
                  (1.03, house(1.03) - foot(y) * .5), (1.19, house(1.19)))
 
 
+def post(y, z):
+    """The plane of the quarter light, which goes on as the painted face of the windscreen pillar. The pillar is a slim strip of even width between
+    two straight lines: this one is its lower edge, from the front corner of the roof to the front end of the door. The screen begins 4 cm above it."""
+    return .490 + .381 * (y - .14) + .95 * (1.048 - .575 * (y - .14) - z)
+
+
 def cabin_line(t):
     """A line of the skin above the belt. Doors, hoop and sail panels are one surface that bulges from the sill to the roof and along the car:
     the line lies at the height t along the doors, and as far up the outer face of the sail panel behind them."""
@@ -66,7 +72,8 @@ def cabin_line(t):
         if y < -.50:
             return SILL_LINE(y) + (RAIL(y) - SILL_LINE(y)) * k + bulge
         door = house(z(y)) + bulge - bow(y) - foot(y) * (1 - .5 * k)
-        front = smooth(.30, .75, y)
+        door += (post(y, z(y)) - door) * smooth(-.40, .16, y)
+        front = smooth(.66, .84, y)
         return door + (old_side(y)(z(y)) - door) * front if front else door
     return z, x
 
@@ -81,20 +88,22 @@ LINES = [Line(BOTTOM, w(.120), 1), Line(lambda y: BOTTOM(y) + .012, w(.075), 1, 
          Line(*cabin_line(.817), 2, fine=True), Line(*cabin_line(.880), 1, fine=True), Line(*cabin_line(.955), 1, fine=True), Line(*cabin_line(1.03), 2), Line(*cabin_line(1.19), 1)]
 
 
+# How far the screen curves back towards the sides: not at all under the roof, by a hand's breadth at its foot.
+WRAP = Curve((.14, 0), (.28, .110), (.40, .205), (.55, .284), (.71, .332), (.85, .332), (1.10, 0))
+
+
 def top(x, y):
     a = abs(x)
     if y < -.50:
         edge, crown = RAIL(y), .11 + (.045 * smooth(-.70, -.95, y) - .100 * smooth(-1.25, -1.90, y)) * smooth(-.62, -.70, y)
         lid = DECK(y) - crown * x * x
         return lid + max(SAIL(y) - (DECK(y) - crown * edge * edge), 0) * smooth(edge - .062, edge - .018, a)
-    bow = (.15 + .17 * smooth(.15, .70, y)) * smooth(.02, .16, y) * smooth(1.10, .85, y)
-    u = y + bow * x * x
-    hood = smooth(.80, .90, u)
-    return CENTRE(u) - ((1 - hood) * .11 + hood * .035) * x * x
+    fall = .110 - .070 * smooth(.05, .22, y) + .022 * smooth(.50, .70, y) - .027 * smooth(.80, .94, y)
+    return CENTRE(y + WRAP(y) * x * x) - fall * x * x
 
 
 def corner(y):
-    return .020 + .038 * smooth(-.56, -.44, y) - .008 * smooth(.5, .9, y) - .034 * smooth(1.5, 2.1, y)
+    return .020 + .038 * smooth(-.56, -.44, y) - .042 * smooth(.02, .16, y) + .034 * smooth(.68, .84, y) - .034 * smooth(1.5, 2.1, y)
 
 
 # How far the front lies behind its sharp edge, by height: steep under the bumper, then well rounded towards the chin.
@@ -122,9 +131,11 @@ ARCH_F = smooth_line([(1.600, .170), (1.580, .272), (1.545, .389), (1.511, .502)
                       (.887, .556), (.847, .487), (.818, .370), (.806, .260), (.802, .150)], 3)
 ARCH_B = smooth_line([(-.782, .150), (-.787, .272), (-.801, .389), (-.826, .497), (-.876, .575), (-.955, .653), (-1.054, .702), (-1.174, .717), (-1.292, .702), (-1.381, .653),
                       (-1.460, .575), (-1.510, .487), (-1.539, .389), (-1.560, .285), (-1.570, .200)], 3)
-SIDE_GLASS = [[(-.424, .816, .012), (-.442, 1.020, .014), (-.15, 1.030, .3), (.103, 1.020, .014), (.284, .770, .010)],
-              [(.318, .770, .010), (.150, 1.006, .014), (.340, .920, .3), (.590, .770, .010)]]
-SCREEN = mirror_x([(0, 1.066, .5), (.26, 1.060, .3), (.424, 1.042, .030), (.622, .796, .035), (.40, .796, .3), (0, .797, .5)])
+SIDE_GLASS = [[(-.424, .814, .012), (-.442, 1.020, .014), (-.15, 1.030, .3), (.132, 1.020, .014), (.324, .762, .010)],
+              [(.357, .760, .010), (.183, 1.010, .012), (.624, .760, .010)]]
+SCREEN = mirror_x([(0, 1.070, .5), (.26, 1.064, .3), (.4577, 1.052, .032), (.6535, .757, .022), (.40, .781, .3), (0, .790, .5)])
+# The same outline from above, for the light versions: on their coarse skin the rays from the front would paint the bonnet as well.
+SCREEN_ABOVE = mirror_x([(0, .188, .5), (.26, .190, .3), (.4577, .207, .032), (.6535, .711, .022), (.40, .775, .3), (0, .829, .5)])
 BACKLIGHT = mirror_x([(0, 1.052, .5), (.22, 1.049, .3), (.378, 1.036, .030), (.408, .916, .030), (0, .926, .5)])
 LOUVRE = [(-.996, .845, .012), (-.968, .830, .012), (-.480, .816, .012), (-.510, 1.022, .016), (-.955, .882, .02)]
 SCOOP = [(-.690, .771, .020), (-.440, .772, .1), (-.130, .741, .3), (.185, .706, .012), (.205, .694, .008), (.180, .684, .012), (-.090, .650, .3), (-.424, .632, .2), (-.650, .640, .025),
@@ -146,14 +157,14 @@ def duct(skin):
 
 def shell(parts, panes):
     hull = COACH.hull()
-    skin, screen = Skin(hull), behind(hull, .86)
+    skin, screen = Skin(hull), behind(hull, lambda x: .872 - .332 * x * x)
     # Black sills, and the lift-out panel between the screen and the hoop.
     blacken(hull, lambda c, n, z: z < SILL + .002 and -.82 < c.y < .84)
     blacken(hull, lambda c, n, z: (c.z > 1.033 or c.z > 1.012 and n.z > .45) and -.445 < c.y < .128)
     cuts = [COACH.room(-.50, .70, .185, wall=.045, lid=.028)] + tub(ARCH_F, .48) + tub(ARCH_B, .48)
     for line in SIDE_GLASS:
         cuts += hole(rounded(line, .02))
-    cuts += [pocket(screen, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .16, TRIM, .09),
+    cuts += [pocket(screen, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09, .02), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .16, TRIM, .09),
              pocket(skin, FROM_FRONT, rounded(box_of(-.690, .690, .302, .492), .040), .12, TRIM, .06)]
     cuts += both([duct(skin), pocket(skin, SIDE_R, rounded(LOUVRE, .012), .011, CABIN, .04, .03, False)])
     slats(parts, cuts, skin)
@@ -169,7 +180,7 @@ def shell(parts, panes):
         clear.append(g)
         right += seal
     for frame, line in ((FROM_FRONT, SCREEN), (FROM_BACK, BACKLIGHT)):
-        g, seal = glaze(screen if frame is FROM_FRONT else skin, frame, rounded(line, .05), .024 if frame is FROM_FRONT else .014, None, .10)
+        g, seal = glaze(screen if frame is FROM_FRONT else skin, frame, rounded(line, .05), .020 if frame is FROM_FRONT else .014, None, .10)
         panes.append(g)
         parts += seal
     panes += both(clear)
@@ -202,19 +213,22 @@ def shell(parts, panes):
     right.append(quad_lens(side, [(1.742, .537), (1.630, .537), (1.630, .574), (1.742, .574)], AMBER, .010, 0, 4))
     right.append(patch("markbed", skin, SIDE_R, rounded([(-1.735, .540), (-1.845, .540), (-1.845, .592), (-1.735, .592)], .006), TRIM, .002, .04))
     right.append(quad_lens(side, [(-1.744, .548), (-1.836, .548), (-1.836, .584), (-1.744, .584)], TAIL, .009, 0, 4))
+    # The thick black frame of the window under the painted pillar, and the black post between the two windows: the paint ends in one straight line.
+    right.append(ribbon(skin, SIDE_R, [(.186, .990), (.592, .757)], .028, TRIM, .0012, step=.05, crown=.003))
+    right.append(patch("post", skin, SIDE_R, [(.100, 1.034), (.128, 1.054), (.200, 1.0125), (.357, .756), (.324, .756), (.132, 1.018)], TRIM, .0008, .04))
     # Edge of the roof panel over the doors, hoop seams.
     right.append(ribbon(skin, SIDE_R, [(-.445, 1.036), (-.15, 1.045), (.116, 1.036)], .018, TRIM, .003, step=.04, crown=.003))
     parts += both(right)
     for y in (.125, -.440):
         parts.append(ribbon(skin, FROM_TOP, [(x, y) for x in np.linspace(-.445, .445, 21)], .010, TRIM, .002, step=.06))
-    parts += wiper(screen, ((.10, .800, .52, .812), (-.34, .800, .04, .826)), size=.0050)
+    parts += wiper(screen, ((.10, .796, .52, .800), (-.34, .794, .04, .822)), size=.0050)
     return skin
 
 
 def slats(parts, cuts, skin):
     """Bonnet, lamp covers with their louvres, and the engine lid."""
     right = [ribbon(skin, FROM_TOP, rounded([(.466, 1.412), (.686, 1.412), (.690, 1.922), (.472, 1.922)], .014), .0060, TRIM, .002, True, .016),
-             ribbon(skin, FROM_TOP, [(.415, .800), (.420, 1.922), (.408, 1.940), (0, 1.946)], .0050, TRIM, .002, False, .018)]
+             ribbon(skin, FROM_TOP, [(.415, .812), (.420, 1.922), (.408, 1.940), (0, 1.946)], .0050, TRIM, .002, False, .018)]
     parts += both(right)
     vents = [(-.357, .357, 1.622, 1.720, 4), (-.681, -.471, 1.422, 1.698, 9), (.471, .681, 1.422, 1.698, 9), *[tuple(sorted((k * .165, k * .425))) + (-.880, -.690, 7) for k in SIDES]]
     for left, right, lo, hi, n in vents:
@@ -342,16 +356,16 @@ def star_wheel():
 
 def traffic(level):
     if level == "far":
-        stations = [REAR, -1.88, -1.50, -1.10, -.70, -.645, -.565, -.44, .125, .19, .50, .79, .87, 1.13, 1.45, 1.80, 2.06, FRONT]
+        stations = [REAR, -1.88, -1.50, -1.10, -.70, -.645, -.565, -.44, .125, .19, .45, .70, .86, 1.13, 1.45, 1.80, 2.06, FRONT]
     else:
-        stations = [REAR, -1.70, -1.10, -.67, -.56, -.44, .125, .20, .79, .88, 1.25, 1.75, FRONT]
+        stations = [REAR, -1.70, -1.10, -.67, -.56, -.44, .125, .20, .70, .87, 1.25, 1.75, FRONT]
     parts, hull = light(COACH, level, stations, (ARCH_F, ARCH_B), [], [], .48)
     blacken(hull, lambda c, n, z: c.z > 1.04 and -.44 < c.y < .125)
     k = 2 if level == "far" else 1
-    parts += [decal(hull, FROM_FRONT, rounded(SCREEN, .05, k), GLASS, .008), decal(hull, FROM_BACK, rounded(BACKLIGHT, .05, k), GLASS, .008),
+    parts += [decal(hull, FROM_TOP, rounded(SCREEN_ABOVE, .05, k), GLASS, .008), decal(hull, FROM_BACK, rounded(BACKLIGHT, .05, k), GLASS, .008),
               decal(hull, FROM_FRONT, box_of(-.690, .690, .302, .492), TRIM), *both([decal(hull, FROM_TOP, box_of(.165, .425, -.880, -.700), TRIM)]),
               decal(hull, FROM_TOP, box_of(-.357, .357, 1.622, 1.720), TRIM), decal(hull, FROM_BACK, box_of(-.25, .25, .653, .759), TRIM)]
-    glass = [[(-.424, .800), (-.442, 1.022), (.125, 1.022), (.600, .762)]]
+    glass = [[(-.424, .800), (-.442, 1.022), (.150, 1.022), (.612, .764)]]
     right = [decal(hull, SIDE_R, p, GLASS) for p in glass] + [decal(hull, SIDE_R, [p[:2] for p in LOUVRE], TRIM), decal(hull, FROM_TOP, box_of(.471, .681, 1.422, 1.698), TRIM)]
     right += [decal(hull, SIDE_R, [p[:2] for p in (SCOOP[0], SCOOP[1], (.05, .715), (.05, .672), SCOOP[7], SCOOP[8])], TRIM),
               decal(hull, SIDE_R, [(-.82, .180), (.84, .180), (.84, SILL), (-.82, SILL)], TRIM)]
