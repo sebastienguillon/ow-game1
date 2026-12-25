@@ -26,9 +26,13 @@ What that means in practice:
 Follow these rules by default on all new features, assets, shaders, and map additions:
 
 - **Vehicles (`tools/blender/carkit.py`):** always export via `carkit.run()`, which generates `far` (≤ 3,000 tris)
-  and `tiny` (≤ 1,800 tris, used beyond 105 m and for distant shadow proxies). Keep wheels ≤ 2,800 tris (24 radial
-  steps on tires/rims, bevel `seg=1` on small slots). Keep `TrafficManager.POOL` minimal (1–3 per preset; more are
-  created on demand). Distant traffic batches (`Fleet.distant`) must never attach `car_ground` decals.
+  and `tiny` (≤ 1,800 tris, used beyond 105 m and for shadow-only proxies). Keep wheels ≤ 2,800 tris (24 radial
+  steps on tires/rims, bevel `seg=1` on small slots). At startup (`VehicleFactory.prepare_details`), simplified ~11.5k-tri
+  `mid`/`detail` meshes (body + 4 wheels + transparent glass) are generated in parallel on worker threads so parked and
+  rail cars keep high visual detail up to `DETAIL_RANGE` (68 m) without adding physics bodies or scene nodes. Keep all
+  MultiMesh car meshes unlifted at road `y = 0` so `car.gdshader` dust/sheen matches `Vehicle` nodes. Keep
+  `TrafficManager.POOL` minimal (1–3 per preset; more are created on demand). `Fleet.close` and `Fleet.distant` carry no
+  `car_ground` decals and no shadows (`Fleet.shadow` casts shadows from `tiny` up to 105 m).
 - **Trees & props (`tools/blender/tree.py`):** never cast shadows from alpha-tested leaf cards; keep `shade` proxies
   ≤ 2,200 tris and `far_shade` ≤ 450 tris. In Paris detail chunks, batch trees in 3×3 cells (`ParisDetail._batch_trees`)
   with `near` → `far` → `tiny` LODs, and keep sparse prop modules (≤ 24 instances/chunk) in a single MultiMesh instead
@@ -55,10 +59,11 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 ## Rules the code follows
 
 - **No node per crowd member or per distant car.** They are entries in arrays, drawn with `InstanceBatch`, a MultiMesh
-  without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each kind has two:
-  close (with shadows) and distant (without). Before that, cars made up more than half of all triangles drawn.
-  Only cars within 75 m of the player (45 m out of view) are physics bodies (`TrafficManager`); the others follow
-  their path.
+  without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each unique car
+  model has four shared batches: `detail` (16–68 m, simplified ~11.5k-tri body+wheels+transparent glass, no shadow),
+  `close` (68–105 m, `far`, no shadow), `distant` (>105 m, `tiny`, no shadow), and `shadow` (0–105 m, `tiny`
+  shadows-only proxy). Only cars within 58–76 m of the player (28–46 m out of view) or parked within 16 m are physics
+  bodies (`TrafficManager` / `ParisParking`); the others follow their path or stand parked in the instanced batches.
 - **No world building on the main thread.** Chunks are built on worker threads (`ChunkBuilder.build`), so that code
   must not touch nodes or shared mutable state. The main thread only shows them, within `ChunkManager.budget_ms`.
   The detail near the player (`ChunkDetail`) takes about 0.3 s of a core per chunk: only one is built at a time, because
@@ -217,9 +222,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
 - Cars: `carkit.py` holds what all car scripts share (and exports `far` and `tiny` LODs automatically via `run()`). A new model needs its own
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
-  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
-  `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
-  from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
+  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a display name in
+  `VehicleFactory.DISPLAY_NAMES`, a tier and base weight in `CarDistribution.CATALOG` (see `docs/CAR_DISTRIBUTION.md`),
+  an entry in `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`mid`/`detail`
+  36–68 m and parked 16–68 m, `far` from 68 m, `tiny` from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
