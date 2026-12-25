@@ -176,26 +176,32 @@ def top_of(levels, q):
 
 
 def canal_water(area, bake, out):
-    """Above the covered section of the Canal Saint-Martin the water stands higher than the Seine.
-    The upper gate of the Écluse des Récollets separates the two reaches in the survey."""
-    frame = shapely.box(*area).intersection(shapely.box(653200, 6863300, 653700, 6864300))
+    """The Canal Saint-Martin rises in steps at the Récollets and Morts locks.
+    Split the water at each upper gate and close the drop with the gate itself."""
+    frame = shapely.box(*area).intersection(shapely.box(653200, 6863300, 653700, 6864700))
     if frame.is_empty:
         return
     canal = G.the_water(("Canal",)).intersection(frame)
     if canal.is_empty:
         return
-    a, b = np.array([653296.8, 6863950.4]), np.array([653303.8, 6863953.7])
-    gate = shapely.LineString([a - .1 * (b - a), b + .1 * (b - a)])
-    low, high = 33.0, 37.4
-    for reach in shapely.get_parts(shapely.ops.split(canal, gate)):
-        level = high if reach.centroid.y > a[1] else low
+    reaches = list(shapely.get_parts(canal))
+    gates = [((653296.8, 6863950.4), (653303.8, 6863953.7), 33.0, 37.4),
+             ((653513.2, 6864434.6), (653520.6, 6864430.3), 37.4, 42.9)]
+    for left, right, low, high in gates:
+        a, b = np.array(left), np.array(right)
+        gate = shapely.LineString([a - .1 * (b - a), b + .1 * (b - a)])
+        if not frame.contains(gate):
+            continue
+        reaches = [part for g in reaches for part in shapely.ops.split(g, gate).geoms]
+        q = bake.to_game(np.array([[(*a, low), (*b, low), (*b, high), (*a, high)]]))
+        normal = np.array([b[1] - a[1], 0., b[0] - a[0]]) / np.linalg.norm(b - a)
+        out.add(bake.quads(q), np.tile(normal, (2, 3, 1)), (.055, .045, .032, 0.0), (.6, bake.PAINTED), bake.chunk_of(q.mean(axis=1)[:, [0, 2]]).repeat(2, axis=0))
+    for reach in reaches:
+        level = next((low for a, b, low, high in gates if reach.centroid.y < a[1]), gates[-1][3])
         t = shapely.constrained_delaunay_triangles(shapely.segmentize(reach, 12))
         c = shapely.get_coordinates(t).reshape(-1, 4, 2)[:, :3]
         p = bake.to_game(np.dstack([c, np.full(c.shape[:2], level)]))
         out.add(p, np.tile([0.0, 1.0, 0.0], (len(p), 3, 1)), (.008, .030, .035, 0.0), (.06, bake.PAINTED), bake.chunk_of(p.mean(axis=1)[:, [0, 2]]))
-    if frame.contains(gate):
-        q = bake.to_game(np.array([[(*a, low), (*b, low), (*b, high), (*a, high)]]))
-        out.add(bake.quads(q), np.tile([.427, 0.0, .904], (2, 3, 1)), (.055, .045, .032, 0.0), (.6, bake.PAINTED), bake.chunk_of(q.mean(axis=1)[:, [0, 2]]).repeat(2, axis=0))
 
 
 def quays(r, levels, bake, out):

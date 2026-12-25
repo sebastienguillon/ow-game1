@@ -23,6 +23,12 @@ const PLACES := {
 	"Luxembourg": Vector2(-641, 832),
 	"Panthéon": Vector2(16, 919),
 	"Jardin des Plantes": Vector2(998, 1181),
+	"Parc Monceau": Vector2(-2683, -2820),
+	"Saint-Lazare": Vector2(-1515, -2498),
+	"Opéra Garnier": Vector2(-1018, -1959),
+	"Pigalle": Vector2(-608, -3091),
+	"Gare du Nord": Vector2(685, -2850),
+	"Gare de l’Est": Vector2(993, -2444),
 }
 const INK := Color("111923")
 const PAPER := Color("f6f5ea")

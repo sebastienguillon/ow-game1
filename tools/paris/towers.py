@@ -1,5 +1,5 @@
 """Free-standing landmarks for bake.py: the tower of 1889 on the Champ-de-Mars, the arch at the top of the
-Champs-Elysees and the Tour Montparnasse, as they were in 1984.
+Champs-Elysees, the Rotonde de Chartres and the Naumachie in Parc Monceau, and Tour Montparnasse as they were in 1984.
 
 Drawn here from their published sizes; places and directions are those of the survey. Local coordinates (m): x along a side, y
 to the back, z up from the ground.
@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 import shapely
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 
 import palaces as PA
 from churches import GOLD, between, round_top
@@ -598,10 +598,58 @@ def montparnasse(m, s):
     return shapely.union_all([lobby, *piers])
 
 
+# --- Parc Monceau ---------------------------------------------------------------------------------------
+
+def rotonde(m, s):
+    """Ledoux's toll pavilion on the boulevard de Courcelles. The two paths into the park run either side of the steps."""
+    zero = (0, 0, 0)
+    m.lathe(zero, [(7.85, -1.5), (7.85, .23), (7.55, .23), (7.55, .43), (7.25, .43), (7.25, .63), (0, .63)], 40, STONE, True)
+    m.lathe(zero, [(4.94, .6), (4.94, 10.3)], 32)
+    # Sixteen Doric columns and the heavy entablature with the terrace behind it.
+    for i in range(16):
+        a = i * math.pi / 8
+        m.lathe((6.72 * math.cos(a), 6.72 * math.sin(a), 0),
+                [(.5, .61), (.5, .88), (.43, .96), (.36, 5.94), (.47, 6.06), (.54, 6.26), (.54, 6.44)], 10)
+        F = Frame(zero, (math.cos(a + math.pi / 16), math.sin(a + math.pi / 16), 0))
+        bottom = .65 if i % 4 == 0 else 1.56
+        m.block(F, -.65, .65, bottom, 5.12, 4.83, 4.97, DARK)
+        m.block(F, -.54, .54, bottom + .12, 5, 4.94, 5.0, GLASS)
+        m.block(F, -.04, .04, bottom, 5, 4.98, 5.03, IRON)
+        if i % 2 == 0:
+            m.block(F, -.77, .77, 8.19, 9.84, 4.81, 5.01, GLASS)
+            m.block(F, -.04, .04, 8.19, 9.84, 4.98, 5.06, IRON)
+            m.block(F, -.9, .9, 8.04, 8.19, 4.8, 5.16)
+    m.lathe(zero, [(4.9, 6.39), (7.25, 6.39), (7.25, 7.24), (7.69, 7.43), (7.69, 7.65), (4.9, 7.65)], 40, STONE, True)
+    m.lathe(zero, [(4.92, 10), (5.25, 10.23), (5.25, 10.57), (4.93, 10.57)], 32, STONE, True)
+    m.lathe(zero, [(5, 10.55), (4.86, 11.6), (4.35, 12.75), (3.4, 13.82), (2.18, 14.72), (.8, 15.26), (0, 15.36)], 32, LEAD)
+    m.lathe(zero, [(.45, 15.1), (.45, 15.56), (.17, 15.68), (.14, 16.02), (0, 16.17)], 10, IRON)
+    return Point(0, 0).buffer(7.45, quad_segs=8)
+
+
+def naumachie(m, s):
+    """The ruined colonnade around the rounded end of the pond. Its base sits just outside the stone rim."""
+    angles = np.radians(np.linspace(-62, 115, 28))
+    arc = np.column_stack([np.cos(angles), np.sin(angles)]) * 13.35
+    base = LineString(arc).buffer(.48, cap_style="square", join_style="mitre")
+    floor(m, base, -1.6, .38, STONE)
+    for i, (x, y) in enumerate(arc):
+        shaft = [(.37, .36), (.37, .61), (.3, .7), (.25, 4.85), (.32, 5.13), (.45, 5.27), (.45, 5.47)]
+        if i in (0, 19, 27):
+            shaft = shaft[:3] + [(.27, 1.85), (0, 1.96)]
+        m.lathe((x, y, 0), shaft, 8, STONE)
+    for section in (arc[1:19], arc[20:27]):
+        lintel = LineString(section)
+        floor(m, lintel.buffer(.39, cap_style="square", join_style="mitre"), 5.46, 5.98, STONE)
+        floor(m, lintel.buffer(.49, cap_style="square", join_style="mitre"), 5.98, 6.12, STONE)
+    return base
+
+
 # --- All of them ----------------------------------------------------------------------------------------
 
 #         middle, direction of the front (degrees from the east), level of the ground, houses of the survey they replace
 PLACES = {
+    "rotonde": (649328.54, 6864692.24, 0, 44.32, ("0000000245173441",)),
+    "naumachie": (649456.3, 6864680.54, 0, 45.37, ()),
     "eiffel": (648237.8, 6862255.5, 45.0, 33.9, ()),
     "montparnasse": (650237.9, 6860443.05, 49.4, 52.0, ("0000000241929410",)),
     "arc": (648292.45, 6863980.55, 63.4, 58.7, ())}

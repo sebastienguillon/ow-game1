@@ -35,7 +35,9 @@ LATER = {"BATIMENT" + n for n in ("0000002496152967", "0000002496153230", "00000
     # The tower and the arch: towers.py builds them, and the ground goes on below.
     "0000000000162158", "0000000000162159", "0000000000162160", "0000000000162164", "0000000000162699", "0000000000157326",
     # The glass pavilion on the new pedestrian plaza at République.
-    "0000000356564055")}
+    "0000000356564055",
+    # The hotel and roof garden over the tracks at the Gare de l'Est.
+    "0000002496153750")}
 FOUNTAIN = Point(651076.0, 6861409.4).buffer(11.4)          # on the Place Saint-Sulpice: palaces.py builds it, people walk around it
 
 
@@ -131,7 +133,15 @@ COBBLED_ANEW = [Polygon([(649466, 6862225), (649498, 6862247), (649545, 6862255)
     Polygon([(649598, 6861864), (649700, 6861864), (649700, 6861768), (649598, 6861768)])]
 COBBLED += COBBLED_ANEW
 # The stone bridge over the moat to the door in the middle of the colonnade, which the scan leaves out: from, to, width.
-RAMPS = [((651566.5, 6862428.3), (651516.5, 6862445.6), 8.8), ((651554.0, 6862432.6), (651548.5, 6862434.5), 25.0)]
+RAMPS = [((651566.5, 6862428.3), (651516.5, 6862445.6), 8.8), ((651554.0, 6862432.6), (651548.5, 6862434.5), 25.0),
+    # Over the tracks behind Gare de l'Est, the ground scan falls to the rails. Carry the roads between
+    # their level approaches, with room on both sides for the sidewalks and the terrain smoothing.
+    ((653076.6, 6864704.1), (653209.4, 6864793.2), 44.0),     # Rue de l'Aqueduc
+    ((653014.0, 6864622.9), (653199.3, 6864695.5), 46.0),    # Rue La Fayette
+    # Boulevard des Batignolles spans the Saint-Lazare tracks. Carry each carriageway at its own level
+    # and let the two strips overlap under the central promenade.
+    ((650164.3, 6864877.1), (650220.1, 6864893.0), 30.0),
+    ((650156.6, 6864904.0), (650212.4, 6864919.9), 30.0)]
 CORES = int(os.environ.get("BAKE_CORES", 6))                              # bake.py makes several sheets at a time, with fewer threads each
 TUNNELS = box(651880, 6862440, 652260, 6862860)                          # the streets below Les Halles
 
@@ -406,6 +416,7 @@ CANAL_BRIDGES = {
     # Two crossings at the lock between the Bassin de l'Arsenal and the Seine.
     "PONT MORLAND": (20.0, (653459.0, 6860988.8), (653486.3, 6860956.6)),
     "VOI MAZAS": (20.0, (653412.4, 6860955.1), (653440.0, 6860902.9)),
+    "PONT MARIA CASARES": (9.0, (653483.6, 6864349.4), (653465.1, 6864360.7)),
     "pont Hélène Duc": (8.5, (653357.7, 6863870.0), (653339.5, 6863851.2)),
     "pont bernadette lafont": (9.5, (653457.2, 6863610.9), (653478.5, 6863620.8)),
     "PLE ARLETTY": (3.0, (653333.1, 6863868.1), (653356.0, 6863879.6)),
@@ -417,7 +428,7 @@ CANAL_BRIDGES = {
 BRIDGE_WIDTHS.update({name: width for name, (width, _, _) in CANAL_BRIDGES.items()})
 BRIDGE_AXES.update({name: (a, b) for name, (_, a, b) in CANAL_BRIDGES.items()})
 ROADWAYS.update({"PONT MORLAND": ((-6.0, 6.0),), "VOI MAZAS": ((-7.5, 7.5),),
-    "pont Hélène Duc": ((-2.8, 2.8),), "pont bernadette lafont": ((-3.5, 3.5),)})
+    "PONT MARIA CASARES": ((-2.8, 2.8),), "pont Hélène Duc": ((-2.8, 2.8),), "pont bernadette lafont": ((-3.5, 3.5),)})
 
 
 def roadways(line, name):
@@ -436,7 +447,7 @@ def the_water(kinds=("Ecoulement naturel", "Canal")):
 # Gardens of the register that are parts of others, or did not exist in 1984. The big ones have an entry in parks.PARKS.
 OTHER_GARDENS = ("Jardins des Champs-Élysées", "Jardin du Luxembourg", "Jardin du Carrousel", "Domaine National du Palais-Royal", "Jardin Nelson Mandela", "Jardin de la Place Jean-Paul II", "Allée Sonia Rykiel",
     "Jardin Anne Frank", "Jardin des Rosiers-Joseph Migneret", "Jardin du Clos des Blancs Manteaux Francesca Dandolo", "Jardin Arnaud Beltrame", "Jardin Berthe Weill",
-    "Jardin Atlantique")
+    "Jardin Atlantique", "Jardin Marielle Franco")
 
 
 def small_gardens(area):
@@ -469,7 +480,15 @@ def prepare(area, log=print):
     log("  %d streets, %d with curbs; bridges: %s" % (len(streets), sum(ok), ", ".join(name for _, _, name in decks)))
     gardens = small_gardens(area)
     log("  %d small gardens" % len(gardens))
-    return dict(streets=[(l, p, bool(c)) for (l, p), c in zip(streets, ok)], decks=decks, gardens=gardens, paving=reopened())
+    # The open station yards at Saint-Lazare, Nord and Est. The survey groups tracks in pairs.
+    railways = []
+    yards = box(649900, 6864210, 653300, 6865300)
+    for g, p in sources.layer("troncon_de_voie_ferree"):
+        if p["nature"] == "Voie ferrée principale" and p["position_par_rapport_au_sol"] == "0" and p["etat_de_l_objet"] == "En service":
+            line = shapely.force_2d(shapely.geometry.shape(g))
+            if line.intersects(yards):
+                railways.append((line, p["nombre_de_voies"]))
+    return dict(streets=[(l, p, bool(c)) for (l, p), c in zip(streets, ok)], decks=decks, gardens=gardens, paving=reopened(), railways=railways)
 
 
 def bridges(water):
@@ -573,7 +592,8 @@ def build(area, whole, log=print):
     net = shapely.union_all([snap(l) for l in survey_lines + outline], grid_size=SNAP)
     lanes = [(l, p, ok and not down_by_the_river(l.intersection(frame), p, low)) for l, p, ok in whole["streets"] if l.intersects(frame)]
     faces = [f for f in polygonize(net) if f.area > 0.02]
-    r = dict(area=area, survey=survey, extra=extra, homes=homes, built=built, water=water, h=h, decks=decks, lanes=lanes, low=low)
+    railways = [(l, count) for l, count in whole["railways"] if l.intersects(frame)]
+    r = dict(area=area, survey=survey, extra=extra, homes=homes, built=built, water=water, h=h, decks=decks, lanes=lanes, low=low, railways=railways)
     kinds = classify(faces, r)
     tell(len(faces), "faces")
     # Where the survey has no curb, sidewalk and street are still one: part them by the width of the street.
