@@ -42,7 +42,9 @@ static func open() -> ParisMap:
 	for i in range(0, keys.size(), 2):
 		m._keys[Vector2i(keys[i], keys[i + 1])] = true
 	var side := int(m.size)
-	m.street = ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RGF, (d["street"] as PackedFloat32Array).to_byte_array()))
+	var street_img := Image.create_from_data(side, side, false, Image.FORMAT_RGF, (d["street"] as PackedFloat32Array).to_byte_array())
+	street_img.convert(Image.FORMAT_RGH)
+	m.street = ImageTexture.create_from_image(street_img)
 	m.signals = d["signals"]
 	m.guests = d["guests"]
 	if DisplayServer.get_name() != "headless":

@@ -26,15 +26,35 @@ float vnoise(vec2 p) {
 		mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-// Slope of moving ripples about `size` m long; less where a pixel holds several of them.
+// Value noise + analytic gradient in one 4-hash evaluation (3x fewer hashes than finite differences).
+vec3 vnoise_grad(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	vec2 du = 6.0 * f * (1.0 - f);
+	float a = hash12(i);
+	float b = hash12(i + vec2(1.0, 0.0));
+	float c = hash12(i + vec2(0.0, 1.0));
+	float d = hash12(i + vec2(1.0, 1.0));
+	float k0 = a;
+	float k1 = b - a;
+	float k2 = c - a;
+	float k3 = a - b - c + d;
+	return vec3(k0 + k1 * u.x + k2 * u.y + k3 * u.x * u.y,
+		du.x * (k1 + k3 * u.y), du.y * (k2 + k3 * u.x));
+}
+
+// Slope of moving ripples about `size` m long; skipped where a pixel holds several of them.
 vec2 ripples(vec2 p, float size, float speed, float px) {
+	float fade = 1.0 - smoothstep(0.25, 0.8, px / size);
+	if (fade <= 0.001) {
+		return vec2(0.0);
+	}
 	p /= size;
 	vec2 go = vec2(TIME * speed, TIME * speed * 0.35);
-	const float STEP = 0.35;
-	float a = vnoise(p + go) + vnoise(p * 1.31 - go.yx + 17.0);
-	float x = vnoise(p + go + vec2(STEP, 0.0)) + vnoise((p + vec2(STEP, 0.0)) * 1.31 - go.yx + 17.0);
-	float y = vnoise(p + go + vec2(0.0, STEP)) + vnoise((p + vec2(0.0, STEP)) * 1.31 - go.yx + 17.0);
-	return vec2(x - a, y - a) / STEP * (1.0 - smoothstep(0.25, 0.8, px / size));
+	vec2 g1 = vnoise_grad(p + go).yz;
+	vec2 g2 = vnoise_grad(p * 1.31 - go.yx + 17.0).yz * 1.31;
+	return (g1 + g2) * fade;
 }
 
 void fragment() {
@@ -47,6 +67,7 @@ void fragment() {
 	vec3 ray = normalize(wpos - CAMERA_POSITION_WORLD);
 	vec3 d = reflect(ray, n);
 	d.y = abs(d.y) + 0.01;
+	vec3 dn = normalize(d);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = deep * (0.9 + 0.2 * vnoise(p * 0.05));
 	ROUGHNESS = 0.07;
@@ -56,5 +77,11 @@ void fragment() {
 	vec4 sun;
 	city_volumes(vec3(at.x, 0.0, at.z), vec3(0.0, 1.0, 0.0), sky, sun);
 	IRRADIANCE = vec4(city_irradiance(vec3(at.x, 0.0, at.z), sky, sun, vec3(0.0, 1.0, 0.0)), 1.0);
-	RADIANCE = vec4(city_mirror(at - vec3(0.0, 1.2, 0.0), vec3(0.0, 1.0, 0.0), normalize(d), 0.01 + px * 0.02), 1.0);
+	float dist = -VERTEX.z;
+	vec3 refl = city_sky(dn, 1.5 + log2(1.0 + (0.01 + px * 0.02) * 200.0));
+	if (dist < 260.0) {
+		vec3 mir = city_mirror(at - vec3(0.0, 1.2, 0.0), vec3(0.0, 1.0, 0.0), dn, 0.01 + px * 0.02);
+		refl = mix(mir, refl, smoothstep(180.0, 260.0, dist));
+	}
+	RADIANCE = vec4(refl, 1.0);
 }

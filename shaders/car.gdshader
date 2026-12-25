@@ -80,12 +80,16 @@ void fragment() {
 		if (id == 0) {
 			c = paint;
 			// Metal flakes that glitter up close, clear lacquer, and road dust on the lower body.
-			float near = smoothstep(9.0, 2.0, length(VERTEX));
-			float flake = hash13(floor(local * 700.0));
-			c *= 1.0 + near * (step(0.93, flake) * 0.22 - 0.015);
-			float dust = smoothstep(0.5, 0.2, local.y) * (0.5 + 0.5 * hash13(floor(local * 60.0)));
-			c = mix(c, vec3(0.17, 0.15, 0.125), dust * 0.22);
-			ROUGHNESS = f.x + dust * 0.2;
+			if (VERTEX.z > -9.0) {
+				float near = smoothstep(9.0, 2.0, length(VERTEX));
+				float flake = hash13(floor(local * 700.0));
+				c *= 1.0 + near * (step(0.93, flake) * 0.22 - 0.015);
+			}
+			if (local.y < 0.5) {
+				float dust = smoothstep(0.5, 0.2, local.y) * (0.5 + 0.5 * hash13(floor(local * 60.0)));
+				c = mix(c, vec3(0.17, 0.15, 0.125), dust * 0.22);
+				ROUGHNESS = f.x + dust * 0.2;
+			}
 		} else if (id == 14) {
 			// Padded roof and seats: vinyl in the colour of the paint, a little darker and greyer.
 			c = mix(paint, vec3(dot(paint, vec3(0.3, 0.6, 0.1))), 0.15) * 0.6 + 0.003;
@@ -105,8 +109,10 @@ void fragment() {
 		}
 	}
 	CITY_LIGHT_MIRROR(0.35)
-	vec3 d = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
-	if (d.y < -0.02 && ROUGHNESS < 0.35) {
-		RADIANCE.rgb = road_beside((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, d, RADIANCE.rgb);
+	if (ROUGHNESS < 0.35 && VERTEX.z > -50.0) {
+		vec3 d = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		if (d.y < -0.02) {
+			RADIANCE.rgb = road_beside((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, d, RADIANCE.rgb);
+		}
 	}
 }

@@ -11,11 +11,17 @@ varying float sky;
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
-	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float t = TIME;
 	vec3 sway = vec3(sin(t * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(t * 0.7 + at.z * 0.3) * 0.04) * UV2.y;
+#ifndef SMOOTH_EDGES
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	sway += vec3(sin(t * 3.1 + p.x * 2.7 + p.z), sin(t * 2.3 + p.z * 3.1), cos(t * 2.7 + p.y * 2.9)) * 0.018 * UV2.y;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
+#endif
+	// Trees only rotate and scale (orthogonal axes): dot-div-len2 matches inverse(MODEL_MATRIX) without a 4x4 cofactor.
+	vec3 c0 = MODEL_MATRIX[0].xyz;
+	vec3 c1 = MODEL_MATRIX[1].xyz;
+	vec3 c2 = MODEL_MATRIX[2].xyz;
+	VERTEX += vec3(dot(sway, c0) / dot(c0, c0), dot(sway, c1) / dot(c1, c1), dot(sway, c2) / dot(c2, c2));
 	sky = floor(UV2.x) / 31.0;
 	float tone = fract(UV2.x) / 0.9;
 	// Every tree has its own shade of green.
