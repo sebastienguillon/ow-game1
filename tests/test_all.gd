@@ -2123,6 +2123,70 @@ func _test_budgets() -> void:
 	tr.flush_fleets()
 	check(f_r5.detail.mm.custom_aabb.has_point(jump) and f_r5.detail.mm.custom_aabb.size.y >= 60.0,
 		"flush_fleets updates MultiMesh bounds immediately on focus jumps with hill-safe height")
+	# Place Vendôme previously had curved/duplicate spaces overlapping up to 3 m.
+	tr.focus = Vector3(-1140.7, 5.5, -1473.1)
+	tr.parking.fill()
+	var parked_overlaps := 0
+	var shown := tr.parking._shown
+	for a in shown.size():
+		var ia := shown[a]
+		var pa := tr.parking._place[ia]
+		var pra := VehicleFactory.preset_of(tr.parking._kind[ia])
+		var pos_a := pa.origin + pa.basis.z * float(pra.get("body_z", 0.0))
+		for b in range(a + 1, shown.size()):
+			var ib := shown[b]
+			var pb := tr.parking._place[ib]
+			if pos_a.distance_squared_to(pb.origin) > 49.0:
+				continue
+			var prb := VehicleFactory.preset_of(tr.parking._kind[ib])
+			var pos_b := pb.origin + pb.basis.z * float(prb.get("body_z", 0.0))
+			if TrafficManager._boxes_overlap(pos_a, -pa.basis.z, float(pra["length"]) * 0.5, float(pra["width"]) * 0.5,
+					pos_b, -pb.basis.z, float(prb["length"]) * 0.5, float(prb["width"]) * 0.5):
+				parked_overlaps += 1
+	check(shown.size() > 100 and parked_overlaps == 0,
+		"Place Vendôme parked cars have zero overlapping footprints (%d shown, %d overlaps)" % [shown.size(), parked_overlaps])
+	var pv := VehicleFactory.create("landau", VehicleFactory.default_color("landau"))
+	var mover := VehicleFactory.create("fiesta", VehicleFactory.default_color("fiesta"))
+	world.add_child(pv)
+	world.add_child(mover)
+	pv.place(Vector3(0.0, pv.ride_height, 0.0), Vector3.FORWARD)
+	mover.place(Vector3(3.0, mover.ride_height, 5.0), Vector3.FORWARD)
+	mover.linear_velocity = Vector3.FORWARD * 15.0
+	var pass_wake := ParisParking._approaching_hit(mover, pv)
+	mover.place(Vector3(0.0, mover.ride_height, 5.5), Vector3.FORWARD)
+	mover.linear_velocity = Vector3.FORWARD * 15.0
+	var hit_wake := ParisParking._approaching_hit(mover, pv)
+	mover.place(Vector3(0.0, mover.ride_height, 5.5), Vector3.BACK)
+	mover.linear_velocity = Vector3.BACK * 15.0
+	var away_wake := ParisParking._approaching_hit(mover, pv)
+	check(not pass_wake and hit_wake and not away_wake,
+		"parked car wake-up ignores parallel pass-by/retreating traffic and wakes on collision course")
+	pv.queue_free()
+	mover.queue_free()
+	# Stationary handbrake holds heavy cars on steep Montmartre slopes (18 deg) without rolling into neighbors.
+	var ramp := StaticBody3D.new()
+	ramp.collision_layer = Layers.WORLD
+	var rcs := CollisionShape3D.new()
+	var rbox := BoxShape3D.new()
+	rbox.size = Vector3(40.0, 2.0, 40.0)
+	rcs.shape = rbox
+	rcs.position = Vector3(0.0, -1.0, 0.0)
+	ramp.add_child(rcs)
+	ramp.rotation.x = deg_to_rad(18.0)
+	world.add_child(ramp)
+	var hill_car := VehicleFactory.create("landau", VehicleFactory.default_color("landau"))
+	world.add_child(hill_car)
+	var hf := Vector3(0.0, -sin(deg_to_rad(18.0)), -cos(deg_to_rad(18.0))).normalized()
+	var hr := hf.cross(Vector3.UP).normalized()
+	var hup := hr.cross(hf)
+	hill_car.place(hup * hill_car.ride_height, -hf)
+	hill_car.global_transform = Transform3D(hr, hup, -hf, hup * hill_car.ride_height)
+	hill_car.reset_inputs(true)
+	await frames(120)
+	check(hill_car.sleeping and hill_car.linear_velocity.length() < 0.05,
+		"parked handbrake holds a heavy car asleep on an 18 deg hill (v=%.2f, sleep=%s)" % [hill_car.linear_velocity.length(), hill_car.sleeping])
+	hill_car.queue_free()
+	ramp.queue_free()
 
 	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
 	check(ch.occluder == null and not ch.occluder_indices.is_empty(), "Paris workers prepare wall geometry without registering occluders")

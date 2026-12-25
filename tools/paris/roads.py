@@ -336,7 +336,7 @@ def build(r, planted, cafes, log=print):
     for x, y, k in in_the_way(F, kinds, lanes + turns):
         log("  WARNING: %s in a lane at game position %.0f, %.0f" % (k, x - 652000, 6861800 - y))
     paths, links = footpaths(r, F, kinds, arms, nodes, planted[:, :2], [c["area"] for c in cafes], log)
-    spaces = parking(streets, arms, tarmac, log)
+    spaces = parking(streets, arms, tarmac, log, lanes, turns)
     return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces,
         lines=lines(streets, arms, nodes, arm_of, log))
 
@@ -538,9 +538,9 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     return P[keep], L
 
 
-def parking(streets, arms, tarmac, log):
-    """Places of parked cars: x, y, direction x, y."""
-    out = []
+def parking(streets, arms, tarmac, log, lanes=None, turns=None):
+    """Places of parked cars: x, y, direction x, y. Rejects overlapping spots and spaces encroaching on lanes/turns."""
+    cand = []
     for s in streets:
         a, b = s.mouth[0] + WALK + 5, s.line.length - s.mouth[1] - WALK - 5
         n = int((b - a) / SPACE)
@@ -555,8 +555,55 @@ def parking(streets, arms, tarmac, log):
                 q = p + side * off[:, None]
                 way = 1 if s.lanes[0] and (k == 0 or not s.lanes[1]) else -1
                 ok = shapely.contains_xy(tarmac, q) & shapely.contains_xy(tarmac, q + d * 2.4 + side * (0.7 if k else -0.7)) & shapely.contains_xy(tarmac, q - d * 2.4 + side * (0.7 if k else -0.7))
-                out += np.column_stack([q, d * way])[ok].tolist()
-    log("  %d parking spaces" % len(out))
+                cand += np.column_stack([q, d * way])[ok].tolist()
+    if not cand:
+        log("  0 parking spaces")
+        return np.zeros((0, 4))
+    lane_lines = STRtree([LineString(l["points"]) for l in (lanes or ()) if len(l["points"]) >= 2]) if lanes else None
+    turn_lines = STRtree([LineString(t["points"]) for t in (turns or ()) if len(t["points"]) >= 2]) if turns else None
+    out = []
+    boxes = []
+    grid = collections.defaultdict(list)
+    cell = 10.0
+    hl, hw = 2.95, 1.05
+    for x, y, dx, dy in cand:
+        pt = Point(x, y)
+        if lane_lines is not None and len(lane_lines.query(pt.buffer(1.80), predicate="intersects")):
+            continue
+        if turn_lines is not None and len(turn_lines.query(pt.buffer(1.55), predicate="intersects")):
+            continue
+        gx, gy = int(math.floor(x / cell)), int(math.floor(y / cell))
+        clash = False
+        for ox in range(gx - 1, gx + 2):
+            for oy in range(gy - 1, gy + 2):
+                for j in grid.get((ox, oy), ()):
+                    x2, y2, dx2, dy2 = boxes[j]
+                    rx, ry = x2 - x, y2 - y
+                    if rx * rx + ry * ry > 42.0:
+                        continue
+                    dot_ff = abs(dx * dx2 + dy * dy2)
+                    dot_fr = abs(dx * (-dy2) + dy * dx2)
+                    if abs(rx * dx + ry * dy) >= hl + hl * dot_ff + hw * dot_fr:
+                        continue
+                    if abs(rx * (-dy) + ry * dx) >= hw + hl * dot_fr + hw * dot_ff:
+                        continue
+                    if abs(rx * dx2 + ry * dy2) >= hl + hl * dot_ff + hw * dot_fr:
+                        continue
+                    if abs(rx * (-dy2) + ry * dx2) >= hw + hl * dot_fr + hw * dot_ff:
+                        continue
+                    clash = True
+                    break
+                if clash:
+                    break
+            if clash:
+                break
+        if clash:
+            continue
+        idx = len(boxes)
+        boxes.append((x, y, dx, dy))
+        grid[(gx, gy)].append(idx)
+        out.append([x, y, dx, dy])
+    log("  %d parking spaces (%d filtered for overlap/lane clearance)" % (len(out), len(cand) - len(out)))
     return np.array(out)
 
 
