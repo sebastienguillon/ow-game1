@@ -601,6 +601,18 @@ per place compared the city before (801c6b547) and after, on an Apple M4 Max at 
 The differences in frame time are within the spread between runs. Video memory falls by 85 to 117 MiB. Screenshots of one more run per place confirmed that
 the car moves. This version has not been measured on Windows.
 
+### Loading the city from afar on all cores
+
+The light version of the city was built on all threads, but no faster than on one: 3.4 s for 42 sheets, 152 landmarks and the
+kilometre around them. The threads waited for each other, because the code made thousands of small arrays (`append_array([a, b, c, d])`) and
+read variables of another object in its loops, for which Godot takes a lock each time. `ParisFacades` now fills whole arrays itself, and the
+result is the same to the last number. Apple M4 Max, 33.6 km², from the start of the engine to the third frame, three alternating pairs:
+
+| Version | Building the city from afar | Start to third frame |
+|---|---|---|
+| Before | 3.4 s | 5.76 / 5.76 / 6.08 s |
+| After | 0.35 s | 2.71 / 2.72 / 2.76 s |
+
 ### Extended car detail radius
 
 Parked and on-rail cars now keep high visual detail (simplified ~11.5k-tri body + 4 round wheels + full transparent

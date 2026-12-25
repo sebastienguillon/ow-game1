@@ -201,6 +201,9 @@ Traps met so far:
   192 m from where it belongs. Use `wrap()` from the `.glsl` files, and test with negative coordinates too: downtown has them.
 - Never read a buffer back from the renderer (`MultiMesh.buffer`, `Mesh.surface_get_arrays`) on a worker thread: it waits for the main
   thread, which waits for the workers while loading. The game then hangs without an error.
+- Code that runs on several threads at once must not join small arrays (`append_array([a, b, c])`) or read variables of another object in its
+  loops (`f.eave`): both take a lock, and sixteen threads became slower than one. Fill arrays of the right size, in a method of the object that
+  has the data (`ParisFacades.flat`). To find such places, time the same work on one thread and on all.
 - Prepare occluder vertices and indices on workers, then create the `ArrayOccluder3D` in `CityChunk.show`.
   Creating several at once on workers can crash Godot 4.8 during a jump across Paris, even headless.
 - Trees are the dearest thing in the distance. They come in four versions: near, far, tiny, and speck from 480 m on (`CityChunk`).

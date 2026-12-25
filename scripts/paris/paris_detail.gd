@@ -291,7 +291,7 @@ func _facade() -> void:
 	_tone = _tint(f.tint)
 	_trim = _tint(f.tint * (1.10 if layer == ParisLook.LIMESTONE else 0.85))
 	var top := f.eave - f.base
-	var foot := minf(minf(f.a.y, f.b.y), f.base) - f.base - ParisChunks.FOUNDATION
+	var foot := minf(minf(f.a.y, f.b.y), f.base) - f.base - ParisFacades.FOUNDATION
 	if f.bays == 0:
 		_face(0.0, foot, _len, top, 0.0, _tone, _stone)
 		return
