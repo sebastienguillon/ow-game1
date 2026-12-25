@@ -1,8 +1,8 @@
 """Mid-engined V8 two-seater with a lift-out roof. Run as in carkit.py.
 
 Traced from two side photos, and through cameras solved from the front, the front quarter and above. What makes the shape: a
-sharp low nose whose top is level from one side to the other, without a crown over the wheels, a black line all along the waist, a duct pressed into the door, louvred sail panels that run down to the tail on either side of a
-sunken engine deck, a steep small rear window between them, four round lamps, and star-shaped wheels.
+sharp low nose whose top is level from one side to the other, without a crown over the wheels, a black line all along the waist, a duct pressed into the door, louvred sail panels with flat faces and a straight crest that fall
+to the tail and spread as they go, a domed engine lid between them, a steep small rear window, four round lamps, and star-shaped wheels.
 """
 import os
 import sys
@@ -18,10 +18,11 @@ PLATE_TEXT = "5928 VX 75"
 # The middle of the car: roof, screen, bonnet.
 CENTRE = Curve((-.52, 1.100), (-.46, 1.115), (-.36, 1.130), (-.15, 1.137), (.03, 1.126), (.125, 1.098), (.185, 1.067), (.42, .950), (.70, .815), (.800, .778), (.850, .779),
                (.95, .789), (1.05, .795), (1.15, .794), (1.296, .780), (1.456, .752), (1.616, .712), (1.716, .684), (1.85, .648), (1.946, .620), (2.06, .574), (FRONT, .528))
-# The sail panels and the engine deck between them.
-SAIL = Curve((REAR, .840), (-1.90, .828), (-1.70, .842), (-1.50, .888), (-1.29, .946), (-1.13, .990), (-.94, 1.035), (-.70, 1.066), (-.50, 1.078), (-.44, 1.080))
-DECK = Curve((REAR, .840), (-1.90, .828), (-1.70, .834), (-1.20, .860), (-.74, .882), (-.660, .888), (-.640, .896), (-.585, 1.040), (-.560, 1.086), (-.52, 1.100), (-.44, 1.115))
-BELT = Curve((REAR, .796), (-1.70, .802), (-1.20, .812), (-.44, .797), (.23, .752), (.62, .752), (.80, .752), (1.1, .752), (1.3, .738), (1.5, .700), (1.7, .646), (1.9, .588), (2.06, .537), (FRONT, .508))
+# The crest of the sail panels falls in a straight line, seen from the side as well as from above. The engine lid between them is domed.
+SAIL = Curve((REAR, .800), (-1.86, .804), (-1.68, .834), (-1.48, .881), (-1.28, .930), (-1.00, .994), (-.70, 1.050), (-.50, 1.078), (-.44, 1.080))
+RAIL = Curve((REAR, .696), (-1.90, .688), (-1.20, .586), (-.50, .4815))
+DECK = Curve((REAR, .825), (-1.90, .830), (-1.70, .845), (-1.48, .863), (-1.20, .881), (-.90, .894), (-.660, .901), (-.640, .908), (-.585, 1.040), (-.560, 1.086), (-.52, 1.100), (-.44, 1.115))
+BELT = Curve((REAR, .778), (-1.90, .784), (-1.70, .798), (-1.20, .812), (-.44, .797), (.23, .752), (.62, .752), (.80, .752), (1.1, .752), (1.3, .738), (1.5, .700), (1.7, .646), (1.9, .588), (2.06, .537), (FRONT, .508))
 WIDTH = Curve((REAR, .818), (-1.90, .834), (-1.60, .844), (-1.17, .850), (-.60, .845), (.20, .840), (.75, .844), (1.17, .846), (1.45, .832), (1.68, .808), (1.90, .782), (2.04, .764), (FRONT, .738))
 BOTTOM = Curve((REAR, .400), (-1.88, .385), (-1.62, .310), (-1.54, .300), (-1.46, .168), (1.44, .168), (1.56, .236), (FRONT, .236))
 
@@ -31,8 +32,16 @@ def w(inward, nose=0.0):
 
 
 def house(z):
-    """Half width of the cabin and the sail panels at the height z."""
+    """Half width of the cabin at the height z."""
     return .740 - (z - .80) * .930
+
+
+def face_of_sail(t):
+    """A line of the skin above the belt: at the height t in the cabin, and as far up the flat outer face of the sail panel behind it."""
+    k = (t - .807) / .271
+    low = lambda y: BELT(y) + .010
+    out = lambda y: house(.807) + (WIDTH(y) - .078 - house(.807)) * smooth(-.60, -1.30, y)
+    return (lambda y: t if y >= -.50 else low(y) + (SAIL(y) - low(y)) * k), (lambda y: house(t) - foot(y) * .5 if y >= -.50 else out(y) + (RAIL(y) - out(y)) * k)
 
 
 def foot(y):
@@ -43,15 +52,16 @@ def foot(y):
 LINES = [Line(BOTTOM, w(.120), 1), Line(lambda y: BOTTOM(y) + .012, w(.075), 1, fine=True), Line(lambda y: max(BOTTOM(y) + .020, SILL - .004), w(.060), 1, True),
          Line(lambda y: max(BOTTOM(y) + .024, SILL), w(.046), 2), Line(lambda y: max(BOTTOM(y) + .040, .385), w(.021), 2), Line(.480, w(.003), 1, True, True),
          Line(.498, w(0), 3, True), Line(lambda y: .498 + (BELT(y) - .498) * .36, w(.008), 3), Line(lambda y: .498 + (BELT(y) - .498) * .72, lambda y: WIDTH(y) - .028 - foot(y) * .4, 2),
-         Line(BELT, lambda y: WIDTH(y) - .066 - .010 * smooth(1.3, FRONT, y) - foot(y), 1, True), Line(lambda y: BELT(y) + .010, lambda y: min(house(BELT(y) + .010), WIDTH(y) - .078 - .012 * smooth(1.3, FRONT, y)) - foot(y), 3),
-         Line(1.03, lambda y: house(1.03) - foot(y) * .5, 2), Line(1.19, house(1.19), 1)]
+         Line(BELT, lambda y: WIDTH(y) - .066 - .010 * smooth(1.3, FRONT, y) - foot(y), 1, True), Line(lambda y: BELT(y) + .010, lambda y: min(house(BELT(y) + .010), WIDTH(y) - .078 - .012 * smooth(1.3, FRONT, y)) - foot(y) if y >= -.50 else face_of_sail(.807)[1](y), 3),
+         Line(*face_of_sail(1.03), 2), Line(*face_of_sail(1.19), 1)]
 
 
 def top(x, y):
     a = abs(x)
     if y < -.50:
-        edge = house(SAIL(y))
-        return DECK(y) - .11 * smooth(-.62, -.54, y) * x * x + (SAIL(y) - DECK(y) + .11 * smooth(-.62, -.54, y) * x * x) * smooth(edge - .100, edge - .055, a)
+        edge, crown = RAIL(y), .11 + (.045 * smooth(-.70, -.95, y) - .100 * smooth(-1.25, -1.90, y)) * smooth(-.62, -.70, y)
+        lid = DECK(y) - crown * x * x
+        return lid + max(SAIL(y) - (DECK(y) - crown * edge * edge), 0) * smooth(edge - .062, edge - .018, a)
     bow = (.15 + .17 * smooth(.15, .70, y)) * smooth(.02, .16, y) * smooth(1.10, .85, y)
     u = y + bow * x * x
     hood = smooth(.80, .90, u)
@@ -59,7 +69,7 @@ def top(x, y):
 
 
 def corner(y):
-    return .024 + .034 * smooth(-.56, -.44, y) - .008 * smooth(.5, .9, y) - .034 * smooth(1.5, 2.1, y)
+    return .020 + .038 * smooth(-.56, -.44, y) - .008 * smooth(.5, .9, y) - .034 * smooth(1.5, 2.1, y)
 
 
 # How far the front lies behind its sharp edge, by height: steep under the bumper, then well rounded towards the chin.
@@ -81,7 +91,7 @@ def warp(x, y, z):
 STATIONS = [*np.linspace(REAR, -1.86, 8), *np.linspace(-1.80, -.72, 19), *np.linspace(-.685, -.50, 16), -.47, -.44, *np.linspace(-.38, .06, 7), .125, *np.linspace(.15, .95, 36),
             *np.linspace(1.0, 1.90, 17), *np.linspace(1.95, FRONT, 12)]
 COACH = Coach(STATIONS, LINES, top, corner, [0, .04, .065, .09, .115, .14, .165, .19, .22, .27, .34, .45, .60, .80, 1], warp, .012, .018)
-COACH.few = {"far": [0, .11, .20, .60, 1], "tiny": [0, .12, .22, 1]}
+COACH.few = {"far": [0, .11, .55, 1], "tiny": [0, .12, .22, 1]}
 
 ARCH_F = smooth_line([(1.600, .170), (1.580, .272), (1.545, .389), (1.511, .502), (1.471, .575), (1.401, .647), (1.303, .702), (1.184, .719), (1.065, .702), (.966, .643),
                       (.887, .556), (.847, .487), (.818, .370), (.806, .260), (.802, .150)], 3)
@@ -90,7 +100,7 @@ ARCH_B = smooth_line([(-.782, .150), (-.787, .272), (-.801, .389), (-.826, .497)
 SIDE_GLASS = [[(-.424, .816, .012), (-.442, 1.020, .014), (-.15, 1.030, .3), (.103, 1.020, .014), (.284, .770, .010)],
               [(.318, .770, .010), (.150, 1.006, .014), (.340, .920, .3), (.590, .770, .010)]]
 SCREEN = mirror_x([(0, 1.066, .5), (.26, 1.060, .3), (.424, 1.042, .030), (.622, .796, .035), (.40, .796, .3), (0, .797, .5)])
-BACKLIGHT = mirror_x([(0, 1.050, .5), (.22, 1.046, .3), (.344, 1.034, .030), (.386, .912, .030), (0, .912, .5)])
+BACKLIGHT = mirror_x([(0, 1.052, .5), (.22, 1.049, .3), (.378, 1.036, .030), (.408, .916, .030), (0, .926, .5)])
 LOUVRE = [(-.996, .842, .012), (-.968, .824, .012), (-.480, .804, .012), (-.510, 1.022, .016), (-.955, .882, .02)]
 SCOOP = [(-.690, .771, .020), (-.440, .772, .1), (-.130, .741, .3), (.185, .706, .012), (.205, .694, .008), (.180, .684, .012), (-.090, .650, .3), (-.424, .632, .2), (-.650, .640, .025),
          (-.678, .690, .1)]
@@ -134,7 +144,7 @@ def shell(parts, panes):
         clear.append(g)
         right += seal
     for frame, line in ((FROM_FRONT, SCREEN), (FROM_BACK, BACKLIGHT)):
-        g, seal = glaze(screen if frame is FROM_FRONT else skin, frame, rounded(line, .05), .024, None, .10)
+        g, seal = glaze(screen if frame is FROM_FRONT else skin, frame, rounded(line, .05), .024 if frame is FROM_FRONT else .014, None, .10)
         panes.append(g)
         parts += seal
     panes += both(clear)
@@ -151,7 +161,9 @@ def shell(parts, panes):
     right.append(ribbon(skin, SIDE_R, rounded(SCOOP, .02), .010, PAINT, .0010, True, .016, .003))
     front = [(.646, .752), (.690, .716), (.716, .640), (.728, .560), (.729, .487), (.716, .390), (.702, SILL)]
     rear = [(-.428, .792), (-.436, .700), (-.434, .624), (-.401, .487), (-.352, .395), (-.290, .320), (-.232, SILL)]
-    right += [seam(skin, SIDE_R, line) for line in (front, rear)]
+    # The engine lid takes the rear of the sail panels along: its edge runs down their face and back along the shoulder.
+    lid = [(-.735, 1.036), (-.93, .962), (-1.10, .888), (-1.205, .836), (-1.27, .823), (-1.50, .815), (-1.70, .809), (-1.90, .794)]
+    right += [seam(skin, SIDE_R, line) for line in (front, rear, lid)]
     # The black line along the waist.
     for a, b in ((2.040, 1.516), (.846, -.826), (-1.514, -1.905)):
         right.append(ribbon(skin, SIDE_R, [(a, WAIST), (b, WAIST)], .017, TRIM, .0022, step=.06, crown=.002))
@@ -175,10 +187,9 @@ def shell(parts, panes):
 def slats(parts, cuts, skin):
     """Bonnet, lamp covers with their louvres, and the engine lid."""
     right = [ribbon(skin, FROM_TOP, rounded([(.466, 1.412), (.686, 1.412), (.690, 1.922), (.472, 1.922)], .014), .0060, TRIM, .002, True, .016),
-             ribbon(skin, FROM_TOP, [(.415, .800), (.420, 1.922), (.408, 1.940), (0, 1.946)], .0050, TRIM, .002, False, .018),
-             ribbon(skin, FROM_TOP, [(0, -1.840), (.590, -1.836), (.612, -1.815), (.560, -1.30), (.452, -.70)], .0055, TRIM, .002, False, .03)]
+             ribbon(skin, FROM_TOP, [(.415, .800), (.420, 1.922), (.408, 1.940), (0, 1.946)], .0050, TRIM, .002, False, .018)]
     parts += both(right)
-    vents = [(-.357, .357, 1.622, 1.720, 4), (-.681, -.471, 1.422, 1.698, 9), (.471, .681, 1.422, 1.698, 9), (-.400, .400, -1.080, -.720, 12)]
+    vents = [(-.357, .357, 1.622, 1.720, 4), (-.681, -.471, 1.422, 1.698, 9), (.471, .681, 1.422, 1.698, 9), *[tuple(sorted((k * .165, k * .425))) + (-.880, -.690, 7) for k in SIDES]]
     for left, right, lo, hi, n in vents:
         line = rounded([(left, lo), (right, lo), (right, hi), (left, hi)], .006, 2)
         cuts.append(pocket(skin, FROM_TOP, line, .020, CABIN, .066))
@@ -203,7 +214,7 @@ def bumper(front, level=None):
         prof = [(.548, .080), (.550, .024), (.540, .010), (.528, .008), (.522, 0), (.445, 0), (.428, .012), (.424, .080)]
     if level:
         half = [half[i] for i in ((0, 2, 3, 5) if level == "far" else (0, 3, 5))]
-        prof = [prof[i] for i in (0, 3, 4, 7)]
+        prof = [prof[i] for i in ((0, 3, 4, 7) if front else (0, 3, 5, 7))]
     return wrap(plan(half, 0 if level else 4), prof, TRIM)
 
 
@@ -258,7 +269,7 @@ def rear(parts, skin):
         right += exhaust(x, -2.010, .365)
     parts += both(right)
     # Shadow line under the lip of the engine lid.
-    parts.append(ribbon(skin, FROM_BACK, [(x, .812) for x in np.linspace(-.690, .690, 25)], .009, TRIM, .002, step=.08))
+    parts.append(ribbon(skin, FROM_BACK, [(x, .800 - .040 * x * x) for x in np.linspace(-.690, .690, 25)], .009, TRIM, .002, step=.08))
     parts += number_plate(back(0, .706, .006), True, TRIM, PLATE, (.500, .106), label=PLATE_TEXT)
     parts += [box((0, -1.840, .330), (1.36, .16, .110), TRIM, .030, 2), box((0, -1.900, .392), (.56, .06, .030), CABIN, .006, 1)]
 
@@ -311,7 +322,7 @@ def traffic(level):
     blacken(hull, lambda c, n, z: c.z > 1.04 and -.44 < c.y < .125)
     k = 2 if level == "far" else 1
     parts += [decal(hull, FROM_FRONT, rounded(SCREEN, .05, k), GLASS, .008), decal(hull, FROM_BACK, rounded(BACKLIGHT, .05, k), GLASS, .008),
-              decal(hull, FROM_FRONT, box_of(-.690, .690, .302, .492), TRIM), decal(hull, FROM_TOP, box_of(-.400, .400, -1.080, -.720), TRIM),
+              decal(hull, FROM_FRONT, box_of(-.690, .690, .302, .492), TRIM), *both([decal(hull, FROM_TOP, box_of(.165, .425, -.880, -.700), TRIM)]),
               decal(hull, FROM_TOP, box_of(-.357, .357, 1.622, 1.720), TRIM), decal(hull, FROM_BACK, box_of(-.25, .25, .653, .759), TRIM)]
     glass = [[(-.424, .800), (-.442, 1.022), (.125, 1.022), (.600, .762)]]
     right = [decal(hull, SIDE_R, p, GLASS) for p in glass] + [decal(hull, SIDE_R, [p[:2] for p in LOUVRE], TRIM), decal(hull, FROM_TOP, box_of(.471, .681, 1.422, 1.698), TRIM)]

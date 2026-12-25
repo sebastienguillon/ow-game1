@@ -212,6 +212,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   first and lay the result over the photo: a car is recognised by its outline, and boxes put together never got there. Lay it over a front and a
   front quarter photo too, through a camera solved from the wheels: from the side nobody sees that a bonnet is crowned or a nose too wide. The distance
   and the height of that camera matter (how far the wheels on the other side peek out tells both): guessed ones made a roof 4 cm and a bonnet 7 cm too high.
+  Then look at it from behind and from above as well: narrowing the GTS's cabin to fit a front photo pinched its rear buttresses into a hollow trough, and no overlay showed it.
   In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
 - A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
 - `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
