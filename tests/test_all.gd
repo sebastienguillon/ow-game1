@@ -744,22 +744,88 @@ func _test_paris() -> void:
 	check(released.get_ref() == null, "unloading Paris releases its terrain and plan")
 
 
-## ground_height interpolates the last half metre of each sheet using its neighbour's first sample.
+## The sheets of the map are worked out one by one. Measures the finished ground 1 cm to both sides of every edge between two of them, every
+## 25 cm: nothing may stick up there. (Curbs that run almost along an edge would, 5 cm away.) Up to a meter counts as the end of a wall.
+## (The heights in map.bin say nothing about that: the bake gives both sheets the same row.)
 func _check_sheet_edges(map: ParisMap) -> void:
-	var row := (map._sheet.x + 1) * 2
-	var different := 0
-	for i in map._ground.size():
-		var sheet := map._ground[i]
-		if (i + 1) % map._across != 0:
-			var east := map._ground[i + 1]
-			for y in map._sheet.y + 1:
-				if sheet.decode_s16((y + 1) * row - 2) != east.decode_s16(y * row):
-					different += 1
-		if i + map._across < map._ground.size():
-			var south := map._ground[i + map._across]
-			if sheet.slice(sheet.size() - row) != south.slice(0, row):
-				different += 1
-	check(different == 0, "ground heights match on every shared sheet edge")
+	var corner := Vector2i(map.corner)
+	var size := Vector2i(map.size)
+	var sheet := map._sheet / 2                                  # m
+	var places := 0
+	var steps := PackedStringArray()
+	for across in [0, 1]:                                       # edges at an x, then at a z
+		var axis: int = across * 2
+		for at in range(corner[across] + sheet[across], corner[across] + size[across], sheet[across]):
+			for from in range(corner[1 - across], corner[1 - across] + size[1 - across], int(City.CHUNK)):
+				var near := PackedVector3Array()
+				for side in [-1, 0]:
+					var key := Vector2i(at / int(City.CHUNK) + side, from / int(City.CHUNK))
+					near.append_array(_ground_near(key if across == 0 else Vector2i(key.y, key.x), axis, at))
+				var a := _ground_along(near, axis, at - 0.01, from)
+				var b := _ground_along(near, axis, at + 0.01, from)
+				var run := 0
+				var high := 0.0
+				for k in a.size() + 1:
+					var step := 0.0
+					if k < a.size() and not is_nan(a[k]) and not is_nan(b[k]):
+						places += 1
+						step = absf(a[k] - b[k])
+					if step > 0.10:
+						run += 1
+						high = maxf(high, step)
+					elif run > 0:
+						if run > 4:
+							steps.append("%.2f m over %.1f m at %s = %d, %s = %.0f" % [high, run * 0.25, "xz"[across], at, "zx"[across], from + (k - run) * 0.25])
+						run = 0
+						high = 0.0
+	check(places > 100000 and steps.is_empty(), "the ground of neighbouring sheets meets at %d places (steps: %s)" % [places, "; ".join(steps)])
+
+
+## The ground triangles of a chunk that come within 10 cm of this line across the map.
+func _ground_near(key: Vector2i, axis: int, at: float) -> PackedVector3Array:
+	var chunk := ParisMap.read_chunk(key)
+	var v: PackedVector3Array = chunk["v"]
+	var index: PackedInt32Array = chunk["i"]
+	var o := Vector3(key.x, 0, key.y) * City.CHUNK
+	var out := PackedVector3Array()
+	for i in range(0, int(chunk["ground"]) * 3, 3):
+		var a := v[index[i]] + o
+		var b := v[index[i + 1]] + o
+		var c := v[index[i + 2]] + o
+		if minf(a[axis], minf(b[axis], c[axis])) < at + 0.1 and maxf(a[axis], maxf(b[axis], c[axis])) > at - 0.1:
+			out.append(a)
+			out.append(b)
+			out.append(c)
+	return out
+
+
+## The height of the topmost of these triangles along that line, every 25 cm for a chunk's length. NAN where there is none.
+func _ground_along(triangles: PackedVector3Array, axis: int, at: float, from: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(City.CHUNK) * 4)
+	out.fill(NAN)
+	var on := 2 - axis
+	for i in range(0, triangles.size(), 3):
+		var ends := PackedVector3Array()
+		for e in 3:
+			var a := triangles[i + e]
+			var b := triangles[i + (e + 1) % 3]
+			if (a[axis] - at) * (b[axis] - at) <= 0.0 and absf(a[axis] - b[axis]) > 1e-6:
+				ends.append(a.lerp(b, (at - a[axis]) / (b[axis] - a[axis])))
+		if ends.size() < 2:
+			continue
+		var low := ends[0]
+		var high := ends[0]
+		for p in ends:
+			low = p if p[on] < low[on] else low
+			high = p if p[on] > high[on] else high
+		if high[on] - low[on] < 1e-4:
+			continue
+		for k in range(maxi(0, ceili((low[on] - from) * 4.0)), mini(out.size(), floori((high[on] - from) * 4.0) + 1)):
+			var y := lerpf(low.y, high.y, (from + k * 0.25 - low[on]) / (high[on] - low[on]))
+			if is_nan(out[k]) or y > out[k]:
+				out[k] = y
+	return out
 
 
 ## Jump to a place and wait for its ground to load.
@@ -903,7 +969,8 @@ func _check_northern_routes(game: Node) -> void:
 	check(barred.is_empty(), "Pont Eugène-Varlin crosses the Canal Saint-Martin at the lock (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(-2689, -2899, -2678, -2880.4), Vector4(-2660.1, -2897.1, -2658.7, -2890.3)], 0.6)
 	check(barred.is_empty(), "both gates beside the Rotonde de Chartres open onto Parc Monceau (barred at %s)" % [barred])
-	await _check_landmark_fronts(game, [Vector4(676, -2821, 684.85, -2849.52), Vector4(986, -2425, 993.47, -2443.77), Vector4(-997.76, -1883.14, -1001.44, -1896.86)])
+	await _check_landmark_fronts(game, [Vector4(676, -2821, 684.85, -2849.52), Vector4(986, -2425, 993.47, -2443.77), Vector4(-997.76, -1883.14, -1001.44, -1896.86),
+			Vector4(-1553.3, -2382.4, -1556.2, -2398.2), Vector4(-1403.8, -2409.9, -1406.8, -2426.0)])
 
 
 func _check_montmartre(game: Node) -> void:
@@ -916,22 +983,34 @@ func _check_montmartre(game: Node) -> void:
 			"both carriageways pass above the Nord tracks and below the metro (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(-146, -3329, -148, -3345)], 0.6)
 	check(barred.is_empty(), "the lower gate of Square Willette is open (barred at %s)" % [barred])
-	# The upper stairs are steeper than a road. Walk the player from the terrace through the gate.
-	var start := await _visit(game, Vector2(-160, -3460))
-	var p: Player = game.player
-	game.rig.yaw = atan2(5.5, 33.0)
-	Input.action_press("move_forward")
-	Input.action_press("sprint")
-	for i in 420:
-		await physics_frame
-		if p.global_position.z < -3492.0:
-			break
-	Input.action_release("sprint")
-	Input.action_release("move_forward")
-	check(p.global_position.z < -3492.0 and p.global_position.y > start.y + 12.0,
-			"the player can climb to Rue du Cardinal Dubois through the upper gate (%s)" % p.global_position)
+	# Stairs are steeper than a road. Walk the player up from the terrace through the gate, and up Rue Foyatier beside the funicular.
+	for way: PackedVector2Array in [[Vector2(-160, -3460), Vector2(-165.5, -3493)], [Vector2(-216.6, -3361), Vector2(-217.7, -3378.3), Vector2(-221.3, -3426.4), Vector2(-225.5, -3484)]]:
+		var end := await _climb(game, way)
+		check(end.distance_to(Vector3(way[-1].x, end.y, way[-1].y)) < 2.0 and end.y > City.ground_height(way[0].x, way[0].y) + 12.0,
+				"the player can climb the stairs from %s to %s (stops at %s)" % [way[0], way[-1], end])
 	await _check_landmark_fronts(game, [Vector4(-172.3, -3530, -173.82, -3551.94), Vector4(-971.3, -3297.18, -968.92, -3304.02),
 			Vector4(-604.94, -3659.55, -607.76, -3665.20)])
+
+
+## Lets the player run along a line. Returns where they end.
+func _climb(game: Node, way: PackedVector2Array) -> Vector3:
+	await _visit(game, way[0])
+	var p: Player = game.player
+	var next := 1
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 1500:
+		var to := way[next] - Vector2(p.global_position.x, p.global_position.z)
+		if to.length() < 1.0:
+			next += 1
+			if next == way.size():
+				break
+			continue
+		game.rig.yaw = atan2(-to.x, -to.y)
+		await physics_frame
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	return p.global_position
 
 
 ## Check the entrances where landmark models replace ordinary houses.

@@ -10,10 +10,10 @@ The map is made in sheets of 1000 x 800 m, several at a time: sheet 0_0 is the n
 out with a margin around it, so that it fits its neighbours, and only its own part is kept.
 
 Steps: around (around.py: what is seen from afar; not part of a run for single sheets); for each sheet ground (ground.py: what each piece of
-ground is), terrain (parks.py lays out paths and lawns, terrain.py gives the ground its heights and triangles) and buildings (buildings.py:
+ground is; seams.py then settles what neighbours see differently), terrain (parks.py lays out paths and lawns, terrain.py gives the ground its heights and triangles) and buildings (buildings.py:
 roofs and facades; parks.py finds the trees, cafes.py places for terraces); for the whole map roads (roads.py makes lanes, lights, crosswalks,
 footpaths) and landmarks (notre_dame.py, churches.py, churches_west.py, palaces.py, louvre.py; only those that changed are built again); and
-for each sheet the export: crossings.py (bridges), street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut
+for each sheet the export: crossings.py (bridges), stairs.py (steps), street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut
 into chunks of 200 m, as scripts/paris/paris_map.gd reads them: chunk_x_y.bin, for when the player comes near. far_i_j.bin has all the
 chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.bin has the pictures of a sheet, map.bin is for the whole
 map, and each landmark_N.bin holds one famous building.
@@ -51,8 +51,10 @@ import louvre as LV
 import metro
 import parks as PK
 import roads as R
+import seams as SM
 import sounds as SO
 import sources
+import stairs as SA
 import street_things as ST
 import terrain as T
 
@@ -914,20 +916,59 @@ class Everywhere:
 ORDER = ("around", "ground", "terrain", "buildings", "roads", "landmarks", "export")
 
 
-def survey_sheet(i, j, step, log):
-    """The steps ground, terrain and buildings of a sheet, from `step` on. What the whole map needs of them goes to share.pickle."""
-    again = lambda name: ORDER.index(step) <= ORDER.index(name)
+def survey_ground(i, j, log):
+    """The step ground of a sheet."""
     whole = load("whole")
     G.learn(whole)
     area = with_margin(i, j, whole)
     sources.look_at(area)
-    if again("ground"):
-        r = G.build(area, whole, log)
-        r["survey"] = {"Arbre": r["survey"].get("Arbre", [])}
-        save("ground", {**r, "h": None}, i, j)
-    else:
-        r = load("ground", i, j)
-        r["h"] = G.Heights(area)
+    r = G.build(area, whole, log)
+    r["survey"] = {"Arbre": r["survey"].get("Arbre", [])}
+    save("ground", {**r, "h": None}, i, j)
+
+
+def compare(i, j):
+    """What this sheet and its neighbours to the east and south have to change to agree: [(sheet, surface, kind)]."""
+    out, mine = [], load("ground", i, j)
+    for other in ((i + 1, j), (i, j + 1)):
+        if other[0] < ACROSS and other[1] < DOWN and os.path.exists(path_of("ground", *other)):
+            out += [(((i, j), other)[k], g, kind) for k, g, kind in SM.verdicts(mine, load("ground", *other), SM.edge_between(core(i, j), core(*other)))]
+    return out
+
+
+def change(sheet, surfaces):
+    r = load("ground", *sheet)
+    for g, kind in surfaces:
+        SM.give(r, g, kind)
+    save("ground", r, *sheet)
+
+
+def agree(sheets, log):
+    """Settles where neighbouring sheets see different ground. Returns those that changed."""
+    changed = set()
+    with concurrent.futures.ProcessPoolExecutor(AT_ONCE, multiprocessing.get_context("spawn"), quietly) as pool:
+        for _ in range(4):                             # what a sheet takes over can reach its next edge
+            todo = {}
+            around = {(i - a, j - b) for i, j in {*sheets, *changed} for a, b in ((0, 0), (1, 0), (0, 1)) if i >= a and j >= b}
+            for found in pool.map(compare, *zip(*sorted(around))):
+                for sheet, g, kind in found:
+                    todo.setdefault(sheet, []).append((g, kind))
+            if not todo:
+                break
+            list(pool.map(change, todo, todo.values()))
+            changed.update(todo)
+            for sheet, those in sorted(todo.items()):
+                log("  %d_%d takes over from a neighbour: %s" % (*sheet, ", ".join("%.0f m2 at %.0f, %.0f" % (g.area, g.centroid.x - ORIGIN[0], ORIGIN[1] - g.centroid.y) for g, _ in those)))
+    return changed
+
+
+def survey_sheet(i, j, step, log):
+    """The steps terrain and buildings of a sheet, from `step` on. What the whole map needs of them goes to share.pickle."""
+    again = lambda name: ORDER.index(step) <= ORDER.index(name)
+    G.learn(load("whole"))
+    r = load("ground", i, j)
+    sources.look_at(r["area"])
+    r["h"] = G.Heights(r["area"])
     r["faces"], r["kinds"] = PK.lay_out(r["faces"], r["kinds"], r)
     if again("terrain"):
         t = T.build(r, log)
@@ -1010,8 +1051,9 @@ def export_sheet(i, j, log):
     B = b["buildings"]
     home_at = to_game(np.array([[*h["poly"].representative_point().coords[0], 28.0] for h in B]))[:, [0, 2]]
     home_chunk = chunk_of(home_at)
+    steps, bridges = Triangles(), Triangles()
+    t, ramps, ends, handrails, flights = SA.build(r, t, levels, shapely.union_all([g.buffer(.6) for m in famous for g, _, _ in m["floors"]]), sys.modules[__name__], steps)
     ground_triangles(t, out)
-    bridges = Triangles()
     if r["decks"]:
         X.build(r, levels, sys.modules[__name__], bridges)
         out.add_all(bridges)
@@ -1022,10 +1064,12 @@ def export_sheet(i, j, log):
     out.add_all(water)
     bridges.add_all(water)
     station_tracks(r, t, out, bridges)
+    out.add_all(steps)
     piers = metro.build(mine, r, levels, n_, sys.modules[__name__], out, bridges)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
-    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
+    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out),
+        quads(to_game(np.concatenate([ramps, ends])))[:, ::-1], quads(to_game(handrails)), quads(to_game(handrails))[:, ::-1]])
     tarmac = Tarmac(t)
     white_lines(n_, tarmac, area, out)
     in_core = lambda q: (q[..., 0] >= mine[0]) & (q[..., 0] < mine[2]) & (q[..., 1] >= mine[1]) & (q[..., 1] < mine[3])
@@ -1039,7 +1083,8 @@ def export_sheet(i, j, log):
     level = np.append(T.level_of(np.arange(14)), [0, 0])[levels.kind]
     stand = np.choose(level, levels.maps) + lift
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
-    levels.stand = stand = settle(stand, t, area, levels.kind)
+    stand = settle(stand, t, area, levels.kind)
+    levels.stand = stand = settle(stand, dict(pos=quads(ramps), kind=np.zeros(2 * len(ramps), int)), area, levels.kind)
     # Landmarks have replaced some houses since cafes.py looked for places.
     walls_at = {CF.ends_of(p_, q_): m for m, (p_, q_) in enumerate(zip(b["wall_a"], b["wall_b"]))}
     cafes = [{**c, "wall": walls_at[c["ends"]]} for c in n_["cafes"] if c["ends"] in walls_at]
@@ -1098,6 +1143,7 @@ def export_sheet(i, j, log):
     a = slice(y_, y_ + SHEET[1]), slice(x_, x_ + SHEET[0])
     save("part", dict(ground=np.round((ground - 28) * 100).astype("<i2"), base=(base[a] - 28).astype("<f2"), kinds=levels.kind[::2, ::2][a], plan=plan(levels, landmark, area)[y_ // 2:, x_ // 2:][:SHEET[1] // 2, :SHEET[0] // 2],
         places=places, heights=heights, signals=own(things["signal"])[:, :6], guests=own(things["guests"])[:, :5], lamps={kind: own(things[kind]) for kind in ST.HEAD}), i, j)
+    log("  %d flights of steps in the survey, %d more in the register" % flights)
     log("  %d triangles, from afar %d, %.1f MB" % (len(p), len(light[0]), written() / 1e6))
 
 
@@ -1150,7 +1196,8 @@ def assemble(log):
 
 
 def seams(log):
-    """Compares neighbouring sheets along their common edge: what the ground is, and how high."""
+    """Compares neighbouring sheets along their common edge: what the ground is, and how high. Every bake ends with it: it should have
+    nothing to say but houses, whose ground does not show."""
     for j in range(DOWN):
         for i in range(ACROSS):
             a, (x0, y0, x1, y1) = load("levels", i, j), core(i, j)
@@ -1159,7 +1206,8 @@ def seams(log):
                     continue
                 b = load("levels", *other)
                 kind = [q.kind[((q.y1 - y) * 2).astype(int), ((x - q.x0) * 2).astype(int)] for q in (a, b)]
-                off = np.abs(a.at(np.zeros(len(x), int), x, y) - b.at(np.zeros(len(x), int), x, y))
+                drawn = [T.level_of(k) for k in kind]                 # on a bridge its deck, not the river bank below
+                off = np.abs(a.at(drawn[0], x, y) - b.at(drawn[1], x, y))
                 for what, bad in (("kind", kind[0] != kind[1]), ("height", (off > .06) & (kind[0] >= 0) & (kind[0] != G.WATER))):
                     runs = np.flatnonzero(np.diff(np.concatenate([[0], bad.astype(int), [0]])))
                     for s, e in zip(runs[::2], runs[1::2]):
@@ -1220,14 +1268,18 @@ def main():
         if sys.argv[1:]:
             return
         written()
+    if again("ground"):
+        side_by_side([("%d_%d" % s, survey_ground, *s) for s in sheets], log)
+        sheets = sorted({*sheets, *agree(sheets, log)}, key=lambda s: s[::-1])
     if again("buildings"):
-        side_by_side([("%d_%d" % s, survey_sheet, *s, step if step != "around" else "ground") for s in sheets], log)
+        side_by_side([("%d_%d" % s, survey_sheet, *s, step) for s in sheets], log)
     if again("roads"):
         network(log)
     if again("landmarks"):
         side_by_side([(k, make_landmarks, k) for _, k in to_build()], log)
     side_by_side([("%d_%d" % s, export_sheet, *s) for s in sheets], log)
     assemble(log)
+    seams(log)
 
 
 if __name__ == "__main__":

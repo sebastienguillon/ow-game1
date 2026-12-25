@@ -38,6 +38,8 @@ LATER = {"BATIMENT" + n for n in ("0000002496152967", "0000002496153230", "00000
     "0000000356564055",
     # The hotel and roof garden over the tracks at the Gare de l'Est.
     "0000002496153750",
+    # The glass dome of 2003 over the way down to the metro before the Gare Saint-Lazare, and a kiosk beside it.
+    "0000000316908475", "0000002496154689",
     # The elevated stations on line 2. They stand on columns above the street.
     "0000000000153606", "0000000054036085", "0000000245175510")}
 FOUNTAIN = Point(651076.0, 6861409.4).buffer(11.4)          # on the Place Saint-Sulpice: palaces.py builds it, people walk around it

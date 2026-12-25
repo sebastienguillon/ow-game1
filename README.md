@@ -77,12 +77,12 @@ On the Left Bank, climb Rue Soufflot to the Panthéon, walk south through the Ja
 Observatoire, or follow Boulevard du Montparnasse west towards the tower. Pont d'Austerlitz crosses the Seine
 beside the Jardin des Plantes.
 
-Head north from the Louvre along Avenue de l’Opéra to the Palais Garnier. Farther west, the gates beside the
+Head north from the Louvre along Avenue de l’Opéra to the Palais Garnier, and on to the two courts of Gare Saint-Lazare. Farther west, the gates beside the
 Rotonde de Chartres lead into Parc Monceau. Follow the boulevards east through Pigalle to Gare du Nord and
 Gare de l’Est, cross the railway tracks on Rue La Fayette and head for Pont Eugène-Varlin on the Canal Saint-Martin.
 
 From Place de Clichy, head past the red windmill at Place Blanche and follow Rue Lepic uphill to Le Radet.
-For the view over Paris, climb through Square Willette to the arches of Sacré-Cœur. To the east, the elevated
+For the view over Paris, climb the steps of Square Willette or Rue Foyatier beside it to the arches of Sacré-Cœur. To the east, the elevated
 Métro follows Boulevard de la Chapelle above the railway yards. To the west, the paths of Square des Batignolles
 wind around a pond beside the tracks.
 
@@ -109,6 +109,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 | Tour Montparnasse | `--at=-1790,1240 --yaw=-166` |
 | Jardin des Plantes | `--at=1194,1211 --yaw=110` |
 | Palais Garnier | `--at=-972,-1739 --yaw=11` |
+| Gare Saint-Lazare | `--at=-1552,-2378 --yaw=10` |
 | Parc Monceau | `--at=-2666,-2856 --yaw=8` |
 | Place Pigalle | `--at=-610,-3086 --yaw=-20` |
 | Gare du Nord | `--at=676,-2821 --yaw=-18` |
@@ -116,6 +117,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 | Place Blanche | `--at=-971,-3282 --yaw=-9` |
 | Le Radet | `--at=-593,-3652 --yaw=44` |
 | Square Willette | `--at=-146,-3329 --yaw=6` |
+| Rue Foyatier | `--at=-216,-3357 --yaw=4` |
 | Sacré-Cœur | `--at=-172,-3528 --yaw=4` |
 | Boulevard de la Chapelle | `--at=435,-3255 --yaw=-96` |
 
@@ -124,6 +126,9 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   through the Louvre, and at République traffic circles the statue and the two gardens.
 - The railway yards and elevated Métro are scenery. Cars and pedestrians can cross the yards on the road bridges. Two other crossings,
   Rue de Bellefond at Rue Pierre Semard and Rue du Rocher at Rue de Madrid, meet at a single level in the game.
+- Street plates carry the names of 1984. Streets that opened or got their name later have no plate.
+- **Outdoor stairs** are where the city's survey has them, step by step, from Montmartre to the slopes of Passy. In the parks, which the survey
+  leaves out, and where it has gaps, they follow the footpaths that are marked as stairs.
 - The parks follow the survey's footpaths. Hand-drawn lawns, flower beds and pools fill the space between them,
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 4,100 cafés have a terrace where the sidewalk leaves enough room for people to pass.
@@ -132,7 +137,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   and the fountains of Place de la Concorde, the Madeleine, the dome of the Invalides, the front of the Palais Bourbon, the pylons of the Pont
   Alexandre III with their winged horses, the column of Place Vendôme, the Louvre with its courts and the triumphal arch before it, the Institut, the Luxembourg, the Palais-Royal with its arcades, the round corn exchange, the city hall, the town hall by the Louvre, the
   towers of the Conciergerie, Tour Saint-Jacques, the Panthéon, Tour Montparnasse, the fountain of Place Saint-Sulpice, the Monument à la République,
-  the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the Palais Garnier, Gare du Nord, Gare de l’Est,
+  the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the Palais Garnier, Gare Saint-Lazare, Gare du Nord, Gare de l’Est,
   the Rotonde de Chartres and the Naumachie in Parc Monceau, two Montmartre windmills, the bridges with their arches, and ten
   churches: Sacré-Cœur, Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
   Saint-Julien-le-Pauvre, the Sorbonne's chapel and that of the Institut.
@@ -433,6 +438,59 @@ Screenshots confirmed that the car moved in all eight runs and followed the same
 Avenue de l’Opéra runs. On that route the 99th percentile increased by 0.28 ms. Godot reported
 resources still in use at shutdown on the second 28.8 km² Notre-Dame run, both 33.6 km² Notre-Dame
 runs and the 33.6 km² Avenue de l’Opéra run.
+
+### The 33.6 km² city on Windows
+
+On 2026-12-25 the RTX 2060 Super machine with the i7-3770 compared the 19.2 km² city (commit 09cc0c0b3) with the
+33.6 km² one (801c6b547), alternating: `drive` with 120 cars and 400 pedestrians, 2560 × 1421. Other programs used 8 to 24% of
+the processor. Values of several runs are separated by slashes.
+
+| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, 19.2 km² | 10.5 / 9.8 / 10.7 | 13.45 / 13.77 / 12.04 | 19.91 / 63.99 / 18.57 | 8.52 / 8.65 / 8.06 | 5.21 / 5.42 / 4.33 | 564 / 559 / 565 | 1,327 / 1,313 / 1,327 |
+| Notre-Dame, 33.6 km² | 12.6 / 11.8 / 12.0 | 13.76 / 12.76 / 11.97 | 17.64 / 19.20 / 13.69 | 9.53 / 8.84 / 8.81 | 4.40 / 4.43 / 4.13 | 786 / 785 / 784 | 1,654 / 1,646 / 1,645 |
+| Montmartre, 33.6 km² | 12.1 | 12.31 | 14.43 | 8.64 | 4.50 | 792 | 1,677 |
+| Boulevard de la Chapelle, 33.6 km² | 11.5 | 11.76 | 13.51 | 7.85 | 4.70 | 783 | 1,655 |
+| Gare du Nord, 33.6 km² | 12.7 | 13.12 | 14.93 | 9.08 | 4.78 | 779 | 1,648 |
+| Rue Soufflot, 33.6 km² | 12.5 | 12.06 | 13.83 | 8.45 | 4.15 | 780 | 1,650 |
+
+With vsync at 60 Hz neither city dropped a frame from Notre-Dame (two runs of 1,200 frames each). The new districts dropped 2 of
+about 7,200 frames, both in one of two runs on Boulevard de la Chapelle: a physics tick of 13 ms, 8 ms of it for the cars. `rush` had a
+99th percentile of 12.62 / 10.85 ms on the small map and 12.28 ms on the large one; two more runs on the large map were
+disturbed (single frames of 172 and 395 ms, and the window changed its size). So the larger map costs about 2 s of loading, 220 MiB of memory and 330 MiB of
+video memory, but no frame time that can be told from the spread between runs.
+
+### What the larger map keeps in video memory
+
+Between 28.8 and 33.6 km² the reported video memory jumps by 197 MiB from Notre-Dame, but only 71 MiB of that is in use (`RENDER_TEXTURE_MEM_USED`
+and `RENDER_BUFFER_MEM_USED`, Apple M4 Max, the same in two runs each): the driver reserves memory in large blocks. What grows with the map:
+
+| MiB | 28.8 km² | 33.6 km² |
+|---|---|---|
+| Street name plates (`names.png`) | 92.1 | 110.0 |
+| Heights and street light (`City.paris.street`) | 109.9 | 128.2 |
+| Plan (`City.paris.plan`) | 27.5 | 32.0 |
+| All buffers, with the city from afar | 480.5 | 508.5 |
+
+The plates were not compressed. With S3TC they take 52.9 MiB and are still sharp from 2 m away.
+
+### Gare Saint-Lazare, outdoor stairs and the names of 1984
+
+The station has 70,507 triangles, the 304 flights of steps on the whole map have 4,257 steps and 49,384 triangles. Two alternating pairs of `drive`
+per place compared the city before (801c6b547) and after, on an Apple M4 Max at 1600 × 900 with vsync off, 120 cars and 400 pedestrians,
+10 seconds after a 6-second warm-up. Docker and a browser were running.
+
+| Start and version | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, before | 5.46 / 5.52 | 11.74 / 13.43 | 25.66 / 24.75 | 5.01 / 4.40 | 1.48 / 1.49 | 734 | 1,631 |
+| Notre-Dame, after | 5.26 / 5.32 | 12.37 / 13.29 | 18.43 / 18.57 | 4.70 / 4.74 | 1.46 / 1.53 | 736 | 1,546 |
+| Rue du Cardinal Dubois, before | 5.79 / 5.97 | 12.34 / 9.97 | 56.40 / 18.93 | 5.20 / 7.83 | 1.60 / 1.59 | 740 / 768 | 1,663 |
+| Rue du Cardinal Dubois, after | 5.61 / 5.51 | 11.19 / 9.77 | 16.78 / 14.98 | 5.94 / 6.84 | 1.47 / 1.49 | 743 / 741 | 1,546 |
+| Rue Saint-Lazare, before | 5.88 / 5.94 | 10.97 / 12.15 | 16.88 / 46.41 | 6.81 / 5.45 | 1.80 / 1.53 | 726 | 1,631 |
+| Rue Saint-Lazare, after | 5.84 / 6.04 | 10.19 / 12.33 | 19.42 / 18.63 | 6.92 / 6.51 | 1.46 / 1.61 | 729 | 1,546 |
+
+The differences in frame time are within the spread between runs. Video memory falls by 85 to 117 MiB. Screenshots of one more run per place confirmed that
+the car moves. This version has not been measured on Windows.
 
 ## Making the invented city bigger
 

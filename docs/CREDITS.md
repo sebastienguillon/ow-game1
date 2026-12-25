@@ -18,7 +18,7 @@ used, changed and sold, but **the sources must be named wherever the game is pub
 
 - **IGN** (geoservices.ign.fr): BD TOPO (buildings, streets, railway tracks, water) and LiDAR HD (heights of the ground and the roofs),
   downloaded in December 2026.
-- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, trees) of districts 1 to 19, state of
+- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, steps, trees) of districts 1 to 19, state of
   30 November 2026, downloaded in December 2026.
 
 The data was reworked for this game: it shows an imagined 1984 and is no accurate map. Neither source endorses the game.
@@ -35,6 +35,10 @@ the [Cité de l’architecture on Gare du Nord](https://www.citedelarchitecture.
 and the [City of Paris on Parc Monceau](https://www.paris.fr/lieux/parc-monceau-1804).
 The game retains the [former name of Pont Eugène-Varlin](https://mairie10.paris.fr/pages/les-passerelles-du-canal-saint-martin-porteront-les-noms-de-grandes-comediennes-20731)
 and omits the modern [rooftop garden above the tracks at Gare de l’Est](https://www.paris.fr/lieux/jardin-marielle-franco-19534).
+
+The front of Gare Saint-Lazare was drawn from photographs on Wikimedia Commons, which are not part of the game, and from the survey's plan
+and heights. The City's register of street names (opendata.paris.fr, under the ODbL) was consulted for when streets were named. No data from it is in the game or its tools,
+only the resulting short lists of 1984 names in `tools/paris/street_things.py`.
 
 On Montmartre, references include the [basilica’s description of its façade](https://www.sacre-coeur-montmartre.com/decouvrir/patrimoine-et-art-sacre/lentree-et-sa-facade/),
 the Musée Carnavalet’s view of [Le Radet](https://www.parismuseescollections.paris.fr/fr/musee-carnavalet/oeuvres/le-moulin-le-radet-ancien-moulin-de-la-galette-a-montmartre-montmartre-0)
