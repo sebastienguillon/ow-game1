@@ -196,10 +196,10 @@ def wheel():
             (.051,.316),(.07,.306),(.079,.282),(.083,.241),(.071,.184)]
     rim = [(-.071,0),(-.071,.187),(.071,.191),(.076,.185),(.048,.173),
            (.038,.147),(.051,.127),(.072,.124),(.088,.103),(.094,.067),(.094,0)]
-    objs = [lathe(tire[::-1],40,lambda i:TIRE),
-            lathe(rim[::-1],40,lambda i: CHROME if i<4 or i==7 else RIM)]
+    objs = [lathe(tire[::-1],24,lambda i:TIRE),
+            lathe(rim[::-1],24,lambda i: CHROME if i<4 or i==7 else RIM)]
     for a in np.linspace(0,math.tau,12,False):
-        objs.append(box((.045,.149*math.cos(a),.149*math.sin(a)),(.012,.026,.043),TRIM,.005,2,rot=(a,0,0)))
+        objs.append(box((.045,.149*math.cos(a),.149*math.sin(a)),(.012,.026,.043),TRIM,.005,1,rot=(a,0,0)))
     for o in objs:
         finish(o,32)
     return join("wheel",objs)

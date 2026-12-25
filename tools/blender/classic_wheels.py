@@ -7,7 +7,7 @@ def polar(x, r, a):
     return (x, r * math.cos(a), r * math.sin(a))
 
 
-def spin(profile, steps=36, center=(0, 0)):
+def spin(profile, steps=24, center=(0, 0)):
     """Revolve from the hub outwards, closing the centre with a triangle fan.
     Each station names the material for the strip leading to that station.
     """
