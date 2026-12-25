@@ -13,4 +13,5 @@ tools/paris/.venv/
 # Recordings in the public domain, downloaded by tools/audio/recorded.py
 tools/audio/raw/
 
-Vehicles
+/Vehicles/
+/build/

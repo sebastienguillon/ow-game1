@@ -80,8 +80,8 @@ func enter(v: Vehicle, was_running: bool) -> void:
 		own.level = 1.0
 	else:
 		own.drivetrain.start()
-		single("starter_" + own.kind, v.global_position, -4.0)
-	single("door_" + own.kind, v.global_position, -5.0)
+		single("starter_" + own.sound_set, v.global_position, -4.0)
+	single("door_" + own.sound_set, v.global_position, -5.0)
 
 
 ## The player gets out: the engine dies, the car keeps its voice until it is silent.
@@ -218,7 +218,7 @@ static func _blow(p: AudioStreamPlayer3D, voice: CarVoice, on: bool) -> void:
 		return
 	p.position = voice.position
 	if not p.playing:
-		p.stream = Sound.file("horn_" + voice.kind)
+		p.stream = Sound.file("horn_" + voice.sound_set)
 		p.play()
 
 
