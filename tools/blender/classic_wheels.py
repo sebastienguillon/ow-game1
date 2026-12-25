@@ -77,7 +77,6 @@ def wheel(c):
     rim, slots, width, corner, metal, bolts, circle = {
         "w123":      (.192, 12, .68, .69, CHROME, 0, 0),
         "j7":        (.211,  8, .54, .71, ENAMEL, 5, .070),
-        "renault5":  (.175, 12, .66, .72, ENAMEL, 3, .075),
         "renault9":  (.176, 12, .52, .43, RIM, 4, .050),
         "renault11": (.176, 16, .57, .68, RIM, 0, 0),
         "saab99":    (.201, 12, .77, .60, RIM, 0, 0),
@@ -108,12 +107,11 @@ def wheel(c):
         cap = [(w,0,None), (w,.031,TRIM), (w+.005,.035,RIM), (w,.073,RIM),
                (w-.003,.077,TRIM), (w-.005,.092,RIM), (dish,inner,RIM)]
     else:
-        boss = .049 if c.name == "j7" else .053 if c.name == "renault5" else .033
-        finish_cap = CHROME if c.name == "renault5" else TRIM
-        cap = [(w+.007,0,None), (w+.005,boss*.75,finish_cap), (w,boss,finish_cap),
+        boss = .049 if c.name == "j7" else .033
+        cap = [(w+.007,0,None), (w+.005,boss*.75,TRIM), (w,boss,TRIM),
                (w*.74,boss,TRIM), (w*.74,circle+.019,metal),
                (w*.77,circle+.029,metal), (dish,inner,metal)]
-    if c.name.startswith("renault") and c.name != "renault5":
+    if c.name.startswith("renault"):
         parts.append(tube([(w+.011,y,z) for y,z in [(0,.022),(.016,0),(0,-.022),(-.016,0)]],
                           .0035, CHROME, 5, True))
     if c.name == "golf1":

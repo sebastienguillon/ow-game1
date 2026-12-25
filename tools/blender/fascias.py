@@ -59,7 +59,7 @@ class End:
     def bumper(self, z, h, reach, material):
         # A horizontal return follows the wing, rolled lip on top, deeper lower skirt.
         w, s = self.c.w, self.s
-        # Especially on the R5, the wheel is almost at the end of the car.
+        # Stop short of the wheel opening on cars with short overhangs.
         reach = min(reach, abs(self.y)-self.c.axle-self.c.radius-.067)
         corner = min(.063, reach-.025)
         right = [(0,.106),(.30,.105),(w-.265,.092),(w-.154,.081)]
@@ -74,9 +74,6 @@ class End:
                (.31,0),(.43,.005),(.49,.016),(.50,.034),(.47,.080),(.37,.087)],material)
         if self.c.name == "w123":
             layer([(-.20,.006),(-.20,-.003),(-.14,-.011),(.13,-.011),(.21,-.006),(.21,.006)],TRIM)
-        elif self.c.name == "renault5":
-            for v in (-.11, .0, .11, .22):
-                layer([(v-.018,.004),(v-.014,-.002),(v+.014,-.002),(v+.021,.003)],TRIM)
         else:
             layer([(-.14,.005),(-.12,-.004),(-.08,-.008),(.09,-.008),(.13,-.004),(.14,.004)],TRIM)
             layer([(.318,.003),(.323,-.003),(.362,-.003),(.372,.003)],CHROME)
@@ -223,32 +220,6 @@ def saab(f,b):
             b.band(s*.598,z,.417,.007,.03,CHROME)
 
 
-def cinq(f,b):
-    for end in (f,b):
-        end.bumper(.354,.234,.273,SEAT)
-    f.plate(.328,.121)
-    f.band(0,.506,1.33,.071,.015,TRIM,.029)
-    f.band(0,.513,.769,.012,.021,SEAT)
-    f.lozenge(.607,.015)
-    for s in SIDES:
-        f.rectangular_lamp(s*.531,.568,.252,.161)
-        f.band(s*.517,.391,.196,.073,.118,TRIM,.017)
-        f.band(s*.474,.391,.082,.054,.121,ENAMEL,.012)
-        f.band(s*.562,.391,.077,.054,.121,AMBER,.012)
-        b.band(s*.648,.663,.138,.352,.023,TRIM,.048,.009)
-        for z,h,m in [(.542,.079,REFLECTOR),(.665,.151,TAIL),(.788,.081,AMBER)]:
-            b.band(s*.648,z,.112,h,.042,m,.027,.007)
-        for z in np.linspace(.61,.721,5):
-            b.band(s*.648,z,.11,.008,.046,TAIL,.008)
-        b.band(s*.298,.622,.058,.103,.024,TRIM,.034)
-        b.band(s*.298,.626,.046,.078,.032,CHROME)
-    b.band(0,.624,.665,.136,.013,TRIM,.019)
-    b.plate(.624,.029)
-    b.stud(0,.727,.018,.018,CHROME)
-    b.badge("RENAULT",-.445,.637,.032,True)
-    b.badge("5 TL",.456,.637,.042,True)
-
-
 def alliance(f,b):
     hatch = f.c.name == "renault11"
     for end in (f,b):
@@ -293,7 +264,7 @@ def alliance(f,b):
 
 
 def face(c,parts):
-    draw = {"w123":mercedes, "saab99":saab, "golf1":golf, "renault5":cinq,
+    draw = {"w123":mercedes, "saab99":saab, "golf1":golf,
             "renault9":alliance, "renault11":alliance}
     draw[c.name](End(c,parts,1), End(c,parts,-1))
     parts.append(turned([(-.31,.026),(0,.026),(.001,.022),(-.07,.022),(-.07,0)],

@@ -59,10 +59,12 @@ These vehicles also appear in traffic and parked at the curb.
 | Peugeot 205 GL | `--car=hatch205` |
 | Peugeot 504 GL | `--car=peugeot504` |
 
-The first seven rows share a generator. Run `blender --background --python tools/blender/classics.py -- assets/vehicles`
-or append `--only j7,golf1` for a subset. For each of the remaining rows, the generator uses the starter name,
-for example `blender --background --python tools/blender/targa.py -- assets/vehicles`. Run the Godot editor
-once after regenerating the files to import all three detail levels. The GTS and Vantage are rare in traffic.
+Run `blender --background --python tools/blender/classics.py -- assets/vehicles` for the first seven rows
+or append `--only j7,golf1` for a subset. For each remaining row, the generator uses the starter name,
+for example `blender --background --python tools/blender/targa.py -- assets/vehicles`. Both Renault 5s
+share the body sections in `tools/blender/r5.py`. Use `classics.py` with `--only renault5` for the
+three-door and `laureate.py` for the five-door. Run the Godot editor once after regenerating the files
+to import all three detail levels. The GTS and Vantage are rare in traffic.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
@@ -338,6 +340,20 @@ different streets, so the timings include route differences. They do not predict
 
 The startup pool holds 25 cars across 22 traffic presets. Across the eight updated models, the largest
 wheel has 2,526 triangles, the largest `far` mesh has 2,900 and the largest `tiny` mesh has 1,598.
+
+### Revised Renault 5s, 205, BX, GTS and Vantage
+
+The same NUC ran `--demo --car=v8gt --bench=drive --secs=14 --warmup=9` at 1280 × 720 with 120 cars
+and 400 pedestrians. Both captures showed the car moving on Rue Saint-Jacques. Traffic varied between
+the two runs, with the Vantage at 44 km/h in the first capture and 13 km/h in the second.
+
+| Version | Mean frame | Frame p99 | Longest frame | Tick p99 | Longest tick | Video memory |
+|---|---:|---:|---:|---:|---:|---:|
+| Before (`d3a305e`) | 35.41 ms | 47.00 ms | 50.14 ms | 4.23 ms | 6.26 ms | 1,171 MiB |
+| Six revised models | 33.44 ms | 41.83 ms | 45.47 ms | 4.36 ms | 5.18 ms | 1,179 MiB |
+
+Across these six cars, the largest wheel has 2,426 triangles (GTS), the largest `far` mesh has 2,860
+(205) and the largest `tiny` mesh has 1,609 (Vantage). Each mesh uses a single surface.
 
 ### Full city map
 
