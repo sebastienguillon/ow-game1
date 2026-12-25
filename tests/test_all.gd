@@ -519,6 +519,7 @@ func _test_game() -> void:
 			fastest = maxf(fastest, stolen.forward_speed)       # other traffic may get in the way later
 		Input.action_release("accelerate")
 		check(stolen.visible and fastest > 3.0, "and driven away (%.0f km/h)" % (fastest * 3.6))
+	await _check_city_map(game, KEY_M)
 	await _check_pause(game)
 	game.queue_free()
 	await frames(2)
@@ -692,6 +693,7 @@ func _test_paris() -> void:
 	await _check_far_side(game)
 	await _check_eastern_routes(game)
 	await _check_palaces(game)
+	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
@@ -1194,11 +1196,46 @@ func _check_picture(key: Vector2i, picture: PackedByteArray) -> void:
 		"  and its light knows every building (%d)" % seen)
 
 
+## In a moving car in the invented city, and on foot in Paris.
+func _check_city_map(game: Node, close_key: Key) -> void:
+	var menu: PauseMenu = game.pause_menu
+	await _tap(KEY_M, KEY_SEMICOLON)  # M on an AZERTY keyboard
+	var city_map := menu.city_map
+	check(paused and city_map.is_visible_in_tree(), "M opens the city map and pauses the game")
+	check(not game.hud.visible and not menu.resume_button.is_visible_in_tree(), "the HUD and pause buttons stay out of the way")
+	var screen := root.get_visible_rect().size
+	check(city_map.get_global_rect().is_equal_approx(Rect2(screen * 0.05, screen * 0.9)), "the map leaves 5% on each side")
+	var before := _snapshot(game)
+	var area := Rect2(City.paris.corner, City.paris.size) if City.paris != null else Rect2().grow(City.coast)
+	var full := city_map._scale
+	var mid := city_map.center
+	var fit := city_map.size / area.size
+	check(city_map._project(area.get_center()).is_equal_approx(city_map.size * 0.5)
+			and is_equal_approx(full, minf(fit.x, fit.y)), "the entire city fits at the same scale on both axes")
+	for i in 4:
+		await _tap(KEY_PLUS)
+	var zoomed := city_map.center
+	check(city_map._scale > full and city_map._player == Vector2(game.hud.minimap.center.x, game.hud.minimap.center.z)
+			and Rect2(Vector2.ZERO, city_map.size).has_point(city_map._project(city_map._player)), "zoom keeps the player on the map")
+	await _tap(KEY_RIGHT if zoomed.x < mid.x else KEY_LEFT)
+	check(city_map.center != zoomed, "the arrow keys pan while paused")
+	await _tap(KEY_HOME)
+	check(city_map.center.is_equal_approx(mid) and is_equal_approx(city_map._scale, full), "Home restores the overview")
+	await _tap(KEY_T)
+	await frames(10)
+	check(_snapshot(game) == before, "the city stands still and T cannot change the time")
+	await _tap(close_key)
+	check(not paused and not menu.visible and game.hud.visible and _snapshot(game) != before,
+			"%s returns straight to the moving game with its HUD" % OS.get_keycode_string(close_key))
+
+
 ## The pause menu, through real key events, while everything is moving.
 func _check_pause(game: Node) -> void:
 	var menu: PauseMenu = game.pause_menu
 	await _tap(KEY_ESCAPE)
 	check(menu.visible and paused, "Esc opens the pause menu")
+	await _tap(KEY_M)
+	check(menu.resume_button.has_focus() and not menu.city_map.is_visible_in_tree(), "M leaves the pause menu alone")
 	await frames(3)
 	var before := _snapshot(game)
 	await frames(60)
@@ -1217,6 +1254,8 @@ func _check_pause(game: Node) -> void:
 	await _tap(KEY_DOWN)
 	await _tap(KEY_ENTER)
 	check(menu.settings.visible and menu.settings.auto_center.has_focus(), "Down and Enter open the settings, on the first one")
+	await _tap(KEY_M)
+	check(menu.settings.auto_center.has_focus() and not menu.city_map.is_visible_in_tree(), "M leaves settings alone")
 	await _tap(KEY_ENTER)
 	var changed := Settings.auto_center
 	Settings.auto_center = false
@@ -1255,11 +1294,11 @@ func _snapshot(game: Node) -> Array:
 	return [car_positions, game.peds.pos.duplicate(), game.vehicle.global_position if game.vehicle != null else Vector3.ZERO, game.tod.hour]
 
 
-func _tap(key: Key) -> void:
+func _tap(key: Key, physical: Key = KEY_NONE) -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
 		ev.keycode = key
-		ev.physical_keycode = key
+		ev.physical_keycode = key if physical == KEY_NONE else physical
 		ev.pressed = down
 		Input.parse_input_event(ev)
 		await process_frame

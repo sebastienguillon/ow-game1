@@ -1,15 +1,19 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pause menu: Resume, Settings, Fullscreen, Quit. The whole game stands still while it is open.
+## Pause menu and city map. The whole game stands still while either is open.
 ## Works with the mouse, the keyboard (arrows and Enter) and a gamepad.
 
+var hud: Hud
+var city_map: CityMap
 var settings: SettingsMenu
 var resume_button: Button
 var settings_button: Button
 var fullscreen_button: Button
 var quit_button: Button
+var _dim: ColorRect
 var _main: VBoxContainer
 var _mouse_before := Input.MOUSE_MODE_VISIBLE
+var _hud_before := true
 
 
 func _ready() -> void:
@@ -17,10 +21,9 @@ func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
@@ -38,14 +41,25 @@ func _ready() -> void:
 	fullscreen_button = MenuStyle.button(_main, "", _on_fullscreen)
 	quit_button = MenuStyle.button(_main, "Quit", func() -> void: get_tree().quit())
 
+	city_map = CityMap.new()
+	city_map.hide()
+	add_child(city_map)
 
-func open() -> void:
+
+func open(show_map := false) -> void:
 	if visible:
 		return
 	_mouse_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
+	_dim.color = Color(0.035, 0.06, 0.10, 0.88) if show_map else Color(0.0, 0.0, 0.0, 0.55)
+	_main.visible = not show_map
 	visible = true
+	if show_map:
+		_hud_before = hud.visible
+		hud.hide()
+		city_map.open(hud)
+		return
 	_update_text()
 	resume_button.grab_focus()
 
@@ -54,6 +68,9 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	if city_map.visible:
+		city_map.hide()
+		hud.visible = _hud_before
 	get_tree().paused = false
 	Input.mouse_mode = _mouse_before
 
@@ -68,7 +85,8 @@ static func _is_fullscreen() -> bool:
 
 ## Only runs while the game is paused; Game opens the menu.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") \
+			or (city_map.visible and event.is_action_pressed("toggle_map")):
 		if settings.visible:
 			_close_settings()
 		else:

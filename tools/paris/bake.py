@@ -606,12 +606,13 @@ def spread_over(triangles, count, area):
 
 
 def plan(levels, landmark, area):
-    """The map in the corner of the screen, 2 m per pixel (sRGB)."""
+    """The minimap and full city map, 2 m per pixel (sRGB)."""
     tones = np.full((16, 3), (72, 74, 80), np.float32)                      # houses and what is not named below
     for kinds, tone in (((G.STREET, G.BRIDGE, G.CURB, G.GUTTER, G.LANE), (168, 172, 180)), ((G.SIDEWALK, G.BRIDGE_WALK, G.QUAY), (112, 115, 122)), ((G.COURT,), (88, 91, 98)),
             ((G.GARDEN, G.LAWN), (66, 112, 62)), ((G.PATH,), (140, 132, 104)), ((G.WATER,), (44, 88, 122))):
         tones[list(kinds)] = tone
-    big = tones[np.clip(levels.kind, 0, 15)]
+    # HOUSE is -2, one of the two default tones at the end. Index 0 is STREET.
+    big = tones[levels.kind]
     big = big.reshape(big.shape[0] // 4, 4, big.shape[1] // 4, 4, 3).mean(axis=(1, 3))
     # Landmarks stand out.
     q = spread_over(landmark, 12, area)

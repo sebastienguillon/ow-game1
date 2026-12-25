@@ -1,7 +1,7 @@
 extends Node
 ## Registers every input action at startup.
 ##
-## Keys are bound by physical position, so WASD is ZQSD on an AZERTY keyboard.
+## Movement keys are bound by physical position, so WASD is ZQSD on an AZERTY keyboard.
 ## Gamepads work too (Xbox names): left stick to steer, triggers to drive.
 
 
@@ -34,6 +34,11 @@ func _ready() -> void:
 	_bind("toggle_stats", [KEY_F3], [], [])
 	_bind("toggle_fullscreen", [KEY_F11], [], [])
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
+	# Follow the letter M, which moves between QWERTY and AZERTY.
+	_bind("toggle_map", [], [], [])
+	var map_key := InputEventKey.new()
+	map_key.keycode = KEY_M
+	InputMap.action_add_event("toggle_map", map_key)
 
 
 func _bind(action: StringName, keys: Array, buttons: Array, axes: Array, deadzone := 0.2) -> void:
@@ -63,6 +68,8 @@ func key_name(action: StringName) -> String:
 		return "?"
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
+			if ev.keycode != KEY_NONE:
+				return OS.get_keycode_string(ev.keycode)
 			var physical: Key = (ev as InputEventKey).physical_keycode
 			if DisplayServer.get_name() == "headless":
 				return OS.get_keycode_string(physical)

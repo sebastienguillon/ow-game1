@@ -46,6 +46,11 @@ The playable city covers **6 × 3.2 km** (19.2 km²). From Notre-Dame you can cr
 the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
 lead to the bridges and locks of the Canal Saint-Martin. The Trocadéro and the Étoile mark the west of the map.
 
+Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
+North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
+Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
+to pan. **Home** shows the whole city again. Press **M** or **Esc** to resume.
+
 Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd -- --at=X,Z` on Windows.
 
 | | |
@@ -87,9 +92,9 @@ Pictures: [driving](docs/screenshots/02-driving.jpg), [on foot](docs/screenshots
 
 ## Controls
 
-Keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. A gamepad works too:
-the left stick steers, the triggers drive, the right stick looks around (click it to center the view), and Start
-opens the pause menu.
+Movement keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. The map key is **M** on both layouts.
+On a gamepad the left stick steers, the triggers drive, the right stick looks around (click it to center the view),
+and Start opens the pause menu.
 
 | | On foot | Driving |
 |---|---|---|
@@ -102,6 +107,7 @@ opens the pause menu.
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
+| M | pause and open the city map | pause and open the city map |
 | Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
 
@@ -139,7 +145,7 @@ scripts/
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
   systems/                Camera rig, time of day, saved settings
-  ui/                     HUD, minimap, pause menu, settings menu
+  ui/                     HUD, minimap, full city map, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models, textures and sounds (docs/CREDITS.md)
@@ -274,6 +280,20 @@ Each pair of numbers below gives the two runs in order.
 Loading took about 0.4 seconds longer on average. Frame times varied with traffic and the route the driver took.
 Godot reported resources still in use at shutdown on the second run of each map.
 
+### Full city map
+
+The map uses the same Paris texture as the minimap. Opening it pauses the simulation. Its markers and labels
+redraw when the view changes. The two alternating pairs of `drive` runs below used the same M4 Max and settings
+as above, with the full map closed during driving.
+
+| Version | 99% of frames within | Longest frame | Video memory |
+|---|---|---|---|
+| Before | 10.92 / 11.53 ms | 14.30 / 16.77 ms | 1,686 / 1,686 MiB |
+| With the map | 10.51 / 10.74 ms | 49.03 / 19.79 ms | 1,686 / 1,686 MiB |
+
+The 49 ms frame included 44 ms of GPU time. That spike did not recur in the second run.
+Godot again reported resources still in use at shutdown on the second run of both versions.
+
 ## Making the invented city bigger
 
 Use `--city=invented --map-km=16`, or change `City.DEFAULT_HALF_BLOCKS` (20 blocks of 100 m from the center to the coast = 4 × 4 km).
@@ -287,4 +307,4 @@ Well beyond that, shift the world back around the player from time to time ("flo
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - The rest of Paris; more kinds of car
 - Police and a wanted level; missions
-- Interiors, a save system, a big-map view
+- Interiors, a save system

@@ -177,6 +177,7 @@ func _ready() -> void:
 	hud.set_help_text(_help_text())
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
+	pause_menu.hud = hud
 	add_child(pause_menu)
 
 	if args.get("cam", "") == "aerial":
@@ -226,7 +227,7 @@ func _help_text() -> String:
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  horn      %s  flip your car      %s  +1 hour" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      %s  view from behind the car" % k.call("center_camera"),
-		"Esc  pause / settings / quit",
+		"%s  map      Esc  pause / settings / quit" % k.call("toggle_map"),
 		"F1  this help      F3  stats      F11  fullscreen",
 	])
 
@@ -363,6 +364,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		PauseMenu.toggle_fullscreen()
 	elif event.is_action_pressed("pause"):
 		pause_menu.open()
+	elif event.is_action_pressed("toggle_map"):
+		_update_hud()     # Even if the player just got into a car this frame.
+		pause_menu.open(true)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
