@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: one per vehicle preset, plus city, look, streaming, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets.
 
 var failures := 0
 var world: Node3D
@@ -42,20 +42,12 @@ func _run() -> void:
 			only = a.trim_prefix("--only=")
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
-		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
-		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
-		"w123": _test_vehicle.bind("w123"),
-		"j7": _test_vehicle.bind("j7"),
-		"renault5": _test_vehicle.bind("renault5"),
-		"renault9": _test_vehicle.bind("renault9"),
-		"renault11": _test_vehicle.bind("renault11"),
-		"saab99": _test_vehicle.bind("saab99"),
-		"golf1": _test_vehicle.bind("golf1"),
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 	}
+	for kind: String in VehicleFactory.PRESETS:
+		groups[kind] = _test_vehicle.bind(kind)
 	for name: String in groups:
 		if only == "" or only == name:
 			world = Node3D.new()
@@ -1803,7 +1795,15 @@ func _test_budgets() -> void:
 	var bad_tiny := []
 	var bad_wheel := []
 	var bad_distant := []
+	var share_total := 0.0
+	for kind: String in VehicleFactory.PRESETS:
+		check(kind in VehicleFactory.KINDS and not VehicleFactory.PALETTES.get(kind, []).is_empty(),
+				"%s has paint colours and is available as a starter and in traffic" % kind)
 	for kind: String in VehicleFactory.KINDS:
+		var share: float = VehicleFactory.SHARES.get(kind, 0.0)
+		var pool: int = TrafficManager.POOL.get(kind, 0)
+		check(share > 0.0 and pool >= 1 and pool <= 3, "%s has traffic weight and 1-3 pooled cars" % kind)
+		share_total += share
 		var model: String = VehicleFactory.preset_of(kind)["model"]
 		var dm := VehicleFactory.distant_mesh(kind)
 		if dm.get_surface_count() != 1:
@@ -1820,6 +1820,7 @@ func _test_budgets() -> void:
 			bad_tiny.append("%s(%d)" % [model, tiny_t])
 		if wheel_t <= 0 or wheel_t > 2800:
 			bad_wheel.append("%s(%d)" % [model, wheel_t])
+	check(is_equal_approx(share_total, 1.0), "traffic shares sum to one so the last cars can spawn")
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])

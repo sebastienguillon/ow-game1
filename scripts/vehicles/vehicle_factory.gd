@@ -6,15 +6,94 @@ extends RefCounted
 ## uses far_mesh(), a light version of the same car in one piece.
 
 const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau", "taxi",
-	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1"]
+	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
+	"laureate", "e21", "targa", "bx", "cinquecento", "v8gt", "hatch205"]
 const SHARES := {
-	"rolltop": 0.12, "fiesta": 0.07, "gs": 0.08, "peugeot504": 0.09, "coupe": 0.05, "solara": 0.07, "landau": 0.04, "taxi": 0.08,
-	"w123": 0.05, "j7": 0.04, "renault5": 0.11, "renault9": 0.06, "renault11": 0.05, "saab99": 0.03, "golf1": 0.06,
+	"rolltop": 0.095, "fiesta": 0.055, "gs": 0.06, "peugeot504": 0.076, "coupe": 0.039, "solara": 0.055, "landau": 0.03, "taxi": 0.075,
+	"w123": 0.04, "j7": 0.034, "renault5": 0.064, "renault9": 0.047, "renault11": 0.039, "saab99": 0.021, "golf1": 0.04,
+	"laureate": 0.055, "e21": 0.042, "targa": 0.005, "bx": 0.041, "cinquecento": 0.035, "v8gt": 0.002, "hatch205": 0.05,
 }
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
 const PRESETS := {
+	# Five-door Lauréate TL. The older three-door remains in traffic.
+	"laureate": {
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.095), "lamps": 0.532,
+		"length": 3.532, "body_z": 0.032, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"cabin_front": -0.371, "cabin_rear": 1.36, "cabin_h": 0.53,
+		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
+		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Two-door 320, with a straight six and rear-wheel drive.
+	"e21": {
+		"model": "e21", "seat": Vector3(-0.339, 0.438, 0.133), "lamps": 0.573,
+		"length": 4.355, "body_z": 0.171, "width": 1.61, "body_h": 0.715, "clearance": 0.194,
+		"cabin_front": -0.5, "cabin_rear": 1.31, "cabin_h": 0.471,
+		"wheelbase": 2.563, "track": 1.394, "wheel_r": 0.295,
+		"rest": 0.311, "sag": 0.086, "com_h": 0.335, "mass": 1100.0, "engine": 7650.0, "top": 50.3,
+		"grip_f": 1.34, "grip_r": 1.29, "steer": 35.0, "drive": "rwd",
+		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 24.0, 35.5, 48.0, 57.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Short-wheelbase, mid-engined GTS with a high-revving V8.
+	"targa": {
+		"model": "targa", "seat": Vector3(-0.351, 0.318, 0.08), "lamps": 0.59,
+		"length": 4.281, "body_z": -0.08, "width": 1.72, "body_h": 0.655, "clearance": 0.14,
+		"cabin_front": -0.61, "cabin_rear": 0.62, "cabin_h": 0.39,
+		"wheelbase": 2.34, "track": 1.46, "wheel_r": 0.316,
+		"rest": 0.267, "sag": 0.064, "com_h": 0.278, "mass": 1380.0, "engine": 11750.0, "top": 69.5,
+		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
+		"idle": 950.0, "redline": 7700.0, "gears": [19.5, 31.0, 43.0, 57.0, 73.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Early BX with long travel and self-levelling suspension.
+	"bx": {
+		"model": "bx", "seat": Vector3(-0.346, 0.438, 0.081), "lamps": 0.543,
+		"length": 4.23, "body_z": -0.0345, "width": 1.66, "body_h": 0.678, "clearance": 0.182,
+		"cabin_front": -0.596, "cabin_rear": 1.531, "cabin_h": 0.505,
+		"wheelbase": 2.655, "track": 1.382, "wheel_r": 0.293,
+		"rest": 0.355, "sag": 0.13, "level": 0.28, "com_h": 0.34, "mass": 910.0, "engine": 5480.0, "top": 44.5,
+		"grip_f": 1.3, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 39.0, 49.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Rear-engined 500 L. Short gearing and narrow tyres.
+	"cinquecento": {
+		"model": "cinquecento", "seat": Vector3(-0.263, 0.415, 0.04), "lamps": 0.47,
+		"length": 3.025, "body_z": 0.0585, "width": 1.32, "body_h": 0.657, "clearance": 0.163,
+		"cabin_front": -0.39, "cabin_rear": 1.05, "cabin_h": 0.505,
+		"wheelbase": 1.84, "track": 1.128, "wheel_r": 0.253,
+		"rest": 0.296, "sag": 0.092, "com_h": 0.268, "mass": 530.0, "engine": 2950.0, "top": 37.5,
+		"grip_f": 1.19, "grip_r": 1.22, "steer": 37.0, "drive": "rwd",
+		"idle": 850.0, "redline": 5600.0, "gears": [8.0, 14.0, 23.0, 39.0],
+		"sound": "rolltop", "loops": [850, 1800, 3300, 5400],
+	},
+	# A front-engined British grand tourer with a 5.3-litre V8.
+	"v8gt": {
+		"model": "v8gt", "seat": Vector3(-0.374, 0.438, 0.196), "lamps": 0.69,
+		"length": 4.672, "body_z": 0.104, "width": 1.829, "body_h": 0.711, "clearance": 0.177,
+		"cabin_front": -0.42, "cabin_rear": 1.39, "cabin_h": 0.439,
+		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.347,
+		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
+		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
+		"idle": 750.0, "redline": 6200.0, "gears": [21.0, 34.0, 48.0, 62.0, 78.0],
+		"sound": "landau", "loops": [650, 1300, 2300, 3900],
+	},
+	# First-series five-door 205 GL.
+	"hatch205": {
+		"model": "hatch205", "seat": Vector3(-0.321, 0.447, 0.085), "lamps": 0.542,
+		"length": 3.705, "body_z": -0.0375, "width": 1.562, "body_h": 0.673, "clearance": 0.178,
+		"cabin_front": -0.425, "cabin_rear": 1.375, "cabin_h": 0.525,
+		"wheelbase": 2.42, "track": 1.325, "wheel_r": 0.281,
+		"rest": 0.314, "sag": 0.095, "com_h": 0.312, "mass": 805.0, "engine": 4890.0, "top": 41.7,
+		"grip_f": 1.32, "grip_r": 1.29, "steer": 36.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 29.5, 44.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
 	# Mercedes-Benz W123 230 E
 	"w123": {
 		"model": "w123", "seat": Vector3(-0.361, 0.495, 0.068), "lamps": 0.53,
@@ -196,6 +275,13 @@ const LANDAU_COLORS := [
 const TAXI_COLOR := Color(0.90, 0.65, 0.02)
 
 const PALETTES := {
+	"laureate": [Color("eae4cd"), Color("a1372c"), Color("b0b9bd"), Color("496993")],
+	"e21": [Color("6992aa"), Color("bcbcb1"), Color("993f2d"), Color("3c4651"), Color("ece4d1")],
+	"targa": [Color("c82a1d"), Color("eab038"), Color("272729"), Color("dedfdb")],
+	"bx": [Color("ac4033"), Color("c2c7c0"), Color("ede8d6"), Color("547484"), Color("45515c")],
+	"cinquecento": [Color("e6b745"), Color("c65536"), Color("c0d5be"), Color("efebd8"), Color("90b4c6")],
+	"v8gt": [Color("27554f"), Color("555463"), Color("802a2b"), Color("9dabb1")],
+	"hatch205": [Color("457ba3"), Color("c74631"), Color("eae4d7"), Color("babbbf"), Color("716359")],
 	"w123": [Color("d5b886"), Color("71899a"), Color("e0dbbd"), Color("334339"), Color("742d29"), Color("28272b")],
 	"j7": [Color("eee2c3"), Color("b03222"), Color("437b67"), Color("dad9cf"), Color("46739c")],
 	"renault5": [Color("f3d87c"), Color("df7756"), Color("e6e6db"), Color("4b8095"), Color("9ca654"), Color("c74128")],

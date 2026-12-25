@@ -14,8 +14,9 @@ const THINK_NEAR := 6          ## Rail cars decide every 6 ticks (10 times per s
 const THINK_FAR := 12          ## ...or every 12 when far away.
 ## Physics cars made while loading (more are created on demand if needed).
 const POOL := {
-	"rolltop": 3, "fiesta": 2, "gs": 2, "peugeot504": 2, "coupe": 2, "solara": 2, "landau": 2, "taxi": 1,
-	"w123": 1, "j7": 1, "renault5": 2, "renault9": 1, "renault11": 1, "saab99": 1, "golf1": 1,
+	"rolltop": 2, "fiesta": 2, "gs": 1, "peugeot504": 2, "coupe": 1, "solara": 1, "landau": 1, "taxi": 1,
+	"w123": 1, "j7": 1, "renault5": 1, "renault9": 1, "renault11": 1, "saab99": 1, "golf1": 1,
+	"laureate": 1, "e21": 1, "targa": 1, "bx": 1, "cinquecento": 1, "v8gt": 1, "hatch205": 1,
 }
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
 const UNSEEN := 30.0           ## physics_in and physics_out are this much shorter outside the camera's view (m).
