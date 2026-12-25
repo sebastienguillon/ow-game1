@@ -1,7 +1,7 @@
 """Tools shared by the scripts that build cars.
 
 A car script describes a shape and calls run(), which exports <name>.glb with these meshes: "body",
-"glass", "wheel" (centred on its axle, +X is the outer side) and "far" (the whole car in one light mesh).
+"glass", "wheel" (centred on its axle, +X is the outer side), "far" and "tiny" (whole cars for distant traffic).
   blender --background --python tools/blender/<car>.py -- <out dir> [--preview dir] [--shots a,b] [--paint r,g,b]
 <out dir> "-" exports nothing. Blender axes: +Y is the front of the car, Z = 0 is the road.
 """
@@ -33,7 +33,7 @@ class Spec:
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
         self.lift = lift            # parts lying this close to the body do not shade it (see shade_open_sky)
-        self.far_only = far_only    # makes parts for the light version that stand in for fine detail
+        self.far_only = far_only    # optional replacement detail for "far" or "tiny" after decimation
         self.disc = disc            # material of the wheel discs, for the light version
 
 
@@ -628,6 +628,26 @@ def solid_normals(o):
 
 # --- Finishing -------------------------------------------------------------------------------
 
+def panel_spans(me):
+    """Longest painted triangle touching each vertex, in metres.
+
+    Use the exported triangles, including the diagonals inside a boot or bonnet
+    end cap. The same corner can belong to a small bevel and a very wide panel.
+    """
+    spans = np.zeros(len(me.vertices))
+    paint = {i for i, m in enumerate(me.materials) if m == MATS.get(PAINT)}
+    if not paint:
+        return spans
+    for tri in me.loop_triangles:
+        if tri.material_index not in paint:
+            continue
+        a, b, c = (me.vertices[i].co for i in tri.vertices)
+        size = max((a-b).length, (b-c).length, (c-a).length)
+        for i in tri.vertices:
+            spans[i] = max(spans[i], size)
+    return spans
+
+
 def shade_open_sky(o, lift, rays=48):
     """Stores how much sky each corner sees (0..1) in the vertex colour: soft contact shadows for free.
     It looks from `lift` metres above the surface."""
@@ -643,6 +663,7 @@ def shade_open_sky(o, lift, rays=48):
     d /= np.linalg.norm(d, axis=1)[:, None]
     dirs = [Vector(v) for v in d]
     me = o.data
+    spans = panel_spans(me)
     cache = {}
     vals = np.ones((len(me.loops), 4), np.float32)
     nor = me.corner_normals
@@ -653,14 +674,22 @@ def shade_open_sky(o, lift, rays=48):
             key = (vi, round(n.x, 1), round(n.y, 1), round(n.z, 1))
             if key not in cache:
                 start = me.vertices[vi].co + n * lift
+                # A sample inside a lamp or bumper cannot represent the whole
+                # panel. Fade out local contacts as the sample spacing grows,
+                # keeping the ground's contribution even on distant meshes.
+                broad = smooth(.055, .16, spans[vi])
                 got = tot = 0.0
                 for q in dirs:
                     c = q.dot(n)
                     q2 = q if c > 0 else -q
                     c = abs(c)
                     tot += c
-                    if tree.ray_cast(start, q2, 1.2)[0] is None:
+                    if broad and start.z + 1.2 * q2.z <= 0:
+                        continue
+                    if broad == 1 or tree.ray_cast(start, q2, 1.2)[0] is None:
                         got += c
+                    else:
+                        got += c * broad
                 # Decimation can leave a zero-area corner with no normal.
                 cache[key] = got / tot if tot > 1e-6 else 1.0
             vals[li, :3] = cache[key]
@@ -712,7 +741,7 @@ def drop_pieces(o, test):
     bm.free()
 
 
-def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far", include_far_only=True):
+def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far"):
     """The whole car in one light mesh, for traffic in the distance."""
     parts = []
     for o in (car, pane):
@@ -734,7 +763,7 @@ def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far", include_f
     drop_pieces(parts[1], lambda piece: max((q.co - piece[0].co).length for q in piece) < .2)
     parts[0].data.normals_split_custom_set([(0, 0, 0)] * len(parts[0].data.loops))
     wheel_budget = 4 * wheel_sides * 14
-    if not include_far_only:
+    if name == "tiny":
         # Also lighten glass for tiny (>105 m) meshes so glass doesn't eat the whole budget.
         mg = parts[1].modifiers.new("dg", "DECIMATE")
         mg.ratio = min(1.0, max(0.15, 180.0 / max(count(parts[1]), 1)))
@@ -744,8 +773,8 @@ def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far", include_f
     m.ratio = min(1.0, max(0.015, (target - wheel_budget - count(parts[1])) / max(count(parts[0]), 1)))
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.modifier_apply(modifier=m.name)
-    if include_far_only and spec.far_only:
-        parts += spec.far_only()
+    if spec.far_only:
+        parts += spec.far_only(name)
     for x in (1, -1):
         for y in (spec.axle, -spec.axle):
             r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
@@ -845,8 +874,8 @@ def run(spec, build):
         for o in spots + [o for o in bpy.data.objects if o not in known]:
             bpy.data.objects.remove(o)
     if OUT != "-":
-        far = far_copy(spec, car, pane, 2300, 10, "far", True)
-        tiny = far_copy(spec, car, pane, 850, 8, "tiny", False)
+        far = far_copy(spec, car, pane)
+        tiny = far_copy(spec, car, pane, 850, 8, "tiny")
         print("FAR", count(far), "TINY", count(tiny))
         for o in (car, wh, far, tiny):
             shade_open_sky(o, spec.lift)

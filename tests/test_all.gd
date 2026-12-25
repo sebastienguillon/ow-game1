@@ -217,6 +217,12 @@ func _test_vehicle(kind: String) -> void:
 		if kind == "peugeot504":
 			check(v.rear_drive and not v.front_drive, "the 504 is rear-wheel drive")
 		_check_room(v)
+		var model: String = VehicleFactory.preset_of(kind)["model"]
+		for part in ["body", "far", "tiny"]:
+			if part == "tiny" and not Look.has_car_mesh(model, part):
+				continue
+			check(_panel_lighting_ok(Look.car_mesh(model, part)),
+				"%s %s has no black baked shadows across broad paint panels" % [kind, part])
 		v.place(Vector3(0.0, 0.8, 0.0), Vector3.FORWARD)
 		await frames(90)
 		check(v.grounded_wheels == 4 and absf(v.linear_velocity.y) < 0.05, "%s settles on its 4 wheels (height %.2f)" % [kind, v.global_position.y])
@@ -304,6 +310,32 @@ func _test_vehicle(kind: String) -> void:
 		check(not v.is_flipped() and spun > deg_to_rad(45.0), "%s drifts with the handbrake" % kind)
 		v.queue_free()
 		await frames(2)
+
+
+## A corner hidden by a lamp or bumper used to black out an entire boot lid.
+## Check wide, upright paint triangles above the sill, leaving recesses and
+## small trim free to receive contact shadows. UV.x and COLOR.r match car.gdshader.
+func _panel_lighting_ok(mesh: Mesh) -> bool:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var sky: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty() or sky.size() != points.size() or uv.size() != points.size():
+		return false
+	for t in range(0, indices.size(), 3):
+		var a := indices[t]
+		if roundi(uv[a].x) != 0:
+			continue
+		var b := indices[t + 1]
+		var c := indices[t + 2]
+		if (points[a].y + points[b].y + points[c].y) / 3.0 < 0.44:
+			continue
+		var normal := (points[b] - points[a]).cross(points[c] - points[a])
+		if normal.length() > 0.02 and absf(normal.normalized().y) < 0.25:
+			if (sky[a].r + sky[b].r + sky[c].r) / 3.0 < 0.15:
+				return false
+	return true
 
 
 ## Everyone who may sit at the wheel fits between the floor and the roof.
