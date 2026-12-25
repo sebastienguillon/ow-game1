@@ -39,6 +39,7 @@ var paint := Color.WHITE
 var fleet: TrafficManager.Fleet  ## The cars of the same kind.
 var rail: InstanceBatch      ## What draws the car while it is on rails.
 var think_every := 6         ## Ticks between decisions on rails.
+var roll_every := 1          ## Ticks between rail movement updates (1 near, 2 mid, 4 far/behind).
 var pinned := false          ## Never put on rails or removed (the player's car in demo mode).
 
 var path := PackedVector3Array()

@@ -35,6 +35,8 @@ var _last := Vector2.ZERO                 ## The last place between two heights.
 
 static func open() -> ParisMap:
 	var m := ParisMap.new()
+	# Load and index roads on a worker thread in parallel with reading and blitting the 24 terrain sheets.
+	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(m), true, "Paris roads")
 	var d := read("map.bin")
 	m.corner = Vector2(d["x"], d["z"])
 	m.size = Vector2(d["width"], d["depth"])
@@ -54,7 +56,7 @@ static func open() -> ParisMap:
 		if not m._lamps.has(cell):
 			m._lamps[cell] = []
 		(m._lamps[cell] as Array).append(Vector4(lamps[i], lamps[i + 1], lamps[i + 2], lamps[i + 3]))
-	m.roads = ParisRoads.open()
+	WorkerThreadPool.wait_for_task_completion(roads_job)
 	return m
 
 

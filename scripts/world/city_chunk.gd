@@ -30,10 +30,13 @@ var trunks := PackedVector3Array()
 var props: Array = []
 ## Height and colour of what stands here, seen from above (see CityLight).
 var picture := PackedByteArray()
+var occluder: ArrayOccluder3D      ## Building-wall occluder for chunks in Paris.
 var solid := false
 var detail: ChunkDetail           ## The close-up version, when the player is near.
 var _instances: Array[RID] = []   ## What the detail replaces.
 var _always: Array[RID] = []
+var _shadow_meshes: Array[RID] = [] ## Non-tree meshes whose shadow casting toggles by distance.
+var _occluder_inst := RID()
 var _body := RID()
 var _cells: Array[RID] = []       ## Bodies of `hits`, as many as there are so far.
 var _shapes: Array[RID] = []
@@ -43,37 +46,56 @@ static var _prop_shapes := {}     ## kind -> [shape, center]
 
 
 ## Puts the finished chunk in the world.
-func show(scenario: RID) -> void:
+func show(scenario: RID, cast_shadows := true) -> void:
 	var xf := Transform3D(Basis.IDENTITY, origin)
 	if mesh != null:
-		_instances.append(_instance(mesh.get_rid(), scenario, xf))
+		var i := _instance(mesh.get_rid(), scenario, xf, cast_shadows)
+		_instances.append(i)
+		_shadow_meshes.append(i)
 	for m: ArrayMesh in [base_mesh, court_mesh]:
 		if m != null:
-			_always.append(_instance(m.get_rid(), scenario, xf))
+			var i := _instance(m.get_rid(), scenario, xf, cast_shadows)
+			_always.append(i)
+			_shadow_meshes.append(i)
 			if m == base_mesh and reach != Vector2.ZERO:
-				RenderingServer.instance_geometry_set_visibility_range(_always[-1], reach.x, reach.y, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+				RenderingServer.instance_geometry_set_visibility_range(i, reach.x, reach.y, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 	for t in trees:
 		_add_trees(t, 0.0, SPECK_RANGE, scenario, xf)
 	for t in specks:
 		_add_trees(t, SPECK_RANGE, tree_range, scenario, xf)
+	if occluder != null:
+		_occluder_inst = RenderingServer.instance_create2(occluder.get_rid(), scenario)
+		RenderingServer.instance_set_transform(_occluder_inst, xf)
 
 
 func _add_trees(t: MultiMesh, begin: float, end: float, scenario: RID, xf: Transform3D) -> void:
-	var i := _instance(t.get_rid(), scenario, xf)
+	# Distant trees use alpha-tested cards and appear beyond the sun shadow reach: never cast shadows.
+	var i := _instance(t.get_rid(), scenario, xf, false)
 	RenderingServer.instance_geometry_set_visibility_range(i, begin, end, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 	_instances.append(i)
 
 
-func _instance(base: RID, scenario: RID, xf: Transform3D) -> RID:
+func _instance(base: RID, scenario: RID, xf: Transform3D, cast_shadows := true) -> RID:
 	var i := RenderingServer.instance_create2(base, scenario)
 	RenderingServer.instance_set_transform(i, xf)
+	if not cast_shadows:
+		RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	return i
+
+
+## Enables or disables shadow casting on the chunk's static meshes (chunks beyond shadow reach skip shadow passes).
+func set_cast_shadows(on: bool) -> void:
+	var mode := RenderingServer.SHADOW_CASTING_SETTING_ON if on else RenderingServer.SHADOW_CASTING_SETTING_OFF
+	for i in _shadow_meshes:
+		RenderingServer.instance_geometry_set_cast_shadows_setting(i, mode)
 
 
 ## Draws the chunk, or not: it stays in the world.
 func set_visible(on: bool) -> void:
 	for i in _instances + _always:
 		RenderingServer.instance_set_visible(i, on)
+	if _occluder_inst.is_valid():
+		RenderingServer.instance_set_visible(_occluder_inst, on)
 
 
 ## For what is too far away to throw a shadow.
@@ -176,6 +198,10 @@ func dispose() -> void:
 		RenderingServer.free_rid(i)
 	_instances.clear()
 	_always.clear()
+	_shadow_meshes.clear()
+	if _occluder_inst.is_valid():
+		RenderingServer.free_rid(_occluder_inst)
+		_occluder_inst = RID()
 	solid = false
 	_free_body()
 

@@ -103,7 +103,7 @@ def arch(name, line, middle, side, crown, radius, base, levels, columns, lift=No
 
 
 MIDDLE = (-.55, .75)
-CABIN_LINE = smooth_line(ARCH_FRONT, 4) + [Vector(SCREEN_LOW).lerp(Vector(SCREEN_TOP), t) for t in (.2, .4, .6, .8)] + smooth_line(ARCH_TOP, 4)
+CABIN_LINE = smooth_line(ARCH_FRONT, 3) + [Vector(SCREEN_LOW).lerp(Vector(SCREEN_TOP), t) for t in (.25, .5, .75)] + smooth_line(ARCH_TOP, 3)
 
 
 def cabin_crown(p):
@@ -465,23 +465,23 @@ def interior():
 def wheel():
     w, r, rim = WHEEL_W * .5, WHEEL_R, RIM_R
     tire = [(-w + .014, rim - .006), (-w + .003, rim + .016), (-w, r - .040), (-w + .007, r - .013), (-w + .020, r - .002),
-            (-.030, r), (-.028, r - .007), (-.022, r - .007), (-.020, r), (-.003, r), (-.001, r - .007), (.003, r - .007), (.005, r),
-            (.020, r), (.022, r - .007), (.028, r - .007), (.030, r), (w - .020, r - .002), (w - .007, r - .013), (w, r - .040), (w - .003, rim + .016), (w - .014, rim - .006)]
-    parts = [lathe(tire, 40, lambda i: TIRE)]
+            (-.024, r), (-.022, r - .007), (-.016, r - .007), (-.014, r), (.014, r), (.016, r - .007), (.022, r - .007), (.024, r),
+            (w - .020, r - .002), (w - .007, r - .013), (w, r - .040), (w - .003, rim + .016), (w - .014, rim - .006)]
+    parts = [lathe(tire, 24, lambda i: TIRE)]
     # One pressed disc: rolled edge, deep well, a raised ring that carries the holes, and a bright cap.
     disc = [(w - .014, rim - .006), (w - .004, rim - .001), (w - .003, rim - .007), (w - .010, rim - .014), (w - .024, rim - .020), (w - .032, rim - .030),
             (w - .030, rim - .044), (w - .016, rim - .062), (w - .012, rim - .078), (w - .013, rim - .098), (w - .018, rim - .112), (w - .018, .060)]
-    parts.append(lathe(disc, 40, lambda i: ENAMEL))
+    parts.append(lathe(disc, 24, lambda i: ENAMEL))
     x0 = w - .018
-    parts.append(lathe([(x0 - .002, .070), (x0 + .004, .070), (x0 + .012, .064), (x0 + .024, .044), (x0 + .031, .020), (x0 + .032, .0)], 28, lambda i: CHROME))
-    parts.append(lathe([(-w + .014, rim - .006), (-w + .03, rim - .022), (-w + .035, .06), (-w + .035, .0)], 20, lambda i: TRIM))
+    parts.append(lathe([(x0 - .002, .070), (x0 + .004, .070), (x0 + .012, .064), (x0 + .024, .044), (x0 + .031, .020), (x0 + .032, .0)], 18, lambda i: CHROME))
+    parts.append(lathe([(-w + .014, rim - .006), (-w + .03, rim - .022), (-w + .035, .06), (-w + .035, .0)], 12, lambda i: TRIM))
     # Eight round holes: dark discs lying on the slope of the ring.
     for k in range(8):
         a = 2 * math.pi * (k + .5) / 8
         c, s = math.cos(a), math.sin(a)
         at = Vector((w - .0232, c * (rim - .053), s * (rim - .053)))
         look = Vector((.79, c * .62, s * .62))
-        parts.append(turned([(.0016, .0165), (.0020, .0)], 12, TRIM, at, look))
+        parts.append(turned([(.0016, .0165), (.0020, .0)], 8, TRIM, at, look))
     for o in parts[:4]:
         solid_normals(o)
     for o in parts:

@@ -24,8 +24,8 @@ const UNSEEN := 30.0           ## physics_in and physics_out are this much short
 @export var spawn_min := 110.0
 @export var spawn_max := 330.0
 @export var despawn_distance := 380.0
-@export var physics_in := 75.0     ## Closer than this, a car gets full physics...
-@export var physics_out := 95.0    ## ...and goes back on rails beyond this.
+@export var physics_in := 58.0     ## Closer than this, a car gets full physics...
+@export var physics_out := 76.0    ## ...and goes back on rails beyond this.
 
 const SHADOW_REACH := Look.SHADOW_REACH + 5.0      ## Cars beyond this distance are drawn without shadow (m).
 
@@ -58,6 +58,9 @@ var _crossings := {}               ## Vector2i -> Crossing
 var _grid := {}                    ## Vector2i -> Array of RoadUser
 var _obstacles := {}               ## Vehicle -> RoadUser, for cars without an AI driver.
 var _fleets := {}                  ## kind -> Fleet
+var _cam_pos := Vector3.ZERO
+var _cam_fwd := Vector3.FORWARD
+var _has_cam := false
 
 
 func _ready() -> void:
@@ -68,7 +71,7 @@ func _ready() -> void:
 		f.kind = kind
 		f.ride_height = VehicleFactory.ride_height(kind)
 		f.close = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Close" + kind.capitalize(), true)
-		f.distant = InstanceBatch.new(VehicleFactory.far_mesh(kind), "Distant" + kind.capitalize(), false)
+		f.distant = InstanceBatch.new(VehicleFactory.distant_mesh(kind), "Distant" + kind.capitalize(), false)
 		add_child(f.close.node)
 		add_child(f.distant.node)
 		for i in int(POOL[kind]):
@@ -86,6 +89,10 @@ func _physics_process(delta: float) -> void:
 func _tick(delta: float) -> void:
 	time += delta
 	_tick_count += 1
+	_has_cam = camera != null
+	if _has_cam:
+		_cam_pos = camera.global_position
+		_cam_fwd = -camera.global_basis.z
 	for i in range(drivers.size() - 1, -1, -1):
 		var ai := drivers[i]
 		var turn := _tick_count + ai.id
@@ -100,14 +107,23 @@ func _tick(delta: float) -> void:
 				ai.think(delta * ai.think_every)
 				if _review_far(ai, i):
 					continue
-			ai.roll(delta)
-			ai.rail.move(ai.id, ai.rail_transform())
+			var every := ai.roll_every
+			if every == 1 or turn % every == 0:
+				ai.roll(delta * every)
+				ai.rail.move(ai.id, ai.rail_transform())
 	if _tick_count % 10 == 0:
 		_review_parked()
 	if _tick_count % 30 == 1:
 		_update_bounds()
 	if drivers.size() < target_count:
 		_try_spawn(false)
+	flush_fleets()
+
+
+func flush_fleets() -> void:
+	for f: Fleet in _fleets.values():
+		f.close.flush()
+		f.distant.flush()
 
 
 ## Fills the streets at once, for the start of the game.
@@ -115,8 +131,9 @@ func prefill() -> void:
 	_review_parked()
 	for i in target_count * 4:
 		if drivers.size() >= target_count:
-			return
+			break
 		_try_spawn(true)
+	flush_fleets()
 
 
 # --- Near and far ----------------------------------------------------------------
@@ -153,13 +170,16 @@ func _review_near(ai: AIDriver, index: int) -> void:
 
 ## Returns true when the car is no longer on rails.
 func _review_far(ai: AIDriver, index: int) -> bool:
-	var d := ai.pos.distance_to(focus)
-	if d > despawn_distance or ai.gone or (ai.gave_up and _hidden(ai.pos)):
+	var d2 := ai.pos.distance_squared_to(focus)
+	if d2 > despawn_distance * despawn_distance or ai.gone or (ai.gave_up and _hidden(ai.pos)):
 		_remove_driver(ai, index)
 		return true
 	if ai.gave_up:
 		ai.try_again()   # in plain sight: it cannot just vanish
-	ai.think_every = THINK_NEAR if d < 180.0 else THINK_FAR
+	var d := sqrt(d2)
+	var behind := _has_cam and _cam_fwd.dot(ai.pos - _cam_pos) < -8.0
+	ai.think_every = THINK_NEAR if (d < 120.0 and not behind) else (THINK_FAR if (d < 220.0 and not behind) else 20)
+	ai.roll_every = 1 if (d < 100.0 and not behind) else (2 if (d < 200.0 and not behind) else 4)
 	if d < physics_in - _shorter(ai.pos):
 		_leave_rail(ai)
 		var v := _acquire_vehicle(ai.fleet, ai.paint)
@@ -345,10 +365,13 @@ func _grid_remove(u: RoadUser) -> void:
 ## Bounds of the rail cars, which are all around the focus. Setting them by hand
 ## saves the engine from computing them every tick.
 func _update_bounds() -> void:
-	var reach := Vector3(despawn_distance + 60.0, 4.0, despawn_distance + 60.0)
+	var close_r := Vector3(SHADOW_REACH + 25.0, 4.0, SHADOW_REACH + 25.0)
+	var far_r := Vector3(despawn_distance + 60.0, 4.0, despawn_distance + 60.0)
+	var close_box := AABB(focus - close_r, close_r * 2.0)
+	var far_box := AABB(focus - far_r, far_r * 2.0)
 	for f: Fleet in _fleets.values():
-		f.close.mm.custom_aabb = AABB(focus - reach, reach * 2.0)
-		f.distant.mm.custom_aabb = f.close.mm.custom_aabb
+		f.close.mm.custom_aabb = close_box
+		f.distant.mm.custom_aabb = far_box
 
 
 ## Free distance between `me` and the next car on the way to `target`.

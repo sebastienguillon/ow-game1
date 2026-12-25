@@ -21,12 +21,16 @@ func _resize(count: int) -> void:
 
 
 func _head_for_goal(i: int) -> void:
-	var g := roads.walk[_goal[i]]
+	var gi := _goal[i]
+	var g := roads.walk[gi]
 	# Nobody walks exactly in the middle of the path.
 	var off := fmod(i * 0.618, 1.0) * 0.7 - 0.35
 	var to := Vector3(g.x + off - pos[i].x, 0.0, g.y + off * 0.6 - pos[i].z)
 	var d := to.length()
 	left[i] = d
+	var gy := roads.walk_height(gi)
+	_goal_y[i] = gy
+	_slope[i] = (gy - pos[i].y) / maxf(d, 0.05)
 	if d > 0.001:
 		step[i] = to / d
 		_turning[i] = 1

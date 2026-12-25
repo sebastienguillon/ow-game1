@@ -15,7 +15,7 @@ extends Node3D
 @export var detail_in := 130.0    ## Chunks closer than this (m) are drawn in detail...
 @export var detail_out := 175.0   ## ...until they are further away than this.
 
-const PARIS_RADIUS := 3           ## The same for Paris: beyond it, ParisAround draws the city.
+const PARIS_RADIUS := 2           ## The same for Paris: beyond it, ParisAround draws the city.
 
 var focus := Vector3.ZERO
 var light: CityLight               ## Told about every chunk that loads. Null in tests, and in Paris (see ParisAround).
@@ -159,7 +159,7 @@ func _update_detail(t0: int, budget: float) -> void:
 		_detail_jobs.erase(d.key)
 		var ch: CityChunk = chunks.get(d.key)
 		if ch != null and ch.detail == null and _gap_to(d.key, focus) < detail_out:
-			d.show_blocks(get_world_3d().scenario)
+			d.show_blocks(get_world_3d().scenario, _gap_to(d.key, focus) < Look.SHADOW_REACH + 15.0)
 			ch.set_detail(d)
 			_growing.append(d)
 			if budget < 1e6:
@@ -196,8 +196,11 @@ func _look_around(all: bool) -> void:
 				continue
 			var gap := minf(_gap_to(k, focus), _gap_to(k, ahead))
 			if ch.detail != null:
-				if _gap_to(k, focus) > detail_out:
+				var dist := _gap_to(k, focus)
+				if dist > detail_out:
 					_drop_detail(ch)
+				else:
+					ch.detail.set_cast_shadows(dist < Look.SHADOW_REACH + 15.0)
 			elif gap < detail_in and not _detail_jobs.has(k):
 				wanted.append([gap, k])
 	wanted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -252,7 +255,7 @@ func _collect_one() -> bool:
 		WorkerThreadPool.wait_for_task_completion(id)   # it has finished: this releases the task
 	_jobs.erase(ch.key)
 	if _distance(ch.key) <= view_radius + 1 and not chunks.has(ch.key):
-		ch.show(get_world_3d().scenario)
+		ch.show(get_world_3d().scenario, _distance(ch.key) <= solid_radius)
 		if light != null:
 			light.add_chunk(ch.key, ch.picture)
 			ch.picture = PackedByteArray()
@@ -282,6 +285,9 @@ func _refresh() -> void:
 				around.set_near(k, false)
 		elif d > solid_radius + 1:
 			ch.set_solid(false, RID())
+			ch.set_cast_shadows(false)
+		else:
+			ch.set_cast_shadows(d <= solid_radius)
 	_todo.clear()
 	var ahead := focus
 	if _travel.length() > 0.02:

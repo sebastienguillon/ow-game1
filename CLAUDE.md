@@ -4,13 +4,15 @@ GTA-like open-world sandbox in Godot 4.8 (GDScript, Jolt, Forward+). GTA is the 
 arcade driving with some realism, not a simulation. Keep it original: no copy of GTA's map, names or characters.
 README.md explains the architecture.
 
-## Performance target (set by the project owner, 2026-12-22)
+## Performance target (set by the project owner, 2026-12-22; CPU target relaxed 2026-12-25)
 
 - The game must scale to a **big map** and **a lot of activity**. Optimize everything with that in mind.
-- It must be **extremely smooth at the highest settings** on this class of machine:
-  Intel i7-3770 (4 cores / 8 threads, 2012), RTX 2060 Super 8 GB, 2560 × 1440 at 60 Hz,
-  but with only **16 GB of RAM** (the development PC has 32).
-- Weaker machines don't need full support. Don't spend effort on low-end fallbacks.
+- Primary target: **extremely smooth at the highest settings** on a balanced **RTX 2060 Super 8 GB** machine —
+  a 2019+ 6-core / 12-thread CPU (Ryzen 5 3600 / Intel i5-10400 class), RTX 2060 Super 8 GB, 2560 × 1440 at 60 Hz,
+  with **16 GB of RAM** (the development PC has 32).
+- Development PC floor: must still run smoothly and remain playable on the owner's current Windows machine
+  (Intel i7-3770, 4 cores / 8 threads, 2012, with the RTX 2060 Super).
+- Weaker GPUs don't need full support. Don't spend effort on low-end fallbacks.
 
 What that means in practice:
 

@@ -33,7 +33,9 @@ static var _leaves: Array[ShaderMaterial] = []   ## Of nearby trees, of distant 
 static func surface_array(names: Array, suffix: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for s: String in names:
-		var img := (load("res://assets/surfaces/%s_%s.webp" % [s, suffix]) as Texture2D).get_image()
+		# Ignore the resource cache so the individual 2D textures are freed once copied into the array.
+		var tex := ResourceLoader.load("res://assets/surfaces/%s_%s.webp" % [s, suffix], "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+		var img := tex.get_image() if tex != null else null
 		if img == null:
 			return null       # no renderer (tests)
 		images.append(img)
@@ -149,7 +151,7 @@ static func thing_mesh(which: String) -> Mesh:
 
 ## Only the leaves of a tree, for those far away that are drawn many chunks at a time (see ParisAround): one in three of its
 ## twigs, larger and flat. Not on a worker thread.
-static func far_crown(which: String) -> ArrayMesh:
+static func far_crown(which: String, patchwork := true) -> ArrayMesh:
 	var tree := thing_mesh(which) as ArrayMesh
 	var m := ArrayMesh.new()
 	for s in tree.get_surface_count():
@@ -174,7 +176,7 @@ static func far_crown(which: String) -> ArrayMesh:
 			out[k] = all[k]
 		out[Mesh.ARRAY_INDEX] = index
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-		m.surface_set_material(m.get_surface_count() - 1, far_leaves())
+		m.surface_set_material(m.get_surface_count() - 1, far_leaves() if patchwork else _leaves[1])
 	return m
 
 
@@ -215,8 +217,18 @@ static func _load_street() -> void:
 
 # --- Cars -----------------------------------------------------------------------------------
 
-## A mesh of a car model from VehicleFactory: its "body", "glass", "wheel" or "far".
+## A mesh of a car model from VehicleFactory: its "body", "glass", "wheel", "far", or optional "tiny".
 static func car_mesh(model: String, part: String) -> Mesh:
+	_load_car(model)
+	return _car_meshes[model][part]
+
+
+static func has_car_mesh(model: String, part: String) -> bool:
+	_load_car(model)
+	return (_car_meshes[model] as Dictionary).has(part)
+
+
+static func _load_car(model: String) -> void:
 	if not _car_meshes.has(model):
 		var parts := {}
 		var scene := (load("res://assets/vehicles/%s.glb" % model) as PackedScene).instantiate()
@@ -226,7 +238,6 @@ static func car_mesh(model: String, part: String) -> Mesh:
 			parts[String(mi.name)] = m
 		scene.free()
 		_car_meshes[model] = parts
-	return _car_meshes[model][part]
 
 
 ## Adds the dark patch on the road under a car to `mesh`. `half` is half the car's width and length,
@@ -311,10 +322,18 @@ static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 2.0
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 1, 40.0, 120.0)
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.6
+	env.set_glow_level(0, 0.0)
+	env.set_glow_level(1, 0.0)
+	env.set_glow_level(2, 1.0)
+	env.set_glow_level(3, 0.35)
+	env.set_glow_level(4, 0.0)
+	env.set_glow_level(5, 0.0)
+	env.set_glow_level(6, 0.0)
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.00045
@@ -324,12 +343,10 @@ static func light(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.1
 	sun.shadow_normal_bias = 1.6
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = SHADOW_REACH
 	sun.directional_shadow_fade_start = 0.8
 	sun.directional_shadow_blend_splits = false
-	sun.directional_shadow_split_1 = 0.08      # sharp shadows on faces close by
-	sun.directional_shadow_split_2 = 0.22
-	sun.directional_shadow_split_3 = 0.5
+	sun.directional_shadow_split_1 = 0.20      # sharp shadows on faces and cars up to 20 m; 2 splits halve shadow passes
 	sun.shadow_blur = 1.0
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)

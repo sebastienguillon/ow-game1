@@ -141,11 +141,11 @@ float city_top(vec4 m) {
 vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	p += n * 1.2;
 	float t = 0.0;
-	float dt = 1.2;
+	float dt = 1.6;
 	vec3 q = p;
 	vec4 m = vec4(0.0);
 	bool hit = false;
-	for (int i = 0; i < 26; i++) {
+	for (int i = 0; i < 16; i++) {
 		q = p + d * (t + dt);
 		m = textureLod(city_map, q.xz / CITY_MAP_SIZE, 0.0);
 		if (q.y < city_top(m)) {
@@ -156,12 +156,12 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 			break;
 		}
 		t += dt;
-		dt = min(dt * 1.12, 9.0);
+		dt = min(dt * 1.22, 14.0);
 	}
 	if (!hit) {
 		return city_sky(d, 1.5 + log2(1.0 + bend * 200.0));
 	}
-	for (int i = 0; i < 7; i++) {
+	for (int i = 0; i < 4; i++) {
 		dt *= 0.5;
 		q = p + d * (t + dt);
 		vec4 s = textureLod(city_map, q.xz / CITY_MAP_SIZE, 0.0);
@@ -230,7 +230,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 #define CITY_LIGHT_MIRROR(smoother_than) { \
 	CITY_LIGHT_START \
 	float cl_b = length(fwidth(cl_n)) * 2.0; \
-	if (ROUGHNESS < smoother_than) { \
+	if (ROUGHNESS < smoother_than && VERTEX.z > -110.0) { \
 		cl_r = city_mirror(cl_p, cl_n, cl_d, cl_b); \
 	} else { \
 		cl_r = city_sheen(cl_p, cl_sky, cl_sun, cl_d); \

@@ -7,9 +7,9 @@ extends Node3D
 ## texture, so they cost the CPU nothing but a position. Person `i` of the crowd is model
 ## `i % 5`.
 
-const NEAR := 40.0           ## People closer than this (m) get a skeleton...
-const POOL := 4              ## ...at most this many of each model.
-const DISTANT := 85.0        ## People beyond this distance (m) are drawn with...
+const NEAR := 22.0           ## People closer than this (m) get a skeleton...
+const POOL := 3              ## ...at most this many of each model.
+const DISTANT := 52.0        ## People beyond this distance (m) are drawn with...
 const DISTANT_TRIANGLES := 300      ## ...about this many triangles.
 const SEATED_DEPTH := 0.17   ## Someone in a car is drawn down to this far below the hips (m).
 const FRAMES := 16
@@ -28,9 +28,27 @@ class Model:
 var _models: Array[Model] = []
 var _cycle := PackedFloat32Array() ## Meters covered by one cycle of each clip, model after model.
 var _near := {}                    ## Index in the crowd -> Person.
-var _phase := PackedFloat32Array() ## Step cycle, 0 to 1.
+var _phase := PackedFloat32Array() ## Base phase offset (0 to 1) for GPU-driven walk animation.
+var _rate := PackedFloat32Array()  ## Step cycles per second for GPU-driven walk animation.
+var _run := PackedByteArray()      ## 0 walk, 1 run.
 var _batch: Array[InstanceBatch] = []      ## What draws each person. Null for nobody, and for those with a skeleton.
 var _focus := Vector3.ZERO
+
+
+static var _light_indices := {}    ## who -> simplified PackedInt32Array shared between CrowdView and CafeGuests.
+
+
+static func lighter_for(who: String, mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	if not _light_indices.has(who):
+		var light := InstanceBatch.lighter(mesh, DISTANT_TRIANGLES)
+		_light_indices[who] = light.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		return light
+	arrays[Mesh.ARRAY_INDEX] = _light_indices[who]
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	return out
 
 
 func _ready() -> void:
@@ -42,7 +60,7 @@ func _ready() -> void:
 		for c in CLIPS.size():
 			_cycle.append(Person.ground_speed(who, null, CLIPS[c]) * (mesh.get_meta("lengths") as PackedFloat32Array)[c])
 		m.close = InstanceBatch.new(mesh, "Close" + who.to_pascal_case(), true)
-		m.distant = InstanceBatch.new(InstanceBatch.lighter(mesh, DISTANT_TRIANGLES), "Distant" + who.to_pascal_case(), false, 64)
+		m.distant = InstanceBatch.new(lighter_for(who, mesh), "Distant" + who.to_pascal_case(), false, 64)
 		add_child(m.close.node)
 		add_child(m.distant.node)
 		for k in POOL:
@@ -163,14 +181,31 @@ static func _without_shins(vertices: PackedVector3Array, triangles: PackedInt32A
 # --- Called by PedestrianManager ------------------------------------------------------------------
 
 func resize(count: int) -> void:
+	var old := _phase.size()
 	_phase.resize(count)
+	_rate.resize(count)
+	_run.resize(count)
 	_batch.resize(count)
+	for i in range(old, count):
+		_phase[i] = fmod(i * 0.6180339, 1.0)
 
 
 func bounds(box: AABB) -> void:
+	var close_r := Vector3(DISTANT + 25.0, 20.0, DISTANT + 25.0)
+	var close_box := AABB(_focus - close_r, close_r * 2.0)
 	for m in _models:
-		m.close.mm.custom_aabb = box
+		m.close.mm.custom_aabb = close_box
 		m.distant.mm.custom_aabb = box
+
+
+func flush() -> void:
+	for m in _models:
+		m.close.flush()
+		m.distant.flush()
+
+
+func is_near(i: int) -> bool:
+	return _near.has(i)
 
 
 func snap(i: int) -> void:
@@ -191,21 +226,47 @@ func hide_person(i: int) -> void:
 	_leave_batch(i)
 
 
-## Shows person `i` walking at `speed`; `moved` is the distance covered since the last call.
-func show_person(i: int, xf: Transform3D, speed: float, moved: float) -> void:
-	var run := 1 if speed > 2.6 else 0
-	var phase := fposmod(_phase[i] + moved / _cycle[i % 5 * 2 + run], 1.0)      # 5 people, 2 clips
-	_phase[i] = phase
+## Sets the GPU walk/run pace for person `i` (called on spawn and flee transitions, not every tick).
+func set_motion(i: int, speed: float, running: bool) -> void:
+	var run := 1 if running else 0
+	var rate := speed / _cycle[i % 5 * 2 + run]
+	_rate[i] = rate
+	_run[i] = run
 	var batch := _batch[i]
 	if batch != null:
-		batch.move_with_data(i, xf, Color(cos(phase * TAU), sin(phase * TAU), run, i / 5 % 6))
+		batch.set_custom(i, Color(_phase[i], rate, run, _dye(i)))
+
+
+## Fast path: updates position & heading in the MultiMesh buffer without touching custom data or allocating Transform3D.
+func show_flat(i: int, c: float, sn: float, sz: float, p: Vector3, speed: float, turned := true) -> void:
+	var batch := _batch[i]
+	if batch != null:
+		if turned:
+			batch.move_flat(i, c, sn, sz, p)
+		else:
+			batch.move_pos(i, p)
+		return
+	var person: Person = _near.get(i)
+	if person != null:
+		person.transform = Transform3D(Vector3(c, 0.0, -sn), Vector3(0.0, sz, 0.0), Vector3(sn, 0.0, c), p)
+		person.move(speed)
+	else:
+		var xf := Transform3D(Vector3(c, 0.0, -sn), Vector3(0.0, sz, 0.0), Vector3(sn, 0.0, c), p)
+		_join_batch(i, xf, Color(_phase[i], _rate[i], _run[i], _dye(i)))
+
+
+## Shows person `i` walking at `speed` with a full Transform3D (kept for callers/tests).
+func show_person(i: int, xf: Transform3D, speed: float, _moved: float) -> void:
+	var batch := _batch[i]
+	if batch != null:
+		batch.move(i, xf)
 		return
 	var p: Person = _near.get(i)
 	if p != null:
 		p.transform = xf
 		p.move(speed)
 	else:
-		_join_batch(i, xf, Color(cos(phase * TAU), sin(phase * TAU), run, _dye(i)))
+		_join_batch(i, xf, Color(_phase[i], _rate[i], _run[i], _dye(i)))
 
 
 func _dye(i: int) -> int:
@@ -291,7 +352,8 @@ func _take(i: int, at: Vector3) -> bool:
 	p.visible = true
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	p.set_dye(dyes(p.who)[_dye(i)])
-	p.start("walk", _phase[i])
+	var cur_phase := fposmod(_phase[i] + Time.get_ticks_msec() * 0.001 * _rate[i], 1.0)
+	p.start("jog" if _run[i] == 1 else "walk", cur_phase)
 	p.reset_physics_interpolation()
 	return true
 
@@ -302,8 +364,7 @@ func _release(i: int) -> void:
 	if p == null:
 		return
 	_near.erase(i)
-	var a := _phase[i] * TAU
-	_join_batch(i, p.transform, Color(cos(a), sin(a), 0.0, _dye(i)))
+	_join_batch(i, p.transform, Color(_phase[i], _rate[i], _run[i], _dye(i)))
 	put_away(p)
 	_models[i % _models.size()].idle.append(p)
 

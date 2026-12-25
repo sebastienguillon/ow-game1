@@ -35,6 +35,15 @@ static func far_wall_material() -> ShaderMaterial:
 	return _materials()[5]
 
 
+## Lightweight materials for outer suburbs (around_*.bin) without patchwork chunk masking.
+static func around_material() -> ShaderMaterial:
+	return _materials()[6]
+
+
+static func around_wall_material() -> ShaderMaterial:
+	return _materials()[7]
+
+
 ## Tells the large pieces which chunks they must leave out.
 static func hide_loaded(chunks: Texture2D, first: Vector2i) -> void:
 	for m: ShaderMaterial in [far_material(), far_wall_material(), Look.far_leaves()]:
@@ -69,8 +78,13 @@ static func _materials() -> Array[ShaderMaterial]:
 		_all[0].set_shader_parameter("names", load("res://assets/paris/names.png"))
 		_all.append(_all[0].duplicate())
 		_all[3].set_shader_parameter("flood", 1.0)
-		_all.append(_all[0].duplicate())
-		_all.append(_all[1].duplicate())
+		for file: String in ["paris_far", "paris_wall_far"]:
+			var mf := ShaderMaterial.new()
+			mf.shader = load("res://shaders/%s.gdshader" % file)
+			mf.set_shader_parameter("surface_color", color)
+			_all.append(mf)
+		_all.append(_all[4].duplicate())
+		_all.append(_all[5].duplicate())
 	return _all
 
 

@@ -24,6 +24,7 @@ static func build(key: Vector2i) -> CityChunk:
 	ch.base_mesh = static_mesh(d)
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)
+	ch.occluder = build_occluder(d["walls"], d["homes"])
 	ch.tree_range = TREE_RANGE
 	ch.hits = _hits(d)
 	plant(d["trees"], ch)
@@ -45,12 +46,12 @@ static func build(key: Vector2i) -> CityChunk:
 
 
 ## The trees of a file.
-static func plant(rows: PackedFloat32Array, ch: CityChunk) -> void:
+static func plant(rows: PackedFloat32Array, ch: CityChunk, specks_only := false) -> void:
 	var trees: Array = []
 	for i in range(0, rows.size(), TREE):
 		trees.append(tree_at(rows, i, ch.origin))
 	if not trees.is_empty():
-		ChunkBuilder.add_trees(trees, ch)
+		ChunkBuilder.add_trees(trees, ch, specks_only)
 
 
 ## How the tree with its numbers from `i` on stands, in a chunk at `origin`.
@@ -75,14 +76,41 @@ static func static_mesh(d: Dictionary, which := "") -> ArrayMesh:
 	var pieces := d.has("of")               # The chunks of its points: seen from afar.
 	if pieces:
 		arrays[Mesh.ARRAY_CUSTOM1] = d["of"]
+	var flags := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (CHUNK_FORMAT if pieces else 0)
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, CHUNK_FORMAT if pieces else 0)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	m.surface_set_material(0, ParisLook.far_material() if pieces else ParisLook.material())
 	return m
 
 
-## The walls on the street, or all the others. Or all there are, seen from afar: with the chunk of each.
-static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, chunk_of := PackedInt32Array()) -> ArrayMesh:
+## Inset opaque building walls for Godot's software occlusion culling.
+static func build_occluder(walls: PackedFloat32Array, homes: PackedFloat32Array) -> ArrayOccluder3D:
+	var verts := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var f := ParisFacades.new()
+	for i in walls.size() / ParisFacades.WALL:
+		f.read(walls, i, homes)
+		if f.length < 3.0:
+			continue
+		var y0 := minf(f.a.y, f.b.y) - 0.5
+		var y1 := f.eave - 0.6
+		if y1 - y0 < 4.0:
+			continue
+		var back := f.out * -0.85
+		var a := f.a + f.along * 0.5 + back
+		var b := f.b - f.along * 0.5 + back
+		var at := verts.size()
+		verts.append_array([Vector3(a.x, y0, a.z), Vector3(b.x, y0, b.z), Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z)])
+		indices.append_array([at, at + 2, at + 1, at, at + 3, at + 2])
+	if verts.is_empty():
+		return null
+	var occ := ArrayOccluder3D.new()
+	occ.set_arrays(verts, indices)
+	return occ
+
+
+## The walls on the street, all the others (`courts`), every wall merged (`all`), or seen from afar (`chunk_of`).
+static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, chunk_of := PackedInt32Array(), all := false) -> ArrayMesh:
 	var pieces := not chunk_of.is_empty()
 	var chunk := PackedFloat32Array()
 	var v := PackedVector3Array()
@@ -95,7 +123,7 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	var f := ParisFacades.new()
 	for i in walls.size() / ParisFacades.WALL:
 		f.read(walls, i, homes)
-		if f.street == courts and not pieces:
+		if f.street == courts and not pieces and not all:
 			continue
 		var y0 := minf(minf(f.a.y, f.b.y), f.base) - FOUNDATION
 		var at := v.size()
@@ -125,7 +153,8 @@ static func flat_walls(walls: PackedFloat32Array, homes: PackedFloat32Array, cou
 	if pieces:
 		arrays[Mesh.ARRAY_CUSTOM1] = chunk
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (CHUNK_FORMAT if pieces else 0))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (CHUNK_FORMAT if pieces else 0))
 	m.surface_set_material(0, ParisLook.far_wall_material() if pieces else ParisLook.wall_material())
 	return m
 

@@ -33,9 +33,9 @@ class Shape:
 
 
 SHAPES = {
-    "": Shape(4.75, (1.95, 2.4), 2.35, .125, 620, .22, 2.0, 0.0, (0.0, 1.0), 0, ((680, .85), (150, 1.4), (60, 1.95), (28, 2.4))),
-    "round_": Shape(6.75, (3.5, 4.25), 2.9, .24, 700, .36, 2.5, .10, (0.0, .55), 1, ((820, 1.38), (220, 2.1), (100, 2.9), (44, 3.9))),
-    "plane_": Shape(9.6, (4.2, 5.4), 4.6, .30, 640, .42, 2.2, .28, (.45, 1.0), 0, ((900, 1.6), (240, 2.4), (110, 3.3), (48, 4.4)))}
+    "": Shape(4.75, (1.95, 2.4), 2.35, .125, 620, .22, 2.0, 0.0, (0.0, 1.0), 0, ((460, .96), (110, 1.56), (44, 2.15), (20, 2.65))),
+    "round_": Shape(6.75, (3.5, 4.25), 2.9, .24, 700, .36, 2.5, .10, (0.0, .55), 1, ((540, 1.58), (150, 2.38), (68, 3.25), (30, 4.35))),
+    "plane_": Shape(9.6, (4.2, 5.4), 4.6, .30, 640, .42, 2.2, .28, (.45, 1.0), 0, ((580, 1.85), (165, 2.72), (76, 3.70), (32, 4.90)))}
 S = SHAPES[""]                        # the one being made
 
 
@@ -341,13 +341,13 @@ def grow(name, sk, sides, thin, cards, size):
         h = size * rng.uniform(.8, 1.2)
         tip = p + along * h * .6
         if name.endswith("shade"):
-            b.shade(p, along, h, h, int(rng.integers(4)), 4 if "far" in name else 15)
+            b.shade(p, along, h, h, int(rng.integers(4)), 2 if "far" in name else 4)
             continue
         b.card(p, along, h, h, int(rng.integers(4)), open_sky(tip), S.tone[0] + (S.tone[1] - S.tone[0]) * rng.random(), plain=name.endswith("speck"))
     return b.finish(name)
 
 
-def bush(cards=84):
+def bush(cards=48):
     """A round shrub, 1.2 m wide and 1 m high. It has no wood: leaves hide it."""
     global S
     S = Shape(.27, (.6, .66), 0, 0, 0, 0, 2.0, 0, (0, 1), 0, ())
@@ -360,7 +360,7 @@ def bush(cards=84):
         out = Vector((r * math.cos(a), r * math.sin(a), z))
         p = S.crown + Vector((out.x * S.size.x, out.y * S.size.y, out.z * S.size.z)) * rng.uniform(.25, .62)
         along = (out * .8 + Vector((0, 0, .45 * max(z, 0))) + Vector(rng.normal(0, .3, 3))).normalized()      # the lowest lie on the ground
-        h = .46 * rng.uniform(.8, 1.2)
+        h = .56 * rng.uniform(.8, 1.2)
         b.card(p, along, h, h, int(rng.integers(4)), min(max(.35 + .55 * (p.z + along.z * h * .6), .2), 1.0), rng.random())
     return b.finish("bush")
 

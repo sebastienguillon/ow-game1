@@ -17,7 +17,13 @@ varying vec3 tint;
 
 void vertex() {
 	int clip = int(INSTANCE_CUSTOM.z + 0.5);
-	float phase = fract(atan(INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.x) / TAU + 1.0 + TIME * (clip == 0 ? pace.x : pace.y)) * float(frames);
+	float phase;
+	if (pace.x > 0.0) {
+		phase = fract(atan(INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.x) / TAU + 1.0 + TIME * (clip == 0 ? pace.x : pace.y)) * float(frames);
+	} else {
+		// CrowdView drives step cycles on the GPU: x = phase offset (0..1), y = cycles/sec.
+		phase = fract(INSTANCE_CUSTOM.x + TIME * INSTANCE_CUSTOM.y) * float(frames);
+	}
 	int a = int(phase) % frames;
 	int b = (a + 1) % frames;
 	int base = clip * frames * 2;

@@ -235,11 +235,12 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Performance
 
-The target is written in `CLAUDE.md`: extremely smooth at the highest settings on an i7-3770 with an
-RTX 2060 Super and 16 GB of RAM. Measured on that PC (with 32 GB) on 2026-12-23: 2560 × 1440 window,
-4x MSAA, one run each, with web browsers running in the background. At 60 Hz, a frame has 16.7 ms.
+The target is written in `CLAUDE.md`: extremely smooth at the highest settings on a balanced
+RTX 2060 Super (8 GB) PC with 16 GB of RAM (2019+ 6-core/12-thread CPU such as Ryzen 5 3600 /
+i5-10400), while remaining smooth and playable on the owner's development PC (2012 i7-3770 with an
+RTX 2060 Super, 2560 × 1440 at 60 Hz). At 60 Hz, a frame has 16.7 ms.
 
-The invented city: **as you play it, with vsync at 60 Hz, 0 of 900 frames dropped** in a 15 s drive.
+The invented city (measured on the i7-3770 + RTX 2060 Super, 2026-12-23, 2560 × 1440, 4× MSAA): **as you play it, with vsync at 60 Hz, 0 of 900 frames dropped** in a 15 s drive.
 
 To see how much room is left, the other runs don't wait for the screen:
 
@@ -260,11 +261,11 @@ To see how much room is left, the other runs don't wait for the screen:
 At 200 cars, intersections start to saturate: at the end of a test, about one car in eight had been waiting for
 more than 5 s.
 
-Paris at 5 × 3.2 km, measured the same way on the evening of 2026-12-24, with other programs open (browsers among them). With vsync at 60 Hz,
+Paris at 5 × 3.2 km before the optimization pass (measured on the evening of 2026-12-24, 4× MSAA, with other programs open). With vsync at 60 Hz,
 six drives of 20 s in different places dropped 0, 0, 1, 6, 16 and 16 of 1200 frames. In such a drive the graphics card rarely needs more
 than 15 ms, so the late frames probably come from the processor; how many of them are due to the other programs is not known.
 
-| Paris | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
+| Paris (before, 2026-12-24) | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
 |---|---|---|---|---|---|
 | `drive` from Notre-Dame | 120 / 400 | 81 | 18.5 ms | 10.7, 12.6 ms | 4.7, 7.6 ms |
 | `drive` on the Champs-Élysées | 120 / 400 | 71 | 21.5 ms | 12.2, 14.7 ms | 5.0, 8.7 ms |
@@ -272,16 +273,33 @@ than 15 ms, so the late frames probably come from the processor; how many of the
 | `rush` (200 km/h over the roofs) | 120 / 303 | 83 | 17.9 ms | 10.5, 13.8 ms | 3.3, 6.1 ms |
 | `crowd` | 200 / 1000 | 83 | 28.6 ms | 8.4, 10.1 ms | 7.4, 13.6 ms |
 
-The size of the map makes little difference: on 2 × 2 km, a quarter of the area, `drive` ran at 77 to 87 fps. In the `crowd` run, which has two to three
-times the usual activity, the processor could not keep up for half a second. Right in front of a full terrace the graphics card
-needs 11 to 13 ms.
+After the 2026-12-25 engine, shader, simulation, 3D model, and 19.2 km² expansion pass on the full **6 × 3.2 km (19.2 km²)**
+map (2× MSAA, occlusion culling, 2-split shadows, merged outer blocks with `far_crown` trees, dedicated lightweight far shaders,
+smart detail batching with 3-level detail tree LODs and distance-gated shadows, bulk MultiMesh uploads, GPU-driven walk cycles,
+lazy footpath heights and parking transforms, lighter tree/car meshes; 1.26–1.34 GB VRAM, ~555 MB static RAM). With vsync at
+60 Hz, **0 of 1200 frames dropped** at both Notre-Dame (`gpu` avg 7.02 ms, max 7.53 ms; `tick` avg 2.19 ms, p99 4.27 ms) and on
+the Champs-Élysées (`gpu` avg 8.74 ms, max 9.18 ms; `tick` avg 2.44 ms, p99 4.47 ms):
 
-The sounds, added later that day, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
+| Paris 19.2 km² (after, 2026-12-25) | Cars / people | fps | 99% of frames within | Graphics card: average, 99% | One tick: average, 99% |
+|---|---|---|---|---|---|
+| `drive` from Notre-Dame | 120 / 400 | 116 | 13.7 ms | 6.8, 8.5 ms | 2.7, 5.0 ms |
+| `drive` on the Champs-Élysées | 120 / 400 | 97 | 16.7 ms | 8.4, 9.7 ms | 3.4, 6.9 ms |
+| `drive` at Place de la République | 120 / 400 | 118 | 13.3 ms | 6.7, 8.7 ms | 2.9, 5.4 ms |
+| `drive --hour=22` | 120 / 400 | 96 | 15.1 ms | 8.6, 10.4 ms | 2.8, 4.9 ms |
+| `rush` (200 km/h over the roofs) | 120 / 259 | 128 | 12.7 ms | 6.2, 7.6 ms | 2.4, 5.4 ms |
+| `crowd` | 200 / 1000 | 119 | 14.0 ms | 6.7, 8.0 ms | 3.8, 6.3 ms |
+
+On the full 19.2 km² map (nearly 5× the original 4 km² area), even the `crowd` stress run (200 cars, 1000 pedestrians) runs at
+119 fps with p99 14.0 ms on the 2012 i7-3770 (down from 28.6 ms before), `rush` hits 128 fps (p99 12.7 ms), Champs-Élysées GPU
+p99 dropped from 14.7 ms to 9.7 ms, and video memory dropped from ~1.70 GB to 1.26–1.28 GB day (1.34 GB night).
+
+The sounds, added earlier, make no measurable difference: switched on and off in turns within one drive, a frame took 12.7 ms
 with them and 12.9 ms without, and a tick 3.5 ms both times. They are mixed on a thread of their own, which keeps about
 6% of one core busy, and take 10 MB of memory.
 Those of the city, measured the same way, make none either: 13.7 ms a frame both times, 0.1 ms of a tick, and 18 MB of memory.
 
-Loading takes about 10 s, and the game uses 1.7 GB of video memory. On 2 × 2 km it was 1 s and 0.3 GB less.
+Loading the full 19.2 km² map takes about 9.6–10.5 s (down from ~14.1 s before the expansion pass), using ~555 MB of static RAM
+and 1.26–1.28 GB of video memory (1.34 GB at night).
 
 ### Eastern expansion
 

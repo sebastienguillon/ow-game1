@@ -17,21 +17,31 @@ varying float sky;
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
-	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float t = TIME;
-	vec3 sway = vec3(sin(t * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(t * 0.7 + at.z * 0.3) * 0.04) * UV2.y;
-	sway += vec3(sin(t * 3.1 + p.x * 2.7 + p.z), sin(t * 2.3 + p.z * 3.1), cos(t * 2.7 + p.y * 2.9)) * 0.018 * UV2.y;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
 #ifdef SMOOTH_EDGES
 	if (patchwork && (place_is_loaded(at.xz) || distance(at.xz, CAMERA_POSITION_WORLD.xz) > reach)) {
 		VERTEX = vec3(0.0);
-	}
+		sky = 0.0;
+		leaf = vec3(0.0);
+	} else
 #endif
-	sky = floor(UV2.x) / 31.0;
-	float tone = fract(UV2.x) / 0.9;
-	// Every tree has its own shade of green.
-	float own = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
-	leaf = mix(vec3(0.86, 0.95, 0.85), vec3(1.14, 1.04, 0.92), own) * mix(vec3(0.72, 0.86, 0.75), vec3(1.25, 1.12, 0.85), tone);
+	{
+		float t = TIME;
+		vec3 sway = vec3(sin(t * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(t * 0.7 + at.z * 0.3) * 0.04) * UV2.y;
+#ifndef SMOOTH_EDGES
+		vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		sway += vec3(sin(t * 3.1 + p.x * 2.7 + p.z), sin(t * 2.3 + p.z * 3.1), cos(t * 2.7 + p.y * 2.9)) * 0.018 * UV2.y;
+#endif
+		// Trees only rotate and scale (orthogonal axes): dot-div-len2 matches inverse(MODEL_MATRIX) without a 4x4 cofactor.
+		vec3 c0 = MODEL_MATRIX[0].xyz;
+		vec3 c1 = MODEL_MATRIX[1].xyz;
+		vec3 c2 = MODEL_MATRIX[2].xyz;
+		VERTEX += vec3(dot(sway, c0) / dot(c0, c0), dot(sway, c1) / dot(c1, c1), dot(sway, c2) / dot(c2, c2));
+		sky = floor(UV2.x) / 31.0;
+		float tone = fract(UV2.x) / 0.9;
+		// Every tree has its own shade of green.
+		float own = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
+		leaf = mix(vec3(0.86, 0.95, 0.85), vec3(1.14, 1.04, 0.92), own) * mix(vec3(0.72, 0.86, 0.75), vec3(1.25, 1.12, 0.85), tone);
+	}
 }
 
 void fragment() {

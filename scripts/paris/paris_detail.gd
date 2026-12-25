@@ -47,12 +47,14 @@ static var _modules := {}
 static var _shade_material: StandardMaterial3D
 
 
-## The copies of one module: 12 numbers for the transform and 4 of custom data each.
+## The copies of one module inside one quadrant: 12 transform floats + 4 custom floats each, and tight bounds.
 class Batch:
 	var data := PackedFloat32Array()
+	var bounds := AABB()
+	var empty := true
 
 
-var _batches := {}             ## Module name -> Batch.
+var _batches := {}             ## Module name -> Array of 4 quadrant Batches (2 x 2 of 100 m).
 var _iron: MeshBuilder         ## Railings along whole floors.
 var _f: ParisFacades
 var _stone := NONE             ## UV2 of the wall's surface...
@@ -87,7 +89,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 	for p: Vector3 in data["pots"]:
 		b._put("pot", Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0))), p), Color(0.0, 0.0, 0.0, 0.5))
 	if not b.mb.is_empty():
-		d.blocks.append(b.mb.commit(null, ParisLook.material()))
+		d.blocks.append(b.mb.commit(null, ParisLook.material(), true))
 	if not shade.is_empty():
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -99,7 +101,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 	for i in range(0, rails.size(), RAIL):
 		b._railing(Vector3(rails[i], rails[i + 1], rails[i + 2]), Vector3(rails[i + 3], rails[i + 4], rails[i + 5]), rails[i + 6])
 	if not b._iron.is_empty():
-		d.blocks.append(b._iron.commit(null, ParisLook.iron_material()))
+		d.blocks.append(b._iron.commit(null, ParisLook.iron_material(), true))
 	var things: PackedFloat32Array = data["things"]
 	for i in range(0, things.size(), THING):
 		var what := int(things[i])
@@ -113,16 +115,93 @@ static func build(k: Vector2i) -> ChunkDetail:
 			own = CAFES[number][2]
 		b._put(KINDS[what], place, own)
 	for which: String in b._batches:
-		d.batches.append([b._multimesh(which), CASTS.has(which)])
-	var trees: PackedFloat32Array = data["trees"]
-	for i in range(0, trees.size(), ParisChunks.TREE):
-		var t := ParisChunks.tree_at(trees, i, d.origin)
-		d.things.append([ChunkBuilder.TREES[t["kind"]] + "tree", Transform3D(Basis(Vector3.UP, t["yaw"]).scaled(Vector3(t["wide"], t["scale"], t["wide"])), t["pos"])])
+		var casts := CASTS.has(which)
+		var max_r: float = BATCH_RANGE.get(which, 0.0)
+		var qs: Array = b._batches[which]
+		var total := 0
+		for batch: Batch in qs:
+			total += batch.data.size() / 16
+		if total == 0:
+			continue
+		if total <= 24:
+			# Sparse modules stay in one MultiMesh instead of 2-4 tiny 1-6 instance draw calls.
+			var merged := Batch.new()
+			for batch: Batch in qs:
+				if batch.empty:
+					continue
+				merged.bounds = batch.bounds if merged.empty else merged.bounds.merge(batch.bounds)
+				merged.empty = false
+				merged.data.append_array(batch.data)
+			d.batches.append([b._multimesh(which, merged), casts, 0.0, max_r])
+		else:
+			for batch: Batch in qs:
+				if not batch.empty:
+					d.batches.append([b._multimesh(which, batch), casts, 0.0, max_r])
+	_batch_trees(data["trees"], d)
 	return d
 
 
 const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true, "wall_lamp": true, "bench": true, "morris": true, "kiosk": true,
-	"books": true, "books_shut": true, "wallace": true, "cafe": true, "planter": true, "menu": true, "shrub": true}      ## Modules that cast shadows.
+	"books": true, "books_shut": true, "wallace": true, "cafe": true}      ## Modules that cast shadows (shrub uses alpha-cutout leaves: excluded).
+
+const BATCH_RANGE := {
+	"plate": 105.0, "menu": 115.0, "flowers": 130.0, "planter": 145.0,
+	"cafe": 160.0, "books": 150.0, "books_shut": 150.0, "bench": 155.0,
+	"wallace": 160.0, "shrub": 160.0, "bracket": 145.0, "pot": 165.0,
+}
+
+const TREE_CELL := 67.0        ## 3 x 3 cells per chunk: 44% fewer draw calls while keeping crisp culling & LOD swaps.
+## 3-level Paris detail tree LODs (cell-center ranges already account for ~30 m cell half-extent).
+const PARIS_TREES := {
+	"tree": [["near", 0.0, 58.0, ChunkDetail.OFF], ["far", 58.0, 138.0, ChunkDetail.OFF], ["tiny", 138.0, 0.0, ChunkDetail.OFF],
+		["shade", 0.0, 46.0, ChunkDetail.ONLY], ["far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+	"round_tree": [["round_near", 0.0, 64.0, ChunkDetail.OFF], ["round_far", 64.0, 142.0, ChunkDetail.OFF], ["round_tiny", 142.0, 0.0, ChunkDetail.OFF],
+		["round_shade", 0.0, 46.0, ChunkDetail.ONLY], ["round_far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+	"plane_tree": [["plane_near", 0.0, 68.0, ChunkDetail.OFF], ["plane_far", 68.0, 146.0, ChunkDetail.OFF], ["plane_tiny", 146.0, 0.0, ChunkDetail.OFF],
+		["plane_shade", 0.0, 46.0, ChunkDetail.ONLY], ["plane_far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+}
+
+
+class TreeCell:
+	var data := PackedFloat32Array()
+	var bounds := AABB()
+
+
+## Groups detail trees into 3 x 3 cell MultiMeshes with near -> far -> tiny LODs.
+static func _batch_trees(rows: PackedFloat32Array, d: ChunkDetail) -> void:
+	if rows.is_empty():
+		return
+	var groups := {}           ## Vector3i(cx, cz, kind) -> TreeCell
+	for i in range(0, rows.size(), ParisChunks.TREE):
+		var t := ParisChunks.tree_at(rows, i, d.origin)
+		var p: Vector3 = t["pos"] - d.origin
+		var kind: int = t["kind"]
+		var key := Vector3i(clampi(int(p.x / TREE_CELL), 0, 2), clampi(int(p.z / TREE_CELL), 0, 2), kind)
+		var cell: TreeCell = groups.get(key)
+		if cell == null:
+			cell = TreeCell.new()
+			cell.bounds = AABB(p, Vector3.ZERO)
+			groups[key] = cell
+		else:
+			cell.bounds = cell.bounds.expand(p)
+		var c := cos(t["yaw"]) * float(t["wide"])
+		var sn := sin(t["yaw"]) * float(t["wide"])
+		var s: float = t["scale"]
+		cell.data.append_array([c, 0.0, sn, p.x, 0.0, s, 0.0, p.y, -sn, 0.0, c, p.z])
+	for key: Vector3i in groups:
+		var cell: TreeCell = groups[key]
+		var bounds := cell.bounds.grow(7.0)
+		bounds = bounds.expand(bounds.end + Vector3.UP * 22.0)
+		var n := cell.data.size() / 12
+		var tree_key: String = ChunkBuilder.TREES[key.z] + "tree"
+		for lod: Array in PARIS_TREES[tree_key]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = Look.thing_mesh(lod[0])
+			mm.instance_count = n
+			mm.custom_aabb = bounds
+			mm.buffer = cell.data
+			d.batches.append([mm, lod[3], float(lod[1]), float(lod[2])])
 
 
 static func thing(which: String) -> Mesh:
@@ -165,23 +244,33 @@ static func _plate() -> ArrayMesh:
 	return b.mb.commit(null, ParisLook.material())
 
 
-func _multimesh(which: String) -> MultiMesh:
-	var data: PackedFloat32Array = (_batches[which] as Batch).data
+func _multimesh(which: String, batch: Batch) -> MultiMesh:
+	var data := batch.data
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _modules[which]
 	mm.instance_count = data.size() / 16
-	mm.custom_aabb = AABB(Vector3(-10.0, -10.0, -10.0), Vector3(City.CHUNK + 60.0, 90.0, City.CHUNK + 60.0))
+	var pad := 9.0 if which in ["mast", "lantern", "wall_lamp", "kiosk", "morris"] else 4.0
+	mm.custom_aabb = batch.bounds.grow(pad)
 	mm.buffer = data
 	return mm
 
 
 func _put(which: String, xf: Transform3D, custom: Color) -> void:
-	if not _batches.has(which):
-		_batches[which] = Batch.new()
+	var qs: Array = _batches.get(which, [])
+	if qs.is_empty():
+		qs = [Batch.new(), Batch.new(), Batch.new(), Batch.new()]
+		_batches[which] = qs
+	var q := (1 if xf.origin.x >= 100.0 else 0) + (2 if xf.origin.z >= 100.0 else 0)
+	var batch: Batch = qs[q]
+	if batch.empty:
+		batch.bounds = AABB(xf.origin, Vector3.ZERO)
+		batch.empty = false
+	else:
+		batch.bounds = batch.bounds.expand(xf.origin)
 	var b := xf.basis
-	(_batches[which] as Batch).data.append_array([b.x.x, b.y.x, b.z.x, xf.origin.x, b.x.y, b.y.y, b.z.y, xf.origin.y,
+	batch.data.append_array([b.x.x, b.y.x, b.z.x, xf.origin.x, b.x.y, b.y.y, b.z.y, xf.origin.y,
 		b.x.z, b.y.z, b.z.z, xf.origin.z, custom.r, custom.g, custom.b, custom.a])
 
 

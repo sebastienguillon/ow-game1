@@ -208,6 +208,7 @@ const PALETTES := {
 }
 
 static var _far_meshes := {}
+static var _distant_meshes := {}
 static var _ground_meshes := {}
 static var _physics_material: PhysicsMaterial
 
@@ -316,13 +317,21 @@ static func _add_box_shape(v: Vehicle, center: Vector3, size: Vector3) -> void:
 
 
 ## The meshes. The model stands on the road; vehicles have their origin at ride height.
+## Beyond 36 m, a single light "far" mesh replaces the high-detail body, glass, and 4 separate wheels.
 static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	var model: String = p["model"]
+	const DETAIL_RANGE := 36.0
 	v.body_mesh = _part(v, "Body", Look.car_mesh(model, "body"))
 	v.body_mesh.position.y = -v.ride_height
-	_part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
-	# The light version casts the shadow.
-	_part(v.body_mesh, "Shadow", Look.car_mesh(model, "far")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	v.body_mesh.visibility_range_end = DETAIL_RANGE
+	var glass := _part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
+	glass.visibility_range_end = DETAIL_RANGE
+	v.far_mesh = _part(v, "Far", Look.car_mesh(model, "far"))
+	v.far_mesh.position.y = -v.ride_height
+	v.far_mesh.visibility_range_begin = DETAIL_RANGE
+	# The lightest version casts the shadow.
+	var shad := Look.car_mesh(model, "tiny" if Look.has_car_mesh(model, "tiny") else "far")
+	_part(v.body_mesh, "Shadow", shad).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_part(v, "Ground", _ground_mesh(v.preset))
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()
@@ -330,11 +339,13 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 		axle.position = v.wheel_mounts[i] - Vector3(0.0, v.rest_length - _sag(p), 0.0)
 		v.add_child(axle)
 		v.wheel_nodes.append(axle)
-		_part(axle, "Rim", Look.car_mesh(model, "wheel")).rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
+		var rim := _part(axle, "Rim", Look.car_mesh(model, "wheel"))
+		rim.rotation.y = 0.0 if i % 2 == 1 else PI      # the model's outer side is +X
+		rim.visibility_range_end = DETAIL_RANGE
 	v.occupant = _part(v.body_mesh, "Occupant", Look.seated_mesh(randi() % Person.PEOPLE.size()))
 	v.occupant.position = p["seat"]
 	v.occupant.visible = false
-	v.occupant.visibility_range_end = 60.0
+	v.occupant.visibility_range_end = DETAIL_RANGE
 
 
 static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
@@ -352,6 +363,15 @@ static func far_mesh(kind: String) -> ArrayMesh:
 		_far_meshes[kind] = Look.lifted(Look.car_mesh(preset_of(kind)["model"], "far"), -ride_height(kind))
 		_darken_ground(_far_meshes[kind], kind)
 	return _far_meshes[kind]
+
+
+## Ultra-light mesh for distant traffic (>105 m): uses "tiny" if available and skips the transparent under-car quad.
+static func distant_mesh(kind: String) -> ArrayMesh:
+	if not _distant_meshes.has(kind):
+		var model: String = preset_of(kind)["model"]
+		var part := "tiny" if Look.has_car_mesh(model, "tiny") else "far"
+		_distant_meshes[kind] = Look.lifted(Look.car_mesh(model, part), -ride_height(kind))
+	return _distant_meshes[kind]
 
 
 ## The dark patch on the road under a car.

@@ -23,13 +23,16 @@ float vnoise(vec3 p) {
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(vec3(sin(TIME * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(TIME * 0.7 + at.z * 0.3) * 0.04) * UV2.y, 0.0)).xyz;
+	vec3 sway = vec3(sin(TIME * 0.9 + at.x * 0.3) * 0.05, 0.0, cos(TIME * 0.7 + at.z * 0.3) * 0.04) * UV2.y;
+	vec3 c0 = MODEL_MATRIX[0].xyz;
+	vec3 c2 = MODEL_MATRIX[2].xyz;
+	VERTEX += vec3(dot(sway, c0) / dot(c0, c0), 0.0, dot(sway, c2) / dot(c2, c2));
 	local = VERTEX * vec3(1.0, 0.55, 1.0);
 }
 
 void fragment() {
 	float big = vnoise(local * 11.0) * 0.65 + vnoise(local * 27.0) * 0.35;
-	float fine = vnoise(local * 90.0);
+	float fine = VERTEX.z > -25.0 ? vnoise(local * 90.0) : 0.5;
 	vec3 c = mix(vec3(0.115, 0.098, 0.075), vec3(0.20, 0.185, 0.135), smoothstep(0.44, 0.50, big));
 	c = mix(c, vec3(0.34, 0.32, 0.23), smoothstep(0.60, 0.65, big));
 	if (UV2.x > 0.5) {
