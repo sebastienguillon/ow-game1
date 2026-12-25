@@ -43,9 +43,8 @@ func _init(traffic: ParisTraffic) -> void:
 	_paint.resize(n)
 	var inv_cell := 1.0 / CELL
 	for i in n:
-		var kind := VehicleFactory.random_kind(rng)
-		if kind == "taxi":
-			kind = "rolltop"
+		var p := spaces[i]
+		var kind := VehicleFactory.random_kind(rng, p, "parking")
 		_kind[i] = kind
 		_paint[i] = VehicleFactory.random_color(kind, rng)
 		_yaw_off[i] = rng.randf_range(-0.02, 0.02)
@@ -53,7 +52,6 @@ func _init(traffic: ParisTraffic) -> void:
 		if rng.randf() > FULL:
 			_state[i] = TAKEN
 			continue
-		var p := spaces[i]
 		var c := Vector2i(floori(p.x * inv_cell), floori(p.z * inv_cell))
 		var bucket: Variant = _cells.get(c)
 		if bucket == null:

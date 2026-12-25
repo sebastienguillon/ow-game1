@@ -1,6 +1,7 @@
 // Every part of a car except its glass, in one material. UV.x is the part (see
 // tools/blender/carkit.py), COLOR.r how much open sky the spot sees (baked). Paint colour
-// (rgb) and brake lights (a) arrive in `look` for a Vehicle, and as custom data for traffic on rails.
+// (rgb) and lamp state (a: 0 = parked/off, 0.5 = running, 1.0 = braking) arrive in `look`
+// for a Vehicle, and as custom data for traffic on rails.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -11,6 +12,7 @@ uniform vec2 half_size = vec2(0.8, 2.1);      // half the car's width and length
 instance uniform vec4 look = vec4(0.0);
 
 varying flat vec3 paint;
+varying flat float lights_on;
 varying flat float brake;
 varying vec3 local;
 varying flat vec4 stand;       // where the car stands (xz) and its sideways axis
@@ -27,7 +29,8 @@ const vec3 FINISH[16] = {      // roughness, metal, specular
 void vertex() {
 	vec4 l = look + INSTANCE_CUSTOM;
 	paint = pow(l.rgb, vec3(2.2));
-	brake = l.a;
+	lights_on = step(0.25, l.a);
+	brake = step(0.75, l.a);
 	local = VERTEX;
 	stand = vec4(MODEL_MATRIX[3].xz, normalize(MODEL_MATRIX[0].xz));
 }
@@ -98,14 +101,14 @@ void fragment() {
 		AO = sky;
 		AO_LIGHT_AFFECT = 0.35;
 		if (id == 3) {
-			EMISSION = vec3(1.0, 0.96, 0.9) * (0.7 + night * 7.0);
+			EMISSION = vec3(1.0, 0.96, 0.9) * lights_on * night * 7.0;
 		} else if (id == 4) {
-			EMISSION = vec3(1.0, 0.03, 0.02) * (0.02 + night * 0.45 + brake * 4.0);
+			EMISSION = vec3(1.0, 0.03, 0.02) * (lights_on * (0.02 + night * 0.45) + brake * 4.0);
 		} else if (id == 12) {
-			EMISSION = vec3(1.0, 0.25, 0.01) * night * 0.5;
+			EMISSION = vec3(1.0, 0.25, 0.01) * lights_on * night * 0.5;
 		} else if (id == 13) {
 			// Round lamps of older cars: a mirror by day, lit at night.
-			EMISSION = vec3(1.0, 0.93, 0.8) * night * 7.0;
+			EMISSION = vec3(1.0, 0.93, 0.8) * lights_on * night * 7.0;
 		}
 	}
 	CITY_LIGHT_MIRROR(0.35)

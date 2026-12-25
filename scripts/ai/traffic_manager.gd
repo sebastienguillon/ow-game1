@@ -110,6 +110,7 @@ func _tick(delta: float) -> void:
 			var every := ai.roll_every
 			if every == 1 or turn % every == 0:
 				ai.roll(delta * every)
+				_grid_update(ai)
 				ai.rail.move(ai.id, ai.rail_transform())
 	if _tick_count % 10 == 0:
 		_review_parked()
@@ -147,10 +148,14 @@ func _review_near(ai: AIDriver, index: int) -> void:
 			ai.try_again()
 		return
 	if ai.gave_up:
-		# The car stays where it is, without a driver.
 		give_ups.append("%s: %s at %s" % [ai.kind, ai.give_up_reason, ai.pos])
 		if give_ups.size() > 50:
 			give_ups.pop_front()
+		var crashed := ai.give_up_reason == "flipped" or ai.give_up_reason.begins_with("off path")
+		if not crashed and _hidden(ai.pos):
+			_remove_driver(ai, index)
+			return
+		# Leave crashed wrecks where they landed; only abandon non-crashed cars if forced.
 		ai.vehicle.reset_inputs(true)
 		ai.leave_wheel()
 		_grid_remove(ai)
@@ -178,9 +183,14 @@ func _review_far(ai: AIDriver, index: int) -> bool:
 		ai.try_again()   # in plain sight: it cannot just vanish
 	var d := sqrt(d2)
 	var behind := _has_cam and _cam_fwd.dot(ai.pos - _cam_pos) < -8.0
-	ai.think_every = THINK_NEAR if (d < 120.0 and not behind) else (THINK_FAR if (d < 220.0 and not behind) else 20)
-	ai.roll_every = 1 if (d < 100.0 and not behind) else (2 if (d < 200.0 and not behind) else 4)
+	var at_j := ai.near_junction()
+	ai.think_every = THINK_NEAR if (at_j or (d < 120.0 and not behind)) else (THINK_FAR if (d < 220.0 and not behind) else 20)
+	ai.roll_every = 1 if (at_j or (d < 100.0 and not behind)) else (2 if (d < 200.0 and not behind) else 4)
 	if d < physics_in - _shorter(ai.pos):
+		if _physics_blocked(ai.pos, ai.fwd, ai.half_length, ai.half_width):
+			ai.speed = 0.0
+			ai.target_speed = 0.0
+			return false
 		_leave_rail(ai)
 		var v := _acquire_vehicle(ai.fleet, ai.paint)
 		v.place(ai.pos + Vector3.UP * v.ride_height, ai.fwd)
@@ -291,7 +301,7 @@ func _show_on_rails(ai: AIDriver) -> void:
 	if ai.rail != null:
 		ai.rail.remove(ai.id)
 	ai.rail = ai.fleet.close if ai.pos.distance_to(focus) < SHADOW_REACH else ai.fleet.distant
-	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.0))
+	ai.rail.add(ai.id, ai.rail_transform(), Color(ai.paint.r, ai.paint.g, ai.paint.b, 0.5))
 
 
 func _leave_rail(ai: AIDriver) -> void:
@@ -374,6 +384,33 @@ func _update_bounds() -> void:
 		f.distant.mm.custom_aabb = far_box
 
 
+## Free distance between `me` and the next car along its upcoming path (follows bends & turns).
+## When `rails_only` is true (physics car supplementing _sense()), skips cars that already have physics bodies.
+func gap_ahead_driver(me: AIDriver, rails_only := false) -> float:
+	var reach := 10.0 + maxf(me.speed, 0.0) * 1.8 + me.half_length
+	var s1 := minf(6.5, reach)
+	var p1 := me._point_ahead(s1)
+	var best := _gap_segment(me, me.pos, p1, 0.0, 1.5, true, rails_only)
+	if best < s1 or reach <= s1 + 0.5:
+		return best
+	var s2 := minf(15.0, reach)
+	var p2 := me._point_ahead(s2)
+	best = minf(best, _gap_segment(me, p1, p2, s1, 2.0, false, rails_only))
+	if best < s2 or reach <= s2 + 0.5:
+		return best
+	var p3 := me._point_ahead(reach)
+	return minf(best, _gap_segment(me, p2, p3, s2, 4.0, false, rails_only))
+
+
+func _gap_segment(me: RoadUser, from_p: Vector3, to_p: Vector3, base_dist: float, pad: float, first_seg: bool, rails_only := false) -> float:
+	var dx := to_p.x - from_p.x
+	var dz := to_p.z - from_p.z
+	var l := sqrt(dx * dx + dz * dz)
+	if l < 0.2:
+		return INF
+	return _gap_corridor(me, from_p, dx / l, dz / l, l + pad, base_dist, first_seg, rails_only)
+
+
 ## Free distance between `me` and the next car on the way to `target`.
 func gap_ahead(me: RoadUser, target: Vector3) -> float:
 	var dx := target.x - me.pos.x
@@ -381,28 +418,77 @@ func gap_ahead(me: RoadUser, target: Vector3) -> float:
 	var l := sqrt(dx * dx + dz * dz)
 	if l < 0.1:
 		return INF
-	dx /= l
-	dz /= l
-	var reach := 9.0 + me.speed * 1.6 + me.half_length
-	var a := _cell_of(me.pos)
-	var b := _cell_of(me.pos + Vector3(dx * reach, 0.0, dz * reach))
+	var reach := 9.0 + maxf(me.speed, 0.0) * 1.6 + me.half_length
+	return _gap_corridor(me, me.pos, dx / l, dz / l, reach + 5.0, 0.0, true, false)
+
+
+func _gap_corridor(me: RoadUser, origin: Vector3, dx: float, dz: float, max_along: float, base_dist: float, first_seg: bool, rails_only := false) -> float:
+	const PAD := 4.0
+	var end_x := origin.x + dx * max_along
+	var end_z := origin.z + dz * max_along
+	var cx0 := floori((minf(origin.x, end_x) - PAD) / CELL)
+	var cx1 := floori((maxf(origin.x, end_x) + PAD) / CELL)
+	var cz0 := floori((minf(origin.z, end_z) - PAD) / CELL)
+	var cz1 := floori((maxf(origin.z, end_z) + PAD) / CELL)
+	var min_ahead := -0.3 if first_seg else -1.0
 	var best := INF
-	for cz in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
-		for cx in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
+	for cz in range(cz0, cz1 + 1):
+		for cx in range(cx0, cx1 + 1):
 			var list: Variant = _grid.get(Vector2i(cx, cz))
 			if list == null:
 				continue
 			for u: RoadUser in list:
-				var rx := u.pos.x - me.pos.x
-				var rz := u.pos.z - me.pos.z
+				if u == me or absf(u.pos.y - me.pos.y) > 3.5:
+					continue
+				if rails_only and u.vehicle != null:
+					continue
+				var rx := u.pos.x - origin.x
+				var rz := u.pos.z - origin.z
 				var ahead := rx * dx + rz * dz
-				if ahead <= 0.5 or ahead > reach + 5.0 or absf(u.pos.y - me.pos.y) > 3.5:
-					continue   # this also skips `me`, and cars on a bridge above
-				var along := absf(u.fwd.x * dx + u.fwd.z * dz)
+				if ahead <= min_ahead or ahead > max_along:
+					continue
+				var dot := u.fwd.x * dx + u.fwd.z * dz
+				var along := absf(dot)
 				var across := absf(u.fwd.x * dz - u.fwd.z * dx)
-				if absf(rx * dz - rz * dx) < me.half_width + 0.3 + u.half_width * along + u.half_length * across:
-					best = minf(best, ahead - me.half_length - u.half_length * along - u.half_width * across)
+				var lat := absf(rx * dz - rz * dx)
+				var width_lim := me.half_width + u.half_width + 0.15 if dot < -0.5 else me.half_width + 0.32 + u.half_width * along + u.half_length * across
+				if lat < width_lim:
+					best = minf(best, base_dist + ahead - me.half_length - u.half_length * along - u.half_width * across)
 	return maxf(best, 0.0)
+
+
+func _physics_blocked(pos: Vector3, fwd: Vector3, hl: float, hw: float) -> bool:
+	for v in cars:
+		if absf(v.global_position.y - pos.y) > 2.5:
+			continue
+		if v.global_position.distance_squared_to(pos) > 36.0:
+			continue
+		if _boxes_overlap(pos, fwd, hl + 0.4, hw + 0.25, v.global_position, v.heading(), v.half_extents.z, v.half_extents.x):
+			return true
+	return _extra_physics_blocked(pos, fwd, hl, hw)
+
+
+func _extra_physics_blocked(_pos: Vector3, _fwd: Vector3, _hl: float, _hw: float) -> bool:
+	return false
+
+
+static func _boxes_overlap(ap: Vector3, af3: Vector3, al: float, aw: float, bp: Vector3, bf3: Vector3, bl: float, bw: float) -> bool:
+	var af := Vector2(af3.x, af3.z)
+	var afl := af.length()
+	af = af / afl if afl > 1e-4 else Vector2(0.0, -1.0)
+	var ar := Vector2(-af.y, af.x)
+	var bf := Vector2(bf3.x, bf3.z)
+	var bfl := bf.length()
+	bf = bf / bfl if bfl > 1e-4 else Vector2(0.0, -1.0)
+	var br := Vector2(-bf.y, bf.x)
+	var rel := Vector2(bp.x - ap.x, bp.z - ap.z)
+	for axis in [af, ar, bf, br]:
+		var dist := absf(rel.dot(axis))
+		var ra := al * absf(af.dot(axis)) + aw * absf(ar.dot(axis))
+		var rb := bl * absf(bf.dot(axis)) + bw * absf(br.dot(axis))
+		if dist >= ra + rb:
+			return false
+	return true
 
 
 func _occupied(pos: Vector3, radius: float) -> bool:
@@ -427,25 +513,72 @@ func request(j: AIDriver.Junction, who: AIDriver) -> bool:
 		_crossings[j.key] = c
 	for i in range(c.holders.size() - 1, -1, -1):
 		var h: Array = c.holders[i]
-		if h[0] == who:
+		var hd: AIDriver = h[0]
+		var hj: AIDriver.Junction = h[1]
+		if hd == who:
 			return true
-		if time - float(h[2]) > 9.0:
+		var age := time - float(h[2])
+		var stale := hd.gone or hd.gave_up or hd.pending.is_empty() or hd.pending[0] != hj
+		if stale or (not hj.entered and age > 4.5) or (hj.entered and age > 14.0):
+			hj.granted = false
 			c.holders.remove_at(i)
-		elif not _compatible(h[1], j):
+		elif not _compatible(hj, j):
 			return _wait(c, j, who)
+	for i in range(c.queue.size() - 1, -1, -1):
+		if time - float(c.queue[i][2]) >= 1.0:
+			c.queue.remove_at(i)
 	for q: Array in c.queue:
 		if q[0] == who:
 			break
-		if time - float(q[2]) < 1.0 and not _compatible(q[1], j):
+		if not _compatible(q[1], j):
 			return _wait(c, j, who)
-	# Do not enter when the way out is jammed.
-	var out := _way_out(j)
-	for u: RoadUser in _grid.get(_cell_of(out), []):
-		if u != who and u.speed < 1.5 and u.pos.distance_squared_to(out) < 20.0:
-			return _wait(c, j, who)
+	# Do not enter when the way out is jammed (searches neighboring cells too).
+	if _exit_blocked(j, who):
+		return _wait(c, j, who)
 	_unqueue(c, who)
 	c.holders.append([who, j, time])
 	return true
+
+
+## Registers a car that is already physically inside an intersection so cross-traffic yields to it.
+func claim_inside(j: AIDriver.Junction, who: AIDriver) -> void:
+	var c: Crossing = _crossings.get(j.key)
+	if c == null:
+		c = Crossing.new()
+		_crossings[j.key] = c
+	j.granted = true
+	for h: Array in c.holders:
+		if h[0] == who:
+			h[2] = time
+			return
+	_unqueue(c, who)
+	c.holders.append([who, j, time])
+
+
+func _exit_blocked(j: AIDriver.Junction, who: AIDriver) -> bool:
+	var out_info := _way_out_dir(j)
+	var out: Vector3 = out_info[0]
+	var dir: Vector3 = out_info[1]
+	var a := _cell_of(out - Vector3(8.0, 0.0, 8.0))
+	var b := _cell_of(out + Vector3(8.0, 0.0, 8.0))
+	for cz in range(a.y, b.y + 1):
+		for cx in range(a.x, b.x + 1):
+			var list: Variant = _grid.get(Vector2i(cx, cz))
+			if list == null:
+				continue
+			for u: RoadUser in list:
+				if u == who or u.speed >= 2.0 or absf(u.pos.y - out.y) > 3.0:
+					continue
+				var rx := u.pos.x - out.x
+				var rz := u.pos.z - out.z
+				var d2 := rx * rx + rz * rz
+				if d2 < 2.1 * 2.1:
+					return true
+				var along := rx * dir.x + rz * dir.z
+				var lat := absf(rx * dir.z - rz * dir.x)
+				if along >= -2.5 and along <= 7.0 and lat < 1.65:
+					return true
+	return false
 
 
 func _wait(c: Crossing, j: AIDriver.Junction, who: AIDriver) -> bool:
@@ -463,9 +596,10 @@ func _unqueue(c: Crossing, who: AIDriver) -> void:
 			c.queue.remove_at(i)
 
 
-## Just past the junction, where the car will go.
-func _way_out(j: AIDriver.Junction) -> Vector3:
-	return j.center + City.dir3(j.exit) * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out
+## Just past the junction, where the car will go: [position, exit_dir].
+func _way_out_dir(j: AIDriver.Junction) -> Array:
+	var d := City.dir3(j.exit)
+	return [j.center + d * (City.ROAD_HALF + 5.5) + City.right3(j.exit) * j.lane_out, d]
 
 
 func _compatible(a: AIDriver.Junction, b: AIDriver.Junction) -> bool:
@@ -565,6 +699,6 @@ func _try_spawn(at_start: bool) -> bool:
 			continue
 		if _occupied(pos, 11.0):
 			continue
-		spawn_car(a, d, lane, along)
+		spawn_car(a, d, lane, along, VehicleFactory.random_kind(rng, pos, "traffic"))
 		return true
 	return false

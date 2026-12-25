@@ -207,8 +207,9 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Change the script and rebuild, never the `.glb`. Only CC0 sources, listed in `docs/CREDITS.md`.
 - Cars: `carkit.py` holds what all car scripts share (and exports `far` and `tiny` LODs automatically via `run()`). A new model needs its own
   script, a preset in `VehicleFactory` (`model`, `seat` = the driver's hips, `lamps` = headlight distance from the
-  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a share in `SHARES` and in
-  `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
+  middle; optional: `sag` = how far the springs sink, `level` = 1 for no body roll), a display name in
+  `VehicleFactory.DISPLAY_NAMES`, a tier and base weight in `CarDistribution.CATALOG` (see `docs/CAR_DISTRIBUTION.md`),
+  an entry in `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
   from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.

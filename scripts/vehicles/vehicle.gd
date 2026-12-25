@@ -144,13 +144,16 @@ func reset_inputs(parked := false) -> void:
 	brake_input = 0.0
 	steer_input = 0.0
 	handbrake = parked
+	braking = false
+	reversing = false
 	drivetrain = null
 	heard = false
 
 
 func set_paint(c: Color) -> void:
 	paint = c
-	_show_look(0.0)
+	_brake_shown = -1.0
+	refresh_lights()
 	if preset == "w123":
 		# The steel wheel covers have body-coloured centres.
 		for axle in wheel_nodes:
@@ -328,12 +331,19 @@ func _update_visuals(delta: float) -> void:
 			wheel_nodes[i].transform = Transform3D(b, m)
 	if occupant != null:
 		occupant.visible = occupied or controller != null
-	var lit := 1.0 if braking or (handbrake and absf(forward_speed) > 1.0) else 0.0
+	refresh_lights()
+
+
+## Updates headlamp/taillamp shader state immediately (0.0 = parked/off, 0.5 = running, 1.0 = braking).
+func refresh_lights() -> void:
+	var active := occupied or controller != null
+	var is_braking := active and (braking or (handbrake and absf(forward_speed) > 1.0))
+	var lit := 1.0 if is_braking else (0.5 if active else 0.0)
 	if lit != _brake_shown:
 		_show_look(lit)
 
 
-## Sends the paint and the brake lights to the graphics card.
+## Sends the paint and the lamp state to the graphics card.
 func _show_look(lit: float) -> void:
 	_brake_shown = lit
 	var look := Vector4(paint.r, paint.g, paint.b, lit)
