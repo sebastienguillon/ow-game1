@@ -18,7 +18,7 @@ used, changed and sold, but **the sources must be named wherever the game is pub
 
 - **IGN** (geoservices.ign.fr): BD TOPO (buildings, streets, water) and LiDAR HD (heights of the ground and the roofs),
   downloaded in December 2026.
-- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, trees) of the districts 1 to 12 and 15 to 17, state of
+- **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, trees) of districts 1 to 17, state of
   30 November 2026, downloaded in December 2026.
 
 The data was reworked for this game: it shows an imagined 1984 and is no accurate map. Neither source endorses the game.
@@ -26,6 +26,10 @@ Keep out data under the ODbL, such as OpenStreetMap: its terms would extend to o
 
 The former traffic layout and flagstaffs on Place de la République follow the [historical study by Apur](https://50ans.apur.org/data/b4s3_home/fiche/102/05_place_republique_e89a3.pdf#page=11).
 The [City of Paris history of Square Louis XIII](https://www.paris.fr/lieux/square-louis-xiii-36) describes the 1976 garden layout.
+The [tower's history](https://www.tourmontparnasse56.com/fr/histoire/) informed the roof of Tour Montparnasse.
+The [Jardin Atlantique](https://www.paris.fr/lieux/jardin-atlantique-1775) above the station opened in 1994 and is omitted.
+The [city's account of Place du Panthéon](https://www.paris.fr/pages/place-du-pantheon-travaux-en-cours-6071/) describes the square before pedestrianisation.
+The dimensions of [Pont d'Austerlitz](https://fr.wikipedia.org/wiki/Pont_d%27Austerlitz) informed the roadway and sidewalks.
 
 ## Made for this game, and fonts
 

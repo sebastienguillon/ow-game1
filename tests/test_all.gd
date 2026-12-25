@@ -731,11 +731,15 @@ func _test_paris() -> void:
 	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%s)" % [game.traffic.give_ups.slice(wrecked)])
 	await _check_far_side(game)
 	await _check_eastern_routes(game)
+	await _check_southern_routes(game)
 	await _check_palaces(game)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
 	await frames(2)
 	check(City.paris == null, "afterwards the other city is back")
+	var released: WeakRef = weakref(map)
+	map = null
+	check(released.get_ref() == null, "unloading Paris releases its terrain and plan")
 
 
 ## ground_height interpolates the last half metre of each sheet using its neighbour's first sample.
@@ -805,6 +809,13 @@ func _check_far_side(game: Node) -> void:
 	check(to.distance_to(saint_paul) < 30.0 and game.chunks.is_loaded_at(to) and twice.is_empty(), "Saint-Paul loads after a jump from the west, with no gaps or duplicate chunks (wrong: %s)" % [twice])
 	check(p.grounded and p.global_position.distance_to(to) < 3.0, "the player stands on a footpath at Saint-Paul (%s)" % City.paris.street_name(to))
 
+	var montparnasse := Vector2(-1790.0, 1240.0)
+	near = City.paris.roads.nearest_walk(Vector3(montparnasse.x, 0.0, montparnasse.y))
+	to = await _visit(game, near)
+	count.call()
+	check(near.distance_to(montparnasse) < 10.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
+			"the player lands at Montparnasse with every chunk drawn once (wrong: %s)" % [twice])
+
 
 ## Follow legal turns, including one-way streets around the squares.
 func _can_drive(roads: ParisRoads, start: int, goal: int) -> bool:
@@ -824,32 +835,57 @@ func _can_drive(roads: ParisRoads, start: int, goal: int) -> bool:
 	return false
 
 
-## Lanes and footpaths continue through the old eastern boundary, and its invisible wall is gone.
-func _check_eastern_routes(game: Node) -> void:
-	var edge := 600.0
+## Lanes and footpaths continue through a former city boundary.
+func _check_routes(axis: int, edge: float, destinations: Array[Vector2]) -> void:
 	var r := City.paris.roads
-	var east := 0
-	var west := 0
+	var outward := 0
+	var inward := 0
 	for lane in r.lanes:
 		if r.turns[lane].is_empty():
 			continue
-		var a := r.lane_points[r.lane_at[lane]].x
-		var b := r.lane_points[r.lane_at[lane + 1] - 1].x
-		east += int(a < edge and b >= edge)
-		west += int(a >= edge and b < edge)
-	check(east > 0 and west > 0, "drivers can cross the old edge in both directions and turn at the next junction (%d east, %d west)" % [east, west])
+		var a := r.lane_points[r.lane_at[lane]][axis]
+		var b := r.lane_points[r.lane_at[lane + 1] - 1][axis]
+		outward += int(a < edge and b >= edge)
+		inward += int(a >= edge and b < edge)
+	check(outward > 0 and inward > 0, "drivers cross the old edge and turn at the next junction (%d out, %d back)" % [outward, inward])
+	var walk_axis := Vector2.AXIS_X if axis == Vector3.AXIS_X else Vector2.AXIS_Y
 	var paths := 0
 	for i in range(0, r.links.size(), 3):
 		var a := r.links[i]
 		var b := r.links[i + 1]
-		if (r.walk[a].x < edge) != (r.walk[b].x < edge) and r.ways[a].size() >= 4 and r.ways[b].size() >= 4:
+		if (r.walk[a][walk_axis] < edge) != (r.walk[b][walk_axis] < edge) and r.ways[a].size() >= 4 and r.ways[b].size() >= 4:
 			paths += 1
 	check(paths > 0, "%d footpaths cross the old edge and continue on both sides" % paths)
 	var home: int = r.nearest(ParisMap.START_CAR)[0]
-	for at: Vector3 in [Vector3(1427, 7, -44), Vector3(1332, 9, -1420)]:
+	for point in destinations:
+		var at := Vector3(point.x, City.ground_height(point.x, point.y), point.y)
 		var near := r.nearest(at)
 		check(near[2] < 6.0 and _can_drive(r, home, near[0]) and _can_drive(r, near[0], home),
 				"traffic can get from Notre-Dame to %s and back" % City.paris.street_name(at))
+
+
+func _check_southern_routes(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, 800.0, [Vector2(-150, 863), Vector2(-1750, 1240), Vector2(-3671, 1351), Vector2(1055, 1357)])
+	var barred := await _barred(game, [Vector4(-360, 792.1, -310.9, 808.6)], 2.5)
+	check(barred.is_empty(), "Rue Soufflot crosses the old southern edge on the way to the Panthéon (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-672, 1114, -671, 1092), Vector4(-636, 1114, -635, 1095)], 0.6)
+	check(barred.is_empty(), "both southern gates of the Luxembourg open towards the Observatoire (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(1401.4, 1130.8, 1544.6, 1009.1)], 3.0)
+	check(barred.is_empty(), "Pont d'Austerlitz meets both banks of the Seine (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(1456.4, 808.1, 1488.9, 846.5), Vector4(1410.5, 841.4, 1441.9, 900.6)], 3.8)
+	check(barred.is_empty(), "Pont Morland and Voie Mazas carry traffic over the Arsenal lock (barred at %s)" % [barred])
+	# Check the portico and the glass lobby where the landmark models replace ordinary houses.
+	for approach: Vector4 in [Vector4(-75, 888, -47, 897), Vector4(-1798, 1388, -1782, 1374)]:
+		var start := await _visit(game, Vector2(approach.x, approach.y)) + Vector3.UP * 2.0
+		var front := Vector3(approach.z, start.y, approach.w)
+		var ray := PhysicsRayQueryParameters3D.create(start, front + start.direction_to(front) * 5.0, Layers.WORLD)
+		var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+		var hit := space.intersect_ray(ray)
+		check(not hit.is_empty() and hit["position"].distance_to(front) < 3.0, "the landmark has a solid front at %s" % front)
+
+
+func _check_eastern_routes(game: Node) -> void:
+	_check_routes(Vector3.AXIS_X, 600.0, [Vector2(1427, -44), Vector2(1332, -1420)])
 	var barred := await _barred(game, [Vector4(584.0, 556.7, 616.0, 558.9)], 1.0)
 	check(barred.is_empty(), "Boulevard Saint-Germain is open across the old edge (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(670.0, 485.4, 737.1, 373.4)], 2.5)
@@ -1908,7 +1944,7 @@ func _test_budgets() -> void:
 				break
 	check(bad_shaders.is_empty(), "foliage shaders avoid per-vertex inverse(MODEL_MATRIX) (%s)" % [bad_shaders])
 
-	# 6. Paris 19.2 km2 lazy startup, occluders, and ParisAround invariants.
+	# 6. Paris lazy startup, occluders, and ParisAround invariants.
 	var map := ParisMap.open()
 	City.paris = map
 	var lazy_walk := 0

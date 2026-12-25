@@ -1,6 +1,6 @@
 """More monuments for bake.py: the obelisk with the fountains and statues around it, the Madeleine, the dome of the
 Invalides, the column on the Place Vendome, the front of the Palais Bourbon that looks over its bridge, and the pylons of the Pont
-Alexandre III. In the east, the Monument a la Republique.
+Alexandre III. In the east, the Monument a la Republique. On the Left Bank, the Pantheon.
 
 As in 1984: no gold on the tip of the obelisk, the bronze dark. Drawn here from their published sizes; places and directions
 are those of the survey and the laser scan. Local coordinates (m): x along a side, y to the back, z up from the ground.
@@ -14,7 +14,7 @@ from shapely.geometry import Point, Polygon, box
 import louvre as LV
 import palaces as PA
 import towers as TW
-from churches import GOLD, between, column, pediment, plane, round_top
+from churches import GOLD, between, column, pediment, plane, round_top, tent
 from churches_west import order
 from louvre import BRONZE
 from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, wall
@@ -188,6 +188,97 @@ def madeleine(m, plans):
     for s in (-1, 1):
         plane(m, [(s * out, Y0 - e - 1, eave), (s * out, Y1 + e + 1, eave), (0, Y1 + e + 1, ridge), (0, Y0 - e - 1, ridge)][::s], LEAD)
     return shapely.union_all([plan, box(-17.5, Y0 - 15.7, 17.5, Y0 - 2), box(-22.5, Y0 - 9.7, -17.5, Y0 - 2), box(17.5, Y0 - 9.7, 22.5, Y0 - 2), box(-17.5, Y1, 17.5, Y1 + 8.7)])
+
+
+# --- The Pantheon, from the rue Soufflot -------------------------------------------------------------------
+
+def pantheon_dome(m):
+    at = np.zeros(3)
+    # A gallery runs right round the drum. Keep daylight between the shafts even at a distance.
+    m.lathe(at, [(17.2, 24), (17.2, 33.3), (17.7, 33.8), (17.7, 34.6), (11.9, 34.6),
+                 (11.9, 50.5), (16.9, 50.5), (16.9, 52.3), (17.6, 52.7), (17.6, 53.3), (12.6, 53.3),
+                 (12.6, 58.8), (13.3, 59.4), (13.3, 60), (12.7, 60)], 64, flat=True)
+    m.lathe(at, [(16.5, 53.3), (12.6, 54.2)], 48, LEAD)
+    for k in range(32):
+        a = (k + .5) * math.pi / 16
+        e = np.array([math.cos(a), math.sin(a), 0])
+        column(m, e * 15.65 + UP * 34.6, .76, 15.9)
+        if k % 2:
+            continue
+        F = Frame(e * 12.6, e)
+        m.strip(F, -.65, .65, [(3.1, 53.4), (2.9, 54.5), (1.3, 56.0), (.6, 58.9), (-.2, 59)])
+        a += math.pi / 16
+        e = np.array([math.cos(a), math.sin(a), 0])
+        for r, y, h in ((11.9, 36.8, 10.6), (12.6, 54.5, 3.6)):
+            F = Frame(e * r, e)
+            q = box(-.95, y, .95, y + h)
+            m.relief(F, q, -.1, .05, GLASS, sides=False)
+            m.relief(F, q.buffer(.24, join_style="mitre").difference(q), -.15, .26)
+    PA.dome(m, at, 12.8, 60, 14, 16, LEAD, 77, 48)
+    # The stone lantern and its iron cross.
+    m.lathe(at, [(3.4, 73.3), (3.4, 75.4), (3.9, 75.8), (3.9, 76.3), (2.3, 76.3)], 24, flat=True)
+    m.lathe(at, [(2.3, 76.2), (2.3, 82.4)], 16, DARK)
+    for a in np.arange(8) * math.pi / 4:
+        column(m, (3 * math.cos(a), 3 * math.sin(a), 76.3), .34, 6)
+    m.lathe(at, [(2.2, 82.3), (3.6, 82.3), (3.8, 83), (3.8, 83.5), (3.1, 83.5)], 24)
+    m.lathe(at, [(3.2, 83.5), (2.8, 84.9), (1.5, 86), (.55, 86.4), (.55, 87), (0, 87)], 16, LEAD)
+    cross = box(-.17, 86.8, .17, 91.2).union(box(-1.5, 89.5, 1.5, 89.85))
+    m.relief(FRONT, cross, -.17, .17, BRONZE, back=True)
+
+
+def pantheon(m, plans):
+    # The walled-up windows leave great stretches of bare masonry between the pilasters.
+    plan = shapely.union_all([box(-18, -45, 18, 43), box(-40.8, -18, 40.8, 18),
+                              box(-41.5, -10, 41.5, 10), box(-25.5, 33, 25.5, 43), box(-16, 43, 16, 50)])
+    ring = np.array(shapely.orient_polygons(plan).exterior.coords)
+    for a, b in zip(ring, ring[1:]):
+        F, w = between(a, b)
+        l, r = -w / 2, w / 2
+        m.relief(F, box(l, -3, r, 25.4), -.1, 0, sides=False)
+        m.strip(F, l, r, [(.45, -2.7), (.45, 1.8), (.2, 2.2), (.2, 3.4), (0, 3.6)])
+        m.ledge(F, l, r, 19.5, .65, 0, .66)
+        m.ledge(F, l - .75, r + .75, 22.9, 1.25, 0, 1.1)
+        if w > 6:
+            for x in (l + 1.25, r - 1.25):
+                m.block(F, x - .9, x + .9, 3.4, 19.6, 0, .35)
+                m.ledge(F, x - 1, x + 1, 18.75, .8, .32, .36)
+    LV.flat(m, plan, 25.4)
+    tent(m, (0, -44), (0, 41), 12, 25.35, 32.7, LEAD, 7)
+    for s in (-1, 1):
+        tent(m, (0, 0), (s * 38, 0), 12, 25.35, 32.7, LEAD, 6)
+    pantheon_dome(m)
+
+    # Three bronze doors behind the deep portico.
+    F = FRONT.moved(z=45)
+    for x, w, h in ((-10, 1.6, 9.6), (0, 2.6, 13.2), (10, 1.6, 9.6)):
+        m.block(F, x - w, x + w, 1.8, h, 0, .55, BRONZE)
+        for side in (-1, 1):
+            u = x + side * w * .5
+            for y in np.linspace(2, h, 5)[:-1]:
+                m.block(F, u - .4 * w, u + .4 * w, y, y + (h - 2) / 4 - .22, .55, .65, DARK)
+            u = x + side * (w + .4)
+            m.block(F, u - .4, u + .4, 1.8, h, 0, .85)
+        m.ledge(F, x - w - 1, x + w + 1, h, 1, 0, 1.15)
+    m.relief(FRONT, box(-20, -3, 20, 1.8), 44.9, 61.6, back=True)
+    steps(m, FRONT, -20, 20, 66.4, 61.6, -.2, 1.8, 10)
+    for x in np.arange(-17.5, 18, 5):
+        for y in (-60, -54.5, -49):
+            if y != -49 or abs(x) > 3:
+                column(m, (x, y, 1.8), .98, 17.8)
+    m.relief(FRONT, box(-19.1, 19.6, 19.1, 24.3), 44.8, 61.5, back=True)
+    F = FRONT.moved(z=61.5)
+    m.ledge(F, -19.4, 19.4, 20.6, .5, 0, .55)
+    m.ledge(F, -20.5, 20.5, 23.1, 1.1, 0, 1.2)
+    # David d'Angers' crowded pediment.
+    gable = Polygon([(-20.5, 24.3), (20.5, 24.3), (0, 32.7)])
+    m.relief(F, gable, -17.5, 0, LEAD, front=False, back=True)
+    m.relief(F, gable, -.1, 0, sides=False)
+    m.relief(F, gable.difference(gable.buffer(-.85, join_style="mitre")), -.2, 1.25)
+    rng, figures = np.random.default_rng(1837), []
+    for x in np.arange(-14, 15, 1.4):
+        figures += TW.body(rng, x, 25.1, 6.35 - abs(x) * .38, .14)
+    TW.carving(m, F, -15.5, 15.5, 25, 31.7, figures, .17)
+    return plan.union(box(-20, -66.4, 20, -44.9))
 
 
 # --- The dome of the Invalides ------------------------------------------------------------------------------
@@ -554,6 +645,7 @@ PLACES = {
     "vendome": (650809.4, 6863258.5, 54.0, 33.5, ()),
     "bourbon": (650021.0, 6862683.5, -25.3, 38.5, ()),
     "alexandre": (649639.9, 6862845.0, 1.8, 34.8, ()),
+    "pantheon": (652015.5, 6860881.4, -108.72, 58.4, ("0000000241930812", "0000000253232436")),
     "republique": (653332.5, 6863240.9, -42.3, 37.2, ("0000000000159108",))}
 
 

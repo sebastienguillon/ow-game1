@@ -76,10 +76,10 @@ class Levels:
         walks = (kind == BRIDGE_WALK) & (G.paint(known, range(len(known)), r["area"]) >= 0)
         # A canal footbridge is narrower than the scan's smoothing window. The scan there sees
         # the water or the trees above it. Keep those readings out of the approaches too.
-        canals = [(g, line) for g, line, name in r["decks"] if name in G.CANAL_BRIDGES]
+        canals = [(g, line, name) for g, line, name in r["decks"] if name in G.CANAL_BRIDGES]
         seen = (level == DECK) & ~walks
         if canals:
-            span = G.paint([g.buffer(1) for g, _ in canals], range(len(canals)), r["area"])
+            span = G.paint([g.buffer(1) for g, _, _ in canals], range(len(canals)), r["area"])
             seen &= span < 0
         deck = self.bare_deck(seen, gentle)
         ground = self.ends_of_bridges(h, kind, level, deck, gentle)
@@ -88,13 +88,25 @@ class Levels:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
                 (ground, UPPER, (1.6, 4.0, 10.0, 30.0)), (h.ground, LOW, (1.6, 4.0, 10.0, 30.0)), (h.deck, None, (4.0, 10.0, 30.0))]))
         # Carry each short span from one landing to the other.
-        for i, (_, line) in enumerate(canals):
+        for i, (_, line, name) in enumerate(canals):
             a, b = np.asarray(line.coords)
             ends = self.at(np.full(2, UPPER), *np.asarray(line.coords).T)
             row, col = np.nonzero(span == i)
             xy = np.column_stack([self.x0 + col * .5 + .25, self.y1 - row * .5 - .25])
             along = (xy - a) @ (b - a) / line.length ** 2
             self.maps[DECK][row, col] = np.interp(along, [0, 1], ends)
+            # At the Arsenal lock the scan drops to the bank under the outer lanes.
+            # Match the entire width of each landing and ease back to street level beyond it.
+            if G.BRIDGE_WIDTHS[name] >= 15:
+                radius = G.BRIDGE_WIDTHS[name] / 2 + 1
+                for (x, y), height in zip((a, b), ends):
+                    c, r0 = (x - self.x0) * 2 - .5, (self.y1 - y) * 2 - .5
+                    reach = int((radius + 10) * 2)
+                    rows = np.arange(max(0, int(r0) - reach), min(kind.shape[0], int(r0) + reach + 1))
+                    cols = np.arange(max(0, int(c) - reach), min(kind.shape[1], int(c) + reach + 1))
+                    weight = np.clip((np.hypot(rows[:, None] - r0, cols - c) * .5 - radius) / 10, 0, 1)
+                    at = np.ix_(rows, cols)
+                    self.maps[UPPER][at] = height + weight * (self.maps[UPPER][at] - height)
 
     @staticmethod
     def bare_deck(deck, gentle):

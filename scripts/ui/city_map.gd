@@ -18,6 +18,11 @@ const PLACES := {
 	"République": Vector2(1333, -1441),
 	"Canal Saint-Martin": Vector2(1420, -1915),
 	"Place des Vosges": Vector2(1447, -119),
+	"Square Saint-Lambert": Vector2(-3601, 1323),
+	"Tour Montparnasse": Vector2(-1762, 1357),
+	"Luxembourg": Vector2(-641, 832),
+	"Panthéon": Vector2(16, 919),
+	"Jardin des Plantes": Vector2(998, 1181),
 }
 const INK := Color("111923")
 const PAPER := Color("f6f5ea")

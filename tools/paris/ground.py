@@ -374,7 +374,7 @@ def close_gaps(lines, others, reach):
 
 
 # Real widths of the bridges, parapet to parapet (m); the laser scan is too vague at the water's edge.
-BRIDGE_WIDTHS = {"PONT AU CHANGE": 30.0, "PONT NEUF": 20.5, "PONT NOTRE-DAME": 20.0, "PONT LOUIS-PHILIPPE": 15.2,
+BRIDGE_WIDTHS = {"PONT D'AUSTERLITZ": 30.0, "PONT AU CHANGE": 30.0, "PONT NEUF": 20.5, "PONT NOTRE-DAME": 20.0, "PONT LOUIS-PHILIPPE": 15.2,
     "PONT SAINT-LOUIS": 16.0, "PETIT PONT CARDINAL LUSTIGER": 20.0, "PONT AU DOUBLE": 20.0, "PONT SAINT-MICHEL": 30.0,
     "PONT DE L'ARCHEVECHE": 11.0, "PONT D'ARCOLE": 20.0, "PONT DE LA TOURNELLE": 23.0, "PONT MARIE": 22.6,
     "PONT DE SULLY": 20.0, "PONT DES ARTS": 11.0, "PONT DU CARROUSEL": 33.0, "PONT ROYAL": 17.0,
@@ -385,6 +385,7 @@ BRIDGE_WIDTHS = {"PONT AU CHANGE": 30.0, "PONT NEUF": 20.5, "PONT NOTRE-DAME": 2
 # Bridges whose ends the scan does not tell, or whose curbs the survey has only in parts: the middle line from street to street, and the
 # roadways to the left (-) and to the right of it, all from the curbs and parapets that the survey does have.
 BRIDGE_AXES = {
+    "PONT D'AUSTERLITZ": ((653406.0, 6860673.1), (653540.0, 6860787.0)),
     "PONT LOUIS-PHILIPPE": ((652600.6, 6861682.8), (652654.9, 6861770.3)),
     "PONT DE SULLY": ((652818.0, 6861241.2), (652955.3, 6861304.6)),
     "PONT DE LA TOURNELLE": ((652735.2, 6861423.8), (652671.5, 6861317.2)),
@@ -393,7 +394,8 @@ BRIDGE_AXES = {
     "PONT DE L'ALMA": ((648770.0, 6862898.6), (648777.6, 6862758.3)), "Pont d'Iéna": ((648006.7, 6862484.3), (648115.9, 6862376.2)),
     "PONT DE BIR-HAKEIM": ((647657.4, 6862083.6), (647793.0, 6861872.6))}
 SULLY_NORTH = ((653045.0, 6861346.1), (653125.7, 6861380.4))   # the second arm, from the island to the Right Bank
-ROADWAYS = {"PONT DE LA TOURNELLE": ((-7.4, 7.4),), "PONT DE SULLY": ((-5.9, 5.9),), "PONT LOUIS-PHILIPPE": ((-4.8, 4.8),),
+ROADWAYS = {"PONT D'AUSTERLITZ": ((-10.0, 10.0),),
+    "PONT DE LA TOURNELLE": ((-7.4, 7.4),), "PONT DE SULLY": ((-5.9, 5.9),), "PONT LOUIS-PHILIPPE": ((-4.8, 4.8),),
     "PONT DE L'ARCHEVECHE": ((-2.6, 2.6),), "PONT DE LA CONCORDE": ((-10.45, 10.45),), "PONT ALEXANDRE III": ((-9.95, 9.95),), "PONT DES INVALIDES": ((-6.9, 6.9),),
     "PONT DE L'ALMA": ((-14.9, -1.0), (1.0, 14.9)), "Pont d'Iéna": ((-10.65, 10.65),), "PONT DE BIR-HAKEIM": ((-10.25, -4.35), (4.55, 10.25))}
 
@@ -401,6 +403,9 @@ ROADWAYS = {"PONT DE LA TOURNELLE": ((-7.4, 7.4),), "PONT DE SULLY": ((-5.9, 5.9
 # test for a bridge. Use the surveyed approaches and include both landings even on the short spans.
 # Names are keys in the modern register. They do not appear on the signs.
 CANAL_BRIDGES = {
+    # Two crossings at the lock between the Bassin de l'Arsenal and the Seine.
+    "PONT MORLAND": (20.0, (653459.0, 6860988.8), (653486.3, 6860956.6)),
+    "VOI MAZAS": (20.0, (653412.4, 6860955.1), (653440.0, 6860902.9)),
     "pont Hélène Duc": (8.5, (653357.7, 6863870.0), (653339.5, 6863851.2)),
     "pont bernadette lafont": (9.5, (653457.2, 6863610.9), (653478.5, 6863620.8)),
     "PLE ARLETTY": (3.0, (653333.1, 6863868.1), (653356.0, 6863879.6)),
@@ -411,7 +416,8 @@ CANAL_BRIDGES = {
     "passerelle Jim Morrison": (3.5, (653530.9, 6861213.2), (653589.0, 6861195.3))}
 BRIDGE_WIDTHS.update({name: width for name, (width, _, _) in CANAL_BRIDGES.items()})
 BRIDGE_AXES.update({name: (a, b) for name, (_, a, b) in CANAL_BRIDGES.items()})
-ROADWAYS.update({"pont Hélène Duc": ((-2.8, 2.8),), "pont bernadette lafont": ((-3.5, 3.5),)})
+ROADWAYS.update({"PONT MORLAND": ((-6.0, 6.0),), "VOI MAZAS": ((-7.5, 7.5),),
+    "pont Hélène Duc": ((-2.8, 2.8),), "pont bernadette lafont": ((-3.5, 3.5),)})
 
 
 def roadways(line, name):
@@ -429,7 +435,8 @@ def the_water(kinds=("Ecoulement naturel", "Canal")):
 
 # Gardens of the register that are parts of others, or did not exist in 1984. The big ones have an entry in parks.PARKS.
 OTHER_GARDENS = ("Jardins des Champs-Élysées", "Jardin du Luxembourg", "Jardin du Carrousel", "Domaine National du Palais-Royal", "Jardin Nelson Mandela", "Jardin de la Place Jean-Paul II", "Allée Sonia Rykiel",
-    "Jardin Anne Frank", "Jardin des Rosiers-Joseph Migneret", "Jardin du Clos des Blancs Manteaux Francesca Dandolo", "Jardin Arnaud Beltrame", "Jardin Berthe Weill")
+    "Jardin Anne Frank", "Jardin des Rosiers-Joseph Migneret", "Jardin du Clos des Blancs Manteaux Francesca Dandolo", "Jardin Arnaud Beltrame", "Jardin Berthe Weill",
+    "Jardin Atlantique")
 
 
 def small_gardens(area):
@@ -437,7 +444,7 @@ def small_gardens(area):
     known = shapely.union_all([Polygon(g).buffer(.5) for g in GARDENS.values()])
     found, out = [], {}
     for g, p in sources.layer("zone_d_activite_ou_d_interet"):
-        if p["nature"] == "Espace public" and (p["nature_detaillee"] in ("Parc", "Square", "Jardin public", "Jardin botanique") or p["toponyme"] == "Esplanade des Invalides") and p["toponyme"] not in OTHER_GARDENS:
+        if p["nature"] == "Espace public" and (p["nature_detaillee"] in ("Parc", "Square", "Jardin public", "Jardin botanique") or p["toponyme"] in ("Esplanade des Invalides", "Esplanade Gaston Monnerville")) and p["toponyme"] not in OTHER_GARDENS:
             found.append((shapely.force_2d(shapely.geometry.shape(g)).buffer(0), p["toponyme"]))
     for g, name in sorted(found, key=lambda v: v[0].area):               # the big ones go around the small ones
         for q in shapely.get_parts(g.difference(known)):
@@ -999,7 +1006,10 @@ GARDENS = {
     "vert_galant": [(651535, 6862085), (651590, 6862075), (651625, 6862110), (651560, 6862170)],
     "saint_jacques": [(652150, 6862150), (652225, 6862130), (652260, 6862235), (652155, 6862235)],
     "luxembourg": [(651012, 6860990), (651012, 6861160), (651022, 6861180), (651113, 6861202), (651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651318, 6861080),
-        (651395, 6861080), (651414, 6861080), (651414, 6861222), (651420, 6861222), (651440, 6861212), (651505, 6861165), (651570, 6861050), (651592, 6860990)],
+        (651395, 6861080), (651414, 6861080), (651414, 6861222), (651420, 6861222), (651440, 6861212), (651505, 6861165), (651570, 6861050), (651592, 6860990),
+        (651584, 6860954), (651581, 6860932), (651551, 6860851), (651486, 6860874), (651479, 6860874), (651473, 6860872), (651467, 6860867), (651463, 6860860), (651455, 6860727),
+        (651498, 6860713), (651476, 6860652), (651389, 6860683), (651379, 6860683), (651377, 6860693), (651367, 6860696), (651320, 6860699), (651313, 6860695), (651311, 6860687),
+        (651049, 6860699), (651036, 6860706), (651010, 6860748)],
     "tuileries": [(650590, 6863045), (650702, 6862989), (650792, 6862944), (650860, 6862911), (650944, 6862869), at_lemonnier(20, 14.5), at_lemonnier(300, 14.5), (650846, 6862553), (650779, 6862584), (650590, 6862674)],
     "carrousel_north": [(650991, 6862782), (650944, 6862683), (651024, 6862648), (651080, 6862648), (651100, 6862638), (651120, 6862648), (651150, 6862690), (651130, 6862716), (651080, 6862741)],
     "carrousel_south": [(650935, 6862669), (650897, 6862590), (650910, 6862571), (650990, 6862540), (651055, 6862530), (651075, 6862515), (651085, 6862536), (651068, 6862572), (651030, 6862598), (651012, 6862635)],
