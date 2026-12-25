@@ -5,8 +5,8 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["rolltop", "gs", "coupe", "solara", "landau", "taxi"]
-const SHARES := {"rolltop": 0.27, "gs": 0.15, "coupe": 0.18, "solara": 0.15, "landau": 0.15, "taxi": 0.10}      ## How common each kind is.
+const KINDS := ["rolltop", "gs", "peugeot504", "coupe", "solara", "landau", "taxi"]
+const SHARES := {"rolltop": 0.24, "gs": 0.14, "peugeot504": 0.15, "coupe": 0.14, "solara": 0.13, "landau": 0.10, "taxi": 0.10}      ## How common each kind is.
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
@@ -28,6 +28,16 @@ const PRESETS := {
 		"rest": 0.36, "sag": 0.135, "level": 0.24, "com_h": 0.34, "mass": 855.0, "engine": 5010.0, "top": 42.5,
 		"grip_f": 1.26, "grip_r": 1.24, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6800.0, "gears": [11.5, 20.5, 31.0, 46.5],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Peugeot 504 GL 2.0. The boot extends 37 cm farther past its axle than the nose.
+	"peugeot504": {
+		"model": "peugeot504", "seat": Vector3(-0.351, 0.46, 0.12), "lamps": 0.57,
+		"length": 4.49, "body_z": 0.185, "width": 1.69, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.56, "cabin_rear": 1.48, "cabin_h": 0.50, "wheelbase": 2.74, "track": 1.404, "wheel_r": 0.316,
+		"rest": 0.34, "sag": 0.115, "level": 0.43, "com_h": 0.38, "mass": 1230.0, "engine": 7350.0, "top": 45.56,
+		"grip_f": 1.31, "grip_r": 1.27, "steer": 36.0, "drive": "rwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [12.5, 22.0, 33.5, 48.0],
 		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
 	},
 	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
@@ -69,6 +79,10 @@ const GS_COLORS := [
 	Color(0.55, 0.77, 0.64), Color(0.17, 0.62, 0.71), Color(0.79, 0.71, 0.55),
 	Color(0.84, 0.82, 0.75), Color(0.68, 0.22, 0.08), Color(0.34, 0.45, 0.56),
 ]
+const PEUGEOT504_COLORS := [
+	Color("e8e4d3"), Color("c4b99f"), Color("abbdca"), Color("bfc2c8"),
+	Color("773431"), Color("284258"), Color("617061"),
+]
 const SOLARA_COLORS := [
 	Color(0.33, 0.52, 0.65), Color(0.85, 0.84, 0.78), Color(0.67, 0.54, 0.34),
 	Color(0.39, 0.43, 0.26), Color(0.51, 0.09, 0.10), Color(0.76, 0.77, 0.54),
@@ -85,6 +99,11 @@ const LANDAU_COLORS := [
 	Color(0.24, 0.13, 0.09), Color(0.10, 0.17, 0.13),
 ]
 const TAXI_COLOR := Color(0.90, 0.65, 0.02)
+
+const PALETTES := {
+	"rolltop": ROLLTOP_COLORS, "gs": GS_COLORS, "peugeot504": PEUGEOT504_COLORS,
+	"coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS, "taxi": [TAXI_COLOR],
+}
 
 static var _far_meshes := {}
 static var _ground_meshes := {}
@@ -103,7 +122,7 @@ static func random_kind(rg: RandomNumberGenerator) -> String:
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
 	if kind == "taxi":
 		return TAXI_COLOR
-	var colors: Array = {"rolltop": ROLLTOP_COLORS, "gs": GS_COLORS, "coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS}[kind]
+	var colors: Array = PALETTES[kind]
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 
@@ -169,7 +188,7 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	var cr: float = p["cabin_rear"]
 	v.half_extents = Vector3(width * 0.5, (top + cabin_h - bottom) * 0.5, length * 0.5)
 
-	_add_box_shape(v, Vector3(0.0, (bottom + 0.05 + top) * 0.5, 0.0), Vector3(width, top - bottom - 0.05, length))
+	_add_box_shape(v, Vector3(0.0, (bottom + 0.05 + top) * 0.5, p.get("body_z", 0.0)), Vector3(width, top - bottom - 0.05, length))
 	_add_box_shape(v, Vector3(0.0, top + cabin_h * 0.5, (cf + cr) * 0.5), Vector3(width - 0.3, cabin_h, cr - cf))
 
 	v.wheel_mounts = _wheel_mounts(p)

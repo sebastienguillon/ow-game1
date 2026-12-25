@@ -3,7 +3,7 @@ extends Node3D
 ## and driving.
 ##
 ## Command-line options (after `--`):
-##   --car=solara    start with the Talbot Solara instead of the Citroen GS
+##   --car=gs        choose a VehicleFactory kind (default peugeot504)
 ##   --demo          the AI drives your car (attract mode)
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
@@ -145,11 +145,10 @@ func _ready() -> void:
 			park = ParisMap.START_CAR
 			park.y = City.ground_height(park.x, park.z) + 0.65
 	player.teleport(stand)
-	var car: Vehicle
-	if args.get("car", "gs") == "solara":
-		car = VehicleFactory.create("solara", VehicleFactory.SOLARA_COLORS[0])
-	else:
-		car = VehicleFactory.create("gs", VehicleFactory.GS_COLORS[0])
+	var kind := String(args.get("car", "peugeot504"))
+	if kind not in VehicleFactory.KINDS:
+		kind = "peugeot504"
+	var car := VehicleFactory.create(kind, VehicleFactory.PALETTES[kind][0])
 	add_child(car)
 	car.place(park, ahead)
 	traffic.keep_vehicle(car)
