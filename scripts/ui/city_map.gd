@@ -33,12 +33,23 @@ const PLACES := {
 	"Place de Clichy": Vector2(-1354, -3247),
 	"Sacré-Cœur": Vector2(-176, -3584),
 	"La Chapelle": Vector2(1096, -3322),
+	"Bastille": Vector2(1709, 157),
+	"Gare de Lyon": Vector2(1979, 1108),
+	"La Villette": Vector2(1765, -3212),
+	"Buttes-Chaumont": Vector2(2755, -2939),
+	"Belleville": Vector2(2288, -1934),
+	"Père-Lachaise": Vector2(3400, -720),
 }
 const LOCAL_PLACES := {
 	"Place Blanche": Vector2(-968, -3298),
 	"Le Radet": Vector2(-609, -3668),
 	"Place du Tertre": Vector2(-340, -3562),
 	"Barbès": Vector2(376, -3262),
+	"Colonel-Fabien": Vector2(1900, -2587),
+	"Ménilmontant": Vector2(2728, -1374),
+	"Place Voltaire": Vector2(2589, -360),
+	"Faidherbe": Vector2(2678, 72),
+	"Montgallet": Vector2(2894, 1360),
 }
 const INK := Color("111923")
 const PAPER := Color("f6f5ea")

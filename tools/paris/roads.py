@@ -28,7 +28,10 @@ NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue X
     "Rue Bernard de Clairvaux", "Rue Nicolas Flamel", "Rue de la Reynie", "Rue Aubry", "Rue des Lombards", "Rue Courtalon", "Rue Sainte-Opportune", "Place Sainte-Opportune", "Rue de la Lingerie",
     "Rue de Viarmes", "Rue Baltard", "Place René Cassin", "Rue Adolphe Jullien", "Rue Clémence Royer", "Place Joachim",
     # Restricted drives through gated courtyards and the promenade in the 17th.
-    "Square du Graisivaudan", "Square de Vivarais", "Rue de la Crèche", "PROM BERNARD LAFAY")
+    "Cité des Trois Bornes", "Square du Graisivaudan", "Square de Vivarais", "Rue de la Crèche", "PROM BERNARD LAFAY")
+# Ramps to the low quays and tunnels don't share the surface road's height. Drives inside the Gare de Lyon and on a quay. A way under a house for people on foot.
+NOT_FOR_CARS = ("TRONROUT0000000000195207", "TRONROUT0000000338524318", "TRONROUT0000000000198508", "TRONROUT0000000000199337", "TRONROUT0000000000185344",
+    "TRONROUT0000000256812297", "TRONROUT0000000000179873")          # yards for residents on Place Maurice Chevalier and Place Jean-Baptiste Clément, with a hairpin
 NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # people get to the Arc de Triomphe through a tunnel
 # The survey loses the curbs in a square or yard. Keep to the width in the register there.
 KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin", "Rue Charles V", "Rue du Petit Musc", "Rue Albert Thomas",
@@ -97,19 +100,22 @@ def settle(street):
         return False
     ml, mr = np.median(l[inner]), np.median(r[inner])
     street.wide = w > usual * 1.3 + 0.8                      # here a junction opens up
-    good = ~street.wide & (w > 0.6 * usual)
+    # One bay or refuge does not move the curb, but where the street stays narrow for more than 10 m the lanes and the parked cars have to fit.
+    steady = lambda v: ndimage.median_filter(v, 9, mode="nearest")
+    good = ~street.wide & ((w > 0.6 * usual) | (steady(w) > 2.6) & (np.abs(w - steady(w)) < 0.6))
     if good.sum() < 2:
         good = np.ones(len(w), bool)
-    smooth = lambda v, m: ndimage.gaussian_filter1d(np.interp(street.at, street.at[good], np.clip(v[good], m - 1.2, m + 1.2)), 3, mode="nearest")
+    smooth = lambda v, m: ndimage.gaussian_filter1d(np.interp(street.at, street.at[good], np.clip(v[good], np.minimum(m - 1.2, steady(v)[good]), m + 1.2)), 3, mode="nearest")
     street.l, street.r = smooth(l, ml), smooth(r, mr)
     usual = float(np.median(street.l + street.r))
+    tightest = float((street.l + street.r)[inner].min())
     way, count = street.p["sens_de_circulation"], street.p["nombre_de_voies"] or 1
     both = way == "Double sens" and usual >= 5.4
     if both:
-        n = int(np.clip(min(round(count / 2), (usual / 2) // 2.8), 1, 2))
+        n = int(np.clip(min(round(count / 2), (usual / 2) // 2.8, tightest / 2 // 2.5), 1, 2))
         street.lanes = [n, n]
     else:
-        n = int(np.clip(min(count, (usual - 0.2) // 2.8), 1, 4))
+        n = int(np.clip(min(count, (usual - 0.2) // 2.8, tightest // 2.5), 1, 4))
         street.lanes = [0, n] if way == "Sens inverse" else [n, 0]
     spare = usual - sum(street.lanes) * LANE_WIDTH
     bridge = street.p["position_par_rapport_au_sol"] != "0"
@@ -117,14 +123,16 @@ def settle(street):
     street.parking = [0, 0] if bridge else [int(spare > PARKED - 0.35), int(spare > 2 * PARKED - 0.35)]
     if way == "Sens inverse":
         street.parking.reverse()
+    # The share of their width that the parked cars keep: none where the street is too narrow for them.
+    street.beside = np.clip((street.l + street.r - sum(street.lanes) * 2.7) / max(sum(street.parking) * PARKED, 0.1), 0, 1)
     return True
 
 
 def lane_line(street, way, k):
     """Center of lane k (0 on the right) of a direction: 0 along the line, 1 against it."""
     n0, n1 = street.lanes
-    right = -street.r + street.parking[0] * PARKED               # curb to curb, + is left
-    left = street.l - street.parking[1] * PARKED
+    right = -street.r + street.parking[0] * PARKED * street.beside           # curb to curb, + is left
+    left = street.l - street.parking[1] * PARKED * street.beside
     room = (left - right) / (n0 + n1)
     each = np.minimum(room, 3.6)
     if n0 and n1:
@@ -159,10 +167,12 @@ def build(r, planted, cafes, log=print):
     shapely.prepare(tarmac)
     streets = []
     frame = shapely.box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+    hills = shapely.Polygon(r.get("hills"))
     for line, p, curbs in r["lanes"]:
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
-        # Ramps to the low quays and tunnels don't share the surface road's height.
-        if name == "TUNNEL HENRI IV" or p["cleabs"] in ("TRONROUT0000000000195207", "TRONROUT0000000338524318"):
+        if p["acces_vehicule_leger"] != "Libre" and line.within(hills):                     # avenues for walks and carriages
+            continue
+        if name == "TUNNEL HENRI IV" or p["cleabs"] in NOT_FOR_CARS:
             continue
         if p["cleabs"] == "TRONROUT0000000295218961":
             # Private drive through a carriage entrance on Rue de Courcelles.
@@ -336,7 +346,8 @@ def build(r, planted, cafes, log=print):
     for x, y, k in in_the_way(F, kinds, lanes + turns):
         log("  WARNING: %s in a lane at game position %.0f, %.0f" % (k, x - 652000, 6861800 - y))
     paths, links = footpaths(r, F, kinds, arms, nodes, planted[:, :2], [c["area"] for c in cafes], log)
-    spaces = parking(streets, arms, tarmac, log)
+    level = [w["points"] for w in lanes if streets[w["street"]].p["position_par_rapport_au_sol"] == "0"] + [w["points"] for w in turns]       # not on bridges
+    spaces = parking(streets, arms, tarmac, level, log)
     return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces,
         lines=lines(streets, arms, nodes, arm_of, log))
 
@@ -538,8 +549,8 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     return P[keep], L
 
 
-def parking(streets, arms, tarmac, log):
-    """Places of parked cars: x, y, direction x, y."""
+def parking(streets, arms, tarmac, ways, log):
+    """Places of parked cars: x, y, direction x, y. None where it would stand in the way of a car that follows one of `ways`."""
     out = []
     for s in streets:
         a, b = s.mouth[0] + WALK + 5, s.line.length - s.mouth[1] - WALK - 5
@@ -556,8 +567,13 @@ def parking(streets, arms, tarmac, log):
                 way = 1 if s.lanes[0] and (k == 0 or not s.lanes[1]) else -1
                 ok = shapely.contains_xy(tarmac, q) & shapely.contains_xy(tarmac, q + d * 2.4 + side * (0.7 if k else -0.7)) & shapely.contains_xy(tarmac, q - d * 2.4 + side * (0.7 if k else -0.7))
                 out += np.column_stack([q, d * way])[ok].tolist()
-    log("  %d parking spaces" % len(out))
-    return np.array(out)
+    out = np.array(out).reshape(-1, 4)
+    long, side = out[:, 2:] * 2.3, np.column_stack([-out[:, 3], out[:, 2]]) * 0.9
+    cars = shapely.polygons(np.stack([out[:, :2] + long + side, out[:, :2] - long + side, out[:, :2] - long - side, out[:, :2] + long - side], axis=1))
+    hit = np.zeros(len(out), bool)
+    hit[STRtree(cars).query([LineString(w) for w in ways], predicate="dwithin", distance=1.15)[1]] = True
+    log("  %d parking spaces; %d more would be in the way" % ((~hit).sum(), hit.sum()))
+    return out[~hit]
 
 
 def lines(streets, arms, nodes, arm_of, log):

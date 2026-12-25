@@ -232,9 +232,9 @@ func _build_around_block(b: int) -> CityChunk:
 	return t
 
 
+## Which chunk has this number: see number_of() in tools/paris/bake.py.
 static func _key(number: int) -> Vector2i:
-	var across := City.paris.chunk_count().x
-	return City.paris.first_chunk() + Vector2i(number % across, number / across)
+	return Vector2i(number % 1000 - 500, number / 1000 - 500)
 
 
 ## The pictures of a sheet's chunks.

@@ -213,6 +213,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if City.paris != null:
+		City.paris.close()
 		City.paris = null
 		ParisMap.unpublish()
 	# While driving, the player is out of the tree: free it ourselves.
@@ -305,6 +306,8 @@ func _set_focus(p: Vector3) -> void:
 		guests.hour = tod.hour
 	if around != null:
 		around.focus = p
+	if City.paris != null:
+		City.paris.follow(p)
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return

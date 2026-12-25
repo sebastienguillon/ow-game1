@@ -2,12 +2,13 @@
 
     python tools/paris/fetch.py
 
-Everything goes to tools/paris/raw/ (not in git, about 4.2 GB). Files that are already there are kept.
+Everything goes to tools/paris/raw/ (not in git, about 5 GB). Files that are already there are kept.
 Sources, all under the French "Licence Ouverte" (free to use and sell, with credit; see docs/CREDITS.md):
 - IGN, BD TOPO: buildings with their heights, streets, railways, the river, bridges, the borders of the arrondissements
 - IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
 - IGN, BD ORTHO: aerial photos, to look at only; nothing of them is in the game
 - Ville de Paris, PCRS: the survey of the streets: curbs, facades, trees, lamps
+- DGFiP, FANTOIR: the tax office's register of street names with their dates, for names_since.py
 Coordinates are Lambert 93 (EPSG:2154), in meters.
 """
 import concurrent.futures
@@ -18,7 +19,7 @@ import urllib.request
 
 FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
-AREA = (646600, 6858400, 654600, 6867400)      # What is downloaded: the map and the skyline around it.
+AREA = (646600, 6858400, 656600, 6867400)      # What is downloaded: the map and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
 WFS = "https://data.geopf.fr/wfs/ows"
 WMS = "https://data.geopf.fr/wms-r/wms"
@@ -26,7 +27,8 @@ CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/a
 LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
     "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
     "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere", "troncon_de_voie_ferree", "arrondissement_municipal")
-DISTRICTS = tuple(range(1, 20))
+NAMES = "https://data.economie.gouv.fr/api/v2/catalog/datasets/fichier-fantoir-des-voies-et-lieux-dits/attachments/fichier_national_fantoir_situation_avril_2023_zip"
+DISTRICTS = tuple(range(1, 21))
 PAGE = 5000
 
 
@@ -99,6 +101,7 @@ def main():
     for d in DISTRICTS:
         name = "pcrs_%02d.zip" % d
         jobs[name] = lambda n=name, d=d: save(n, get(CITY % d))
+    jobs["fantoir.zip"] = lambda: save("fantoir.zip", get(NAMES))
     jobs[FONT] = lambda: save(FONT, get("https://raw.githubusercontent.com/google/fonts/main/ofl/fjallaone/" + FONT))
     todo = {n: j for n, j in jobs.items() if not current(n)}
     print("%d files, %d to download" % (len(jobs), len(todo)))

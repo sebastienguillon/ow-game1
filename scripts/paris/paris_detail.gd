@@ -29,14 +29,18 @@ const IRON_COLOR := Color(0.012, 0.012, 0.013)
 
 ## Street furniture, as in tools/paris/street_things.py.
 const KINDS := ["lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace",
-	"planter", "menu", "flowers", "shrub"]
+	"planter", "menu", "graves", "graves_b", "graves_c", "flowers", "shrub"]
 const THING := 8                                          ## Numbers per thing in a chunk's file: kind, place, angle, number, size.
-const PLANTS := 14                                        ## From this one on: sizes and colours differ.
+const GRAVES := 14                                        ## From this one on: rows of tombs, in different stone.
+const PLANTS := 17                                        ## From this one on: sizes and colours differ.
 const CAFE := 6                                           ## Numbers per cafe: wall, first bay, bays, name, colour, depth of the terrace.
 const AWNINGS := [Color(0.30, 0.03, 0.03), Color(0.02, 0.10, 0.06), Color(0.03, 0.05, 0.18), Color(0.42, 0.30, 0.12), Color(0.45, 0.42, 0.36)]
 const RAIL := 7                                           ## Numbers per railing: both ends of its foot, height.
 const BLOSSOMS := [Color(0.30, 0.004, 0.006), Color(0.32, 0.03, 0.09), Color(0.40, 0.37, 0.28), Color(0.40, 0.19, 0.004),
 	Color(0.34, 0.05, 0.002), Color(0.075, 0.018, 0.20)]
+
+## Granite and sandstone, and what a hundred years of rain make of them.
+const TOMBSTONES := [Color(0.62, 0.62, 0.62), Color(0.24, 0.24, 0.26), Color(0.66, 0.58, 0.48), Color(0.42, 0.42, 0.38)]
 
 ## The colours of a cafe: wood, awning, and the seats of its chairs.
 const CAFES := [[Color(0.085, 0.012, 0.012), Color(0.26, 0.018, 0.02), Color(0.27, 0.02, 0.015)], [Color(0.018, 0.045, 0.030), Color(0.012, 0.085, 0.045), Color(0.015, 0.12, 0.05)],
@@ -111,6 +115,8 @@ static func build(k: Vector2i) -> ChunkDetail:
 		if what >= PLANTS:
 			own = BLOSSOMS[number % BLOSSOMS.size()]
 			place = place.scaled_local(Vector3.ONE * things[i + 6])
+		elif what >= GRAVES:
+			own = TOMBSTONES[number]
 		elif KINDS[what] == "cafe":
 			own = CAFES[number][2]
 		b._put(KINDS[what], place, own)
@@ -142,12 +148,13 @@ static func build(k: Vector2i) -> ChunkDetail:
 
 
 const CASTS := {"dormer": true, "shutters": true, "lantern": true, "mast": true, "wall_lamp": true, "bench": true, "morris": true, "kiosk": true,
-	"books": true, "books_shut": true, "wallace": true, "cafe": true}      ## Modules that cast shadows (shrub uses alpha-cutout leaves: excluded).
+	"books": true, "books_shut": true, "wallace": true, "cafe": true,
+	"graves": true, "graves_b": true, "graves_c": true}      ## Modules that cast shadows (shrub uses alpha-cutout leaves: excluded).
 
 const BATCH_RANGE := {
 	"plate": 105.0, "menu": 115.0, "flowers": 130.0, "planter": 145.0,
 	"cafe": 160.0, "books": 150.0, "books_shut": 150.0, "bench": 155.0,
-	"wallace": 160.0, "shrub": 160.0, "bracket": 145.0, "pot": 165.0,
+	"wallace": 160.0, "shrub": 160.0, "graves": 150.0, "graves_b": 170.0, "graves_c": 170.0, "bracket": 145.0, "pot": 165.0,
 }
 
 const TREE_CELL := 67.0        ## 3 x 3 cells per chunk: 44% fewer draw calls while keeping crisp culling & LOD swaps.
