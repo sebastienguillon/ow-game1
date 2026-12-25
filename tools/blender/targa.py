@@ -20,7 +20,7 @@ CENTRE = Curve((-.52, 1.100), (-.46, 1.115), (-.36, 1.130), (-.15, 1.137), (.03,
                (.95, .789), (1.05, .795), (1.15, .794), (1.296, .780), (1.456, .752), (1.616, .712), (1.716, .684), (1.85, .648), (1.946, .620), (2.06, .574), (FRONT, .528))
 # The crest of the sail panels falls in a straight line, seen from the side as well as from above. The engine lid between them is domed.
 SAIL = Curve((REAR, .800), (-1.86, .804), (-1.68, .834), (-1.48, .881), (-1.28, .930), (-1.00, .994), (-.70, 1.050), (-.50, 1.078), (-.44, 1.080))
-RAIL = Curve((REAR, .696), (-1.90, .688), (-1.20, .586), (-.50, .4815))
+RAIL = Curve((REAR, .694), (-1.90, .688), (-1.68, .660), (-1.48, .6285), (-1.28, .593), (-1.00, .5455), (-.85, .5225), (-.70, .502), (-.60, .4905), (-.50, .4795))
 DECK = Curve((REAR, .825), (-1.90, .830), (-1.70, .845), (-1.48, .863), (-1.20, .881), (-.90, .894), (-.660, .901), (-.640, .908), (-.585, 1.040), (-.560, 1.086), (-.52, 1.100), (-.44, 1.115))
 BELT = Curve((REAR, .778), (-1.90, .784), (-1.70, .798), (-1.20, .812), (-.44, .797), (.23, .752), (.62, .752), (.80, .752), (1.1, .752), (1.3, .738), (1.5, .700), (1.7, .646), (1.9, .588), (2.06, .537), (FRONT, .508))
 WIDTH = Curve((REAR, .818), (-1.90, .834), (-1.60, .844), (-1.17, .850), (-.60, .845), (.20, .840), (.75, .844), (1.17, .846), (1.45, .832), (1.68, .808), (1.90, .782), (2.04, .764), (FRONT, .738))
@@ -32,16 +32,13 @@ def w(inward, nose=0.0):
 
 
 def house(z):
-    """Half width of the cabin at the height z."""
+    """Half width of the cabin at the height z, without the bulge of its sides."""
     return .740 - (z - .80) * .930
 
 
-def face_of_sail(t):
-    """A line of the skin above the belt: at the height t in the cabin, and as far up the flat outer face of the sail panel behind it."""
-    k = (t - .807) / .271
-    low = lambda y: BELT(y) + .010
-    out = lambda y: house(.807) + (WIDTH(y) - .078 - house(.807)) * smooth(-.60, -1.30, y)
-    return (lambda y: t if y >= -.50 else low(y) + (SAIL(y) - low(y)) * k), (lambda y: house(t) - foot(y) * .5 if y >= -.50 else out(y) + (RAIL(y) - out(y)) * k)
+def bow(y):
+    """Seen from above the sides curve in behind the doors."""
+    return .022 * min(y + .20, 0) ** 2
 
 
 def foot(y):
@@ -49,11 +46,39 @@ def foot(y):
     return .075 * smooth(.10, .70, y) * smooth(1.30, .85, y)
 
 
+def old_side(y):
+    """The skin above the belt from the screen forwards: a curve through few points, which sags between them."""
+    low = BELT(y) + .010
+    return Curve((BELT(y), WIDTH(y) - .066 - .010 * smooth(1.3, FRONT, y) - foot(y)), (low, min(house(low), WIDTH(y) - .078 - .012 * smooth(1.3, FRONT, y)) - foot(y)),
+                 (1.03, house(1.03) - foot(y) * .5), (1.19, house(1.19)))
+
+
+def cabin_line(t):
+    """A line of the skin above the belt. Doors, hoop and sail panels are one surface that bulges from the sill to the roof and along the car:
+    the line lies at the height t along the doors, and as far up the outer face of the sail panel behind them."""
+    k = (t - .807) / .271
+    bulge = .100 * k * (1 - k) * (1 if k < 1 else .5)
+
+    def z(y):
+        return BELT(y) + .010 + (SAIL(y) - BELT(y) - .010) * k if y < -.50 else max(t, BELT(y) + .010 + .2 * (t - .807))
+
+    def x(y):
+        if y < -.50:
+            return SILL_LINE(y) + (RAIL(y) - SILL_LINE(y)) * k + bulge
+        door = house(z(y)) + bulge - bow(y) - foot(y) * (1 - .5 * k)
+        front = smooth(.30, .75, y)
+        return door + (old_side(y)(z(y)) - door) * front if front else door
+    return z, x
+
+
+SILL_LINE = Curve((REAR, .720), (-1.20, .722), (-.50, house(.807) - bow(-.50)))    # where the sail panels rise from the shoulder
+
 LINES = [Line(BOTTOM, w(.120), 1), Line(lambda y: BOTTOM(y) + .012, w(.075), 1, fine=True), Line(lambda y: max(BOTTOM(y) + .020, SILL - .004), w(.060), 1, True),
          Line(lambda y: max(BOTTOM(y) + .024, SILL), w(.046), 2), Line(lambda y: max(BOTTOM(y) + .040, .385), w(.021), 2), Line(.480, w(.003), 1, True, True),
          Line(.498, w(0), 3, True), Line(lambda y: .498 + (BELT(y) - .498) * .36, w(.008), 3), Line(lambda y: .498 + (BELT(y) - .498) * .72, lambda y: WIDTH(y) - .028 - foot(y) * .4, 2),
-         Line(BELT, lambda y: WIDTH(y) - .066 - .010 * smooth(1.3, FRONT, y) - foot(y), 1, True), Line(lambda y: BELT(y) + .010, lambda y: min(house(BELT(y) + .010), WIDTH(y) - .078 - .012 * smooth(1.3, FRONT, y)) - foot(y) if y >= -.50 else face_of_sail(.807)[1](y), 3),
-         Line(*face_of_sail(1.03), 2), Line(*face_of_sail(1.19), 1)]
+         Line(BELT, lambda y: WIDTH(y) - .066 - .010 * smooth(1.3, FRONT, y) - foot(y), 1, True),
+         Line(lambda y: BELT(y) + .010, lambda y: SILL_LINE(y) if y < -.50 else min(house(BELT(y) + .010), WIDTH(y) - .078 - .012 * smooth(1.3, FRONT, y)) - bow(y) - foot(y), 1),
+         Line(*cabin_line(.817), 2, fine=True), Line(*cabin_line(.880), 1, fine=True), Line(*cabin_line(.955), 1, fine=True), Line(*cabin_line(1.03), 2), Line(*cabin_line(1.19), 1)]
 
 
 def top(x, y):
@@ -101,7 +126,7 @@ SIDE_GLASS = [[(-.424, .816, .012), (-.442, 1.020, .014), (-.15, 1.030, .3), (.1
               [(.318, .770, .010), (.150, 1.006, .014), (.340, .920, .3), (.590, .770, .010)]]
 SCREEN = mirror_x([(0, 1.066, .5), (.26, 1.060, .3), (.424, 1.042, .030), (.622, .796, .035), (.40, .796, .3), (0, .797, .5)])
 BACKLIGHT = mirror_x([(0, 1.052, .5), (.22, 1.049, .3), (.378, 1.036, .030), (.408, .916, .030), (0, .926, .5)])
-LOUVRE = [(-.996, .842, .012), (-.968, .824, .012), (-.480, .804, .012), (-.510, 1.022, .016), (-.955, .882, .02)]
+LOUVRE = [(-.996, .845, .012), (-.968, .830, .012), (-.480, .816, .012), (-.510, 1.022, .016), (-.955, .882, .02)]
 SCOOP = [(-.690, .771, .020), (-.440, .772, .1), (-.130, .741, .3), (.185, .706, .012), (.205, .694, .008), (.180, .684, .012), (-.090, .650, .3), (-.424, .632, .2), (-.650, .640, .025),
          (-.678, .690, .1)]
 # These two look at the rounded corners.
@@ -130,7 +155,7 @@ def shell(parts, panes):
         cuts += hole(rounded(line, .02))
     cuts += [pocket(screen, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .16, TRIM, .09),
              pocket(skin, FROM_FRONT, rounded(box_of(-.690, .690, .302, .492), .040), .12, TRIM, .06)]
-    cuts += both([duct(skin), pocket(skin, SIDE_R, rounded(LOUVRE, .012), .022, TRIM, .04, .03)])
+    cuts += both([duct(skin), pocket(skin, SIDE_R, rounded(LOUVRE, .012), .011, CABIN, .04, .03, False)])
     slats(parts, cuts, skin)
     carve(hull, cuts)
     # It is dark where the duct turns into the engine bay.
@@ -148,13 +173,15 @@ def shell(parts, panes):
         panes.append(g)
         parts += seal
     panes += both(clear)
-    # Upright blades in the sail panels.
+    # The grille in the sail panels: a black panel, thin bright blades that follow the bulge of the skin and stand level with it, and a round lock.
     side = on(skin, SIDE_R)
-    high = lambda y: float(np.interp(y, [-.955, -.510], [.882, 1.022])) - .012
-    low = lambda y: float(np.interp(y, [-.968, -.480], [.824, .804])) + .010
-    for y in np.linspace(-.930, -.512, 17):
-        rows = [[side(y + .020 * (1 - t) + h, low(y) + (high(y) - low(y)) * t, d) for h, d in ((-.0065, -.014), (-.0050, -.002), (.0050, -.002), (.0065, -.014))] for t in (0, .5, 1)]
+    high = lambda y: float(np.interp(y, [-.955, -.510], [.882, 1.022])) - .020
+    low = lambda y: float(np.interp(y, [-.968, -.480], [.830, .816])) + .014
+    for y in np.linspace(-.912, -.530, 17):
+        rows = [[side(y + .020 * (1 - t) + h, low(y) + (high(y) - low(y)) * t, d) for h, d in ((-.0044, -.026), (-.0032, .0015), (.0032, .0015), (.0044, -.026))] for t in (0, .25, .5, .75, 1)]
         right.append(sheet(rows, RIM, (-1, 0, 0)))
+    at, nor, _ = SIDE_R.shoot(skin, (-.948, .845))
+    right.append(turned([(-.010, .010), (.001, .010), (.003, .008), (.003, 0)], 14, CHROME, at, nor))
     right.append(ribbon(skin, SIDE_R, rounded(LOUVRE, .012), .010, TRIM, .002, True, .025, .002))
     right += [lip(skin, ARCH_F[4:-5], rise=.008, width=.040), lip(skin, ARCH_B[5:-4], rise=.008, width=.040)]
     # Rolled edge of the duct.

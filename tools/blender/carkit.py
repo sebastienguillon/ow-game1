@@ -210,7 +210,7 @@ FROM_TOP = Frame((0, 0, 2), (1, 0, 0), (0, 0, -1), (0, 1, 0))
 FROM_FRONT = Frame((0, 3, 0), (1, 0, 0), (0, -1, 0))
 FROM_BACK = Frame((0, -3, 0), (1, 0, 0), (0, 1, 0))
 
-def fill(outline, step):
+def fill(outline, step, inner=True):
     pts = resample(outline, step)
     n = len(pts)
     lo = [min(p[i] for p in pts) for i in (0, 1)]
@@ -227,7 +227,7 @@ def fill(outline, step):
     more = []
     y = lo[1] + step * .5
     row = 0
-    while y < hi[1]:
+    while inner and y < hi[1]:
         x = lo[0] + step * (.5 if row % 2 else 1.0)
         while x < hi[0]:
             q = Vector((x, y))
@@ -259,9 +259,10 @@ def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=Fals
     return o
 
 
-def pocket(skin, frame, outline, depth, material, step=.05, out=.12):
-    """A solid that cuts a hollow of the given outline and depth into the skin."""
-    v, f, n = fill(outline, step)
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True):
+    """A solid that cuts a hollow of the given outline and depth into the skin. Its floor follows the skin, or without `inner` points
+    only spans the outline: evenly dark, where something stands on it."""
+    v, f, n = fill(outline, step, inner)
     top, bot = [], []
     for p in v:
         h = frame.shoot(skin, p)
