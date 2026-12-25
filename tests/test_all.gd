@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: city, look, streaming, paint, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets.
 
 var failures := 0
 var world: Node3D
@@ -41,7 +41,7 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
 	var groups := {
-		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
+		"city": _test_city, "look": _test_look, "streaming": _test_streaming, "paint": _test_paint,
 		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
 		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
 		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
@@ -84,6 +84,40 @@ func _add_ground(center := Vector3.ZERO) -> void:
 	cs.position = center + Vector3.DOWN * 10.0
 	ground.add_child(cs)
 	world.add_child(ground)
+
+
+func _test_paint() -> void:
+	var kinds := VehicleFactory.KINDS
+	check(VehicleFactory.PALETTES.size() == kinds.size() and VehicleFactory.PAINT_NAMES.size() == kinds.size(), "one named palette per vehicle kind")
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 1984
+	for kind: String in kinds:
+		var colors: Array = VehicleFactory.PALETTES.get(kind, [])
+		var names: Array = VehicleFactory.PAINT_NAMES.get(kind, [])
+		var valid := not colors.is_empty() and colors.size() == names.size()
+		var seen := {}
+		for i in colors.size():
+			var paint: Color = colors[i]
+			valid = valid and paint.a == 1.0 and not seen.has(paint) and i < names.size() and not str(names[i]).is_empty()
+			seen[paint] = true
+		check(valid, "%s: %d unique, opaque, named paints" % [kind, colors.size()])
+		if not valid:
+			continue
+		check(VehicleFactory.default_color(kind) == colors[0], "%s: default belongs to palette" % kind)
+		var selectable := true
+		for paint: Color in colors:
+			var hex := "#" + paint.to_html(false).to_upper()
+			selectable = selectable and VehicleFactory.starter_color(kind, hex) == paint
+		check(selectable, "%s: every listed swatch can be selected" % kind)
+		check(VehicleFactory.starter_color(kind, "") == colors[0] and VehicleFactory.starter_color(kind, "ff00ff") == colors[0], "%s: absent or unlisted colours fall back to the default" % kind)
+		var draws_valid := true
+		for i in 128:
+			draws_valid = draws_valid and colors.has(VehicleFactory.random_color(kind, rg))
+		check(draws_valid, "%s: random paints belong to palette" % kind)
+	var before := rg.state
+	var fiesta_paint: String = VehicleFactory.PAINT_NAMES["fiesta"][1]
+	check(VehicleFactory.starter_color("fiesta", fiesta_paint.to_upper()) == VehicleFactory.PALETTES["fiesta"][1], "starter paint can be chosen by name")
+	check(VehicleFactory.PALETTES["taxi"].size() == 1 and VehicleFactory.random_color("taxi", rg) == VehicleFactory.default_color("taxi") and rg.state == before, "taxi keeps its fixed livery and does not consume RNG")
 
 
 func _test_city() -> void:

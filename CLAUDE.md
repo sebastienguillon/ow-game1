@@ -209,6 +209,11 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`far` from 36 m, `tiny`
   from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
   `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
+- **Paint for every new or revised vehicle.** Follow [the paint rules](docs/VEHICLE_COLORS.md).
+  Look up the vehicle and trim in [the full index](docs/VEHICLE_PALETTES.md), even when `Vehicles/` is absent.
+  Reuse its researched paints in `docs/vehicle_colors.txt`. Exclude wrong trims, later colours and fleet liveries.
+  Regenerate with `python tools/vehicle_colors.py` and check with `python tools/vehicle_colors.py --check`.
+  Never hand-edit the generated palettes or pick arbitrary colours in spawning code.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.

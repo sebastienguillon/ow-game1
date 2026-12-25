@@ -75,7 +75,7 @@ func _ready() -> void:
 		add_child(f.close.node)
 		add_child(f.distant.node)
 		for i in int(POOL[kind]):
-			var v := VehicleFactory.create(kind, Color.WHITE)
+			var v := VehicleFactory.create(kind, VehicleFactory.default_color(kind))
 			add_child(v)
 			_shelve(v)
 

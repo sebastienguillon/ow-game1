@@ -1,0 +1,1506 @@
+# Paris · Vehicle colours through 31 December 1984. Run python tools/vehicle_colors.py after edits.
+# Read docs/VEHICLE_COLORS.md before assigning a kind. docs/VEHICLE_PALETTES.md indexes every model.
+# vehicle|folder or fictional vehicle|game kind (blank for future vehicles)|scope|evidence
+# photo|one local reference path|observations     notes|applicability and limitations
+# source|title|URL     Sources are numbered in order from 1 for each vehicle.
+# paint|name|code if known|sRGB hex|finish|attested period|source number|exclusion from game|accent:hex,accent:hex
+# S solid, M metallic, U unspecified, L fleet only. Paired finishes require all accents.
+# The first eligible swatch is the default. A blank game kind keeps a model in the future list.
+# Years document an occurrence or a chart interval. Hex values are approximate and do not specify paint formulas.
+
+vehicle|Alfa Romeo Alfasud||1972–1983|Model references
+photo|1976 Alfasud - left side - Car and Classic.jpg|The 1976 saloon is deep red. Later cars include dark blue, silver and black, as well as bright red.
+notes|European Alfasud saloons and hatchbacks, including Ti. Letter references distinguish two conflicting numeric entries in the chart. No Sprint-only colours.
+source|AutoEncyclopédie · Alfa Romeo Alfasud colour chart|https://www.autoencyclopedie.com/coloris-alfa-romeo-alfasud
+source|Standox · Alfa Romeo historic colours, plates 14–16|https://www.standox.com/content/dam/EMEA/Standox/HQ/Public/Documents/English/Classic%20Cars/STX_Retrofarben_Alfa_Romeo.pdf
+source|ASI · Alfasud, period range and surviving examples|https://asifed.it/wp-content/uploads/2025/12/ALFA-ROMEO-ALFASUD-Aprile-2022.pdf#page=14
+paint|Rosso Alfa|ROAA|b72d24|S|1972–1983|1||
+paint|Bianco Capodimonte|015|e9e5d7|S|1972–1983|1||
+paint|Blu Posillipo|355|294768|S|1972–1983|1||
+paint|Grigio Nisida|743|abaeac|M|1974–1983|1||
+paint|Nero|NEAS|252629|S|1979–1983|1||
+paint|Bruno Cilento|BNAS|704737|S|1979–1983|1||
+paint|Beige Cuma|832|b5a283|M|1974–1977|1||
+paint|Arancio Capua|121|dc6330|S|1977–1978|1||
+paint|Giallo Pompei|126|dcb347|S|1976–1979|1||
+paint|Giallo Pozzuoli|127|dfc952|S|1976–1979|1||
+paint|Verde Faito|231|607f65|M|1974–1979|1||
+paint|Rosso Corallo|531|c54b3b|S|1975–1979|1||
+paint|Verde Matese|232|829b50|S|1975–1979|1||
+paint|Visone|851|987c66|S|1983|2||
+paint|Beige|852|b7ab92|M|1983|2||
+paint|Grigio Juniper|766|8d8f87|S|1983|2||
+paint|Avorio|AVOO|eaddbf|S|1980–1983|1||
+paint|Marrone Testa di Moro|MTDM|49352e|S|1980–1983|1||
+paint|Cuivre|RCMT|ac6445|M|1982–1983|1||
+paint|Verde Acqua|VAMT|87a898|M|1982–1983|1||
+paint|Beige Ponza|830|c9b999|S|1972–1974|1||
+paint|Verde Ischia|230|3e7047|S|1972–1974|1||
+paint|Blu Procida||49789e|S|1972–1974|1||
+paint|Grigio Vesuvio||676865|S|1972–1974|1||
+paint|Verde Pino|VEPI|285346|S|1979|1||
+paint|Grigio Indaco|GRIN|717a85|S|1979|1||
+paint|Grigio Somma|745|9fa09a|S|1975–1978|1||
+
+vehicle|Aston Martin V8||Series 3, Oscar India and Vantage|Customer deliveries
+photo|1979 V8 Oscar India - rear-right three-quarter.jpg|The photograph shows deep blue. Other cars appear silver, pale blue-green, black and grey.
+notes|Deliveries to individual customers document these options across markets. Repaints in later shades are too common to identify a factory code by sight.
+source|DD Classics · LHD Jubilee Silver V8|https://www.ddclassics.com/used/cars/aston-martin/v8/oscar-india-207
+source|Oldtimer Australia · 1983 build specification|https://www.oldtimeraustralia.com/wp_car_dealer/1983-aston-martin-v8-oscar-india/
+source|Bonhams · 1978 Series 3, Canadian delivery|https://carsd.bonhams.com/auction/28010/lot/117/1978-aston-martin-v8-series-3-sports-saloon-chassis-no-v811714lcas-engine-no-v5401714s/
+source|Nicholas Mee · 1980 Vantage delivery|https://www.youtube.com/watch?v=-fOQ22D8Y5w
+source|Mithos · 1978 Vantage factory specification|https://www.mithosmarket.com/en/aston-martin-cars/v8-vantage-9806
+source|Bring a Trailer · Series 4 build colour before repaint|https://bringatrailer.com/listing/1979-aston-martin-v8-vantage/?switch_language=1
+paint|Jubilee Silver||b1b5b7|M|1982|1||
+paint|Storm Red|9017|762b37|U|1983|2||
+paint|Cricket White||eee9d9|S|1978|3||
+paint|Sebring Blue||274f83|U|1980|4||
+paint|Florida Blue||5495af|U|1978|5||
+paint|Crusader White||f2f1e7|S|1979|6||
+
+vehicle|Berliet 770 KB ladder truck||BSPP EPA 37, Metz ladder|Service livery
+photo|1983 Berliet 770 KB FPT Plabennec - front chassis reference not ladder.jpg|The photograph shows a red cab. The Paris photographs in this folder are monochrome and predate this vehicle.
+notes|Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related vehicles. Precise markings remain uncertain.
+source|Charge Utile · BSPP Nativité, EPA 37 and FPTL 92|https://charge-utile.fr/premium/la-caserne-nativite-partie-2/
+paint|Rouge incendie||b82c27|L|1980|1||Ladder and equipment:b2b6b7
+
+vehicle|BMW 3 Series E21||1978–1983|Model references
+photo|1982 BMW 320 E21 - side.jpg|The 1982 side view shows a champagne-gold finish. Other cars appear white or silver.
+notes|European E21 two-door, including 320/6. The two colour charts bracket the September 1979 facelift. Individual years and trims offered a subset.
+source|BMW E21 Network · 1978–79 and facelift paintwork brochures|https://www.bmwe21.net/?page_id=106
+paint|Alpinweiss|146|edece3|S|1980–1983 range|1||
+paint|Polaris|060|b8bcbe|M|1980–1983 range|1||
+paint|Kaschmir|143|b5a182|M|1980–1983 range|1||
+paint|Hennarot|052|ca392b|S|1980–1983 range|1||
+paint|Schwarz|086|272829|S|1980–1983 range|1||
+paint|Safaribeige|147|d6c9aa|S|1980–1983 range|1||
+paint|Lapisblau|173|274b83|S|1980–1983 range|1||
+paint|Basaltblau|180|86a5be|S|1980–1983 range|1||
+paint|Savannabeige|187|b5a485|S|1980–1983 range|1||
+paint|Pustagrün|194|475638|S|1980–1983 range|1||
+paint|Graphit|087|53585e|M|1980–1983 range|1||
+paint|Saphirblau|149|7b9ab1|M|1980–1983 range|1||
+paint|Ascotgrau|151|747877|M|1980–1983 range|1||
+paint|Zypressengrün|152|384f41|M|1980–1983 range|1||
+paint|Brasilbraun|154|694c3f|M|1980–1983 range|1||
+paint|Kastanienrot|157|7d3532|M|1980–1983 range|1||
+paint|Opalgrün|171|9ba892|M|1980–1983 range|1||
+paint|Balticblau|178|365675|M|1980–1983 range|1||
+paint|Chamonix|085|e9e0ca|S|1978–1979|1||
+paint|Fjord|037|9ab6c6|M|1978–1979|1||
+paint|Resedagrün|075|829977|M|1978–1979|1||
+paint|Iberischrot|016|9c332e|S|1978–1979|1||
+paint|Sierrabeige|012|d0bd94|S|1978–1979|1||
+paint|Phönix|028|d24f25|S|1978–1979|1||
+paint|Golf|070|e7cd2f|S|1978–1979|1||
+paint|Biskayablau|140|416c8d|S|1978–1979|1||
+paint|Zederngrün|141|536945|S|1978–1979|1||
+paint|Sepiabraun|142|4a372b|S|1978–1979|1||
+paint|Topasbraun|013|995d3f|M|1978–1979|1||
+paint|Rubinrot|018|963635|M|1978–1979|1||
+paint|Arktisblau|045|374c60|M|1978–1979|1||
+paint|Anthrazitgrau|055|55595a|M|1978–1979|1||
+paint|Turmalingrün|064|547969|M|1978–1979|1||
+
+vehicle|Citroën 2CV|rolltop|2CV4 / 2CV6 · rolltop inspiration|Model references
+photo|1983 Citroen 2CV6 Club - front.jpg|The photograph shows a bright red car. Other photos show white, orange and several blues.
+notes|The 1970s rolltop uses only single-colour paints documented in that decade. Later paints through 1984 remain available for reference. Charleston two-tone combinations and France 3 graphics require separate bodywork.
+source|Nuancier 2CV, paint codes and production months|https://www.fichier-pdf.fr/2011/02/01/nuancier-2cv/nuancier-2cv.pdf#page=1
+source|Patrimoine Mondial de l’Automobile Française, 2CV colours|https://citroen2cv.fr/2cv_citroen/couleurs.pdf
+paint|Blanc Meije|AC088|e9e6d9|S|1970–1971, 1982–1984|1||
+paint|Beige Colorado|AC069|c6b38c|S|1981–1984|1|Introduced after the 1970s rolltop period.|
+paint|Beige Nevada|AC074|cbbfa1|S|1978–1981|1||
+paint|Beige Gazelle|AC079|c7b599|S|1976–1978|1||
+paint|Beige Vanneau|AC083|c3b190|S|1974–1976|1||
+paint|Beige Albatros|AC087|e1d3b4|S|1971–1973|1||
+paint|Beige Érable|AC090|d5be8d|S|1970–1971|1||
+paint|Blanc Cygne|AC093|ebe9de|S|1970|1||
+paint|Ivoire Borély|AC084|e6daba|S|1972–1974|1||
+paint|Jaune Cédrat|AC331|e5db3a|S|1975–1978|1||
+paint|Jaune Mimosa|AC333|e5ca3f|S|1978–1980|1||
+paint|Jaune Primevère|AC321|f3df7d|S|1971–1972|1||
+paint|Jaune Rialto|EAA|dccc83|S|1984|1|Introduced after the 1970s rolltop period.|
+paint|Orange Ténéré|AC329|d77124|S|1973–1976|1||
+paint|Cuivre Indien|AC334|b95a31|S|1980–1982|1|Introduced after the 1970s rolltop period.|
+paint|Mandarine|AC437|e66929|S|1978–1980|1||
+paint|Rouge de Castille|AC442|ab2e28|S|1980–1982|1|Introduced after the 1970s rolltop period.|
+paint|Rouge de Rio|AC424|b92d29|S|1972–1975|1||
+paint|Rouge Géranium|AC435|bd3b30|S|1977–1978|1||
+paint|Rouge Masséna|AC423|8d2928|S|1970–1972|1||
+paint|Rouge Soleil|AC432|dd4a32|S|1976–1977|1||
+paint|Rouge Vallelunga|AC448|bd2928|S|1982–1984|1|Introduced after the 1970s rolltop period.|
+paint|Vert Bambou|AC533|518c46|S|1975–1979|1||
+paint|Vert Jade|AC539|89b191|S|1979–1983|1||
+paint|Vert Palmeraie|AC529|66844f|S|1973–1974|1||
+paint|Vert Tuileries|AC531|377749|S|1974–1975|1||
+paint|Bleu Azurite|AC650|3b6499|S|1979–1981|1||
+paint|Bleu Camargue|AC635|87b1c9|S|1971–1973|1||
+paint|Bleu des Tropiques|GNW|3198ad|S|1983–1984|1|Introduced after the 1970s rolltop period.|
+paint|Bleu Lagune|AC639|269ca9|S|1973–1974, 1981–1983|1||
+paint|Bleu Myosotis|AC645|7ca2bf|S|1976–1979|1||
+paint|Bleu Pétrel|AC643|397182|S|1974–1976|1||
+paint|Bleu Thasos|AC631|92b7c3|S|1970–1971|1||
+paint|Gris Cormoran|AC057|8c9291|S|1983–1984|2|Introduced after the 1970s rolltop period.|
+
+vehicle|Citroën Belphégor||350–850 N · commercial cab|Model references
+photo|1969 Citroen Belphegor fire service van - front left.jpg|The photograph shows a red fire-service conversion.
+notes|The 350–850 N colour register supports these civilian cab colours. The red fire-engine livery is separate and the fire-service paint code is unconfirmed. EDF, PTT and road-service colours are excluded.
+source|Citroën Forum, 1965–1972 Citroën 350–850 N Belphégor colour register|https://www.citroen-forum.nl/forums/viewthread/231405/
+source|Les Anciennes, 1973 N350 fire engine|https://www.lesanciennes.com/annonce/citroen-belphegor-n350-pompier-1973-a846575
+paint|Blanc Paros|AC102|e6e1cf|S|1965–1972|1||
+paint|Gris Rosé|AC136|c8c2b8|S|1965–1972|1||
+paint|Bleu Hussard|AC620|405978|S|1966–1972|1||
+paint|Jaune Soufre|AC314|f0d449|S|1966–1968|1||
+paint|Vert Cactée|AC513|70835c|S|1971|1||
+paint|Rouge Carmin|AC411|a42c29|S|1965–1972|1||
+paint|Fire service red||b82c27|L|1973|2|Reserved for the service livery.|
+
+vehicle|Citroën BX||1983–1984|Model references
+photo|1983 BX 14 RE - front.jpg|The car is lemon yellow. The other phase 1 cars are green, red and very light grey.
+notes|The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and wheel codes from the secondary register are excluded.
+source|Citroën BX, French model-year 1983 and 1984 colour lists|https://fr.wikipedia.org/wiki/Citro%C3%ABn_BX
+source|Peinturevoiture, BX paint code cross-reference|https://code.peinturevoiture.fr/modele/707-bx?annee=1983
+paint|Blanc Meije|AC088|e9e6d9|S|1983–1984|1||
+paint|Beige Colorado|AC069|c6b38c|S|1983–1984|1||
+paint|Bleu Lagune|AC639|269ca9|S|1983|1||
+paint|Rouge Vallelunga|AC448|bd2928|S|1983–1984|1||
+paint|Jaune Cédrat|AC331|e5db3a|S|1983|1||
+paint|Vert Tuileries|AC531|377749|S|1983|1||
+paint|Noir verni|EXY|242527|S|1983–1984|1||
+paint|Beige Sloughi|EDH|b5a28a|M|1983–1984|1||
+paint|Bleu Argenté|AC658|9baeb9|M|1983|1||
+paint|Gris Perlé|AC073|b9bdc0|M|1983–1984|1||
+paint|Gris Neptune|AC067|6c7f8d|M|1983–1984|1||
+paint|Bleu Camargue|AC635|87b1c9|S|1984|1||
+paint|Rouge Delage|AC446|822833|S|1984|1||
+paint|Bleu Romantique|AC661|637f99|M|1984|1||
+
+vehicle|Citroën CX||1975–1984|Model references
+photo|Citroen CX series 1 - left profile silver.jpg|The photograph shows a light silver saloon. The other references include pale blue, brown, charcoal and bronze.
+notes|Series 1 CX body colours, covering multiple versions. Calendar ranges are limited to 1984. Black and Gris Neptune had interrupted availability.
+source|Dr Theo, Citroën CX paint codes and availability by year|https://www.drtheo.nl/CX/colors.htm
+source|L’Agence CX, Citroën CX colour chart|https://www.l-agencecx.org/index.php/tout-sur-la-citroen-cx/109-nuancier
+paint|Blanc Meije|AC088|e9e6d9|S|1975–1984|1||
+paint|Beige Colorado|AC069|c6b38c|S|1981–1983|1||
+paint|Beige Gazelle|AC079|c7b599|S|1977–1978|1||
+paint|Beige Impala|AC058|b6a58a|S|1984|1||
+paint|Beige Nevada|AC074|cbbfa1|S|1980|1||
+paint|Beige Opale|AC078|c6baa6|M|1977–1980|1||
+paint|Beige Vanneau|AC083|c3b190|S|1975–1976|1||
+paint|Bleu Argenté|AC658|9baeb9|M|1982–1983|1||
+paint|Bleu Centauré|AC647|435880|S|1977|1||
+paint|Bleu Croisière|AC656|486a8f|M|1981|1||
+paint|Bleu Delta|AC640|799bac|M|1975–1976|1||
+paint|Bleu Lagune|AC639|269ca9|S|1975|1||
+paint|Bleu Nuit|AC601|243349|S|1982–1984|1||
+paint|Bleu Océan|AC648|3f7794|S|1977|1||
+paint|Bleu Polaire|AC651|aeccd5|S|1979–1981|1||
+paint|Bleu Régate|AC644|47728f|M|1978–1980|1||
+paint|Bleu Romantique|AC661|637f99|M|1984|1||
+paint|Brun Roquebrune|AC430|744838|M|1976|1||
+paint|Brun Scarabée|AC427|644b36|M|1977–1979|1||
+paint|Brun Vésuve|AC438|75513c|S|1980–1981|1||
+paint|Gris Espadon|AC076|777d80|M|1979–1984|1||
+paint|Gris Largentière|AC082|b3b5b3|M|1975–1980|1||
+paint|Gris Neptune|AC067|6c7f8d|M|1981, 1984|1||
+paint|Gris Perlé|AC073|b9bdc0|M|1981–1984|1||
+paint|Gris Squale|AC064|7f888d|M|1980–1983|1||
+paint|Gris Vulcain|AC080|535a5e|M|1976–1980|1||
+paint|Noir|AC200|242527|S|1975–1977, 1982–1984|1||
+paint|Rouge de Garance|AC449|983034|S|1983–1984|1||
+paint|Rouge Dragon|AC443|b33629|S|1981–1982|1||
+paint|Rouge Masséna|AC423|8d2928|S|1978–1980|1||
+paint|Rouge Soleil|AC432|dd4a32|S|1975–1976|1||
+paint|Rouge Vallelunga|AC448|bd2928|S|1984|1||
+paint|Sable Cendré|AC330|b09f82|M|1975|1||
+paint|Sable Doré|AC335|b69a68|M|1981–1984|1||
+paint|Vert Amazonie|AC545|37614b|S|1982–1983|1||
+paint|Vert Chartreuse|AC544|8f996a|M|1983–1984|1||
+paint|Vert Dryades|AC538|677d55|M|1979|1||
+paint|Vert Guérande|AC530|819f78|S|1975|1||
+paint|Vert Iroise|AC534|4a7864|M|1976|1||
+paint|Vert Papyrus|AC536|a3ad7d|M|1977–1978|1||
+paint|Vert Tamarin|AC543|61806d|M|1981–1982|1||
+paint|Vert Tamaris|AC540|5a8370|M|1980|1||
+
+vehicle|Citroën GS|gs|GS 1220 Club · early saloon|Model references
+photo|stock-photo-hilversum-the-netherlands-september-a-s-orange-citroen-gs-2379305235.jpg|The photograph shows an orange GS. Other views include turquoise, green, beige and white.
+notes|The game uses the 1973–74 GS 1220 Club. GSAventure dates its introduction to September 1972 and the move to “GS Club” to September 1974. Orange Ténéré was for the GSpécial in 1974. The photographed brown Birotor is a separate version.
+source|GSAventure, Citroën GS body colours by model year|https://www.gsaventure.com/gs-a-historique-et-documentations/les-gs/le-nuancier/
+source|GSAventure, model-year changes by trim|https://www.gsaventure.com/gs-a-historique-et-documentations/les-gs/l-evolution-des-mill%C3%A9simes/
+paint|Blanc Meije|AC088|e9e6d9|S|1971–1980|1||
+paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Beige Opale|AC078|c6baa6|M|1977–1978|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Beige Gazelle|AC079|c7b599|S|1977–1978|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Beige Vanneau|AC083|c3b190|S|1974–1976|1||
+paint|Ivoire Borély|AC084|e6daba|S|1973–1974|1||
+paint|Beige Tholonet|AC085|b5a489|M|1973–1974|1||
+paint|Gris d’Anjou|AC086|949490|S|1971|1|Predates the GS 1220 Club.|
+paint|Beige Albatros|AC087|e1d3b4|S|1972–1973|1||
+paint|Beige Érable|AC090|d5be8d|S|1971|1|Predates the GS 1220 Club.|
+paint|Gris Nacré|AC095|b0b4b2|M|1975–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bronze|AC320|967642|S|1971|1|Predates the GS 1220 Club.|
+paint|Jaune Primevère|AC321|f3df7d|S|1971–1972|1|Predates the GS 1220 Club.|
+paint|Orange Ténéré|AC329|d77124|S|1974–1976|1|Reserved for the GSpécial in 1974.|
+paint|Jaune Cédrat|AC331|e5db3a|S|1976|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Jaune Mimosa|AC333|e5ca3f|S|1979–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Rouge Masséna|AC423|8d2928|S|1971|1|Predates the GS 1220 Club.|
+paint|Rouge de Rio|AC424|b92d29|S|1972–1974|1||
+paint|Brun de Santal|AC433|704a40|M|1975|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Brun des Andes|AC434|7c5e47|M|1976|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Rouge Géranium|AC435|bd3b30|S|1978–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Brun Cigale|AC436|876646|M|1978–1979|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Brun Vésuve|AC438|75513c|S|1979–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Cuivre Tammela|AC440|ab633f|M|1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Vert Charmille|AC522|5d6d45|S|1971–1972|1|Predates the GS 1220 Club.|
+paint|Vert Argenté|AC527|90bca8|M|1972–1974|1||
+paint|Vert Nopal|AC532|517863|M|1975–1976|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Vert Papyrus|AC536|a3ad7d|M|1977–1978|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Vert Reinette|AC537|8f9b45|S|1979|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Vert Tamaris|AC540|5a8370|M|1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bleu Thasos|AC631|92b7c3|S|1971|1|Predates the GS 1220 Club.|
+paint|Bleu Platine|AC632|a8bec6|M|1972|1|Predates the GS 1220 Club.|
+paint|Bleu Camargue|AC635|87b1c9|S|1972–1973|1||
+paint|Bleu Grignan|AC636|7498b7|M|1973|1||
+paint|Bleu Lagune|AC639|269ca9|S|1974|1||
+paint|Bleu Delta|AC640|799bac|M|1974–1976|1||
+paint|Bleu Pétrel|AC643|397182|S|1975–1976|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bleu Régate|AC644|47728f|M|1979–1980|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bleu Myosotis|AC645|7ca2bf|S|1977–1979|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bleu Gentiane|AC646|405789|M|1977–1978|1|Outside the 1973–74 GS 1220 Club chart.|
+paint|Bleu Azurite|AC650|3b6499|S|1980|1|Outside the 1973–74 GS 1220 Club chart.|
+
+vehicle|Citroën Type H||1948–1981|Model references
+photo|1970 HY panel van - front.jpg|The photograph shows pale blue. The other vans appear mostly grey and cream.
+notes|H/HY commercial body colours. Agency-specific PTT, EDF, DDE and forest service paints and Citroën workshop yellow are omitted.
+source|Patrimoine Mondial de l’Automobile Française, Type HY paint codes|https://citroen2cv.fr/type-hy/couleurs.htm
+source|Citroën Forum, Type H colour register|https://www.citroen-forum.nl/forums/viewthread/231405/
+paint|Gris Métal Irisé|AC109|999d9c|M|1948–1975|1||
+paint|Gris Matinal|AC081|a3a6a4|S|1975–1981|1||
+paint|Blanc Paros|AC102|e6e1cf|S|1964|1||
+paint|Jaune Pastis|AC310|e4c256|S|1964|1||
+paint|Bleu Névé|AC609|a8c4c7|S|1964|1||
+paint|Rouge Masséna|AC423|8d2928|S|1975–1981|1||
+paint|Bleu Week-end|AC625|50869e|S|1975–1980|2||
+paint|Blanc Meije|AC088|e9e6d9|S|1975–1981|1||
+
+vehicle|Citroën Visa||1979–1984|Model references
+photo|1983 Citroen Visa Club - left side.jpg|The photograph shows white paint with black trim. Other references show blue, beige, red and brown.
+notes|Visa I and II model chart. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
+source|autoEncyclopédie, Citroën Visa colours and years|https://www.autoencyclopedie.com/coloris-citroen-visa
+paint|Blanc Meije|AC088|e9e6d9|S|1980–1984|1||
+paint|Beige Colorado|AC069|c6b38c|S|1980–1982|1||
+paint|Beige Daim|AC063|b7a080|S|1981–1982|1||
+paint|Beige Impala|EDY|b6a58a|S|1983–1984|1||
+paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1||
+paint|Beige Sloughi|GDH|b5a28a|M|1983|1||
+paint|Beige Sphinx|ECD|bab19b|M|1984|1||
+paint|Blanc Crémant|EWA|e6e1d4|S|1984|1||
+paint|Bleu Argenté|AC658|9baeb9|M|1982|1||
+paint|Bleu Azurite|AC650|3b6499|S|1980–1981|1||
+paint|Bleu Camargue|AC635|87b1c9|S|1983|1||
+paint|Bleu Lagune|AC639|269ca9|S|1980–1981|1||
+paint|Bleu Myosotis|AC645|7ca2bf|S|1979–1980|1||
+paint|Bleu Régate|AC644|47728f|M|1979–1981|1||
+paint|Bleu Romantique|EPT|637f99|M|1983–1984|1||
+paint|Bleu Uzès|ELB|44678a|M|1984|1||
+paint|Brun Vésuve|AC438|75513c|S|1980|1||
+paint|Brun Vison|EEZ|765b51|M|1984|1||
+paint|Cuivre Pargas|AC447|a66644|M|1982|1||
+paint|Cuivre Tammela|AC440|ab633f|M|1980–1982|1||
+paint|Gris Perlé|EVE|b9bdc0|M|1982–1984|1||
+paint|Jaune Cédrat|AC331|e5db3a|S|1982|1||
+paint|Rouge Delage|EKA|822833|S|1983–1984|1||
+paint|Rouge Géranium|AC435|bd3b30|S|1980–1981|1||
+paint|Rouge Vallelunga|AC448|bd2928|S|1982–1984|1||
+paint|Vert Cali|ERA|57745e|M|1984|1||
+paint|Vert Chartreuse|AC544|8f996a|M|1982–1983|1||
+paint|Vert Iroise|AC534|4a7864|M|1980|1||
+paint|Vert Tamaris|AC540|5a8370|M|1980–1981|1||
+
+vehicle|Ferrari 308 GTS||GTS, GTSi and Quattrovalvole|Model paint chart
+photo|1984 308 GTS QV - front-right three-quarter.jpg|The photograph shows silver. Red dominates this folder, with one black US example.
+notes|Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the GTS launch. The later colours include the 1984 silver and 1983 Rosso Corsa revision. GT4 exclusives and off-catalogue orders are excluded.
+source|308–328 · body paint, sections 1.1 and 1.2|https://www.308-328.com/308/308specstylen.html
+paint|Rosso Corsa|FER300/600|d8231d|S|1983–1984|1||
+paint|Rosso Corsa|FER300|ca1e20|S|1981–1982|1||
+paint|Giallo|FER102|f5cb1f|S|1981|1||
+paint|Bianco|FER100|edece5|S|1981|1||
+paint|Rosso Dino|FER301|e64122|S|1981|1||
+paint|Rosso|FER304|b62a24|S|1983|1||
+paint|Blu Scuro|FER501|232f4a|S|1981|1||
+paint|Nero|FER1240|1d1f20|S|1981|1||
+paint|Argento|FER101/40C|aaafb5|M|1984|1||
+paint|Argento|FER101/C|bfc3c6|M|1981|1||
+paint|Oro Chiaro|FER104/C|b9a57f|M|1983|1||
+paint|Rosso|FER305/C|993337|M|1983|1||
+paint|Prugna|FER306/C|5a293e|M|1983|1||
+paint|Marrone|FER303/C|714933|M|1981|1||
+paint|Azzurro|FER505/C|7ea1b7|M|1983|1||
+paint|Blu Chiaro|FER503/C|315591|M|1981|1||
+paint|Blu Medio|FER506/C|456781|M|1983|1||
+paint|Blu Sera|FER504/C|2e4764|M|1981|1||
+paint|Verde Medio|FER600/C|71906e|M|1981|1||
+paint|Verde Pino|FER601/C|214d45|M|1981|1||
+paint|Verde Chiaro|FER602/C|a6b5a2|M|1983|1||
+paint|Verde Scuro|FER603/C|243c34|M|1983|1||
+paint|Verde Tenue|FER604/C|93a999|M|1983|1||
+paint|Grigio|FER700/C|71777c|M|1981|1||
+paint|Nero|FER901/C|303133|M|1983|1||
+paint|Blu Dino|106-A-72|335494|M|1977–1981|1||
+paint|Rosso|133-R-10|ae3935|M|1977–1981|1||
+paint|Rosso Chiaro|20-R-190|cd2726|S|1977–1981|1||
+paint|Rosso Dino|20-R-350|e34b27|S|1977–1981|1||
+paint|Nuovo Giallo Fly|20-Y-490|eac11d|S|1977–1981|1||
+paint|Bianco Polo Park|20-W-152|ebeadf|S|1977–1981|1||
+paint|Nero|20-B-50|222326|S|1977–1981|1||
+paint|Blu Scuro Dino|20-A-357|233d5a|S|1977–1981|1||
+paint|Azzurro Dino|20-A-349|469bc2|S|1977–1981|1||
+paint|Blu Montecarlo|20-A-548|284a75|S|1977–1981|1||
+paint|Verde Pino|106-G-30|255547|M|1977–1981|1||
+paint|Verde Medio|106-G-29|74916a|M|1977–1981|1||
+paint|Blu Sera|106-A-18|334b67|M|1977–1981|1||
+paint|Azzurro|106-A-32|86abc3|M|1977–1981|1||
+paint|Grigio Ferro|106-E-8|62666a|M|1977–1981|1||
+paint|Argento Auteuil|106-E-1|b5b9bd|M|1977–1981|1||
+paint|Marrone Dino|106-M-73|79513b|M|1977–1981|1||
+paint|Oro Chiaro|106-Y-137|b7a174|M|1977–1981|1||
+paint|Rosso Rubino|106-R-83|802a35|M|1977–1981|1||
+
+vehicle|Fiat 500||Nuova 500 L|Model references
+photo|1970 Fiat 500 L - front-right three-quarter.jpg|The 500 L appears golden yellow. Other examples are red and off-white.
+notes|Nuova 500 L, 1968–1972. Two black formulas are listed for different dates. Where tables disagree, the dates indicate confirmed overlap.
+source|500Ricambi · Fiat 500 L exterior and trim table|https://www.500ricambi.it/custom/fiat-500-modello-l/
+source|Italian Old 500 · Fiat 500 L body colours|https://italianold500.jimdoweb.com/english-1/showcase/fiat-500-l/
+source|Club Fiat 500 · dates by paint code|https://www.club-fiat-500.com/IMG/pdf/ref_peintures500_an.pdf#page=2
+paint|Giallo Positano|208|e7a523|S|1968–1972|1||
+paint|Bianco|233|e9e6da|S|1968–1972|1||
+paint|Rosso Corallo|102|ce493b|S|1968–1972|1||
+paint|Blu Scuro|456|2d435a|S|1968–1972|1||
+paint|Beige Sabbia|583|c4b496|S|1968–1972|1||
+paint|Avorio Antico|234|e2d6b7|S|1968–1972|1||
+paint|Rosso Corallo Scuro|165|a9352d|S|1971–1972|1||
+paint|Giallo Tahiti|276|e8c948|S|1971–1972|1||
+paint|Nero|600|222326|S|1971–1972|1||
+paint|Rosso Medio|115|b43f32|S|1971|1||
+paint|Blu Turchese|419|459da9|S|1968–1971|1||
+paint|Nero Acrilico|601|202124|S|1968–1971|1||
+paint|Marrone Testa di Moro|793|4b3026|S|1970–1971|1||
+paint|Blu Oriente|498|42678a|S|1970–1971|2||
+paint|Grigio Garda|604|9baba8|S|1970–1971|2||
+
+vehicle|Ford Fiesta (first gen)|fiesta|European Mk I · pre-facelift 1.1 L|Model references
+photo|1980 Fiesta L - front-right three-quarter.jpg|The L is cream. Other views show red, white and green, including a 1300 S.
+notes|The 1.1 L mesh predates the 1981 facelift. Its selection uses the standard, signal and metallic lists documented through 1980. One-letter Ford codes are partial. Plain Cardinal Red is only confirmed for the facelift. The earlier Venetian Red is the starter colour.
+source|Fiesta1 · dated Ford colour tables and workshop manuals|https://www.fiesta1.de/V1/index.php?ID=2x2&lan=en
+source|Project Bobcat · Ford Fiesta paint codes by model year|https://www.projectbobcat.com/guides/ford-fiesta-paint-codes
+paint|Venetian Red|XSC 1136|b63229|S|1976–1981|2||
+paint|Cardinal Red|R2|bf342e|S|1982|2|Only documented here after the 1981 Fiesta facelift.|
+paint|Sienna Brown|D|977054|S|1981–1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Jasmine Yellow|K|ecc345|S|1981–1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Champagne Gold|5|c7af84|M|1981–1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Graphite Grey||555861|M|1981–1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Diamond White|B|eeebe1|S|1976, 1979–1982|1||
+paint|Strato Silver|V|b7bbbd|M|1976, 1979–1982|1||
+paint|Cordoba Beige|F|d5c6a5|S|1979, 1981|1||
+paint|Cosmic Blue|Q|455978|M|1979, 1981|1||
+paint|Nevada Beige||e0cfad|S|1976|1||
+paint|Bermuda Blue||4889a7|S|1976|1||
+paint|Saturn Blue||8fa6bc|M|1976|1||
+paint|Jupiter Red||a93e3e|M|1976|1||
+paint|Signal Yellow||e99d31|S|1976|1||
+paint|Signal Green||78a13b|S|1976|1||
+paint|Helios Gold|N|bf9654|M|1976|1||
+paint|Mars Green|2|638447|M|1976|1||
+paint|Signal Orange||e36c2c|S|1976–1977|1||
+paint|Black|A|232426|S|1976, 1981–1982|1||
+paint|Java Green||779e57|S|1979|1||
+paint|Signal Red||d84027|S|1980|2||
+paint|Nova Green||78a687|M|1979|1||
+paint|Terracotta Brown||ad6043|S|1979–1981|1||
+paint|Nordic Blue||355a78|S|1979–1981|1||
+paint|Midnight Blue||233a51|S|1979–1981|1||
+paint|Solar Gold||bc9853|M|1979–1981|1||
+paint|Pigeon Grey|C|a7aaab|S|1980–1981|1||
+paint|Prairie Yellow||e6ca70|S|1980–1981|1||
+paint|Arctic Blue||93b0c1|M|1980–1981|1||
+paint|Aztec Bronze||986843|M|1980–1981|1||
+paint|Fir Green||326758|M|1980–1981|1||
+paint|Sun Red|P|d94030|S|1980–1982|1||
+paint|Crystal Green||499a83|M|1980–1982|1||
+paint|Atlantic Blue|L|3c6383|S|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Caribbean Blue||4187a8|S|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Titanium Blue||537386|M|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Venus Gold|1|b3a07b|M|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Celtic Bronze|7|8a5c40|M|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Walnut Brown||6c4c38|M|1981|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Ice Grey||ccd1d1|S|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Sand Beige||c8b594|S|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Rio Brown||794933|S|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Baltic Blue||31587d|S|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Pine Green||315c4b|S|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Glacier Blue||96b2c3|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Seeblau||5786a1|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Imperial Red||963335|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
+paint|Jade Green||598779|M|1976|2||
+
+vehicle|Mercedes-Benz 220 D||W115 saloon|Model references
+photo|1972 W115 220D - front-left three-quarter.jpg|This W115 is grey-brown. Other examples appear beige, white, green and pale blue.
+notes|W115 220 D saloon, 1968–1976. Public standard and optional paints. The /8 club restricts metallics to W114 coupés before February 1974, so the metallic entries apply only to later saloons.
+source|MB /8 Club Deutschland · dated W114 and W115 paint tables|https://daten2.verwaltungsportal.de/dateien/seitengenerator/w114_w115_farbcodes.pdf
+source|MB /8 Club Deutschland · colour illustrations|https://www.strichachtclub.de/seite/354116/farben-und-lackierungen.html
+paint|Schwarz|040|232426|S|1968–1976|1||
+paint|Dunkelblau|904|26384c|S|1968–1976|1||
+paint|Blau|903|476b87|S|1968–1976|1||
+paint|Mittelrot|516|a33834|S|1968–1976|1||
+paint|Signalrot|568|bd342e|S|1968–1976|1||
+paint|Weiss|050|e9e6db|S|1968–1975|1||
+paint|Dunkeloliv|291|434b39|S|1968–1975|1||
+paint|Dunkelrot|542|773334|S|1968–1975|1||
+paint|Tiefblau|920|2e4765|S|1968–1975|1||
+paint|Dunkelrotbraun|460|58322b|S|1968–1975|1||
+paint|Papyrusweiss|717|e2e1d5|S|1968–1975|1||
+paint|Beigegrau|726|abab9e|S|1968–1975|1||
+paint|Weissgrau|158|bcbeb9|S|1968–1972|1||
+paint|Anthrazitgrau|173|48494b|S|1968–1972|1||
+paint|Horizontblau|304|829aa5|S|1968–1972|1||
+paint|Mittelblau|350|416882|S|1968–1972|1||
+paint|Arabergrau|124|757675|S|1968–1972|1||
+paint|Hellbeige|181|d9ccb0|S|1968–1972|1||
+paint|Dunkelgrün|268|253e33|S|1968–1972|1||
+paint|Tabakbraun|423|6e5038|S|1968–1972|1||
+paint|Rot|576|b33731|S|1968–1972|1||
+paint|Hellelfenbein|670|e5dabe|S|1968–1971|1||
+paint|Hellelfenbein|623|e3d5ad|S|1971–1976|1||
+paint|Pastellweiss|131|e8e6dc|S|1972–1975|1||
+paint|Phantomgrau|733|888783|S|1972–1975|1||
+paint|Grün|860|58733e|S|1972–1975|1||
+paint|Aquablau|917|729eac|S|1972–1975|1||
+paint|Herbstbeige|430|bba785|S|1972–1975|1||
+paint|Karneolrot|514|963837|S|1972–1975|1||
+paint|Ahorngelb|606|d3af66|S|1972–1976|1||
+paint|Englischrot|504|a34230|S|1972–1976|1||
+paint|Gelb|624|e4b239|S|1972–1976|1||
+paint|Silbergrau|180|abadb1|M|1974–1975|1||
+paint|Blau|387|4e7194|M|1974–1975|1||
+paint|Byzanzgold|422|a78952|M|1974–1975|1||
+paint|Tunisbeige|462|b6a383|M|1974–1975|1||
+paint|Rot|571|9d3835|M|1974–1975|1||
+paint|Piniengrün|862|316152|M|1974–1975|1||
+paint|Anthrazitgrau|172|535a60|M|1974–1976|1||
+paint|Astralsilber|735|b8bdc1|M|1974–1976|1||
+paint|Ikonengold|419|b09955|M|1974–1976|1||
+paint|Silbergrün|861|9faca2|M|1974–1976|1||
+paint|Graublau|906|78909e|M|1974–1976|1||
+paint|Coloradobeige|470|c6ac82|S|1975–1976|1||
+paint|Classicweiss|737|e8e6db|S|1975–1976|1||
+paint|Kaledoniengrün|867|5a8251|S|1975–1976|1||
+paint|Pastellblau|922|acc4d2|S|1975–1976|1||
+paint|Cayenneorange|406|c65a29|S|1975–1976|1||
+paint|Topasbraun|424|79543a|S|1975–1976|1||
+paint|Mimosengelb|618|dcbc4a|S|1975–1976|1||
+paint|Saharagelb|673|d4ae67|S|1975–1976|1||
+paint|Pastellgrau|740|c7cac6|S|1975–1976|1||
+paint|Tiefgrün|825|2c5044|S|1975–1976|1||
+paint|Nickelgrün|870|879458|S|1975–1976|1||
+paint|Milanbraun|404|795439|M|1975–1976|1||
+paint|Brillantrot|525|9c383e|M|1975–1976|1||
+paint|Citrusgrün|874|869457|M|1975–1976|1||
+paint|Zypressengrün|876|4e6052|M|1975–1976|1||
+paint|Magnetitblau|931|30455c|M|1975–1976|1||
+
+vehicle|Mercedes-Benz W123|w123|W123 · early 230 E|Model references
+photo|1982 240D W123 - side.jpg|The 240 D appears white. Other shots show cream, light yellow, bronze and blue-grey cars.
+notes|The round-lamp 230 E is represented from its 1980 launch to August 1982. The game keeps colours offered during that window, including the June 1982 additions. The full saloon chart covers part-years through 1984.
+source|Verein für Freunde des W123 · Kaufberatung, pp. 46–47|https://doczz.net/doc/5981570/vfw123--kaufberatung-02-16.qxd---verein-f%C3%BCr-freunde-des-w...
+source|AutoEncyclopédie · W123 exterior paint by year|https://www.autoencyclopedie.com/coloris-mercedes-benz-w123
+source|Mercedes-Benz 123-series saloons · 230 E introduction and 1982 lamp change|https://500sec.com/model-history-the-saloons-of-the-mercedes-benz-123-series/
+paint|Hellelfenbein|623|e3d5ad|S|1976–1984|1||
+paint|Anthrazitgrau|172|535a60|M|1976–1984|1||
+paint|Diamantblau|355|809bac|M|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Sandbeige|444|d0bda0|S|1982–1984|1||
+paint|Champagner|473|c5af87|M|1979–1984|1||
+paint|Manganbraun|480|655449|M|1979–1984|1||
+paint|Barolorot|540|6b2b33|S|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Signalrot|568|bd342e|S|1976–1984|1||
+paint|Altrot|585|833338|S|1982–1984|1||
+paint|Astralsilber|735|b8bdc1|M|1976–1984|1||
+paint|Classicweiß|737|e8e6db|S|1976–1984|1||
+paint|Liasgrau|751|b3b4af|S|1982–1984|1||
+paint|Zypressengrün|876|4e6052|M|1976–1984|1||
+paint|Petrol|877|3d6666|M|1979–1984|1||
+paint|Silberdistel|881|a2b0a0|M|1979–1984|1||
+paint|Surfblau|900|8eb2bb|S|1982–1984|1||
+paint|Dunkelblau|904|26384c|S|1976–1984|1||
+paint|Silberblau|930|8ea8b9|M|1979–1984|1||
+paint|Lapisblau|932|425e82|M|1979–1984|1||
+paint|Schwarz|040|222326|S|1976–1984|1||
+paint|Blauschwarz|199|323941|M|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Labradorblau|312|536e84|S|1982–1984|1||
+paint|Milanbraun|404|795439|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Cayenneorange|406|c65a29|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Ikonengold|419|b09955|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Topasbraun|424|79543a|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Braun|427|745344|S|1982–1984|1||
+paint|Maroonbraun|459|593f38|S|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Coloradobeige|470|c6ac82|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Goldbraun|476|a07645|S|1979–1982|1||
+paint|Moorbraun|479|4e3828|S|1979–1981|1||
+paint|Apricotorange|482|d9804d|S|1979–1981|1||
+paint|Orientrot|501|8b2c2d|S|1979–1984|1||
+paint|Englischrot|504|a34230|S|1976–1982|1||
+paint|Mittelrot|516|a33834|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Brillantrot|525|9c383e|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Inkarot|581|923933|M|1979–1981|1||
+paint|Ahorngelb|606|d3af66|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Mimosengelb|618|dcbc4a|S|1976–1981|1||
+paint|Gelb|624|e4b239|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Saharagelb|673|d4ae67|S|1976–1984|1||
+paint|Heliosgelb|680|ecc659|S|1979–1982|1||
+paint|Weizengelb|681|dcc795|S|1979–1984|1||
+paint|Taigabeige|684|cdbb93|S|1979–1984|1||
+paint|Rauchsilber|702|afa798|M|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Pastellgrau|740|c7cac6|S|1976–1982|1||
+paint|Riedgrün|803|748678|S|1982–1984|1||
+paint|Eibengrün|822|35503b|S|1982–1984|1||
+paint|Tiefgrün|825|2c5044|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Silbergrün|861|9faca2|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Kaledoniengrün|867|5a8251|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Nickelgrün|870|879458|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Citrusgrün|874|869457|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Mangogrün|875|a6a849|S|1979–1982|1||
+paint|Agavengrün|880|5d7541|S|1979–1982|1||
+paint|Blau|903|476b87|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Graublau|906|78909e|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Pastellblau|922|acc4d2|S|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Nautikblau|929|335072|M|1984|1|Introduced after the September 1982 W123 facelift.|
+paint|Magnetitblau|931|30455c|M|1976–1979|1|Discontinued before the 230 E entered production in 1980.|
+paint|Chinablau|934|708fa7|S|1979–1982|1||
+paint|Hansablau|940|4a7693|S|1979–1982|1||
+paint|Pajettrot|587|87353a|M|1984|2|Introduced after the September 1982 W123 facelift.|
+
+vehicle|Peugeot 103||SP and SPR|Model references
+photo|1981 Peugeot 103 SP - left side.jpg|The photograph shows a dark blue frame. Other references show turquoise and green frames with contrasting decals.
+notes|SP and SPR frame colours. Decals and trim varied over time. Later SP2, SP3 and SPX releases are excluded.
+source|Mobylette Mag, Peugeot 103 SP variants|https://www.mobylette-mag.fr/constructeurs/peugeot-103-sp-toutes-les-versions-de-cette-mobylette-mythique/
+source|Peugeot 103, SP and SPR changes from 1981|https://fr.wikipedia.org/wiki/Peugeot_103
+paint|Vert métallisé||3d8879|M|1977|1||
+paint|Bleu métal (SPR)||337ea2|M|1979|1||
+paint|Bleu nuit||233e6d|U|1981|2||
+paint|Rouge Tison||bc3928|U|1981|2||
+paint|Noir||222426|U|1981|2||
+paint|Bleu clair||65adca|U|1981|2||
+paint|Blanc||e8e8e2|U|1981|2||
+
+vehicle|Peugeot 205||1983–1984|Model references
+photo|1983 Peugeot 205 GL - front left three quarter.jpg|The photograph shows a light blue car. Other GL and GR examples are white, beige, silver or charcoal.
+notes|Early 205 model-level paint records, without a complete GL/GR trim matrix. Rouge Vallelunga also appeared on the 1984 GTI. Later trim-specific paint names are excluded.
+source|Peinturevoiture, Peugeot 205 in 1983|https://code.peinturevoiture.fr/modele/684-205?annee=1983
+source|Peinturevoiture, Peugeot 205 in 1984|https://code.peinturevoiture.fr/modele/684-205?annee=1984
+source|autoEncyclopédie, Peugeot 205 paint code register|https://www.autoencyclopedie.com/coloris-peugeot-205
+paint|Blanc Meije|EWT|e9e6d9|S|1983|1||
+paint|Beige Antilope|EDW|c6b698|S|1983|1||
+paint|Bordeaux|EJC|82313b|S|1983|1||
+paint|Bleu Ming|EMH|7796ae|M|1983|1||
+paint|Gris Graphite|ETW|50565a|M|1983|1||
+paint|Noir Onyx|EXY|242527|S|1983|1||
+paint|Gris Futura|ETP|b8bcc1|M|1984|2||
+paint|Rouge Vallelunga|EKB|bd2928|S|1984|2||
+
+vehicle|Peugeot 305||1978–1984|Model references
+photo|Peugeot 305 phase 2 - front right.jpg|The photograph shows a red saloon. Other views include silver, white, brown and dark blue.
+notes|The dates cover early and facelifted 305s. The 305 register dates Rouge Vallelunga to 1985, so the red example cannot identify that code.
+source|autoEncyclopédie, Peugeot 305 paint codes and model years|https://www.autoencyclopedie.com/coloris-peugeot-305
+paint|Blanc Alaska|204|ece9db|S|1978–1982|1||
+paint|Blanc Meije|EWT|e9e6d9|S|1983–1984|1||
+paint|Beige métallisé|577|b8ac94|M|1980–1982|1||
+paint|Beige Antilope|EDW|c6b698|S|1981–1984|1||
+paint|Beige Airin|ECV|c1b7a6|M|1983–1984|1||
+paint|Beige Perlé|537|c3b398|M|1978–1980|1||
+paint|Bleu Aurore|561|91abc1|M|1978–1979|1||
+paint|Bleu Cascade|ELJ|899fb2|M|1980–1984|1||
+paint|Bleu Galaxie|227|29334d|S|1978–1982|1||
+paint|Bleu Ming|EMH|7796ae|M|1983–1984|1||
+paint|Bleu Magellan|ELS|516f93|S|1983–1984|1||
+paint|Bleu Rhapsodie|228|566e8f|M|1981–1982|1||
+paint|Bordeaux|EJC|82313b|S|1983–1984|1||
+paint|Brun Doré|519|985d3a|M|1978–1980|1||
+paint|Brun Macao|EEK|65493d|S|1983–1984|1||
+paint|Gris Boréal|576|b7bfc2|M|1980–1982|1||
+paint|Gris Clair|521|b9c2c8|M|1978–1980|1||
+paint|Gris Fumé|ETR|7d7b76|M|1983–1984|1||
+paint|Gris Futura|ETP|b8bcc1|M|1983–1984|1||
+paint|Ivoire|273|eadaad|S|1978–1981|1||
+paint|Jaune Forsythia|217|e3d17c|S|1980–1982|1||
+paint|Mandarine|205|e9841e|S|1978–1979|1||
+paint|Noir|200|232426|S|1978–1984|1||
+paint|Rouge Féria|EJE|c6382d|S|1983–1984|1||
+paint|Rouge Persan|246|9b302f|S|1978–1982|1||
+paint|Terre de Sienne|582|8e5039|M|1980–1982|1||
+paint|Vert Doré|510|a4ae79|M|1978–1980|1||
+paint|Vert Jade|575|96a28e|M|1980–1982|1||
+paint|Vert Savane|293|68744b|S|1981–1982|1||
+
+vehicle|Peugeot 504|peugeot504|504 GL 2.0 · 1976–79 saloon|Model references
+photo|stock-photo-depok-indonesia-february-photograph-of-an-old-blue-peugeot-car-becoming-an-antique-2579844249.jpg|The photograph shows dark blue. Other examples include green, turquoise, silver and white.
+notes|The game uses the 1976–79 GL saloon. The first ten colours appear in the 1979 French GL/TI table, with Noir by special order. The 1977 and 1978 Dutch charts document additional European GL choices. Earlier and later saloon colours are retained for reference.
+source|Peugeot France, 1979 504 teintes et garnitures, pp. 2–3|https://peugeot504.info/wp-content/uploads/2022/06/1979-Accessories-Colors-Uph-Saloon-Wagon-FR.pdf#page=2
+source|Peugeot France, 1980 504 teintes et garnitures, pp. 2–3|https://peugeot504.info/wp-content/uploads/2024/06/1980-Accessories-Colors-Uph-Saloon-Wagon-FR.pdf#page=2
+source|Peugeot, 1981 French 504/505 order matrix, Dutch edition p. 6|https://peugeot504.info/wp-content/uploads/2022/06/1981-Colors-Uph-Saloon-Wagon-NL.pdf#page=7
+source|Peugeot France, launch 504 saloon order chart, June 1968 p. 124|https://peugeot504.info/wp-content/uploads/2022/06/1968-Colors-Uph-Saloon-F.pdf#page=2
+source|Peugeot, 1977 504 GL/TI order sheet, Dutch edition p. 2|https://peugeot504.info/wp-content/uploads/2023/02/1977-Colors-Saloon-Wagon-NL.pdf#page=2
+source|Peugeot, 1978 504 GL/TI order sheet, Dutch edition p. 2|https://peugeot504.info/wp-content/uploads/2022/06/1978-Colors-Uph-Saloon-Wagon-NL.pdf#page=2
+source|Peugeot paint code cross-reference, 1964–85|https://peugeot504.info/wp-content/uploads/2022/06/1964-1985-Colors.pdf
+paint|Blanc Alaska|204|ece9db|S|1979|1||
+paint|Rouge Amarante|206|7d2a2b|S|1979|1||
+paint|Bleu Galaxie|227|29334d|S|1979|1||
+paint|Bleu Glacier|677|899ebb|M|1979|1||
+paint|Beige Perlé|537|c3b398|M|1979|1||
+paint|Ivoire|273|eadaad|S|1979|1||
+paint|Vert Argenté|674|9db4ac|M|1979|1||
+paint|Brun Doré|519|985d3a|M|1979|1||
+paint|Gris Clair|521|b9c2c8|M|1979|1||
+paint|Noir|200|232426|S|1979|1||
+paint|Brun Sangria|277|483333|S|1980|2|Later 504 saloon chart, outside the 1976–79 GL period.|
+paint|Bleu Aurore|561|91abc1|M|1978|6||
+paint|Vert Doré|510|a4ae79|M|1977|5||
+paint|Bleu Cascade|578|899fb2|M|1981|3|Later 504 saloon chart, outside the 1976–79 GL period.|
+paint|Vert Jade|575|96a28e|M|1981|3|Later 504 saloon chart, outside the 1976–79 GL period.|
+paint|Beige métallisé|577|b8ac94|M|1981|3|Later 504 saloon chart, outside the 1976–79 GL period.|
+paint|Gris Boréal|576|b7bfc2|M|1981|3|Later 504 saloon chart, outside the 1976–79 GL period.|
+paint|Aigue Marine|1159|77aaa6|S|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Beige Céramique|1164|d8d0bb|S|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Bleu Caraïbe|1161|365e7e|S|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Vert Fusain|1167|355548|S|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Bleu métallisé|1158|8aabbe|M|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Gris métallisé|1137|a8abad|M|1968|4|Launch model, outside the 1976–79 GL chart.|
+paint|Mandarine|205|e47a29|S|1977|5||
+paint|Jaune Primevère|1419|d0cf42|S|1977|5||
+paint|Vert Acacia||6b853b|S|1977|5||
+paint|Bleu Azur||466886|M|1977|5||
+paint|Brun Onyx||503838|M|1977|5||
+
+vehicle|Peugeot 505||1981–1984|Model references
+photo|1982 Peugeot 505 - left side.jpg|The photograph shows a sea-green saloon. Other examples appear silver, white, pale blue or brown.
+notes|The ten 1981 colours are listed for the 505 GR and GRD in a factory chart explicitly covering France. The 1984 additions come from the model-specific paint register.
+source|Peugeot, 1981 French 504/505 order matrix, Dutch edition p. 6|https://peugeot504.info/wp-content/uploads/2022/06/1981-Colors-Uph-Saloon-Wagon-NL.pdf#page=7
+source|NuancierPeinture, Peugeot 505 colour years|https://www.nuancierpeinture.fr/voiture/054/505.html
+source|Peugeot, 1981 Belgian 505 paint swatches|https://peugeot504.info/wp-content/uploads/2022/06/1981-Colors-Uph-Coupe-Convertible-B.pdf#page=2
+paint|Blanc Alaska|204|ece9db|S|1981|1||
+paint|Ivoire|273|eadaad|S|1981|1||
+paint|Bleu Galaxie|227|29334d|S|1981|1||
+paint|Brun Sangria|277|483333|S|1981|1||
+paint|Beige métallisé|577|b8ac94|M|1981|1||
+paint|Bleu Cascade|578|899fb2|M|1981|1||
+paint|Gris Boréal|576|b7bfc2|M|1981|1||
+paint|Vert Jade|575|96a28e|M|1981|1||
+paint|Terre de Sienne|582|8e5039|M|1981|1||
+paint|Noir|200|232426|S|1981|1||
+paint|Bleu Ming|EMH|7796ae|M|1984|2||
+paint|Gris Futura|ETP|b8bcc1|M|1984|2||
+
+vehicle|Peugeot J7|j7|J7 panel van|Model references
+photo|1974 Peugeot J7 - left side.jpg|The photograph shows a blue panel van. Others are cream or white, with some two-tone conversions and emergency vehicles.
+notes|Only 1,400/1,800 kg panel-van colours in the European manual and catalogue. The green minibus, camper conversions, fire and police liveries are excluded. The dates for Bleu Tahiti and Gris Perle give the production window, not a claim of continuous availability.
+source|Peugeot J7 technical manual, exterior finishes p. 98|https://media.franzose.com/books/Peugeot/J5-J7/147%20Peugeot%20J7%20Technisch%20817-V1.pdf#page=98
+source|Peugeot 1978/79 colour and trim chart, J7 panel van section|https://peugeot504.info/wp-content/uploads/2023/10/1978-1979-Colors-Uph-Saloon-Wagon-NL.pdf#page=2
+paint|Beige Céramique||d8d0bb|S|1978–1979|2||
+paint|Gris Perle|1142|c6c8c6|S|1965–1980|1||
+paint|Bleu Tahiti|1094|408ca7|S|1965–1980|1||
+paint|Bleu Caraïbes||365e7e|S|1978–1979|2||
+
+vehicle|Peugeot J9||1984|Model references
+photo|1981 Peugeot J9 - front left.jpg|The photograph shows a light blue panel van. Other vans are predominantly cream or white, with police vans in a separate blue and white livery.
+notes|Peugeot’s August 1983 German order chart documents public European J9 panel-van options. Beige Céramique and Bleu Ciel were standard there. French order codes remain unconfirmed. Bleu Cascade on the same spread is for the 504 pickup only.
+source|Peugeot Talbot Deutschland, Farben und Polster 1984, both pages|https://peugeot504.info/wp-content/uploads/2023/02/1984-Colors-Commercial-Range-D.pdf
+paint|Beige Céramique|264|d8d0bb|S|1984|1||
+paint|Bleu Ciel|291|a7bfd0|S|1984|1||
+paint|Blanc|274|e9e6d9|S|1984|1||
+paint|Bleu Caraïbes|261|365e7e|S|1984|1||
+paint|Rouge Corail|244|c84c38|S|1984|1||
+paint|Jaune Maïs|030|e6b65a|S|1984|1||
+paint|Orange|031|d77d34|S|1984|1||
+paint|Beige Perlé|537|c3b398|M|1984|1||
+
+vehicle|Porsche 911 Targa||911 SC Targa|Model references
+photo|1983 911 SC Targa - side.jpg|The SC Targa is dark grey. Other photos show blue, green and silver cars with contrasting roofs.
+notes|911 SC Targa. Porsche's 1978 brochure lists each body shade with V9 roof trim. Later colours use Porsche's model-year paint tables, through the final SC model year. P6 is a sales code. Custom paint-to-sample is excluded.
+source|Porsche · 1978 911 SC/Turbo colour combinations, Targa column|https://files.porsche.com/f/332100/ceb8f9e68d/911-g-1978-colour-information-de-int-fr-it.pdf#page=10
+source|Porsche · 911 G-series exterior paints by year, section 3.3.2|https://files.porsche.com/f/332100/2d19c5bf99/911-g-overview-paint-colours.pdf
+paint|Guards Red|027|c72c28|S|1980–1983|2||
+paint|Black|700|242527|S|1980–1983|2||
+paint|Grand Prix White|908|eae7dc|S|1980–1983|2||
+paint|Continental Orange|107|df722d|S|1978|2||
+paint|Fern Green|273|467d48|S|1978|2||
+paint|Apple Green|P6|79ab4e|S|1978|1||
+paint|Talbot Yellow|106|e9c743|S|1980|2||
+paint|Cashmere Beige|502|c6b696|S|1980|2||
+paint|Olive Green|274|636d40|S|1980|2||
+paint|Bitter Chocolate|408|574137|S|1980|2||
+paint|Mocha Brown|451|554037|S|1980|2||
+paint|Petrol Blue|376|366b77|M|1980|2||
+paint|Light Green|275|96b49b|M|1980|2||
+paint|Oak Green|265|485e4b|M|1980|2||
+paint|Silver|936|b6babe|M|1980|2||
+paint|Copper Brown|443|a36c4b|M|1980|2||
+paint|Viper Green Diamond|264|65a73b|M|1980|2||
+paint|Lilac|601|936084|S|1980|2||
+paint|Opal|463|bbb3a5|M|1980|2||
+paint|Tobacco|464|83604b|M|1980|2||
+paint|Arrow Blue|305|2862a1|S|1980–1982|2||
+paint|Minerva Blue|304|5796bb|M|1980–1982|2||
+paint|Light Blue|30T|99bac9|M|1980–1982|2||
+paint|Black Metallic|708|2a2c2e|M|1980–1982|2||
+paint|Chiffon White|182|e6dec4|S|1981–1983|2||
+paint|Moss Green|20C|304b41|M|1981–1983|2||
+paint|Platinum|655|c0b59f|M|1981–1983|2||
+paint|Pewter|956|989793|M|1981–1983|2||
+paint|Mint Green|20A|90b6a2|S|1981–1982|2||
+paint|Bamboo Beige|523|cebb96|S|1981–1982|2||
+paint|Burnus Brown|524|825d45|S|1981–1982|2||
+paint|Pacific Blue|31G|406782|M|1981–1982|2||
+paint|Rosewood|474|654439|M|1981–1982|2||
+paint|Wine Red|895|813742|M|1981–1982|2||
+paint|Glacier Blue|32Z|8daac3|S|1983|2||
+paint|Slate Blue|661|586c84|M|1983|2||
+paint|Quartz Grey|662|675b55|M|1983|2||
+paint|Ruby Red|810|a02842|M|1983|2||
+paint|Brick Red|811|953f36|M|1983|2||
+paint|Light Bronze|966|c2a582|M|1983|2||
+
+vehicle|PTT postal van||Renault 4 F4, French postal service|Service livery
+photo|Renault 4 F4 PTT blue logo - left side period.jpg|The photograph shows yellow and a blue insignia. The Acadiane and Estafette also show postal yellow.
+notes|Code 030 belongs to Renault. The photos do not establish the Citroën paint code. Omit later La Poste lettering.
+source|Renault 4 · fourgonnette paint chart, reference 030|https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-informations-detaillees
+source|Renault 4 · photographic chart|https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-galeries-des-teintes-existantes
+source|Comité pour l’histoire de La Poste · yellow and the postal bird|https://comitehistoire.laposte.fr/foire-aux-questions-postales/
+paint|Jaune PTT|030|e8b92c|L|1984|1||Postal insignia:2c568a
+
+vehicle|Renault 11|renault11|R11 GTL · phase 1|Model references
+photo|1984 Renault 11 GTL - left side.jpg|The photograph shows a burgundy GTL. Other examples appear blue and silver.
+notes|French phase 1 GTL, 1983–84. The French brochure confirms Azur 466 and Épicéa 918. The GTL column excludes Versailles and Nuage.
+source|R11 (1983 - 1988) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/r11-1983-1988/
+source|Renault 11, 1984 French catalogue, page 12|https://autocatalogarchive.com/wp-content/uploads/2022/02/Renault-11-1984-FR-.pdf#page=12
+source|Renault 9 et 11 Club de France, Phase 1|https://www.renault-9-11.fr/maronze/html/guide/ph1.htm
+source|Année-Modèle 1984 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Bordeaux|721|792b35|S|1984|1||
+paint|Noir|694|242528|S|1984|1||
+paint|Champagne|161|c3b28f|M|1984|1||
+paint|Schiste|402|596f84|M|1984|1||
+paint|Azur|466|7799b9|M|1984|2||
+paint|Gris Argent|620|b3b8bd|M|1984|1||
+paint|Vert Épicéa|918|4b6555|M|1984|2||
+paint|Bleu Angers|483|375373|S|1983|1||
+paint|Bleu Baltique|490|859eb0|M|1983|1||
+paint|Gris Acier|618|767f87|M|1983|1||
+
+vehicle|Renault 12||R12 Break|Model references
+photo|1973 Renault 12 Break civilian - front-left three-quarter.jpg|The photograph shows a pale blue estate. Other references include brown and white cars and separate police liveries.
+notes|French civilian Break, principally L and TL, 1971–80. Jaune Citron 301 was available on the Break LN and TN. The black-and-white police and blue gendarmerie cars have separate fleet finishes.
+source|R12 (1969 - 1980) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/berlines/r12-1969-1980/
+source|Guide Automobiles Anciennes · Paris Police 1975 estate|https://www.guide-automobiles-anciennes.com/VOITURE/renault-12-break-pie-police-1909.htm
+paint|Blanc|355|eae9df|S|1973|1||
+paint|Bleu clair|456|7aaac2|S|1973|1||
+paint|Rouge|733|b73332|S|1973|1||
+paint|Gris métallisé|651|b6b9bb|M|1973|1||
+paint|Vert Dordogne|947|638473|M|1973|1||
+paint|Noir|699|212324|S|1973|1||
+paint|Daim|111|b49b78|S|1977|1||
+paint|Jaune Tournesol|308|dfbc36|S|1977|1||
+paint|Jaune Pamplemousse|310|e5b94b|S|1977|1||
+paint|Orange Andalou|318|d65c27|S|1977|1||
+paint|Bleu Royal|421|30568b|S|1977|1||
+paint|Bleu foncé|460|334f6b|S|1977|1||
+paint|Vert Jardin|907|61a349|S|1977|1||
+paint|Beige métallisé|134|a5785e|M|1977|1||
+paint|Bleu métallisé|414|829caf|M|1977|1||
+paint|Gris métallisé|602|b2b5b3|M|1977|1||
+paint|Vert métallisé|910|8bb790|M|1977|1||
+paint|Crème|340|e6d6af|S|1972|1||
+paint|Bleu RAF|442|586f80|M|1972|1||
+paint|Bleu clair|446|9cb9c4|S|1971|1||
+paint|Gris Sauge|645|a3aca1|S|1971|1||
+paint|Rouge|717|b63b35|S|1971|1||
+paint|Vert foncé|942|375542|S|1971|1||
+paint|Gris métallisé|686|b0b2b1|M|1971|1||
+paint|Bleu clair|410|8bb6ca|S|1974|1||
+paint|Jaune Citron|301|e2cd45|S|1975|1||
+paint|Vert Laitue|913|8fb555|S|1978|1||
+paint|Saintonge|118|b5a284|M|1978|1||
+paint|Bleu Touareg|464|31577c|S|1979|1||
+paint|Marron glacé|122|886655|M|1979|1||
+paint|Gris Élysée|674|696f74|M|1979|1||
+paint|Beige|170|cec0a5|S|1980|1||
+paint|Blanc|319|eee9dc|S|1980|1||
+paint|Tilleul|372|c5c963|S|1980|1||
+paint|Bleu Océan|430|397897|S|1980|1||
+paint|Rouge|705|c63b2e|S|1980|1||
+paint|Vert|921|529459|S|1980|1||
+paint|Agate|367|a59a66|M|1980|1||
+paint|Ardoise|475|515b68|M|1980|1||
+paint|Gris Argent|620|b3b8bd|M|1980|1||
+paint|Vert Algue|977|638765|M|1980|1||
+paint|Police pie||e5e3d9|L|1975|2||Black panels:232426
+
+vehicle|Renault 14||1976–1983|Model references
+photo|1980 Renault 14 TL - front three-quarter.jpg|The photograph shows vivid red. The other references include bright green and a warm white.
+notes|French TL and GTL, 1976–83. Omit the TS-only black finish.
+source|R14 (1976 - 1983) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/r14-1976-1983/
+paint|Blanc|319|eee9dc|S|1981|1||
+paint|Beige|170|cec0a5|S|1981|1||
+paint|Tilleul|372|c5c963|S|1981|1||
+paint|Bleu Océan|430|397897|S|1981|1||
+paint|Rouge|705|c63b2e|S|1981|1||
+paint|Vert|921|529459|S|1981|1||
+paint|Perle|154|c3c3bb|M|1981|1||
+paint|Agate|367|a59a66|M|1981|1||
+paint|Ardoise|475|515b68|M|1981|1||
+paint|Gris Acier|618|767f87|M|1981|1||
+paint|Gris Argent|620|b3b8bd|M|1981|1||
+paint|Vert Algue|977|638765|M|1981|1||
+paint|Blanc|355|eae9df|S|1983|1||
+paint|Bleu Angers|483|375373|S|1983|1||
+paint|Bordeaux|721|792b35|S|1983|1||
+paint|Schiste|402|596f84|M|1983|1||
+paint|Bleu Baltique|490|859eb0|M|1983|1||
+paint|Vert Mousse|914|819476|M|1983|1||
+paint|Curry|156|c8a96b|S|1982|1||
+paint|Champagne|161|c3b28f|M|1982|1||
+paint|Bleu Abysse|484|354966|M|1982|1||
+paint|Vert Épicéa|918|4b6555|M|1982|1||
+paint|Jaune Tournesol|308|dfbc36|S|1979|1||
+paint|Bleu Touareg|464|31577c|S|1979|1||
+paint|Vert Laitue|913|8fb555|S|1979|1||
+paint|Saintonge|118|b5a284|M|1979|1||
+paint|Marron glacé|122|886655|M|1979|1||
+paint|Gris Élysée|674|696f74|M|1979|1||
+paint|Daim|111|b49b78|S|1977|1||
+paint|Orange Andalou|318|d65c27|S|1977|1||
+paint|Bleu Royal|421|30568b|S|1977|1||
+paint|Bleu foncé|460|334f6b|S|1977|1||
+paint|Vert Jardin|907|61a349|S|1977|1||
+paint|Bleu métallisé|412|76a2ba|M|1977|1||
+paint|Gris métallisé|616|b2b5b3|M|1977|1||
+paint|Cuivre|700|b46a45|M|1977|1||
+paint|Vert métallisé|920|488865|M|1977|1||
+paint|Jaune Pamplemousse|310|e5b94b|S|1976|1||
+
+vehicle|Renault 16||1965–1980|Model references
+photo|1976 Renault 16 TL civilian body reference - side.jpg|The photograph shows pale green. Other references include darker greens and monochrome images.
+notes|French civilian range, 1965–80. Match early Base and Super or later TL colours to the car. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share the same game swatch. When activating the R16, select the code for the chosen year and restrict the other to reference use.
+source|R16 (1965 - 1980) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/routi%C3%A8res/r16-1965-1980/
+source|Renault 16 Farben|https://renault16.de/renault-16/farben/
+source|R16 Site, colours|https://www.r16site.com/facts/colors.htm
+paint|Blanc|377|e6e4d7|S|1965|1||
+paint|Bleu métallisé|420|87abc1|M|1965|1||
+paint|Vert foncé|936|365b46|S|1965|1||
+paint|Gris Baltique|654|a7b3bb|M|1965|1||
+paint|Jaune|378|e7d69c|S|1965|1||
+paint|Rouge|719|c82f25|S|1965|1||
+paint|Rouge|717|b63b35|S|1966|1||
+paint|Gris|660|62676a|S|1966|1||
+paint|Prune|723|704454|M|1966|1||
+paint|Beige métallisé|124|c3b498|M|1966|1||
+paint|Bleu Marine|426|273d5d|S|1967|1||
+paint|Bordeaux|721|792b35|S|1967|1||
+paint|Vert foncé|939|344b42|S|1967|1||
+paint|Blanc|322|e9e5d6|S|1968|1||
+paint|Bleu clair|440|9cbacb|S|1968|1||
+paint|Bleu gris métallisé|435|90a3ad|M|1968|1||
+paint|Vert foncé|951|2f5442|S|1968|1||
+paint|Rouge|728|bd3b31|S|1969|1||
+paint|Vert foncé|942|375542|S|1969|1||
+paint|Gris Sauge|645|a3aca1|S|1971|1||
+paint|Noir|699|212324|S|1971|1||
+paint|Bleu Roy|448|345881|S|1971|1||
+paint|Gris métallisé|686|b0b2b1|M|1971|1||
+paint|Crème|340|e6d6af|S|1972|1||
+paint|Bleu RAF|442|586f80|M|1972|1||
+paint|Bleu clair|456|7aaac2|S|1973|1||
+paint|Rouge|733|b73332|S|1973|1||
+paint|Bleu métallisé|457|7298b3|M|1973|1||
+paint|Gris métallisé|651|b6b9bb|M|1973|1||
+paint|Vert Dordogne|947|638473|M|1973|1||
+paint|Jaune Citron|301|e2cd45|S|1974|1||
+paint|Bleu clair|410|8bb6ca|S|1974|1||
+paint|Beige métallisé|113|996f54|M|1974|1||
+paint|Prune|708|73444f|M|1974|1||
+paint|Vert Bornéo|906|4c775b|M|1974|1||
+paint|Blanc|355|eae9df|S|1975|1||
+paint|Bleu métallisé|407|849eb4|M|1975|1||
+paint|Gris métallisé|602|b2b5b3|M|1975|1||
+paint|Vert métallisé|901|5d9e79|M|1975|1||
+paint|Blanc|319|eee9dc|S|1976|1||
+paint|Daim|111|b49b78|S|1976|1||
+paint|Jaune Pamplemousse|310|e5b94b|S|1976|1||
+paint|Rouge|705|c63b2e|S|1976|1||
+paint|Beige métallisé|151|a37d63|M|1976|1||
+paint|Bleu métallisé|412|76a2ba|M|1976|1||
+paint|Gris métallisé|616|b2b5b3|M|1976|1||
+paint|Vert métallisé|920|488865|M|1976|1||
+paint|Orange Andalou|318|d65c27|S|1977|1||
+paint|Bleu Royal|421|30568b|S|1977|1||
+paint|Bleu foncé|460|334f6b|S|1977|1||
+paint|Jaune Tournesol|308|dfbc36|S|1978|1||
+paint|Bleu Touareg|464|31577c|S|1978|1||
+paint|Saintonge|118|b5a284|M|1978|1||
+paint|Marron glacé|122|886655|M|1979|1||
+paint|Gris Élysée|674|696f74|M|1979|1||
+paint|Vert|921|529459|S|1979|1||
+paint|Beige|170|cec0a5|S|1980|1||
+paint|Bleu Océan|430|397897|S|1980|1||
+paint|Noir|694|242528|S|1980|1||
+paint|Ardoise|475|515b68|M|1980|1||
+paint|Gris Argent|620|b3b8bd|M|1980|1||
+paint|Vert Algue|977|638765|M|1980|1||
+
+vehicle|Renault 25||1984|Model references
+photo|1984 Renault 25 V6 - left side auction.jpg|The photograph shows a teal green car. Other examples appear burgundy, silver, blue and black.
+notes|French phase 1, 1984. The French colour history includes Bordeaux 721 in 1984, while the model chart lists it under the next model year. Excludes Titien and later revisions.
+source|R25 (1984 - 1992) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/routi%C3%A8res/r25-1984-1992/
+source|Renault 25, French colour history and owners’ club table|https://fr.wikipedia.org/wiki/Renault_25
+source|Année-Modèle 1985 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1985/
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Gris Nuage|624|a7a9a8|M|1984|1||
+paint|Sépia|659|a69a9d|M|1984|1||
+paint|Beige Aurore|116|bba88c|M|1984|1||
+paint|Schiste|402|596f84|M|1984|1||
+paint|Gris Argent|620|b3b8bd|M|1984|1||
+paint|Noir|694|242528|S|1984|1||
+paint|Vert Lagon|979|49776e|M|1984|1||
+paint|Bordeaux|721|792b35|S|1984|2||
+
+vehicle|Renault 4||1977–1984|Model references
+photo|1983 Renault 4 - front right.jpg|The photograph shows warm beige. Other references include white, red, green and blue cars.
+notes|French phase 3 and 3bis civilian TL and GTL through 1984. Fleet liveries and unconfirmed repaints are excluded.
+source|R4 Phase 3bis (1981 - 1992) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r4-phase-3bis-1981-1992/
+source|R4 Phase 3 (1974 - 1981) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r4-phase-3-1974-1981/
+source|La 4L de Sylvie, Renault 4 paint chart|https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-informations-detaillees
+source|Année-Modèle 1984 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Bleu Versailles|417|727fa7|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Bleu Baltique|479|7e9eaf|M|1984|1||
+paint|Bleu Angers|483|375373|S|1983|1||
+paint|Vert Mousse|919|819476|M|1983|1||
+paint|Blanc|319|eee9dc|S|1982|1||
+paint|Curry|156|c8a96b|S|1982|1||
+paint|Céladon|916|a4b89c|S|1982|1||
+paint|Daim|111|b49b78|S|1977|2||
+paint|Jaune Pamplemousse|310|e5b94b|S|1977|2||
+paint|Bleu foncé|460|334f6b|S|1977|2||
+paint|Vert Jardin|907|61a349|S|1977|2||
+paint|Beige métallisé|134|a5785e|M|1977|2||
+paint|Bleu métallisé|414|829caf|M|1977|2||
+paint|Orange Andalou|318|d65c27|S|1978|2||
+paint|Jaune Tournesol|308|dfbc36|S|1979|2||
+paint|Groseille|722|a93a45|S|1979|2||
+paint|Bleu Touareg|464|31577c|S|1979|2||
+paint|Vert Laitue|913|8fb555|S|1979|2||
+paint|Marron glacé|121|886655|M|1979|2||
+paint|Tilleul|372|c5c963|S|1980|2||
+paint|Bleu Océan|430|397897|S|1980|2||
+paint|Brume|465|b0c9cf|S|1980|2||
+paint|Vert|921|529459|S|1980|2||
+paint|Ardoise|422|515b68|M|1980|2||
+paint|Gris métallisé|602|b2b5b3|M|1980|2||
+paint|Jacinthe|480|899db5|S|1981|2||
+paint|Perle|160|ad8c7f|M|1981|2||
+
+vehicle|Renault 4 F4||F4 fourgonnette|Model references
+photo|1983 Renault 4 F4 - front right side.jpg|The photograph shows a white van. Other examples include beige, postal yellow and EDF blue.
+notes|French civilian F4 van through 1984. Excludes PTT and EDF fleet colours. The 1986 examples were used only for body details.
+source|R4 Phase 3bis (1981 - 1992) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r4-phase-3bis-1981-1992/
+source|R4 Phase 3 (1974 - 1981) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r4-phase-3-1974-1981/
+source|La 4L de Sylvie, Renault 4 paint chart|https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-informations-detaillees
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Bleu|423|5598b5|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Champagne|182|c6bda6|M|1983|1||
+paint|Bleu Baltique|479|7e9eaf|M|1983|1||
+paint|Blanc|319|eee9dc|S|1982|1||
+paint|Bleu Océan|430|397897|S|1982|1||
+paint|Céladon|916|a4b89c|S|1982|1||
+paint|Crème|340|e6d6af|S|1975|2||
+paint|Bleu clair|410|8bb6ca|S|1975|2||
+paint|Champagne|115|c6b99b|S|1977|2||
+paint|Jaune Tournesol|308|dfbc36|S|1979|2||
+paint|Bleu Touareg|464|31577c|S|1979|2||
+paint|Vert Laitue|913|8fb555|S|1979|2||
+paint|Brume|465|b0c9cf|S|1980|2||
+paint|Tilleul|372|c5c963|S|1981|2||
+paint|Jacinthe|480|899db5|S|1981|2||
+
+vehicle|Renault 5|renault5|R5 TL · phase 2|Model references
+photo|1984 Renault 5 TL - side - Anglia Car Auctions.jpg|The photograph shows cream beige. Other references include white, green and orange cars.
+notes|French phase 2 TL, model years 1980–84. Earlier cars and paints restricted to Alpine, Turbo or Lauréate variants are excluded.
+source|R5 (1972 - 1984) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r5-1972-1984/
+source|Année-Modèle 1984 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/
+source|Année-Modèle 1983 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1983/
+source|Année-Modèle 1982 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1982/
+source|Auto Encyclopédie, Renault 5 colours|https://www.autoencyclopedie.com/coloris-renault-r5
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Bleu Versailles|417|727fa7|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Bordeaux|721|792b35|S|1984|1||
+paint|Champagne|161|c3b28f|M|1984|1||
+paint|Gris Argent|620|b3b8bd|M|1984|1||
+paint|Bleu Angers|483|375373|S|1983|1||
+paint|Schiste|402|596f84|M|1983|1||
+paint|Bleu Baltique|490|859eb0|M|1983|1||
+paint|Vert Mousse|914|819476|M|1983|1||
+paint|Curry|156|c8a96b|S|1982|1||
+paint|Blanc|319|eee9dc|S|1982|1||
+paint|Bleu Abysse|484|354966|M|1982|1||
+paint|Tilleul|372|c5c963|S|1981|1||
+paint|Bleu Océan|430|397897|S|1981|1||
+paint|Vert|921|529459|S|1981|1||
+paint|Perle|154|c3c3bb|M|1981|1||
+paint|Ardoise|475|515b68|M|1981|1||
+paint|Vert Algue|977|638765|M|1981|1||
+paint|Agate|367|a59a66|M|1980|1||
+
+vehicle|Renault 9|renault9|R9 GTL · phase 1|Model references
+photo|1982 Renault 9 - elevated front right.jpg|The photograph shows a champagne gold car. Other examples appear silver, pale blue and muted green.
+notes|French phase 1 GTL from launch through 1984, covering model years 1982–84.
+source|R9 (1981 - 1988) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/r9-1981-1988/
+source|Année-Modèle 1982 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1982/
+source|Année-Modèle 1983 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1983/
+source|Année-Modèle 1984 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Bleu Versailles|417|727fa7|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Bordeaux|721|792b35|S|1984|1||
+paint|Champagne|161|c3b28f|M|1984|1||
+paint|Schiste|402|596f84|M|1984|1||
+paint|Bleu Baltique|490|859eb0|M|1984|1||
+paint|Vert Épicéa|918|4b6555|M|1984|1||
+paint|Bleu Angers|483|375373|S|1983|1||
+paint|Cobalt|401|354e7c|M|1983|1||
+paint|Gris Acier|618|767f87|M|1983|1||
+paint|Gris Argent|620|b3b8bd|M|1983|1||
+paint|Vert Mousse|914|819476|M|1983|1||
+paint|Curry|156|c8a96b|S|1982|1||
+paint|Blanc|319|eee9dc|S|1982|1||
+paint|Noir|694|242528|S|1982|1||
+paint|Perle|154|c3c3bb|M|1982|1||
+paint|Bleu Abysse|484|354966|M|1982|1||
+
+vehicle|Renault Espace||GTS and TSE · July 1984 launch|Model references
+photo|Renault Espace I phase 1 - left side green period.jpg|The photograph shows a green body over grey lower trim. Other examples show contrasting roof and sill colours.
+notes|French GTS and TSE launch, July 1984. Pair Atlas, Cannelle and Cornaline with a brown roof and sills. Yucca, Islande and Titane use grey. Cannelle and Islande were TSE options.
+source|Renault Classic, Espace launch paints and trim, page 18|https://cdn.group.renault.com/ren/master/renault-classic/tools-and-services/RenaultESPACE.pdf.asset.pdf/675a5eb664.pdf#page=18
+source|Espace I (1984 - 1991) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/monospaces/espace-i-1984-1991/
+paint|Beige Atlas|163|e2c98c|S|1984|1||Brown roof and sills:6d543a
+paint|Vert Yucca|967|4e7351|S|1984|1||Grey roof and sills:62676b
+paint|Brun Cannelle|174|a3825e|M|1984|1||Brown roof and sills:6d543a
+paint|Rouge Cornaline|742|b93b2f|M|1984|1||Brown roof and sills:6d543a
+paint|Bleu Islande|447|7590b2|M|1984|1||Grey roof and sills:62676b
+paint|Gris Titane|647|a4aaad|M|1984|1||Grey roof and sills:62676b
+
+vehicle|Renault Estafette||1970–1980|Model references
+photo|1972 Estafette R2136 - side.jpg|The photograph shows cream paint with a thin red stripe. Other vans appear white and grey-blue.
+notes|French phase 2bis and 3 cargo vans through 1980. Excludes the metallic finishes reserved for the Microcar de Luxe and special fleet liveries.
+source|Estafette Phases 2bis et 3 (1968 - 1980) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/utilitaires/estafette-phases-2bis-et-3-1968-1980/
+paint|Blanc|319|eee9dc|S|1978|1||
+paint|Bleu|423|5598b5|S|1978|1||
+paint|Rouge|705|c63b2e|S|1978|1||
+paint|Brume|465|b0c9cf|S|1978|1||
+paint|Blanc|355|eae9df|S|1975|1||
+paint|Crème|340|e6d6af|S|1975|1||
+paint|Bleu clair|410|8bb6ca|S|1975|1||
+paint|Jaune|365|e3bd49|S|1972|1||
+paint|Bleu clair|456|7aaac2|S|1972|1||
+paint|Bleu clair|446|9cb9c4|S|1971|1||
+paint|Blanc|322|e9e5d6|S|1970|1||
+paint|Jaune Tournesol|308|dfbc36|S|1979|1||
+paint|Beige|170|cec0a5|S|1979|1||
+paint|Bleu Touareg|464|31577c|S|1979|1||
+paint|Vert Laitue|913|8fb555|S|1979|1||
+paint|Champagne|115|c6b99b|S|1977|1||
+paint|Tilleul|372|c5c963|S|1980|1||
+paint|Bleu Océan|430|397897|S|1980|1||
+paint|Céladon|916|a4b89c|S|1980|1||
+
+vehicle|Renault JN 90 FPTL||Paris BSPP FPTL 92, Maheu-Labrosse|Service livery
+photo|Circa 1981 Renault JN90 Sides FPTL - rear left Niamey former French vehicle.jpg|The photograph shows red bodywork with light shutters. All five examples are from other fleets or have different equipment.
+notes|The Paris brigade used this chassis in the early 1980s. The shade is an estimate. Markings varied by coachbuilder.
+source|Charge Utile · BSPP Nativité, EPA 37 and FPTL 92|https://charge-utile.fr/premium/la-caserne-nativite-partie-2/
+paint|Rouge incendie||b82c27|L|Early 1980s|1||Equipment shutters:b2b6b7
+
+vehicle|Renault PR180||PR180.1, Paris RATP|Service livery
+photo|1984 Renault PR180.1 RATP 4501 line 91 - front right Paris archive.jpg|The photograph shows a pale body with green lower panels. The blue and white buses in the other photos belong to a different network.
+notes|The RATP put articulated buses on line 91 in May 1983. Glazing surrounds stay dark.
+source|RATP · introduction of the PR180, 1983|https://ratp.histolab.fr/uploads/r/null/6/2/b/62b6dfb47ae7602cc10f2ece0205c7040304cd4c24c901fd65055a34baa23e51/FRAHRATP_PER003_198304.pdf#page=42
+source|Médiathèque Fleurus · line 91, vehicle 4501|https://www.mediatheque-fleurus.fr/photos/bus-ratp-91
+paint|RATP · blanc et vert||e8e7df|L|1984|2||Lower panels:326049,Window surrounds:333b39
+
+vehicle|Renault Supercinq||Three-door · October 1984 launch|Model references
+photo|October 1984 Renault Supercinq TSE - front.jpg|The photograph shows turquoise paint. Other photos include red and blue cars.
+notes|The three-door L, TL, GTL, GTS and TSE went on sale in France in October 1984 under the 1985 model year. Only the initial palette is included. The May 1985 replacements and GT Turbo are excluded.
+source|Année-Modèle 1985 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1985/
+source|Supercinq (1984 - 1996) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/supercinq-1984-1996/
+source|Renault Superfive press release, French launch dates and versions|https://renaultownersclub.com/wp-content/uploads/vehicles/Superfive%20Press%20Release%208.pdf#page=1
+source|Guide des modèles, Supercinq|https://www.50nuancesdeteintesrenault.fr/guide-des-mod%C3%A8les/citadines/supercinq/
+source|BNYS Car, December 1984 Supercinq TSE|https://www.bnyscar.fr/youngtimers/supercinq-tse/
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Turquoise|443|63b5bc|M|1984|1||
+paint|Grège|159|c9c1af|S|1984|1||
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Noir|694|242528|S|1984|1||
+paint|Bordeaux|721|792b35|S|1984|1||
+paint|Beige Aurore|116|bba88c|M|1984|1||
+paint|Schiste|402|596f84|M|1984|1||
+paint|Gris Argent|620|b3b8bd|M|1984|1||
+paint|Gris Nuage|624|a7a9a8|M|1984|1||
+paint|Grenade|761|913642|M|1984|1||
+
+vehicle|Renault Trafic I||Phase 1 · utility van|Model references
+photo|1982 Renault Trafic - front right red.jpg|The photograph shows red paint. Other vans appear white, pale blue and yellow.
+notes|French phase 1 utility vans, model years 1981–84. Topaze and Fjord appear without passenger restrictions for 1981. Blue 423 appears in 1983. Excludes passenger-only and Tourisme-only options.
+source|Trafic I (1980 - 2000) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/utilitaires/trafic-i-1980-2000/
+source|Renault Trafic I, French model history|https://fr.wikipedia.org/wiki/Renault_Trafic_I
+paint|Blanc|355|eae9df|S|1984|1||
+paint|Beige|170|cec0a5|S|1984|1||
+paint|Rouge|705|c63b2e|S|1984|1||
+paint|Blanc|319|eee9dc|S|1982|1||
+paint|Bleu Océan|430|397897|S|1982|1||
+paint|Bouton d'Or|353|e4b725|S|1981|1||
+paint|Vert Pomme|943|95ba48|S|1981|1||
+paint|Topaze|157|b68e5b|M|1981|1||
+paint|Fjord|928|749799|M|1981|1||
+paint|Bleu|423|5598b5|S|1983|1||
+
+vehicle|Rolls-Royce Corniche||Fixed-head and drophead, original deliveries|Customer deliveries
+photo|1983 Corniche convertible US-spec - rear-right three-quarter.jpg|The photograph shows cream paint. Other examples look blue, dark red, black and white.
+notes|The Ivory convertible went to France. The Royal Blue convertible was delivered in August 1984 ahead of the new model year. Other examples include UK and US deliveries. Bespoke orders are excluded.
+source|Cheffins · approved Ivory swatch, Paris delivery|https://fineart.cheffins.co.uk/auction/lot/lot-177---a-1975-rolls-royce-corniche-convertible-motor-car/?au=1998&ef=&et=&g=-1&ic=False&lot=250319&pn=18&pp=10&sd=1&so=0&st=&sto=0
+source|Tom Hartley Jnr · original Crewe order|https://www.tomhartleyjnr.com/car/stock/1977/rolls-royce/corniche-coupe/corniche-2-door-saloon/
+source|Car & Classic · Highland Green invoice and build list|https://www.carandclassic.com/us/car/C1253563
+source|Beverly Hills Car Club · factory Claret|https://classiccars.com/listings/view/1769593/1984-rolls-royce-corniche-for-sale-in-beverly-hills-california-90210
+source|Bramley · London delivery in August 1984|https://www.bramley.com/stock/1984-rolls-royce-corniche-i-dhc/677
+source|West Coast Classics · original Acrylic White|https://www.thewestcoastclassics.com/1984-rolls-royce-corniche-c-886.htm
+paint|Ivory|9510233|efe4c9|S|1975|1||
+paint|Le Mans Blue||365d87|U|1977|2||
+paint|Highland Green||445746|M|1978|3||
+paint|Claret||732e3d|S|1984|4||
+paint|Royal Blue||254570|U|1984|5||
+paint|Acrylic White||eceae1|S|1984|6||
+
+vehicle|Saab 99|saab99|99 GL · 1982–84|Model references
+photo|1982 Saab 99 two-door - side.jpg|The two-door appears orange-red. Other cars include pale blue, silver, cream and darker red.
+notes|The game uses the late 99 GL saloon represented by the 1982–1983 photos, including the final 1984 model year. The colour chart covers the 99 range. Individual country specifications may differ. Two-tone code 195 is excluded.
+source|Saabarchive mirror · colours by model, code, finish and year|https://www.kontiki2.nl/saab/saab_colors.html
+source|Saab UK · 1977 Saab 99 range|https://www.vintagesaabmanuals.org/uploads/1/9/1/5/19154273/1977_99_uk_range_brochure.pdf#page=12
+source|The Saab Museum · 99 GL model year changes|https://www.saabmuseum.com/99/my2.html
+paint|Slate Blue|112B|849aa6|M|1984|1||
+paint|Azure Blue|116B|576e8c|S|1984|1||
+paint|Platinum Blue|117H|9baeb9|M|1984|1||
+paint|Amaranth Red|113G|813344|M|1983–1984|1||
+paint|Cherry Red|127H|b9352d|S|1983–1984|1||
+paint|Ivory|155G|e3d4af|S|1983–1984|1||
+paint|Admiral Blue|131H|314d6c|S|1982–1984|1||
+paint|Maroon|168B|713832|S|1982–1984|1||
+paint|Cirrus White|153B|e9e7d9|S|1981–1984|1||
+paint|Silver|172B|b6babe|M|1981–1984|1||
+paint|Pine Green|149G|395a4d|M|1981–1984|1||
+paint|Walnut Brown|169G|7b5c49|M|1981–1984|1||
+paint|Indigo Blue|139B|43546c|M|1981–1983|1||
+paint|Terracotta|126G|c65738|S|1981–1982|1||
+paint|Cameo Beige|161B|cdb897|S|1981–1982|1||
+paint|Moselle Green|144|7b946a|M|1982|1||
+paint|Red Gold|189G|b8794a|M|1982|1||
+paint|Golden Yellow|185|e1ae3a|S|1983|1||
+paint|Alabaster Yellow|187B|ead6a1|S|1979–1982|1||
+paint|Charcoal Grey|111|50545a|M|1980–1981|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Carmine Red|124B|96353b|M|1980–1981|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Ruby Red|125H|83323a|M|1981|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Midnight Blue|136H|222f48|S|1979–1981|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Aquamarine Blue|137B|779ca9|M|1979–1980|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Acacia Green|148B|8a9a67|M|1979–1980|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Marble White|152G|e1dfd1|S|1979–1980|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Chamotte Brown|167H|a46648|S|1979–1980|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Black|BK1|222325|S|1977–1984|1||
+paint|Dorado Brown|BK2|573c2e|S|1977–1981|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Solar Red|R4B|c84028|S|1977–1980|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Cardinal Red|R6B|8e3139|M|1977–1979|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Antelope Brown|YR6|ac774d|S|1977–1978|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Sterling Silver|SK3|b2b6b6|M|1977–1978|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Opal Green|GN11|9aae54|S|1977|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Cerulean Blue|B9|407eae|S|1977|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Caroline Blue|B8|466784|S|1977|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Laguna Blue|B10|336e85|S|1978|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Jade Green|GN12|608252|S|1978|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+paint|Coral White|W2|e8e3d4|S|1978|1|Earlier 99 colour, outside the 1982–1984 GL reference period.|
+
+vehicle|SAVIEM SC 10||RATP standard and restyled models|Service livery
+photo|SC10_AMTUIR.jpg|The photograph shows dark green lower panels and a light window band. Other preserved examples display later schemes.
+notes|These liveries belong to different bodies. The restyled version debuted on route 304 in December 1981. Avoid later light green RATP branding.
+source|RATP · SC10 history and 1981 restyling|https://ratp.histolab.fr/uploads/r/null/d/e/1/de1b52193447320136f78cd7706eb7c66ed9f096768975a067ffa3b67e0c39cb/FRAHRATP_PER002_198605_n91.pdf#page=17
+source|RATP · restyled standard, 1982 colour photo|https://ratp.histolab.fr/uploads/r/null/1/1/4/114f926c8f893cb602e9951347a8be59ec500539993dc9116c282ed8d15cfd4e/FRAHRATP_PER001_198207.pdf#page=59
+paint|SC10 · vert et crème||326049|L|1965–1980|1||Upper body:e6e2cf
+paint|SC10 R · blanc et vert||e8e7df|L|1982|2||Lower panels and stripe:326049,Door edging:d87b3e
+
+vehicle|Saviem SG2||Civilian cab and van|Model history
+photo|1973 Saviem SG2 - front period.jpg|The photograph shows the factory blue, also seen on several flatbeds and vans. The two recovery trucks have different schemes.
+notes|The blue is well documented. A white van and yellow tow trucks do not establish that those colours could be ordered from the factory.
+source|R2087 · the original blue finish of the SG range|https://r2087.blog4ever.com/blog/la-gamme-basse-saviem-quand-les-celebres-camions-bleus-sont-rouges
+paint|Bleu Saviem||3389b2|S|1970s|1||
+
+vehicle|Simca 1100||1967–1981|Model references
+photo|1975 Simca 1100 civilian body reference - rear.jpg|The photograph shows an orange 1100. Other cars appear olive, blue, grey or yellow. The Police subfolder shows the black-and-white Paris livery.
+notes|Civilian 1100 body colours. The model list gives maker and paint supplier references, but no precise trim years. The separate Paris police livery was used from 1968 to 1978 and should not appear in ordinary 1984 traffic.
+source|autoEncyclopédie, Simca 1100 paint references|https://www.autoencyclopedie.com/coloris-simca-1100
+source|Standox, Classic Color Documentation, Talbot France paint codes and years|https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4
+source|Amicale Police & Patrimoine, Simca 1100 police service dates|https://www.amicale-police-patrimoine.fr/Simca%201100%20Police.html
+paint|Blanc Fontenoy|23638|e7e4d8|S|1967–1981|1||
+paint|Blanc Tacoma|DL25301|e7e3d3|S|1967|1||
+paint|Beige Anthéor|62-SI-152|c9b48d|S|1967–1981|1||
+paint|Beige Gold|R615-92003|b9a37c|M|1970|1||
+paint|Beige Lorelei|R615-92220|c3b69e|M|1969|1||
+paint|Bleu Calanques|CW 69306|7c9cac|M|1969|1||
+paint|Bleu Estoril|C354.93860|518cb4|M|1967–1981|1||
+paint|Bleu Perdido|62-SI-162|386b92|S|1967|1||
+paint|Bronze|R615-94800|ab8053|M|1972|1||
+paint|Brun Carnegie|R615-94210|87614d|M|1969|1||
+paint|Brun Victoria|DL24381|634335|S|1967–1981|1||
+paint|Gris Ardennes|R615-95670|939796|M|1969|1||
+paint|Gris Mayfair|C354.95054|55585d|M|1967–1981|1||
+paint|Gris Murphy|R615-95052|b2b6b7|M|1967–1981|1||
+paint|Jaune Eifel|DL25308|e8d276|S|1969|1||
+paint|Noir Onyx|303-1-104|242527|S|1967–1981|1||
+paint|Olive Foncé|51-21-003|64663c|M|1972|1||
+paint|Rouge Borromées|R615-97180|943c34|M|1967–1981|1||
+paint|Rouge Foncé|62-SI-180|87272d|S|1970|1||
+paint|Rouge Nogaro|L.71.156|c83b31|S|1969|1||
+paint|Rouge Turner|303-1-436|b43132|S|1967–1981|1||
+paint|Turquoise||429a98|M|1970|1||
+paint|Vert Borodine|767|54715b|S|1967|1||
+paint|Vert Epsom|R615-98610|356751|M|1969|1||
+paint|Vert Tania|80510|839749|S|1969|1||
+paint|Vert Velasquez|DL24332|446641|S|1967–1981|1||
+paint|Police pie||e5e3d9|L|1968–1978|3|Reserved for the service livery.|Black doors / bonnet / tailgate:232426
+
+vehicle|Talbot 1308 GT||Chrysler-Simca · hatchback|Model references
+photo|1979 Chrysler Simca 1308 GT - left side.jpg|The photograph shows a brown hatchback. Other references show gold, red, beige and blue.
+notes|Chrysler-Simca hatchback. Club Simca France lists the colours for the 1307/1308/1309 family. Standox provides period codes and finishes. Individual GT trim combinations remain unconfirmed.
+source|Club Simca France, French colours for the 1307/1308/1309|https://www.clubsimcafrance.fr/documentations/simca1308/simca1308.php
+source|Standox, Classic Color Documentation, Talbot France paint codes and years|https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4
+paint|Blanc Ibiza|551|eae6d8|S|1977|1||
+paint|Vert Aquatique|654|729e91|S|1978|1||
+paint|Vert Prairial|586|81904c|M|1977|1||
+paint|Rouge Vallelunga|RP|bd2928|S|1976|1||
+paint|Brun Lascaux|VR|76533e|M|1976|1||
+paint|Brun Maracas|YH|8b5340|M|1978|1||
+paint|Orange Pendjari|DR|d97632|S|1975|1||
+paint|Jaune Curry|CB|c9a147|S|1977|1||
+paint|Bleu Narval|563|6c93af|S|1977|1||
+paint|Bleu Pacifique|NH|467a9b|M|1977|1||
+paint|Bronze Transvaal|FM|9d7951|M|1977|1||
+paint|Bronze Doré|CK|c39a52|M|1975|1||
+paint|Gris Alpaga|FA|aea99a|M|1976|1||
+paint|Gris Futura|KD|b8bcc1|M|1979|1||
+paint|Gris Onagre|397|525659|M|1977|1||
+paint|Noir Onyx||242527|S|1975–1979|1||
+
+vehicle|Talbot Horizon||1978–1984|Model references
+photo|1982 Talbot Horizon - elevated front left.jpg|The photograph shows a red car. Others include blue, silver, yellow and dark brown.
+notes|European Horizon. Dates are examples of period use in the paint register, cross-checked with the model list. The 1984 Sherlock offered Rouge Syracuse. Two-tone finishes are excluded.
+source|autoEncyclopédie, Simca and Talbot Horizon colours|https://www.autoencyclopedie.com/coloris-simca-talbot-horizon
+source|Standox, Classic Color Documentation, Talbot France paint codes and years|https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4
+source|Simca-Talbot Horizon, French equipment and colour changes|https://fr.wikipedia.org/wiki/Simca-Talbot_Horizon
+source|ChromaDistri, MH by model and year|https://chromadistri.com/catalogue-couleur/auto/talbot/mh-ming-blue-met
+source|ChromaDistri, NJ by model and year|https://chromadistri.com/catalogue-couleur/auto/talbot/nj-bleu
+paint|Blanc Ibiza|WJ|eae6d8|S|1980|1||
+paint|Blanc Meije|WT|e9e6d9|S|1983|1||
+paint|Beige Afghan|FR|c7ae89|S|1980|1||
+paint|Beige Cachemire|HB|b6a798|M|1980|1||
+paint|Beige Gold|FT|b9a37c|M|1981|1||
+paint|Bleu Antilles|LC|5089a5|M|1982|1||
+paint|Bleu Cascade|LJ|899fb2|M|1983|1||
+paint|Bleu Baltique|MP|303654|S|1981|1||
+paint|Bleu Erevan|NQ|465b79|M|1979|1||
+paint|Bleu Ming|MH|7796ae|M|1983–1984|4||
+paint|Bleu|NJ|305780|S|1984|5||
+paint|Brun Colombie|YR|5c4337|S|1981|1||
+paint|Brun Jamaïque|TE|7c513d|M|1983|1||
+paint|Brun Maracas|YH|8b5340|M|1978|1||
+paint|Brun Mascareigne|DD|745a4c|M|1979|1||
+paint|Gris Futura|KD|b8bcc1|M|1984|3||
+paint|Gris Renard|KN|767b80|M|1980|1||
+paint|Jaune Camargue|CJ|dfc354|S|1980|1||
+paint|Noir Onyx|XY|242527|S|1980|3||
+paint|Rouge Syracuse|RG|952f39|M|1984|3||
+paint|Rouge Vallelunga|RP|bd2928|S|1980|3||
+paint|Vert Amazone|GC|3f6248|S|1980|1||
+paint|Vert Chevreuse|8079|647c5e|M|1982|1||
+paint|Vert Tasmanie|HA|6b8876|M|1980|1||
+
+vehicle|Talbot Solara|solara|Solara 1.6 GLS · 1983|Model references
+photo|1980 Talbot Solara - left side white.jpg|The photograph shows a white saloon. The other references include blue, red, bronze and pale green.
+notes|The 1983 GLS uses Solara colour names also documented in 1983. Bleu Ming has model-specific dates. Blanc Meije, Brun Tibétain and Bleu Cascade are matched by name to the French Standox chart. A complete GLS order sheet was unavailable. Earlier choices remain for reference.
+source|ChromaDistri, MH by model and year|https://chromadistri.com/catalogue-couleur/auto/talbot/mh-ming-blue-met
+source|ChromaDistri, NJ by model and year|https://chromadistri.com/catalogue-couleur/auto/talbot/nj-bleu
+source|Color N Drive, Talbot Solara colour names|https://colorndrive.com/fr/stylo-retouche-peinture/talbot-solara
+source|Standox, Classic Color Documentation, Talbot France paint codes and years|https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4
+source|Les Autos de Phil, Solara GLS and SX paint names in the 1980 launch history|https://lesautosdephil.com/2023/07/01/simca-1307-1308-1309-talbot-1510-solara-un-depart-en-fanfare-une-arrivee-bien-triste/
+paint|Bleu Ming|MH|7796ae|M|1983–1984|1||
+paint|Blanc Meije|WT|e9e6d9|S|1983|3||
+paint|Brun Tibétain|FG|76544a|M|1983|3||
+paint|Bleu Cascade||899fb2|M|1983|3||
+paint|Gris Futura||b8bcc1|M|1980|3|Earlier Solara shade. Availability in 1983 is unconfirmed.|
+paint|Beige Cachemire|HB|b6a798|M|1980|5|Earlier Solara shade. Availability in 1983 is unconfirmed.|
+paint|Vert Amazone|866|3f6248|S|1980|5|Earlier Solara shade. Availability in 1983 is unconfirmed.|
+paint|Rouge Syracuse|RG|952f39|M|1980|5|Documented for the SX at launch.|
+paint|Bleu|NJ|305780|S|1984|2|Listed only in 1984.|
+
+vehicle|VéloSoleX 3800||S3800, Luxe and Super Luxe|Model chronology
+photo|1968 Velosolex 3800 - right side studio.jpg|The photograph shows the usual black frame. A red example appears in a separate front view.
+notes|The white Super Luxe and red or blue Luxe differ in trim. Treat the engine and fittings separately from the frame. The later metallic blue has its own entry.
+source|Solex Millenium · dated type 3800 price lists|https://www.solexmillenium.fr/solex3800-fr.php
+source|Les Pétochons · S3800 production changes|https://www.lespetochons.com/dater-son-solex/
+paint|Noir||242629|S|1966–1984|2||
+paint|Rouge Luxe||b63832|S|1969|1||
+paint|Bleu Luxe||336a99|S|1969|1||
+paint|Blanc Super Luxe||e8e5da|S|1970|1||
+paint|Bleu métallisé||375881|M|1983–1984|2||
+
+vehicle|Volkswagen Beetle||1970–1974|Model references
+photo|1972 Beetle 1300 - side.jpg|The 1300 is bright yellow. Other references show green and off-white.
+notes|Early 1970s Beetle saloons, centred on the 1972 1300. The May Beetle, 20 Million and Marathon editions are public special editions. Their trim and regional availability vary. Cabriolet exclusives are omitted.
+source|Mid America Motorworks · Beetle exterior paint by year|https://www.mamotorworks.com/production/Website/VW/NewsLetterArchive/vwBeetleColors.pdf#page=3
+source|Käferclub Obergrafendorf · historic VW paint codes|https://www.vw-kaeferclub.com/downloads/farbpalette.pdf
+source|VW parts catalogue · Type 1 body colours|https://oemwolf.com/wiki/volkswagen/local_market/type_1_1200_1300_1302_1303_/1972_vw_1302_1303/color_combinations.html
+source|SEBeetles · 1972 May Beetle|https://sebeetles.com/may/
+source|SEBeetles · 1972 Belgian Spéciale 20 Millions|https://sebeetles.com/1972-20-million/
+paint|Texas Yellow|L10B|d8b83a|S|1972|1||
+paint|Pastel White|L90D|e5e2d2|S|1972|1||
+paint|Kansas Beige|L91D|c8ae83|S|1972|1||
+paint|Gentian Blue|L51B|475686|S|1972|1||
+paint|Kasan Red|L30B|983833|S|1972|1||
+paint|Sumatra Green|L61B|297052|S|1972|1||
+paint|Brilliant Orange|L20B|e66b27|S|1972|1||
+paint|Marina Blue|L54D|5488b1|S|1972|1||
+paint|Black|L041|232426|S|1972|3||
+paint|Deep Sea Green|L66B|326a53|S|1972|3||
+paint|Willow Green|L63K|67945c|S|1972|4||
+paint|Saturn Yellow|L13M|dfc746|S|1972|5||
+paint|Marathon Blue|L96M|83a8bc|M|1972–1974|2||
+paint|Alaska Blue|L96B|6181a0|M|1972–1974|2||
+paint|Clementine Orange|L20D|d96526|S|1970–1971|1||
+paint|Elm Green|L60D|638664|S|1970–1971|1||
+paint|Iberian Red|L31F|9f3a31|S|1971|1||
+paint|Shantung Yellow|L12D|ddc47a|S|1971|1||
+paint|Sapphire Blue|L50D|376c99|S|1971|1||
+paint|Rally Yellow|L10A|dfbc32|S|1974|1||
+paint|Sahara Beige|L80Z|cbb48a|S|1974|1||
+paint|Senegal Red|L31A|b95339|S|1974|1||
+paint|Tropical Green|L60A|699c66|S|1974|1||
+paint|Atlas White|L91Z|e4e1d6|S|1974|1||
+
+vehicle|Volkswagen Golf (Mark I)|golf1|European Mk I · CL|Model references
+photo|1982 Golf CL - side - AutoWeek.jpg|The CL is red. White, silver, tan, blue and light green examples also appear.
+notes|The CL designation arrived in August 1981 for model year 1982. The game uses 1982–1983 hatchback colours. The UK club lists LA3A and LE7Y for Mars Red and Diamond Silver, while the German club lists L31B and L97A. Cabriolet-only shades are excluded.
+source|Mk1 Golf Owners' Club · hatchback paint codes by year|https://vwgolfmk1.org.uk/forum/index.php?id=technical%2Fbodywork-fittings-and_2%2Fpaint-codes-for_3&page=topicview
+source|Original Golf 1 IG · German colour chart by model year|https://golf1-ig.de/vw-golf1-farben-und-lackcodes/
+source|Original Golf 1 IG · August 1981 change from L to CL|https://golf1-ig.de/vw-golf1-modellpflege/
+paint|Alpine White|L90E|e9e7db|S|1982|1||
+paint|Mars Red|LA3A|c7352c|S|1982|1||
+paint|Gambia Red|LA3B|852e38|S|1982|1||
+paint|Monaco Blue|LA5D|315e88|S|1982|1||
+paint|Lido Green|LA6B|63925d|S|1982|1||
+paint|Lemon Yellow|LA1D|e1c73c|S|1982|1||
+paint|Black|L041|232426|S|1982|1||
+paint|Lhasa Green|LA6V|456355|M|1982|1||
+paint|Surinam Red|LA3Y|963e42|M|1982|1||
+paint|Inari Silver|L94A|acb8af|M|1982|1||
+paint|Diamond Silver|LE7Y|b7bec4|M|1982|1||
+paint|Regatta Blue|LB5Y|7794ac|M|1982|1||
+paint|Sand|LA1V|c5b396|M|1982|1||
+paint|Mexico Beige|LE1M|d4b389|S|1982–1983|2||
+paint|Velvet Orange|LA2A|d87533|S|1982–1983|2||
+paint|Selvas Green|LA6D|4d7558|S|1983|2||
+paint|Togo Yellow|LD1A|e3b63c|S|1983|2||
+paint|Pargas Blue|LB5A|4c7094|S|1983|2||
+paint|Papyrus Green|LB6V|929e83|M|1983|2||
+paint|Siena Red|LD3V|8c4332|M|1983|2||
+paint|Malaga Red|L30C|822e2e|S|1981|2|Earlier model year, before the Golf L became the CL.|
+paint|Onyx|LD6V|696c64|M|1981|2|Earlier model year, before the Golf L became the CL.|
+paint|Indiana Red|LA3V|a35849|M|1981|2|Earlier model year, before the Golf L became the CL.|
+paint|Mandarin Orange|LA1A|de6624|S|1980|2|Earlier model year, before the Golf L became the CL.|
+paint|Florida Blue|LA5A|47759b|S|1980|2|Earlier model year, before the Golf L became the CL.|
+paint|Santos Green|LA6A|2e6248|S|1980|2|Earlier model year, before the Golf L became the CL.|
+paint|Manila Green|L63Y|95a450|S|1980|2|Earlier model year, before the Golf L became the CL.|
+paint|Azoren|LA5V|648a98|M|1980|2|Earlier model year, before the Golf L became the CL.|
+
+vehicle|Volvo 240 wagon||245 estate|Model references
+photo|1981 Volvo 245 DL European-spec - side.jpg|The 245 DL is medium blue. Other wagons appear cream, pale yellow and green.
+notes|245 estate only. In the 1982 UK chart, solids are for the DL, metallics for GL and higher trims, and black by special order. The 1975 North American chart provides additional export options, excluding saloon-only metallics. Codes only where the club identifies them.
+source|Volvo UK · Colour and upholstery 1982, 200 Series|https://www.240.se/litteratur/ASPPV10202.pdf#page=4
+source|Volvo · 1975 Color Selector, 245 column|https://www.240.se/litteratur/34-17-4010.pdf#page=2
+source|Volvo Owners' Club · factory codes by model|https://volvoclub.org.uk/paint_colour_codes.shtml
+paint|Mist Blue|139|779cb9|S|1982|1||
+paint|White||e7e5d9|S|1982|1||
+paint|Wine Red|141|82313c|S|1982|1||
+paint|Mist Brown||997d63|S|1982|1||
+paint|Light Yellow|152|e4ce84|S|1982|1||
+paint|Rose Beige|172|c8b2a4|S|1982|1||
+paint|Red|173|b93530|S|1982|1||
+paint|Black||242527|S|1982|1||
+paint|Silver|130|b9bec1|M|1982|1||
+paint|Light Blue||93b5cd|M|1982|1||
+paint|Gold||b69f70|M|1982|1||
+paint|Red Wood|175|87423b|M|1982|1||
+paint|Cascade White||e5e3d6|S|1975|2||
+paint|Aegean Blue||6299b4|S|1975|2||
+paint|Pacific Blue||345f83|S|1975|2||
+paint|Berkshire Green||527b55|S|1975|2||
+paint|Teton Green||8eaa69|S|1975|2||
+paint|Cumberland Yellow||e0c347|S|1975|2||
+paint|Sierra Orange||de712e|S|1975|2||
+paint|Caribbean Red||b83a31|S|1975|2||
+paint|Graphite|177|525a5f|M|1982–1984|3||
+
+vehicle|Fictional French coupe|coupe|Early 1970s sports coupé|Period analogue
+notes|A fictional car with colours selected from the Renault 15 and 17 series.
+source|Renault 15 / 17 · model-year chart|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/coup%C3%A9s-et-cabriolets/r15-r17-1971-1979/
+paint|Jaune Citron|301|e2cd45|S|1974–1975|1||
+paint|Orange|311|df6c28|S|1974–1975|1||
+paint|Orange Andalou|318|d65c27|S|1976–1977|1||
+paint|Blanc|355|eae9df|S|1972–1975|1||
+paint|Crème|340|e6d6af|S|1972|1||
+paint|Daim|111|b49b78|S|1976–1978|1||
+paint|Jaune Tournesol|308|dfbc36|S|1976–1978|1||
+paint|Orange|331|dc7134|S|1972–1973|1||
+paint|Rouge|733|b73332|S|1972–1974|1||
+paint|Bleu Clair|456|7aaac2|S|1972–1973|1||
+paint|Noir|699|202123|S|1973|1||
+paint|Bleu RAF|442|607889|M|1972|1||
+paint|Vert Dordogne|947|498867|M|1972–1973|1||
+paint|Gris|651|8d9497|M|1973|1||
+
+vehicle|Fictional American landau|landau|1982 US luxury sedan|Period analogue
+notes|The fictional sedan uses documented 1982 Lincoln colours, with no claim of matching a specific trim.
+source|1982 Lincoln · factory colour references|https://www.automotivetouchup.com/touch-up-paint/lincoln/1982/all-models/
+source|PaintScratch · 1982 Lincoln paint references|https://www.paintscratch.com/touch_up_paint/Lincoln/1982-Lincoln-All-Models.html?page=2
+source|1982 Lincoln Town Car · sales brochure|https://xr793.com/wp-content/uploads/2016/10/1982-Lincoln-Town-Car.pdf#page=7
+paint|Dark Red Metallic|23|632437|M|1982|2||
+paint|White|W|e8e5d9|S|1982|1||
+paint|Midnight Blue Metallic|3Q|263b52|M|1982|1||
+paint|Light Pewter Metallic|1A|a7aaad|M|1982|1||
+paint|Medium Fawn Metallic|87|b39874|M|1982|1||
+paint|Dark Pewter Metallic|1L|5f6066|M|1982|1||
+paint|Maroon|2L|552131|S|1982|1||
+paint|Light Blue Metallic|3G|91b4cb|M|1982|1||
+
+vehicle|Fictional taxi|taxi|American-style cab|Service livery
+notes|The existing yellow taxi is a fictional US-inspired vehicle. The colour has no regulatory significance in Paris.
+source|NYC Taxi & Limousine Commission · yellow taxi history|https://www.nyc.gov/assets/tlc/downloads/pdf/taxi_medallion_increase_feis_10_24_2013.pdf#page=39
+paint|Taxi yellow||e6a605|L|1970–1984|1||
