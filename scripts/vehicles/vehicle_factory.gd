@@ -180,51 +180,10 @@ const PRESETS := {
 	},
 }
 
-const ROLLTOP_COLORS := [
-	Color(0.80, 0.76, 0.62), Color(0.80, 0.76, 0.62), Color(0.64, 0.67, 0.65), Color(0.58, 0.69, 0.60),
-	Color(0.45, 0.59, 0.69), Color(0.70, 0.07, 0.05), Color(0.87, 0.72, 0.15), Color(0.80, 0.35, 0.07),
-	Color(0.14, 0.33, 0.45), Color(0.40, 0.08, 0.10), Color(0.68, 0.59, 0.45),
-]
-const FIESTA_COLORS := [
-	Color("e44832"), Color("e9ddba"), Color("e8e8de"), Color("259693"),
-	Color("acb2b6"), Color("812933"), Color("efa028"),
-]
-const GS_COLORS := [
-	Color(0.55, 0.77, 0.64), Color(0.17, 0.62, 0.71), Color(0.79, 0.71, 0.55),
-	Color(0.84, 0.82, 0.75), Color(0.68, 0.22, 0.08), Color(0.34, 0.45, 0.56),
-]
-const PEUGEOT504_COLORS := [
-	Color("e8e4d3"), Color("c4b99f"), Color("abbdca"), Color("bfc2c8"),
-	Color("773431"), Color("284258"), Color("617061"),
-]
-const SOLARA_COLORS := [
-	Color(0.33, 0.52, 0.65), Color(0.85, 0.84, 0.78), Color(0.67, 0.54, 0.34),
-	Color(0.39, 0.43, 0.26), Color(0.51, 0.09, 0.10), Color(0.76, 0.77, 0.54),
-]
-const COUPE_COLORS := [
-	Color(0.85, 0.64, 0.01), Color(0.82, 0.29, 0.03), Color(0.60, 0.05, 0.04), Color(0.82, 0.80, 0.72),
-	Color(0.30, 0.42, 0.54), Color(0.09, 0.19, 0.40), Color(0.20, 0.32, 0.12), Color(0.36, 0.19, 0.09),
-	Color(0.62, 0.50, 0.32), Color(0.46, 0.56, 0.08),
-]
-## The first one, a dark red, is the most common.
-const LANDAU_COLORS := [
-	Color(0.27, 0.015, 0.075), Color(0.27, 0.015, 0.075), Color(0.04, 0.04, 0.045), Color(0.80, 0.79, 0.74),
-	Color(0.06, 0.09, 0.20), Color(0.42, 0.52, 0.60), Color(0.50, 0.51, 0.52), Color(0.56, 0.48, 0.37),
-	Color(0.24, 0.13, 0.09), Color(0.10, 0.17, 0.13),
-]
-const TAXI_COLOR := Color(0.90, 0.65, 0.02)
-
-const PALETTES := {
-	"w123": [Color("d5b886"), Color("71899a"), Color("e0dbbd"), Color("334339"), Color("742d29"), Color("28272b")],
-	"j7": [Color("eee2c3"), Color("b03222"), Color("437b67"), Color("dad9cf"), Color("46739c")],
-	"renault5": [Color("f3d87c"), Color("df7756"), Color("e6e6db"), Color("4b8095"), Color("9ca654"), Color("c74128")],
-	"renault9": [Color("95afc0"), Color("cebb99"), Color("f1e5d6"), Color("872b2e"), Color("365c80")],
-	"renault11": [Color("446b9d"), Color("7e2032"), Color("c4c6c8"), Color("eee4d7"), Color("3e4448")],
-	"saab99": [Color("cc5426"), Color("a3c3cf"), Color("882932"), Color("e6d9bb"), Color("466540")],
-	"golf1": [Color("d9dacf"), Color("b7bec6"), Color("a42f24"), Color("3c5a75"), Color("446947"), Color("d9a227")],
-	"rolltop": ROLLTOP_COLORS, "fiesta": FIESTA_COLORS, "gs": GS_COLORS, "peugeot504": PEUGEOT504_COLORS,
-	"coupe": COUPE_COLORS, "solara": SOLARA_COLORS, "landau": LANDAU_COLORS, "taxi": [TAXI_COLOR],
-}
+## Generated from the researched pre-1985 paint catalogue; see docs/vehicle_colors.txt.
+const PaintCatalog = preload("res://scripts/vehicles/vehicle_palettes.gd")
+const PALETTES := PaintCatalog.PALETTES
+const PAINT_NAMES := PaintCatalog.PAINT_NAMES
 
 static var _detail_meshes := {}
 static var _mid_meshes := {}
@@ -244,10 +203,28 @@ static func random_kind(rg: RandomNumberGenerator, pos := Vector3.INF, context :
 	return CarDistribution.pick_for_profile(rg, "historic", context)
 
 
+static func default_color(kind: String) -> Color:
+	return PALETTES[kind][0]
+
+
+## Only accept a swatch from this model. The same name can have different
+## shades across years, so use its hex value to select a specific one.
+static func starter_color(kind: String, requested: String) -> Color:
+	var key := requested.strip_edges().to_lower().trim_prefix("#")
+	if not key.is_empty():
+		var colors: Array = PALETTES[kind]
+		var names: Array = PAINT_NAMES[kind]
+		for i in colors.size():
+			var paint: Color = colors[i]
+			if paint.to_html(false) == key or String(names[i]).to_lower() == key:
+				return paint
+	return default_color(kind)
+
+
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
-	if kind == "taxi":
-		return TAXI_COLOR
 	var colors: Array = PALETTES[kind]
+	if colors.size() == 1:
+		return colors[0]
 	return colors[rg.randi_range(0, colors.size() - 1)]
 
 

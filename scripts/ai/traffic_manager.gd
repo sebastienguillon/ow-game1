@@ -98,7 +98,7 @@ func _ready() -> void:
 			_batches.append_array([f.detail, f.close, f.distant, f.shadow])
 			shared_batches[model] = [f.detail, f.close, f.distant, f.shadow]
 		for i in int(POOL[kind]):
-			var v := VehicleFactory.create(kind, Color.WHITE)
+			var v := VehicleFactory.create(kind, VehicleFactory.default_color(kind))
 			add_child(v)
 			_shelve(v)
 

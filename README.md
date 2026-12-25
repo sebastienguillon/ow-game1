@@ -32,10 +32,10 @@ To add options, open a terminal in this folder and type `.\play.cmd`
 
 | | |
 |---|---|
-| `play.cmd` | Play with the coral-red Ford Fiesta Mk1 |
-| `.\play.cmd -- --car=peugeot504` | Start with the ivory Peugeot 504 GL |
-| `.\play.cmd -- --car=gs` | Start with the mint-green Citroën GS 1220 Club |
-| `.\play.cmd -- --car=solara` | Start with the steel-blue Talbot Solara |
+| `play.cmd` | Play with the Venetian Red Ford Fiesta Mk1 |
+| `.\play.cmd -- --car=peugeot504` | Start with the Blanc Alaska Peugeot 504 GL |
+| `.\play.cmd -- --car=gs` | Start with the Blanc Meije Citroën GS 1220 Club |
+| `.\play.cmd -- --car=solara` | Start with the Bleu Ming Talbot Solara |
 | `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
@@ -64,6 +64,30 @@ These vehicles also appear in traffic and parked at the curb.
 
 Rebuild all seven models with `blender --background --python tools/blender/classics.py -- assets/vehicles`.
 Append `--only j7,golf1` to rebuild a subset.
+
+### Vehicle paint colours
+
+When adding a car, follow the [paint rules](docs/VEHICLE_COLORS.md) and find its entry in the
+[vehicle index and per-model paint tables](docs/VEHICLE_PALETTES.md). These cover future vehicles too,
+including all the models whose photographs are kept outside Git.
+
+The starter car, moving traffic and parked cars use per-model palettes from
+[`docs/vehicle_colors.txt`](docs/vehicle_colors.txt). The catalogue records paint names, available codes,
+evidence dates through December 1984 and numbered sources. Each photo sheet covers the wider model range.
+Only shades marked **In game** are selected for the modelled version. A restriction on a paint row excludes
+it from the game. Fixed fleet liveries are kept separate, including the fictional yellow taxi.
+The rolltop, coupé and landau borrow period palettes from the 2CV, Renault 15/17 and Lincoln respectively.
+
+Open `Vehicles/Color-palettes.html` to search by vehicle, paint name, code or hex value. For a particular
+starter shade, use `.\play.cmd -- --car=gs --paint=90bca8` or `.\play.cmd -- --car=gs "--paint=Vert Argenté"`.
+Use hex to distinguish shades with the same name. Unlisted colours fall back to the first eligible paint.
+The sRGB values are visual estimates. Each vehicle renders one body colour. Finish and accent information
+on the sheets is for reference.
+
+After editing the catalogue, run `python tools/vehicle_colors.py` to rebuild the Godot constants.
+When the local, Git-ignored photo collection is present, this also updates the searchable index and
+each model's `colors.html` and `colors.json`. Read-only folders use model-named files in `Vehicles/_Color palettes`.
+Run `python tools/vehicle_colors.py --check` to detect missing or stale outputs without writing.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
 `--hour=21`. The full list is at the top of `scripts/game.gd`.
