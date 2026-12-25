@@ -1,6 +1,7 @@
 class_name Minimap
 extends Control
-## GTA-style minimap: the city around the player, rotated so the camera looks up.
+## The city around the player, rotated so the camera looks up. CityMap uses the
+## same plan and symbols at a different scale with north at the top.
 ## The map itself is drawn by minimap.gdshader from a texture with one pixel per
 ## city block, or in Paris from a plan with one pixel for 2 m. This script only draws the dots on top.
 
@@ -54,17 +55,15 @@ func _ready() -> void:
 
 
 ## Call after changing the variables above.
-func refresh() -> void:
+func refresh(pixels_per_metre := PX_PER_M) -> void:
 	_mat.set_shader_parameter("center", Vector2(center.x, center.z))
 	_mat.set_shader_parameter("yaw", view_yaw)
-	_mat.set_shader_parameter("meters", size / PX_PER_M)
+	_mat.set_shader_parameter("meters", size / pixels_per_metre)
 	queue_redraw()
 
 
-func _draw() -> void:
+func _draw_traffic(c: float, s: float) -> void:
 	var mid := size * 0.5
-	var c := cos(view_yaw) * PX_PER_M
-	var s := sin(view_yaw) * PX_PER_M
 	for ai in traffic:
 		var x := ai.pos.x - center.x
 		var z := ai.pos.z - center.z
@@ -72,17 +71,27 @@ func _draw() -> void:
 		var py := x * s + z * c
 		if absf(px) < mid.x and absf(py) < mid.y:
 			draw_texture_rect(_dot, Rect2(mid.x + px - 3.0, mid.y + py - 3.0, 6.0, 6.0), false, CAR)
+
+
+func _draw_arrow(at: Vector2, angle: float, factor := 1.0) -> void:
+	draw_set_transform(at, angle, Vector2.ONE * factor)
+	var arrow := PackedVector2Array([Vector2(0.0, -11.0), Vector2(7.0, 7.0), Vector2(0.0, 3.0), Vector2(-7.0, 7.0)])
+	draw_colored_polygon(arrow, MenuStyle.ACCENT)
+	arrow.append(arrow[0])
+	draw_polyline(arrow, Color(0.0, 0.0, 0.0, 0.8), 1.5)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw() -> void:
+	var mid := size * 0.5
+	var c := cos(view_yaw) * PX_PER_M
+	var s := sin(view_yaw) * PX_PER_M
+	_draw_traffic(c, s)
 	if marked != null and is_instance_valid(marked):
 		var d := marked.global_position - center
 		var at := (mid + Vector2(d.x * c - d.z * s, d.x * s + d.z * c)).clamp(Vector2(8.0, 8.0), size - Vector2(8.0, 8.0))
 		draw_texture_rect(_dot, Rect2(at - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), false, MY_CAR)
-	# Player arrow
-	draw_set_transform(mid, view_yaw - heading_yaw)
-	var arrow := PackedVector2Array([Vector2(0.0, -11.0), Vector2(7.0, 7.0), Vector2(0.0, 3.0), Vector2(-7.0, 7.0)])
-	draw_colored_polygon(arrow, Color(1.0, 0.85, 0.2))
-	arrow.append(arrow[0])
-	draw_polyline(arrow, Color(0.0, 0.0, 0.0, 0.8), 1.5)
-	draw_set_transform(Vector2.ZERO)
+	_draw_arrow(mid, view_yaw - heading_yaw)
 	# North marker on the rim
 	var np := mid + Vector2(0.0, -1.0).rotated(view_yaw) * (minf(mid.x, mid.y) - 12.0)
 	draw_texture_rect(_dot, Rect2(np - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false, Color(0.0, 0.0, 0.0, 0.6))
