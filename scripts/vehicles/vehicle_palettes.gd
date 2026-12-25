@@ -3,6 +3,15 @@ extends RefCounted
 ## sRGB approximations for period paint; no per-frame loading or allocations.
 
 const PALETTES := {
+	"v8gt": [
+		Color("274f83"), Color("b1b5b7"), Color("762b37"), Color("f2f1e7"),
+	],
+	"e21": [
+		Color("7b9ab1"), Color("edece3"), Color("b8bcbe"), Color("b5a182"), Color("ca392b"),
+		Color("272829"), Color("d6c9aa"), Color("274b83"), Color("86a5be"), Color("b5a485"),
+		Color("475638"), Color("53585e"), Color("747877"), Color("384f41"), Color("694c3f"),
+		Color("7d3532"), Color("9ba892"), Color("365675"),
+	],
 	"rolltop": [
 		Color("e9e6d9"), Color("cbbfa1"), Color("c7b599"), Color("c3b190"), Color("e1d3b4"),
 		Color("d5be8d"), Color("ebe9de"), Color("e6daba"), Color("e5db3a"), Color("e5ca3f"),
@@ -11,10 +20,25 @@ const PALETTES := {
 		Color("377749"), Color("3b6499"), Color("87b1c9"), Color("269ca9"), Color("7ca2bf"),
 		Color("397182"), Color("92b7c3"),
 	],
+	"bx": [
+		Color("e5db3a"), Color("e9e6d9"), Color("c6b38c"), Color("269ca9"), Color("bd2928"),
+		Color("377749"), Color("242527"), Color("b5a28a"), Color("9baeb9"), Color("b9bdc0"),
+		Color("6c7f8d"), Color("87b1c9"), Color("822833"), Color("637f99"),
+	],
 	"gs": [
 		Color("e9e6d9"), Color("c3b190"), Color("e6daba"), Color("b5a489"), Color("e1d3b4"),
 		Color("b92d29"), Color("90bca8"), Color("87b1c9"), Color("7498b7"), Color("269ca9"),
 		Color("799bac"),
+	],
+	"targa": [
+		Color("d8231d"), Color("b62a24"), Color("aaafb5"), Color("b9a57f"), Color("993337"),
+		Color("5a293e"), Color("7ea1b7"), Color("456781"), Color("a6b5a2"), Color("243c34"),
+		Color("93a999"), Color("303133"),
+	],
+	"cinquecento": [
+		Color("e7a523"), Color("e9e6da"), Color("ce493b"), Color("2d435a"), Color("c4b496"),
+		Color("e2d6b7"), Color("a9352d"), Color("e8c948"), Color("222326"), Color("b43f32"),
+		Color("459da9"), Color("4b3026"), Color("42678a"), Color("9baba8"),
 	],
 	"fiesta": [
 		Color("b63229"), Color("eeebe1"), Color("b7bbbd"), Color("d5c6a5"), Color("455978"),
@@ -33,6 +57,10 @@ const PALETTES := {
 		Color("923933"), Color("dcbc4a"), Color("d4ae67"), Color("ecc659"), Color("dcc795"),
 		Color("cdbb93"), Color("c7cac6"), Color("748678"), Color("35503b"), Color("a6a849"),
 		Color("5d7541"), Color("708fa7"), Color("4a7693"),
+	],
+	"hatch205": [
+		Color("e9e6d9"), Color("c6b698"), Color("82313b"), Color("7796ae"), Color("50565a"),
+		Color("242527"), Color("b8bcc1"), Color("bd2928"),
 	],
 	"peugeot504": [
 		Color("ece9db"), Color("7d2a2b"), Color("29334d"), Color("899ebb"), Color("c3b398"),
@@ -54,6 +82,9 @@ const PALETTES := {
 		Color("819476"), Color("c8a96b"), Color("eee9dc"), Color("354966"), Color("c5c963"),
 		Color("397897"), Color("529459"), Color("c3c3bb"), Color("515b68"), Color("638765"),
 		Color("a59a66"),
+	],
+	"laureate": [
+		Color("eae9df"), Color("b3b8bd"), Color("c9b084"), Color("b73332"), Color("45494e"),
 	],
 	"renault9": [
 		Color("cec0a5"), Color("eae9df"), Color("727fa7"), Color("c63b2e"), Color("792b35"),
@@ -92,6 +123,15 @@ const PALETTES := {
 
 ## Names for --paint, indexed identically to PALETTES.
 const PAINT_NAMES := {
+	"v8gt": [
+		"Sebring Blue", "Jubilee Silver", "Storm Red", "Crusader White",
+	],
+	"e21": [
+		"Saphirblau", "Alpinweiss", "Polaris", "Kaschmir", "Hennarot",
+		"Schwarz", "Safaribeige", "Lapisblau", "Basaltblau", "Savannabeige",
+		"Pustagrün", "Graphit", "Ascotgrau", "Zypressengrün", "Brasilbraun",
+		"Kastanienrot", "Opalgrün", "Balticblau",
+	],
 	"rolltop": [
 		"Blanc Meije", "Beige Nevada", "Beige Gazelle", "Beige Vanneau", "Beige Albatros",
 		"Beige Érable", "Blanc Cygne", "Ivoire Borély", "Jaune Cédrat", "Jaune Mimosa",
@@ -100,10 +140,25 @@ const PAINT_NAMES := {
 		"Vert Tuileries", "Bleu Azurite", "Bleu Camargue", "Bleu Lagune", "Bleu Myosotis",
 		"Bleu Pétrel", "Bleu Thasos",
 	],
+	"bx": [
+		"Jaune Cédrat", "Blanc Meije", "Beige Colorado", "Bleu Lagune", "Rouge Vallelunga",
+		"Vert Tuileries", "Noir verni", "Beige Sloughi", "Bleu Argenté", "Gris Perlé",
+		"Gris Neptune", "Bleu Camargue", "Rouge Delage", "Bleu Romantique",
+	],
 	"gs": [
 		"Blanc Meije", "Beige Vanneau", "Ivoire Borély", "Beige Tholonet", "Beige Albatros",
 		"Rouge de Rio", "Vert Argenté", "Bleu Camargue", "Bleu Grignan", "Bleu Lagune",
 		"Bleu Delta",
+	],
+	"targa": [
+		"Rosso Corsa", "Rosso", "Argento", "Oro Chiaro", "Rosso",
+		"Prugna", "Azzurro", "Blu Medio", "Verde Chiaro", "Verde Scuro",
+		"Verde Tenue", "Nero",
+	],
+	"cinquecento": [
+		"Giallo Positano", "Bianco", "Rosso Corallo", "Blu Scuro", "Beige Sabbia",
+		"Avorio Antico", "Rosso Corallo Scuro", "Giallo Tahiti", "Nero", "Rosso Medio",
+		"Blu Turchese", "Marrone Testa di Moro", "Blu Oriente", "Grigio Garda",
 	],
 	"fiesta": [
 		"Venetian Red", "Diamond White", "Strato Silver", "Cordoba Beige", "Cosmic Blue",
@@ -122,6 +177,10 @@ const PAINT_NAMES := {
 		"Inkarot", "Mimosengelb", "Saharagelb", "Heliosgelb", "Weizengelb",
 		"Taigabeige", "Pastellgrau", "Riedgrün", "Eibengrün", "Mangogrün",
 		"Agavengrün", "Chinablau", "Hansablau",
+	],
+	"hatch205": [
+		"Blanc Meije", "Beige Antilope", "Bordeaux", "Bleu Ming", "Gris Graphite",
+		"Noir Onyx", "Gris Futura", "Rouge Vallelunga",
 	],
 	"peugeot504": [
 		"Blanc Alaska", "Rouge Amarante", "Bleu Galaxie", "Bleu Glacier", "Beige Perlé",
@@ -143,6 +202,9 @@ const PAINT_NAMES := {
 		"Vert Mousse", "Curry", "Blanc", "Bleu Abysse", "Tilleul",
 		"Bleu Océan", "Vert", "Perle", "Ardoise", "Vert Algue",
 		"Agate",
+	],
+	"laureate": [
+		"Blanc", "Gris Argent", "Sable", "Rouge", "Cendre",
 	],
 	"renault9": [
 		"Beige", "Blanc", "Bleu Versailles", "Rouge", "Bordeaux",

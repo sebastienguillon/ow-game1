@@ -32,6 +32,7 @@ photos has everything needed to choose a palette, build it and test it.
 
 | Vehicle | Application |
 |---|---|
+| [Renault 5](VEHICLE_PALETTES.md#renault-5) | The three-door TL and the five-door Lauréate share a record. Sable, Rouge 733 and Cendre belong to the Lauréate series of late 1984. |
 | [Ford Fiesta](VEHICLE_PALETTES.md#ford-fiesta-first-gen) | The pre-facelift 1.1 L starts in Venetian Red. Plain Cardinal Red stays on the sheet for later cars. |
 | [Citroën GS](VEHICLE_PALETTES.md#citroën-gs) | The early 1220 Club can use Vert Argenté AC527. Orange Ténéré was restricted to the GSpécial in 1974. |
 | [Renault 16](VEHICLE_PALETTES.md#renault-16) | Choose the year-appropriate code for Gris métallisé. Codes 602 and 616 share one sRGB estimate and must not double its spawn probability. |
@@ -43,8 +44,8 @@ photos has everything needed to choose a palette, build it and test it.
 1. Locate the `vehicle` row by its exact folder name in [vehicle_colors.txt](vehicle_colors.txt).
    Keep the folder name stable. Set the blank game kind to the new `VehicleFactory.KINDS` identifier.
    Document the modelled version in the scope and notes. Assign a different kind for a distinct preset.
-   If two presets must share a research record, extend the mapping to filter each variant independently
-   before enabling the second one.
+   Two presets can share one research record: list both kinds with a comma (`renault5,laureate`). A paint
+   then goes to both. To give it to one of them, write `<kind> only` as its restriction (`laureate only`).
 2. Review restrictions against the selected trim. Put the preferred default first among eligible paints.
    The starter uses that shade unless a listed name or hex value is requested. Traffic and parked cars
    sample the same palette. Each eligible hex value must occur only once per kind.
@@ -77,11 +78,11 @@ fields in place. The header of [vehicle_colors.txt](vehicle_colors.txt) gives th
 
 | Row | Meaning |
 |---|---|
-| `vehicle` | Folder name, optional game kind, scope and type of evidence. Start a new block only for a missing vehicle. |
+| `vehicle` | Folder name, optional game kind (or several, separated by commas), scope and type of evidence. Start a new block only for a missing vehicle. |
 | `photo` | Relative filename inside the model folder and observations. The image stays local. Original game designs have no photo row. |
 | `notes` | Model-specific limits, required pairings, exclusions and uncertainty. |
 | `source` | Title and URL. Sources are numbered from 1 within each vehicle. Append new sources to preserve existing numbers. |
-| `paint` | Name, code if known, six-digit sRGB without `#`, finish, evidence period, source number, optional exclusion reason and required accents. |
+| `paint` | Name, code if known, six-digit sRGB without `#`, finish, evidence period, source number, optional exclusion reason (or `<kind> only`) and required accents. |
 
 Use `S` for solid, `M` for metallic, `U` for unspecified finish and `L` for a service livery. Give years
 in full. An evidence year establishes availability at that time without implying continuous production.

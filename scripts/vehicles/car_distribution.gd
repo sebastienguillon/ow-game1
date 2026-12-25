@@ -9,25 +9,31 @@ extends RefCounted
 ## Base rarity weight and tier for every spawnable kind in VehicleFactory.KINDS.
 ## Higher weight = more common baseline. Tiers determine neighborhood & context multipliers.
 const CATALOG := {
-	"renault5":   {"tier": "economy",   "weight": 1.30},
-	"rolltop":    {"tier": "economy",   "weight": 1.15},
-	"fiesta":     {"tier": "economy",   "weight": 0.80},
-	"golf1":      {"tier": "compact",   "weight": 0.85},
-	"renault9":   {"tier": "compact",   "weight": 0.85},
-	"renault11":  {"tier": "compact",   "weight": 0.75},
-	"gs":         {"tier": "family",    "weight": 0.95},
-	"peugeot504": {"tier": "family",    "weight": 1.00},
-	"solara":     {"tier": "family",    "weight": 0.75},
-	"j7":         {"tier": "utility",   "weight": 0.65},
-	"w123":       {"tier": "executive", "weight": 0.45},
-	"saab99":     {"tier": "executive", "weight": 0.25},
-	"coupe":      {"tier": "sports",    "weight": 0.32},
-	"landau":     {"tier": "luxury",    "weight": 0.18},
-	"taxi":       {"tier": "taxi",      "weight": 0.90},
+	"rolltop":     {"tier": "economy",   "weight": 1.05},
+	"renault5":    {"tier": "economy",   "weight": 0.80},
+	"laureate":    {"tier": "economy",   "weight": 0.60},
+	"fiesta":      {"tier": "economy",   "weight": 0.60},
+	"hatch205":    {"tier": "economy",   "weight": 0.55},
+	"cinquecento": {"tier": "economy",   "weight": 0.20},
+	"golf1":       {"tier": "compact",   "weight": 0.85},
+	"renault9":    {"tier": "compact",   "weight": 0.85},
+	"renault11":   {"tier": "compact",   "weight": 0.75},
+	"gs":          {"tier": "family",    "weight": 0.95},
+	"peugeot504":  {"tier": "family",    "weight": 1.00},
+	"solara":      {"tier": "family",    "weight": 0.75},
+	"bx":          {"tier": "family",    "weight": 0.65},
+	"j7":          {"tier": "utility",   "weight": 0.65},
+	"w123":        {"tier": "executive", "weight": 0.45},
+	"e21":         {"tier": "executive", "weight": 0.30},
+	"saab99":      {"tier": "executive", "weight": 0.25},
+	"coupe":       {"tier": "sports",    "weight": 0.32},
+	"landau":      {"tier": "luxury",    "weight": 0.18},
+	"targa":       {"tier": "exotic",    "weight": 0.05},
+	"v8gt":        {"tier": "exotic",    "weight": 0.03},
+	"taxi":        {"tier": "taxi",      "weight": 0.90},
 }
 
 ## Multipliers per neighborhood wealth/character profile (see ParisDistricts.INFO and City.Zone).
-## Future batches adding "exotic" cars automatically inherit these multipliers.
 const PROFILE_MULT := {
 	"affluent": {
 		"economy": 0.65, "compact": 0.85, "family": 1.05, "utility": 0.45,

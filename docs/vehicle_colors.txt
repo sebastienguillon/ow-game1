@@ -1,10 +1,11 @@
 # Paris · Vehicle colours through 31 December 1984. Run python tools/vehicle_colors.py after edits.
 # Read docs/VEHICLE_COLORS.md before assigning a kind. docs/VEHICLE_PALETTES.md indexes every model.
-# vehicle|folder or fictional vehicle|game kind (blank for future vehicles)|scope|evidence
+# vehicle|folder or fictional vehicle|game kind (blank for future vehicles, comma between two)|scope|evidence
 # photo|one local reference path|observations     notes|applicability and limitations
 # source|title|URL     Sources are numbered in order from 1 for each vehicle.
 # paint|name|code if known|sRGB hex|finish|attested period|source number|exclusion from game|accent:hex,accent:hex
 # S solid, M metallic, U unspecified, L fleet only. Paired finishes require all accents.
+# Where two kinds share a vehicle, the exclusion "<kind> only" gives a paint to one of them.
 # The first eligible swatch is the default. A blank game kind keeps a model in the future list.
 # Years document an occurrence or a chart interval. Hex values are approximate and do not specify paint formulas.
 
@@ -42,20 +43,20 @@ paint|Verde Pino|VEPI|285346|S|1979|1||
 paint|Grigio Indaco|GRIN|717a85|S|1979|1||
 paint|Grigio Somma|745|9fa09a|S|1975–1978|1||
 
-vehicle|Aston Martin V8||Series 3, Oscar India and Vantage|Customer deliveries
+vehicle|Aston Martin V8|v8gt|V8 Vantage · Oscar India|Customer deliveries
 photo|1979 V8 Oscar India - rear-right three-quarter.jpg|The photograph shows deep blue. Other cars appear silver, pale blue-green, black and grey.
-notes|Deliveries to individual customers document these options across markets. Repaints in later shades are too common to identify a factory code by sight.
+notes|Deliveries to individual customers document these options across markets. Repaints in later shades are too common to identify a factory code by sight. The game models a Vantage with the Oscar India body, introduced in October 1978.
 source|DD Classics · LHD Jubilee Silver V8|https://www.ddclassics.com/used/cars/aston-martin/v8/oscar-india-207
 source|Oldtimer Australia · 1983 build specification|https://www.oldtimeraustralia.com/wp_car_dealer/1983-aston-martin-v8-oscar-india/
 source|Bonhams · 1978 Series 3, Canadian delivery|https://carsd.bonhams.com/auction/28010/lot/117/1978-aston-martin-v8-series-3-sports-saloon-chassis-no-v811714lcas-engine-no-v5401714s/
 source|Nicholas Mee · 1980 Vantage delivery|https://www.youtube.com/watch?v=-fOQ22D8Y5w
 source|Mithos · 1978 Vantage factory specification|https://www.mithosmarket.com/en/aston-martin-cars/v8-vantage-9806
 source|Bring a Trailer · Series 4 build colour before repaint|https://bringatrailer.com/listing/1979-aston-martin-v8-vantage/?switch_language=1
+paint|Sebring Blue||274f83|U|1980|4||
 paint|Jubilee Silver||b1b5b7|M|1982|1||
 paint|Storm Red|9017|762b37|U|1983|2||
-paint|Cricket White||eee9d9|S|1978|3||
-paint|Sebring Blue||274f83|U|1980|4||
-paint|Florida Blue||5495af|U|1978|5||
+paint|Cricket White||eee9d9|S|1978|3|Documented on a Series 3 saloon, before the Oscar India body.|
+paint|Florida Blue||5495af|U|1978|5|Documented on a 1978 Vantage that may predate the Oscar India body.|
 paint|Crusader White||f2f1e7|S|1979|6||
 
 vehicle|Berliet 770 KB ladder truck||BSPP EPA 37, Metz ladder|Service livery
@@ -64,10 +65,11 @@ notes|Paris took delivery of the 770 KB ladder in 1980. Red is estimated from re
 source|Charge Utile · BSPP Nativité, EPA 37 and FPTL 92|https://charge-utile.fr/premium/la-caserne-nativite-partie-2/
 paint|Rouge incendie||b82c27|L|1980|1||Ladder and equipment:b2b6b7
 
-vehicle|BMW 3 Series E21||1978–1983|Model references
+vehicle|BMW 3 Series E21|e21|320 two-door · 1980–83|Model references
 photo|1982 BMW 320 E21 - side.jpg|The 1982 side view shows a champagne-gold finish. Other cars appear white or silver.
-notes|European E21 two-door, including 320/6. The two colour charts bracket the September 1979 facelift. Individual years and trims offered a subset.
+notes|European E21 two-door, including 320/6. The two colour charts bracket the September 1979 facelift. Individual years and trims offered a subset. The game models a 320 with four round lamps after that facelift and keeps the second chart.
 source|BMW E21 Network · 1978–79 and facelift paintwork brochures|https://www.bmwe21.net/?page_id=106
+paint|Saphirblau|149|7b9ab1|M|1980–1983 range|1||
 paint|Alpinweiss|146|edece3|S|1980–1983 range|1||
 paint|Polaris|060|b8bcbe|M|1980–1983 range|1||
 paint|Kaschmir|143|b5a182|M|1980–1983 range|1||
@@ -79,28 +81,27 @@ paint|Basaltblau|180|86a5be|S|1980–1983 range|1||
 paint|Savannabeige|187|b5a485|S|1980–1983 range|1||
 paint|Pustagrün|194|475638|S|1980–1983 range|1||
 paint|Graphit|087|53585e|M|1980–1983 range|1||
-paint|Saphirblau|149|7b9ab1|M|1980–1983 range|1||
 paint|Ascotgrau|151|747877|M|1980–1983 range|1||
 paint|Zypressengrün|152|384f41|M|1980–1983 range|1||
 paint|Brasilbraun|154|694c3f|M|1980–1983 range|1||
 paint|Kastanienrot|157|7d3532|M|1980–1983 range|1||
 paint|Opalgrün|171|9ba892|M|1980–1983 range|1||
 paint|Balticblau|178|365675|M|1980–1983 range|1||
-paint|Chamonix|085|e9e0ca|S|1978–1979|1||
-paint|Fjord|037|9ab6c6|M|1978–1979|1||
-paint|Resedagrün|075|829977|M|1978–1979|1||
-paint|Iberischrot|016|9c332e|S|1978–1979|1||
-paint|Sierrabeige|012|d0bd94|S|1978–1979|1||
-paint|Phönix|028|d24f25|S|1978–1979|1||
-paint|Golf|070|e7cd2f|S|1978–1979|1||
-paint|Biskayablau|140|416c8d|S|1978–1979|1||
-paint|Zederngrün|141|536945|S|1978–1979|1||
-paint|Sepiabraun|142|4a372b|S|1978–1979|1||
-paint|Topasbraun|013|995d3f|M|1978–1979|1||
-paint|Rubinrot|018|963635|M|1978–1979|1||
-paint|Arktisblau|045|374c60|M|1978–1979|1||
-paint|Anthrazitgrau|055|55595a|M|1978–1979|1||
-paint|Turmalingrün|064|547969|M|1978–1979|1||
+paint|Chamonix|085|e9e0ca|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Fjord|037|9ab6c6|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Resedagrün|075|829977|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Iberischrot|016|9c332e|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Sierrabeige|012|d0bd94|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Phönix|028|d24f25|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Golf|070|e7cd2f|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Biskayablau|140|416c8d|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Zederngrün|141|536945|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Sepiabraun|142|4a372b|S|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Topasbraun|013|995d3f|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Rubinrot|018|963635|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Arktisblau|045|374c60|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Anthrazitgrau|055|55595a|M|1978–1979|1|From the chart before the September 1979 facelift.|
+paint|Turmalingrün|064|547969|M|1978–1979|1|From the chart before the September 1979 facelift.|
 
 vehicle|Citroën 2CV|rolltop|2CV4 / 2CV6 · rolltop inspiration|Model references
 photo|1983 Citroen 2CV6 Club - front.jpg|The photograph shows a bright red car. Other photos show white, orange and several blues.
@@ -155,16 +156,16 @@ paint|Vert Cactée|AC513|70835c|S|1971|1||
 paint|Rouge Carmin|AC411|a42c29|S|1965–1972|1||
 paint|Fire service red||b82c27|L|1973|2|Reserved for the service livery.|
 
-vehicle|Citroën BX||1983–1984|Model references
+vehicle|Citroën BX|bx|BX 14 RE · 1983–84|Model references
 photo|1983 BX 14 RE - front.jpg|The car is lemon yellow. The other phase 1 cars are green, red and very light grey.
-notes|The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and wheel codes from the secondary register are excluded.
+notes|The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and wheel codes from the secondary register are excluded. The game models a phase 1 BX 14 RE. The lists cover the whole range and do not single out trims.
 source|Citroën BX, French model-year 1983 and 1984 colour lists|https://fr.wikipedia.org/wiki/Citro%C3%ABn_BX
 source|Peinturevoiture, BX paint code cross-reference|https://code.peinturevoiture.fr/modele/707-bx?annee=1983
+paint|Jaune Cédrat|AC331|e5db3a|S|1983|1||
 paint|Blanc Meije|AC088|e9e6d9|S|1983–1984|1||
 paint|Beige Colorado|AC069|c6b38c|S|1983–1984|1||
 paint|Bleu Lagune|AC639|269ca9|S|1983|1||
 paint|Rouge Vallelunga|AC448|bd2928|S|1983–1984|1||
-paint|Jaune Cédrat|AC331|e5db3a|S|1983|1||
 paint|Vert Tuileries|AC531|377749|S|1983|1||
 paint|Noir verni|EXY|242527|S|1983–1984|1||
 paint|Beige Sloughi|EDH|b5a28a|M|1983–1984|1||
@@ -318,56 +319,56 @@ paint|Vert Chartreuse|AC544|8f996a|M|1982–1983|1||
 paint|Vert Iroise|AC534|4a7864|M|1980|1||
 paint|Vert Tamaris|AC540|5a8370|M|1980–1981|1||
 
-vehicle|Ferrari 308 GTS||GTS, GTSi and Quattrovalvole|Model paint chart
+vehicle|Ferrari 308 GTS|targa|308 GTS Quattrovalvole|Model paint chart
 photo|1984 308 GTS QV - front-right three-quarter.jpg|The photograph shows silver. Red dominates this folder, with one black US example.
-notes|Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the GTS launch. The later colours include the 1984 silver and 1983 Rosso Corsa revision. GT4 exclusives and off-catalogue orders are excluded.
+notes|Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the GTS launch. The later colours include the 1984 silver and 1983 Rosso Corsa revision. GT4 exclusives and off-catalogue orders are excluded. The game models a Quattrovalvole, built from late 1982, and keeps the paints documented for 1983 and 1984.
 source|308–328 · body paint, sections 1.1 and 1.2|https://www.308-328.com/308/308specstylen.html
 paint|Rosso Corsa|FER300/600|d8231d|S|1983–1984|1||
-paint|Rosso Corsa|FER300|ca1e20|S|1981–1982|1||
-paint|Giallo|FER102|f5cb1f|S|1981|1||
-paint|Bianco|FER100|edece5|S|1981|1||
-paint|Rosso Dino|FER301|e64122|S|1981|1||
+paint|Rosso Corsa|FER300|ca1e20|S|1981–1982|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Giallo|FER102|f5cb1f|S|1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Bianco|FER100|edece5|S|1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Rosso Dino|FER301|e64122|S|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Rosso|FER304|b62a24|S|1983|1||
-paint|Blu Scuro|FER501|232f4a|S|1981|1||
-paint|Nero|FER1240|1d1f20|S|1981|1||
+paint|Blu Scuro|FER501|232f4a|S|1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Nero|FER1240|1d1f20|S|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Argento|FER101/40C|aaafb5|M|1984|1||
-paint|Argento|FER101/C|bfc3c6|M|1981|1||
+paint|Argento|FER101/C|bfc3c6|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Oro Chiaro|FER104/C|b9a57f|M|1983|1||
 paint|Rosso|FER305/C|993337|M|1983|1||
 paint|Prugna|FER306/C|5a293e|M|1983|1||
-paint|Marrone|FER303/C|714933|M|1981|1||
+paint|Marrone|FER303/C|714933|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Azzurro|FER505/C|7ea1b7|M|1983|1||
-paint|Blu Chiaro|FER503/C|315591|M|1981|1||
+paint|Blu Chiaro|FER503/C|315591|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Blu Medio|FER506/C|456781|M|1983|1||
-paint|Blu Sera|FER504/C|2e4764|M|1981|1||
-paint|Verde Medio|FER600/C|71906e|M|1981|1||
-paint|Verde Pino|FER601/C|214d45|M|1981|1||
+paint|Blu Sera|FER504/C|2e4764|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Verde Medio|FER600/C|71906e|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Verde Pino|FER601/C|214d45|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Verde Chiaro|FER602/C|a6b5a2|M|1983|1||
 paint|Verde Scuro|FER603/C|243c34|M|1983|1||
 paint|Verde Tenue|FER604/C|93a999|M|1983|1||
-paint|Grigio|FER700/C|71777c|M|1981|1||
+paint|Grigio|FER700/C|71777c|M|1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Nero|FER901/C|303133|M|1983|1||
-paint|Blu Dino|106-A-72|335494|M|1977–1981|1||
-paint|Rosso|133-R-10|ae3935|M|1977–1981|1||
-paint|Rosso Chiaro|20-R-190|cd2726|S|1977–1981|1||
-paint|Rosso Dino|20-R-350|e34b27|S|1977–1981|1||
-paint|Nuovo Giallo Fly|20-Y-490|eac11d|S|1977–1981|1||
-paint|Bianco Polo Park|20-W-152|ebeadf|S|1977–1981|1||
-paint|Nero|20-B-50|222326|S|1977–1981|1||
-paint|Blu Scuro Dino|20-A-357|233d5a|S|1977–1981|1||
-paint|Azzurro Dino|20-A-349|469bc2|S|1977–1981|1||
-paint|Blu Montecarlo|20-A-548|284a75|S|1977–1981|1||
-paint|Verde Pino|106-G-30|255547|M|1977–1981|1||
-paint|Verde Medio|106-G-29|74916a|M|1977–1981|1||
-paint|Blu Sera|106-A-18|334b67|M|1977–1981|1||
-paint|Azzurro|106-A-32|86abc3|M|1977–1981|1||
-paint|Grigio Ferro|106-E-8|62666a|M|1977–1981|1||
-paint|Argento Auteuil|106-E-1|b5b9bd|M|1977–1981|1||
-paint|Marrone Dino|106-M-73|79513b|M|1977–1981|1||
-paint|Oro Chiaro|106-Y-137|b7a174|M|1977–1981|1||
-paint|Rosso Rubino|106-R-83|802a35|M|1977–1981|1||
+paint|Blu Dino|106-A-72|335494|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Rosso|133-R-10|ae3935|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Rosso Chiaro|20-R-190|cd2726|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Rosso Dino|20-R-350|e34b27|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Nuovo Giallo Fly|20-Y-490|eac11d|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Bianco Polo Park|20-W-152|ebeadf|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Nero|20-B-50|222326|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Blu Scuro Dino|20-A-357|233d5a|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Azzurro Dino|20-A-349|469bc2|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Blu Montecarlo|20-A-548|284a75|S|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Verde Pino|106-G-30|255547|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Verde Medio|106-G-29|74916a|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Blu Sera|106-A-18|334b67|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Azzurro|106-A-32|86abc3|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Grigio Ferro|106-E-8|62666a|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Argento Auteuil|106-E-1|b5b9bd|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Marrone Dino|106-M-73|79513b|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Oro Chiaro|106-Y-137|b7a174|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
+paint|Rosso Rubino|106-R-83|802a35|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
 
-vehicle|Fiat 500||Nuova 500 L|Model references
+vehicle|Fiat 500|cinquecento|Nuova 500 L · 1968–72|Model references
 photo|1970 Fiat 500 L - front-right three-quarter.jpg|The 500 L appears golden yellow. Other examples are red and off-white.
 notes|Nuova 500 L, 1968–1972. Two black formulas are listed for different dates. Where tables disagree, the dates indicate confirmed overlap.
 source|500Ricambi · Fiat 500 L exterior and trim table|https://www.500ricambi.it/custom/fiat-500-modello-l/
@@ -384,7 +385,7 @@ paint|Giallo Tahiti|276|e8c948|S|1971–1972|1||
 paint|Nero|600|222326|S|1971–1972|1||
 paint|Rosso Medio|115|b43f32|S|1971|1||
 paint|Blu Turchese|419|459da9|S|1968–1971|1||
-paint|Nero Acrilico|601|202124|S|1968–1971|1||
+paint|Nero Acrilico|601|202124|S|1968–1971|1|Second formula of the same black, which must not be drawn twice as often.|
 paint|Marrone Testa di Moro|793|4b3026|S|1970–1971|1||
 paint|Blu Oriente|498|42678a|S|1970–1971|2||
 paint|Grigio Garda|604|9baba8|S|1970–1971|2||
@@ -592,7 +593,7 @@ paint|Noir||222426|U|1981|2||
 paint|Bleu clair||65adca|U|1981|2||
 paint|Blanc||e8e8e2|U|1981|2||
 
-vehicle|Peugeot 205||1983–1984|Model references
+vehicle|Peugeot 205|hatch205|205 GL · five doors, 1983–84|Model references
 photo|1983 Peugeot 205 GL - front left three quarter.jpg|The photograph shows a light blue car. Other GL and GR examples are white, beige, silver or charcoal.
 notes|Early 205 model-level paint records, without a complete GL/GR trim matrix. Rouge Vallelunga also appeared on the 1984 GTI. Later trim-specific paint names are excluded.
 source|Peinturevoiture, Peugeot 205 in 1983|https://code.peinturevoiture.fr/modele/684-205?annee=1983
@@ -1036,35 +1037,41 @@ paint|Brume|465|b0c9cf|S|1980|2||
 paint|Tilleul|372|c5c963|S|1981|2||
 paint|Jacinthe|480|899db5|S|1981|2||
 
-vehicle|Renault 5|renault5|R5 TL · phase 2|Model references
+vehicle|Renault 5|renault5,laureate|R5 TL phase 2, and the five-door Lauréate TL|Model references
 photo|1984 Renault 5 TL - side - Anglia Car Auctions.jpg|The photograph shows cream beige. Other references include white, green and orange cars.
-notes|French phase 2 TL, model years 1980–84. Earlier cars and paints restricted to Alpine, Turbo or Lauréate variants are excluded.
+notes|French phase 2 TL, model years 1980–84, and the five-door Lauréate TL. The Lauréate series closed the old model's career late in 1984, under the 1985 model year, in five paints. White and silver carried over from the TL. Earlier cars and paints restricted to Alpine or Turbo variants are excluded.
 source|R5 (1972 - 1984) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r5-1972-1984/
 source|Année-Modèle 1984 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/
 source|Année-Modèle 1983 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1983/
 source|Année-Modèle 1982 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1982/
 source|Auto Encyclopédie, Renault 5 colours|https://www.autoencyclopedie.com/coloris-renault-r5
-paint|Beige|170|cec0a5|S|1984|1||
+source|Techno-Science, Renault 5 · the Lauréate series at the end of 1984|https://www.techno-science.net/fr/definitions/renault-5
+source|Sable 155 · photograph of a five-door Lauréate|https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-1xx/155-sable/
+source|Cendre 644 · metallic, photographs|https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-6xx/644-cendre/
+paint|Beige|170|cec0a5|S|1984|1|renault5 only|
 paint|Blanc|355|eae9df|S|1984|1||
-paint|Bleu Versailles|417|727fa7|S|1984|1||
-paint|Rouge|705|c63b2e|S|1984|1||
-paint|Bordeaux|721|792b35|S|1984|1||
-paint|Champagne|161|c3b28f|M|1984|1||
+paint|Bleu Versailles|417|727fa7|S|1984|1|renault5 only|
+paint|Rouge|705|c63b2e|S|1984|1|renault5 only|
+paint|Bordeaux|721|792b35|S|1984|1|renault5 only|
+paint|Champagne|161|c3b28f|M|1984|1|renault5 only|
 paint|Gris Argent|620|b3b8bd|M|1984|1||
-paint|Bleu Angers|483|375373|S|1983|1||
-paint|Schiste|402|596f84|M|1983|1||
-paint|Bleu Baltique|490|859eb0|M|1983|1||
-paint|Vert Mousse|914|819476|M|1983|1||
-paint|Curry|156|c8a96b|S|1982|1||
-paint|Blanc|319|eee9dc|S|1982|1||
-paint|Bleu Abysse|484|354966|M|1982|1||
-paint|Tilleul|372|c5c963|S|1981|1||
-paint|Bleu Océan|430|397897|S|1981|1||
-paint|Vert|921|529459|S|1981|1||
-paint|Perle|154|c3c3bb|M|1981|1||
-paint|Ardoise|475|515b68|M|1981|1||
-paint|Vert Algue|977|638765|M|1981|1||
-paint|Agate|367|a59a66|M|1980|1||
+paint|Bleu Angers|483|375373|S|1983|1|renault5 only|
+paint|Schiste|402|596f84|M|1983|1|renault5 only|
+paint|Bleu Baltique|490|859eb0|M|1983|1|renault5 only|
+paint|Vert Mousse|914|819476|M|1983|1|renault5 only|
+paint|Curry|156|c8a96b|S|1982|1|renault5 only|
+paint|Blanc|319|eee9dc|S|1982|1|renault5 only|
+paint|Bleu Abysse|484|354966|M|1982|1|renault5 only|
+paint|Tilleul|372|c5c963|S|1981|1|renault5 only|
+paint|Bleu Océan|430|397897|S|1981|1|renault5 only|
+paint|Vert|921|529459|S|1981|1|renault5 only|
+paint|Perle|154|c3c3bb|M|1981|1|renault5 only|
+paint|Ardoise|475|515b68|M|1981|1|renault5 only|
+paint|Vert Algue|977|638765|M|1981|1|renault5 only|
+paint|Agate|367|a59a66|M|1980|1|renault5 only|
+paint|Sable|155|c9b084|S|1984|7|laureate only|
+paint|Rouge|733|b73332|S|1984|1|laureate only|
+paint|Cendre|644|45494e|M|1984|8|laureate only|
 
 vehicle|Renault 9|renault9|R9 GTL · phase 1|Model references
 photo|1982 Renault 9 - elevated front right.jpg|The photograph shows a champagne gold car. Other examples appear silver, pale blue and muted green.

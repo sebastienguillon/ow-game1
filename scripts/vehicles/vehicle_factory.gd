@@ -6,11 +6,8 @@ extends RefCounted
 ## uses far_mesh(), a light version of the same car in one piece.
 
 const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau", "taxi",
-	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1"]
-const SHARES := {
-	"rolltop": 0.12, "fiesta": 0.07, "gs": 0.08, "peugeot504": 0.09, "coupe": 0.05, "solara": 0.07, "landau": 0.04, "taxi": 0.08,
-	"w123": 0.05, "j7": 0.04, "renault5": 0.11, "renault9": 0.06, "renault11": 0.05, "saab99": 0.03, "golf1": 0.06,
-}
+	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
+	"laureate", "e21", "targa", "bx", "cinquecento", "v8gt", "hatch205"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -27,6 +24,13 @@ const DISPLAY_NAMES := {
 	"solara": "Talbot Solara 1.6 GLS",
 	"landau": "Lincoln Town Car",
 	"taxi": "Lincoln Town Car Taxi",
+	"laureate": "Renault 5 Lauréate TL",
+	"e21": "BMW 320",
+	"targa": "Ferrari 308 GTS Quattrovalvole",
+	"bx": "Citroën BX 14 RE",
+	"cinquecento": "Fiat 500 L",
+	"v8gt": "Aston Martin V8 Vantage",
+	"hatch205": "Peugeot 205 GL",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
 const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
@@ -34,12 +38,89 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
 const PRESETS := {
+	# Five-door Lauréate TL, sold beside the first Supercinqs. The older three-door remains in traffic.
+	"laureate": {
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
+		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
+		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
+		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Two-door 320, with a straight six and rear-wheel drive.
+	"e21": {
+		"model": "e21", "seat": Vector3(-0.339, 0.438, 0.133), "lamps": 0.549,
+		"length": 4.372, "body_z": 0.151, "width": 1.61, "body_h": 0.715, "clearance": 0.194,
+		"cabin_front": -0.55, "cabin_rear": 1.36, "cabin_h": 0.485,
+		"wheelbase": 2.563, "track": 1.404, "wheel_r": 0.287,
+		"rest": 0.311, "sag": 0.086, "com_h": 0.335, "mass": 1100.0, "engine": 7650.0, "top": 50.3,
+		"grip_f": 1.34, "grip_r": 1.29, "steer": 35.0, "drive": "rwd",
+		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 24.0, 35.5, 48.0, 57.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Short-wheelbase, mid-engined GTS with a high-revving V8.
+	"targa": {
+		"model": "targa", "seat": Vector3(-0.351, 0.252, 0.08), "lamps": 0.56,
+		"length": 4.232, "body_z": -0.064, "width": 1.72, "body_h": 0.66, "clearance": 0.11,
+		"cabin_front": -0.5, "cabin_rear": 0.85, "cabin_h": 0.36,
+		"wheelbase": 2.34, "track": 1.46, "wheel_r": 0.316,
+		"rest": 0.267, "sag": 0.064, "com_h": 0.278, "mass": 1380.0, "engine": 11750.0, "top": 69.5,
+		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
+		"idle": 950.0, "redline": 7700.0, "gears": [19.5, 31.0, 43.0, 57.0, 73.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Early BX with long travel and self-levelling suspension.
+	"bx": {
+		"model": "bx", "seat": Vector3(-0.346, 0.438, 0.081), "lamps": 0.543,
+		"length": 4.23, "body_z": -0.0345, "width": 1.66, "body_h": 0.678, "clearance": 0.182,
+		"cabin_front": -0.65, "cabin_rear": 1.6, "cabin_h": 0.49,
+		"wheelbase": 2.655, "track": 1.382, "wheel_r": 0.293,
+		"rest": 0.355, "sag": 0.13, "level": 0.28, "com_h": 0.34, "mass": 910.0, "engine": 5480.0, "top": 44.5,
+		"grip_f": 1.3, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 39.0, 49.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
+	# Rear-engined 500 L. Short gearing and narrow tyres.
+	"cinquecento": {
+		"model": "cinquecento", "seat": Vector3(-0.263, 0.415, 0.04), "lamps": 0.408,
+		"length": 3.023, "body_z": 0.076, "width": 1.32, "body_h": 0.657, "clearance": 0.163,
+		"cabin_front": -0.4, "cabin_rear": 0.92, "cabin_h": 0.498,
+		"wheelbase": 1.84, "track": 1.13, "wheel_r": 0.25,
+		"rest": 0.296, "sag": 0.092, "com_h": 0.268, "mass": 530.0, "engine": 2950.0, "top": 37.5,
+		"grip_f": 1.19, "grip_r": 1.22, "steer": 37.0, "drive": "rwd",
+		"idle": 850.0, "redline": 5600.0, "gears": [8.0, 14.0, 23.0, 39.0],
+		"sound": "rolltop", "loops": [850, 1800, 3300, 5400],
+	},
+	# A front-engined British grand tourer with a 5.3-litre V8.
+	"v8gt": {
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.688,
+		"length": 4.65, "body_z": 0.105, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
+		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
+		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
+		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
+		"idle": 750.0, "redline": 6200.0, "gears": [21.0, 34.0, 48.0, 62.0, 78.0],
+		"sound": "landau", "loops": [650, 1300, 2300, 3900],
+	},
+	# First-series five-door 205 GL.
+	"hatch205": {
+		"model": "hatch205", "seat": Vector3(-0.321, 0.447, 0.125), "lamps": 0.542,
+		"length": 3.705, "body_z": -0.0375, "width": 1.562, "body_h": 0.673, "clearance": 0.178,
+		"cabin_front": -0.5, "cabin_rear": 1.42, "cabin_h": 0.525,
+		"wheelbase": 2.42, "track": 1.325, "wheel_r": 0.281,
+		"rest": 0.314, "sag": 0.095, "com_h": 0.312, "mass": 805.0, "engine": 4890.0, "top": 41.7,
+		"grip_f": 1.32, "grip_r": 1.29, "steer": 36.0, "drive": "fwd",
+		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 29.5, 44.0],
+		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+	},
 	# Mercedes-Benz W123 230 E
 	"w123": {
 		"model": "w123", "seat": Vector3(-0.361, 0.495, 0.068), "lamps": 0.53,
-		"length": 4.725, "body_z": 0.122, "width": 1.786, "body_h": 0.756, "clearance": 0.2,
-		"cabin_front": -0.630, "cabin_rear": 1.426, "cabin_h": 0.482,
-		"wheelbase": 2.795, "track": 1.446, "wheel_r": 0.321,
+		"length": 4.75, "body_z": 0.176, "width": 1.786, "body_h": 0.756, "clearance": 0.2,
+		"cabin_front": -0.58, "cabin_rear": 1.42, "cabin_h": 0.442,
+		"wheelbase": 2.795, "track": 1.456, "wheel_r": 0.308,
 		"rest": 0.340, "sag": 0.115, "com_h": 0.39, "mass": 1360.0, "engine": 9150.0, "top": 49.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [14.0, 25.0, 37.0, 53.0],
@@ -47,10 +128,10 @@ const PRESETS := {
 	},
 	# Peugeot J7 panel van
 	"j7": {
-		"model": "j7", "seat": Vector3(-0.507, 1.012, -1.198), "lamps": 0.718,
-		"length": 4.74, "body_z": 0.11, "width": 2, "body_h": 1.090, "clearance": 0.2,
-		"cabin_front": -2.030, "cabin_rear": 2.310, "cabin_h": 1.060,
-		"wheelbase": 2.5, "track": 1.6, "wheel_r": 0.348,
+		"model": "j7", "seat": Vector3(-0.47, 0.965, -1.25), "lamps": 0.748,
+		"length": 4.725, "body_z": -0.09, "width": 2, "body_h": 1.090, "clearance": 0.2,
+		"cabin_front": -2.12, "cabin_rear": 2.2, "cabin_h": 0.95,
+		"wheelbase": 2.5, "track": 1.6, "wheel_r": 0.32,
 		"rest": 0.346, "sag": 0.121, "com_h": 0.47, "mass": 1670.0, "engine": 10400.0, "top": 36.0,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 33.0, "drive": "fwd",
 		"idle": 850.0, "redline": 5400.0, "gears": [9.0, 17.0, 25.0, 38.0],
@@ -58,9 +139,9 @@ const PRESETS := {
 	},
 	# Renault 5 TL
 	"renault5": {
-		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.095), "lamps": 0.545,
-		"length": 3.521, "body_z": 0.032, "width": 1.525, "body_h": 0.670, "clearance": 0.2,
-		"cabin_front": -0.371, "cabin_rear": 1.417, "cabin_h": 0.530,
+		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
+		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
 		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 765.0, "engine": 4590.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
@@ -69,10 +150,10 @@ const PRESETS := {
 	},
 	# Renault 9 GTL
 	"renault9": {
-		"model": "renault9", "seat": Vector3(-0.339, 0.469, 0.084), "lamps": 0.56,
-		"length": 4.063, "body_z": 0.089, "width": 1.65, "body_h": 0.708, "clearance": 0.2,
-		"cabin_front": -0.508, "cabin_rear": 1.244, "cabin_h": 0.497,
-		"wheelbase": 2.477, "track": 1.368, "wheel_r": 0.29,
+		"model": "renault9", "seat": Vector3(-0.339, 0.465, 0.1), "lamps": 0.496,
+		"length": 4.137, "body_z": 0.058, "width": 1.63, "body_h": 0.708, "clearance": 0.2,
+		"cabin_front": -0.48, "cabin_rear": 1.16, "cabin_h": 0.44,
+		"wheelbase": 2.477, "track": 1.364, "wheel_r": 0.285,
 		"rest": 0.326, "sag": 0.101, "com_h": 0.34, "mass": 875.0, "engine": 5330.0, "top": 43.8,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 28.0, 38.0, 49.0],
@@ -80,10 +161,10 @@ const PRESETS := {
 	},
 	# Renault 11 GTL
 	"renault11": {
-		"model": "renault11", "seat": Vector3(-0.339, 0.469, 0.084), "lamps": 0.57,
-		"length": 3.973, "body_z": 0.044, "width": 1.66, "body_h": 0.708, "clearance": 0.2,
-		"cabin_front": -0.508, "cabin_rear": 1.497, "cabin_h": 0.492,
-		"wheelbase": 2.483, "track": 1.368, "wheel_r": 0.29,
+		"model": "renault11", "seat": Vector3(-0.339, 0.465, 0.1), "lamps": 0.49,
+		"length": 4.001, "body_z": -0.01, "width": 1.63, "body_h": 0.708, "clearance": 0.2,
+		"cabin_front": -0.48, "cabin_rear": 1.42, "cabin_h": 0.44,
+		"wheelbase": 2.483, "track": 1.364, "wheel_r": 0.285,
 		"rest": 0.323, "sag": 0.098, "com_h": 0.336, "mass": 915.0, "engine": 5710.0, "top": 44.4,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 29.0, 39.0, 50.0],
@@ -91,10 +172,10 @@ const PRESETS := {
 	},
 	# Saab 99 GL
 	"saab99": {
-		"model": "saab99", "seat": Vector3(-0.35, 0.47, 0.124), "lamps": 0.58,
-		"length": 4.53, "body_z": 0.106, "width": 1.69, "body_h": 0.731, "clearance": 0.2,
-		"cabin_front": -0.507, "cabin_rear": 1.290, "cabin_h": 0.499,
-		"wheelbase": 2.473, "track": 1.397, "wheel_r": 0.312,
+		"model": "saab99", "seat": Vector3(-0.345, 0.47, 0.124), "lamps": 0.45,
+		"length": 4.373, "body_z": 0.056, "width": 1.68, "body_h": 0.731, "clearance": 0.2,
+		"cabin_front": -0.56, "cabin_rear": 1.3, "cabin_h": 0.445,
+		"wheelbase": 2.473, "track": 1.412, "wheel_r": 0.312,
 		"rest": 0.330, "sag": 0.105, "com_h": 0.35, "mass": 1120.0, "engine": 7240.0, "top": 46.6,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 34.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [13.0, 23.0, 34.0, 51.0],
@@ -102,10 +183,10 @@ const PRESETS := {
 	},
 	# Volkswagen Golf Mk I CL
 	"golf1": {
-		"model": "golf1", "seat": Vector3(-0.328, 0.458, 0.079), "lamps": 0.548,
-		"length": 3.705, "body_z": 0.022, "width": 1.61, "body_h": 0.671, "clearance": 0.2,
-		"cabin_front": -0.434, "cabin_rear": 1.502, "cabin_h": 0.539,
-		"wheelbase": 2.4, "track": 1.368, "wheel_r": 0.285,
+		"model": "golf1", "seat": Vector3(-0.332, 0.458, 0.095), "lamps": 0.545,
+		"length": 3.725, "body_z": -0.072, "width": 1.61, "body_h": 0.671, "clearance": 0.2,
+		"cabin_front": -0.47, "cabin_rear": 1.47, "cabin_h": 0.51,
+		"wheelbase": 2.4, "track": 1.376, "wheel_r": 0.285,
 		"rest": 0.318, "sag": 0.093, "com_h": 0.316, "mass": 810.0, "engine": 5150.0, "top": 42.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 46.0],
@@ -360,7 +441,11 @@ static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
 	return mi
 
 
-## Precomputes simplified ~11k-tri mid/detail meshes for all unique car models in parallel on worker threads.
+const LAMP_PARTS: Array[int] = [3, 4, 10, 12, 13]  # HEAD, TAIL, REFLECTOR, AMBER and LAMP in carkit.py
+const INSIDE_PARTS: Array[int] = [6, 9]  # CABIN and SEAT
+
+
+## Precomputes simplified ~17k-tri mid/detail meshes for all unique car models in parallel on worker threads.
 static func prepare_details() -> void:
 	var todo: Array[String] = []
 	for kind: String in KINDS:
@@ -415,20 +500,51 @@ static func _store_model_details(model: String, inp: Array, built: Array) -> voi
 	_detail_meshes[model] = det
 
 
-static func _simplify_indices(arrays: Array, target_tris: int) -> PackedInt32Array:
+## The coarsest version of a mesh that keeps `target_tris` of them and strays no further than `max_error`.
+## Godot halves the triangles again and again, whatever that does to the shape: only its error tells a round arch from
+## a dented one (up to 0.17 looks right from 16 m away, at 1.6 a W123 had no face left).
+static func _simplify_indices(arrays: Array, target_tris: int, max_error: float) -> PackedInt32Array:
 	var orig: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	im.generate_lods(60.0, 25.0, [])
 	var best := orig
-	var best_t := orig.size() / 3
 	for k in im.get_surface_lod_count(0):
 		var idx := im.get_surface_lod_indices(0, k)
-		var t := idx.size() / 3
-		if t >= target_tris and t < best_t:
-			best_t = t
+		if idx.size() >= target_tris * 3 and idx.size() < best.size() and im.get_surface_lod_size(0, k) <= max_error:
 			best = idx
 	return best
+
+
+## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
+## What is inside may be coarser. Returns the arrays of the body, compacted.
+static func _simplify_body(arrays: Array) -> Array:
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for k in range(0, all.size(), 3):
+		var id := int(uv[all[k]].x + 0.5)
+		var g := 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		groups[g].append(all[k])
+		groups[g].append(all[k + 1])
+		groups[g].append(all[k + 2])
+	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4]]  # least triangles and greatest error of body, lamps, cabin
+	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+	for g in 3:
+		if groups[g].is_empty():
+			continue
+		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify
+		var alone := []
+		alone.resize(Mesh.ARRAY_MAX)
+		for a in 5:
+			alone[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX][a]] = part[a]
+		part = _compact_arrays(alone, _simplify_indices(alone, limits[g][0], limits[g][1]))
+		var base: int = out[0].size()
+		for a in 4:
+			out[a].append_array(part[a])
+		for i: int in part[4]:
+			out[4].append(i + base)
+	return out
 
 
 ## Compacts vertex buffers to only vertices referenced by `idx` so simplified meshes use ~70% less VRAM.
@@ -462,10 +578,10 @@ static func _compact_arrays(arrays: Array, idx: PackedInt32Array) -> Array:
 	return [out_v, out_n, out_uv, out_c, out_i]
 
 
-## Thread-safe builder for simplified body + 4 wheels + full transparent glass (~11.5k tris total).
+## Thread-safe builder for simplified body + 4 wheels + full transparent glass (~17k tris total).
 static func _build_mid_arrays(ba: Array, wa: Array, ga: Array, p: Dictionary) -> Array:
-	var body_c := _compact_arrays(ba, _simplify_indices(ba, 6200))
-	var wheel_c := _compact_arrays(wa, _simplify_indices(wa, 420))
+	var body_c := _simplify_body(ba)
+	var wheel_c := _compact_arrays(wa, _simplify_indices(wa, 420, 0.05))
 	var verts: PackedVector3Array = body_c[0]
 	var norms: PackedVector3Array = body_c[1]
 	var uvs: PackedVector2Array = body_c[2]

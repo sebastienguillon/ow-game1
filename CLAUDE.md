@@ -27,9 +27,10 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 
 - **Vehicles (`tools/blender/carkit.py`):** always export via `carkit.run()`, which generates `far` (≤ 3,000 tris)
   and `tiny` (≤ 1,800 tris, used beyond 105 m and for shadow-only proxies). Keep wheels ≤ 2,800 tris (24 radial
-  steps on tires/rims, bevel `seg=1` on small slots). At startup (`VehicleFactory.prepare_details`), simplified ~11.5k-tri
+  steps on tires/rims, bevel `seg=1` on small slots). At startup (`VehicleFactory.prepare_details`), simplified ~18k-tri (≤ 25,000)
   `mid`/`detail` meshes (body + 4 wheels + transparent glass) are generated in parallel on worker threads so parked and
-  rail cars keep high visual detail up to `DETAIL_RANGE` (68 m) without adding physics bodies or scene nodes. Keep all
+  rail cars keep high visual detail up to `DETAIL_RANGE` (68 m) without adding physics bodies or scene nodes. Body, lamps and cabin are simplified apart, each up to a
+  limit on the error and not to a number of triangles, or lamps, windows and grilles vanish 16 m from the player. Keep all
   MultiMesh car meshes unlifted at road `y = 0` so `car.gdshader` dust/sheen matches `Vehicle` nodes. Keep
   `TrafficManager.POOL` minimal (1–3 per preset; more are created on demand). `Fleet.close` and `Fleet.distant` carry no
   `car_ground` decals and no shadows (`Fleet.shadow` casts shadows from `tiny` up to 105 m).
@@ -60,7 +61,7 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 
 - **No node per crowd member or per distant car.** They are entries in arrays, drawn with `InstanceBatch`, a MultiMesh
   without unused instances. One MultiMesh is culled and shaded as a whole, in every shadow pass too, so each unique car
-  model has four shared batches: `detail` (16–68 m, simplified ~11.5k-tri body+wheels+transparent glass, no shadow),
+  model has four shared batches: `detail` (16–68 m, simplified ~18k-tri body+wheels+transparent glass, no shadow),
   `close` (68–105 m, `far`, no shadow), `distant` (>105 m, `tiny`, no shadow), and `shadow` (0–105 m, `tiny`
   shadows-only proxy). Only cars within 58–76 m of the player (28–46 m out of view) or parked within 16 m are physics
   bodies (`TrafficManager` / `ParisParking`); the others follow their path or stand parked in the instanced batches.
@@ -220,12 +221,34 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   `VehicleFactory.DISPLAY_NAMES`, a tier and base weight in `CarDistribution.CATALOG` (see `docs/CAR_DISTRIBUTION.md`),
   an entry in `TrafficManager.POOL` (1–3 pooled), colours, and a test group. Look at the light versions too (`mid`/`detail`
   36–68 m and parked 16–68 m, `far` from 68 m, `tiny` from 105 m): what gets mangled there needs a stand-in (`far_only`). Part ids (paint, chrome, lamps...) are listed in
-  `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint). A test checks that the tallest driver fits under the roof.
+  `carkit.py` and `car.gdshader`: keep both in step (`VINYL`, for padded roofs and seats, takes the colour of the paint; `PLASTIC` is
+  the charcoal of bumpers). A test checks that the tallest driver fits under the roof.
 - **Paint for every new or revised vehicle.** Follow [the paint rules](docs/VEHICLE_COLORS.md).
   Look up the vehicle and trim in [the full index](docs/VEHICLE_PALETTES.md), even when `Vehicles/` is absent.
   Reuse its researched paints in `docs/vehicle_colors.txt`. Exclude wrong trims, later colours and fleet liveries.
   Regenerate with `python tools/vehicle_colors.py` and check with `python tools/vehicle_colors.py --check`.
   Never hand-edit the generated palettes or pick arbitrary colours in spawning code.
+- Build the body of a new car with `tools/blender/coachwork.py` and `family.py` (openings, glass, arches, seats and light versions in one go; `golf1.py` is a good example): one skin through the car's feature lines
+  (`Line`: height and half width along the length), with the wheel arches, panes and lamps cut into it or laid on it. Trace those lines in metres from a side photo
+  first and lay the result over the photo: a car is recognised by its outline, and boxes put together never got there. Lay it over a front and a
+  front quarter photo too, through a camera solved from the wheels: from the side nobody sees that a bonnet is crowned or a nose too wide. The distance
+  and the height of that camera matter (how far the wheels on the other side peek out tells both): guessed ones made a roof 4 cm and a bonnet 7 cm too high.
+  Then look at it from behind and from above as well: narrowing the GTS's cabin to fit a front photo pinched its rear buttresses into a hollow trough, and no overlay showed it.
+  Close to a step (the shoulder under the windows) the curve through the next lines sags: put a line right above the step and others halfway up. The sides of a cabin
+  bulge, from sill to roof and along the car, so print the half widths over both: the GTS's grille lay in a dish 3 cm deep, which only its bent blades gave away.
+  A windscreen pillar is a strip of even width between two straight lines (the screen's edge and the side window's): measure both lines first and let the corner of the skin follow them.
+  The GTS's screen was laid on a corner that bowed outwards, and the paint left over between them made a wedge.
+  In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
+  Never make a car by changing the numbers of another one's body: five cars built that way all came out as the same box (rebuilt 2026-12-25).
+- Lamps with straight edges: use `square_lamp` (`coachwork.py`), which lays every point of rim and glass on the skin. A straight box behind the lenses cuts through them
+  where the nose is raked or swept, and skewed the Renault 11's. A lamp that looks like a wedge means the nose is wrong: the BX's face had to be raked up to a sharp bonnet edge first.
+  A grille's shell stands 1 to 2 cm ahead of the lamps, not 4, with its bars in a hollow of the body (`pocket`). Hollow the body behind grilles and lamps anyway:
+  in the `mid` version its paint breaks through thin panels.
+- Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
+  and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
+  and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
+- A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
+- `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.

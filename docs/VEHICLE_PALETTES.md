@@ -11,23 +11,23 @@ The counts include all documented options, even those excluded from the current 
 | Vehicle | Scope | Game preset | Options | In game |
 |---|---|---|---:|---:|
 | [Alfa Romeo Alfasud](#alfa-romeo-alfasud) | 1972–1983 | Future | 27 | 0 |
-| [Aston Martin V8](#aston-martin-v8) | Series 3, Oscar India and Vantage | Future | 6 | 0 |
+| [Aston Martin V8](#aston-martin-v8) | V8 Vantage · Oscar India | `v8gt` | 6 | 4 |
 | [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | Future | 1 | 0 |
-| [BMW 3 Series E21](#bmw-3-series-e21) | 1978–1983 | Future | 33 | 0 |
+| [BMW 3 Series E21](#bmw-3-series-e21) | 320 two-door · 1980–83 | `e21` | 33 | 18 |
 | [Citroën 2CV](#citroën-2cv) | 2CV4 / 2CV6 · rolltop inspiration | `rolltop` | 34 | 27 |
 | [Citroën Belphégor](#citroën-belphégor) | 350–850 N · commercial cab | Future | 7 | 0 |
-| [Citroën BX](#citroën-bx) | 1983–1984 | Future | 14 | 0 |
+| [Citroën BX](#citroën-bx) | BX 14 RE · 1983–84 | `bx` | 14 | 14 |
 | [Citroën CX](#citroën-cx) | 1975–1984 | Future | 42 | 0 |
 | [Citroën GS](#citroën-gs) | GS 1220 Club · early saloon | `gs` | 41 | 11 |
 | [Citroën Type H](#citroën-type-h) | 1948–1981 | Future | 8 | 0 |
 | [Citroën Visa](#citroën-visa) | 1979–1984 | Future | 29 | 0 |
-| [Ferrari 308 GTS](#ferrari-308-gts) | GTS, GTSi and Quattrovalvole | Future | 44 | 0 |
-| [Fiat 500](#fiat-500) | Nuova 500 L | Future | 15 | 0 |
+| [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa` | 44 | 12 |
+| [Fiat 500](#fiat-500) | Nuova 500 L · 1968–72 | `cinquecento` | 15 | 14 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
 | [Mercedes-Benz 220 D](#mercedes-benz-220-d) | W115 saloon | Future | 59 | 0 |
 | [Mercedes-Benz W123](#mercedes-benz-w123) | W123 · early 230 E | `w123` | 63 | 38 |
 | [Peugeot 103](#peugeot-103) | SP and SPR | Future | 7 | 0 |
-| [Peugeot 205](#peugeot-205) | 1983–1984 | Future | 8 | 0 |
+| [Peugeot 205](#peugeot-205) | 205 GL · five doors, 1983–84 | `hatch205` | 8 | 8 |
 | [Peugeot 305](#peugeot-305) | 1978–1984 | Future | 29 | 0 |
 | [Peugeot 504](#peugeot-504) | 504 GL 2.0 · 1976–79 saloon | `peugeot504` | 28 | 17 |
 | [Peugeot 505](#peugeot-505) | 1981–1984 | Future | 12 | 0 |
@@ -42,7 +42,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault 25](#renault-25) | 1984 | Future | 9 | 0 |
 | [Renault 4](#renault-4) | 1977–1984 | Future | 30 | 0 |
 | [Renault 4 F4](#renault-4-f4) | F4 fourgonnette | Future | 18 | 0 |
-| [Renault 5](#renault-5) | R5 TL · phase 2 | `renault5` | 21 | 21 |
+| [Renault 5](#renault-5) | R5 TL phase 2, and the five-door Lauréate TL | `renault5`, `laureate` | 24 | 24 |
 | [Renault 9](#renault-9) | R9 GTL · phase 1 | `renault9` | 19 | 19 |
 | [Renault Espace](#renault-espace) | GTS and TSE · July 1984 launch | Future | 6 | 0 |
 | [Renault Estafette](#renault-estafette) | 1970–1980 | Future | 19 | 0 |
@@ -123,18 +123,18 @@ European Alfasud saloons and hatchbacks, including Ti. Letter references disting
 
 ## Aston Martin V8
 
-**Future vehicle** · Series 3, Oscar India and Vantage · Customer deliveries
+**Preset `v8gt`** · V8 Vantage · Oscar India · Customer deliveries
 
-Deliveries to individual customers document these options across markets. Repaints in later shades are too common to identify a factory code by sight.
+Deliveries to individual customers document these options across markets. Repaints in later shades are too common to identify a factory code by sight. The game models a Vantage with the Oscar India body, introduced in October 1978.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Jubilee Silver | — | `#b1b5b7` | metallic | 1982 · 1 | Candidate |
-| Storm Red | `9017` | `#762b37` | unspecified | 1983 · 2 | Candidate |
-| Cricket White | — | `#eee9d9` | solid | 1978 · 3 | Candidate |
-| Sebring Blue | — | `#274f83` | unspecified | 1980 · 4 | Candidate |
-| Florida Blue | — | `#5495af` | unspecified | 1978 · 5 | Candidate |
-| Crusader White | — | `#f2f1e7` | solid | 1979 · 6 | Candidate |
+| Sebring Blue | — | `#274f83` | unspecified | 1980 · 4 | **Default** |
+| Jubilee Silver | — | `#b1b5b7` | metallic | 1982 · 1 | In game |
+| Storm Red | `9017` | `#762b37` | unspecified | 1983 · 2 | In game |
+| Cricket White | — | `#eee9d9` | solid | 1978 · 3 | Documented on a Series 3 saloon, before the Oscar India body. |
+| Florida Blue | — | `#5495af` | unspecified | 1978 · 5 | Documented on a 1978 Vantage that may predate the Oscar India body. |
+| Crusader White | — | `#f2f1e7` | solid | 1979 · 6 | In game |
 
 **Sources**
 
@@ -165,45 +165,45 @@ Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related 
 
 ## BMW 3 Series E21
 
-**Future vehicle** · 1978–1983 · Model references
+**Preset `e21`** · 320 two-door · 1980–83 · Model references
 
-European E21 two-door, including 320/6. The two colour charts bracket the September 1979 facelift. Individual years and trims offered a subset.
+European E21 two-door, including 320/6. The two colour charts bracket the September 1979 facelift. Individual years and trims offered a subset. The game models a 320 with four round lamps after that facelift and keeps the second chart.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Alpinweiss | `146` | `#edece3` | solid | 1980–1983 range · 1 | Candidate |
-| Polaris | `060` | `#b8bcbe` | metallic | 1980–1983 range · 1 | Candidate |
-| Kaschmir | `143` | `#b5a182` | metallic | 1980–1983 range · 1 | Candidate |
-| Hennarot | `052` | `#ca392b` | solid | 1980–1983 range · 1 | Candidate |
-| Schwarz | `086` | `#272829` | solid | 1980–1983 range · 1 | Candidate |
-| Safaribeige | `147` | `#d6c9aa` | solid | 1980–1983 range · 1 | Candidate |
-| Lapisblau | `173` | `#274b83` | solid | 1980–1983 range · 1 | Candidate |
-| Basaltblau | `180` | `#86a5be` | solid | 1980–1983 range · 1 | Candidate |
-| Savannabeige | `187` | `#b5a485` | solid | 1980–1983 range · 1 | Candidate |
-| Pustagrün | `194` | `#475638` | solid | 1980–1983 range · 1 | Candidate |
-| Graphit | `087` | `#53585e` | metallic | 1980–1983 range · 1 | Candidate |
-| Saphirblau | `149` | `#7b9ab1` | metallic | 1980–1983 range · 1 | Candidate |
-| Ascotgrau | `151` | `#747877` | metallic | 1980–1983 range · 1 | Candidate |
-| Zypressengrün | `152` | `#384f41` | metallic | 1980–1983 range · 1 | Candidate |
-| Brasilbraun | `154` | `#694c3f` | metallic | 1980–1983 range · 1 | Candidate |
-| Kastanienrot | `157` | `#7d3532` | metallic | 1980–1983 range · 1 | Candidate |
-| Opalgrün | `171` | `#9ba892` | metallic | 1980–1983 range · 1 | Candidate |
-| Balticblau | `178` | `#365675` | metallic | 1980–1983 range · 1 | Candidate |
-| Chamonix | `085` | `#e9e0ca` | solid | 1978–1979 · 1 | Candidate |
-| Fjord | `037` | `#9ab6c6` | metallic | 1978–1979 · 1 | Candidate |
-| Resedagrün | `075` | `#829977` | metallic | 1978–1979 · 1 | Candidate |
-| Iberischrot | `016` | `#9c332e` | solid | 1978–1979 · 1 | Candidate |
-| Sierrabeige | `012` | `#d0bd94` | solid | 1978–1979 · 1 | Candidate |
-| Phönix | `028` | `#d24f25` | solid | 1978–1979 · 1 | Candidate |
-| Golf | `070` | `#e7cd2f` | solid | 1978–1979 · 1 | Candidate |
-| Biskayablau | `140` | `#416c8d` | solid | 1978–1979 · 1 | Candidate |
-| Zederngrün | `141` | `#536945` | solid | 1978–1979 · 1 | Candidate |
-| Sepiabraun | `142` | `#4a372b` | solid | 1978–1979 · 1 | Candidate |
-| Topasbraun | `013` | `#995d3f` | metallic | 1978–1979 · 1 | Candidate |
-| Rubinrot | `018` | `#963635` | metallic | 1978–1979 · 1 | Candidate |
-| Arktisblau | `045` | `#374c60` | metallic | 1978–1979 · 1 | Candidate |
-| Anthrazitgrau | `055` | `#55595a` | metallic | 1978–1979 · 1 | Candidate |
-| Turmalingrün | `064` | `#547969` | metallic | 1978–1979 · 1 | Candidate |
+| Saphirblau | `149` | `#7b9ab1` | metallic | 1980–1983 range · 1 | **Default** |
+| Alpinweiss | `146` | `#edece3` | solid | 1980–1983 range · 1 | In game |
+| Polaris | `060` | `#b8bcbe` | metallic | 1980–1983 range · 1 | In game |
+| Kaschmir | `143` | `#b5a182` | metallic | 1980–1983 range · 1 | In game |
+| Hennarot | `052` | `#ca392b` | solid | 1980–1983 range · 1 | In game |
+| Schwarz | `086` | `#272829` | solid | 1980–1983 range · 1 | In game |
+| Safaribeige | `147` | `#d6c9aa` | solid | 1980–1983 range · 1 | In game |
+| Lapisblau | `173` | `#274b83` | solid | 1980–1983 range · 1 | In game |
+| Basaltblau | `180` | `#86a5be` | solid | 1980–1983 range · 1 | In game |
+| Savannabeige | `187` | `#b5a485` | solid | 1980–1983 range · 1 | In game |
+| Pustagrün | `194` | `#475638` | solid | 1980–1983 range · 1 | In game |
+| Graphit | `087` | `#53585e` | metallic | 1980–1983 range · 1 | In game |
+| Ascotgrau | `151` | `#747877` | metallic | 1980–1983 range · 1 | In game |
+| Zypressengrün | `152` | `#384f41` | metallic | 1980–1983 range · 1 | In game |
+| Brasilbraun | `154` | `#694c3f` | metallic | 1980–1983 range · 1 | In game |
+| Kastanienrot | `157` | `#7d3532` | metallic | 1980–1983 range · 1 | In game |
+| Opalgrün | `171` | `#9ba892` | metallic | 1980–1983 range · 1 | In game |
+| Balticblau | `178` | `#365675` | metallic | 1980–1983 range · 1 | In game |
+| Chamonix | `085` | `#e9e0ca` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Fjord | `037` | `#9ab6c6` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Resedagrün | `075` | `#829977` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Iberischrot | `016` | `#9c332e` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Sierrabeige | `012` | `#d0bd94` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Phönix | `028` | `#d24f25` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Golf | `070` | `#e7cd2f` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Biskayablau | `140` | `#416c8d` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Zederngrün | `141` | `#536945` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Sepiabraun | `142` | `#4a372b` | solid | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Topasbraun | `013` | `#995d3f` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Rubinrot | `018` | `#963635` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Arktisblau | `045` | `#374c60` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Anthrazitgrau | `055` | `#55595a` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
+| Turmalingrün | `064` | `#547969` | metallic | 1978–1979 · 1 | From the chart before the September 1979 facelift. |
 
 **Sources**
 
@@ -286,26 +286,26 @@ The 350–850 N colour register supports these civilian cab colours. The red fir
 
 ## Citroën BX
 
-**Future vehicle** · 1983–1984 · Model references
+**Preset `bx`** · BX 14 RE · 1983–84 · Model references
 
-The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and wheel codes from the secondary register are excluded.
+The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and wheel codes from the secondary register are excluded. The game models a phase 1 BX 14 RE. The lists cover the whole range and do not single out trims.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc Meije | `AC088` | `#e9e6d9` | solid | 1983–1984 · 1 | Candidate |
-| Beige Colorado | `AC069` | `#c6b38c` | solid | 1983–1984 · 1 | Candidate |
-| Bleu Lagune | `AC639` | `#269ca9` | solid | 1983 · 1 | Candidate |
-| Rouge Vallelunga | `AC448` | `#bd2928` | solid | 1983–1984 · 1 | Candidate |
-| Jaune Cédrat | `AC331` | `#e5db3a` | solid | 1983 · 1 | Candidate |
-| Vert Tuileries | `AC531` | `#377749` | solid | 1983 · 1 | Candidate |
-| Noir verni | `EXY` | `#242527` | solid | 1983–1984 · 1 | Candidate |
-| Beige Sloughi | `EDH` | `#b5a28a` | metallic | 1983–1984 · 1 | Candidate |
-| Bleu Argenté | `AC658` | `#9baeb9` | metallic | 1983 · 1 | Candidate |
-| Gris Perlé | `AC073` | `#b9bdc0` | metallic | 1983–1984 · 1 | Candidate |
-| Gris Neptune | `AC067` | `#6c7f8d` | metallic | 1983–1984 · 1 | Candidate |
-| Bleu Camargue | `AC635` | `#87b1c9` | solid | 1984 · 1 | Candidate |
-| Rouge Delage | `AC446` | `#822833` | solid | 1984 · 1 | Candidate |
-| Bleu Romantique | `AC661` | `#637f99` | metallic | 1984 · 1 | Candidate |
+| Jaune Cédrat | `AC331` | `#e5db3a` | solid | 1983 · 1 | **Default** |
+| Blanc Meije | `AC088` | `#e9e6d9` | solid | 1983–1984 · 1 | In game |
+| Beige Colorado | `AC069` | `#c6b38c` | solid | 1983–1984 · 1 | In game |
+| Bleu Lagune | `AC639` | `#269ca9` | solid | 1983 · 1 | In game |
+| Rouge Vallelunga | `AC448` | `#bd2928` | solid | 1983–1984 · 1 | In game |
+| Vert Tuileries | `AC531` | `#377749` | solid | 1983 · 1 | In game |
+| Noir verni | `EXY` | `#242527` | solid | 1983–1984 · 1 | In game |
+| Beige Sloughi | `EDH` | `#b5a28a` | metallic | 1983–1984 · 1 | In game |
+| Bleu Argenté | `AC658` | `#9baeb9` | metallic | 1983 · 1 | In game |
+| Gris Perlé | `AC073` | `#b9bdc0` | metallic | 1983–1984 · 1 | In game |
+| Gris Neptune | `AC067` | `#6c7f8d` | metallic | 1983–1984 · 1 | In game |
+| Bleu Camargue | `AC635` | `#87b1c9` | solid | 1984 · 1 | In game |
+| Rouge Delage | `AC446` | `#822833` | solid | 1984 · 1 | In game |
+| Bleu Romantique | `AC661` | `#637f99` | metallic | 1984 · 1 | In game |
 
 **Sources**
 
@@ -499,56 +499,56 @@ Visa I and II model chart. The chart uses AC 635 for two blue names, so only Ble
 
 ## Ferrari 308 GTS
 
-**Future vehicle** · GTS, GTSi and Quattrovalvole · Model paint chart
+**Preset `targa`** · 308 GTS Quattrovalvole · Model paint chart
 
-Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the GTS launch. The later colours include the 1984 silver and 1983 Rosso Corsa revision. GT4 exclusives and off-catalogue orders are excluded.
+Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the GTS launch. The later colours include the 1984 silver and 1983 Rosso Corsa revision. GT4 exclusives and off-catalogue orders are excluded. The game models a Quattrovalvole, built from late 1982, and keeps the paints documented for 1983 and 1984.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rosso Corsa | `FER300/600` | `#d8231d` | solid | 1983–1984 · 1 | Candidate |
-| Rosso Corsa | `FER300` | `#ca1e20` | solid | 1981–1982 · 1 | Candidate |
-| Giallo | `FER102` | `#f5cb1f` | solid | 1981 · 1 | Candidate |
-| Bianco | `FER100` | `#edece5` | solid | 1981 · 1 | Candidate |
-| Rosso Dino | `FER301` | `#e64122` | solid | 1981 · 1 | Candidate |
-| Rosso | `FER304` | `#b62a24` | solid | 1983 · 1 | Candidate |
-| Blu Scuro | `FER501` | `#232f4a` | solid | 1981 · 1 | Candidate |
-| Nero | `FER1240` | `#1d1f20` | solid | 1981 · 1 | Candidate |
-| Argento | `FER101/40C` | `#aaafb5` | metallic | 1984 · 1 | Candidate |
-| Argento | `FER101/C` | `#bfc3c6` | metallic | 1981 · 1 | Candidate |
-| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1983 · 1 | Candidate |
-| Rosso | `FER305/C` | `#993337` | metallic | 1983 · 1 | Candidate |
-| Prugna | `FER306/C` | `#5a293e` | metallic | 1983 · 1 | Candidate |
-| Marrone | `FER303/C` | `#714933` | metallic | 1981 · 1 | Candidate |
-| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1983 · 1 | Candidate |
-| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1981 · 1 | Candidate |
-| Blu Medio | `FER506/C` | `#456781` | metallic | 1983 · 1 | Candidate |
-| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1981 · 1 | Candidate |
-| Verde Medio | `FER600/C` | `#71906e` | metallic | 1981 · 1 | Candidate |
-| Verde Pino | `FER601/C` | `#214d45` | metallic | 1981 · 1 | Candidate |
-| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1983 · 1 | Candidate |
-| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1983 · 1 | Candidate |
-| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1983 · 1 | Candidate |
-| Grigio | `FER700/C` | `#71777c` | metallic | 1981 · 1 | Candidate |
-| Nero | `FER901/C` | `#303133` | metallic | 1983 · 1 | Candidate |
-| Blu Dino | `106-A-72` | `#335494` | metallic | 1977–1981 · 1 | Candidate |
-| Rosso | `133-R-10` | `#ae3935` | metallic | 1977–1981 · 1 | Candidate |
-| Rosso Chiaro | `20-R-190` | `#cd2726` | solid | 1977–1981 · 1 | Candidate |
-| Rosso Dino | `20-R-350` | `#e34b27` | solid | 1977–1981 · 1 | Candidate |
-| Nuovo Giallo Fly | `20-Y-490` | `#eac11d` | solid | 1977–1981 · 1 | Candidate |
-| Bianco Polo Park | `20-W-152` | `#ebeadf` | solid | 1977–1981 · 1 | Candidate |
-| Nero | `20-B-50` | `#222326` | solid | 1977–1981 · 1 | Candidate |
-| Blu Scuro Dino | `20-A-357` | `#233d5a` | solid | 1977–1981 · 1 | Candidate |
-| Azzurro Dino | `20-A-349` | `#469bc2` | solid | 1977–1981 · 1 | Candidate |
-| Blu Montecarlo | `20-A-548` | `#284a75` | solid | 1977–1981 · 1 | Candidate |
-| Verde Pino | `106-G-30` | `#255547` | metallic | 1977–1981 · 1 | Candidate |
-| Verde Medio | `106-G-29` | `#74916a` | metallic | 1977–1981 · 1 | Candidate |
-| Blu Sera | `106-A-18` | `#334b67` | metallic | 1977–1981 · 1 | Candidate |
-| Azzurro | `106-A-32` | `#86abc3` | metallic | 1977–1981 · 1 | Candidate |
-| Grigio Ferro | `106-E-8` | `#62666a` | metallic | 1977–1981 · 1 | Candidate |
-| Argento Auteuil | `106-E-1` | `#b5b9bd` | metallic | 1977–1981 · 1 | Candidate |
-| Marrone Dino | `106-M-73` | `#79513b` | metallic | 1977–1981 · 1 | Candidate |
-| Oro Chiaro | `106-Y-137` | `#b7a174` | metallic | 1977–1981 · 1 | Candidate |
-| Rosso Rubino | `106-R-83` | `#802a35` | metallic | 1977–1981 · 1 | Candidate |
+| Rosso Corsa | `FER300/600` | `#d8231d` | solid | 1983–1984 · 1 | **Default** |
+| Rosso Corsa | `FER300` | `#ca1e20` | solid | 1981–1982 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Giallo | `FER102` | `#f5cb1f` | solid | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Bianco | `FER100` | `#edece5` | solid | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso Dino | `FER301` | `#e64122` | solid | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso | `FER304` | `#b62a24` | solid | 1983 · 1 | In game |
+| Blu Scuro | `FER501` | `#232f4a` | solid | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Nero | `FER1240` | `#1d1f20` | solid | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Argento | `FER101/40C` | `#aaafb5` | metallic | 1984 · 1 | In game |
+| Argento | `FER101/C` | `#bfc3c6` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1983 · 1 | In game |
+| Rosso | `FER305/C` | `#993337` | metallic | 1983 · 1 | In game |
+| Prugna | `FER306/C` | `#5a293e` | metallic | 1983 · 1 | In game |
+| Marrone | `FER303/C` | `#714933` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1983 · 1 | In game |
+| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Blu Medio | `FER506/C` | `#456781` | metallic | 1983 · 1 | In game |
+| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Verde Medio | `FER600/C` | `#71906e` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Verde Pino | `FER601/C` | `#214d45` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1983 · 1 | In game |
+| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1983 · 1 | In game |
+| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1983 · 1 | In game |
+| Grigio | `FER700/C` | `#71777c` | metallic | 1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Nero | `FER901/C` | `#303133` | metallic | 1983 · 1 | In game |
+| Blu Dino | `106-A-72` | `#335494` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso | `133-R-10` | `#ae3935` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso Chiaro | `20-R-190` | `#cd2726` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso Dino | `20-R-350` | `#e34b27` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Nuovo Giallo Fly | `20-Y-490` | `#eac11d` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Bianco Polo Park | `20-W-152` | `#ebeadf` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Nero | `20-B-50` | `#222326` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Blu Scuro Dino | `20-A-357` | `#233d5a` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Azzurro Dino | `20-A-349` | `#469bc2` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Blu Montecarlo | `20-A-548` | `#284a75` | solid | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Verde Pino | `106-G-30` | `#255547` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Verde Medio | `106-G-29` | `#74916a` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Blu Sera | `106-A-18` | `#334b67` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Azzurro | `106-A-32` | `#86abc3` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Grigio Ferro | `106-E-8` | `#62666a` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Argento Auteuil | `106-E-1` | `#b5b9bd` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Marrone Dino | `106-M-73` | `#79513b` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Oro Chiaro | `106-Y-137` | `#b7a174` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
+| Rosso Rubino | `106-R-83` | `#802a35` | metallic | 1977–1981 · 1 | Documented for the earlier 308 GTS and GTSi only. |
 
 **Sources**
 
@@ -558,27 +558,27 @@ Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the 
 
 ## Fiat 500
 
-**Future vehicle** · Nuova 500 L · Model references
+**Preset `cinquecento`** · Nuova 500 L · 1968–72 · Model references
 
 Nuova 500 L, 1968–1972. Two black formulas are listed for different dates. Where tables disagree, the dates indicate confirmed overlap.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Giallo Positano | `208` | `#e7a523` | solid | 1968–1972 · 1 | Candidate |
-| Bianco | `233` | `#e9e6da` | solid | 1968–1972 · 1 | Candidate |
-| Rosso Corallo | `102` | `#ce493b` | solid | 1968–1972 · 1 | Candidate |
-| Blu Scuro | `456` | `#2d435a` | solid | 1968–1972 · 1 | Candidate |
-| Beige Sabbia | `583` | `#c4b496` | solid | 1968–1972 · 1 | Candidate |
-| Avorio Antico | `234` | `#e2d6b7` | solid | 1968–1972 · 1 | Candidate |
-| Rosso Corallo Scuro | `165` | `#a9352d` | solid | 1971–1972 · 1 | Candidate |
-| Giallo Tahiti | `276` | `#e8c948` | solid | 1971–1972 · 1 | Candidate |
-| Nero | `600` | `#222326` | solid | 1971–1972 · 1 | Candidate |
-| Rosso Medio | `115` | `#b43f32` | solid | 1971 · 1 | Candidate |
-| Blu Turchese | `419` | `#459da9` | solid | 1968–1971 · 1 | Candidate |
-| Nero Acrilico | `601` | `#202124` | solid | 1968–1971 · 1 | Candidate |
-| Marrone Testa di Moro | `793` | `#4b3026` | solid | 1970–1971 · 1 | Candidate |
-| Blu Oriente | `498` | `#42678a` | solid | 1970–1971 · 2 | Candidate |
-| Grigio Garda | `604` | `#9baba8` | solid | 1970–1971 · 2 | Candidate |
+| Giallo Positano | `208` | `#e7a523` | solid | 1968–1972 · 1 | **Default** |
+| Bianco | `233` | `#e9e6da` | solid | 1968–1972 · 1 | In game |
+| Rosso Corallo | `102` | `#ce493b` | solid | 1968–1972 · 1 | In game |
+| Blu Scuro | `456` | `#2d435a` | solid | 1968–1972 · 1 | In game |
+| Beige Sabbia | `583` | `#c4b496` | solid | 1968–1972 · 1 | In game |
+| Avorio Antico | `234` | `#e2d6b7` | solid | 1968–1972 · 1 | In game |
+| Rosso Corallo Scuro | `165` | `#a9352d` | solid | 1971–1972 · 1 | In game |
+| Giallo Tahiti | `276` | `#e8c948` | solid | 1971–1972 · 1 | In game |
+| Nero | `600` | `#222326` | solid | 1971–1972 · 1 | In game |
+| Rosso Medio | `115` | `#b43f32` | solid | 1971 · 1 | In game |
+| Blu Turchese | `419` | `#459da9` | solid | 1968–1971 · 1 | In game |
+| Nero Acrilico | `601` | `#202124` | solid | 1968–1971 · 1 | Second formula of the same black, which must not be drawn twice as often. |
+| Marrone Testa di Moro | `793` | `#4b3026` | solid | 1970–1971 · 1 | In game |
+| Blu Oriente | `498` | `#42678a` | solid | 1970–1971 · 2 | In game |
+| Grigio Garda | `604` | `#9baba8` | solid | 1970–1971 · 2 | In game |
 
 **Sources**
 
@@ -833,20 +833,20 @@ SP and SPR frame colours. Decals and trim varied over time. Later SP2, SP3 and S
 
 ## Peugeot 205
 
-**Future vehicle** · 1983–1984 · Model references
+**Preset `hatch205`** · 205 GL · five doors, 1983–84 · Model references
 
 Early 205 model-level paint records, without a complete GL/GR trim matrix. Rouge Vallelunga also appeared on the 1984 GTI. Later trim-specific paint names are excluded.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc Meije | `EWT` | `#e9e6d9` | solid | 1983 · 1 | Candidate |
-| Beige Antilope | `EDW` | `#c6b698` | solid | 1983 · 1 | Candidate |
-| Bordeaux | `EJC` | `#82313b` | solid | 1983 · 1 | Candidate |
-| Bleu Ming | `EMH` | `#7796ae` | metallic | 1983 · 1 | Candidate |
-| Gris Graphite | `ETW` | `#50565a` | metallic | 1983 · 1 | Candidate |
-| Noir Onyx | `EXY` | `#242527` | solid | 1983 · 1 | Candidate |
-| Gris Futura | `ETP` | `#b8bcc1` | metallic | 1984 · 2 | Candidate |
-| Rouge Vallelunga | `EKB` | `#bd2928` | solid | 1984 · 2 | Candidate |
+| Blanc Meije | `EWT` | `#e9e6d9` | solid | 1983 · 1 | **Default** |
+| Beige Antilope | `EDW` | `#c6b698` | solid | 1983 · 1 | In game |
+| Bordeaux | `EJC` | `#82313b` | solid | 1983 · 1 | In game |
+| Bleu Ming | `EMH` | `#7796ae` | metallic | 1983 · 1 | In game |
+| Gris Graphite | `ETW` | `#50565a` | metallic | 1983 · 1 | In game |
+| Noir Onyx | `EXY` | `#242527` | solid | 1983 · 1 | In game |
+| Gris Futura | `ETP` | `#b8bcc1` | metallic | 1984 · 2 | In game |
+| Rouge Vallelunga | `EKB` | `#bd2928` | solid | 1984 · 2 | In game |
 
 **Sources**
 
@@ -1427,33 +1427,36 @@ French civilian F4 van through 1984. Excludes PTT and EDF fleet colours. The 198
 
 ## Renault 5
 
-**Preset `renault5`** · R5 TL · phase 2 · Model references
+**Presets `renault5`, `laureate`** · R5 TL phase 2, and the five-door Lauréate TL · Model references
 
-French phase 2 TL, model years 1980–84. Earlier cars and paints restricted to Alpine, Turbo or Lauréate variants are excluded.
+French phase 2 TL, model years 1980–84, and the five-door Lauréate TL. The Lauréate series closed the old model's career late in 1984, under the 1985 model year, in five paints. White and silver carried over from the TL. Earlier cars and paints restricted to Alpine or Turbo variants are excluded.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Beige | `170` | `#cec0a5` | solid | 1984 · 1 | **Default** |
-| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | In game |
-| Bleu Versailles | `417` | `#727fa7` | solid | 1984 · 1 | In game |
-| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | In game |
-| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | In game |
-| Champagne | `161` | `#c3b28f` | metallic | 1984 · 1 | In game |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game |
-| Bleu Angers | `483` | `#375373` | solid | 1983 · 1 | In game |
-| Schiste | `402` | `#596f84` | metallic | 1983 · 1 | In game |
-| Bleu Baltique | `490` | `#859eb0` | metallic | 1983 · 1 | In game |
-| Vert Mousse | `914` | `#819476` | metallic | 1983 · 1 | In game |
-| Curry | `156` | `#c8a96b` | solid | 1982 · 1 | In game |
-| Blanc | `319` | `#eee9dc` | solid | 1982 · 1 | In game |
-| Bleu Abysse | `484` | `#354966` | metallic | 1982 · 1 | In game |
-| Tilleul | `372` | `#c5c963` | solid | 1981 · 1 | In game |
-| Bleu Océan | `430` | `#397897` | solid | 1981 · 1 | In game |
-| Vert | `921` | `#529459` | solid | 1981 · 1 | In game |
-| Perle | `154` | `#c3c3bb` | metallic | 1981 · 1 | In game |
-| Ardoise | `475` | `#515b68` | metallic | 1981 · 1 | In game |
-| Vert Algue | `977` | `#638765` | metallic | 1981 · 1 | In game |
-| Agate | `367` | `#a59a66` | metallic | 1980 · 1 | In game |
+| Beige | `170` | `#cec0a5` | solid | 1984 · 1 | **Default** `renault5` |
+| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | In game `renault5` · **Default** `laureate` |
+| Bleu Versailles | `417` | `#727fa7` | solid | 1984 · 1 | In game `renault5` |
+| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | In game `renault5` |
+| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | In game `renault5` |
+| Champagne | `161` | `#c3b28f` | metallic | 1984 · 1 | In game `renault5` |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game `renault5` · In game `laureate` |
+| Bleu Angers | `483` | `#375373` | solid | 1983 · 1 | In game `renault5` |
+| Schiste | `402` | `#596f84` | metallic | 1983 · 1 | In game `renault5` |
+| Bleu Baltique | `490` | `#859eb0` | metallic | 1983 · 1 | In game `renault5` |
+| Vert Mousse | `914` | `#819476` | metallic | 1983 · 1 | In game `renault5` |
+| Curry | `156` | `#c8a96b` | solid | 1982 · 1 | In game `renault5` |
+| Blanc | `319` | `#eee9dc` | solid | 1982 · 1 | In game `renault5` |
+| Bleu Abysse | `484` | `#354966` | metallic | 1982 · 1 | In game `renault5` |
+| Tilleul | `372` | `#c5c963` | solid | 1981 · 1 | In game `renault5` |
+| Bleu Océan | `430` | `#397897` | solid | 1981 · 1 | In game `renault5` |
+| Vert | `921` | `#529459` | solid | 1981 · 1 | In game `renault5` |
+| Perle | `154` | `#c3c3bb` | metallic | 1981 · 1 | In game `renault5` |
+| Ardoise | `475` | `#515b68` | metallic | 1981 · 1 | In game `renault5` |
+| Vert Algue | `977` | `#638765` | metallic | 1981 · 1 | In game `renault5` |
+| Agate | `367` | `#a59a66` | metallic | 1980 · 1 | In game `renault5` |
+| Sable | `155` | `#c9b084` | solid | 1984 · 7 | In game `laureate` |
+| Rouge | `733` | `#b73332` | solid | 1984 · 1 | In game `laureate` |
+| Cendre | `644` | `#45494e` | metallic | 1984 · 8 | In game `laureate` |
 
 **Sources**
 
@@ -1462,6 +1465,9 @@ French phase 2 TL, model years 1980–84. Earlier cars and paints restricted to 
 3. [Année-Modèle 1983 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1983/>)
 4. [Année-Modèle 1982 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1982/>)
 5. [Auto Encyclopédie, Renault 5 colours](<https://www.autoencyclopedie.com/coloris-renault-r5>)
+6. [Techno-Science, Renault 5 · the Lauréate series at the end of 1984](<https://www.techno-science.net/fr/definitions/renault-5>)
+7. [Sable 155 · photograph of a five-door Lauréate](<https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-1xx/155-sable/>)
+8. [Cendre 644 · metallic, photographs](<https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-6xx/644-cendre/>)
 
 [Back to index](#reference-vehicles-52)
 
