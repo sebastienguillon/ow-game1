@@ -94,11 +94,14 @@ func take_wheel(v: Vehicle) -> void:
 	v.controller = self
 	v.brake_reverses = false
 	v.reset_inputs()
+	v.refresh_lights()
 
 
 func leave_wheel() -> void:
 	if vehicle != null and is_instance_valid(vehicle) and vehicle.controller == self:
 		vehicle.controller = null
+		vehicle.braking = false
+		vehicle.refresh_lights()
 	vehicle = null
 	backing = 0.0
 
@@ -131,11 +134,12 @@ func think(delta: float) -> void:
 		_plan_segment()
 	if seg > 60:
 		_trim()
-	var stop := _junction_limit()
+	var gap := minf(_sense(), traffic.gap_ahead_driver(self, true)) if vehicle != null else traffic.gap_ahead_driver(self)
+	var stop := _junction_limit(gap, delta)
 	var target := minf(_speed_limit_ahead(), stop)
-	var gap := _sense() if vehicle != null else traffic.gap_ahead(self, _point_ahead(5.0 + speed * 0.5))
 	if gap < INF:
-		target = minf(target, sqrt(2.0 * BRAKE_DECEL * maxf(gap - STOP_GAP, 0.0)))
+		var lead := maxf(speed, 0.0) * delta * 0.85 if vehicle == null else 0.0
+		target = minf(target, sqrt(2.0 * BRAKE_DECEL * maxf(gap - STOP_GAP - lead, 0.0)))
 	target_speed = target
 
 	# Give up when stuck against something, or waiting forever.
@@ -145,7 +149,7 @@ func think(delta: float) -> void:
 	held = held + delta if still and stop == INF and gap < STOP_GAP + 2.5 else 0.0
 	if speed > 4.0:
 		_tries = 0
-	if vehicle != null and stuck_time > BACK_UP_AFTER and _tries < TRIES and _room_behind():
+	if vehicle != null and stuck_time > BACK_UP_AFTER and _tries < TRIES and _room_behind(4.0):
 		_tries += 1
 		stuck_time = 0.0
 		backing = BACK_UP_FOR
@@ -156,7 +160,10 @@ func think(delta: float) -> void:
 	elif stuck_time > 8.0:
 		give_up("stuck")
 	elif wait_time > patience:
-		give_up("waited too long")
+		if vehicle != null and distance_to_path() < 3.0 and not traffic._hidden(pos):
+			try_again()
+		else:
+			give_up("waited too long")
 
 
 ## Fastest speed that still allows slowing down for every waypoint limit ahead.
@@ -178,9 +185,21 @@ func _speed_limit_ahead() -> float:
 	return best
 
 
+## True when the driver is approaching or crossing an intersection and needs crisp rail stepping.
+func near_junction() -> bool:
+	if pending.is_empty():
+		return false
+	var j := pending[0]
+	if j.entered:
+		return true
+	var dx := j.center.x - pos.x
+	var dz := j.center.z - pos.z
+	return dx * dx + dz * dz < 35.0 * 35.0
+
+
 ## Holds the car at the stop line until the TrafficManager grants the intersection
 ## and nobody is on the crosswalks in its way.
-func _junction_limit() -> float:
+func _junction_limit(gap := INF, delta := 0.1) -> float:
 	if pending.is_empty():
 		return INF
 	var j := pending[0]
@@ -193,46 +212,60 @@ func _junction_limit() -> float:
 			return INF
 		# Yield to people on the way out.
 		var past := -to.x * j.exit.x - to.z * j.exit.y
-		var gap := City.ROAD_HALF + 0.5 - past - half_length
-		if gap > -0.5 and traffic.crosswalk_blocked(j.key, j.exit, j.exit, j.lane_out):
-			return sqrt(2.0 * BRAKE_DECEL * maxf(gap, 0.0))
+		var cgap := City.ROAD_HALF + 0.5 - past - half_length
+		if cgap > -0.5 and traffic.crosswalk_blocked(j.key, j.exit, j.exit, j.lane_out):
+			return sqrt(2.0 * BRAKE_DECEL * maxf(cgap, 0.0))
 		return INF
 	if d > 45.0:
 		return INF
-	if d < City.ROAD_HALF + 1.5:
+	var stop := d - (City.ROAD_HALF + 4.5 + half_length)
+	if j.granted and (d < City.ROAD_HALF + 2.0 or stop < 0.2):
 		j.entered = true
 		return INF
-	var stop := d - (City.ROAD_HALF + 4.5 + half_length)
-	if stop < -1.5:
-		return INF     # already over the line: clear the crosswalk
+	if d < City.ROAD_HALF - 0.5:
+		traffic.claim_inside(j, self)
+		j.entered = true
+		return INF
+	# Release a premature grant if another car slowed down in front before the stop line.
+	if j.granted and gap < maxf(stop, 0.0) - 0.5 and absf(speed) < 1.0:
+		traffic.release(j.key, self)
+		j.granted = false
 	var clear := not traffic.crosswalk_blocked(j.key, -j.entry, j.entry, j.lane_in)
-	if clear and not j.granted and d < 28.0:
+	if clear and not j.granted and stop < 16.0 and gap > maxf(stop, 0.0) + 1.0:
 		clear = not traffic.crosswalk_blocked(j.key, j.exit, j.exit, j.lane_out)
 		j.granted = clear and traffic.request(j, self)
 	if clear and j.granted:
 		return INF
-	return sqrt(2.0 * BRAKE_DECEL * maxf(stop, 0.0))
+	var lead := maxf(speed, 0.0) * delta * 0.55 if vehicle == null else 0.0
+	return sqrt(2.0 * BRAKE_DECEL * maxf(stop - lead, 0.0))
 
 
-## Free distance ahead of the physics car along its path (INF if nothing in range).
-func _sense() -> float:
+func _init_probe() -> void:
 	if _probe == null:
 		_probe = BoxShape3D.new()
 		_probe.size = Vector3(1.7, 1.0, 0.6)
 		_query = PhysicsShapeQueryParameters3D.new()
 		_query.shape = _probe
 		_query.collision_mask = Layers.VEHICLES | Layers.PLAYER
+
+
+## Free distance ahead of the physics car along its path (INF if nothing in range).
+func _sense() -> float:
+	_init_probe()
 	var to := _point_ahead(clampf(4.0 + absf(speed) * 0.45, 4.5, 13.0))
 	var ahead := to - pos
 	ahead.y = to.y - path[seg].y
 	ahead = ahead.normalized() if ahead.length_squared() > 0.01 else fwd
 	var reach := 6.0 + absf(speed) * 1.4
-	return _free_way(ahead, reach)
+	var free := _free_way(ahead, reach)
+	if fwd.dot(ahead) < 0.96:
+		free = minf(free, _free_way(fwd, minf(reach, 5.5)))
+	return free
 
 
 ## How far the way is free in a direction, from the end of the car (INF: as far as `reach`).
 func _free_way(to: Vector3, reach: float) -> float:
-	_query.transform = Transform3D(Basis.looking_at(to, Vector3.UP), pos + to * (half_length + 0.5) + Vector3.UP * 0.2)
+	_query.transform = Transform3D(Basis.looking_at(to, Vector3.UP), pos + to * (half_length + 0.35) + Vector3.UP * 0.2)
 	_query.motion = to * reach
 	_query.exclude = [vehicle.get_rid()]
 	var res := vehicle.get_world_3d().direct_space_state.cast_motion(_query)
@@ -241,10 +274,11 @@ func _free_way(to: Vector3, reach: float) -> float:
 	return res[0] * reach
 
 
-## No car and nobody behind this one.
-func _room_behind() -> bool:
+## No car and nobody behind this one within `dist` meters.
+func _room_behind(dist := 4.0) -> bool:
+	_init_probe()
 	_query.collision_mask |= Layers.PEDESTRIANS
-	var free := _free_way(-fwd, 2.5)
+	var free := _free_way(-fwd, dist)
 	_query.collision_mask &= ~Layers.PEDESTRIANS
 	return free == INF
 
@@ -267,8 +301,12 @@ func drive(delta: float, tick: int) -> void:
 	var dist2 := maxf(local.x * local.x + local.z * local.z, 0.25)
 	vehicle.steer_input = clampf(atan(2.0 * vehicle.wheelbase * local.x / dist2) / vehicle.current_steer_lock(), -1.0, 1.0)
 	if backing > 0.0:
-		_back_up(delta)
-		return
+		if (tick + id) % 3 == 0 and not _room_behind(2.2):
+			backing = 0.0
+			vehicle.brake_reverses = false
+		else:
+			_back_up(delta)
+			return
 
 	var err := target_speed - speed
 	vehicle.throttle = 0.0
@@ -285,7 +323,10 @@ func drive(delta: float, tick: int) -> void:
 func _back_up(delta: float) -> void:
 	backing -= delta
 	vehicle.brake_reverses = backing > 0.0
-	vehicle.steer_input = -signf(vehicle.steer_input)
+	if absf(vehicle.steer_input) > 0.15:
+		vehicle.steer_input = -signf(vehicle.steer_input)
+	else:
+		vehicle.steer_input = 1.0 if (_tries % 2 == 0) else -1.0
 	vehicle.throttle = 0.0
 	vehicle.brake_input = 1.0 if speed > -BACK_UP_SPEED else 0.0
 

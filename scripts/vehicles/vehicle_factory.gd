@@ -11,6 +11,23 @@ const SHARES := {
 	"rolltop": 0.12, "fiesta": 0.07, "gs": 0.08, "peugeot504": 0.09, "coupe": 0.05, "solara": 0.07, "landau": 0.04, "taxi": 0.08,
 	"w123": 0.05, "j7": 0.04, "renault5": 0.11, "renault9": 0.06, "renault11": 0.05, "saab99": 0.03, "golf1": 0.06,
 }
+const DISPLAY_NAMES := {
+	"w123": "Mercedes-Benz 230 E",
+	"j7": "Peugeot J7",
+	"renault5": "Renault 5 TL",
+	"renault9": "Renault 9 GTL",
+	"renault11": "Renault 11 GTL",
+	"saab99": "Saab 99 GL",
+	"golf1": "Volkswagen Golf I CL",
+	"rolltop": "Citroën 2CV 6",
+	"fiesta": "Ford Fiesta 1.1 L",
+	"gs": "Citroën GS 1220 Club",
+	"peugeot504": "Peugeot 504 GL",
+	"coupe": "Renault 17 TS",
+	"solara": "Talbot Solara 1.6 GLS",
+	"landau": "Lincoln Town Car",
+	"taxi": "Lincoln Town Car Taxi",
+}
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## "idle" to "gears": see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
@@ -213,13 +230,14 @@ static var _ground_meshes := {}
 static var _physics_material: PhysicsMaterial
 
 
-static func random_kind(rg: RandomNumberGenerator) -> String:
-	var r := rg.randf()
-	for kind: String in KINDS:
-		r -= SHARES[kind]
-		if r < 0.0:
-			return kind
-	return KINDS[0]
+static func display_name(kind: String) -> String:
+	return String(DISPLAY_NAMES.get(kind, kind.capitalize()))
+
+
+static func random_kind(rg: RandomNumberGenerator, pos := Vector3.INF, context := "traffic") -> String:
+	if pos.x != INF:
+		return CarDistribution.pick(rg, pos, context)
+	return CarDistribution.pick_for_profile(rg, "historic", context)
 
 
 static func random_color(kind: String, rg: RandomNumberGenerator) -> Color:
