@@ -44,8 +44,8 @@ def top(x, y):
     z = CENTRE(y + bow * x * x)
     hood, boot = smooth(.84, .98, y), smooth(-1.70, -1.92, y)
     nose = smooth(1.55, FRONT, y)
-    # Bonnet: nearly flat, with a raised middle that grows towards the grille.
-    lid = .012 * x * x + .062 * nose * smooth(.17, .37, a) + (.042 - .018 * nose) * smooth(.50, .80, a)
+    # Bonnet: nearly flat, with a raised middle that grows towards the grille and is as wide as its shell, which ends flush with it.
+    lid = .012 * x * x + .062 * nose * smooth(.25, .41, a) + (.042 - .018 * nose) * smooth(.50, .80, a)
     return z - (1 - max(hood, boot)) * .055 * x * x - hood * lid - boot * (.030 * x * x + .020 * smooth(.55, .82, a))
 
 
@@ -63,7 +63,7 @@ def warp(x, y, z):
 
 STATIONS = [*np.linspace(REAR, -2.30, 12), *np.linspace(-2.22, -1.92, 6), *np.linspace(-1.88, -1.10, 40), *np.linspace(-1.0, .05, 14), *np.linspace(.10, 1.02, 44), *np.linspace(1.08, 1.70, 11),
             *np.linspace(1.75, FRONT, 14)]
-COACH = Coach(STATIONS, LINES, top, corner, [0, .06, .12, .18, .25, .33, .42, .52, .60, .68, .78, .89, 1], warp, .016, .020)
+COACH = Coach(STATIONS, LINES, top, corner, [0, .06, .12, .18, .25, .33, .42, .48, .53, .58, .63, .69, .78, .89, 1], warp, .016, .020)
 
 ARCH_F = smooth_line([(1.734, .27), (1.727, .326), (1.683, .473), (1.584, .600), (1.463, .660), (1.322, .679), (1.184, .640), (1.074, .556), (1.007, .458), (.955, .344), (.945, .27)], 3)
 ARCH_B = smooth_line([(-.978, .27), (-.985, .315), (-1.009, .375), (-1.071, .474), (-1.172, .580), (-1.299, .641), (-1.432, .656), (-1.561, .626), (-1.668, .567), (-1.747, .489), (-1.836, .367), (-1.868, .28)], 3)
@@ -75,14 +75,16 @@ CAR = Family(COACH, (ARCH_F, ARCH_B), [DOOR_GLASS, REAR_GLASS], SCREEN, BACKLIGH
 CORNER_F = Frame((.80, 1.95, 0), (-1, 1, 0), (-1, -1, 0))
 CORNER_B = Frame((.80, -2.40, 0), (1, 1, 0), (-1, 1, 0))
 GRILLE = [(.302, .512, .020), (.330, .720, .3), (.326, .772, .050), (.18, .800, .3), (0, .816, .5), (-.18, .800, .3), (-.326, .772, .050), (-.330, .720, .3), (-.302, .512, .020), (0, .508, .5)]
-OPENING = [(.280, .532, .014), (.302, .720, .3), (.298, .746, .020), (.17, .750, .3), (0, .752, .5), (-.17, .750, .3), (-.298, .746, .020), (-.302, .720, .3), (-.280, .532, .014), (0, .530, .5)]
+OPENING = [(.286, .526, .010), (.314, .720, .3), (.310, .752, .020), (.17, .764, .3), (0, .770, .5), (-.17, .764, .3), (-.310, .752, .020), (-.314, .720, .3), (-.286, .526, .010), (0, .524, .5)]
+# Where the grille ends in front: the shell stands barely ahead of the lamps, and what is inside lies in a hollow of the body.
+SHELL = 2.033
 PANEL = [(.338, .548), (.698, .548), (.698, .740), (.338, .740)]
 TURN = [(-.106, .548), (.092, .548), (.092, .742), (-.106, .742)]
 TAILS = [(-.345, .360), (.625, .360)]
 
 
 def shell(parts, panes):
-    skin = CAR.shell(parts, panes)
+    skin = CAR.shell(parts, panes, lambda skin: [prism([tuple(p) for p in rounded(OPENING, .02, 6)], "y", SHELL - .050, 2.2, TRIM)])
     right = []
     # The post of the quarter window, and the chrome frames of the two doors.
     right.append(ribbon(skin, SIDE_R, [(-.900, .946), (-.892, 1.284)], .020, CHROME, .001, crown=.004))
@@ -120,37 +122,37 @@ def shell(parts, panes):
 def face(parts, skin):
     ahead, around = on(skin, FROM_FRONT), on(skin, CORNER_F)
     outer, inner = rounded(GRILLE, .02, 6), rounded(OPENING, .02, 6)
-    lean = lambda p: 2.052 - .115 * max(p.y - .750, 0) * 4
-    shell_ = ring(outer, inner, CHROME, [(0, 1.955), (0, lambda p: 2.032 - .30 * max(p.y - .755, 0)), (.16, lambda p: 2.046 - .30 * max(p.y - .755, 0)), (.55, 2.060), (.90, 2.058), (1, 2.052), (1, 2.026)])
-    parts += [shell_, prism([tuple(p) for p in inner], "y", 2.018, 2.028, TRIM)]
+    # Above the opening the shell curves back into the bonnet.
+    y = lambda ahead: lambda p: SHELL + ahead - 5 * max(p.y - .755, 0) ** 2
+    parts.append(ring(outer, inner, CHROME, [(0, 1.955), (0, y(-.012)), (.16, y(-.004)), (.45, y(0)), (.90, y(-.001)), (1, y(-.005)), (1, SHELL - .049)]))
     # Three groups of thin bars between heavier ones, and a bar down the middle.
     heavy = (.5995, .6765)
-    for i in range(16):
-        z = .545 + i * .0133
+    for i in range(17):
+        z = .5385 + i * .0133
         span = between(inner, z)
         if span and min(abs(z - h) for h in heavy) > .006:
-            parts.append(box((0, 2.036, z), (span[1] - span[0], .022, .0052), RIM, .0012, 1))
+            parts.append(box((0, SHELL - .023, z), (span[1] - span[0], .022, .0052), RIM, .0012, 1))
     for z in heavy:
         span = between(inner, z)
-        parts.append(box((0, 2.044, z), (span[1] - span[0], .030, .0105), CHROME, .003, 2))
+        parts.append(box((0, SHELL - .019, z), (span[1] - span[0], .030, .0105), CHROME, .003, 2))
     for x in np.linspace(-.27, .27, 19):
-        parts.append(box((x, 2.031, .640), (.0032, .012, .215), RIM, .0005, 1))
-    parts.append(box((0, 2.050, .641), (.012, .030, .222), CHROME, .004, 2))
+        parts.append(box((x, SHELL - .032, .645), (.0032, .012, .235), RIM, .0005, 1))
+    parts.append(box((0, SHELL - .016, .646), (.012, .030, .242), CHROME, .004, 2))
     # A plain ring on the bonnet and a plain bar on the shell where the maker's marks would be.
     foot = Vector((0, 1.975, .822))
     parts += [turned([(0, .020), (.006, .018), (.012, .007), (.030, .005)], 16, CHROME, foot, (0, 0, 1)),
               tube([foot + Vector((.032 * math.cos(b), 0, .060 + .032 * math.sin(b))) for b in np.linspace(0, math.tau, 24, False)], .0034, CHROME, 6, True),
-              box((0, 2.0535, .783), (.052, .006, .010), RIM, .003, 2)]
+              box((0, SHELL - .003, .791), (.052, .006, .010), RIM, .003, 2)]
     right = [patch("lampbed", skin, FROM_FRONT, rounded(PANEL, .010), RIM, .003, .05), ribbon(skin, FROM_FRONT, rounded(PANEL, .010), .009, TRIM, .004, True, .04, .003)]
     for z in np.linspace(.562, .727, 12):
         right.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(.342, .694, 6)], .0062, .0075, RIM, .1))
-    for x, r, b in ((.604, .083, .020), (.427, .062, .016)):
+    for x, r, b in ((.604, .083, .014), (.427, .062, .011)):
         at = ahead(x, .643, 0)
-        right += round_lamp(at + Vector((0, .016, 0)), r, bulge=b, flutes=13 if r > .07 else 10, rim=.009)
-    right.append(patch("turnbed", skin, CORNER_F, rounded(TURN, .006), TRIM, .002, .03))
+        right += round_lamp(at + Vector((0, .010, 0)), r, bulge=b, flutes=13 if r > .07 else 10, rim=.009)
+    right.append(patch("turnbed", skin, CORNER_F, rounded([(-.106, .548), (.102, .548), (.102, .742), (-.106, .742)], .006), TRIM, .002, .02))
     for i in range(7):
         z = .551 + i * .0270
-        right.append(quad_lens(lambda u, v, d: around(u, v, d + .003), [(-.102, z), (.088, z), (.088, z + .0262), (-.102, z + .0262)], AMBER, .010, 0, 4, 2))
+        right.append(quad_lens(lambda u, v, d: around(u, v, d + .006), [(-.102, z), (.092, z), (.092, z + .0262), (-.102, z + .0262)], AMBER, .010, 0, 4, 2))
     parts += both(right)
     # Body-coloured strip under the lamps, and the shut line of the bonnet above them.
     parts.append(seam(skin, FROM_FRONT, [(x, .7475 + .006 * smooth(.36, .33, abs(x))) for x in np.linspace(-.69, .69, 41)], n=0))
@@ -250,7 +252,7 @@ def traffic(level):
                   decal(hull, SIDE_R, [(.7, STRIP(.7) - .011), (-2.30, STRIP(-2.3) - .011), (-2.30, STRIP(-2.3) + .011), (.7, STRIP(.7) + .011)], TRIM, .004),
                   box((.822, .545, .985), (.150, .075, .100), CHROME)]
     parts += both(right)
-    parts += [decal(hull, FROM_BACK, box_of(-.265, .265, .580, .698), TRIM, .006), prism([p[:2] for p in GRILLE[:4] + GRILLE[5:9]], "y", 1.96, 2.045, CHROME), prism([p[:2] for p in OPENING[:3] + OPENING[6:9]], "y", 2.0, 2.050, TRIM)]
+    parts += [decal(hull, FROM_BACK, box_of(-.265, .265, .580, .698), TRIM, .006), prism([p[:2] for p in GRILLE[:4] + GRILLE[5:9]], "y", 1.96, SHELL, CHROME), prism([p[:2] for p in OPENING[:3] + OPENING[6:9]], "y", 2.0, SHELL + .004, TRIM)]
     for front in (True, False):
         parts += bumper(front, level)
     return parts + [box((0, 2.188, .455), (.50, .012, .108), TRIM)]

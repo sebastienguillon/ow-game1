@@ -42,6 +42,8 @@ STATIONS = [*np.linspace(REAR, -1.86, 7), *np.linspace(-1.84, -1.02, 42), *AHEAD
 COACH = Coach(STATIONS, LINES, top, corner, [0, .05, .10, .15, .21, .28, .36, .45, .55, .66, .77, .89, 1], warp, .010, .012)
 BACKLIGHT = mirror_x([(0, 1.291, .5), (.26, 1.288, .3), (.500, 1.270, .035), (.632, 1.090, .3), (.690, .992, .045), (.34, .982, .3), (0, .978, .5)])
 CAR = Family(COACH, (ARCH_F, ARCH_B), [DOOR_GLASS, REAR_GLASS], SCREEN, BACKLIGHT, (-1.60, .64, .235, (-.80, .60)), .44, .310, (.030, .020), (None, None), .012, .025, (.016, .046), (PAINT, PLASTIC))
+LAMPS, LAMP_Z = ((.328, .481), (.504, .655)), (.580, .700)
+FLASHER = (.398, .522, .444, .484)
 CORNER_B = Frame((.72, -1.85, 0), (-1, -1, 0), (-1, 1, 0))
 HATCH = Curve((-1.80, .888), (-1.530, .894), (-1.46, .925), (-1.38, .982), (-1.18, 1.135), (-1.06, 1.262), (-1.0, 1.330))
 BEAM_B = [(.770, -1.500), (.775, -1.700), (.768, -1.850), (.735, -1.932), (.640, -1.966), (.360, -1.984), (0, -1.990)]
@@ -63,8 +65,13 @@ def lower(c, n, z):
     return -1.00 < c.y < 1.04 and z < STRIP(c.y) + .003
 
 
+def hollow(skin):
+    """The body is hollow behind the black panel, or its paint breaks through the grille in the simpler versions."""
+    return [pocket(skin, FROM_FRONT, box_of(-.650, .650, .574, .716), .025, TRIM)] + both([pocket(skin, CORNER_F, box_of(-.058, .040, .574, .716), .025, TRIM, .03)])
+
+
 def shell(parts, panes):
-    skin = CAR.shell(parts, panes, dark=((TRIM, surround), (PLASTIC, lower)))
+    skin = CAR.shell(parts, panes, hollow, dark=((TRIM, surround), (PLASTIC, lower)))
     right = doors(skin, [(-1.166, .876), (-1.152, .774), (-1.133, .695), (-1.082, .520)])
     right.append(ribbon(skin, SIDE_R, [(y, HATCH(y) + .020) for y in np.linspace(-1.775, -1.066, 30)], .046, TRIM, .002, step=.02, crown=.002))
     # A black wedge closes the row of windows.
@@ -88,14 +95,18 @@ def shell(parts, panes):
 
 
 def face(parts, skin):
-    ahead, around = on(skin, FROM_FRONT), on(skin, CORNER_F)
-    parts.append(patch("panel", skin, FROM_FRONT, rounded(box_of(-.640, .640, .568, .722), .006), TRIM, .002, .05))
+    ahead = on(skin, FROM_FRONT)
+    parts.append(patch("panel", skin, FROM_FRONT, rounded(box_of(-.660, .660, .568, .722), .006), TRIM, .002, .05))
     for z in np.linspace(.582, .708, 9):
         parts.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(-.306, .306, 9)], .0060, .012, PLASTIC, .1))
     parts.append(box(ahead(0, .648, .016), (.017, .010, .058), RIM, .004, 2))
-    right = [quad_lens(lambda u, v, d: around(u, v, d + .003), box_of(-.066, .048, .568, .722), TRIM, .001, 0, 3)]
-    for x0, x1 in ((.326, .476), (.508, .652)):
-        right += [box(ahead((x0 + x1) / 2, .647, -.002), (x1 - x0 + .012, .020, .124), TRIM, .004, 1), lamp(ahead, x0, x1, .592, .702)]
+    # Ribbed black corners, and a frame with a slim post between the lamps.
+    right = [patch("corner", skin, CORNER_F, rounded(box_of(-.066, .048, .568, .722), .004), TRIM, .0035, .02)]
+    right += [strip(skin, CORNER_F, [(-.060, z), (.040, z)], .0055, .006, PLASTIC, .03) for z in np.linspace(.582, .708, 9)]
+    right += [strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(.322, .658, 9)], .008, .010, PLASTIC, .1) for z in (.5735, .7075)]
+    right.append(strip(skin, FROM_FRONT, [(.4925, .577), (.4925, .704)], .013, .013, PLASTIC, .03))
+    for x0, x1 in LAMPS:
+        right += square_lamp(ahead, box_of(x0, x1, *LAMP_Z), .012, .0045, .010, .004, 13)
     parts += both(right)
 
 
@@ -114,10 +125,17 @@ def rear(parts, skin):
 
 
 def bumpers(parts):
-    parts += [bumper(True, line=TRIM), bumper(False, None, BEAM_B, rear_beam_11, TRIM)] + nose_parts() + [box((0, -1.72, .385), (1.20, .26, .05), TRIM, .012, 1)]
+    beam = bumper(True, line=TRIM)
+    parts += [beam, bumper(False, None, BEAM_B, rear_beam_11, TRIM)] + nose_parts() + [box((0, -1.72, .385), (1.20, .26, .05), TRIM, .012, 1)]
     parts += number_plate(Vector((0, 2.004, .446)), False, TRIM, PLATE, (.480, .100), label=PLATE_TEXT)
-    xs, ys = zip(*sorted((p.x, p.y) for p in plan(BEAM_F, 4)))
-    parts += both([quad_lens(lambda u, v, d: Vector((u, float(np.interp(u, xs, ys)) + .001 + d, v)), box_of(.415, .540, .484, .548), AMBER, .008, 9, 4)])
+    # The flashers sit in the drawn-back lower half, below the bright line, and stand more upright than it does.
+    on_beam = on(Skin(beam), FROM_FRONT)
+    x0, x1, z0, z1 = FLASHER
+
+    def upright(u, v, d):
+        return on_beam(u, v, d + .003).lerp(on_beam(u, z1, d + .003), .7) * Vector((1, 1, 0)) + Vector((0, 0, v))
+    edge = [(x0, z1), (x0, z0), *((x, z0) for x in np.linspace(x0, x1, 7)[1:]), (x1, z1)]
+    parts += both([quad_lens(upright, box_of(*FLASHER), AMBER, .006, 9, 4), sheet([[upright(u, v, 0), on_beam(u, v, -.003)] for u, v in edge], TRIM, (0, 0, 1))])
 
 
 def wheel():
@@ -147,8 +165,8 @@ def traffic(level):
     band = [(-1.055, 1.270), (-1.18, 1.135), (-1.38, .982), (-1.53, .896), (-1.77, .890), (-1.76, .945), (-1.60, 1.030), (-1.35, 1.180), (-1.13, 1.288)]
     parts += both([decal(hull, SIDE_R, band, TRIM, .004), decal(hull, CORNER_F, box_of(-.066, .048, .570, .720), TRIM, .004)])
     parts.append(decal(hull, FROM_BACK, mirror_x([(.560, 1.296), (.745, .945), (.720, .908)]), TRIM, .003))
-    parts += [decal(hull, FROM_FRONT, box_of(-.640, .640, .568, .720), TRIM, .004), decal(hull, FROM_BACK, box_of(-.24, .24, .612, .716), TRIM, .004)]
-    right = [decal(hull, FROM_FRONT, box_of(x0, x1, .590, .704), LAMP, .008) for x0, x1 in (((.326, .476), (.508, .652)) if level == "far" else ((.340, .650),))]
+    parts += [decal(hull, FROM_FRONT, box_of(-.660, .660, .568, .720), TRIM, .004), decal(hull, FROM_BACK, box_of(-.24, .24, .612, .716), TRIM, .004)]
+    right = [decal(hull, FROM_FRONT, box_of(x0, x1, *LAMP_Z), LAMP, .008) for x0, x1 in (LAMPS if level == "far" else ((LAMPS[0][0], LAMPS[1][1]),))]
     right += [decal(hull, FROM_BACK, box_of(.548, .690, .634, .712), TAIL, .005), decal(hull, FROM_BACK, box_of(.275, .548, .634, .714), TAIL, .005), decal(hull, FROM_BACK, box_of(.548, .690, .712, .776), AMBER, .005),
               decal(hull, FROM_BACK, box_of(.548, .690, .776, .838), REFLECTOR, .005)]
     if level == "far":

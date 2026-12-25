@@ -17,7 +17,7 @@ SILL, BREAK = .300, .576
 PLATE_TEXT = "8162 PE 92"
 CENTRE = Curve((REAR, .860), (-2.032, .882), (-2.012, .905), (-1.985, .926), (-1.90, .972), (-1.669, 1.083), (-1.429, 1.190), (-1.245, 1.264), (-1.18, 1.283),
                (-1.05, 1.294), (-.78, 1.316), (-.42, 1.338), (-.10, 1.351), (.13, 1.353), (.225, 1.343), (.300, 1.318), (.375, 1.277), (.591, 1.158),
-               (.80, 1.037), (.955, .946), (1.005, .922), (1.05, .914), (1.333, .878), (1.585, .838), (1.855, .780), (1.975, .745), (2.025, .722), (FRONT, .704))
+               (.80, 1.037), (.955, .946), (1.005, .922), (1.05, .914), (1.333, .878), (1.585, .838), (1.855, .789), (1.960, .772), (FRONT, .763))
 WIDTH = Curve((REAR, .806), (-1.90, .819), (-1.60, .826), (-1.0, .829), (.6, .829), (1.3, .828), (1.75, .822), (1.95, .814), (FRONT, .800))
 FOLD = Curve((REAR, .792), (0, .786), (1.0, .770), (1.5, .737), (1.9, .692), (FRONT, .676))
 
@@ -39,7 +39,8 @@ def top(x, y):
     z = CENTRE(y + bow * x * x)
     hood = smooth(.90, 1.02, y)
     a = abs(x)
-    fold = .006 * smooth(.44, .52, a) + .040 * x * x + .012 * smooth(.62, .79, a)
+    # Ahead the bonnet ends in a straight edge across the car.
+    fold = (.006 * smooth(.44, .52, a) + .040 * x * x + .012 * smooth(.62, .79, a)) * (1 - .8 * smooth(1.55, 2.0, y))
     return z - (1 - hood) * (.075 * x * x) - hood * fold
 
 
@@ -50,14 +51,14 @@ def corner(y):
 def warp(x, y, z):
     f, b = smooth(1.62, FRONT, y), smooth(-1.62, REAR, y)
     a = abs(x)
-    y -= f * (.060 * x * x + .065 * (a / .80) ** 12 + .16 * max(z - .60, 0))
+    y -= f * (.060 * x * x + .065 * (a / .80) ** 12 + .32 * max(z - .59, 0))
     y += b * (.045 * x * x + .040 * (a / .80) ** 14 + .03 * max(z - .60, 0))
     return x, y, z
 
 
 STATIONS = [*np.linspace(REAR, -1.95, 8), *np.linspace(-1.90, -1.66, 6), -1.622, *np.linspace(-1.58, -1.32, 7), *np.linspace(-1.27, -1.12, 8), *np.linspace(-1.05, .06, 15), *np.linspace(.11, 1.06, 42),
             *np.linspace(1.13, 1.58, 11), 1.62, *np.linspace(1.66, FRONT, 12)]
-COACH = Coach(STATIONS, LINES, top, corner, [0, .05, .10, .15, .20, .27, .34, .41, .48, .66, .84, 1], warp, .016, .018)
+COACH = Coach(STATIONS, LINES, top, corner, [0, .05, .10, .15, .20, .27, .34, .41, .48, .66, .84, 1], warp, .012, .018)
 
 ARCH_F = [*smooth_line([(1.690, .225), (1.686, .330), (1.668, .424), (1.628, .510), (1.567, .585), (1.488, .636), (1.387, .655), (1.228, .655), (1.138, .632), (1.081, .582),
                         (1.024, .470), (.978, .350), (.962, .270), (.958, .190)], 3)]
@@ -74,8 +75,9 @@ LOUVRE = [(-1.246, .846), (-1.246, .921), (-1.782, .921), (-1.735, .846)]
 # These two look at the rounded corners, where the lamps turn into the sides.
 CORNER_F = Frame((.78, 1.95, 0), (-1, 1, 0), (-1, -1, 0))
 CORNER_B = Frame((.78, -1.95, 0), (1, 1, 0), (-1, 1, 0))
-HEADLAMP = [(.360, .584), (.722, .584), (.716, .694), (.366, .712)]
-TURN = [(-.080, .584), (.052, .584), (.048, .682), (-.080, .670)]
+# The headlamps are nearly half as high as they are wide and lie on the raked nose right up to the edge of the bonnet; the flashers are lower.
+HEADLAMP = [(.368, .590), (.724, .590), (.709, .742), (.362, .742)]
+TURN = [(-.076, .591), (.064, .591), (.046, .689), (-.052, .686)]
 
 
 def shell(parts, panes):
@@ -88,6 +90,8 @@ def shell(parts, panes):
     for line in SIDE_GLASS:
         cuts += hole(rounded(line, .02))
     cuts += [pocket(skin, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .20, TRIM, .09)]
+    # Behind the headlamps the body is hollow, or its paint breaks through them in the simpler versions.
+    cuts += both([pocket(skin, FROM_FRONT, HEADLAMP, .025, TRIM)])
     # Behind the bumpers and their open ends it is dark.
     blacken(hull, lambda c, n, z: z < BREAK + .002 and not -1.622 < c.y < 1.62)
     carve(hull, cuts, SILL)
@@ -129,7 +133,7 @@ def shell(parts, panes):
     parts += both(right)
     parts.append(ribbon(skin, SIDE_R, rounded([(-1.50, .655), (-1.50, .775), (-1.65, .775), (-1.65, .655)], .012), .0045, TRIM, .0012, True))
     # Bonnet, wide air inlet in front of the screen, tailgate.
-    parts += both([seam(skin, FROM_TOP, [(.762, .905), (.764, 1.10), (.760, 1.50), (.750, 1.80), (.738, 1.930)])])
+    parts += both([seam(skin, FROM_TOP, [(.762, .905), (.764, 1.10), (.760, 1.50), (.750, 1.78), (.738, 1.87), (.722, 1.940)])])
     parts.append(seam(skin, FROM_TOP, [(-.762, .905), (-.42, .985), (0, 1.022), (.42, .985), (.762, .905)]))
     parts.append(patch("inlet", skin, FROM_TOP, mirror_x([(0, 1.014), (.42, .978), (.700, .912), (.690, .900), (.42, .966), (0, 1.003)]), TRIM, .002, .05))
     lid = mirror_x([(0, 1.281), (.40, 1.272), (.552, 1.255), (.600, 1.17), (.700, .985), (.735, .915), (.738, .90)])
@@ -141,18 +145,24 @@ def shell(parts, panes):
     return skin
 
 
+def grown(outline, by):
+    """The outline of a dark bed that shows as a gap around a lamp."""
+    mid = sum((Vector(p) for p in outline), Vector((0, 0))) / len(outline)
+    return [(p[0] + math.copysign(by, p[0] - mid.x), p[1] + math.copysign(by, p[1] - mid.y)) for p in outline]
+
+
 def face(parts, skin):
     ahead, around = on(skin, FROM_FRONT), on(skin, CORNER_F)
-    parts.append(ribbon(skin, FROM_FRONT, [(x, .716 - .10 * max(abs(x) - .36, 0) * .5) for x in np.linspace(-.735, .735, 31)], .0050, TRIM, .0012, step=.03))
-    parts.append(area(ahead, box_of(-.352, .352, .580, .594), TRIM, .002, 16, 1))
+    # A black gap runs between the nose and the bumper, from one moulding to the other.
+    parts += [area(ahead, box_of(-.360, .360, .574, .598), TRIM, .002, 16, 1), area(ahead, box_of(-.735, .735, .556, .588), TRIM, .0045, 60, 1)]
     # An invented mark off the middle: three rising strokes.
     for i in range(3):
-        parts.append(tube([ahead(-.225 + i * .020, .640, .004), ahead(-.212 + i * .020, .652 + i * .010, .004)], .0038, CHROME, 6))
-    right = [patch("lampbed", skin, FROM_FRONT, rounded(HEADLAMP, .008), TRIM, .002, .04), patch("turnbed", skin, CORNER_F, rounded(TURN, .005), TRIM, .002, .02)]
-    lens = quad_lens(lambda u, v, d: ahead(u, v, d + .005), [(.367, .590), (.717, .590), (.711, .688), (.373, .706)], LAMP, .012, 20)
-    frost(lens, 6)
-    right.append(lens)
-    right.append(quad_lens(lambda u, v, d: around(u, v, d + .005), [(-.076, .589), (.048, .589), (.044, .677), (-.076, .665)], AMBER, .007, 9, 5))
+        parts.append(tube([ahead(-.225 + i * .020, .668, .004), ahead(-.212 + i * .020, .680 + i * .010, .004)], .0038, CHROME, 6))
+    bed, base = grown(HEADLAMP, .006), grown(TURN, .004)
+    right = [patch("lampbed", skin, FROM_FRONT, rounded(bed, .008), TRIM, .002, .04), patch("turnbed", skin, CORNER_F, rounded(base, .005), TRIM, .002, .02)]
+    right.append(area(around, box_of(-.110, .078, .556, .589), TRIM, .0035, 20, 1))
+    right += square_lamp(ahead, HEADLAMP, .010, .007, .010, .004, 26, low=4)
+    right.append(quad_lens(lambda u, v, d: around(u, v, d + .005), TURN, AMBER, .007, 9, 5))
     parts += both(right)
 
 
@@ -208,8 +218,10 @@ def bumpers(parts):
     for front in (True, False):
         o = bumper(front)
         parts.append(o)
-        f = on(Skin(o), FROM_FRONT if front else FROM_BACK)
+        whole = Skin(o)
+        f = on(whole, FROM_FRONT if front else FROM_BACK)
         if front:
+            cut(o, [pocket(whole, FROM_FRONT, [(-.552, .310), (.552, .310), (.588, .378), (-.588, .378)], .020, TRIM)])
             # Air intake with thin bars, and the number plate above it.
             parts.append(area(f, [(-.560, .304), (.560, .304), (.600, .384), (-.600, .384)], CABIN, .003, 30, 4))
             for z in (.318, .336, .354, .372):

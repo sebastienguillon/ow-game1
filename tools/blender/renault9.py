@@ -121,7 +121,8 @@ def edges(coach, skin, drip):
 
 
 def shell(parts, panes):
-    skin = CAR.shell(parts, panes)
+    # The body is hollow behind the grille, or its paint breaks through the bars in the simpler versions.
+    skin = CAR.shell(parts, panes, lambda skin: [pocket(skin, FROM_FRONT, box_of(-.368, .368, .574, .716), .025, TRIM)])
     right = doors(skin, [(-1.158, .874), (-1.150, .774), (-1.131, .695), (-1.080, .520)])
     right += [patch("quarter", skin, SIDE_R, [(-1.066, .878), (-1.116, .878), (-.850, 1.284), (-.836, 1.262)], TRIM, .002, .04)]
     right.append(edges(COACH, skin, [(.300, 1.276), (.225, 1.308), (0, 1.322), (-.40, 1.324), (-.80, 1.312), (-1.000, 1.292)]))

@@ -441,12 +441,33 @@ def light(coach, level, stations, arches, panes, screens, inner=.46, sill=None):
     return parts, hull
 
 
-def frost(lens, rows):
-    """Pressed glass scatters the light: every second prism of a fluted lens is milky instead of a mirror."""
+def square_lamp(point, corners, radius=.010, edge=.005, lift=.010, bulge=.005, flutes=16, rim=RIM, low=1):
+    """A lamp with straight edges: fluted glass in a thin raised rim with rounded corners. Every point of both is laid on the skin, so the
+    outline stays true on a raked or swept nose, where a straight box cuts through the glass and leaves a wedge of it.
+    corners: clockwise from the lower left. low: the first of the eight rows of glass that has flutes."""
+    c = [Vector(p) for p in corners]
+    small = [p + ((c[i - 1] - p).normalized() + (c[(i + 1) % 4] - p).normalized()) * edge for i, p in enumerate(c)]
+    outer, inner = [], []
+    big, less = rounded(c, radius, 4), rounded(small, radius * .7, 4)
+    for i, (a, b) in enumerate(zip(big, less)):
+        a0, b0 = big[i - 1], less[i - 1]
+        n = max(1, math.ceil((a - a0).length / .025))
+        outer += [a0.lerp(a, k / n) for k in range(1, n + 1)]
+        inner += [b0.lerp(b, k / n) for k in range(1, n + 1)]
+    look = Vector(point(*c[0], 0)) - Vector(point(*c[0], .05))
+    frame = sheet([[point(*a, -.002), point(*a, lift - .001), point(*a.lerp(b, .3), lift), point(*b, lift), point(*b, lift - .006)] for a, b in zip(outer + outer[:1], inner + inner[:1])], rim, look)
+    finish(frame, 40)
+    lens = quad_lens(lambda u, v, d: point(u, v, d + lift - .005), small, LAMP, bulge, flutes, 8)
+    frost(lens, 8, low)
+    return [frame, lens]
+
+
+def frost(lens, rows, low=1):
+    """Pressed glass scatters the light: every second prism of a fluted lens is milky instead of a mirror. low: the first row that is."""
     lens.data.materials.append(mat(PLATE))
     for p in lens.data.polygons:
         i, k = divmod(p.index, rows)
-        if i % 2 and 0 < k < rows - 1:
+        if i % 2 and low <= k < rows - 1:
             p.material_index = 1
 
 
