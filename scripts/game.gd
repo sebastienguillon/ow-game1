@@ -4,6 +4,7 @@ extends Node3D
 ##
 ## Command-line options (after `--`):
 ##   --car=gs        choose a VehicleFactory kind (default fiesta)
+##   --paint=RRGGBB  choose a listed paint for the starter car (hex or name)
 ##   --demo          the AI drives your car (attract mode)
 ##   --hour=21       start at that time of day
 ##   --cam=aerial    high camera, for screenshots
@@ -152,7 +153,7 @@ func _ready() -> void:
 	var kind := String(args.get("car", "fiesta"))
 	if kind not in VehicleFactory.KINDS:
 		kind = "fiesta"
-	var car := VehicleFactory.create(kind, VehicleFactory.PALETTES[kind][0])
+	var car := VehicleFactory.create(kind, VehicleFactory.starter_color(kind, args.get("paint", "")))
 	add_child(car)
 	car.place(park, ahead)
 	traffic.keep_vehicle(car)

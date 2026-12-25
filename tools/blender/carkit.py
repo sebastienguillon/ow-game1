@@ -21,20 +21,21 @@ def option(name, default=""):
     return ARGS[ARGS.index(name) + 1] if name in ARGS else default
 
 # Material ids, read by shaders/car.gdshader from UV.x.
-PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL, ENAMEL = range(16)
+PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL, ENAMEL, PLASTIC = range(17)
 GLASS = 20
 
 
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True):
         self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
         self.lift = lift            # parts lying this close to the body do not shade it (see shade_open_sky)
         self.far_only = far_only    # optional replacement detail for "far" or "tiny" after decimation
         self.disc = disc            # material of the wheel discs, for the light version
+        self.far_glass = far_glass  # False: far_only brings its own panes, laid on its simpler shell
 
 
 class Curve:
@@ -84,7 +85,7 @@ def mat(i):
                  CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
                  SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
                  AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12), VINYL: (tuple(v * .5 for v in paint), 0, .6),
-                 ENAMEL: ((.52, .51, .47), 0, .35), GLASS: ((.02, .025, .025), 0, .02)}
+                 ENAMEL: ((.52, .51, .47), 0, .35), PLASTIC: ((.05, .051, .054), 0, .55), GLASS: ((.02, .025, .025), 0, .02)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -209,7 +210,7 @@ FROM_TOP = Frame((0, 0, 2), (1, 0, 0), (0, 0, -1), (0, 1, 0))
 FROM_FRONT = Frame((0, 3, 0), (1, 0, 0), (0, -1, 0))
 FROM_BACK = Frame((0, -3, 0), (1, 0, 0), (0, 1, 0))
 
-def fill(outline, step):
+def fill(outline, step, inner=True):
     pts = resample(outline, step)
     n = len(pts)
     lo = [min(p[i] for p in pts) for i in (0, 1)]
@@ -226,7 +227,7 @@ def fill(outline, step):
     more = []
     y = lo[1] + step * .5
     row = 0
-    while y < hi[1]:
+    while inner and y < hi[1]:
         x = lo[0] + step * (.5 if row % 2 else 1.0)
         while x < hi[0]:
             q = Vector((x, y))
@@ -258,9 +259,10 @@ def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=Fals
     return o
 
 
-def pocket(skin, frame, outline, depth, material, step=.05, out=.12):
-    """A solid that cuts a hollow of the given outline and depth into the skin."""
-    v, f, n = fill(outline, step)
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True):
+    """A solid that cuts a hollow of the given outline and depth into the skin. Its floor follows the skin, or without `inner` points
+    only spans the outline: evenly dark, where something stands on it."""
+    v, f, n = fill(outline, step, inner)
     top, bot = [], []
     for p in v:
         h = frame.shoot(skin, p)
@@ -761,6 +763,8 @@ def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far"):
     drop_pieces(parts[0], dropped)
     # The glass of a lamp would hide it, as glass is opaque here.
     drop_pieces(parts[1], lambda piece: max((q.co - piece[0].co).length for q in piece) < .2)
+    if not spec.far_glass:
+        parts[1].data.clear_geometry()
     parts[0].data.normals_split_custom_set([(0, 0, 0)] * len(parts[0].data.loops))
     wheel_budget = 4 * wheel_sides * 14
     if name == "tiny":

@@ -1,0 +1,190 @@
+"""What the family cars share: openings and windows, door handles, round lamps, seats and dashboard, and the light versions.
+
+Each car has a script of its own with its feature lines, traced in metres from photos. A `Family` holds those numbers;
+the functions here turn them into parts with the tools of `coachwork.py`.
+"""
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coachwork import *
+from seats import seats, steering
+
+
+class Family:
+    """coach: the skin. arches: outlines of the front and the rear arch, from the front foot to the rear foot.
+    glass: side windows. screen, backlight: outlines in front and rear view. room: (y0, y1, floor, shelf).
+    foot: height where the folded edges of the arches end, above a black sill. seal, bright: widths of the rubber and of the metal trim on it, for the side windows and for the screens."""
+
+    def __init__(self, coach, arches, glass, screen, backlight, room, inner=.46, sill=None, seal=(.018, .026), bright=(None, None),
+                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0):
+        self.coach, self.arches, self.glass, self.screen, self.backlight, self.room = coach, arches, glass, screen, backlight, room
+        self.inner, self.sill, self.seal, self.bright = inner, sill, seal, bright
+        self.round_glass, self.round_screen, self.lip, self.lips, self.foot = round_glass, round_screen, lip, lips, foot
+
+    def shell(self, parts, panes, more=None, dark=()):
+        """The pressing with all its openings glazed. more(skin): further cutters.
+        dark: pairs of a material and a test(centre, normal, highest z) that says which faces get it."""
+        hull = self.coach.hull()
+        skin = Skin(hull)
+        y0, y1, floor, shelf = self.room
+        cuts = [self.coach.room(y0, y1, floor, shelf=shelf, close=True)]
+        for a in self.arches:
+            cuts += tub(a, self.inner)
+        sides = [rounded(line, self.round_glass) for line in self.glass]
+        for line in sides:
+            cuts += hole(line)
+        screens = [(FROM_FRONT, rounded(self.screen, self.round_screen)), (FROM_BACK, rounded(self.backlight, self.round_screen))]
+        cuts += [pocket(skin, f, line, .20, TRIM, .09) for f, line in screens]
+        cuts += more(skin) if more else []
+        for material, test in dark:
+            blacken(hull, test, material)
+        carve(hull, cuts, self.sill)
+        parts.append(hull)
+        clear, right = [], []
+        for line in sides:
+            g, seal = glaze(skin, SIDE_R, line, self.seal[0], self.bright[0])
+            clear.append(g)
+            right += seal
+        for f, line in screens:
+            g, seal = glaze(skin, f, line, self.seal[1], self.bright[1], .12)
+            panes.append(g)
+            parts += seal
+        panes += both(clear)
+        right += [lip(skin, [p for p in a if p[1] >= self.foot], rise=self.lip[0], width=self.lip[1], material=m) for a, m in zip(self.arches, self.lips)]
+        parts += both(right)
+        return skin
+
+    def light(self, level, stations):
+        return light(self.coach, level, stations, self.arches, self.glass if level == "far" else self.glass[:2],
+                     ((FROM_FRONT, self.screen), (FROM_BACK, self.backlight)), self.inner + .01, self.sill)
+
+
+def eaves(coach, path, gap=.030):
+    """A line in side view, kept below the edge where the flank turns into the roof, so that a drip rail does not climb over it."""
+    return [Vector((p[0], min(p[1], coach.edge(p[0], coach.flank(p[0])) - gap))) for p in path]
+
+
+def lines(skin, frame, *paths, width=.0045, n=5):
+    return [seam(skin, frame, p, width, n=n) for p in paths]
+
+
+def pull(skin, y, z, length=.20, height=.034, grip=CHROME, cup=TRIM, inlay=TRIM):
+    """A bright pull handle in front of a shallow dark recess, with its push button at the front end."""
+    h = length / 2
+    out = [patch("cup", skin, SIDE_R, rounded([(y - h * .62, z - height * .85), (y + h * .52, z - height * .85), (y + h * .56, z + height * .7), (y - h * .66, z + height * .7)], .014),
+                 cup, .0015, .03)] if cup is not None else []
+    at, nor = SIDE_R.shoot(skin, (y, z))[:2]
+    out += [box(at + nor * .020, (.014, length, height * .62), grip, .006, 2)]
+    if inlay is not None:
+        out.append(box(at + nor * .0265, (.004, length * .62, height * .30), inlay, .0015, 1))
+    for k in SIDES:
+        out.append(box(at + nor * .009 + Vector((0, k * h * .86, 0)), (.026, length * .13, height * .72), grip, .006, 2))
+    return out
+
+
+def flap(skin, y, z, w=.150, h=.052, lid=TRIM, cup=TRIM):
+    """A flat pull flap in a rectangular recess."""
+    line = rounded([(y - w / 2, z - h / 2), (y + w / 2, z - h / 2), (y + w / 2, z + h / 2), (y - w / 2, z + h / 2)], .007)
+    at, nor = SIDE_R.shoot(skin, (y, z + h * .18))[:2]
+    return [patch("cup", skin, SIDE_R, line, cup, .002, .04), box(at + nor * .006, (.012, w * .94, h * .56), lid, .005, 2)]
+
+
+def lock(skin, y, z, r=.011, frame=SIDE_R, material=CHROME):
+    at, nor, _ = frame.shoot(skin, (y, z))
+    return turned([(-.002, r), (.003, r * .92), (.005, r * .4), (.004, 0)], 14, material, at, nor)
+
+
+def cap(skin, frame, spot, r, ring=PAINT, middle=PAINT):
+    """A round filler cap."""
+    at, nor, _ = frame.shoot(skin, spot)
+    return [turned([(-.004, r), (.005, r), (.008, r * .9), (.005, r * .84)], 28, ring, at, nor), turned([(.004, r * .84), (.010, r * .74), (.012, 0)], 28, middle, at, nor)]
+
+
+def round_lamp(at, r, lens=LAMP, ring=CHROME, bulge=.020, flutes=11, rim=.010, look=(0, 1, 0), frosted=True):
+    """A round lamp: bright ring and a fluted, domed glass. `at` is the middle of the glass's edge."""
+    at, look = Vector(at), Vector(look).normalized()
+    side = look.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(look)
+    out = [turned([(-.040, r + rim * .8), (-.004, r + rim), (.004, r + rim * .7), (.006, r + rim * .2), (.002, r - .002)], 32, ring, at, look)]
+    cols, rows, grid = flutes * 2, 8, []
+    for i in range(cols + 1):
+        u = math.sin((i / cols - .5) * math.pi)
+        half = math.sqrt(max(0, 1 - u * u))
+        row = []
+        for k in range(rows + 1):
+            v = (2 * k / rows - 1) * half
+            d = bulge * (1 - (u * u + v * v)) + (.0011 * (i % 2) if 0 < k < rows else 0)
+            row.append(at + side * (u * r) + up * (v * r) + look * d)
+        grid.append(row)
+    glass = sheet(grid[1:-1], lens, -look)
+    finish(glass, 6)
+    if frosted:
+        frost(glass, rows)
+    return out + [glass]
+
+
+def ring(outer, inner, material, steps):
+    """A frame between two outlines with the same number of points. steps: (share from the outer (0) to the inner (1), y) from the back
+    round the face to the back; y may be a function of the point."""
+    n, vs = len(outer), []
+    for t, y in steps:
+        for a, b in zip(outer, inner):
+            p = Vector(a[:2]).lerp(Vector(b[:2]), t)
+            vs.append((p.x, y(p) if callable(y) else y, p.y))
+    fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(steps) - 1) for i in range(n)]
+    o = make("ring", vs, fs, material)
+    ahead = 1 if sum(v[1] for v in vs) > 0 else -1
+    front = [p for p in o.data.polygons if abs(p.normal.y) > .7]
+    if sum(p.normal.y * p.area for p in front) * ahead < 0:
+        o.data.flip_normals()
+    return o
+
+
+def between(outline, z):
+    """The extent in x of an outline at the height z."""
+    xs = []
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        if min(a[1], b[1]) <= z < max(a[1], b[1]):
+            xs.append(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]))
+    return (min(xs), max(xs)) if len(xs) > 1 else None
+
+
+def cabin(parts, seat, spokes, foot, scuttle, half, rear=-.80, shelf=None, pod=.235, pleats=5):
+    """Seats, steering wheel and dashboard. foot: y of the dashboard's face. scuttle: height of its top. half: its half width.
+    shelf: (y, height, length) of the ledge below the rear window."""
+    x, y, z = seat
+    seats(parts, seat, pleats)
+    steering(parts, seat, spokes)
+    parts += [box((0, foot + .19, scuttle - .115), (half * 2, .40, .20), CABIN, .040, 3), box((-x, foot + .02, scuttle + .018), (pod * 2, .22, .090), TRIM, .026, 3),
+              box((-x, foot - .092, scuttle + .016), (pod * 1.75, .006, .058), INK, .004, 1), box((.20, foot - .013, scuttle - .115), (.56, .012, .020), RIM, .004, 1),
+              box((0, foot + .02, scuttle - .28), (.24, .16, .24), CABIN, .020, 2), box((0, -.32, .300), (half * 1.98, 2.1, .02), CABIN)]
+    for i in range(3):
+        parts.append(turned([(0, .036), (.003, .036), (.004, .030), (.002, 0)], 18, RIM if i == 1 else TRIM, (-x + (i - 1) * .125, foot - .094, scuttle + .016), (0, -1, 0)))
+    if shelf:
+        parts.append(box((0, shelf[0], shelf[1]), (half * 1.80, shelf[2], .024), CABIN, .008, 1))
+
+
+def looking_glass(skin_y, z, foot=(0, .19), aerial=None):
+    """The mirror inside: glass at (y, z), its foot on the roof or the screen."""
+    y = skin_y
+    return [box((0, y, z), (.21, .030, .062), TRIM, .012, 3), box((0, y - .0155, z), (.19, .003, .048), REFLECTOR, .002, 1), tube([(0, y + .006, z + .02), (foot[0], y + .05, foot[1])], .008, TRIM)]
+
+
+def door_mirror(at, size, material, arm=None, turn=-.16, sides=SIDES, bevel=.016):
+    """A mirror on the door: housing, glass and arm. at, size: of the right-hand one."""
+    x, y, z = at
+    w, d, h = size
+    out = []
+    for s in sides:
+        new = [box((x, y, z), (w, d, h), material, bevel, 3, rot=(0, 0, turn)), box((x - .003, y - d / 2 - .001, z), (w * .86, .004, h * .82), REFLECTOR, .002, 1, rot=(0, 0, turn))]
+        if arm:
+            new.append(tube([arm, (x - w * .30, y, z - h * .30)], .013, material, 8))
+        if s < 0:
+            for o in new:
+                old = o
+                m = mirrored([o])[0]
+                bpy.data.objects.remove(old)
+                out.append(m)
+        else:
+            out += new
+    return out

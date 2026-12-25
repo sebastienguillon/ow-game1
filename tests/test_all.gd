@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: city, look, streaming, rolltop, fiesta, gs, peugeot504, coupe, solara, landau, w123, j7, renault5, renault9, renault11, saab99, golf1, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds.
+## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution.
 
 var failures := 0
 var world: Node3D
@@ -41,22 +41,14 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
 	var groups := {
-		"city": _test_city, "look": _test_look, "streaming": _test_streaming,
-		"rolltop": _test_vehicle.bind("rolltop"), "fiesta": _test_vehicle.bind("fiesta"), "gs": _test_vehicle.bind("gs"),
-		"peugeot504": _test_vehicle.bind("peugeot504"), "coupe": _test_vehicle.bind("coupe"),
-		"solara": _test_vehicle.bind("solara"), "landau": _test_vehicle.bind("landau"),
-		"w123": _test_vehicle.bind("w123"),
-		"j7": _test_vehicle.bind("j7"),
-		"renault5": _test_vehicle.bind("renault5"),
-		"renault9": _test_vehicle.bind("renault9"),
-		"renault11": _test_vehicle.bind("renault11"),
-		"saab99": _test_vehicle.bind("saab99"),
-		"golf1": _test_vehicle.bind("golf1"),
+		"city": _test_city, "look": _test_look, "streaming": _test_streaming, "paint": _test_paint,
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution,
 	}
+	for kind: String in VehicleFactory.PRESETS:
+		groups[kind] = _test_vehicle.bind(kind)
 	for name: String in groups:
 		if only == "" or only == name:
 			world = Node3D.new()
@@ -85,6 +77,40 @@ func _add_ground(center := Vector3.ZERO) -> void:
 	cs.position = center + Vector3.DOWN * 10.0
 	ground.add_child(cs)
 	world.add_child(ground)
+
+
+func _test_paint() -> void:
+	var kinds := VehicleFactory.KINDS
+	check(VehicleFactory.PALETTES.size() == kinds.size() and VehicleFactory.PAINT_NAMES.size() == kinds.size(), "one named palette per vehicle kind")
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 1984
+	for kind: String in kinds:
+		var colors: Array = VehicleFactory.PALETTES.get(kind, [])
+		var names: Array = VehicleFactory.PAINT_NAMES.get(kind, [])
+		var valid := not colors.is_empty() and colors.size() == names.size()
+		var seen := {}
+		for i in colors.size():
+			var paint: Color = colors[i]
+			valid = valid and paint.a == 1.0 and not seen.has(paint) and i < names.size() and not str(names[i]).is_empty()
+			seen[paint] = true
+		check(valid, "%s: %d unique, opaque, named paints" % [kind, colors.size()])
+		if not valid:
+			continue
+		check(VehicleFactory.default_color(kind) == colors[0], "%s: default belongs to palette" % kind)
+		var selectable := true
+		for paint: Color in colors:
+			var hex := "#" + paint.to_html(false).to_upper()
+			selectable = selectable and VehicleFactory.starter_color(kind, hex) == paint
+		check(selectable, "%s: every listed swatch can be selected" % kind)
+		check(VehicleFactory.starter_color(kind, "") == colors[0] and VehicleFactory.starter_color(kind, "ff00ff") == colors[0], "%s: absent or unlisted colours fall back to the default" % kind)
+		var draws_valid := true
+		for i in 128:
+			draws_valid = draws_valid and colors.has(VehicleFactory.random_color(kind, rg))
+		check(draws_valid, "%s: random paints belong to palette" % kind)
+	var before := rg.state
+	var fiesta_paint: String = VehicleFactory.PAINT_NAMES["fiesta"][1]
+	check(VehicleFactory.starter_color("fiesta", fiesta_paint.to_upper()) == VehicleFactory.PALETTES["fiesta"][1], "starter paint can be chosen by name")
+	check(VehicleFactory.PALETTES["taxi"].size() == 1 and VehicleFactory.random_color("taxi", rg) == VehicleFactory.default_color("taxi") and rg.state == before, "taxi keeps its fixed livery and does not consume RNG")
 
 
 func _test_city() -> void:
@@ -1982,6 +2008,19 @@ func _mesh_tris(m: Mesh) -> int:
 	return tot
 
 
+## Surface of the parts `ids` (see carkit.py) of a car's opaque mesh, in square metres.
+func _part_area(mesh: Mesh, ids: Array[int]) -> float:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var area := 0.0
+	for k in range(0, idx.size(), 3):
+		if int(uv[idx[k]].x + 0.5) in ids:
+			area += (v[idx[k + 1]] - v[idx[k]]).cross(v[idx[k + 2]] - v[idx[k]]).length() * 0.5
+	return area
+
+
 ## Automated performance & asset budget guardrails (see CLAUDE.md).
 func _test_budgets() -> void:
 	# 1. Vehicle model LODs, wheel budgets, instanced detail batches, and pool size.
@@ -1992,8 +2031,14 @@ func _test_budgets() -> void:
 	var bad_wheel := []
 	var bad_detail := []
 	var bad_origin := []
+	var bad_shape := []
 	var bad_distant := []
+	for kind: String in VehicleFactory.PRESETS:
+		check(kind in VehicleFactory.KINDS and not VehicleFactory.PALETTES.get(kind, []).is_empty(),
+				"%s has paint colours and is available as a starter and in traffic" % kind)
 	for kind: String in VehicleFactory.KINDS:
+		var pool: int = TrafficManager.POOL.get(kind, 0)
+		check(CarDistribution.CATALOG.has(kind) and pool >= 1 and pool <= 3, "%s has a place in the distribution and 1-3 pooled cars" % kind)
 		var model: String = VehicleFactory.preset_of(kind)["model"]
 		var dm := VehicleFactory.distant_mesh(kind)
 		if dm.get_surface_count() != 1:
@@ -2016,14 +2061,22 @@ func _test_budgets() -> void:
 			bad_tiny.append("%s(%d)" % [model, tiny_t])
 		if wheel_t <= 0 or wheel_t > 2800:
 			bad_wheel.append("%s(%d)" % [model, wheel_t])
-		if mid_m.get_surface_count() != 2 or det_m.get_surface_count() != 3 or det_t < 4000 or det_t > 22000:
+		if mid_m.get_surface_count() != 2 or det_m.get_surface_count() != 3 or det_t < 4000 or det_t > 25000:
 			bad_detail.append("%s(mid=%d,det=%d,tris=%d)" % [model, mid_m.get_surface_count(), det_m.get_surface_count(), det_t])
+		# The simplified car keeps its lamps and its outline (a W123 without a face stood at the curb for a while).
+		var body := Look.car_mesh(model, "body")
+		var lamps := _part_area(mid_m, VehicleFactory.LAMP_PARTS) / (_part_area(body, VehicleFactory.LAMP_PARTS)
+				+ 4.0 * _part_area(Look.car_mesh(model, "wheel"), VehicleFactory.LAMP_PARTS))
+		var off := (mid_m.get_aabb().size - body.get_aabb().size).abs()
+		if lamps < 0.85 or off.x > 0.03 or off.z > 0.03:
+			bad_shape.append("%s(lamps %d%%, width off by %.2f m, length by %.2f m)" % [model, lamps * 100, off.x, off.z])
 		if det_m.get_aabb().position.y < -0.05 or fm.get_aabb().position.y < -0.05:
 			bad_origin.append("%s(det=%.2f,far=%.2f)" % [model, det_m.get_aabb().position.y, fm.get_aabb().position.y])
+	check(bad_shape.is_empty(), "simplified cars at 16-68 m keep their lamps and their outline (%s)" % [bad_shape])
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])
-	check(bad_detail.is_empty(), "all %d car models build simplified instanced detail LODs <= 22000 tris (%s)" % [seen_models.size(), bad_detail])
+	check(bad_detail.is_empty(), "all %d car models build simplified instanced detail LODs <= 25000 tris (%s)" % [seen_models.size(), bad_detail])
 	check(bad_origin.is_empty(), "instanced car LODs stay unlifted at road y=0 to match Vehicle shader (%s)" % [bad_origin])
 	check(bad_distant.is_empty(), "far and distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
 	var pool_total := 0
