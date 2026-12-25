@@ -117,9 +117,26 @@ static func build(k: Vector2i) -> ChunkDetail:
 	for which: String in b._batches:
 		var casts := CASTS.has(which)
 		var max_r: float = BATCH_RANGE.get(which, 0.0)
-		for batch: Batch in b._batches[which]:
-			if not batch.empty:
-				d.batches.append([b._multimesh(which, batch), casts, 0.0, max_r])
+		var qs: Array = b._batches[which]
+		var total := 0
+		for batch: Batch in qs:
+			total += batch.data.size() / 16
+		if total == 0:
+			continue
+		if total <= 24:
+			# Sparse modules stay in one MultiMesh instead of 2-4 tiny 1-6 instance draw calls.
+			var merged := Batch.new()
+			for batch: Batch in qs:
+				if batch.empty:
+					continue
+				merged.bounds = batch.bounds if merged.empty else merged.bounds.merge(batch.bounds)
+				merged.empty = false
+				merged.data.append_array(batch.data)
+			d.batches.append([b._multimesh(which, merged), casts, 0.0, max_r])
+		else:
+			for batch: Batch in qs:
+				if not batch.empty:
+					d.batches.append([b._multimesh(which, batch), casts, 0.0, max_r])
 	_batch_trees(data["trees"], d)
 	return d
 
@@ -133,7 +150,16 @@ const BATCH_RANGE := {
 	"wallace": 160.0, "shrub": 160.0, "bracket": 145.0, "pot": 165.0,
 }
 
-const TREE_CELL := 50.0        ## 4 x 4 cells per chunk for tight tree culling & clean LOD swaps.
+const TREE_CELL := 67.0        ## 3 x 3 cells per chunk: 44% fewer draw calls while keeping crisp culling & LOD swaps.
+## 3-level Paris detail tree LODs (cell-center ranges already account for ~30 m cell half-extent).
+const PARIS_TREES := {
+	"tree": [["near", 0.0, 58.0, ChunkDetail.OFF], ["far", 58.0, 138.0, ChunkDetail.OFF], ["tiny", 138.0, 0.0, ChunkDetail.OFF],
+		["shade", 0.0, 46.0, ChunkDetail.ONLY], ["far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+	"round_tree": [["round_near", 0.0, 64.0, ChunkDetail.OFF], ["round_far", 64.0, 142.0, ChunkDetail.OFF], ["round_tiny", 142.0, 0.0, ChunkDetail.OFF],
+		["round_shade", 0.0, 46.0, ChunkDetail.ONLY], ["round_far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+	"plane_tree": [["plane_near", 0.0, 68.0, ChunkDetail.OFF], ["plane_far", 68.0, 146.0, ChunkDetail.OFF], ["plane_tiny", 146.0, 0.0, ChunkDetail.OFF],
+		["plane_shade", 0.0, 46.0, ChunkDetail.ONLY], ["plane_far_shade", 46.0, 120.0, ChunkDetail.ONLY]],
+}
 
 
 class TreeCell:
@@ -141,7 +167,7 @@ class TreeCell:
 	var bounds := AABB()
 
 
-## Groups detail trees into 50 m cell MultiMeshes instead of 4 individual RS instances per tree.
+## Groups detail trees into 3 x 3 cell MultiMeshes with near -> far -> tiny LODs.
 static func _batch_trees(rows: PackedFloat32Array, d: ChunkDetail) -> void:
 	if rows.is_empty():
 		return
@@ -150,7 +176,7 @@ static func _batch_trees(rows: PackedFloat32Array, d: ChunkDetail) -> void:
 		var t := ParisChunks.tree_at(rows, i, d.origin)
 		var p: Vector3 = t["pos"] - d.origin
 		var kind: int = t["kind"]
-		var key := Vector3i(clampi(int(p.x / TREE_CELL), 0, 3), clampi(int(p.z / TREE_CELL), 0, 3), kind)
+		var key := Vector3i(clampi(int(p.x / TREE_CELL), 0, 2), clampi(int(p.z / TREE_CELL), 0, 2), kind)
 		var cell: TreeCell = groups.get(key)
 		if cell == null:
 			cell = TreeCell.new()
@@ -168,22 +194,14 @@ static func _batch_trees(rows: PackedFloat32Array, d: ChunkDetail) -> void:
 		bounds = bounds.expand(bounds.end + Vector3.UP * 22.0)
 		var n := cell.data.size() / 12
 		var tree_key: String = ChunkBuilder.TREES[key.z] + "tree"
-		for lod: Array in ChunkDetail.THINGS[tree_key]:
+		for lod: Array in PARIS_TREES[tree_key]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = Look.thing_mesh(lod[0])
 			mm.instance_count = n
 			mm.custom_aabb = bounds
 			mm.buffer = cell.data
-			var shadow: int = lod[3] if lod.size() > 3 else RenderingServer.SHADOW_CASTING_SETTING_ON
-			var begin := float(lod[1])
-			var end := float(lod[2])
-			# Visibility range is measured to the cell's AABB center (up to ~30 m from a corner tree).
-			if begin > 0.0:
-				begin += 15.0
-			if end > 0.0:
-				end += 15.0
-			d.batches.append([mm, shadow, begin, end])
+			d.batches.append([mm, lod[3], float(lod[1]), float(lod[2])])
 
 
 static func thing(which: String) -> Mesh:

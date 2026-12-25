@@ -159,7 +159,7 @@ func _update_detail(t0: int, budget: float) -> void:
 		_detail_jobs.erase(d.key)
 		var ch: CityChunk = chunks.get(d.key)
 		if ch != null and ch.detail == null and _gap_to(d.key, focus) < detail_out:
-			d.show_blocks(get_world_3d().scenario)
+			d.show_blocks(get_world_3d().scenario, _gap_to(d.key, focus) < Look.SHADOW_REACH + 15.0)
 			ch.set_detail(d)
 			_growing.append(d)
 			if budget < 1e6:
@@ -196,8 +196,11 @@ func _look_around(all: bool) -> void:
 				continue
 			var gap := minf(_gap_to(k, focus), _gap_to(k, ahead))
 			if ch.detail != null:
-				if _gap_to(k, focus) > detail_out:
+				var dist := _gap_to(k, focus)
+				if dist > detail_out:
 					_drop_detail(ch)
+				else:
+					ch.detail.set_cast_shadows(dist < Look.SHADOW_REACH + 15.0)
 			elif gap < detail_in and not _detail_jobs.has(k):
 				wanted.append([gap, k])
 	wanted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

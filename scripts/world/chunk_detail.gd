@@ -35,6 +35,8 @@ var shade: ArrayMesh               ## Seen only by the sun (Paris).
 var batches: Array = []            ## [MultiMesh, whether it casts shadows] (Paris).
 var things: Array = []             ## [kind, Transform3D (world)]
 var _instances: Array[RID] = []
+var _shadow_casters: Array = []    ## [RID, shadow_mode] toggled off when chunk is beyond Look.SHADOW_REACH.
+var _casts := true
 var _shown := 0
 
 
@@ -89,32 +91,58 @@ static func _place_things(b: Vector2i, out: Array) -> void:
 		out.append([p[0], Transform3D(Basis(Vector3.UP, p[2]), p[1])])
 
 
-func show_blocks(scenario: RID) -> void:
+func show_blocks(scenario: RID, cast_shadows := true) -> void:
+	_casts = cast_shadows
 	var xf := Transform3D(Basis.IDENTITY, origin)
 	for m in blocks:
 		var i := RenderingServer.instance_create2(m.get_rid(), scenario)
 		RenderingServer.instance_set_transform(i, xf)
+		if not cast_shadows:
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, OFF)
 		_instances.append(i)
+		_shadow_casters.append([i, RenderingServer.SHADOW_CASTING_SETTING_ON])
 	if shade:
 		var i := RenderingServer.instance_create2(shade.get_rid(), scenario)
 		RenderingServer.instance_set_transform(i, xf)
 		RenderingServer.instance_geometry_set_cast_shadows_setting(i, ONLY)
+		if not cast_shadows:
+			RenderingServer.instance_set_visible(i, false)
 		_instances.append(i)
+		_shadow_casters.append([i, ONLY])
 	for b: Array in batches:
 		var i := RenderingServer.instance_create2((b[0] as MultiMesh).get_rid(), scenario)
 		RenderingServer.instance_set_transform(i, xf)
 		var shadow: Variant = b[1]
-		if shadow is bool:
-			if not shadow:
+		var mode: int = (RenderingServer.SHADOW_CASTING_SETTING_ON if shadow else OFF) if shadow is bool else int(shadow)
+		if mode == ONLY:
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, ONLY)
+			if not cast_shadows:
+				RenderingServer.instance_set_visible(i, false)
+			_shadow_casters.append([i, ONLY])
+		elif mode != OFF:
+			if not cast_shadows:
 				RenderingServer.instance_geometry_set_cast_shadows_setting(i, OFF)
+			_shadow_casters.append([i, mode])
 		else:
-			RenderingServer.instance_geometry_set_cast_shadows_setting(i, int(shadow))
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, OFF)
 		if b.size() > 2:
 			var begin: float = b[2]
 			var end: float = b[3]
 			if begin > 0.0 or end > 0.0:
 				RenderingServer.instance_geometry_set_visibility_range(i, begin, end, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		_instances.append(i)
+
+
+## Toggles shadow casting on all detailed chunk geometry (chunks beyond Look.SHADOW_REACH skip shadow passes).
+func set_cast_shadows(on: bool) -> void:
+	if on == _casts:
+		return
+	_casts = on
+	for s: Array in _shadow_casters:
+		if s[1] == ONLY:
+			RenderingServer.instance_set_visible(s[0], on)
+		else:
+			RenderingServer.instance_geometry_set_cast_shadows_setting(s[0], s[1] if on else OFF)
 
 
 ## Puts more things in the world until the clock reaches `until` (microseconds). True when all are there.
@@ -136,6 +164,7 @@ func show_things(scenario: RID, until: int) -> bool:
 
 ## Takes things out of the world until the clock reaches `until`. True when nothing is left.
 func remove(until: int) -> bool:
+	_shadow_casters.clear()
 	while not _instances.is_empty():
 		RenderingServer.free_rid(_instances.pop_back())
 		if _instances.size() % 16 == 0 and Time.get_ticks_usec() > until:

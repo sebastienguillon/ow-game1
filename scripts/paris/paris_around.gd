@@ -223,8 +223,10 @@ func _build_around_block(b: int) -> CityChunk:
 		return null
 	if not verts.is_empty():
 		t.base_mesh = ParisChunks.static_mesh({"v": verts, "n": normals, "c": colors, "u": uv2s, "i": indices})
+		t.base_mesh.surface_set_material(0, ParisLook.around_material())
 	if not walls.is_empty():
 		t.mesh = ParisChunks.flat_walls(walls, homes, false, PackedInt32Array(), true)
+		t.mesh.surface_set_material(0, ParisLook.around_wall_material())
 	if not trees.is_empty():
 		_around_woods[b] = _plant_rows(trees, t.origin, _around_crowns)
 	return t
