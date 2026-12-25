@@ -409,6 +409,25 @@ the same street. At Notre-Dame, loading took 0.29 s longer on average and video 
 Both versions had occasional frames above 16.7 ms and Godot reported resources still in use at shutdown
 on the second 24 km² Notre-Dame run and the 28.8 km² drives from Gare du Nord and Avenue de l’Opéra.
 
+### Extended car detail radius
+
+Parked and on-rail cars now keep high visual detail (simplified ~11.5k-tri body + 4 round wheels + full transparent
+reflective glass, generated in parallel on worker threads at startup) out to **68 m** (up from 16 m for parked cars
+and 36 m for physics vehicles) without adding physics bodies or scene nodes. Instanced car meshes stay unlifted at
+road `y = 0` so `car.gdshader` paint/dust matches `Vehicle` nodes, and shadows use a dedicated `tiny` shadows-only
+proxy batch up to 105 m. Measured on the 28.8 km² Paris map (i7-3770 + RTX 2060 Super, 15–20 s after 9 s warm-up):
+
+| Run (RTX 2060 Super) | Resolution | fps | Frame p99 (ms) | GPU avg / p99 (ms) | Render CPU avg (ms) | Primitives | Video memory |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Baseline `drive` (16 m / 36 m) | 2560 × 1387 | 120 | 14.86 | 5.67 / 7.05 | 2.42 | 3.71 M | 1,413 MB |
+| Prototype: 48.8k full instanced @ 68 m | 2560 × 1387 | 119 | 14.28 | 6.67 / 8.67 | 2.28 | 5.15 M | 1,439 MB |
+| Final: ~11.5k mid-detail instanced @ 68 m | 2560 × 1387 | 113 | 16.05 | 5.98 / 7.57 | 2.42 | 4.09 M | 1,425 MB |
+| Final `drive` (`--resolution 2560x1440`) | 2560 × 1421 | 111 | 15.11 | 6.98 / 8.85 | 2.35 | 3.88 M | 1,448 MB |
+| Final `crowd` (200 cars / 1,000 peds) | 2560 × 1421 | 86 | 33.14 | 6.82 / 8.82 | 2.63 | 4.55 M | 1,448 MB |
+
+In a 20 s VSync drive at 2560 × 1421 (60 Hz), 1 of 1,201 frames dropped due to an isolated 22.5 ms CPU/OS tick hitch
+while GPU time remained 6.8 ms (avg 7.59 ms, max 9.10 ms).
+
 ### Montmartre expansion
 
 The climb to Sacré-Cœur adds another 800 m across the north of the map. On 2026-12-25, two alternating

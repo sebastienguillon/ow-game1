@@ -48,6 +48,10 @@ var _perf_frames := 0
 var _perf_worst := 0.0
 var _elapsed := 0.0
 var _shot_times: Array[float] = []
+var _arrondissement := 0               ## Current Paris arrondissement (1..20), 0 if unset / outside.
+var _pending_arr := 0                  ## Candidate arrondissement during border hysteresis.
+var _pending_arr_time := 0.0
+var _arr_last_shown := {}              ## arrondissement -> _elapsed when last announced (anti-spam along borders).
 
 
 func _ready() -> void:
@@ -175,6 +179,10 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.set_help_text(_help_text())
+	if City.paris != null:
+		_arrondissement = ParisDistricts.at(player.global_position)
+		if _arrondissement > 0:
+			_arr_last_shown[_arrondissement] = 0.0
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	pause_menu.hud = hud
@@ -336,6 +344,7 @@ func _process(delta: float) -> void:
 	city_sounds.hour = tod.hour
 	_check_falls()
 	_update_headlights()
+	_update_arrondissement(delta)
 	_update_hud()
 	if args.has("perf"):
 		_track_perf(delta)
@@ -408,6 +417,7 @@ func _enter_vehicle(v: Vehicle) -> void:
 	v.reset_inputs()
 	v.animate_wheels = true
 	v.occupied = true
+	v.refresh_lights()
 	if last_vehicle != null and last_vehicle != v and is_instance_valid(last_vehicle):
 		traffic.unkeep_vehicle(last_vehicle)
 	vehicle = v
@@ -419,6 +429,8 @@ func _enter_vehicle(v: Vehicle) -> void:
 	sounds.enter(v, was_running)
 	peds.player_vehicle = v
 	rig.follow(v, true)
+	if hud != null:
+		hud.show_vehicle(VehicleFactory.display_name(v.preset))
 
 
 func _exit_vehicle() -> void:
@@ -450,10 +462,13 @@ func _exit_vehicle() -> void:
 		player.grounded = false
 	v.reset_inputs(true)
 	v.occupied = false
+	v.refresh_lights()
 	sounds.leave(v)
 	vehicle = null
 	peds.player_vehicle = null
 	rig.follow(player, false)
+	if hud != null:
+		hud.clear_vehicle()
 
 
 func _check_falls() -> void:
@@ -507,7 +522,16 @@ func _update_hud() -> void:
 	mm.center = target.global_position
 	mm.view_yaw = rig.yaw
 	if City.paris != null:
-		hud.place_label.text = City.paris.street_name(target.global_position)
+		var street := City.paris.street_name(target.global_position)
+		var arr_tag := ParisDistricts.ordinal(_arrondissement)
+		if not street.is_empty() and not arr_tag.is_empty():
+			hud.place_label.text = "%s · %s" % [street, arr_tag]
+		elif not street.is_empty():
+			hud.place_label.text = street
+		elif not arr_tag.is_empty():
+			hud.place_label.text = ParisDistricts.title(_arrondissement)
+		else:
+			hud.place_label.text = ""
 	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
 	mm.heading_yaw = atan2(-f.x, -f.z)
 	mm.traffic = traffic.drivers
@@ -521,6 +545,31 @@ func _update_hud() -> void:
 			target.global_position.x, target.global_position.z,
 			_zone_name(City.block_zone(City.block_of(target.global_position))) if City.paris == null else "Paris",
 		]
+
+
+func _update_arrondissement(delta: float) -> void:
+	if City.paris == null:
+		return
+	var target: Node3D = vehicle if vehicle != null else player
+	var arr := ParisDistricts.at(target.global_position)
+	if arr == 0 or arr == _arrondissement:
+		_pending_arr = 0
+		_pending_arr_time = 0.0
+		return
+	if arr != _pending_arr:
+		_pending_arr = arr
+		_pending_arr_time = 0.0
+		return
+	_pending_arr_time += delta
+	if _pending_arr_time < 0.45:
+		return
+	_arrondissement = arr
+	_pending_arr = 0
+	_pending_arr_time = 0.0
+	var last: float = _arr_last_shown.get(arr, -1e9)
+	if _elapsed - last >= 15.0:
+		_arr_last_shown[arr] = _elapsed
+		hud.show_district(ParisDistricts.title(arr), ParisDistricts.subtitle(arr))
 
 
 func _zone_name(z: int) -> String:

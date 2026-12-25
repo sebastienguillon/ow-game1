@@ -110,7 +110,7 @@ func _engine_stream(engine: String, speeds: Array) -> AudioStreamSynchronized:
 func play(delta: float, speed: float, throttle: float, backwards: bool, airborne: bool, slide: float, pitch: float) -> void:
 	_age += delta
 	drivetrain.step(delta, speed, throttle, backwards, airborne)
-	level = move_toward(level, 0.0 if leaving else 1.0, delta * 5.0)
+	level = move_toward(level, 0.0 if leaving else 1.0, delta * (6.0 if leaving else 5.0))
 	_behind = move_toward(_behind, 1.0 if blocked else 0.0, delta * 3.0)
 	var muffled := -9.0 * _behind
 	if _behind != _muffled:

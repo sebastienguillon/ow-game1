@@ -37,9 +37,24 @@ func _compatible(a: AIDriver.Junction, b: AIDriver.Junction) -> bool:
 	return not roads.conflict((a as ParisDriver.Way).turn, (b as ParisDriver.Way).turn)
 
 
-func _way_out(j: AIDriver.Junction) -> Vector3:
+func _way_out_dir(j: AIDriver.Junction) -> Array:
 	var w := j as ParisDriver.Way
-	return roads.place_on(roads.turn_to[w.turn], 3.0)[0]
+	var at := roads.place_on(roads.turn_to[w.turn], 4.0)
+	var d := Vector3(at[1].x, 0.0, at[1].z)
+	return [at[0], d.normalized() if d.length_squared() > 1e-6 else Vector3.FORWARD]
+
+
+func _extra_physics_blocked(pos: Vector3, fwd: Vector3, hl: float, hw: float) -> bool:
+	if parking == null:
+		return false
+	for pv: Vehicle in parking._real.values():
+		if absf(pv.global_position.y - pos.y) > 2.5:
+			continue
+		if pv.global_position.distance_squared_to(pos) > 36.0:
+			continue
+		if _boxes_overlap(pos, fwd, hl + 0.35, hw + 0.2, pv.global_position, pv.heading(), pv.half_extents.z, pv.half_extents.x):
+			return true
+	return false
 
 
 ## True when someone on the crosswalk of `arm` is in the way of a car that passes near `p`, or is about to be.
@@ -82,6 +97,9 @@ func _try_spawn(at_start: bool) -> bool:
 		var lane := _random_lane()
 		if lane < 0:
 			return false
+		var lt := roads.turns[lane]
+		if lt.size() == 1 and roads.turn_kind[lt[0]] == ParisRoads.BACK:
+			continue
 		var along := rng.randf() * roads.length_of(lane)
 		var at: Vector3 = roads.place_on(lane, along)[0]
 		var dist := at.distance_to(focus)
@@ -91,7 +109,7 @@ func _try_spawn(at_start: bool) -> bool:
 			continue
 		if _occupied(at, 11.0):
 			continue
-		var kind := VehicleFactory.random_kind(rng)
+		var kind := VehicleFactory.random_kind(rng, at, "traffic")
 		var ai := _new_driver(kind, VehicleFactory.random_color(kind, rng)) as ParisDriver
 		ai.start_on(self, lane, along)
 		_put_on_road(ai)

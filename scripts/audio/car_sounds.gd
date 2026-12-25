@@ -108,20 +108,22 @@ func _physics_process(delta: float) -> void:
 	_tick += 1
 	_quiet -= delta
 	var ear := camera.global_position
-	if _tick % PICK_EVERY == 1:
-		_pick(ear)
+	var freed := false
 	for i in VOICES:
 		var voice := voices[i]
 		if not voice.in_use():
 			continue
 		if voice.leaving and voice.level <= 0.0:
 			_forget(voice)
+			freed = true
 			continue
 		var step := 1 if voice.position.distance_squared_to(ear) < NEAR * NEAR else 3
 		if (_tick + i) % step == 0:
 			_sound_traffic(voice, delta * step, ear)
 		if (_tick + i) % 15 == 0:
 			voice.blocked = _is_blocked(ear, voice.position)
+	if freed or _tick % PICK_EVERY == 1:
+		_pick(ear)
 	_sound_own(delta)
 	_honk(delta)
 	last_ms = (Time.get_ticks_usec() - t0) * 0.001
@@ -256,15 +258,17 @@ func _pick(ear: Vector3) -> void:
 	var has := {}
 	for voice in voices:
 		if voice.in_use():
-			has[voice.driver] = voice
+			if voice.leaving and voice.level <= 0.0:
+				_forget(voice)
+			else:
+				has[voice.driver] = voice
 	for ai in traffic.drivers:
 		var d := ai.pos.distance_to(ear)
-		if ai.pinned:
-			continue            # the player's own car, driven by the computer
+		if ai.pinned or d >= HEAR:
+			continue            # the player's own car, or out of hearing range
 		if has.has(ai):
 			d *= 0.8
-		if d < HEAR:
-			near.append([d, ai])
+		near.append([d, ai])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var chosen := {}
 	for i in mini(near.size(), VOICES):

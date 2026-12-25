@@ -19,7 +19,7 @@ used, changed and sold, but **the sources must be named wherever the game is pub
 - **IGN** (geoservices.ign.fr): BD TOPO (buildings, streets, railway tracks, water) and LiDAR HD (heights of the ground and the roofs),
   downloaded in December 2026.
 - **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, trees) of districts 1 to 19, state of
-  30 November 2026, downloaded in December 2026.
+  30 November 2026, and the official Paris arrondissement boundaries (`arrondissements`), downloaded in December 2026.
 
 The data was reworked for this game: it shows an imagined 1984 and is no accurate map. Neither source endorses the game.
 Keep out data under the ODbL, such as OpenStreetMap: its terms would extend to our own map files.
