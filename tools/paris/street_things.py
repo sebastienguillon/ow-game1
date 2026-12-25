@@ -321,6 +321,8 @@ def name_of(p):
     n = " ".join((p.get("nom_voie_ban_gauche") or p.get("nom_voie_ban_droite") or "").split())
     if not n and p.get("nom_collaboratif_gauche") == "PONT D'AUSTERLITZ":
         return "Pont d'Austerlitz"
+    if p.get("nom_collaboratif_gauche") == "PONT MARIA CASARES":
+        return "Pont Eugène-Varlin"
     for new, old in THEN.items():
         if "".join(filter(str.isalpha, n.lower())) == "".join(filter(str.isalpha, new.lower())):
             return old
@@ -604,9 +606,14 @@ def glow(rows, area):
 
 
 def names_picture(names, path, font):
-    """The name plates as one picture: white letters on black, 16 to a row."""
+    """Keep the texture roughly square. The shader reads the grid from its pixel dimensions."""
     from PIL import Image, ImageDraw, ImageFont
-    W, H, N = 256, 132, 16
+    W, H = 256, 132
+    N = 16
+    while H * len(names) > 2 * W * N * N:
+        N *= 2
+    if W * N > 16384 or H * ((len(names) + N - 1) // N) > 16384:
+        raise ValueError("Too many street names for a single texture")
     im = Image.new("L", (W * N, H * ((len(names) + N - 1) // N)))
     d = ImageDraw.Draw(im)
     for i, (name, code) in enumerate(names):

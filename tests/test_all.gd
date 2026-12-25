@@ -732,6 +732,7 @@ func _test_paris() -> void:
 	await _check_far_side(game)
 	await _check_eastern_routes(game)
 	await _check_southern_routes(game)
+	await _check_northern_routes(game)
 	await _check_palaces(game)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
@@ -815,6 +816,11 @@ func _check_far_side(game: Node) -> void:
 	count.call()
 	check(near.distance_to(montparnasse) < 10.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
 			"the player lands at Montparnasse with every chunk drawn once (wrong: %s)" % [twice])
+	near = City.paris.roads.nearest_walk(Vector3(676.0, 0.0, -2821.0))
+	to = await _visit(game, near)
+	count.call()
+	check(near.distance_to(Vector2(676, -2821)) < 30.0 and game.chunks.is_loaded_at(to) and twice.is_empty() and p.grounded and p.global_position.distance_to(to) < 3.0,
+			"the player can jump from Montparnasse to Gare du Nord with every chunk drawn once (wrong: %s)" % [twice])
 
 
 ## Follow legal turns, including one-way streets around the squares.
@@ -845,8 +851,10 @@ func _check_routes(axis: int, edge: float, destinations: Array[Vector2]) -> void
 			continue
 		var a := r.lane_points[r.lane_at[lane]][axis]
 		var b := r.lane_points[r.lane_at[lane + 1] - 1][axis]
-		outward += int(a < edge and b >= edge)
-		inward += int(a >= edge and b < edge)
+		var outside_a := a < edge if edge < 0 else a >= edge
+		var outside_b := b < edge if edge < 0 else b >= edge
+		outward += int(outside_b and not outside_a)
+		inward += int(outside_a and not outside_b)
 	check(outward > 0 and inward > 0, "drivers cross the old edge and turn at the next junction (%d out, %d back)" % [outward, inward])
 	var walk_axis := Vector2.AXIS_X if axis == Vector3.AXIS_X else Vector2.AXIS_Y
 	var paths := 0
@@ -874,8 +882,28 @@ func _check_southern_routes(game: Node) -> void:
 	check(barred.is_empty(), "Pont d'Austerlitz meets both banks of the Seine (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(1456.4, 808.1, 1488.9, 846.5), Vector4(1410.5, 841.4, 1441.9, 900.6)], 3.8)
 	check(barred.is_empty(), "Pont Morland and Voie Mazas carry traffic over the Arsenal lock (barred at %s)" % [barred])
-	# Check the portico and the glass lobby where the landmark models replace ordinary houses.
-	for approach: Vector4 in [Vector4(-75, 888, -47, 897), Vector4(-1798, 1388, -1782, 1374)]:
+	await _check_landmark_fronts(game, [Vector4(-75, 888, -47, 897), Vector4(-1798, 1388, -1782, 1374)])
+
+
+func _check_northern_routes(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, -2400.0, [Vector2(-2675, -2912), Vector2(-622, -3094), Vector2(674, -2830), Vector2(1128, -2867)])
+	check(City.paris.street_name(Vector3(1474, 0, -2555)) == "Pont Eugène-Varlin", "the canal bridge has its 1984 name")
+	check(City.ground_height(-1816.6, -3112.2) > 24.0 and City.ground_height(-1810, -3081.1) > 24.0,
+			"both carriageways of Boulevard des Batignolles span the Saint-Lazare tracks")
+	var barred := await _barred(game, [Vector4(1106.2, -2924.5, 1191.8, -2983.5), Vector4(1059.6, -2840.8, 1187.1, -2890.7)], 3.0)
+	check(barred.is_empty(), "Rue de l’Aqueduc and Rue La Fayette cross the tracks at street level (barred at %s)" % [barred])
+	check(City.ground_height(1149, -2954) > 25.0 and City.ground_height(1123, -2866) > 24.0,
+			"the bridge decks stay above the tracks at Gare de l’Est")
+	barred = await _barred(game, [Vector4(1483.6, -2549.4, 1465.1, -2560.7)], 2.0)
+	check(barred.is_empty(), "Pont Eugène-Varlin crosses the Canal Saint-Martin at the lock (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-2689, -2899, -2678, -2880.4), Vector4(-2660.1, -2897.1, -2658.7, -2890.3)], 0.6)
+	check(barred.is_empty(), "both gates beside the Rotonde de Chartres open onto Parc Monceau (barred at %s)" % [barred])
+	await _check_landmark_fronts(game, [Vector4(676, -2821, 684.85, -2849.52), Vector4(986, -2425, 993.47, -2443.77), Vector4(-997.76, -1883.14, -1001.44, -1896.86)])
+
+
+## Check the entrances where landmark models replace ordinary houses.
+func _check_landmark_fronts(game: Node, approaches: Array[Vector4]) -> void:
+	for approach in approaches:
 		var start := await _visit(game, Vector2(approach.x, approach.y)) + Vector3.UP * 2.0
 		var front := Vector3(approach.z, start.y, approach.w)
 		var ray := PhysicsRayQueryParameters3D.create(start, front + start.direction_to(front) * 5.0, Layers.WORLD)
@@ -1202,6 +1230,15 @@ func _test_look() -> void:
 
 ## The people, and the light at night.
 func _test_people() -> void:
+	# Growing the dense array must not hide an existing café guest in the sparse index.
+	var guests := InstanceBatch.new(BoxMesh.new(), "Guests", false)
+	for id: int in [3000, 4096, 3500, 11670]:
+		guests.add(id, Transform3D(Basis.IDENTITY, Vector3(id, 0, 0)), Color.WHITE)
+	guests.remove(4096)
+	check(guests.size() == 3 and guests.place_of(11670).origin.x == 11670.0,
+		"removing a guest after the batch grows preserves the last guest's slot")
+	guests.node.free()
+
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	game.args = {"city": "invented"}
 	root.add_child(game)

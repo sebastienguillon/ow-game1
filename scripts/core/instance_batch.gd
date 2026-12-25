@@ -6,6 +6,8 @@ extends RefCounted
 ## Every instance belongs to a number (a person, a car). Movement is interpolated
 ## between physics ticks.
 
+const DENSE_LIMIT := 4096                  ## IDs at or above this limit stay in _index as _slot grows.
+
 var mm := MultiMesh.new()
 var node := MultiMeshInstance3D.new()      ## Draws the batch. Add it to the scene.
 var _index := {}                           ## Negative/sparse owner -> instance.
@@ -36,10 +38,10 @@ func size() -> int:
 
 
 func _set_slot(who: int, idx: int) -> void:
-	if who >= 0 and who < 4096:
+	if who >= 0 and who < DENSE_LIMIT:
 		if who >= _slot.size():
 			var old := _slot.size()
-			_slot.resize(maxi(who + 1, old * 2))
+			_slot.resize(mini(DENSE_LIMIT, maxi(who + 1, old * 2)))
 			for j in range(old, _slot.size()):
 				_slot[j] = -1
 		_slot[who] = idx

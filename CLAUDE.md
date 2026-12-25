@@ -75,17 +75,17 @@ Follow these rules by default on all new features, assets, shaders, and map addi
 The owner's decision of 2026-12-24, after a trial. The invented city stays as an option (`--city=invented`), with its tests.
 Done since: a first car that belongs there, parks, trees, cafe terraces, the area grown west to the Louvre with its churches and
 palaces, the sounds of the city, the area grown east to the Marais and Canal Saint-Martin, then south to
-Montparnasse, the Panthéon and the Jardin des Plantes (6 × 4 km).
+Montparnasse, the Panthéon and the Jardin des Plantes, then north to Parc Monceau, Pigalle and the stations (6 × 4.8 km).
 The next landmarks to model are in the west (École militaire, Chaillot,
-Grand and Petit Palais, Opéra, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
+Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  about 3.7 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
+  about 3.8 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. A full bake can change about 340 MB in git. Commit it once per piece.
-- The map is baked in 30 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
+  area. Each step's file starts with what it does. A full bake can change about 400 MB in git. Commit it once per piece.
+- The map is baked in 36 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour:
   `bake.py seams` shows where it does not. `bake.py terrain 2_1` does one sheet only. A step starts new processes that read the scripts again:
   do not edit them while one runs.
 - Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
@@ -98,8 +98,10 @@ Grand and Petit Palais, Opéra, Orsay, the lamps of the Pont Alexandre III, the 
   1984), `OURS`, `SCRUBBED` (streets rebuilt since) and `REOPENED` (closed to cars since) in `ground.py` and `parks.py`. Compare every sheet with
   the photo: gardens in the middle of avenues, courtyards and bridges are where the survey says least. Shapely lets go of Python's lock: use threads (`on_cores`), but split huge shapes first.
   Run `fetch.py` again, then a full `bake.py`. The width determines the chunk numbers in every far mesh, and new street names can shift the plates on any sheet.
-  Check `names.png` before the next expansion. At 16 plates per row it is already 14,916 pixels tall. Above 1,984 names the
-  texture would exceed 16,384 pixels. Change the column count in both `street_things.names_picture` and `paris.gdshader` together.
+  `street_things.names_picture` picks the column count for `names.png`. The shader divides the texture dimensions by the plate
+  size (256 × 132). If that size changes, update `paris.gdshader` too. Reimport the texture before checking street signs.
+- Over the railway yards the ground scan can follow the track bed under a road. Check the deck scan and join the two
+  approaches with `RAMPS` in `ground.py`. The visible tracks use the finished ground triangles in `bake.station_tracks`.
 - Parks are laid out in `parks.py`. Small ones come from the register with a plain layout (`SMALL`); the big ones and those that look wrong are
   drawn by hand in `PARKS`. Open ground behind houses becomes lawn (`yards`), but not in the old part (`OLD_PART`).
 - Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`. The Eiffel Tower and

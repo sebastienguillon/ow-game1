@@ -31,7 +31,8 @@ NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # p
 # The survey loses the curbs in a square or yard. Keep to the width in the register there.
 KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin", "Rue Charles V", "Rue du Petit Musc", "Rue Albert Thomas",
     "PONT D'AUSTERLITZ", "R JEAN FOURASTIE", "Rue de la Rosière", "Rue de Lourmel", "Rue Auguste Comte", "Rue Berthollet",
-    "Quai Saint-Bernard", "Rue Soufflot")
+    "Quai Saint-Bernard", "Rue Soufflot", "Boulevard de Courcelles", "Avenue de Villiers", "Rue Léon Droux",
+    "Rue Bossuet", "Avenue Trudaine", "Rue de Chéroy", "PONT MARIA CASARES")
 # On these tight turns keep going into the junction a little longer to clear the corner house.
 WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
     ("Rue du Pas de la Mule", "Rue des Tournelles"), ("Boulevard Saint-Germain", "Quai Saint-Bernard")}
@@ -159,6 +160,9 @@ def build(r, planted, cafes, log=print):
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
         # Ramps to the low quays and tunnels don't share the surface road's height.
         if name == "TUNNEL HENRI IV" or p["cleabs"] in ("TRONROUT0000000000195207", "TRONROUT0000000338524318"):
+            continue
+        if p["cleabs"] == "TRONROUT0000000295218961":
+            # Private drive through a carriage entrance on Rue de Courcelles.
             continue
         if name == "Rue Roger Verlomme":
             # The register cuts across the sidewalk. Follow the bend between the surveyed curbs.
