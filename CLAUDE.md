@@ -188,29 +188,36 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are p
 
 ## Sound
 
-- All sounds in `assets/sounds/` are made by the scripts in `tools/audio/` (Python in `tools/paris/.venv`): `engines.py` and
-  `effects.py` for the cars (20 s), `city.py` for the city (30 s), `recorded.py` for what is cut from recordings (downloads them the first time).
-  Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
+- All sounds in `assets/sounds/` are made by the scripts in `tools/audio/` (Python in `tools/paris/.venv`): `engines.py` cuts the engines from recordings (90 s, or
+  a few names), `recorded.py` the doors, starters, horns, crashes, voices and steps, `effects.py` (cars) and `city.py` (30 s) work out the rest. Recordings are downloaded
+  the first time. Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
+- A sound that is not imported makes a car silent. That happened to all new engines after a pull (2026-12-26: "the R5 and the BX are almost silent"), so
+  `ensure_imports.ps1` checks the sounds too. When something can't be heard, look for missing sounds in the game's log before you touch any level.
 - Whoever works on this may not be able to hear. Check spectrograms and levels per third of an octave against real recordings,
   record a car or a place in the game (`tests/record_car.gd`, `record_city.gd`, headless), and let the owner judge.
 - Levels: a car passing 10 m away is at about −25 dB (A-weighted). A full terrace next to you lies at −28, a street with only
   distant traffic at −35, a quiet quay at night at −42. Steps and birds only have to stand out where it is quiet.
 - `CitySounds` finds its places in `assets/paris/sounds.bin` (`tools/paris/sounds.py`, 8 s, runs on its own once the map is baked).
   To add a variant of a sound, add a file with the next number: `Sound.pick` counts them. Recordings must be CC0 or public domain.
-- What made the first engines sound thin: they were nearly pure tones. A real engine is mostly gas noise above about 500 Hz
-  (`grain`), has nothing below its firing note (`fading`), and a small engine has next to no bass. Compare the levels of the
-  half orders and the share of noise with a recording, not only the broad tone.
+- The engines were worked out from the gas in the pipes until 2026-12-26 (git: 6aa14cfd9) and never lost the ring of an electric toy. Now they are cut from CC0
+  recordings of the same engine or its nearest relative. To add one, put its sweeps into `SWEEPS`: moments and engine speeds read from a spectrogram, right to a tenth.
+  Then draw the unrolled sound with the engine's half orders up the side: a sweep that is followed well gives straight lines on whole numbers. Lines at 0.75 of where they
+  belong mean a wrong speed or a wrong number of cylinders (the "Jaguar six" was a V8: 5, 8, 11 and 13 are the lines of one side of an American one).
+- A microphone in the cabin leaves nothing above 1 kHz (`MUFFLED`), and a car without treble seems silent on small speakers, whatever its level in dB(A).
+  `air` fills it up from another recording, and `behind` draws every loop to the balance behind a real car: about −6 dB at 1 kHz, −9 at 2 kHz, −14 at 4 kHz.
+- Pieces from different moments of a drive differ in balance: joined into a loop they pulsate. `steady` evens that out; a loop should stay within about 1 dB.
 - Steps, knocks and other blows built from a few ringing tones sound like toys ("chopsticks hitting a piece of tupperware"): one note
   stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
   the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
 - **A new car needs a fitting sound profile**: pick one of the engine families in `ENGINES` (`tools/audio/engines.py`,
-  5 RPM anchors each — `rolltop`, `twin500`, `small4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v8sport`,
+  5 RPM anchors each — `rolltop`, `twin500`, `cleon`, `small4`, `xc4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v8sport`,
   `landau`) or add a new family if the real engine's cylinder layout/architecture is distinct. In `VehicleFactory.PRESETS`,
-  set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `effects.py`, and
+  set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `recorded.py`, and
   optional zero-cost per-car shaping (`pitch`, `tone`, `crackle`), plus `idle`, `redline` and `gears`. A test checks
   every loop seam, whole-turn sync, horn/door/starter presence and gear progression.
 - The loops of an engine play in step in one `AudioStreamSynchronized`, so each must hold whole turns of the engine at
   `REFERENCE` rpm. Four samples of the start follow the end of every loop, because the player reads a little further.
+- A starter's recording catches after 0.6 s (`CRANKING` in `recorded.py`), just when the game's engine does (`Drivetrain.CRANK_TIME`): change both together.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
 - Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
 - Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
@@ -221,7 +228,7 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are p
 
 - `run_tests.cmd` runs all tests, headless and in parallel, in about 2.5 minutes on the development PC (640 s of processor time). It starts with `tools/ensure_imports.ps1`,
   the check that `play.cmd` and `demo.cmd` make before they start the game, and stops if that fails.
-  The check has Godot import cars, street signs and scripts with a new `class_name` if a pull changed them (5 s; without it, whatever uses the class does not compile).
+  The check has Godot import cars, sounds, street signs and scripts with a new `class_name` if a pull changed them (5 s; without it, whatever uses the class does not compile).
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
   Only one run at a time on a PC: a second one waits for the first, whichever worktree it starts from, and says whose it is
   (a mutex in `run_tests.ps1`). The wait counts against a time limit, so run it in the background. Two runs at once need 11 GB.

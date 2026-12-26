@@ -648,8 +648,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
-	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "tourer4",
-		"the starter Solara uses the touring four-cylinder sound set")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "cleon",
+		"the starter Solara uses the sound set of the four with rattling tappets")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -1877,6 +1877,10 @@ func _tap(key: Key, physical: Key = KEY_NONE) -> void:
 ## The sound files, the gears, and which cars are heard.
 func _test_sounds() -> void:
 	Sound.prepare()
+	# A sound that Godot has not imported leaves a car silent: tools/ensure_imports.ps1 has to notice.
+	var absent := Array(DirAccess.get_files_at(Sound.FOLDER)).filter(func(f: String) -> bool:
+		return f.ends_with(".wav") and Sound._files.get(f.get_basename()) == null)
+	check(absent.is_empty() and Sound._files.size() > 200, "all %d sounds are imported %s" % [Sound._files.size(), absent])
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
 		var preset: Dictionary = VehicleFactory.PRESETS[kind]
@@ -1887,6 +1891,9 @@ func _test_sounds() -> void:
 			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
 		for title: String in titles:
 			var w := Sound.file(title)
+			if w == null:
+				bad.append(title)
+				continue
 			# In step means: a whole number of turns of the engine in every loop.
 			var cycles := w.loop_end / (w.mix_rate * 120.0 / CarVoice.REFERENCE)
 			if w.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(cycles - roundf(cycles)) > 1e-4 or _seam(w) > 1.0:

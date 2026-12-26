@@ -1,4 +1,5 @@
-"""Cuts the sounds that come from recordings: voices, the murmur of a full cafe, sparrows, pigeons and footsteps.
+"""Cuts the sounds that come from recordings: voices, the murmur of a full cafe, sparrows, pigeons, footsteps, and the doors, starters,
+horns, crashes and skids of cars (their engines are in engines.py).
 
   tools/paris/.venv/Scripts/python.exe tools/audio/recorded.py [name ...] [--out folder]
 
@@ -11,12 +12,14 @@ import shutil
 import subprocess
 import sys
 import numpy as np
-from scipy.signal import convolve2d, istft, stft
+from scipy.signal import convolve2d, istft, resample_poly, stft
 from effects import HALF
 from soundkit import RATE, OUT, apply, band, bell, db, fade, freqs, high, leveled, loudness, low, noise, save, soft
 
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
 ARCHIVE, COMMONS = "https://archive.org/download/", "https://commons.wikimedia.org/wiki/Special:FilePath/"
+FREESOUND = "https://cdn.freesound.org/previews/"
+VEHICLES = ARCHIVE + "SSE_Library_VEHICLES/"
 PLAYS = "collectionpiecesenunactemonologues003_2412_librivox/pam003_"
 SOURCES = {
     "affaires.mp3": ARCHIVE + PLAYS + "02_affairesetrangeres_levy.mp3", "adelaide.mp3": ARCHIVE + PLAYS + "01_adelaideetvermouth_verconsin.mp3",
@@ -32,6 +35,30 @@ SOURCES = {
     "sparrow3.ogg": COMMONS + "Passer%20domesticus.ogg", "pigeon1.ogg": COMMONS + "Ringeltaube%20%28ruft%29.ogg",
     "leather.flac": ARCHIVE + "Red_Library_Footsteps_4/R27-45-Footsteps%20on%20Hard%20Surface.flac", "gravel.flac": ARCHIVE + "Red_Library_Footsteps_4/R19-18-Footsteps%20on%20Gravel%20Path.flac",
     "skid.flac": ARCHIVE + "Red_Library_Cars_1/R03-19-Old%20Auto%20Tire%20Skid.flac",
+    # Engines (engines.py). Freesound gives out these compressed copies without an account; the licence is that of the sound, CC0.
+    "r19_a.mp3": FREESOUND + "141/141240_581937-hq.mp3", "r19_b.mp3": FREESOUND + "141/141245_581937-hq.mp3",
+    "escort_rev.mp3": FREESOUND + "141/141269_2527354-hq.mp3", "escort_pull.mp3": FREESOUND + "141/141459_2527354-hq.mp3",
+    "escort_town.mp3": FREESOUND + "141/141267_2527354-hq.mp3", "p404.mp3": FREESOUND + "647/647562_5287430-hq.mp3",
+    "mgb.mp3": FREESOUND + "488/488956_4391973-hq.mp3", "twocv_road.mp3": FREESOUND + "395/395840_1742074-hq.mp3",
+    "twocv_car.mp3": FREESOUND + "273/273898_1031833-hq.mp3", "boxer.mp3": FREESOUND + "23/23219_79678-hq.mp3",
+    "fiat500.mp3": FREESOUND + "648/648365_84709-hq.mp3", "parallel.mp3": FREESOUND + "641/641223_6598647-hq.mp3",
+    "beetle_idle.mp3": FREESOUND + "365/365174_6687602-hq.mp3", "beetle.mp3": FREESOUND + "832/832224_12712876-hq.mp3",
+    "xk.mp3": FREESOUND + "113/113204_137116-hq.mp3", "bmw320.mp3": FREESOUND + "173/173005_773642-hq.mp3",
+    "sports10.mp3": FREESOUND + "457/457560_6253486-hq.mp3", "supercar.mp3": FREESOUND + "339/339137_6037438-hq.mp3",
+    "racer6.mp3": FREESOUND + "185/185151_2214631-hq.mp3",
+    "ferrari.mp3": FREESOUND + "241/241083_3450345-hq.mp3", "mustang_a.mp3": FREESOUND + "205/205503_1970026-hq.mp3",
+    "mustang_b.mp3": FREESOUND + "205/205511_1970026-hq.mp3", "mustang_c.mp3": FREESOUND + "205/205507_1970026-hq.mp3",
+    "caprice.mp3": FREESOUND + "391/391671_6983302-hq.mp3", "cadillac.mp3": FREESOUND + "873/873856_16094772-hq.mp3",
+    # The other sounds of cars: doors, starters, horns.
+    "door_911.mp3": FREESOUND + "630/630562_723858-hq.mp3", "door_wagon.mp3": FREESOUND + "450/450766_612689-hq.mp3",
+    "door_transit.mp3": FREESOUND + "819/819037_5287430-hq.mp3", "start_bmw.mp3": FREESOUND + "57/57939_515841-hq.mp3",
+    "start_beetle.mp3": FREESOUND + "579/579213_485650-hq.mp3", "horn_peugeot.mp3": FREESOUND + "576/576986_5133136-hq.mp3",
+    "horn_alfa.mp3": FREESOUND + "457/457425_5613947-hq.mp3", "horn_double.mp3": FREESOUND + "705/705723_15236906-hq.mp3",
+    "horn_takes.mp3": FREESOUND + "719/719428_15107322-hq.mp3", "horn_one.mp3": FREESOUND + "349/349922_2866779-hq.mp3",
+    "horn_phone.mp3": FREESOUND + "885/885371_18655065-hq.mp3", "horn_mercedes.mp3": FREESOUND + "505/505322_7236652-hq.mp3",
+    "door_sse.flac": VEHICLES + "DOOR/VEHDoor_Car%20door%20movement_CS_USC.flac", "lever.flac": VEHICLES + "MISC/VEHMisc_Car%20gear%20shift%20lever_CS_USC.flac",
+    "crash_heavy.flac": VEHICLES + "CAR/VEHCar-CRASH_Heavy%20automobile%20crash_CS_USC.flac", "crash_short.flac": VEHICLES + "CAR/VEHCar-CRASH_Heavy%20short%20car%20crash_CS_USC.flac",
+    "crash_fence.flac": VEHICLES + "CAR/VEHCar-CRASH_Car%20in%20and%20run%20into%20metal%20fence_CS_USC.flac", "crash_sign.flac": VEHICLES + "CAR/VEHCar-CRASH_Car%20crashes%20into%20metal%20sign_CS_USC.flac",
     "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}
@@ -289,6 +316,93 @@ def on_grass(k):
     return lambda: on_ground(step_of("Fantozzi-Sand%s.flac" % SINGLE[k], 0, .34), -32, 2600, 6)
 
 
+# --- Cars ------------------------------------------------------------------------------------------------
+
+def at_pitch(x, pitch):
+    """Played faster (above 1) or slower: a smaller or a bigger car."""
+    return x if pitch == 1.0 else resample_poly(x, 100, int(round(100 * pitch)))
+
+
+def in_front(x, loud, lowest=45, highest=14000, end=.1):
+    """A single sound, as loud as wanted (dB) in its loudest 200 ms, but never clipping."""
+    f = freqs(len(x), RATE)
+    x = apply(x, high(f, lowest, 2) * low(f, highest, 1))
+    n = min(RATE // 5, len(x))
+    x = x * db(loud - max(loudness(x[i:i + n], RATE) for i in range(0, max(1, len(x) - n), n // 8)))
+    return soft(fade(x, .002, end), .9), RATE, False
+
+
+def door(name, start, end, loud, pitch=1.0, lowest=45):
+    return lambda: in_front(at_pitch(part(name, start, end), pitch), loud, lowest)
+
+
+CRANKING = .6           # s, as long as the starter turns in the game (Drivetrain.CRANK_TIME)
+
+
+def starter(name, start, catches, after=.28, pitch=1.0, lowest=60):
+    """A real start, from the pinion's clack to the moment the engine catches. The game's engine takes over there, while this one fades.
+    A longer one loses a piece from the middle."""
+    def make():
+        x = at_pitch(part(name, start, catches + after * pitch), pitch)
+        spare = int(((catches - start) / pitch - CRANKING) * RATE)
+        if spare > 0:
+            cut, blend = int(.45 * CRANKING * RATE), int(.03 * RATE)
+            ramp = np.linspace(0, np.pi / 2, blend)
+            x = np.concatenate([x[:cut], x[cut:cut + blend] * np.cos(ramp) + x[cut + spare:cut + spare + blend] * np.sin(ramp), x[cut + spare + blend:]])
+        return in_front(x, -18.5, lowest, end=after)
+    return make
+
+
+def horn(name, start, end, notes, pitch=1.0, loud=-15.0):
+    """A real horn, held. The beeps in the recordings are too short for a loop, so the strength and the phase of each overtone of its `notes` (Hz) are
+    measured, and the loop is put together from them: that keeps the uneven overtones that make a horn sound like a horn."""
+    def make():
+        x = part(name, start, end)
+        t = np.arange(len(x)) / RATE
+        window = np.hanning(len(x))
+        out, there = np.zeros(RATE), np.arange(RATE) / RATE
+        rng = np.random.default_rng(int(notes[0]))
+        for note in notes:
+            # Where exactly the note lies: where its first overtones add up best.
+            near = note * (1 + np.linspace(-.015, .015, 121))
+            power = [sum(abs(np.sum(x * window * np.exp(-2j * np.pi * f * k * t))) for k in range(1, 6)) for f in near]
+            f = near[int(np.argmax(power))]
+            for k in range(1, int(11000 / (f * pitch))):
+                if any(abs(f * k - other * round(f * k / other)) < 1.5 / t[-1] for other in notes if other != note) and note != notes[0]:
+                    continue                                # both notes meet here: counted once
+                part_of = 2 * np.sum(x * window * np.exp(-2j * np.pi * f * k * t)) / window.sum()
+                out += abs(part_of) * np.cos(2 * np.pi * round(f * k * pitch) * there + np.angle(part_of))
+        sway = apply(rng.standard_normal(RATE), low(freqs(RATE), 30, 3))
+        return soft(leveled(out * (1 + .03 * sway / np.std(sway)), loud)), RATE, True
+    return make
+
+
+def knock(slam, pitch, metal, share, loud):
+    """The car touches something: the thud of a slammed door of an old station wagon, and sheet metal on top."""
+    def make():
+        x = at_pitch(part("door_wagon.mp3", slam - .02, slam + .5), pitch)
+        name, start, length = metal
+        y = fade(part(name, start, start + length), .002, length * .7)
+        n = max(len(x), len(y))
+        x, y = np.pad(x, (0, n - len(x))), np.pad(y, (0, n - len(y)))
+        return in_front(x / np.max(np.abs(x)) + share * y / np.max(np.abs(y)), loud, 40, end=.25)
+    return make
+
+
+def crash(name, start, end, loud, lasting):
+    """A real one. Old recordings lack its weight and its edge, so a thud and a sheet of metal come first, and they roar on for too long: after a
+    moment it dies away within about `lasting` s."""
+    def make():
+        x = part(name, start, end)
+        t = np.arange(len(x)) / RATE
+        x = apply(x, bell(freqs(len(x)), 5000, 1.2, 8)) * np.exp(-np.maximum(t - .2, 0) / lasting * 2.3)
+        x = x / np.max(np.abs(x))
+        for other, share in ((at_pitch(part("door_wagon.mp3", .2, .75), .7), .8), (fade(part("crash_fence.flac", 11.0, 11.5), .002, .35), .6)):
+            x[:len(other)] += share * other / np.max(np.abs(other))
+        return in_front(x, loud, 35, end=.3)
+    return make
+
+
 def tire_skid():
     """Seamless loop cut from two real classic-car tire screeches (USC Red Library, CC0)."""
     a = part("skid.flac", 3.15, 5.10)
@@ -310,6 +424,17 @@ def tire_skid():
 
 SOUNDS = {
     "skid": tire_skid,
+    # What closes and how: the thin doors of a 2CV and a small hatchback, better ones, an American one, and a van's that slides.
+    "door_open": door("door_911.mp3", 4.88, 5.55, -28, lowest=80), "door_rolltop": door("door_sse.flac", 8.28, 8.88, -21, 1.12), "door_light": door("door_sse.flac", 2.25, 2.72, -21.5),
+    "door_coupe": door("door_911.mp3", 6.98, 7.5, -23), "door_german": door("door_911.mp3", 2.62, 3.15, -25), "door_landau": door("door_wagon.mp3", 8.47, 9.2, -25), "door_van": door("door_transit.mp3", .5, 2.25, -22),
+    "starter_rolltop": starter("start_beetle.mp3", 4.43, 5.03, .12), "starter_small": starter("start_bmw.mp3", 2.385, 2.95, pitch=1.08), "starter_coupe": starter("start_bmw.mp3", 2.385, 2.95, pitch=.92),
+    "starter_six": starter("bmw320.mp3", .655, 1.3), "starter_exotic": starter("ferrari.mp3", .775, 1.47), "starter_landau": starter("cadillac.mp3", 6.77, 7.4, .16, lowest=110),
+    "horn_rolltop": horn("horn_peugeot.mp3", 2.4, 2.6, (504,), .86), "horn_small": horn("horn_one.mp3", 2.56, 2.9, (395,), 1.09, -15.5), "horn_coupe": horn("horn_double.mp3", .32, .5, (422, 508)),
+    "horn_german": horn("horn_mercedes.mp3", 2.4, 2.9, (419, 509.5), loud=-14.5), "horn_italian": horn("horn_alfa.mp3", 1.2, 1.4, (402, 500), 1.26, -14.5), "horn_van": horn("horn_phone.mp3", 1.0, 2.0, (433,), .8, -14.5),
+    "horn_landau": horn("horn_takes.mp3", 2.08, 2.26, (405, 493), .84, -14.0),
+    "hit1": knock(22.0, 1.0, ("crash_fence.flac", 11.0, .25), .2, -21), "hit2": knock(4.89, .92, ("crash_fence.flac", 11.0, .4), .45, -18), "hit3": knock(.22, .85, ("crash_sign.flac", 6.31, .5), .8, -16),
+    "crash1": crash("crash_short.flac", .3, 1.95, -12.6, 1.2), "crash2": crash("crash_heavy.flac", .31, 2.5, -11.5, 1.8),
+    "shift1": door("lever.flac", 5.42, 5.75, -32), "shift2": door("lever.flac", 29.8, 30.12, -31.5),
     **{"step_sole%d" % (k + 1): on_stone(k, True) for k in range(len(LEATHER))}, **{"step_soft%d" % (k + 1): on_stone(k, False) for k in range(6)},
     **{"step_gravel%d" % (k + 1): on_gravel(k) for k in range(len(GRAVEL))}, **{"step_grass%d" % (k + 1): on_grass(k) for k in range(6)},
     **{"sparrow%d" % (k + 1): chirp(*c) for k, c in enumerate(CHIRPS)}, "pigeon1": coo(2.33, 5.25), "pigeon2": coo(5.17, 8.55),
