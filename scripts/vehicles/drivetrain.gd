@@ -20,6 +20,7 @@ var gear := 1                   ## 1 is the lowest; 0 is reverse.
 var effort := 0.0               ## How hard the engine works, 0..1.
 var pull := 1.0                 ## Share of the engine's force that reaches the wheels.
 var cranking := 0.0             ## Time left on the starter.
+var shifted := 0                ## +1 on upshift, -1 on downshift during the current tick.
 var _shifting := 0.0
 var _since_shift := 0.0
 
@@ -56,6 +57,7 @@ func settle(speed: float) -> void:
 func step(delta: float, speed: float, throttle: float, backwards := false, airborne := false) -> void:
 	_since_shift += delta
 	pull = 1.0
+	shifted = 0
 	if not running:
 		effort = 0.0
 		rpm = maxf(rpm - idle * 2.2 * delta, 0.0)
@@ -112,6 +114,9 @@ func _choose_gear(turning: float, throttle: float) -> void:
 
 
 func _shift(to: int) -> void:
+	shifted = 1 if to > gear else -1
+	if to < gear:
+		rpm = minf(rpm * 1.12, redline * 0.96)     # brief rev-match blip on downshift
 	gear = to
 	_shifting = SHIFT_TIME
 	_since_shift = 0.0
