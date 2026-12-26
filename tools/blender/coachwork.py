@@ -41,7 +41,7 @@ def between(verts, low, high):
 class Coach:
     def __init__(self, stations, lines, top, corner, across, warp=None, nose_r=.04, tail_r=.03, floor=None, bevel=None):
         """top(x, y): height of the skin seen from above. corner(y): radius between flank and top, or (width, height) of a wide bevel.
-        across: where the columns of the top lie, from the corner (0) to the middle (1).
+        across: where the columns of the top lie, from the corner (0) to the middle (1), or a function of y that says so (always as many).
         warp(x, y, z): shapes both ends (rake and bow). nose_r, tail_r: rounding of the end panels.
         bevel(y): 0 for a round corner, 1 for a flat chamfer."""
         self.lines, self.top, self.corner, self.across = lines, top, corner, across
@@ -76,6 +76,11 @@ class Coach:
                     return g[0][1] + t * (g[1][1] - g[0][1])
         return x
 
+    def columns(self, y, level=None):
+        if level:
+            return self.few[level]
+        return self.across(y) if callable(self.across) else self.across
+
     def edge(self, y, x):
         """Height at which the flank meets the top."""
         lo, hi = at(self.lines[0].z, y) + .02, max(1.9, self.top(0, y) + .1)
@@ -108,7 +113,7 @@ class Coach:
             zs = [zs[0]] + [z for i, z in enumerate(zs[1:-1]) if i % 2] + [zs[-1]]
         side = [Vector((x(z), z)) for z in zs]
         xt = x(ze) - r
-        columns = self.few[level] if level else self.across
+        columns = self.columns(y, level)
         lid = [Vector((xt * (1 - t), self.top(xt * (1 - t), y))) for t in columns]
         tip = Vector((x(ze), ze))
         if self.bevel:
@@ -161,7 +166,7 @@ class Coach:
             cols = self.cols[level]
             cols = cols if isinstance(cols, int) else cols[j > 0]
             # Where the top has a valley, rows straight across would fold over: `low` is the last row below it.
-            low = m - 1 - len(self.few[level] if level else self.across) - (1 if level else 4)
+            low = m - 1 - len(self.columns(0, level)) - (1 if level else 4)
             low = low if self.valley and any(b.y < a.y for a, b in zip(half[low:], half[low + 1:])) else m - 1
             rim = [j * n + (n - i) % n for i in range(low + 1, m)] + [j * n + i for i in range(m - 2, low, -1)]
             if not cols:
@@ -349,9 +354,13 @@ def on(skin, frame):
     return point
 
 
-def wrap(path, profile, material, caps=True, bands=None):
+INNER = .10   # how far apart the two paths of a bumper lie
+
+
+def wrap(path, profile, material, caps=True, bands=None, inner=None):
     """A bumper: `profile(p, i, n)` or a fixed list of (height, how far inside the path) swept along a plan path.
-    bands: other materials for single strips of it, by the number of the profile point they start at."""
+    bands: other materials for single strips of it, by the number of the profile point they start at.
+    inner: a second path with as many points, INNER further inside. Without it a deep profile folds over itself in a tight corner."""
     n, rows = len(path), []
     for i, p in enumerate(path):
         p = Vector(p)
@@ -359,6 +368,8 @@ def wrap(path, profile, material, caps=True, bands=None):
         q = Vector((-t.y, t.x)).normalized()
         if q.dot(-p) < 0:
             q = -q
+        if inner:
+            q = (Vector(inner[i]) - p) / INNER
         prof = profile(p, i, n) if callable(profile) else profile
         rows.append([Vector((p.x + q.x * d, p.y + q.y * d, z)) for z, d in prof])
     m = len(rows[0])

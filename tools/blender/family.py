@@ -13,7 +13,7 @@ from seats import seats, steering
 class Family:
     """coach: the skin. arches: outlines of the front and the rear arch, from the front foot to the rear foot.
     glass: side windows. screen, backlight: outlines in front and rear view. room: (y0, y1, floor, shelf).
-    foot: height where the folded edges of the arches end, above a black sill. seal, bright: widths of the rubber and of the metal trim on it, for the side windows and for the screens."""
+    foot: height where the folded edges of the arches end, above a black sill. seal, bright: widths of the rubber and of the metal trim on it, for the side windows and for the screens (a third one: for the rear screen)."""
 
     def __init__(self, coach, arches, glass, screen, backlight, room, inner=.46, sill=None, seal=(.018, .026), bright=(None, None),
                  round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0):
@@ -45,8 +45,8 @@ class Family:
             g, seal = glaze(skin, SIDE_R, line, self.seal[0], self.bright[0])
             clear.append(g)
             right += seal
-        for f, line in screens:
-            g, seal = glaze(skin, f, line, self.seal[1], self.bright[1], .12)
+        for k, (f, line) in zip((1, -1), screens):
+            g, seal = glaze(skin, f, line, self.seal[k], self.bright[k], .12)
             panes.append(g)
             parts += seal
         panes += both(clear)

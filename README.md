@@ -523,6 +523,20 @@ measurable cost: the average went up in one pair and down in the other. The apro
 | Before | 36.95 / 38.13 ms | 48.40 / 52.15 ms | 50.92 / 54.15 ms | 5.72 / 6.01 ms | 1,540 / 1,540 MB |
 | After | 37.12 / 37.33 ms | 49.69 / 49.33 ms | 52.57 / 56.23 ms | 5.88 / 5.92 ms | 1,543 / 1,543 MB |
 
+### The Golf's tail once more
+
+Four photos from behind, solved together, gave what the first body only guessed: a rear window 6 cm wider on each side at its foot with tight corners,
+raised edges beside it, a sharp crease under it, and the wide lamps, badges and exhaust in their places. Both bumpers are the grey plastic ones that every Golf
+had since August 1978. Triangles, before (`986c0bc`) and after: near 60,046 → 62,894, `far` 2,716 → 2,706, `tiny` 1,488 → 1,449.
+Three alternating pairs of `rush` runs (1280 × 720, development PC) show no difference beyond the drift from run to run, which got slower as the PC warmed up:
+
+| Golf | Median frame | Frame p99 | Median graphics card | Tick p99 | Triangles drawn |
+|---|---:|---:|---:|---:|---:|
+| Before | 49.98 / 54.06 / 58.80 ms | 64.81 / 127.50 / 73.57 ms | 48.19 / 52.93 / 57.61 ms | 7.13 / 8.34 / 7.86 ms | 4.03 M |
+| After | 53.37 / 55.04 / 58.51 ms | 69.81 / 70.16 / 75.20 ms | 51.91 / 53.18 / 55.82 ms | 7.67 / 7.53 / 7.83 ms | 4.03 M |
+
+The second run before had two pauses of 0.5 and 2.7 s from outside the game.
+
 ### Full city map
 
 The map uses the same Paris texture as the minimap. Opening it pauses the simulation. Its markers and labels
