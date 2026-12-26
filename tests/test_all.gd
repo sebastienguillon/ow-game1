@@ -1036,11 +1036,21 @@ func _visit(game: Node, at: Vector2) -> Vector3:
 	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
 	game.player.teleport(to)
 	var n := 0
-	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+	while n < 3000 and (n < 60 or game.chunks.pending() > 0 or _settling(game, to)):
 		await process_frame
 		n += 1
 	await frames(30)
 	return to
+
+
+## True while a chunk around `at` has no collision yet. It comes after the chunk itself, in what is left of each frame's time budget:
+## on a busy PC the ground 150 m away can still be missing when nothing is `pending` any more.
+func _settling(game: Node, at: Vector3) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if game.chunks.is_coming_at(at + Vector3(dx, 0.0, dz) * City.CHUNK):
+				return true
+	return false
 
 
 ## At both ends of the map every chunk is drawn once: as it is, or as it looks from afar.
@@ -1315,17 +1325,21 @@ func _barred(game: Node, ways: Array, wide: float, steep := 0.35) -> Array:
 			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN, Layers.WORLD)
 			var hit := space.intersect_ray(ray)
 			if hit.is_empty():
-				barred.append(at.round())
+				barred.append("%s: no ground, solid %s, player at %s" % [at.round(), game.chunks.is_loaded_at(at), game.player.global_position.round()])
 				break
 			var y: float = hit["position"].y
 			var stop := absf(y - last) > steep
+			var why := "a step of %.2f m" % (y - last)
 			if not is_nan(last) and not stop:
 				var side := (to - from).normalized().cross(Vector3.UP) * wide
 				for q: Vector3 in [Vector3.ZERO, side, -side]:
 					var back := from.move_toward(to, i - 1) + q
-					stop = stop or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD)).is_empty()
+					var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD))
+					if not wall.is_empty():
+						stop = true
+						why = "a wall at %s (%s)" % [wall["position"], wall["collider"]]
 			if stop:
-				barred.append(at.round())
+				barred.append("%s: %s" % [at.round(), why])
 				break
 			last = y
 	return barred
