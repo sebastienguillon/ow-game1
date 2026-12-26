@@ -705,7 +705,14 @@ func _test_game() -> void:
 				var from := ai.vehicle.global_position
 				var ray := PhysicsRayQueryParameters3D.create(from, from - ai.vehicle.global_basis.z * 30.0,
 					Layers.WORLD | Layers.VEHICLES, [ai.vehicle.get_rid()])
-				ahead_is_free = space.intersect_ray(ray).is_empty()
+				# The ray slips past a car that stands a little to the side, so the first metres must be free across the whole width.
+				var lane := PhysicsShapeQueryParameters3D.new()
+				lane.shape = BoxShape3D.new()
+				lane.shape.size = Vector3(2.0, .6, 11.0)
+				lane.transform = Transform3D(ai.vehicle.global_basis, from + ai.vehicle.global_basis * Vector3(0, .25, -5.5))
+				lane.collision_mask = Layers.WORLD | Layers.VEHICLES
+				lane.exclude = [ai.vehicle.get_rid()]
+				ahead_is_free = space.intersect_ray(ray).is_empty() and space.intersect_shape(lane, 1).is_empty()
 				if ahead_is_free:
 					break
 	check(taken != null, "there is traffic nearby")
