@@ -283,7 +283,8 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - `glaze` rounds the frame of a window. Square corners (the Vantage's rear window) need a strip per side, and seen from behind a side is much shorter than along the slope of the glass.
 - A cut can delete the whole body (`carve` stops the build then) or leave a hole, without an error from Blender. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
   starts exactly on the skin (`lift` in `pocket`). Sometimes only the order is wrong: cut the screens before the room. Apply the cuts one by one and count the open edges after each. Dark patches seen through a windscreen are holes in its glass: something of the bonnet stood before it.
-- Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds.
+- Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds. A `warp` that sweeps the corners back must start evenly along the car: with a soft start the skin turns hollow just behind the corner.
+- Painted hollows (the Vantage's lamp bowls) come out black, because the baked sky knows no light from their own walls: give their least value with `bright` in the `Spec`.
 - Lamps with straight edges: use `square_lamp` (`coachwork.py`), which lays every point of rim and glass on the skin. A straight box behind the lenses cuts through them
   where the nose is raked or swept, and skewed the Renault 11's. A lamp that looks like a wedge means the nose is wrong: the BX's face had to be raked up to a sharp bonnet edge first.
   A grille's shell stands 1 to 2 cm ahead of the lamps, not 4, with its bars in a hollow of the body (`pocket`). Hollow the body behind grilles and lamps anyway:

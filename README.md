@@ -513,10 +513,10 @@ Triangles, before (`53c0ede`) and after:
 ### The Aston Martin V8 Vantage once more
 
 A new body from measured lines: a boot lid without a slot, the sail panel with its ridge, hollow and shoulder, a square rear window,
-round lamps in bowls and the stepped grille. Triangles, before (`53c0ede`) and after: near 64,899 → 70,921, `far` 2,866 → 2,918, `tiny` 1,556 → 1,735.
+round lamps in bowls and the stepped grille. Triangles, before (`53c0ede`) and after: near 64,899 → 71,431, `far` 2,866 → 2,917, `tiny` 1,556 → 1,738.
 
 Two alternating pairs of `rush` runs on the NUC (1280 × 720) with the old and the new models of both Renault 5s and the Aston show no
-measurable cost: the average went up in one pair and down in the other. It was not measured on the RTX 2060 Super.
+measurable cost: the average went up in one pair and down in the other. The apron got 510 more triangles after these runs. It was not measured on the RTX 2060 Super.
 
 | Models | Mean frame | Frame p99 | Longest frame | Tick p99 | Video memory |
 |---|---:|---:|---:|---:|---:|

@@ -29,7 +29,7 @@ GLASS = 24
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True, bright=None):
         self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
@@ -37,6 +37,7 @@ class Spec:
         self.far_only = far_only    # optional replacement detail for "far" or "tiny" after decimation
         self.disc = disc            # material of the wheel discs, for the light version
         self.far_glass = far_glass  # False: far_only brings its own panes, laid on its simpler shell
+        self.bright = bright        # optional: the least open sky at a point, for painted hollows that light themselves
 
 
 class Curve:
@@ -662,9 +663,9 @@ def panel_spans(me):
     return spans
 
 
-def shade_open_sky(o, lift, rays=48):
+def shade_open_sky(o, lift, rays=48, bright=None):
     """Stores how much sky each corner sees (0..1) in the vertex colour: soft contact shadows for free.
-    It looks from `lift` metres above the surface."""
+    It looks from `lift` metres above the surface. bright: the least value at a point (see Spec)."""
     bm = bmesh.new()
     bm.from_mesh(o.data)
     floor = [bm.verts.new(p) for p in ((-3, -4, 0), (3, -4, 0), (3, 4, 0), (-3, 4, 0))]
@@ -706,6 +707,8 @@ def shade_open_sky(o, lift, rays=48):
                         got += c * broad
                 # Decimation can leave a zero-area corner with no normal.
                 cache[key] = got / tot if tot > 1e-6 else 1.0
+                if bright:
+                    cache[key] = max(cache[key], bright(me.vertices[vi].co))
             vals[li, :3] = cache[key]
     att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
     att.data.foreach_set("color_srgb", vals.ravel())
@@ -895,7 +898,7 @@ def run(spec, build):
         tiny = far_copy(spec, car, pane, 850, 8, "tiny")
         print("FAR", count(far), "TINY", count(tiny))
         for o in (car, wh, far, tiny):
-            shade_open_sky(o, spec.lift)
+            shade_open_sky(o, spec.lift, bright=spec.bright)
         for o in (car, pane, wh, far, tiny):
             tag(o)
         bpy.ops.object.select_all(action="DESELECT")

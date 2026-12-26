@@ -22,7 +22,7 @@ CENTRE = Curve((REAR, .916), (-2.36, .911), (-2.31, .902), (-2.25, .899), (-2.18
                (2.10, .744), (2.15, .725), (FRONT, .711))
 WIDTH = Curve((REAR, .742), (-2.32, .768), (-2.20, .800), (-2.00, .836), (-1.80, .864), (-1.60, .882), (-1.305, .895), (-.90, .882), (-.50, .874), (0, .871), (.40, .873), (.70, .881),
               (1.00, .889), (1.305, .893), (1.60, .876), (1.85, .840), (1.98, .816), (2.08, .790), (FRONT, .756))
-BOTTOM = Curve((REAR, .528), (-2.20, .474), (-1.90, .398), (-1.76, .360), (-1.62, .225), (1.60, .215), (1.80, .207), (FRONT - .026, .207), (FRONT, .182))
+BOTTOM = Curve((REAR, .528), (-2.20, .474), (-1.90, .398), (-1.76, .360), (-1.62, .225), (1.60, .215), (1.80, .207), (2.05, .201), (FRONT, .188))
 
 
 def sill(y):
@@ -80,7 +80,7 @@ def sail(t, z, x, dip=0.0):
             behind_doors(lambda y: x + .030 * (1 - t) * smooth(-.50, .30, y), lambda y: HOLLOW(y) + t * (RIDGE(y) - HOLLOW(y)) - dip))
 
 
-LINES = [Line(BOTTOM, low(.125), 1), Line(tuck(.256), low(.095), 1, fine=True), Line(tuck(.351), low(.075), 1, True), Line(tuck(.360), low(.060), 1), Line(tuck(.380), low(.051), 2, fine=True),
+LINES = [Line(BOTTOM, low(.125), 1), Line(tuck(.256), low(.095), 2, fine=True), Line(tuck(.351), low(.075), 1, True), Line(tuck(.360), low(.060), 1), Line(tuck(.380), low(.051), 2, fine=True),
          Line(lambda y: max(BOTTOM(y) + .10, .455), low(.016), 3), Line(lambda y: max(BOTTOM(y) + .118, .605), w(0), 3), Line(.720, w(.004, 0, .010), 2),
          Line(.800, behind_doors(w(.020, 0, .026), shoulder(.012)), 2), Line(shelf(-.070), behind_doors(lambda y: SHELF_X(y) + .046, shoulder(.022)), 2),
          Line(shelf(-.030), behind_doors(lambda y: SHELF_X(y) + .021, shoulder(.042)), 2), Line(shelf(-.012), behind_doors(lambda y: SHELF_X(y) + .008, shoulder(.062)), 1, fine=True),
@@ -120,11 +120,12 @@ def corner(y):
 
 
 def warp(x, y, z):
-    f, b = smooth(1.78, FRONT, y), smooth(-2.05, REAR, y)
+    # An even start in front, or the skin turns hollow just behind the corner of the nose.
+    f, b = max((y - 1.78) / (FRONT - 1.78), 0) ** 1.25, smooth(-2.05, REAR, y)
     a = abs(x)
     # The nose stands ahead of the wings and leans forward; the apron turns out at its foot.
-    y -= f * (.135 * x * x + .020 * smooth(.35, .48, a) + .066 * smooth(.71, .49, z) - .022 * smooth(.262, .212, z) + .070 * smooth(.52, .82, a) ** 2 * smooth(.500, .420, z))
-    x *= 1 + .016 * smooth(1.80, 1.95, y) * smooth(.262, .212, z)
+    y -= f * (.135 * x * x + .020 * smooth(.35, .48, a) + .066 * smooth(.71, .49, z) - .026 * smooth(.460, .180, z) + .070 * smooth(.52, .82, a) ** 2 * smooth(.500, .420, z))
+    x *= 1 + .018 * smooth(1.80, 1.98, y) * smooth(.460, .180, z)
     # The lip of the tail is bowed and hangs over the panel with the lamps.
     y += b * (.062 * x * x + .034 * smooth(.900, .825, z) + .034 * smooth(.700, .560, z))
     return x, y, z
@@ -154,6 +155,11 @@ BOWL = [(.656 + .107 * math.cos(b), .616 + .101 * math.sin(b)) for b in np.linsp
 FLASHER = box_of(.590, .729, .361, .413)
 # The tail lamps from their outer edge to the inner one: two red panes, amber, clear.
 TAIL_X, TAIL_Z = (.733, .664, .593, .516, .450), (.706, .820)
+
+
+def bowl_light(p):
+    """The white of a lamp's bowl is lit by its own walls."""
+    return .72 if p.y > 1.90 and math.hypot(abs(p.x) - .656, p.z - .616) < .112 else 0
 
 
 def shell(parts, panes):
@@ -349,4 +355,4 @@ def build():
 
 
 if __name__ == "__main__":
-    run(Spec("v8gt", AXLE, RADIUS, TIRE_W, TRACK, LIP, lambda p: True, lift=.016, far_only=traffic, far_glass=False), build)
+    run(Spec("v8gt", AXLE, RADIUS, TIRE_W, TRACK, LIP, lambda p: True, lift=.016, far_only=traffic, far_glass=False, bright=bowl_light), build)
