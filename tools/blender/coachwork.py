@@ -51,6 +51,7 @@ class Coach:
         self.floor, self.bevel = floor, bevel
         self.few = {"far": [0, .22, .6, 1], "tiny": [0, .45, 1]}   # columns of the light versions
         # Columns of the end panels from the middle to the side, or (rear, front). The light versions have none, unless the ends are strongly bowed.
+        # A list says where they lie (1 = the side): close together where the panel turns around the corner.
         self.cols = {None: 7, "far": 0, "tiny": 0}
         self.valley = False   # True where the top dips between nose and wings at the very front
 
@@ -164,7 +165,9 @@ class Coach:
             y, inset = rings[j]
             half = self.half(y, inset, level)
             cols = self.cols[level]
-            cols = cols if isinstance(cols, int) else cols[j > 0]
+            cols = cols[j > 0] if isinstance(cols, tuple) else cols
+            places = cols if isinstance(cols, list) else None
+            cols = len(places) if places else cols
             # Where the top has a valley, rows straight across would fold over: `low` is the last row below it.
             low = m - 1 - len(self.columns(0, level)) - (1 if level else 4)
             low = low if self.valley and any(b.y < a.y for a, b in zip(half[low:], half[low + 1:])) else m - 1
@@ -188,7 +191,7 @@ class Coach:
                         grid[r][c + cols] = j * n + i
                     else:
                         grid[r][c + cols] = len(verts)
-                        verts.append(self.warp(p.x * c / cols, y, p.y))
+                        verts.append(self.warp(math.copysign(places[abs(c) - 1], c) * p.x if places and c else p.x * c / cols, y, p.y))
             for r in range(len(ids) - 1):
                 for c in range(2 * cols):
                     q = list(dict.fromkeys([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]))
@@ -276,13 +279,14 @@ def tub(path, inner):
     return [prism(line, "x", s * inner, s * 1.2, TRIM) for s in SIDES]
 
 
-def glaze(skin, frame, outline, seal=.014, bright=None, step=.13, sunk=.008, grow=.006, crown=.003):
-    """Glass just below the skin and a flat rubber seal around it. bright: width of a metal trim on the rubber."""
+def glaze(skin, frame, outline, seal=.014, bright=None, step=.13, sunk=.008, grow=.006, crown=.003, rubber=TRIM):
+    """Glass just below the skin and a flat rubber seal around it. bright: width of a metal trim on the rubber.
+    rubber: a rear window that faces the sky mirrors it in the satin TRIM and looks grey; TIRE stays black."""
     ring = [Vector(p[:2]) for p in outline]
     mid = sum(ring, Vector((0, 0))) / len(ring)
     wide = [p + (p - mid).normalized() * grow for p in ring]
     glass = patch("pane", skin, frame, wide, GLASS, -sunk, step)
-    parts = [ribbon(skin, frame, outline, seal, TRIM, .0015, True, .035, crown)] if seal else []
+    parts = [ribbon(skin, frame, outline, seal, rubber, .0015, True, .035, crown)] if seal else []
     if bright:
         parts.append(ribbon(skin, frame, outline, bright, CHROME, .004, True, .035, .003))
     return glass, parts

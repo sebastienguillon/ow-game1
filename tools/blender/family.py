@@ -13,13 +13,14 @@ from seats import seats, steering
 class Family:
     """coach: the skin. arches: outlines of the front and the rear arch, from the front foot to the rear foot.
     glass: side windows. screen, backlight: outlines in front and rear view. room: (y0, y1, floor, shelf).
-    foot: height where the folded edges of the arches end, above a black sill. seal, bright: widths of the rubber and of the metal trim on it, for the side windows and for the screens (a third one: for the rear screen)."""
+    foot: height where the folded edges of the arches end, above a black sill. seal, bright: widths of the rubber and of the metal trim on it, for the side windows and for the screens (a third one: for the rear screen).
+    rubber: the material of the seal around the rear screen (see glaze)."""
 
     def __init__(self, coach, arches, glass, screen, backlight, room, inner=.46, sill=None, seal=(.018, .026), bright=(None, None),
-                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0):
+                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0, rubber=TRIM):
         self.coach, self.arches, self.glass, self.screen, self.backlight, self.room = coach, arches, glass, screen, backlight, room
         self.inner, self.sill, self.seal, self.bright = inner, sill, seal, bright
-        self.round_glass, self.round_screen, self.lip, self.lips, self.foot = round_glass, round_screen, lip, lips, foot
+        self.round_glass, self.round_screen, self.lip, self.lips, self.foot, self.rubber = round_glass, round_screen, lip, lips, foot, rubber
 
     def shell(self, parts, panes, more=None, dark=()):
         """The pressing with all its openings glazed. more(skin): further cutters.
@@ -46,7 +47,7 @@ class Family:
             clear.append(g)
             right += seal
         for k, (f, line) in zip((1, -1), screens):
-            g, seal = glaze(skin, f, line, self.seal[k], self.bright[k], .12)
+            g, seal = glaze(skin, f, line, self.seal[k], self.bright[k], .12, rubber=TRIM if k == 1 else self.rubber)
             panes.append(g)
             parts += seal
         panes += both(clear)

@@ -537,6 +537,28 @@ Three alternating pairs of `rush` runs (1280 × 720, development PC) show no dif
 
 The second run before had two pauses of 0.5 and 2.7 s from outside the game.
 
+### The Peugeot 205's tail
+
+Seven photos solved together (from straight behind, both rear corners, the side) showed what was wrong: the tail was 4 to 5 cm too wide on each side, the sill of the rear
+window 9 cm too high, and the lamps were squeezed around too sharp a corner. Now the window reaches down to where it belongs with a thin black rubber, the lamps are
+laid out around the corner with their amber, red and clear fields, and the slatted panel, lock, badges, bumper with its slanted ends, fog lamps, wiper, filler cap and
+the rear doors sit where the photos have them. The roof came down by 13 mm. The Golf's rear window got the same matt rubber.
+Triangles, before (`0f5d29f`) and after: near 56,309 → 54,773, `far` 2,822 → 3,000, `tiny` 1,589 → 1,665.
+
+60 cars of this model and nothing else (1280 × 720, development PC, median of six rounds in changing order), graphics card:
+
+| Peugeot 205 | Near body | Near glass | `far` | `tiny` |
+|---|---:|---:|---:|---:|
+| Before | 13.35 ms | 1.29 ms | 3.74 ms | 3.19 ms |
+| After | 13.02 ms | 1.30 ms | 3.66 ms | 3.15 ms |
+
+Four pairs of `rush` runs, two in each order, scatter by more than they differ, because the crowd and the traffic are random:
+
+| Models | Median frame | Frame p99 | Tick p99 |
+|---|---:|---:|---:|
+| Before | 49.69 / 49.33 / 51.68 / 50.47 ms | 62.26 / 65.63 / 64.27 / 68.18 ms | 7.61 / 7.49 / 7.30 / 7.18 ms |
+| After | 49.90 / 52.81 / 50.02 / 51.25 ms | 67.80 / 69.21 / 68.75 / 66.58 ms | 7.28 / 7.36 / 7.18 / 7.30 ms |
+
 ### Full city map
 
 The map uses the same Paris texture as the minimap. Opening it pauses the simulation. Its markers and labels
