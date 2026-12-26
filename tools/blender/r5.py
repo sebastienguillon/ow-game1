@@ -132,9 +132,9 @@ def shell(parts, panes, five):
     cuts.append(box((0, -1.76, .28), (1.60, .44, .42), TRIM))
     # The number plate stands upright in a hollow of the sloping tailgate, deep at its foot.
     plate = rounded(mirror_x([(0, .838), (.312, .838, .018), (.326, .688, .024), (0, .688)]), .02)
-    cuts.append(pocket(skin, FROM_BACK, plate, lambda p: .007 + .036 * (.838 - p[1]) / .15, PAINT, .05, draft=.012))
+    cuts.append(pocket(skin, FROM_BACK, plate, lambda p: .007 + .036 * (.838 - p[1]) / .15, PAINT, .05, draft=.012, lift=.002))
     if not five:
-        cuts += both([pocket(skin, SIDE_R, rounded([(-.548, .795), (-.578, .800), (-.594, .838), (-.580, .872), (-.548, .876)], .012), .012, PAINT, .02, draft=.008)])
+        cuts += both([pocket(skin, SIDE_R, rounded([(-.548, .795), (-.578, .800), (-.594, .838), (-.580, .872), (-.548, .876)], .012), .012, PAINT, .02, draft=.008, lift=.002)])
     carve(hull, cuts)
     parts.append(hull)
     right, clear = [], []
@@ -266,14 +266,15 @@ def tail(parts, skin, five):
     right = [patch("lampbed", skin, CORNER, rounded(LAMP_OUT, .008), TRIM, .002, .04)]
     for v0, v1, m in ((.02, .553, TAIL), (.559, .98, AMBER)):
         c = on_corner([(.04, v0), (.96, v0), (.96, v1), (.04, v1)])
-        right.append(quad_lens(lambda u, v, d: side(u, v, d + .003), c, m, .010, 0, 6, 10))
+        right.append(quad_lens(lambda u, v, d: side(u, v, d + .003), c, m, .006, 0, 6, 10))
         for t in (.2, .4, .6, .8):
-            q = on_corner([(.08, v0 + (v1 - v0) * t), (.92, v0 + (v1 - v0) * t)])
-            right.append(tube([side(*q[0], .0125), side(*[(a + b) / 2 for a, b in zip(*q)], .0130), side(*q[1], .0125)], .0013, m, 4))
+            # The ribs lie on the glass, which falls away at both ends.
+            rib = ((.08, .0052), (.155, .0086), (.33, .0092), (.5, .0092), (.67, .0092), (.845, .0086), (.92, .0052))
+            right.append(tube([side(*on_corner([(u, v0 + (v1 - v0) * t)])[0], d) for u, d in rib], .0013, m, 4))
     for v in (.10, .64, .90):
         q = on_corner([(.52, v)])[0]
         p, nor, _ = CORNER.shoot(skin, q)
-        right.append(turned([(.011, .0055), (.0145, .0050), (.0145, 0)], 8, TRIM, p, nor))
+        right.append(turned([(.007, .0055), (.0105, .0050), (.0105, 0)], 8, TRIM, p, nor))
     # Air outlet above the lamp: louvres pressed into a painted panel, or black mesh in a frame.
     right += [patch("vent", skin, CORNER, rounded(VENT, .010), PAINT if five else TRIM, .003, .05), ribbon(skin, CORNER, rounded(VENT, .010), .006, PAINT if five else TRIM, .003, True, .03, .003)]
     a, b, c, d = [Vector(p) for p in VENT]

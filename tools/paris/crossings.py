@@ -12,7 +12,8 @@ import terrain as T
 STONE, IRON, BEAM = range(3)
 #        kind, spans of the arches relative to each other, width of a pier (m)
 BRIDGES = {
-    "PONT D'AUSTERLITZ": (STONE, (1, 1, 1, 1, 1), 3.5),
+    "PONT D'AUSTERLITZ": (STONE, (1, 1, 1, 1, 1), 3.5), "PONT DE BERCY": (STONE, (1, 1, 1, 1, 1), 4.0),
+    "PONT DE TOLBIAC": (STONE, (29, 32, 35, 32, 29), 3.5), "PONT NATIONAL": (STONE, (1.1, 1, 1, 1, 1), 4.0),
     "PONT NEUF": (STONE, None, 4.2), "PONT AU CHANGE": (STONE, (1, 1, 1), 3.6), "PONT NOTRE-DAME": (IRON, (1, 2.5, 1), 4.0),
     "PONT D'ARCOLE": (IRON, (1,), 0), "PONT LOUIS-PHILIPPE": (STONE, (1, 1.07, 1), 4.0), "PONT SAINT-LOUIS": (BEAM, (1,), 0),
     "PONT SAINT-MICHEL": (STONE, (1, 1, 1), 3.2), "PETIT PONT": (STONE, (1,), 0), "PONT AU DOUBLE": (IRON, (1,), 0),
@@ -46,7 +47,20 @@ class Shape:
         self.u.append(uv2)
 
 
-def build(r, levels, bake, out):
+def clear_of(ways, edge, most=5.0):
+    """A parapet without the first metres at either end, where they would stand in the way of a turning car."""
+    ends = [0.0, 0.0]
+    for k in (0, 1):
+        l = edge.reverse() if k else edge
+        for cut in np.arange(0, most + .1, .5):
+            if not len(ways.query(shapely.ops.substring(l, cut, cut + 2.0), predicate="dwithin", distance=1.05)):
+                ends[k] = cut                # if there is none, a street passes below
+                break
+    return shapely.ops.substring(edge, ends[0], edge.length - ends[1]) if any(ends) else edge
+
+
+def build(r, levels, bake, out, ways):
+    """ways: the lanes and turns of the cars, as a tree."""
     stone = (.62 / 3, .61 / 3, .59 / 3, 0.0), (bake.LIMESTONE, bake.SURFACE)
     iron = (.10, .125, .11, 1.0), (0.5, 3)                 # style PAINTED: the colour itself, and the roughness
     crossed = shapely.union_all([r["water"], r["low"]])
@@ -74,6 +88,7 @@ def build(r, levels, bake, out):
             continue
         if np.dot(*[np.subtract(g.coords[-1], g.coords[0]) for g in sides]) < 0:
             sides[1], edges[1] = sides[1].reverse(), edges[1].reverse()
+        edges = [clear_of(ways, l) for l in edges]
         length = (sides[0].length + sides[1].length) / 2
         if spans is None:
             spans = (1,) * (7 if length > 110 else 5)      # the two arms of the Pont Neuf

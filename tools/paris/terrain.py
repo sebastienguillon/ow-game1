@@ -72,7 +72,7 @@ class Levels:
             upper[bend & (h.ground < 33)] = False
         strange = self.strange(h.ground, upper)
         real = [shapely.Polygon(G.GARDENS[G.HILLS])] if G.HILLS in G.GARDENS else []    # its cliffs
-        real += [line.buffer(12) for line in G.RETAINING]
+        real += [line.buffer(12) for line in G.RETAINING] + [line.buffer(w, cap_style="flat") for line, w in G.SURE]
         strange &= G.paint(np.array(real, dtype=object), range(len(real)), r["area"]) < 0
         down = [q[:2] for g, p in sources.layer("troncon_de_route") if (p["position_par_rapport_au_sol"] or "0") < "0" for q in (g["coordinates"][0], g["coordinates"][-1])]
         strange &= ~self.along_streets(h.ground, [l for l, p, _ in r["lanes"] if p["position_par_rapport_au_sol"] == "0"], shapely.multipoints(down) if down else shapely.Point(), r["area"])
@@ -111,6 +111,7 @@ class Levels:
             row, col = np.ogrid[-size:size, -size:size]
             weight = np.clip((radius - np.hypot(row, col)) / fade, 0, 1)
             patch += weight * (ndimage.gaussian_filter(patch, sigma) - patch)
+        self.find_steps(F, np.asarray(r["kinds"]))
         # Carry each short span from one landing to the other.
         for i, (_, line, name) in enumerate(canals):
             a, b = np.asarray(line.coords)
@@ -132,6 +133,50 @@ class Levels:
                     weight = np.clip((np.hypot(rows[:, None] - r0, cols - c) * .5 - radius) / 10, 0, 1)
                     at = np.ix_(rows, cols)
                     self.maps[UPPER][at] = height + weight * (self.maps[UPPER][at] - height)
+
+    def find_steps(self, F, kinds):
+        """The edges of the walls that have higher ground on one side. The smoothing mixes both grounds for 2 m, and the pieces of 10 m carry that far
+        into the street beside it: `at` takes the heights there from a little further away."""
+        self.edges, self.tree = np.zeros((0, 2, 2)), None
+        walls = shapely.get_parts(shapely.union_all(F[kinds == WALL], grid_size=SNAP))
+        rings = shapely.segmentize(shapely.get_rings(shapely.orient_polygons(walls[shapely.get_dimensions(walls) == 2])), 5.0)
+        xy, of = shapely.get_coordinates(rings, return_index=True)
+        same = of[1:] == of[:-1]
+        p, q = xy[:-1][same], xy[1:][same]
+        long = np.hypot(*(q - p).T) > 0.02
+        p, q = p[long], q[long]
+        if not len(p):
+            return
+        d = (q - p) / np.hypot(*(q - p).T)[:, None]
+        out = np.column_stack([d[:, 1], -d[:, 0]])
+        middle = (p + q) / 2
+
+        def free(way):
+            """How far one can go before the next wall, up to 2 m."""
+            far = np.zeros(len(p))
+            open_ = np.ones(len(p), bool)
+            for u in (0.75, 1.0, 1.25, 1.5, 1.75, 2.0):
+                x, y = (middle + way * u).T
+                row = np.clip(((self.y1 - y) * 2).astype(int), 0, self.kind.shape[0] - 1)
+                col = np.clip(((x - self.x0) * 2).astype(int), 0, self.kind.shape[1] - 1)
+                open_ &= ~np.isin(self.kind[row, col], (WALL, HOUSE, WATER))
+                far[open_] = u
+            return far
+        far = free(out)
+        here = self.plain(np.full(len(p), UPPER), *(middle + out * far[:, None]).T)
+        there = self.plain(np.full(len(p), UPPER), *(middle - out * 3.0).T)
+        high = np.abs(here - there)
+        s = (far >= 1.5) & (high > 0.35)
+        self.edges, self.out, self.far, self.high = np.stack([p, q], axis=1)[s], out[s], far[s], high[s]
+        self.tree = STRtree(shapely.linestrings(self.edges)) if s.any() else None
+        self.walls = STRtree(walls)
+
+    def in_wall(self, x, y):
+        """Which points lie on a wall, not on its edge."""
+        out = np.zeros(len(x), bool)
+        if self.tree is not None:
+            out[self.walls.query(shapely.points(x, y), predicate="within")[0]] = True
+        return out
 
     @staticmethod
     def bare_deck(deck, gentle):
@@ -199,8 +244,39 @@ class Levels:
         away, at = ndimage.distance_transform_edt(np.isnan(height), return_indices=True)
         return (away < wide * 2) & (np.abs(ground - height[tuple(at)]) < most) if np.isfinite(height).any() else np.zeros(ground.shape, bool)
 
-    def at(self, level, x, y):
-        """Between the pixels, for arrays of points."""
+    def at(self, level, x, y, wall=None):
+        """Between the pixels, for arrays of points. wall: which of them are the feet of walls, that stand on the higher of two grounds."""
+        z = self.plain(level, x, y)
+        if self.tree is None:
+            return z
+        q = np.column_stack([x, y])
+        i, j = self.tree.query_nearest(shapely.points(q), max_distance=2.0)
+        s = np.asarray(level)[i] == UPPER
+        i, j = i[s], j[s]
+        if not len(i):
+            return z
+        first = np.lexsort((-self.high[j], i))           # of several edges, the one with the highest step
+        i, j = i[first], j[first]
+        first = np.append(True, i[1:] != i[:-1])
+        i, j = i[first], j[first]
+        a, b = self.edges[j, 0], self.edges[j, 1]
+        u = np.clip(((q[i] - a) * (b - a)).sum(axis=1) / ((b - a) ** 2).sum(axis=1), 0, 1)
+        foot = a + (b - a) * u[:, None]
+        away = np.hypot(*(q[i] - foot).T)
+        ahead = ((q[i] - foot) * self.out[j]).sum(axis=1)
+        way = np.where((away > 0.05)[:, None], (q[i] - foot) / np.maximum(away, 1e-6)[:, None], self.out[j])
+        beside = self.plain(np.full(len(i), UPPER), *(foot + way * self.far[j][:, None]).T)
+        new = np.where((away < self.far[j]) & (ahead > -0.01), beside, z[i])
+        w = np.asarray(wall)[i] if wall is not None else np.zeros(len(i), bool)
+        w[ahead <= -0.01] |= self.in_wall(*q[i[ahead <= -0.01]].T)
+        if w.any():
+            new[w] = np.max([self.plain(np.full(w.sum(), UPPER), *(foot + self.out[j] * u[:, None])[w].T) for u in (self.far[j], np.full(len(j), -3.0))], axis=0)
+        t = np.clip((self.high[j] - 0.35) / 0.25, 0, 1)
+        z[i] += (new - z[i]) * t
+        return z
+
+    def plain(self, level, x, y):
+        """The same without a thought of the walls."""
         c, r = (x - self.x0) * 2 - 0.5, (self.y1 - y) * 2 - 0.5
         out = np.zeros(len(x))
         for k, m in enumerate(self.maps):
@@ -328,11 +404,11 @@ def build(r, log=print):
     held = wall & shapely.intersects(G.RETAINED, inside[keep])       # these stand on the higher of the two grounds
 
     def heights(x, y, face):
-        z = levels.at(level[face], x, y)
+        z = levels.at(level[face], x, y, wall[face])
         o = held[face]
         if o.any():
             z[o] = np.max([levels.at(level[face[o]], x[o] + u, y[o] + v) for u, v in ((0, 0), (1.5, 0), (-1.5, 0), (0, 1.5), (0, -1.5))], axis=0)
-        base = levels.at(np.zeros(len(x), int), x, y)
+        base = levels.at(np.zeros(len(x), int), x, y, wall[face])
         # Where two grounds nearly meet, they do meet: at the ends of bridges, at the top of ramps.
         t = np.clip((np.abs(z - base) - 0.35) / 0.4, 0, 1)
         z = base + (z - base) * t

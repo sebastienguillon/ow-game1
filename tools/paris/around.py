@@ -17,7 +17,7 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (646600, 6859000, 656600, 6867000)          # in whole squares of TILE
+WHOLE = (646600, 6857500, 656600, 6867000)          # in whole squares of TILE
 TILE = 500
 
 

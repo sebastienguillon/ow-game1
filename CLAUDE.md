@@ -83,19 +83,19 @@ Done since: a first car that belongs there, parks, trees, cafe terraces, the are
 palaces, the sounds of the city, the area grown east to the Marais and Canal Saint-Martin, then south to
 Montparnasse, the Panthéon and the Jardin des Plantes, then north past the stations to the Batignolles and Montmartre, Gare Saint-Lazare, the
 outdoor stairs, the street names of 1984, then the area grown east again to the Bastille, the Gare de Lyon, La Villette, the Buttes-Chaumont and
-half of Père-Lachaise (8 × 5.6 km, 42% of Paris).
+half of Père-Lachaise, then south again to Bercy, the Butte-aux-Cailles, Alésia and the Porte de Versailles (8 × 7.2 km, 54% of Paris).
 The next landmarks to model are in the west (École militaire, Chaillot,
-Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's viaduct at Bir-Hakeim), which are plain houses so far.
+Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are plain houses so far.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
   the grid: chunks, detail, roads, drivers, traffic, people, parked cars, lights.
 - **`assets/paris/` is made by `tools/paris/bake.py`** (Python in `tools/paris/.venv`; `fetch.py` downloads the data first,
-  about 5 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in about 25 minutes (12 on an M4 Max with `BAKE_SHEETS=8`),
+  about 5 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 17 minutes on an M4 Max with `BAKE_SHEETS=8` (the 56 sheets of before took 12 there, and 25 with three at a time),
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
-  area. Each step's file starts with what it does. A full bake can change about 550 MB in git. Commit it once per piece.
-- The map is baked in 56 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
+  area. Each step's file starts with what it does. A full bake can change about 700 MB in git. Commit it once per piece.
+- The map is baked in 72 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
   A sheet judges a face by the part it sees, so `seams.py` settles differences after the step ground. Every bake ends with `seams`, which lists what is
-  left: a few harmless places (two on 2026-12-25), never a long edge. The test `_check_sheet_edges` measures the finished ground on both sides of every edge. `bake.py terrain 2_1` does one sheet only. If that changes a lane or a parked car anywhere, their numbers change and it writes all sheets again. A step starts new processes that read the scripts again:
+  left: a few harmless places (two on 2026-12-26), never a long edge. The test `_check_sheet_edges` measures the finished ground on both sides of every edge. `bake.py terrain 2_1` does one sheet only. If that changes a lane or a parked car anywhere, their numbers change and it writes all sheets again. A step starts new processes that read the scripts again:
   do not edit them while one runs.
 - Chunks come and go with the player (`ParisMap.read_chunk`); `ParisAround` shows the light version of those that are not there. It draws
   a whole sheet at a time (`far_i_j.bin`), and the shaders leave out the loaded chunks (`patchwork.gdshaderinc`, a mask with a pixel per
@@ -121,8 +121,19 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 - Faces are painted in an order that does not depend on how much of one a sheet sees (`nested`). Keep it so: sorting by size gave two sheets different heights.
 - Over the railway yards the ground scan can follow the track bed under a road. Check the deck scan and join the two
   approaches with `RAMPS` in `ground.py`. The visible tracks use the finished ground triangles in `bake.station_tracks`.
-  The metro in the open air (line 2 from Barbès to Jaurès, line 5 at Austerlitz) follows the 3D rail survey: `LINES` in `metro.py`. The station buildings are
+  The metro in the open air (line 2 from Barbès to Jaurès, line 5 at Austerlitz, line 6 on the Left Bank and at Bercy) follows the 3D rail survey: `LINES` in
+  `metro.py`. In its cuttings (`TRENCHES`) the walls of the ground serve as parapets. The register's heights of line 6 are up to 2 m off: compare with the scan. The station buildings are
   excluded from ordinary houses in `ground.LATER`. Keep the piers clear of turning traffic and pedestrian paths.
+- `overpasses.py` puts a deck wherever a railway or the ring road passes over a street (the register's position "1"), with its heights corrected by the scan
+  beside both ends. A track that belongs to no bridge of 1984 goes into its `TOO_HIGH`. The ring road's viaducts are cut out of the halls under them (`RING_ROAD` in `ground.py`).
+- Our ground has a single level. Under a railway or the ring road the street is the ground and the deck lies on top (`overpasses.py`). Where a street passes under another street or
+  the end of a bridge, the upper one is the ground: the lower one stops on both sides (`CLOSED`, `SHORTER`) at a dark arch, `MOUTHS` (with a wall of its own) or `ARCHES` (in a bridge's
+  wall) in `ground.py`, the street on the left of the line. Otherwise its lanes climb over the wall: the test `_check_lanes` finds those.
+- What the survey calls a sidewalk or a court can be a railway's gravel, a hospital's grounds or a garden: `parks.ballast` and `parks.yards` sort that out,
+  and `WITH_LANES` in `ground.py` names the gardens whose paths the survey turns into lanes.
+- The distant ground takes its colour from the kinds of ground really there (`tones` in `bake.py`). Change a ground tint and check it from the air:
+  the loaded chunks must not stand out from those beyond.
+- `former.py` rebuilds quarters that were torn down after 1984 and are in no survey: the wine warehouses of Bercy and the goods yards of Austerlitz, Tolbiac and Masséna.
 - `stairs.py` draws every outdoor stairway from the step edges of the street survey (`MarcheEscalier`). In parks, where the survey ends at
   the gates, and in its gaps it follows the register's lines of kind "Escalier". The ground is never as even as the steps: it is cut out under them (`cut`),
   and small walls close the sides. One walks on a ramp through the middle of the steps: no staircase for the physics.
@@ -131,7 +142,7 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   The Buttes-Chaumont are steeper than anything else: cut every 3 m (`CLIFFS` in `terrain.py`), rock instead of grass where it is steep. `cemetery` lays out
   Montmartre's and Père-Lachaise's, `tombs` fills them with rows of graves (three models in `street_things.py`).
 - Famous buildings: `notre_dame.py`, `churches.py`, `churches_west.py`, `louvre.py`, `palaces.py`, `towers.py`, `monuments.py`, and for the east
-  `churches_east.py` and `monuments_east.py` (bridges one walks on: `walks`). The Eiffel Tower and
+  `churches_east.py` and `monuments_east.py` (bridges one walks on: `walks`), for the south `monuments_south.py`. The Eiffel Tower and
   Tour Montparnasse have their own simple versions for afar (`SIMPLE`). `louvre.py` and `palaces.py` share kinds of fronts (`STYLES`) and
   roofs. `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights
   first; both hold things of today (building sites, tents). The neighbors of a replaced house get a bare wall on that side (`bared` in `bake.py`).
@@ -143,8 +154,15 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
   the street (`ends_of_bridges`). What people and cars stand on comes from the finished triangles (`settle`).
 - Pieces of ground must meet exactly, or cars fall through. Whatever simplifies an outline (`outline` in `ground.py`) must give two neighbors the
   same line, so it cuts at fixed places. The test `_check_lanes` finds lanes that lie more than 0.8 m off the ground.
+- Heights beside walls: a smoothed height reached across a retaining wall into the street, as a bar of up to 0.9 m. `Levels.find_steps` lists the walls between two
+  grounds, and `Levels.at` takes the height beside one from a place a little further away. A street that the scan has right, but `strange` throws away beside a cutting,
+  goes into `SURE` in `ground.py`. Drops steeper than 52° get the stones of a wall (`DROP` in `bake.py`), because no survey has the walls along the railways.
+- Nothing may stand where a car drives: `roads.py` moves lanes and turns away from walls and houses (`aside`, at least `ASIDE`), picks the reach of a turn that stays clear
+  (`around`), and moves or drops trees (`beside`, `ROOM`). Furniture that stops a car keeps its `STOPS` in `street_things.py`. The log's line "too close to a wall or a house"
+  lists what is left. Turns that bend by more than `TIGHT` within 6 m are left out unless they are the only way out (`without_dead_ends`): cars got stuck in them. Streets that the edge of the map cuts off after less than `STUB` are left out, or drivers turn round there and block the junction.
 - Lanes give way where a street gets narrow (`settle` in `roads.py`), and `parking` leaves out every place that a lane or a turn would touch: one car parked
-  in a lane holds up the whole street. The test `_check_parking_places` watches that. Yards for residents with a hairpin go into `NOT_FOR_CARS`.
+  in a lane holds up the whole street. The test `_check_parking_places` watches that. It also drops places of two rows that overlap: that limit must stay
+  shorter than `SPACE`, or rounding takes every other car out of a row (a third of all places, once). Yards for residents with a hairpin go into `NOT_FOR_CARS`.
 - Bridges: the survey's lines on a deck are often missing or stop early. `BRIDGE_AXES` (`ground.py`) gives measured centre lines and `ROADWAYS` the part open to cars.
   The narrow canal bridges take their height from both landings; `RISES` says how far the footbridges rise in the middle, `BELOW` which quays pass
   under a high bridge. `LOCKS` holds the canal's gates and levels, measured in the laser scan; `canal()` cuts the water into reaches (and adds the lake of the
@@ -290,8 +308,18 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - Behind the side windows, where the roof comes down on the haunch, draw every line of the pressing as a curve of its own: the ridge beside the rear window, the hollow at the foot of the sail panel, the edge of
   the shoulder (`RIDGE`, `HOLLOW` and `shoulder` in `v8gt.py`; `sail` sets the lines between hollow and ridge by share, not by height). The shelf below the windows carried on to the tail left a trough beside the
   Vantage's rear window, and one smooth sweep from roof to haunch lost its lines. Look at it from above and behind, and in dark paint: pale blue hides creases.
+- Every side of a car needs a photo of that side. The Golf had none from behind: its rear window came out 6 cm too narrow on each side, with round corners, and the exhaust on the wrong side.
+  A number plate gives the scale of such a photo (British ones are 520 × 111 mm). Check too that all parts are from the same year: it had the lamps of 1980 with the chrome bumpers of 1974.
+- Where the top of a body has an edge that wanders along the car (the raised rim beside the Golf's rear window), give `Coach` a function for `across`, so that columns follow it.
+  A bumper with a deep ledge folds over itself in its corners: give `wrap` a second path (`inner`).
+- Photos that all look at a corner from 45° cannot tell the width of a car from its length: four of them agreed on a tail for the 205 that was 3 to 6 cm off. Add one from the side with round wheels
+  (both edges of both rims pin its camera), one from straight behind, and both rear corners of the same car.
+- Lay out a lamp that turns around a corner by the length along the skin (`around_corner` in `hatch205.py`). Through a board at 45° its far end was crowded together and its panes came out ragged.
+  Its glass is straight from top to bottom while the skin bulges, so let it clear the skin (`pane`). Where a panel turns the corner within a hand's breadth, give `Coach.cols` a list with columns close together there,
+  for the light versions too: without it the far 205 lost its red lamps.
+- A rubber seal that faces the sky mirrors it and looks grey in `TRIM`: use `rubber=TIRE` for rear windows. Rear fog lamps are `RED`, not `TAIL`, or they light up with the brakes.
 - `glaze` rounds the frame of a window. Square corners (the Vantage's rear window) need a strip per side, and seen from behind a side is much shorter than along the slope of the glass.
-- A cut can delete the whole body (`carve` stops the build then) or leave a hole, without an error from Blender. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
+- A cut can delete the whole body, leave a piece of its tool standing (a flap 10 cm long behind the Renault 5's number plate) or leave a hole, without an error from Blender. `cut` stops the build for the first two. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
   starts exactly on the skin (`lift` in `pocket`). Sometimes only the order is wrong: cut the screens before the room. Apply the cuts one by one and count the open edges after each. Dark patches seen through a windscreen are holes in its glass: something of the bonnet stood before it.
 - Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds. A `warp` that sweeps the corners back must start evenly along the car: with a soft start the skin turns hollow just behind the corner.
 - Painted hollows (the Vantage's lamp bowls) come out black, because the baked sky knows no light from their own walls: give their least value with `bright` in the `Spec`.

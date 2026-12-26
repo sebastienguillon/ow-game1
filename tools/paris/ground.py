@@ -17,6 +17,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import polygonize, split
 
+import former
 import sources
 
 STREET, SIDEWALK, COURT, GARDEN, QUAY, WALL, WATER, BRIDGE, BRIDGE_WALK, CURB, GUTTER, LANE, PATH, LAWN = range(14)     # LAWN: grass down by the river
@@ -40,7 +41,9 @@ LATER = {"BATIMENT" + n for n in ("0000002496152967", "0000002496153230", "00000
     "0000002496153750",
     # The glass dome of 2003 over the way down to the metro before the Gare Saint-Lazare, and a kiosk beside it.
     "0000000316908475", "0000002496154689",
-    # The elevated stations on line 2. They stand on columns above the street.
+    # The elevated stations on line 6 with their stairs, and those on line 2. They stand on columns above the street.
+    *("%016d" % n for n in (162710, 162713, 163895, 165212, 165797, 165834, 166464, 170098, 170894, 171566, 171689, 171692, 171693, 172282, 241908381, 241908382, 240742996, 240742997, 240742998, 240743000,
+        241912692, 241912730, 241912739, 241916201, 241916202, 241916471, 241916487, 241921198, 241921292, 241922741, 241923946, 253237190)),
     "0000000000153606", "0000000054036085", "0000000245175510", "0000000227879916", "0000000000154031")}
 # The same in the east, by their numbers alone: from, to.
 LATER |= {"BATIMENT%016d" % n for a, b in (
@@ -55,6 +58,13 @@ LATER |= {"BATIMENT%016d" % n for a, b in (
     # The glass hall of the Gare de Lyon, and the ministry of finance.
     (356564051, 356564051), (240743036, 240743036), (240743082, 240743082), (240743084, 240743085), (240743087, 240743090), (240743094, 240743094), (240743100, 240743100),
     (240742421, 240742421), (240742432, 240742441), (240742447, 240742451), (240743033, 240743033), (240743035, 240743035), (240743083, 240743083), (240743086, 240743086), (240743095, 240743095), (240742454, 240742454), (240742468, 240742468), (240743069, 240743069), (253244019, 253244019),
+    # What was put up around the ministry and the Palais omnisports.
+    (356563503, 356563503), (240742424, 240742424), (240742426, 240742426), (240742428, 240742428), (240742442, 240742443), (240742445, 240742446), (240743093, 240743093), (253244020, 253244020),
+    # The new block beside Rue Gerty Archimède.
+    (2011655088, 2011655088), (2011655097, 2011655097), (2011655112, 2011655112), (2011655114, 2011655114), (2011655123, 2011655123), (2011655150, 2011655151), (2011655159, 2011655160),
+    (2011655162, 2011655162), (2011655172, 2011655172),
+    # What spans a street: Rue Proudhon at Place Lachambeaudie, Rue Fernand Holweck, and the tower over Avenue Edison, which monuments_south.py builds.
+    (240739691, 240739692), (241900093, 241900093), (241908051, 241908051),
     # The halls for music at La Villette.
     (240772000, 240772000), (240771655, 240771657), (240771659, 240771659), (240771892, 240771893), (356564653, 356564653), (240772007, 240772007), (240771845, 240771845)) for n in range(a, b + 1)}
 FOUNTAIN = Point(651076.0, 6861409.4).buffer(11.4)          # on the Place Saint-Sulpice: palaces.py builds it, people walk around it
@@ -165,6 +175,14 @@ PAVING += shapely.get_parts(shapely.set_precision(_scrubbed.difference(shapely.u
 # Rue Arthur Rozier passes over Rue de Crimée. We have one level there (see terrain.Levels), and no curbs across the lower street.
 SCRUBBED.append(Polygon([(655322.7, 6864441.8), (655330.6, 6864431.0), (655328.0, 6864421.6), (655320.2, 6864432.2)]))
 PAVING.append(SCRUBBED[-1])
+# Planters, islands and walls that stand in our lanes: around a point, or along a line. And streets that lead through a house: Avenue Edison, Rue Fernand Holweck.
+for _g in (*(LineString(former.here(*q)).buffer(w, cap_style="flat") for w, *q in ((1.6, (883, 1760.5), (911, 1747.4)), (5.0, (809, 2747.8), (880, 2712.8)), (2.6, (-2333, 2168.6), (-2323.5, 2177)))),
+        *(Point(652000 + x, 6861800 - z).buffer(w, 8) for x, z, w in (
+        (326.0, 1744.3, 4.8), (1874.6, 1359.6, 3.0), (1871.5, 1355.5, 2.4), (1892.0, 1343.2, 2.6), (603.0, 3074.5, 2.5), (2083.3, 1974.0, 3.0), (2092.7, 1989.5, 3.0), (2126, 2045, 3.4), (2146, 2062, 3.4), (2190, 2139, 3.4)))):
+    SCRUBBED.append(shapely.set_precision(_g, SNAP))
+    PAVING.append(SCRUBBED[-1])
+# The ring road between the exhibition halls at the Porte de Versailles, which reach under it: overpasses.py draws it.
+RING_ROAD = [((647595.0, 6859132.5), (647791.0, 6858999.0), 28.0), ((647791.0, 6858999.0), (647930.0, 6858902.0), 28.0)]
 
 # Place des Vosges: Rue de Birague and Rue de Béarn run under the pavilions.
 VOSGES = [((653423.4, 6861830.0), (653430.8, 6861856.0), 6.4), ((653464.2, 6861982.0), (653471.0, 6862007.0), 6.4)]
@@ -174,6 +192,8 @@ BRETONVILLIERS = ((652958.5, 6861386.0), (652966.4, 6861401.9), 5.4)
 # We leave a gap there.
 GAPS = [((654950.9, 6865585.9), (654965.3, 6865589.9), 7.0), ((654986.2, 6861599.3), (654982.4, 6861611.9), 6.0), ((655196.7, 6861683.2), (655209.5, 6861687.2), 7.4),
     ((655237.0, 6861695.6), (655249.6, 6861699.7), 7.4), ((655275.3, 6860491.4), (655283.5, 6860479.2), 8.2)]
+# And where a street goes through a house: Rue Garancière, Rue de l'Exposition, Rue de Budapest.
+GAPS += [(*former.here(a, b), w) for a, b, w in (((-730.2, 551.8), (-729.8, 558.5), 6.4), ((-3175.4, -459.0), (-3171.7, -450.0), 4.6), ((-1308.4, -2391.5), (-1305.7, -2381.5), 7.2))]
 GATEWAYS = VOSGES + [BRETONVILLIERS]
 for a, b, width in GATEWAYS:
     SCRUBBED.append(LineString([a, b]).buffer(width / 2, cap_style="flat"))
@@ -228,13 +248,74 @@ RAMPS = [((651566.5, 6862428.3), (651516.5, 6862445.6), 8.8), ((651554.0, 686243
     ((654157.8, 6860493.3), (654239.8, 6860421.1), 32.0, (33.3, 32.7)),
     # The way down to the tunnel on Quai de la Rapée, which we do not have: as high as the street beside it.
     ((653829.0, 6860510.0), (653887.0, 6860445.0), 25.0, (35.5, 32.8))]
+here = former.here                                                       # places as in the game: east, south
+RAMPS += [(*here(a, b), *more) for a, b, *more in (
+    # Rue de Tolbiac: over the tracks, and down to the river on its embankment.
+    ((2143, 2757.3), (2253, 2668), 20.0, (42.85, 44.0)), ((2253, 2668), (2462, 2497), 20.0, (44.0, 36.0)),
+    ((1856, 2038.5), (1808.5, 2074), 44.0),                       # Boulevard Vincent-Auriol, on both sides of the metro
+    ((3587, 2665.5), (3529, 2684.5), 44.0),                       # Boulevard Poniatowski
+    ((3326, 3135), (3384, 3113), 34.0),                           # Rue Escoffier, over the way to the motorway
+    # Over the Petite Ceinture: Rue Brancion, Rue Didot, Rue des Plantes, Avenue Jean Moulin.
+    ((-3257.8, 2721.8), (-3249.2, 2684.2), 20.0), ((-2359.7, 3030.7), (-2330.3, 3001.3), 18.0), ((-1951.6, 3126.3), (-1974.4, 3160.7), 20.0), ((-1796.4, 3190.4), (-1829.6, 3213.6), 30.0),
+    ((2752, 2259.5), (2782, 2234), 24.0),                         # Rue Joseph Kessel, where the park of Bercy goes on below it today
+    # The Quai de Bercy, where it comes out of its last tunnel and goes on by the water.
+    ((2956, 2700), (2988, 2750), 22.0),
+    # The Quai d'Austerlitz has been raised for the Pont Charles de Gaulle (1996). Before, it was as high as the lane that has stayed beside it.
+    ((1522, 1334.2), (1586, 1408.2), 46.0, (33.75, 33.8)), ((1595, 1400.3), (1674, 1490.3), 22.0, (33.8, 33.8)), ((1590.5, 1374), (1626.5, 1415), 6.0, (33.8, 33.8)))]
 # Blocks on a platform of their own, which we do not have: both sides of the new offices beside Rue de Bercy.
 LEVELLED = [Polygon([(652000 + x, 6861800 - z) for x, z in ((1835, 1237), (1935, 1152), (1962, 1174), (1983, 1193), (2026, 1230), (2062, 1261), (2113, 1304), (2118, 1325), (2056, 1372), (1998, 1394), (1940, 1366), (1896, 1322))])]
+# The Palais omnisports; the ways down to the tunnels of the Quai de Bercy and of the Avenue du Maine, which we do not have; the bridge
+# of the Place des Insurgés de Varsovie, as wide as the ring road below it is.
+LEVELLED += [Polygon(here((2384, 1874), (2342, 1870), (2322, 1851), (2304, 1828), (2299, 1812), (2306, 1745), (2368, 1695), (2437, 1702), (2452, 1710), (2470, 1732), (2476, 1752), (2470, 1816), (2398, 1874))).buffer(17, 2)]
+LEVELLED += [LineString(here(*line)).buffer(wide, cap_style="flat") for wide, line in (
+    (14.5, ((2093, 1629), (2137, 1690), (2181, 1747), (2187, 1756))), (14.5, ((2217, 1792), (2222.5, 1799.5), (2283, 1878), (2296, 1896))),
+    (14.5, ((2545, 2200), (2590, 2257), (2638, 2314.5), (2644, 2322))), (14.5, ((2671, 2353), (2676.5, 2360.5), (2715, 2408), (2745, 2444))), (14.5, ((2835, 2552), (2885, 2614), (2931.5, 2670), (2937, 2677))),
+    (11.5, ((-1771, 1598), (-1768.5, 1606), (-1747.5, 1686), (-1735, 1730))))]
+# Beside the Gare d'Austerlitz: the raised street of today, with the ramp to its bridge over the platforms.
+LEVELLED.append(Polygon(here((1438, 1508), (1462, 1508), (1497, 1572), (1507, 1590), (1524, 1618), (1550, 1650), (1530, 1662), (1508, 1662), (1482, 1650), (1470, 1630), (1455, 1626), (1430, 1633), (1430, 1598), (1462, 1585), (1470, 1575), (1448, 1535))))
+INSURGES = Point(*here((-3938, 2964))).buffer(50, 12)
+# Rue du Chevaleret below the end of today's bridge of Rue des Grands Moulins.
+PLANES = [(INSURGES, lambda x, y: 57.85 - .009 * (y - here((0, 2964))[0][1])),
+    (Polygon(here((2245, 2980), (2245.4, 2984), (2248.6, 2995.8), (2250.4, 3003), (2256, 3003.5), (2262, 2999), (2258, 2980))), lambda x, y: np.full(x.shape, 34.25))]
+# The metro of line 6 comes out of the ground between walls, which metro.py draws.
+LEVELLED += [LineString(here(a, b)).buffer(6.5, cap_style="flat") for a, b in (((-2573, 1020), (-2504, 1154)), ((-545, 2440), (-245, 2567.5)), ((1035, 2468.6), (1124, 2424.5)), ((2251, 1731), (2340, 1658.5)))]
+# A landing of today between two walls at the end of the Pont National: one saw the river through it, under the deck.
+LEVELLED.append(Polygon(here((3079.6, 2934.4), (3085.3, 2929.6), (3088.3, 2933.8), (3092.4, 2938.5), (3097.4, 2948.6), (3096, 2950), (3085.8, 2941.2))))
+SCRUBBED.append(LEVELLED[-1])
+PAVING.append(LEVELLED[-1])
 # Walls that the survey does not have between two grounds: the forecourt of the Gare de Lyon lies up to 5 m above Rue de Bercy.
 RETAINING = [LineString([(652000 + x, 6861800 - z) for x, z in line]) for line in (
     ((1889, 1049), (1900, 1067), (1912, 1083), (1925, 1100), (1934, 1112), (1938, 1120), (1947, 1129), (1956.5, 1118)),
     ((-426.3, -3588.3), (-426.95, -3582), (-427.9, -3574), (-428.2, -3563.5), (-421, -3559.5), (-414, -3553.5), (-412.8, -3547.5), (-406, -3544.5)),  # Place Marcel-Aymé
     ((-428.2, -3563.5), (-430.4, -3557.5), (-430, -3553), (-426, -3550), (-419.5, -3546.8), (-414.6, -3547.6), (-412.8, -3547.5)))]
+RETAINING += former.WALLS
+# Rue Pascal and Rue Broca pass under Boulevard de Port-Royal: here they end at the arch, which overpasses.py draws. The street lies to the left of
+# the line; then the width and height of the arch, and the height of the street.
+# Rue du Chevaleret ends in the same way below Rue de Tolbiac, and Rue de Rambouillet below the tracks of the Gare de Lyon.
+MOUTHS = [(LineString(here(a, b)), *more) for a, b, *more in (((213.5, 1912.1), (230, 1914.8), 8.0, 4.3, 35.2), ((217.5, 1953.4), (201.0, 1951.0), 8.0, 4.3, 35.3),
+    ((77, 1886.8), (95, 1890.8), 6.4, 4.2, 36.2), ((80, 1928.5), (64, 1925.1), 6.4, 4.2, 36.8),
+    ((2143.3, 2744.7), (2153.7, 2736.8), 6.6, 4.4, 36.2), ((2164.3, 2753.8), (2153.7, 2763), 6.6, 4.4, 36.1), ((2438.5, 1237.7), (2447.5, 1253.3), 6.4, 4.2, 33.4))]
+RETAINING += [m[0] for m in MOUTHS]
+RETAINING += [LineString(here(*line)) for line in (
+    ((1989, 1805), (1992.3, 1812), (1995.8, 1820.4), (2005, 1833), (2014.2, 1846.6), (2023, 1859.5), (2033.4, 1872.2), (2036, 1875.5)),   # between the Quai d'Austerlitz and its port
+    ((3011.3, 2763.2), (3076.9, 2876.6), (3082, 2883.6)),                                                                    # the Quai de Bercy, below the yards
+    ((3262, 2419), (3274, 2433), (3293, 2455.5), (3302, 2468.5), (3301, 2477), (3299.5, 2484.5), (3295, 2492), (3287, 2500)),            # the end of Rue Baron Le Roy
+    ((2244.5, 2987), (2248, 2996), (2249.8, 3002)))]                                                                    # Rue des Grands Moulins, 7 m above Rue du Chevaleret
+# The quays pass under the ends of the Pont National: arches in its walls.
+_edge = lambda x, side: (x, 3026.6 - .7237 * (x - 2885.5) + .3 if side < 0 else 3058.2 - .7237 * (x - 2908.3) - .3)          # .3 m inside the deck
+ARCHES = [(LineString(here(*[_edge(x + side * d, side) for d in (4, -4)])), *more) for x, side, *more in (
+    (2892.4, -1, 11.0, 5.4, 31.95), (2919.0, 1, 11.0, 5.4, 32.05), (3076.4, -1, 8.0, 5.4, 31.9), (3068.6, -1, 8.0, 5.4, 31.9), (3098.0, 1, 8.0, 5.4, 32.0), (3090.2, 1, 8.0, 5.4, 32.0), (3076.3, 1, 8.0, 5.4, 31.35))]
+# Where it lies in a cutting: at Pasteur, Saint-Jacques, Corvisart, Place d'Italie and Bercy. Its middle line and half the width.
+# The first end is as high as the street, the other is the mouth of a tunnel.
+_cuts = ([((-2504, 1154), (-2453, 1254), 4.9)], [((-553, 2436.5), (-615, 2410), 4.9), ((-614, 2410.5), (-698.5, 2374.5), 8.0)],
+    [((374, 2717), (456, 2680), 4.9)], [((1033, 2469.6), (948, 2511.3), 4.9)], [((2342, 1657), (2424.5, 1593.5), 4.9)])
+TRENCHES = [shapely.union_all([LineString(here(a, b)).buffer(w, cap_style="flat") for a, b, w in v]) for v in _cuts]
+RETAINING += [shapely.line_merge(g.exterior.difference(shapely.Point(here(v[0][0])[0]).buffer(v[0][2]))) for g, v in zip(TRENCHES, _cuts)]
+RETAINING.append(LineString(here((-1655.5, -2665), (-1650, -2681), (-1640, -2700), (-1632, -2713.5), (-1628, -2717.5), (-1622, -2718.7), (-1611, -2722), (-1605, -2724), (-1598, -2723.5),
+    (-1592, -2720.5), (-1586, -2718), (-1581, -2714), (-1577, -2712), (-1570, -2710), (-1563, -2706), (-1550, -2700), (-1540, -2695), (-1530, -2690), (-1525.5, -2685))))      # Place de l'Europe, above the tracks
+# Streets that rise beside a cutting: the scan is right there, though most of the ground around is lower (terrain.Levels.strange). A line and how far to both sides:
+# Cours la Reine, Boulevard de l'Yser, Quai de la Rapée.
+SURE = [(LineString(here(a, b)), w) for a, b, w in (((-1989, -1139), (-1885, -1089), 5.5), ((-4262, -3426), (-4171, -3513), 4.0), ((1696, 1172), (1775, 1251), 5.0))]
 RETAINED = shapely.union_all([line.buffer(.4, cap_style="flat", join_style="mitre") for line in RETAINING])
 SCRUBBED.append(LineString([(649529, 6865592), (649653, 6865733)]).buffer(10))  # Pont Mère Teresa
 # The register's roadway on Place Marcel-Aymé reaches over the wall to the lower part.
@@ -245,6 +326,8 @@ WASTE = Polygon([(652000 + x, 6861800 - z) for x, z in ((2748, -1842), (2716, -1
     shapely.union_all([LineString([(652000 + x, 6861800 - z) for x, z in line]) for line in (((2815, -1773), (2783, -1804.7), (2761, -1828), (2748.4, -1842.5), (2716.4, -1793)),
         ((2705.8, -1767.8), (2724, -1776.5), (2750, -1779.5), (2791, -1744)))]).buffer(4.5))
 SCRUBBED.append(WASTE)
+SCRUBBED += former.QUARTERS.values()
+COBBLED += [g for k, g in former.QUARTERS.items() if k not in former.YARDS]
 
 CORES = int(os.environ.get("BAKE_CORES", 6))                              # bake.py makes several sheets at a time, with fewer threads each
 TUNNELS = box(651880, 6862440, 652260, 6862860)                          # the streets below Les Halles
@@ -272,7 +355,7 @@ class Heights:
         if Heights.patches is None:
             # Each on its own, whole: the area may hold only a part of it. One can lie on another.
             Heights.patches = []
-            for g, change in [(g, lambda h, g=g: h.level(g)) for g in SCRUBBED[1:2] + LEVELLED] + [(LineString([a, b]).buffer(w), lambda h, a=a, b=b, w=w, ends=ends: h.ramp(np.array(a), np.array(b), w, *ends)) for a, b, w, *ends in RAMPS] + [(g.buffer(3), lambda h, g=g: h.step(g)) for g in RETAINING]:
+            for g, change in [(g, lambda h, g=g, f=f: h.plane(g, f)) for g, f in map(former.plane, former.QUARTERS)] + [(g, lambda h, g=g, f=f: h.plane(g, f)) for g, f in PLANES] + [(g, lambda h, g=g: h.level(g)) for g in SCRUBBED[1:2] + LEVELLED] + [(LineString([a, b]).buffer(w), lambda h, a=a, b=b, w=w, ends=ends: h.ramp(np.array(a), np.array(b), w, *ends)) for a, b, w, *ends in RAMPS] + [(g.buffer(3), lambda h, g=g: h.step(g)) for g in RETAINING]:
                 x0, y0, x1, y1 = (int(v) for v in g.buffer(6).bounds)
                 around = (x0 - 30, y0 - 30, x1 + 30 + (x1 - x0) % 2, y1 + 30 + (y1 - y0) % 2)
                 h = Heights(around, True)
@@ -289,6 +372,14 @@ class Heights:
             if u0 < u1 and v0 < v1:
                 to, of = [(slice((t - v1) * 2, (t - v0) * 2), slice((u0 - l) * 2, (u1 - l) * 2)) for t, l in ((self.y1, self.x0), (y1, x0))]
                 self.ground[to], self.deck[to] = ground[of], deck[of]
+
+    def plane(self, g, height):
+        """The ground inside a polygon is flat."""
+        x0, y0, x1, y1 = (int(v) for v in g.buffer(1).bounds)
+        X, Y = np.meshgrid(np.arange(x0 + .25, x1, .5), np.arange(y1 - .25, y0, -.5))
+        inside = shapely.contains_xy(g, X, Y)
+        for raster in (self.ground, self.deck):
+            raster[(self.y1 - y1) * 2:(self.y1 - y0) * 2, (x0 - self.x0) * 2:(x1 - self.x0) * 2][inside] = height(X, Y)[inside]
 
     def ramp(self, a, b, w, ends=None):
         """The ground rises evenly from a to b. ends: the heights there, if not those of the scan."""
@@ -344,7 +435,7 @@ def houses(area, survey):
     tree = STRtree(lines)
     raw = []
     for g, p in sources.layer("batiment"):
-        if p["cleabs"] in LATER:
+        if p["cleabs"] in LATER or former.gone(shapely.force_2d(shapely.geometry.shape(g)), p):
             continue
         for poly in g["coordinates"]:
             rings = [np.round(np.array([q[:2] for q in r], float), 2) for r in poly]
@@ -374,7 +465,7 @@ def houses(area, survey):
         for part in getattr(poly, "geoms", [poly]):
             if part.geom_type == "Polygon" and part.area > 2.0:
                 out.append((part, p))
-    return clean([h for h in out if h[0].intersects(frame)])
+    return clean([h for h in out if h[0].intersects(frame)]) + [(snap(g), p) for g, p in former.homes() if g.intersects(frame)]
 
 
 def without_huts(homes):
@@ -388,7 +479,7 @@ def without_huts(homes):
 
 def with_passages(homes):
     """The openings through which streets lead under houses. What spans them has to be modelled."""
-    ways = shapely.union_all([LineString([a, b]).buffer(w / 2, cap_style="flat") for a, b, w in PASSAGES + FOOTWAYS + GATEWAYS])
+    ways = shapely.union_all([LineString([a, b]).buffer(w / 2, cap_style="flat") for a, b, w in PASSAGES + FOOTWAYS + GATEWAYS + RING_ROAD])
     out = []
     for g, p in homes:
         cut = snap(g.difference(ways)) if g.intersects(ways) else g
@@ -506,7 +597,7 @@ BRIDGE_WIDTHS = {"PONT D'AUSTERLITZ": 30.0, "PONT AU CHANGE": 30.0, "PONT NEUF":
     "PONT DE L'ARCHEVECHE": 11.0, "PONT D'ARCOLE": 20.0, "PONT DE LA TOURNELLE": 23.0, "PONT MARIE": 22.6,
     "PONT DE SULLY": 20.0, "PONT DES ARTS": 11.0, "PONT DU CARROUSEL": 33.0, "PONT ROYAL": 17.0,
     "PLE LEOPOLD SEDAR SENGHOR": 6.0, "PONT DE LA CONCORDE": 35.4, "PONT ALEXANDRE III": 40.4, "PONT DES INVALIDES": 18.0, "PONT DE L'ALMA": 42.2,
-    "PLE DEBILLY": 8.0, "Pont d'Iéna": 35.6, "PONT DE BIR-HAKEIM": 25.2}
+    "PLE DEBILLY": 8.0, "Pont d'Iéna": 35.6, "PONT DE BIR-HAKEIM": 25.2, "PONT DE BERCY": 41.3, "PONT DE TOLBIAC": 20.6, "PONT NATIONAL": 39.0}
 
 
 # Bridges whose ends the scan does not tell, or whose curbs the survey has only in parts: the middle line from street to street, and the
@@ -519,12 +610,15 @@ BRIDGE_AXES = {
     "PONT DE L'ARCHEVECHE": ((652430.1, 6861501.8), (652405.2, 6861444.7)), "PONT DE LA CONCORDE": ((650049.4, 6862741.9), (650119.2, 6862882.9)),
     "PONT ALEXANDRE III": ((649645.3, 6862911.6), (649634.0, 6862780.2)), "PONT DES INVALIDES": ((649410.0, 6862761.4), (649407.0, 6862910.9)),
     "PONT DE L'ALMA": ((648770.0, 6862898.6), (648777.6, 6862758.3)), "Pont d'Iéna": ((648006.7, 6862484.3), (648115.9, 6862376.2)),
-    "PONT DE BIR-HAKEIM": ((647657.4, 6862083.6), (647793.0, 6861872.6))}
+    "PONT DE BIR-HAKEIM": ((647657.4, 6862083.6), (647793.0, 6861872.6)),
+    # Bercy with the metro in the middle, on arches of its own. The Pont National with the tracks of the Petite Ceinture beside the street.
+    "PONT DE BERCY": ((654051.9, 6859906.4), (654182.3, 6860012.3)), "PONT DE TOLBIAC": ((654489.6, 6859325.0), (654632.8, 6859442.0)), "PONT NATIONAL": ((654896.9, 6858757.6), (655093.8, 6858900.1))}
 SULLY_NORTH = ((653045.0, 6861346.1), (653125.7, 6861380.4))   # the second arm, from the island to the Right Bank
 ROADWAYS = {"PONT D'AUSTERLITZ": ((-10.0, 10.0),),
     "PONT DE LA TOURNELLE": ((-7.4, 7.4),), "PONT DE SULLY": ((-5.9, 5.9),), "PONT LOUIS-PHILIPPE": ((-4.8, 4.8),),
     "PONT DE L'ARCHEVECHE": ((-2.6, 2.6),), "PONT DE LA CONCORDE": ((-10.45, 10.45),), "PONT ALEXANDRE III": ((-9.95, 9.95),), "PONT DES INVALIDES": ((-6.9, 6.9),),
-    "PONT DE L'ALMA": ((-14.9, -1.0), (1.0, 14.9)), "Pont d'Iéna": ((-10.65, 10.65),), "PONT DE BIR-HAKEIM": ((-10.25, -4.35), (4.55, 10.25))}
+    "PONT DE L'ALMA": ((-14.9, -1.0), (1.0, 14.9)), "Pont d'Iéna": ((-10.65, 10.65),), "PONT DE BIR-HAKEIM": ((-10.25, -4.35), (4.55, 10.25)),
+    "PONT DE BERCY": ((-15.3, -4.7), (4.1, 15.7)), "PONT DE TOLBIAC": ((-6.0, 6.0),), "PONT NATIONAL": ((-14.3, -3.1),)}
 
 # Canal Saint-Martin and the Bassin de l'Arsenal. The lock chambers are narrower than the usual 8 m
 # test for a bridge. Use the surveyed approaches and include both landings even on the short spans.
@@ -559,8 +653,23 @@ BELOW = [Polygon([(654751.7, 6865756.9), (654740.3, 6865748.3), (654721.0, 68657
 CLOSED = {((654700, 6865737), (654768, 6865788)), ((654728, 6865692), (654799, 6865746)),          # the first and the last point of these streets
     ((653635, 6864588), (653692, 6864675)), ((653692, 6864675), (653752, 6864780)),       # the low side of Quai de Jemmapes
     ((654105, 6860532), (654230, 6860438)), ((654230, 6860438), (654260, 6860413)), ((654105, 6860532), (653952, 6860674)), ((653952, 6860674), (653938, 6860695))}   # Allée de Bercy, on the slab
-# Streets that stop before the mouth of a tunnel, by their last point: m.
+CLOSED |= {tuple(here(*pair)) for pair in (
+    # The Quai de Bercy on its way to the tunnels, and on to the motorway. The lanes beside it stay.
+    ((2051, 1578), (2176, 1751)), ((2185, 1743), (2041, 1543)), ((2217, 1804), (2323, 1955)), ((2354, 1979), (2228, 1795)), ((2509, 2182), (2632, 2319)), ((2643, 2310), (2497, 2152)), ((2671, 2365), (2739, 2448)),
+    ((2797, 2498), (2681, 2356)), ((2739, 2448), (2927, 2673)), ((2936, 2667), (2836, 2545)), ((2957, 2710), (2978, 2741)), ((2998, 2756), (2965, 2705)), ((2978, 2741), (3098, 2937)), ((3010, 2817), (2978, 2741)),
+    ((3098, 2937), (3184, 3012)), ((3098, 2937), (3114, 2970)), ((3190, 3006), (3096, 2921)), ((3379, 2955), (3262, 2977)), ((2985, 2682), (3000, 2738)), ((2986, 2667), (2985, 2682)),
+    # Rue David Bowie on its ramp beside the Gare d'Austerlitz, and Rue Gerty Archimède.
+    ((1271, 1417), (1534, 1638)), ((3029, 2165), (3088, 2118)), ((3088, 2118), (3103, 2093)), ((3103, 2093), (3088, 2118)),
+    # The Avenue du Maine in the same way, and what is left of Rue Watt.
+    ((-1711, 1794), (-1765, 1605)), ((-1772, 1606), (-1716, 1813)), ((2344, 3152), (2376, 3136)),
+    # Rue du Chevaleret under Rue de Tolbiac, the Quai d'Ivry under the Pont National, and the new bridge of Rue des Grands Moulins.
+    ((2148, 2738), (2161, 2763)), ((2923, 3061), (2908, 3039)), ((2276, 2980), (2251, 2994)))}
+# The slip roads of the ring road, and the drives between the halls of the Parc des expositions.
+SLIPS = shapely.box(647500, 6858400, 648700, 6858900).union(shapely.box(654850, 6858400, 655700, 6859020))
+FAIR = Polygon(here((-4480, 2560), (-4283, 2430), (-4200, 2425), (-3962, 2600), (-3962, 2950), (-3995, 2985), (-4128, 3095), (-4185, 3150), (-4330, 3130), (-4480, 3130)))
+# Streets that stop before the mouth of a tunnel, by their point there: m.
 SHORTER = {(653835, 6860513): 14.0, (653826, 6860505): 14.0}
+SHORTER |= {tuple(here(p)[0]): m for p, m in (((2908, 3039), 24.0), ((3096, 2921), 38.0), ((2432, 1252), 13.0), ((-1842, 1316), 8.0), ((2251, 2994), 5.0), ((-3295, -1114), 9.0))}
 BRIDGE_WIDTHS.update({name: width for name, (width, _, _) in CANAL_BRIDGES.items()})
 BRIDGE_AXES.update({name: (a, b) for name, (_, a, b) in CANAL_BRIDGES.items()})
 ROADWAYS.update({"PONT MORLAND": ((-6.0, 6.0),), "VOI MAZAS": ((-7.5, 7.5),),
@@ -629,7 +738,8 @@ OTHER_GARDENS = ("Jardins des Champs-Élysées", "Jardin du Luxembourg", "Jardin
     "Parc de la Villette", "Parc de Belleville", "Jardin de Reuilly - Paul Pernin", "Jardin d'Éole", "Square Marcel Mouloudji", "Jardin Luc Hoffmann", "Jardin Truillot",
     "Jardin Martha Desrumaux", "Jardin Charlotte Valandrey", "Jardin de la Folie Titon", "Jardin Damia", "Jardin Pierre-Joseph Redouté", "Jardin de la Gare de Reuilly-Julien Lauprêtre",
     "Jardin May-Picqueray", "Square Philippe Farine", "Jardin Toussaint Louverture", "Jardin des Couronnes", "Jardin Gabriële Buffet", "Jardin Jane Avril",
-    "Jardin Louise Talbot et Augustin Avrial", "Jardin Hérold", "Square Édith Girard", "Square Idir")
+    "Jardin Louise Talbot et Augustin Avrial", "Jardin Hérold", "Square Édith Girard", "Square Idir",
+    "Jardin de la Mémoire du Génocide des Tutsis au Rwanda", "Jardin Françoise Héritier", "Jardin Marie-Thérèse Auffray", "Jardin Cherifa")
 
 
 def small_gardens(area):
@@ -640,7 +750,7 @@ def small_gardens(area):
         if p["nature"] == "Espace public" and (p["nature_detaillee"] in ("Parc", "Square", "Jardin public", "Jardin botanique") or p["toponyme"] in ("Esplanade des Invalides", "Esplanade Gaston Monnerville")) and p["toponyme"] not in OTHER_GARDENS:
             found.append((shapely.force_2d(shapely.geometry.shape(g)).buffer(0), p["toponyme"]))
     for g, name in sorted(found, key=lambda v: v[0].area):               # the big ones go around the small ones
-        for q in shapely.get_parts(g.difference(known)):
+        for q in shapely.get_parts(g.difference(known)) if not former.AREA.contains(g.representative_point()) else ():
             if q.area > 250 and q.area > .2 * g.area and q.intersects(box(*area)) and q.buffer(-4).area > 0:
                 out[name if name not in out else "%s %d" % (name, len(out))] = list(snap(q.simplify(.15)).exterior.coords)
         known = known.union(g.buffer(.5))
@@ -663,13 +773,17 @@ def prepare(area, log=print):
     gardens = small_gardens(area)
     log("  %d small gardens" % len(gardens))
     # The open station yards at Saint-Lazare, Nord, Est and Lyon. The survey groups tracks in pairs.
-    railways = []
+    railways = former.tracks()
     yards = box(649150, 6864210, 653700, 6866200).union(box(653950, 6860100, 655100, 6860780))
+    # In the south with all their sidings: Montparnasse, Austerlitz, Lyon with Bercy, and the line to Sceaux.
+    more = shapely.union_all([box(648650, 6858400, 649900, 6860060), box(653440, 6859650, 653900, 6860330), box(654280, 6859060, 655760, 6860330), box(651040, 6858400, 651340, 6859440)])
+    belt = box(647400, 6858400, 650300, 6859700)                  # the Petite Ceinture, where it is not in a tunnel
     for g, p in sources.layer("troncon_de_voie_ferree"):
-        if p["nature"] == "Voie ferrée principale" and p["position_par_rapport_au_sol"] == "0" and p["etat_de_l_objet"] == "En service":
-            line = shapely.force_2d(shapely.geometry.shape(g))
-            if line.intersects(yards):
-                railways.append((line, p["nombre_de_voies"]))
+        if p["position_par_rapport_au_sol"] != "0":
+            continue
+        line, used = shapely.force_2d(shapely.geometry.shape(g)), p["etat_de_l_objet"] == "En service"
+        if used and (p["nature"] == "Voie ferrée principale" and line.intersects(yards) or p["nature"] in ("Voie ferrée principale", "LGV", "Voie de service") and line.intersects(more)) or p["nature"] == "Sans objet" and line.intersects(belt.union(more)):
+            railways.append((line, p["nombre_de_voies"] or 1))
     return dict(streets=[(l, p, bool(c)) for (l, p), c in zip(streets, ok)], decks=decks, gardens=gardens, paving=reopened(), railways=railways)
 
 
@@ -824,7 +938,8 @@ def open_streets(F, kinds, r):
     W = F[walls]
     crossed = np.zeros(len(W), bool)
     i, j = STRtree(roads).query(W, predicate="intersects")
-    crossed[i[shapely.length(shapely.intersection(W[i], roads[j])) > 0.15]] = True
+    thick = 2 * shapely.area(W) / shapely.length(W)          # the parapets of some bridges are 6 cm wide
+    crossed[i[shapely.length(shapely.intersection(W[i], roads[j])) > np.minimum(0.15, thick[i] * .7)]] = True
 
     mine, of = edges(W)
 
@@ -998,6 +1113,10 @@ def roads(min_width=2.5, walks=False):
         # New bridges: over the tracks at Pont Cardinet, and over the Seine between the stations of Austerlitz and Lyon.
         if name == "Rue Mère Teresa" or p["nom_collaboratif_gauche"] == "PONT CHARLES DE GAULLE" or (corner(g, 0), corner(g, -1)) in CLOSED:
             continue
+        if p["position_par_rapport_au_sol"] in ("0", "1", "2"):
+            line = LineString([q[:2] for q in g["coordinates"]])
+            if former.closed(line, name) or p["nature"] == "Bretelle" and line.intersects(SLIPS) or p["acces_vehicule_leger"] != "Libre" and line.within(FAIR):
+                continue
         if corner(g, 0) in UNNAMED:
             p = {**p, "nom_collaboratif_gauche": UNNAMED[corner(g, 0)]}
         if name in REBUILT:
@@ -1006,7 +1125,8 @@ def roads(min_width=2.5, walks=False):
         if p["nature"].startswith(("Route", "Rond", "Bretelle") + (("Sentier",) if walks else ())) and not p["fictif"]:
             if p["position_par_rapport_au_sol"] in ("0", "1", "2") and (p["largeur_de_chaussee"] or 0) >= min_width:
                 line = LineString([q[:2] for q in g["coordinates"]])
-                out.append((shapely.ops.substring(line, 0, line.length - SHORTER[corner(g, -1)]) if corner(g, -1) in SHORTER else line, p))
+                a, b = (SHORTER.get(corner(g, k), 0.0) for k in (0, -1))
+                out.append((shapely.ops.substring(line, a, line.length - b) if a or b else line, p))
     for name, points, lanes, width, both in OURS:
         out.append((LineString(points), {**like[name], "nombre_de_voies": lanes, "largeur_de_chaussee": width, "sens_de_circulation": "Double sens" if both else "Sens direct",
             "acces_vehicule_leger": "Libre", "importance": "4", "position_par_rapport_au_sol": "0", "ours": True}))
@@ -1014,9 +1134,16 @@ def roads(min_width=2.5, walks=False):
 
 
 def reopened():
-    """The roadways of those streets."""
+    """The roadways of those streets, and others without traffic."""
     lines = [l.buffer(p["largeur_de_chaussee"] / 2) for l, p in roads() if p["nom_collaboratif_gauche"] in REOPENED]
-    return [snap(g.simplify(.1)) for g in shapely.get_parts(shapely.union_all(lines))]
+    # A lane from the Boulevard de Bercy to the quay, over what covers a tunnel today; Avenue du Général Lemonnier, which crossed the Tuileries; Avenue de Marigny and
+    # Avenue Dutuit and Avenue Edward Tuck, where they cross the edge of a garden.
+    lines += [l.buffer(min(p["largeur_de_chaussee"] / 2, 3.5), cap_style="flat") for l, p in roads() if p["cleabs"] in ("TRONROUT0000000000201001", "TRONROUT0000002203013996", "TRONROUT0000000000187407", "TRONROUT0000000000188404", "TRONROUT0000002274751056")]
+    # The ring road, between the end of its viaduct and its tunnel, and the outer half of the Quai de Bercy: nobody drives there but the player.
+    ring = [LineString([q[:2] for q in g["coordinates"]]) for g, p in sources.layer("troncon_de_route") if p["nature"] == "Type autoroutier" and p["position_par_rapport_au_sol"] == "0"]
+    lines += [l.buffer(5.7, cap_style="flat") for l in ring if l.within(SLIPS)]
+    lines.append(LineString(here((2966, 2722), (2978, 2741), (3046, 2855), (3098, 2937), (3112, 2952))).buffer(3.6, cap_style="flat"))
+    return [snap(g.simplify(.1)) for g in shapely.get_parts(shapely.union_all(lines).difference(INSURGES.union(LineString(BRIDGE_AXES["PONT NATIONAL"]).buffer(BRIDGE_WIDTHS["PONT NATIONAL"] / 2, cap_style="flat"))))]
 
 
 def down_by_the_river(l, p, low):
@@ -1199,10 +1326,12 @@ def classify(faces, r, cut=()):
     paving = shapely.union_all(PAVING)
     kinds[(kinds != HOUSE) & shapely.within(inside, paving)] = STREET
     kinds[(kinds != HOUSE) & ~shapely.within(inside, paving) & shapely.within(inside, shapely.union_all(SCRUBBED))] = SIDEWALK
+    kinds[(kinds == SIDEWALK) & shapely.within(inside, shapely.union_all([former.QUARTERS[k] for k in former.YARDS]))] = COURT
+    kinds[(kinds != HOUSE) & shapely.within(inside, shapely.union_all(TRENCHES))] = COURT
     kinds[np.isin(kinds, (COURT, SIDEWALK)) & shapely.within(inside, shapely.union_all(COBBLED))] = LANE
     for name, g in GARDENS.items():
         g = Polygon(g)
-        kinds[np.isin(kinds, (COURT, SIDEWALK, LANE) if name in ("invalides_front", HILLS) else (COURT,) if name.startswith("breteuil_n") else (COURT, SIDEWALK)) & shapely.within(inside, g) & (area > 12) & (thick > 0.8)] = GARDEN
+        kinds[np.isin(kinds, (COURT, SIDEWALK, LANE) if name in WITH_LANES else (COURT,) if name.startswith("breteuil_n") else (COURT, SIDEWALK)) & shapely.within(inside, g) & (area > 12) & (thick > 0.8)] = GARDEN
     kinds[np.isin(kinds, (COURT, GARDEN)) & shapely.within(inside, Polygon(PAVED))] = SIDEWALK
     # The stone apron at the end of the canal in Square Frédérick Lemaître.
     kinds[(kinds == COURT) & shapely.within(inside, box(653574, 6863398, 653582, 6863403))] = SIDEWALK
@@ -1264,6 +1393,7 @@ GARDENS = {
     "foch_south": [(647560, 6863856), (647750, 6863885), (647900, 6863907), (648010, 6863924), (648060, 6863932), (648035, 6863905), (648018, 6863893), (647900, 6863873), (647720, 6863846), (647560, 6863820)]}
 OUTLINED = ("tuileries", "carrousel_north", "carrousel_south", "halles", "oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east",
     "laurent_prache", "desruelles", "invalides_front", "breteuil_south", "foch_north", "foch_south", "republique_west", "republique_east")       # exactly so, the survey has no line there
+WITH_LANES = ("invalides_front", HILLS, "Parc Georges Brassens", "Parc de la Hauteur", "Jardin de l'Abondance")   # their paths make lanes of them in the survey
 LAID_OUT_ANEW = ("halles",)                                                   # and nothing that the survey has in it counts
 # Between the Luxembourg garden and the Senate.
 CUTS = [[(651113, 6861202), (651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651322, 6861080)], [(651405, 6861085), (651414, 6861085), (651414, 6861226)]]

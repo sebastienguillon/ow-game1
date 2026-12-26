@@ -1,6 +1,6 @@
 class_name ParisMap
 extends RefCounted
-## Paris in 1984, from the Arc de Triomphe to Père-Lachaise and from Montmartre to Montparnasse, at true size.
+## Paris in 1984, from the Eiffel Tower to Père-Lachaise and from Montmartre to the Butte-aux-Cailles, at true size.
 ##
 ## Everything comes from the files that tools/paris/bake.py makes out of public survey data. City asks
 ## this class instead of its own rules when `City.paris` is set. Positions: x east, z south, y above

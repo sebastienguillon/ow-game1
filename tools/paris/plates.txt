@@ -3109,3 +3109,606 @@
 19	Villa de l'Adour
 20	Villa de l'Ermitage
 19	Villa du Parc
+14	Allée Gaston Bachelard
+14	Allée Rodenbach
+14	Allée Verhaeren
+75	Allée des Carrières
+13	Allée du Parc de Choisy
+15	Avenue Albert Bartholomé
+14	Avenue Denfert-Rochereau
+13	Avenue Edison
+15	Avenue Ernest Renan
+14	Avenue Georges Lafenestre
+14	Avenue Jean Moulin
+14	Avenue Marc Sangnier
+75	Avenue Pasteur
+14	Avenue Reille
+14	Avenue René Coty
+15	Avenue Sainte-Eugénie
+13	Avenue Stéphen Pichon
+75	Avenue Victor Hugo
+14	Avenue Villemain
+13	Avenue d'Italie
+13	Avenue d'Ivry
+13	Avenue de Choisy
+14	Avenue de l'Observatoire
+15	Avenue de la Porte Brancion
+14	Avenue de la Porte Didot
+15	Avenue de la Porte de Plaisance
+14	Avenue de la Porte de Vanves
+15	Avenue de la Porte de la Plaine
+13	Avenue de la Soeur Rosalie
+5	Avenue des Gobelins
+13	Avenue des Gobelins
+14	Avenue du Général Leclerc
+13	Boulevard Arago
+14	Boulevard Arago
+13	Boulevard Auguste Blanqui
+14	Boulevard Brune
+15	Boulevard Lefebvre
+13	Boulevard Masséna
+12	Boulevard Poniatowski
+14	Boulevard Saint-Jacques
+5	Boulevard Saint-Marcel
+13	Boulevard Saint-Marcel
+15	Boulevard Victor
+13	Boulevard Vincent Auriol
+5	Boulevard de Port-Royal
+13	Boulevard de Port-Royal
+14	Boulevard de Port-Royal
+12	Boulevard de Reuilly
+75	Carrefour Albert Legris
+14	Cité Blanche
+13	Cité de Port-Royal
+15	Hameau d'Alleray
+75	Impasse Alexandre
+14	Impasse Cels
+15	Impasse Chandon
+13	Impasse Clisson
+15	Impasse Dombasle
+14	Impasse Florimont
+14	Impasse Lebouis
+14	Impasse Louvat
+14	Impasse Reille
+15	Impasse Richard
+14	Impasse Vandal
+15	Impasse du Labrador
+5	Impasse du Marché aux Chevaux
+14	Impasse du Moulin Vert
+13	Impasse du Petit Modèle
+14	Impasse du Rouet
+13	Passage Barrault
+13	Passage Boiton
+13	Passage Chanvin
+14	Passage Dareau
+15	Passage Dombasle
+13	Passage Foubert
+14	Passage Jean Cardot
+14	Passage Montbrun
+15	Passage Olivier de Serres
+14	Passage Rimbaut
+13	Passage Sigaud
+14	Passage Tenaille
+13	Passage Vallet
+13	Passage Vandrezanne
+13	Passage Victor Marchand
+14	Passage d'Enfer
+15	Passage de Dantzig
+14	Passage de Gergovie
+14	Passage de la Tour de Vanves
+14	Passage des Arts
+13	Passage du Moulin des Prés
+13	Passage du Moulinet
+15	Place Charles Vallin
+14	Place Denfert-Rochereau
+15	Place Falguière
+14	Place Ferdinand Brunot
+12	Place Félix Éboué
+15	Place Henri Rollet
+13	Place Jeanne d'Arc
+12	Place Lachambeaudie
+13	Place Paul Verlaine
+13	Place Pinel
+14	Place Saint-Jacques
+14	Place Victor Basch
+15	Place d'Alleray
+13	Place d'Italie
+14	Place de Catalogne
+14	Place de Séoul
+14	Place de l'Abbé Jean Lebeuf
+14	Place de l'Amphithéâtre
+14	Place de la Porte de Vanves
+15	Place de la Porte de Versailles
+13	Place des Alpes
+14	Place des Cinq Martyrs du Lycée Buffon
+15	Place des Cinq Martyrs du Lycée Buffon
+15	Place des Insurgés de Varsovie
+75	Place du 19 Mars 1962
+15	Place du Général Monclar
+13	Pont National
+13	Port de Tolbiac
+13	Port de la Gare
+13	Quai d'Ivry
+18	Quai de Bercy
+13	Quai de la Gare
+13	Rue Abel Hovelacque
+14	Rue Adolphe Focillon
+14	Rue Alain
+15	Rue Alain Chartier
+13	Rue Albert
+13	Rue Albert Bayet
+14	Rue Alfred Durand-Claye
+13	Rue Alphand
+15	Rue Alphonse Bertillon
+14	Rue Alphonse Daudet
+15	Rue André Gide
+15	Rue André Theuriet
+15	Rue Anselme Payen
+14	Rue Antoine Chantin
+15	Rue Antonin Mercié
+15	Rue Aristide Maillol
+14	Rue Asseline
+14	Rue Auguste Cain
+15	Rue Auguste Chabrières
+75	Rue Auguste Comte
+14	Rue Auguste Mie
+13	Rue Aumont
+14	Rue Baillou
+13	Rue Baptiste Renard
+14	Rue Bardinet
+13	Rue Barrault
+13	Rue Baudoin
+13	Rue Baudricourt
+13	Rue Berbier du Mets
+14	Rue Bernard de Ventadour
+14	Rue Bezout
+13	Rue Bobillot
+14	Rue Boulard
+14	Rue Boulitte
+15	Rue Bourseul
+13	Rue Boussingault
+13	Rue Boutin
+14	Rue Boyer-Barret
+15	Rue Brancion
+5	Rue Broca
+13	Rue Broca
+14	Rue Broussais
+13	Rue Bruant
+14	Rue Bruller
+14	Rue Brézin
+13	Rue Buot
+14	Rue Bénard
+14	Rue Cabanis
+15	Rue Camulogène
+13	Rue Cantagrel
+14	Rue Cassini
+15	Rue Castagnary
+14	Rue Cels
+13	Rue Charcot
+14	Rue Charles Divry
+13	Rue Charles Fourier
+13	Rue Charles Moureu
+15	Rue Charles Weiss
+15	Rue Chauvelot
+13	Rue Chéreau
+14	Rue Claude Garamond
+15	Rue Claude Garamond
+13	Rue Clisson
+12	Rue Corbineau
+15	Rue Corbon
+12	Rue Coriolis
+13	Rue Corvisart
+14	Rue Couche
+13	Rue Coypel
+14	Rue Crocé-Spinelli
+14	Rue Cécile Furtado-Heine
+14	Rue Daguerre
+13	Rue Damesme
+14	Rue Danville
+14	Rue Dareau
+13	Rue Daviel
+14	Rue Decrès
+14	Rue Delbet
+14	Rue Deparcieux
+15	Rue Desnouettes
+14	Rue Desprez
+14	Rue Didot
+15	Rue Dombasle
+13	Rue Duchefdelaville
+13	Rue Duméril
+13	Rue Dunois
+14	Rue Durouchoux
+15	Rue Dutot
+13	Rue Edmond Flamand
+13	Rue Edmond Gondinet
+14	Rue Ernest Cresson
+12	Rue Escoffier
+13	Rue Esquirol
+15	Rue Eugène Gibez
+15	Rue Eugène Millon
+13	Rue Eugène Oudiné
+14	Rue Eugène Pelletan
+13	Rue Fagon
+15	Rue Fenoux
+15	Rue Ferdinand Fabre
+14	Rue Fermat
+14	Rue Fernand Holweck
+14	Rue Ferrus
+15	Rue Firmin Gillot
+15	Rue Fizeau
+5	Rue Flatters
+15	Rue Fourcade
+14	Rue Francis de Pressensé
+15	Rue Franquet
+15	Rue François Mouthon
+15	Rue François Villon
+14	Rue Friant
+14	Rue Froidevaux
+13	Rue Fulton
+5	Rue Fustel de Coulanges
+15	Rue Gager-Gabillot
+14	Rue Gassendi
+15	Rue Gaston Boissier
+14	Rue Gauguet
+13	Rue George Eastman
+15	Rue Georges Duhamel
+15	Rue Georges Leclanché
+15	Rue Georges Pitard
+14	Rue Georges Saché
+13	Rue Giffard
+14	Rue Giordano Bruno
+13	Rue Godefroy
+14	Rue Guilleminot
+13	Rue Gustave Geffroy
+13	Rue Gérard
+14	Rue Hallé
+14	Rue Henri Barbusse
+75	Rue Henri Martin
+14	Rue Henry de Bournazel
+14	Rue Hippolyte Maindron
+15	Rue Jacques Baudry
+15	Rue Jacques Mawas
+75	Rue Jean Bleuzen
+13	Rue Jean Colly
+14	Rue Jean Dolent
+75	Rue Jean Jaurès
+15	Rue Jean Maridor
+15	Rue Jean Sicard
+14	Rue Jean Zay
+13	Rue Jean-Baptiste Berlier
+13	Rue Jean-Marie Jégo
+13	Rue Jean-Sébastien Bach
+13	Rue Jeanne d'Arc
+13	Rue Jenner
+14	Rue Joanès
+15	Rue Jobbé Duval
+13	Rue Jonas
+14	Rue Jonquoy
+13	Rue Jules Breton
+15	Rue Jules Dupré
+14	Rue Jules Guesde
+14	Rue Julia Bartet
+75	Rue Jullien
+15	Rue Labrouste
+15	Rue Lacretelle
+13	Rue Lahire
+14	Rue Lalande
+14	Rue Larochelle
+13	Rue Le Brun
+13	Rue Le Dantec
+14	Rue Lebouis
+14	Rue Leclerc
+14	Rue Lecuirot
+14	Rue Ledion
+15	Rue Lefebvre
+14	Rue Leneveux
+13	Rue Leredde
+15	Rue Leriche
+15	Rue Lhuillier
+14	Rue Liancourt
+14	Rue Louis Morard
+15	Rue Léon Delhomme
+15	Rue Léon Dierx
+13	Rue Léon-Maurice Nordmann
+14	Rue Léonidas
+13	Rue Magendie
+14	Rue Maison Dieu
+15	Rue Malassis
+13	Rue Marc Antoine Charpentier
+14	Rue Marguerin
+14	Rue Marie Rose
+14	Rue Marié-Davy
+15	Rue Marmontel
+13	Rue Martin Bernard
+14	Rue Maurice Bouchor
+14	Rue Maurice Loewy
+15	Rue Maurice Maignen
+14	Rue Maurice Noguès
+14	Rue Maurice Ripoche
+14	Rue Maurice Rouvier
+14	Rue Messier
+13	Rue Michal
+13	Rue Michel Peter
+75	Rue Michel-Ange
+15	Rue Montauban
+14	Rue Montbrun
+14	Rue Mouton-Duvernet
+75	Rue Murillo
+14	Rue Méchain
+15	Rue Nanteuil
+13	Rue Nationale
+13	Rue Nicolas Fortin
+13	Rue Nicolas Roret
+12	Rue Nicolaï
+14	Rue Niepce
+15	Rue Olier
+14	Rue Olivier Noyer
+15	Rue Olivier de Serres
+13	Rue Oudry
+5	Rue Pascal
+13	Rue Pascal
+14	Rue Paturle
+15	Rue Paul Delmet
+13	Rue Paul Gervais
+13	Rue Paulin Méry
+14	Rue Pauly
+14	Rue Pernety
+13	Rue Philippe de Champagne
+13	Rue Pierre Gourdault
+14	Rue Pierre Larousse
+14	Rue Pierre Le Roy
+15	Rue Pierre Mille
+13	Rue Pinel
+13	Rue Pirandello
+15	Rue Platon
+12	Rue Pleyel
+15	Rue Plumet
+13	Rue Ponscarme
+13	Rue Primatice
+14	Rue Prisse d'Avennes
+12	Rue Proudhon
+14	Rue Prévost Paradol
+75	Rue Rabelais
+75	Rue Raphaël
+14	Rue Raymond Losserand
+13	Rue René Panhard
+13	Rue Ricaut
+15	Rue Robert Lindet
+14	Rue Roger
+15	Rue Rosenwald
+13	Rue Rubens
+14	Rue Rémy Dumoncel
+13	Rue Résal
+75	Rue Sadi Carnot
+14	Rue Saillard
+15	Rue Saint-Amand
+13	Rue Saint-Hippolyte
+15	Rue Saint-Lambert
+14	Rue Saint-Yves
+15	Rue Sainte-Félicité
+14	Rue Sainte-Léonie
+13	Rue Samson
+15	Rue Santos-Dumont
+14	Rue Sarrette
+14	Rue Schoelcher
+5	Rue Scipion
+14	Rue Severo
+13	Rue Simonet
+14	Rue Sivel
+13	Rue Soeur Catherine Marie
+14	Rue Sophie Germain
+13	Rue Sthrau
+12	Rue Taine
+14	Rue Thibaud
+15	Rue Thiboumery
+15	Rue Thureau-Dangin
+15	Rue Théodore Deck
+13	Rue Titien
+13	Rue Toussaint-Féron
+14	Rue Vandamme
+13	Rue Vandrezanne
+15	Rue Vaugelas
+14	Rue Vercingétorix
+13	Rue Vergniaud
+14	Rue Victor Considérant
+15	Rue Victor Duruy
+15	Rue Victor Galland
+13	Rue Vulpian
+13	Rue Véronèse
+5	Rue Vésale
+13	Rue Watt
+13	Rue Watteau
+14	Rue Wilfrid Laurier
+13	Rue Wurtz
+13	Rue Xaintrailles
+15	Rue Yvart
+13	Rue Yéo Thomas
+14	Rue d'Alembert
+15	Rue d'Alleray
+14	Rue d'Alésia
+5	Rue de Bazeilles
+13	Rue de Bellièvre
+14	Rue de Bigorre
+15	Rue de Cadix
+13	Rue de Campo-Formio
+15	Rue de Casablanca
+15	Rue de Chambéry
+15	Rue de Cherbourg
+14	Rue de Châtillon
+15	Rue de Cronstadt
+13	Rue de Croulebarbe
+15	Rue de Dantzig
+12	Rue de Dijon
+13	Rue de Domrémy
+14	Rue de Gergovie
+14	Rue de Grancey
+13	Rue de Julienne
+15	Rue de Langeac
+15	Rue de Montebello
+13	Rue de Patay
+14	Rue de Perceval
+14	Rue de Plaisance
+13	Rue de Pouy
+13	Rue de Reims
+13	Rue de Richemont
+14	Rue de Ridder
+13	Rue de Tolbiac
+5	Rue de Valence
+15	Rue de Vichy
+15	Rue de Villafranca
+13	Rue de Vimoutiers
+15	Rue de Vouillé
+12	Rue de Wattignies
+14	Rue de l'Abbé Carton
+14	Rue de l'Abbé Soulange-Bodin
+14	Rue de l'Amiral Mouchez
+14	Rue de l'Aude
+13	Rue de l'Espérance
+5	Rue de l'Essai
+14	Rue de l'Eure
+15	Rue de l'Harmonie
+14	Rue de l'Ouest
+14	Rue de la Briqueterie
+12	Rue de la Brèche aux Loups
+13	Rue de la Butte aux Cailles
+5	Rue de la Collégiale
+12	Rue de la Durance
+13	Rue de la Glacière
+12	Rue de la Lancette
+13	Rue de la Maison Blanche
+13	Rue de la Providence
+13	Rue de la Reine Blanche
+14	Rue de la Sablière
+13	Rue de la Santé
+14	Rue de la Santé
+15	Rue de la Saïda
+14	Rue de la Saône
+14	Rue de la Tombe Issoire
+14	Rue des Arbustes
+14	Rue des Artistes
+14	Rue des Camélias
+13	Rue des Cinq Diamants
+13	Rue des Cordelières
+13	Rue des Deux Avenues
+12	Rue des Fonds Verts
+5	Rue des Fossés Saint-Marcel
+13	Rue des Gobelins
+13	Rue des Hautes Formes
+12	Rue des Jardiniers
+14	Rue des Jonquilles
+5	Rue des Lyonnais
+14	Rue des Mariniers
+13	Rue des Marmousets
+12	Rue des Meuniers
+15	Rue des Morillons
+14	Rue des Plantes
+15	Rue des Périchaux
+13	Rue des Reculettes
+14	Rue des Suisses
+13	Rue des Tanneries
+14	Rue des Thermopyles
+13	Rue des Wallons
+13	Rue du Banquier
+15	Rue du Bessin
+15	Rue du Bocage
+14	Rue du Cange
+13	Rue du Champ de l'Alouette
+13	Rue du Chevaleret
+14	Rue du Château
+13	Rue du Château des Rentiers
+15	Rue du Clos Feuquières
+14	Rue du Colonel Monteil
+15	Rue du Commandant Léandri
+14	Rue du Commandant René Mouchotte
+14	Rue du Commandeur
+15	Rue du Cotentin
+14	Rue du Couédic
+13	Rue du Dessous des Berges
+13	Rue du Docteur Charles Richet
+13	Rue du Docteur Magnan
+13	Rue du Docteur Victor Hutinel
+14	Rue du Douanier Rousseau
+14	Rue du Faubourg Saint-Jacques
+5	Rue du Fer à Moulin
+15	Rue du Général Guillaumat
+14	Rue du Général Humbert
+14	Rue du Général Séré de Rivières
+12	Rue du Général de Langle de Cary
+15	Rue du Hameau
+13	Rue du Javelot
+13	Rue du Jura
+14	Rue du Lieutenant Lapeyre
+15	Rue du Lieuvin
+14	Rue du Loing
+14	Rue du Lunain
+75	Rue du Moulin
+14	Rue du Moulin Vert
+14	Rue du Moulin de la Vierge
+13	Rue du Moulin des Prés
+13	Rue du Moulinet
+5	Rue du Petit Moine
+14	Rue du Père Corentin
+13	Rue du Père Guérin
+75	Rue du Quatre Septembre
+14	Rue du Saint-Gothard
+15	Rue du Sommet des Alpes
+14	Rue du Texel
+15	Rue la Quintinie
+14	Rue Édouard Jacques
+13	Rue Édouard Manet
+5	Rue Édouard Quénu
+13	Rue Émile Deslandres
+14	Rue Émile Dubois
+14	Rue Émile Richard
+12	Ruelle de la Planchette
+5	Square Adanson
+14	Square Alain-Fournier
+15	Square Albert Bartholomé
+13	Square Albin Cachot
+14	Square Alice
+13	Square André Dreyer
+14	Square André Lichtenberger
+13	Square Arago
+14	Square Auguste Renoir
+15	Square Brancion
+13	Square Dunois
+15	Square Frédéric Vallois
+12	Square Georges Contenot
+13	Square Grangé
+14	Square Henri Delormel
+14	Square Louise et Tony
+15	Square Léon Guillot
+15	Square Marcel Toussaint
+15	Square Vergennes
+14	Square de Châtillon
+13	Square de Port-Royal
+14	Square de l'Aide Sociale
+14	Square de la Porte de Vanves
+14	Terrasse Modigliani
+14	Villa Adrienne
+14	Villa Adrienne Simon
+13	Villa Auguste Blanqui
+14	Villa Brune
+14	Villa Coeur de Vey
+14	Villa Collet
+13	Villa Daviel
+14	Villa Deshayes
+14	Villa Duthy
+15	Villa Frédéric Mistral
+15	Villa Hersent
+14	Villa Louvat
+14	Villa Léone
+14	Villa Mallebay
+14	Villa Moderne
+15	Villa Robert Lindet
+14	Villa Saint-Jacques
+15	Villa Santos-Dumont
+14	Villa Seurat
+15	Villa Théodore Deck
+14	Villa d'Alésia
+14	Villa d'Orléans
+15	Villa des Charmilles
+13	Villa des Gobelins
+14	Villa des Plantes
+13	Villa du vieux chemin d'Ivry
+15	Villa la Fresnaye

@@ -30,6 +30,7 @@ FINISH = {          # colour, roughness or number, style
     TOMB: ((1 / 9, 1 / 9, 1 / 9), 5, 0), STELE: ((.52 / 3, .50 / 3, .45 / 3), 0, 0)}               # granite and limestone of paris.gdshader
 KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "planter", "menu", "graves", "graves_b", "graves_c", "flowers", "shrub")
 F = ND.Frame((0, 0, 0), (0, -1, 0))
+STOPS = {"lantern": .23, "mast": .23, "bench": .45, "morris": .55, "wallace": .55, "kiosk": 1.5}          # half as wide as what stops a car there
 QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie",
     "Quai Malaquais", "Quai Voltaire", "Quai du Louvre")
 HEAD = {"lantern": (0.0, 3.85, 0.0, .85), "mast": (0.0, 7.75, 1.75, 2.4), "wall_lamp": (0.0, 4.25, .95, .75), "cafe_light": (0.0, 2.2, 0.0, .8)}      # where the light comes from, and how strong
@@ -395,7 +396,11 @@ THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Not
     "Rue Paul Laurent": "Impasse d'Aubervilliers", "Rue Jules Renard": "Place Jules Renard",
     # From the Bastille to the Buttes-Chaumont.
     "Avenue de Flandre": "Rue de Flandre", "Place de la Bataille de Stalingrad": "Place de Stalingrad", "Rue Jean et Marie Moinon": "Rue Jean Moinon",
-    "Rue Camille Crespin-du Gast": "Rue Crespin du Gast"}
+    "Rue Camille Crespin-du Gast": "Rue Crespin du Gast",
+    # From Vaugirard to Bercy.
+    "Boulevard du Général Jean Simon": "Boulevard Masséna", "Avenue du Colonel Henri Rol-Tanguy": "Place Denfert-Rochereau", "Place Victor et Hélène Basch": "Place Victor Basch",
+    "Rue Victor Schoelcher": "Rue Schoelcher", "Rue Pierre Castagnou": "Rue Durouchoux", "Rue Joseph Kessel": "Rue de Dijon", "Quai Panhard et Levassor": "Quai de la Gare",
+    "Quai François Mauriac": "Quai de la Gare", "Rue Neuve Tolbiac": "Rue de Tolbiac"}
 
 # Opened or named since, so they have no plates.
 NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révérend Père Carré", "Place Henri Salvador", "Passage des Jacobins", "Place René Cassin", "Allée André Breton", "Rue Baltard",
@@ -429,7 +434,25 @@ NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révéren
     "Rue Riesener", "Rue Robert et Sonia Delaunay", "Rue Roland Barthes", "Rue Simone Iff", "Rue Suzanne Masson", "Rue Toussaint Louverture", "Rue de la Ferme de Savy", "Rue du Père Julien Dhuit",
     "Square Eugène Hatton", "Square des Bouleaux", "Square du Diapason", "Square la Champmeslé", "Villa Boléro", "Villa Cantate", "Villa Jules Laforgue", "Villa Marcel Lods",
     "Villa Nicolas de Blégny", "Villa Sonatine", "Villa Toccata", "Villa de la Saulaie", "Villa des 3 Couronnes", "Villa des Aigrettes", "Villa des Buttes Chaumont", "Villa des Houseaux",
-    "Villa des Sizerins", "Villa du Clos de Malevart", "Villa du Moulin Dagobert")
+    "Villa des Sizerins", "Villa du Clos de Malevart", "Villa du Moulin Dagobert",
+    # From Vaugirard to Bercy.
+    "Allée Eugénie", "Allée Henry Dunant", "Allée Joseph Récamier", "Allée Nina Simone", "Allée Paris-Ivry", "Allée du Château Ouvrier", "Avenue de France", "Avenue de la Sibelle",
+    "Avenue des Terroirs de France", "Cour Saint-Émilion", "Cour du Liégat", "Cour du Minervois", "Esplanade Pierre Vidal-Naquet", "Parvis Alan Turing", "Passage J/13",
+    "Passage Madeleine Pelletier", "Passage Saint-Vivant", "Passage Saint-Émilion", "Passage de l'Yonne", "Passage des Crayons", "Place Alice Guy", "Place André Masson", "Place Augusta Holmes",
+    "Place Aurélie Nemours", "Place Coluche", "Place Constantin Brancusi", "Place Farhat Hached", "Place Flora Tristan", "Place Georges Moustaki", "Place Grace Murray Hopper",
+    "Place Jacques Marette", "Place Jean Pronteau", "Place Jean-Michel Basquiat", "Place Louis Armstrong", "Place Léonard Bernstein", "Place Madeleine Renaud et Jean-Louis Barrault",
+    "Place Marcel Paul", "Place Paul Ricoeur", "Place Slimane Azem", "Place de l'Escadrille Normandie-Niemen", "Place de la Garenne", "Place des Vins de France", "Promenade Claude Lévi-Strauss",
+    "Rue Abel Gance", "Rue Ada Lovelace", "Rue Alain Jacquet", "Rue Albert Einstein", "Rue Alice Domon et Léonie Duquet", "Rue Alphonse Boudard", "Rue Baron Le Roy", "Rue Berenice Abbott",
+    "Rue Carlos Fuentes", "Rue Choderlos de Laclos", "Rue Dominique Pado", "Rue Dorothea Lange", "Rue Elsa Morante", "Rue Eugène Freyssinet", "Rue Fernand Braudel", "Rue François Truffaut",
+    "Rue Françoise Dolto", "Rue George Balanchine", "Rue George Gershwin", "Rue Germaine Richier", "Rue Gerty Archimède", "Rue Gisèle Freund", "Rue Henri Desgrange", "Rue Henri Michaux",
+    "Rue Hervé Guibert", "Rue Huguette Schwartz", "Rue Hélène Brion", "Rue Jacques Lacan", "Rue Jacques Monory", "Rue Jean Anouilh", "Rue Jean Antoine de Baïf", "Rue Jean Arp", "Rue Jean Giono",
+    "Rue Jean Minjoz", "Rue Jean Renoir", "Rue Jean-Claude Arnould", "Rue Jeanne Chauvin", "Rue Julie Daubié", "Rue Lheureux", "Rue Louise Bourgeois", "Rue Louise Weiss", "Rue Léo Fränkel",
+    "Rue Marcel Yol", "Rue Marguerite Duras", "Rue Maria Helena Vieira Da Silva", "Rue Marie-Andrée Lagroua Weill-Hallé", "Rue Marie-Louise Dubreil-Jacotin", "Rue Maurice et Louis de Broglie",
+    "Rue Nicole-Reine Lepaute", "Rue Olivier Messiaen", "Rue Pau Casals", "Rue Paul Belmondo", "Rue Paul Klee", "Rue Primo Levi", "Rue Raymond Aron", "Rue René Goscinny", "Rue Sylvia Plath",
+    "Rue Thomas Francine", "Rue Thomas Mann", "Rue Trolley de Prévaux", "Rue Valéry Larbaud", "Rue Vivian Maier", "Rue Zadkine", "Rue de Thorins", "Rue de l'Ambroisie", "Rue de l'Aubrac",
+    "Rue de l'Empereur Julien", "Rue de l'Empereur Valentinien", "Rue de la Nativité", "Rue des Cadets de la France Libre", "Rue des Frigos", "Rue des Grands Moulins",
+    "Rue des Pirogues de Bercy", "Rue du Moulin des Lapins", "Rue Élisabeth Vigée Le Brun", "Rue Émile Durkheim", "Terrasse des Négociants", "Villa Méridienne", "Villa Robert Doisneau",
+    "Villa Soutine", "Villa Tolbiac", "Villa de Lourcine", "Voie Léonie Kastner")
 PLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plates.txt")
 letters = lambda name: "".join(filter(str.isalpha, name.lower()))
 IN_1984 = {**{letters(new): old for new, old in THEN.items()}, **{letters(new): "" for new in NAMELESS}}
@@ -479,10 +502,20 @@ def place(r, roads, levels, b, planted, cafes, names, log):
     def height(q, up=T.STEP / 2):
         k = kind(np.array(q))
         z = float(levels.at(np.array([T.DECK if k in (G.BRIDGE, G.BRIDGE_WALK) else T.LOW if k == G.QUAY else T.UPPER]), np.array([q[0]]), np.array([q[1]]))[0]) + up
+        if levels.in_wall([q[0]], [q[1]])[0]:
+            return z
         there = float(PK.looked_up(levels.stand, area, np.array(q[:2])[None])[0])
         return there if .1 < abs(there - z) < 3 else z         # where the triangles are not as smooth as the maps
 
+    ways = [LineString(w["points"][:, :2]) for w in (*roads["lanes"], *roads["turns"]) if len(w["points"]) > 1]
+    ways = STRtree([w for w in ways if w.intersects(shapely.box(*area))])
+
+    def in_lane(q, half):
+        return len(ways.query(Point(q), predicate="dwithin", distance=half + .95)) > 0
+
     def put(what, q, way, room, *more, z=None):
+        if what in STOPS and in_lane(q, STOPS[what]):
+            return                   # a car would hit it
         if room:
             taken.setdefault((int(q[0] // 8), int(q[1] // 8)), []).append((q[0], q[1], room))
             widest[0] = max(widest[0], room)
@@ -565,7 +598,7 @@ def place(r, roads, levels, b, planted, cafes, names, log):
     plates(lines, b, roads, put, {n: i for i, n in enumerate(names)})
     fountains(put, free, kind, WALK, trees)
     out["rails"] = PK.furnish(r, levels, planted, put, height, log)
-    out["guests"] = CF.furnish(cafes, put, height)
+    out["guests"] = CF.furnish(cafes, put, height, in_lane)
     log("  street furniture: " + ", ".join("%d %s" % (len(out[k]), k) for k in KINDS) + "; %d guests" % len(out["guests"]))
     return out
 
