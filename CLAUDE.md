@@ -200,6 +200,7 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 
 - `run_tests.cmd` runs all tests, headless and in parallel, in about 2.5 minutes on the development PC (640 s of processor time). It starts with `tools/ensure_imports.ps1`,
   the check that `play.cmd` and `demo.cmd` make before they start the game, and stops if that fails.
+  The check has Godot import cars, street signs and scripts with a new `class_name` if a pull changed them (5 s; without it, whatever uses the class does not compile).
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
   Only one run at a time on a PC: a second one waits for the first, whichever worktree it starts from, and says whose it is
   (a mutex in `run_tests.ps1`). The wait counts against a time limit, so run it in the background. Two runs at once need 11 GB.
