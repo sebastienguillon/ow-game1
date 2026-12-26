@@ -105,7 +105,7 @@ each model's `colors.html` and `colors.json`. Read-only folders use model-named 
 Run `python tools/vehicle_colors.py --check` to detect missing or stale outputs without writing.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
-`--hour=21`. The full list is at the top of `scripts/game.gd`.
+`--gps=X,Z` (or a Paris landmark name such as `--gps="Tour Eiffel"`), `--hour=21`. The full list is at the top of `scripts/game.gd`.
 
 ## The map: Paris, 1984
 
@@ -133,6 +133,10 @@ of the Père-Lachaise cemetery closes the map.
 
 Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
 North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
+Click any point or landmark (or press **Enter** at the map center) to set a GPS destination; right-click, click the
+active pin again, or press **Backspace** / **Delete** to clear it. Routes follow Paris one-way streets, roundabouts
+and legal turns (and right-hand grid streets in the invented city), draw on both the city map and the minimap, show
+turn-by-turn prompts above the minimap, and reroute automatically off-course.
 Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
 to pan. **Home** shows the whole city again. Press **M** or **Esc** to resume.
 
@@ -228,7 +232,7 @@ and Start opens the pause menu.
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
-| M | pause and open the city map | pause and open the city map |
+| M | pause and open the city map / GPS | pause and open the city map / GPS |
 | Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
 
@@ -265,8 +269,8 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
-  systems/                Camera rig, time of day, saved settings
-  ui/                     HUD, minimap, full city map, pause menu, settings menu
+  systems/                Camera rig, time of day, GPS router, saved settings
+  ui/                     HUD, turn-by-turn GPS card, minimap, full city map, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models, textures and sounds (docs/CREDITS.md)

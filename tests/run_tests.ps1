@@ -7,7 +7,7 @@ $godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
 # Each line is one process, the longest first: started last, a long one would keep the others waiting. Starting Godot takes 4 s, so the
 # short groups share one. A failed check says which car it was.
 $groups = @(
-    'paris_places', 'paris', 'paris_map', 'demo', 'city_sounds', 'game', 'streaming'
+    'paris_places', 'paris', 'paris_map', 'demo', 'city_sounds', 'game', 'gps', 'streaming'
     'rolltop,fiesta,gs,peugeot504,coupe,solara,landau,w123,j7,renault5,renault9'
     'renault11,saab99,golf1,laureate,e21,targa,bx,cinquecento,v8gt,hatch205'
     'budgets,distribution'
