@@ -27,7 +27,7 @@ def parted(ring, t):
     return np.array(out)
 
 
-def cross(m, ring, h, u0, u1, arm, low, roof, high, ridge, skip=None, bays=7, hips=(0, 0), finish=SLATE, cover=LEAD):
+def cross(m, ring, h, u0, u1, arm, low, roof, high, ridge, skip=None, bays=7, hips=(0, 0), finish=SLATE, cover=LEAD, aisles=True):
     """ring: the outline of the aisles; h: half width of the nave; u0, u1: where the apse begins, and the front.
     arm: half width of the transept, its ends; low and high: what side() needs for the walls of the aisles and of the nave;
     roof: how high the roofs of the aisles reach; ridge: that of the nave; hips: how far the ridge ends before each arm's end."""
@@ -37,7 +37,8 @@ def cross(m, ring, h, u0, u1, arm, low, roof, high, ridge, skip=None, bays=7, hi
     for a, b in zip(ring[:-1], ring[1:]):
         if not (skip and skip((a + b) / 2)):
             side(m, a, b, **low)
-    lean(m, ring, inner, low["top"], roof, cover, skip)
+    if aisles:
+        lean(m, ring, inner, low["top"], roof, cover, skip)
     apse = curve(u0, 0, h, 90, 270, bays)
     for a, b in [((u0, -h), (-t, -h)), ((t, -h), (u1, -h)), ((u1, h), (t, h)), ((-t, h), (u0, h)), *zip(apse[:-1], apse[1:])]:
         side(m, a, b, **high)

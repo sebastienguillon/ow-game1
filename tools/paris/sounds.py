@@ -1,5 +1,5 @@
-"""Where the sounds of the city come from (assets/paris/sounds.bin): bell towers, trees, cafes, fountains, the river's edge,
-and whether one walks on stone, gravel or grass.
+"""Where the sounds of the city come from (assets/paris/sounds.bin): bell towers, trees, cafes, fountains, and
+the river's edge.
 
 bake.py does this at the end of every bake.
 The game plays the sounds in scripts/audio/city_sounds.gd; the bells are made by tools/audio/city.py.
@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import box
 
 import churches
+import churches_east
 import churches_west
 import ground as G
 import notre_dame
@@ -23,7 +24,7 @@ import street_things as ST
 # Tower, where its bells hang (in the coordinates of the script that builds it: along, across, up) and the note they strike (Hz).
 BELLS = (("notre_dame", 10.1, -13.55, 50.0, 185.0), ("sulpice", 63.4, -21.4, 45.0, 208.0), ("city_hall", -15.5, -19.3, 40.0, 220.0), ("eustache", 48.0, -14.9, 44.0, 233.0),
     ("germain", 47.2, -.9, 31.0, 262.0), ("bell_tower", 0.0, 0.0, 22.0, 277.0), ("nicolas", 25.0, -14.6, 22.0, 311.0), ("severin", 21.6, -9.0, 25.0, 392.0), ("sorbonne", 0.0, 0.0, 34.0, 415.0),
-    ("sacre_coeur", -55.9, 0.0, 57.0, 164.0))
+    ("sacre_coeur", -55.9, 0.0, 57.0, 164.0), ("ambroise", 38.2, -14.6, 29.0, 233.0), ("croix", 45.6, 0.0, 32.0, 208.0), ("belleville", 29.9, 7.4, 26.0, 247.0), ("joseph", 39.2, 0.2, 22.0, 294.0))
 SHORE = 14.0          # between two places on the river's edge (m)
 
 
@@ -32,7 +33,7 @@ def place_of(name, u, v, high):
     if name == "notre_dame":
         a = notre_dame.AXIS
         return np.array([*(notre_dame.ORIGIN + u * a + v * np.array([-a[1], a[0]])), notre_dame.GROUND + high])
-    for module in (churches, churches_west, palaces):
+    for module in (churches, churches_west, churches_east, palaces):
         if name in module.PLACES:
             x, y, angle, ground = module.PLACES[name][:4]
             if module is churches:
@@ -67,9 +68,8 @@ def read(path):
     return value()
 
 
-def make(water, n, kind, area, out, to_game, write, log=print):
-    """water: the river; n: what the step "roads" of bake.py found; kind: what the ground is made of, every meter. Reads the files of
-    the finished map in the folder `out`."""
+def make(water, n, area, out, to_game, write, log=print):
+    """water: the river; n: what the step "roads" of bake.py found. Reads the files of the finished map in the folder `out`."""
     bells = np.array([[*to_game(place_of(*b[:4])), b[4]] for b in BELLS])
     t = n["planted"]                    # place, height of the ground, height, half width, kind
     trees = np.column_stack([to_game(np.column_stack([t[:, :2], t[:, 2] + .7 * t[:, 3]])), t[:, 4]])
@@ -93,8 +93,6 @@ def make(water, n, kind, area, out, to_game, write, log=print):
             things = read(os.path.join(out, name))["things"].reshape(-1, 8)
             for q in things[things[:, 0] == ST.KINDS.index("wallace")]:
                 fountains.append([q[1] + corner[0], q[2] + 1.2, q[3] + corner[1], 0.0])
-    # What one walks on, every meter: 0 stone or asphalt, 1 gravel, 2 grass.
-    floor = np.where(kind == G.PATH, 1, np.where(np.isin(kind, (G.LAWN, G.GARDEN)), 2, 0)).astype("u1")
-    write("sounds.bin", {"floor": floor.tobytes(), "bells": ("float", np.round(bells, 2)), "trees": ("float", np.round(trees, 1)), "cafes": ("float", np.round(cafes, 2)),
+    write("sounds.bin", {"bells": ("float", np.round(bells, 2)), "trees": ("float", np.round(trees, 1)), "cafes": ("float", np.round(cafes, 2)),
         "shore": ("float", np.round(shore, 1)), "fountains": ("float", np.round(fountains, 2))})
     log("  sounds: %d bell towers, %d trees, %d cafes, %d places at the river, %d fountains" % (len(bells), len(trees), len(cafes), len(shore), len(fountains)))

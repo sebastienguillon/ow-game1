@@ -2,8 +2,8 @@ class_name ParisAround
 extends Node3D
 ## The city as it is seen from afar, always in memory: a light version of all chunks, drawn until ChunkManager has
 ## loaded the chunk itself; the famous buildings, as they are (with pre-baked reach LODs and distance-gated shadows);
-## a kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon with
-## the landmarks that stand out of them. Built once, on worker threads.
+## a kilometre of plain buildings beyond the area, merged into 2 x 2 tile blocks; and the roofs up to the horizon.
+## Built once, on worker threads.
 ##
 ## The light version comes in large pieces, a sheet of the map each: hundreds of chunks on their own would keep the processor
 ## busy. The shaders leave out the chunks that are loaded (patchwork.gdshaderinc).
@@ -232,9 +232,9 @@ func _build_around_block(b: int) -> CityChunk:
 	return t
 
 
+## Which chunk has this number: see number_of() in tools/paris/bake.py.
 static func _key(number: int) -> Vector2i:
-	var across := City.paris.chunk_count().x
-	return City.paris.first_chunk() + Vector2i(number % across, number / across)
+	return Vector2i(number % 1000 - 500, number / 1000 - 500)
 
 
 ## The pictures of a sheet's chunks.
@@ -250,30 +250,10 @@ func _cut(d: Dictionary) -> Dictionary:
 
 ## Builds one far-crown MultiMesh per tree kind from flat local-space rows (used by outer around blocks).
 func _plant_rows(rows: PackedFloat32Array, origin: Vector3, crowns: Array[ArrayMesh]) -> Array:
-	var data: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
-	var bounds: Array[AABB] = [AABB(), AABB(), AABB()]
+	var trees: Array[Dictionary] = []
 	for i in range(0, rows.size(), ParisChunks.TREE):
-		var tree := ParisChunks.tree_at(rows, i, origin)
-		var kind: int = tree["kind"]
-		var p: Vector3 = tree["pos"] - origin
-		var col: Color = tree["color"]
-		var x: float = cos(tree["yaw"]) * tree["wide"]
-		var z: float = sin(tree["yaw"]) * tree["wide"]
-		bounds[kind] = AABB(p, Vector3.ZERO) if data[kind].is_empty() else bounds[kind].expand(p)
-		data[kind].append_array([x, 0.0, z, p.x, 0.0, tree["scale"], 0.0, p.y, -z, 0.0, x, p.z, col.r, col.g, col.b, 1.0])
-	var out: Array = []
-	for kind in data.size():
-		if data[kind].is_empty():
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = crowns[kind]
-		mm.instance_count = data[kind].size() / 16
-		mm.custom_aabb = bounds[kind].grow(7.0).expand(bounds[kind].end + Vector3.UP * 24.0)
-		mm.buffer = data[kind]
-		out.append(mm)
-	return out
+		trees.append(ParisChunks.tree_at(rows, i, origin))
+	return _forest(trees, origin, crowns)
 
 
 ## The trees of a sheet, one MultiMesh per kind, as ParisChunks.plant() puts them into the chunks.
@@ -281,30 +261,53 @@ func _plant(d: Dictionary, t: CityChunk) -> Array:
 	var rows: PackedFloat32Array = d["trees"]
 	var numbers: PackedInt32Array = d["numbers"]
 	var from: PackedInt32Array = d["tree_at"]
-	var data: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
-	var bounds: Array[AABB] = [AABB(), AABB(), AABB()]
+	var trees: Array[Dictionary] = []
 	for c in numbers.size():
 		var origin := Vector3(_key(numbers[c]).x, 0.0, _key(numbers[c]).y) * City.CHUNK
 		for i in range(from[c], from[c + 1]):
-			var tree := ParisChunks.tree_at(rows, i * ParisChunks.TREE, origin)
-			var kind: int = tree["kind"]
-			var p: Vector3 = tree["pos"] - t.origin
+			trees.append(ParisChunks.tree_at(rows, i * ParisChunks.TREE, origin))
+	return _forest(trees, t.origin, _crowns)
+
+
+## Trees of ParisChunks.tree_at() as they are seen from afar, a MultiMesh for each kind there is.
+static func _forest(trees: Array[Dictionary], origin: Vector3, crowns: Array[ArrayMesh]) -> Array:
+	var out: Array = []
+	for kind in crowns.size():
+		var data := PackedFloat32Array()
+		var bounds := AABB()
+		var at := 0
+		data.resize(trees.size() * 16)
+		for tree in trees:
+			if tree["kind"] != kind:
+				continue
+			var p: Vector3 = tree["pos"] - origin
 			var col: Color = tree["color"]
 			var x: float = cos(tree["yaw"]) * tree["wide"]
 			var z: float = sin(tree["yaw"]) * tree["wide"]
-			bounds[kind] = AABB(p, Vector3.ZERO) if data[kind].is_empty() else bounds[kind].expand(p)
-			data[kind].append_array([x, 0.0, z, p.x, 0.0, tree["scale"], 0.0, p.y, -z, 0.0, x, p.z, col.r, col.g, col.b, 1.0])
-	var out: Array = []
-	for kind in data.size():
-		if data[kind].is_empty():
+			bounds = AABB(p, Vector3.ZERO) if at == 0 else bounds.expand(p)
+			data[at] = x
+			data[at + 2] = z
+			data[at + 3] = p.x
+			data[at + 5] = tree["scale"]
+			data[at + 7] = p.y
+			data[at + 8] = -z
+			data[at + 10] = x
+			data[at + 11] = p.z
+			data[at + 12] = col.r
+			data[at + 13] = col.g
+			data[at + 14] = col.b
+			data[at + 15] = 1.0
+			at += 16
+		if at == 0:
 			continue
+		data.resize(at)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _crowns[kind]
-		mm.instance_count = data[kind].size() / 16
-		mm.custom_aabb = bounds[kind].grow(7.0).expand(bounds[kind].end + Vector3.UP * 24.0)
-		mm.buffer = data[kind]
+		mm.mesh = crowns[kind]
+		mm.instance_count = at / 16
+		mm.custom_aabb = bounds.grow(7.0).expand(bounds.end + Vector3.UP * 24.0)
+		mm.buffer = data
 		out.append(mm)
 	return out
 

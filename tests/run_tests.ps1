@@ -7,6 +7,9 @@ $groups = 'paris', 'traffic', 'crowd', 'streaming', 'rolltop', 'fiesta', 'gs', '
 $Only = @($Only -split ',' | Where-Object { $_ })
 if ($Only) { $groups = @($groups | Where-Object { $Only -contains $_ }) }
 if (-not $groups) { Write-Host "No such test group: $Only"; exit 1 }
+# play.cmd and demo.cmd only start the game if this passes, and the groups need the imports too.
+try { & (Join-Path $root 'tools\ensure_imports.ps1') }
+catch { Write-Host "$_`nThe game would not start: tools\ensure_imports.ps1 failed. No tests were run."; exit 1 }
 $logs = Join-Path ([IO.Path]::GetTempPath()) ('ow-game1-tests-' + $PID)
 New-Item -ItemType Directory -Force $logs | Out-Null
 $queue = [Collections.Queue]::new(@($groups))

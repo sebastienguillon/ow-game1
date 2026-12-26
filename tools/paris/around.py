@@ -17,7 +17,7 @@ import parks as PK
 import sources
 import terrain as T
 
-WHOLE = (646600, 6859000, 654600, 6867000)          # in whole squares of TILE
+WHOLE = (646600, 6859000, 656600, 6867000)          # in whole squares of TILE
 TILE = 500
 
 
@@ -126,13 +126,13 @@ def roofs(B, lines, h):
 
 
 def land(area, h, without=None):
-    """The ground in triangles of up to 25 m, with the river cut out of it: of an area, or of what is left of it without another one.
-    Returns the triangles, their kinds, and the walls of the banks."""
+    """The ground in triangles of up to 25 m, with the river cut out of it: of an area, or of what is left of it without another one (then
+    with the water of the canal, which crossings.py draws inside the area). Returns the triangles, their kinds, and the walls of the banks."""
     water = shapely.union_all([Polygon([q[:2] for q in poly[0]], [[q[:2] for q in r] for r in poly[1:]]).buffer(0)
         for g, p in sources.layer("surface_hydrographique") if p["nature"] in ("Ecoulement naturel", "Canal") and p["position_par_rapport_au_sol"] == "0"
         for poly in g["coordinates"]]).simplify(0.5)
     inner = box(*without) if without else Polygon()
-    dry = box(*area).difference(shapely.union_all([water, inner]))
+    dry = box(*area).difference(shapely.union_all([water, G.lake().simplify(.5), inner]))
     smooth = T.ndimage.percentile_filter(h.ground[::2 * h.scale, ::2 * h.scale], 70, size=5)       # 2 m per pixel: the street, not the quays below it
     level = lambda q: T.ndimage.map_coordinates(smooth, [(h.y1 - q[:, 1]) / 2 - 0.5, (q[:, 0] - h.x0) / 2 - 0.5], order=1, mode="nearest")
     shapely.prepare(dry)
@@ -146,6 +146,12 @@ def land(area, h, without=None):
     shapely.prepare(parks)
     kind = np.where(shapely.contains_xy(parks, *c.mean(axis=1).T), G.GARDEN, G.STREET)
 
+    if without:
+        for reach, z in G.canal()[0]:
+            q = T.flat(reach.simplify(.5).intersection(box(*area)).difference(inner))
+            c = shapely.get_coordinates(shapely.constrained_delaunay_triangles(shapely.segmentize(q, 50))).reshape(-1, 4, 2)[:, :3]
+            pos = np.concatenate([pos, np.dstack([c, np.full(c.shape[:2], z)])])
+            kind = np.append(kind, np.full(len(c), G.WATER))
     banks = []
     for ring in shapely.get_rings(shapely.orient_polygons(shapely.get_parts(shapely.segmentize(water, 25)))):
         q = shapely.get_coordinates(ring)

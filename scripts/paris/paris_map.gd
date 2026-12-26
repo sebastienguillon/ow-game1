@@ -1,6 +1,6 @@
 class_name ParisMap
 extends RefCounted
-## Paris in 1984, from the Arc de Triomphe to République and from Montmartre to Montparnasse, at true size.
+## Paris in 1984, from the Arc de Triomphe to Père-Lachaise and from Montmartre to Montparnasse, at true size.
 ##
 ## Everything comes from the files that tools/paris/bake.py makes out of public survey data. City asks
 ## this class instead of its own rules when `City.paris` is set. Positions: x east, z south, y above
@@ -13,6 +13,11 @@ const START_VIEW := Vector3(238.0, 0.0, 133.0)
 const LAMP_CELL := 40.0
 const STREET_CELL := 4.0
 const RIVER := -1.0                       ## Level of the Seine.
+const NEAR := 450.0                       ## Sheets of the ground this close to the player are loaded ahead (m)...
+const GONE := 900.0                       ## ...and those further away than this are let go.
+const STONE := 0                          ## What one walks on, see floor_at().
+const GRAVEL := 1
+const GRASS := 2
 
 var corner := Vector2.ZERO                ## North-west corner of the map.
 var size := Vector2.ZERO                  ## Its width (x) and depth (z).
@@ -27,7 +32,11 @@ var _streets := PackedStringArray()
 var _lamps := {}                          ## Vector2i -> [Vector4: where a lamp's light comes from, its strength]
 var landmarks := 0                        ## Files with famous buildings.
 var _keys := {}                           ## Vector2i -> true, the chunks there are.
-var _ground: Array[PackedByteArray] = []  ## Height to stand on, every 50 cm, in cm (16 bit): one array for each sheet of the map, row by row.
+var _ground: Array[PackedByteArray] = []  ## Height to stand on, every 50 cm, in cm (16 bit): one array for each sheet of the map, row by row. Empty: not loaded.
+var _floor: Array[PackedByteArray] = []   ## What one walks on, every meter, by sheet as well.
+var _coming := {}                         ## Sheets being read ahead: number -> task.
+var _read: Array[Dictionary] = []         ## What those tasks found.
+var _followed := Vector3(INF, 0.0, 0.0)   ## Where the player was when follow() last looked.
 var _sheet := Vector2i.ONE                ## Heights per sheet. Each has one more row and column, the first ones of its neighbours.
 var _across := 0                          ## Sheets in a row.
 var _last := Vector2.ZERO                 ## The last place between two heights.
@@ -68,6 +77,9 @@ func _open_sheets(sheet: Vector2i) -> void:
 	var count := _across * int(size.y) / sheet.y
 	var parts: Array[Dictionary] = []
 	parts.resize(count)
+	_ground.resize(count)
+	_floor.resize(count)
+	_read.resize(count)
 	var job := WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i] = read("sheet_%d_%d.bin" % [i % _across, i / _across]), count, -1, true, "Paris sheets")
 	WorkerThreadPool.wait_for_group_task_completion(job)
 	var light := Image.create_empty(int(size.x), int(size.y), false, Image.FORMAT_RGH)
@@ -76,16 +88,65 @@ func _open_sheets(sheet: Vector2i) -> void:
 		picture = Image.create_empty(int(size.x) / 2, int(size.y) / 2, false, Image.FORMAT_RGB8)
 	for i in count:
 		var at := Vector2i(i % _across, i / _across) * sheet
-		_ground.append(parts[i]["ground"])
 		light.blit_rect(Image.create_from_data(sheet.x, sheet.y, false, Image.FORMAT_RGH, parts[i]["street"]), Rect2i(Vector2i.ZERO, sheet), at)
 		if picture != null:
 			picture.blit_rect(Image.create_from_data(sheet.x / 2, sheet.y / 2, false, Image.FORMAT_RGB8, parts[i]["plan"]), Rect2i(Vector2i.ZERO, sheet / 2), at / 2)
-		# Release each sheet's source images as the composite fills. Only the ground stays in memory.
+		# Release each sheet's source images as the composite fills.
 		parts[i].clear()
 	street = ImageTexture.create_from_image(light)
 	if picture != null:
 		picture.generate_mipmaps()
 		plan = ImageTexture.create_from_image(picture)
+
+
+## Call it as the player moves: reads the ground of the sheets around `p` ahead of time, on worker threads, and lets go of those far
+## away. However large the city is, four of them are in memory at most, or some more for a moment when something looks at the ground elsewhere.
+func follow(p: Vector3) -> void:
+	for i: int in _coming.keys():
+		if WorkerThreadPool.is_task_completed(_coming[i]):
+			_take(i)
+	if p.distance_squared_to(_followed) < 2500.0:
+		return
+	_followed = p
+	var at := Vector2(p.x, p.z)
+	var side := Vector2(_sheet) * 0.5
+	for i in _ground.size():
+		var from := corner + Vector2(sheet_at(i)) * side
+		var away := at.distance_to(at.clamp(from, from + side))
+		if away > GONE:
+			if not _coming.has(i):
+				_ground[i] = PackedByteArray()
+				_floor[i] = PackedByteArray()
+		elif away < NEAR and _ground[i].is_empty() and not _coming.has(i):
+			_coming[i] = WorkerThreadPool.add_task(_read_ground.bind(_read, i, _ground_file(i)), false, "Paris ground")
+
+
+func _ground_file(i: int) -> String:
+	return "ground_%d_%d.bin" % [i % _across, i / _across]
+
+
+## Static, so that no thread holds on to the map.
+static func _read_ground(into: Array[Dictionary], i: int, file: String) -> void:
+	into[i] = read(file)
+
+
+## The ground of a sheet that is needed now, whether it is on its way or not.
+func _take(i: int) -> void:
+	if _coming.has(i):
+		WorkerThreadPool.wait_for_task_completion(_coming[i])
+		_coming.erase(i)
+	else:
+		_read[i] = read(_ground_file(i))
+	_ground[i] = _read[i]["ground"]
+	_floor[i] = _read[i]["floor"]
+	_read[i] = {}
+
+
+## Waits for what is still being read. The game calls it when it lets go of the map.
+func close() -> void:
+	for id: int in _coming.values():
+		WorkerThreadPool.wait_for_task_completion(id)
+	_coming.clear()
 
 
 ## A file of tools/paris/bake.py. Thread-safe.
@@ -149,7 +210,19 @@ func holds(x: float, z: float) -> bool:
 	return x > corner.x and z > corner.y and x < corner.x + size.x and z < corner.y + size.y
 
 
-## Height of the ground, of a bridge if there is one.
+## What one walks on: STONE (asphalt, too), GRAVEL or GRASS.
+func floor_at(p: Vector3) -> int:
+	if not holds(p.x, p.z):
+		return STONE
+	var side := _sheet / 2
+	var at := Vector2i(int(p.x - corner.x), int(p.z - corner.y))
+	var i := at.y / side.y * _across + at.x / side.x
+	if _floor[i].is_empty():
+		_take(i)
+	return _floor[i][at.y % side.y * side.x + at.x % side.x]
+
+
+## Height of the ground, of a bridge if there is one. Only for the main thread: it may have to read the sheet first.
 func ground_height(x: float, z: float) -> float:
 	var u := clampf((x - corner.x) * 2.0 - 0.5, 0.0, _last.x)
 	var v := clampf((z - corner.y) * 2.0 - 0.5, 0.0, _last.y)
@@ -160,6 +233,9 @@ func ground_height(x: float, z: float) -> float:
 	var a := i / _sheet.x
 	var b := j / _sheet.y
 	var g := _ground[b * _across + a]
+	if g.is_empty():
+		_take(b * _across + a)
+		g = _ground[b * _across + a]
 	var row := _sheet.x + 1
 	var at := ((j - b * _sheet.y) * row + i - a * _sheet.x) * 2
 	var below := at + row * 2
