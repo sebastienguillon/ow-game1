@@ -12,6 +12,7 @@ extends Node3D
 ##   --city=invented our own city instead of Paris
 ##   --map-km=16     size of that city (default 4)
 ##   --at=X,Z        start near that position, in meters
+##   --gps=X,Z       start with a GPS route to that position or Paris landmark name
 ##   --cars=N --peds=N   size of the traffic and of the crowd
 ##   --perf          print frame-time stats every few seconds (see also tests/bench.gd)
 ##   --novsync       uncapped frame rate (to measure performance)
@@ -36,6 +37,7 @@ var signals: ParisSignals          ## Only in Paris.
 var around: ParisAround            ## Only in Paris.
 var sounds: CarSounds
 var city_sounds: CitySounds
+var gps: GpsRouter
 var vehicle: Vehicle = null        ## The vehicle the player is driving.
 var last_vehicle: Vehicle = null
 var demo := false
@@ -180,6 +182,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.set_help_text(_help_text())
+	gps = GpsRouter.new()
 	if City.paris != null:
 		_arrondissement = ParisDistricts.at(player.global_position)
 		if _arrondissement > 0:
@@ -209,10 +212,15 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(args["shots"])
 	if args.has("yaw"):
 		rig.yaw = deg_to_rad(float(args["yaw"]))
+	if args.has("gps"):
+		_apply_gps_arg(String(args["gps"]))
 
 
 func _exit_tree() -> void:
+	if gps != null:
+		gps.close()
 	if City.paris != null:
+		City.paris.close()
 		City.paris = null
 		ParisMap.unpublish()
 	# While driving, the player is out of the tree: free it ourselves.
@@ -236,7 +244,7 @@ func _help_text() -> String:
 		"%s  enter / exit a vehicle (any car: walk up to it)" % k.call("interact"),
 		"%s  horn      %s  flip your car      %s  +1 hour" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
 		"Mouse  look      %s  view from behind the car" % k.call("center_camera"),
-		"%s  map      Esc  pause / settings / quit" % k.call("toggle_map"),
+		"%s  map / GPS      Esc  pause / settings / quit" % k.call("toggle_map"),
 		"F1  this help      F3  stats      F11  fullscreen",
 	])
 
@@ -305,6 +313,8 @@ func _set_focus(p: Vector3) -> void:
 		guests.hour = tod.hour
 	if around != null:
 		around.focus = p
+	if City.paris != null:
+		City.paris.follow(p)
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))
 	if at == _planes_at:
 		return
@@ -346,6 +356,7 @@ func _process(delta: float) -> void:
 	_check_falls()
 	_update_headlights()
 	_update_arrondissement(delta)
+	_update_gps(delta)
 	_update_hud()
 	if args.has("perf"):
 		_track_perf(delta)
@@ -535,9 +546,12 @@ func _update_hud() -> void:
 			hud.place_label.text = ""
 	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
 	mm.heading_yaw = atan2(-f.x, -f.z)
+	mm.driving = vehicle != null
 	mm.traffic = traffic.drivers
 	mm.marked = last_vehicle if last_vehicle != vehicle else null
+	mm.gps = gps
 	mm.refresh()
+	hud.update_gps(gps)
 	if hud.show_stats:
 		hud.stats_label.text = "%d fps   %d draw calls   chunks %d (+%d queued)   cars %d (%d physics)   peds %d\npos %.0f, %.0f   zone %s" % [
 			Engine.get_frames_per_second(),
@@ -546,6 +560,36 @@ func _update_hud() -> void:
 			target.global_position.x, target.global_position.z,
 			_zone_name(City.block_zone(City.block_of(target.global_position))) if City.paris == null else "Paris",
 		]
+
+
+func _update_gps(delta: float) -> void:
+	if gps == null or not gps.active:
+		return
+	var target: Node3D = vehicle if vehicle != null else player
+	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
+	var arrived := gps.update(target.global_position, Vector2(f.x, f.z), vehicle != null, delta)
+	if not arrived.is_empty():
+		hud.show_gps_arrived(arrived)
+
+
+func _apply_gps_arg(spec: String) -> void:
+	var target: Node3D = vehicle if vehicle != null else player
+	var f := -target.global_transform.basis.z if vehicle != null else -player.visual.global_transform.basis.z
+	var dest := Vector2.ZERO
+	var label := ""
+	if City.paris != null:
+		var places := CityMap.PLACES.merged(CityMap.LOCAL_PLACES)
+		for pname: String in places:
+			if pname.to_lower() == spec.to_lower():
+				dest = places[pname]
+				label = pname
+				break
+	if label.is_empty():
+		var parts := spec.split_floats(",")
+		if parts.size() < 2:
+			return
+		dest = Vector2(parts[0], parts[1])
+	gps.set_destination(target.global_position, Vector2(f.x, f.z), dest, label, vehicle != null)
 
 
 func _update_arrondissement(delta: float) -> void:

@@ -1,7 +1,7 @@
 # OW Game 1
 
 An open-world sandbox prototype set in Paris in 1984. Explore the city at street level, on foot or by car, from the
-Eiffel Tower to the Marais. The game combines arcade driving with busy traffic, crowds on the sidewalks and a day/night
+Eiffel Tower to Père-Lachaise. The game combines arcade driving with busy traffic, crowds on the sidewalks and a day/night
 cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
@@ -9,6 +9,10 @@ cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 Climb through [Square Willette](docs/screenshots/37-square-willette.jpg) to [Sacré-Cœur](docs/screenshots/33-sacre-coeur.jpg),
 walk past the windmills of [Place Blanche](docs/screenshots/34-place-blanche.jpg) and [Rue Lepic](docs/screenshots/35-le-radet.jpg),
 or drive under [Métro line 2 at Barbès](docs/screenshots/36-barbes.jpg).
+
+In the east, circle the column at the [Bastille](docs/screenshots/38-bastille.jpg), pass the clock tower of the [Gare de Lyon](docs/screenshots/39-gare-de-lyon.jpg)
+and the [Rotonde de la Villette](docs/screenshots/40-rotonde.jpg), cross the [lift bridge of Rue de Crimée](docs/screenshots/41-crimee.jpg) and walk through the
+[Buttes-Chaumont](docs/screenshots/42-buttes-chaumont.jpg) and [Père-Lachaise](docs/screenshots/43-pere-lachaise.jpg).
 
 In the north, visit the [Palais Garnier](docs/screenshots/29-palais-garnier.jpg),
 [Parc Monceau](docs/screenshots/30-parc-monceau.jpg), [Gare du Nord](docs/screenshots/31-gare-du-nord.jpg)
@@ -39,7 +43,7 @@ To add options, open a terminal in this folder and type `.\play.cmd`
 | `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
-| `run_tests.cmd` | Headless tests, about 80 s |
+| `run_tests.cmd` | Headless tests, about 2.5 minutes; waits if another worktree is running them |
 | `bench.cmd` | Frame-time benchmark in a real window |
 
 Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git, though: in a fresh clone, download
@@ -101,28 +105,38 @@ each model's `colors.html` and `colors.json`. Read-only folders use model-named 
 Run `python tools/vehicle_colors.py --check` to detect missing or stale outputs without writing.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
-`--hour=21`. The full list is at the top of `scripts/game.gd`.
+`--gps=X,Z` (or a Paris landmark name such as `--gps="Tour Eiffel"`), `--hour=21`. The full list is at the top of `scripts/game.gd`.
 
 ## The map: Paris, 1984
 
-The playable city covers **6 × 5.6 km** (33.6 km²). From Notre-Dame you can cross the Île Saint-Louis, drive east through
+The playable city covers **8 × 5.6 km** (44.8 km², two fifths of Paris). From Notre-Dame you can cross the Île Saint-Louis, drive east through
 the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
 lead to the bridges and locks of the Canal Saint-Martin. The Trocadéro and the Étoile mark the west of the map.
 On the Left Bank, climb Rue Soufflot to the Panthéon, walk south through the Jardin du Luxembourg towards the
 Observatoire, or follow Boulevard du Montparnasse west towards the tower. Pont d'Austerlitz crosses the Seine
 beside the Jardin des Plantes.
 
-Head north from the Louvre along Avenue de l’Opéra to the Palais Garnier. Farther west, the gates beside the
+Head north from the Louvre along Avenue de l’Opéra to the Palais Garnier, and on to the two courts of Gare Saint-Lazare. Farther west, the gates beside the
 Rotonde de Chartres lead into Parc Monceau. Follow the boulevards east through Pigalle to Gare du Nord and
 Gare de l’Est, cross the railway tracks on Rue La Fayette and head for Pont Eugène-Varlin on the Canal Saint-Martin.
 
 From Place de Clichy, head past the red windmill at Place Blanche and follow Rue Lepic uphill to Le Radet.
-For the view over Paris, climb through Square Willette to the arches of Sacré-Cœur. To the east, the elevated
+For the view over Paris, climb the steps of Square Willette or Rue Foyatier beside it to the arches of Sacré-Cœur. To the east, the elevated
 Métro follows Boulevard de la Chapelle above the railway yards. To the west, the paths of Square des Batignolles
 wind around a pond beside the tracks.
 
+In the east, traffic circles the Colonne de Juillet at the Bastille, where the old station of the line to Vincennes still stands and
+the opera does not. Its disused viaduct runs along Avenue Daumesnil, past the clock tower of the Gare de Lyon. The Canal Saint-Martin comes
+out of its tunnel at République and climbs from lock to lock to the Rotonde at La Villette, where Métro line 2 passes above it. Uphill
+from there lie the Buttes-Chaumont, with a temple on a rock in the lake and two bridges that lead to it, and Belleville. The western half
+of the Père-Lachaise cemetery closes the map.
+
 Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
 North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
+Click any point or landmark (or press **Enter** at the map center) to set a GPS destination; right-click, click the
+active pin again, or press **Backspace** / **Delete** to clear it. Routes follow Paris one-way streets, roundabouts
+and legal turns (and right-hand grid streets in the invented city), draw on both the city map and the minimap, show
+turn-by-turn prompts above the minimap, and reroute automatically off-course.
 Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
 to pan. **Home** shows the whole city again. Press **M** or **Esc** to resume.
 
@@ -144,6 +158,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 | Tour Montparnasse | `--at=-1790,1240 --yaw=-166` |
 | Jardin des Plantes | `--at=1194,1211 --yaw=110` |
 | Palais Garnier | `--at=-972,-1739 --yaw=11` |
+| Gare Saint-Lazare | `--at=-1552,-2378 --yaw=10` |
 | Parc Monceau | `--at=-2666,-2856 --yaw=8` |
 | Place Pigalle | `--at=-610,-3086 --yaw=-20` |
 | Gare du Nord | `--at=676,-2821 --yaw=-18` |
@@ -151,25 +166,43 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 | Place Blanche | `--at=-971,-3282 --yaw=-9` |
 | Le Radet | `--at=-593,-3652 --yaw=44` |
 | Square Willette | `--at=-146,-3329 --yaw=6` |
+| Rue Foyatier | `--at=-216,-3357 --yaw=4` |
 | Sacré-Cœur | `--at=-172,-3528 --yaw=4` |
 | Boulevard de la Chapelle | `--at=435,-3255 --yaw=-96` |
+| Place de la Bastille | `--at=1624,195 --yaw=-66` |
+| Gare de Lyon | `--at=1860,1037 --yaw=-125` |
+| Avenue Daumesnil, beside the viaduct | `--at=2259,936 --yaw=-51` |
+| Place du Colonel-Fabien | `--at=1946,-2623 --yaw=126` |
+| Métro Jaurès and the Rotonde de la Villette | `--at=1848,-3087 --yaw=30` |
+| The lift bridge of Rue de Crimée | `--at=2520,-3718 --yaw=32` |
+| Buttes-Chaumont | `--at=2733,-2702 --yaw=4` |
+| Belleville | `--at=3218,-2183 --yaw=4` |
+| Notre-Dame-de-la-Croix | `--at=2857,-1470 --yaw=-68` |
+| Père-Lachaise | `--at=3165,-588 --yaw=-71` |
 
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards and elevated Métro are scenery. Cars and pedestrians can cross the yards on the road bridges. Two other crossings,
-  Rue de Bellefond at Rue Pierre Semard and Rue du Rocher at Rue de Madrid, meet at a single level in the game.
+- The railway yards and elevated Métro are scenery. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+  Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
+- The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
+  are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
+- Street plates carry the names of 1984. Streets that opened or got their name later have no plate.
+- **Outdoor stairs** are where the city's survey has them, step by step, from Montmartre to the slopes of Passy. In the parks, which the survey
+  leaves out, and where it has gaps, they follow the footpaths that are marked as stairs.
 - The parks follow the survey's footpaths. Hand-drawn lawns, flower beds and pools fill the space between them,
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
-- About 4,100 cafés have a terrace where the sidewalk leaves enough room for people to pass.
-  The terraces can seat over 39,000 guests. They fill up in the morning and empty after midnight.
+- About 4,900 cafés have a terrace where the sidewalk leaves enough room for people to pass.
+  The terraces can seat over 56,000 guests. They fill up in the morning and empty after midnight.
 - **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, the Eiffel Tower, the Arc de Triomphe, the obelisk
   and the fountains of Place de la Concorde, the Madeleine, the dome of the Invalides, the front of the Palais Bourbon, the pylons of the Pont
   Alexandre III with their winged horses, the column of Place Vendôme, the Louvre with its courts and the triumphal arch before it, the Institut, the Luxembourg, the Palais-Royal with its arcades, the round corn exchange, the city hall, the town hall by the Louvre, the
   towers of the Conciergerie, Tour Saint-Jacques, the Panthéon, Tour Montparnasse, the fountain of Place Saint-Sulpice, the Monument à la République,
-  the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the Palais Garnier, Gare du Nord, Gare de l’Est,
-  the Rotonde de Chartres and the Naumachie in Parc Monceau, two Montmartre windmills, the bridges with their arches, and ten
-  churches: Sacré-Cœur, Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
+  the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the Palais Garnier, Gare Saint-Lazare, Gare du Nord, Gare de l’Est,
+  the Rotonde de Chartres and the Naumachie in Parc Monceau, two Montmartre windmills, the bridges with their arches, the Colonne de Juillet, the old station of the Bastille and its
+  viaduct, the Gare de Lyon, the Rotonde de la Villette, the glass dome at Place du Colonel-Fabien, the lift bridge of Rue de Crimée, the temple and the
+  bridges of the Buttes-Chaumont, the town hall of the 19th arrondissement, two lines of the Métro in the open air, and fourteen
+  churches: Notre-Dame-de-la-Croix, Saint-Ambroise, Saint-Jean-Baptiste-de-Belleville, Saint-Joseph-des-Nations, Sacré-Cœur, Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
   Saint-Julien-le-Pauvre, the Sorbonne's chapel and that of the Institut.
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
   looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
@@ -199,7 +232,7 @@ and Start opens the pause menu.
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
-| M | pause and open the city map | pause and open the city map |
+| M | pause and open the city map / GPS | pause and open the city map / GPS |
 | Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
 
@@ -236,8 +269,8 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
-  systems/                Camera rig, time of day, saved settings
-  ui/                     HUD, minimap, full city map, pause menu, settings menu
+  systems/                Camera rig, time of day, GPS router, saved settings
+  ui/                     HUD, turn-by-turn GPS card, minimap, full city map, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models, textures and sounds (docs/CREDITS.md)
@@ -255,9 +288,11 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
-- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 840 chunks in 42 large pieces. It
+- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 1,120 chunks in 56 large pieces. It
   fills the view while detailed chunks stream in. Tour Montparnasse keeps its curved profile in the distance with
   536 triangles instead of 5,972. The map loader releases each sheet's temporary images as it assembles the city map.
+- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 56 pieces. Only the sheets within 450 m of the player are in memory; a
+  worker thread reads them ahead.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
 - **The crowd is arrays, not nodes.** Everyone is drawn as instances of a few meshes. Someone hit by a car
@@ -302,7 +337,7 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   to you someone says a sentence in French. Blackbirds sing at dawn and at dusk, sparrows chirp by day, swifts race over the
   roofs in the evening, and at night all of them are silent. Leaves rustle in the wind, the river laps at the quays, fountains
   splash. Traffic too far away to be heard car by car is a rumble from where most of it drives.
-- **Bells ring in ten real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
+- **Bells ring in fourteen real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
   whoever loses a car to you calls "Au voleur !".
@@ -541,6 +576,118 @@ the same street. At Notre-Dame, loading took 0.29 s longer on average and video 
 Both versions had occasional frames above 16.7 ms and Godot reported resources still in use at shutdown
 on the second 24 km² Notre-Dame run and the 28.8 km² drives from Gare du Nord and Avenue de l’Opéra.
 
+### Montmartre expansion
+
+The climb to Sacré-Cœur adds another 800 m across the north of the map. On 2026-12-25, two alternating
+pairs of `drive` runs from Notre-Dame compared the previous map with the 33.6 km² city. An additional pair
+started on Avenue de l’Opéra (`--at=-972,-1739`). The two drives in the new districts started on
+Rue du Cardinal Dubois (`--at=-170,-3499`) and Boulevard de la Chapelle (`--at=435,-3255`).
+Godot 4.8 ran on an Apple M4 Max using Metal at 1600 × 900 with vsync off, 120 cars and 400 pedestrians.
+Each run measured 10 seconds after a 6-second warm-up.
+
+| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|
+| Notre-Dame, 28.8 km² | 5.48 / 4.86 | 9.83 / 10.45 | 34.63 / 10.85 | 658 / 661 | 1,466 |
+| Notre-Dame, 33.6 km² | 5.64 / 5.49 | 10.66 / 10.63 | 11.10 / 11.06 | 732 | 1,631 |
+| Avenue de l’Opéra, 28.8 km² | 4.98 | 10.31 | 10.72 | 653 | 1,466 |
+| Avenue de l’Opéra, 33.6 km² | 5.42 | 10.59 | 10.96 | 728 | 1,631 |
+| Rue du Cardinal Dubois, 33.6 km² | 5.70 | 10.43 | 10.58 | 742 | 1,663 |
+| Boulevard de la Chapelle, 33.6 km² | 5.46 | 10.49 | 10.76 | 733 | 1,631 |
+
+From Notre-Dame the car followed Rue de la Cité on the smaller map and turned onto Quai du Marché Neuf
+on the larger one. Loading took 0.39 s longer on average and video memory increased by 165 MiB.
+Screenshots confirmed that the car moved in all eight runs and followed the same street in both
+Avenue de l’Opéra runs. On that route the 99th percentile increased by 0.28 ms. Godot reported
+resources still in use at shutdown on the second 28.8 km² Notre-Dame run, both 33.6 km² Notre-Dame
+runs and the 33.6 km² Avenue de l’Opéra run.
+
+### The 33.6 km² city on Windows
+
+On 2026-12-25 the RTX 2060 Super machine with the i7-3770 compared the 19.2 km² city (commit 09cc0c0b3) with the
+33.6 km² one (801c6b547), alternating: `drive` with 120 cars and 400 pedestrians, 2560 × 1421. Other programs used 8 to 24% of
+the processor. Values of several runs are separated by slashes.
+
+| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, 19.2 km² | 10.5 / 9.8 / 10.7 | 13.45 / 13.77 / 12.04 | 19.91 / 63.99 / 18.57 | 8.52 / 8.65 / 8.06 | 5.21 / 5.42 / 4.33 | 564 / 559 / 565 | 1,327 / 1,313 / 1,327 |
+| Notre-Dame, 33.6 km² | 12.6 / 11.8 / 12.0 | 13.76 / 12.76 / 11.97 | 17.64 / 19.20 / 13.69 | 9.53 / 8.84 / 8.81 | 4.40 / 4.43 / 4.13 | 786 / 785 / 784 | 1,654 / 1,646 / 1,645 |
+| Montmartre, 33.6 km² | 12.1 | 12.31 | 14.43 | 8.64 | 4.50 | 792 | 1,677 |
+| Boulevard de la Chapelle, 33.6 km² | 11.5 | 11.76 | 13.51 | 7.85 | 4.70 | 783 | 1,655 |
+| Gare du Nord, 33.6 km² | 12.7 | 13.12 | 14.93 | 9.08 | 4.78 | 779 | 1,648 |
+| Rue Soufflot, 33.6 km² | 12.5 | 12.06 | 13.83 | 8.45 | 4.15 | 780 | 1,650 |
+
+With vsync at 60 Hz neither city dropped a frame from Notre-Dame (two runs of 1,200 frames each). The new districts dropped 2 of
+about 7,200 frames, both in one of two runs on Boulevard de la Chapelle: a physics tick of 13 ms, 8 ms of it for the cars. `rush` had a
+99th percentile of 12.62 / 10.85 ms on the small map and 12.28 ms on the large one; two more runs on the large map were
+disturbed (single frames of 172 and 395 ms, and the window changed its size). So the larger map costs about 2 s of loading, 220 MiB of memory and 330 MiB of
+video memory, but no frame time that can be told from the spread between runs.
+
+### What the larger map keeps in video memory
+
+Between 28.8 and 33.6 km² the reported video memory jumps by 197 MiB from Notre-Dame, but only 71 MiB of that is in use (`RENDER_TEXTURE_MEM_USED`
+and `RENDER_BUFFER_MEM_USED`, Apple M4 Max, the same in two runs each): the driver reserves memory in large blocks. What grows with the map:
+
+| MiB | 28.8 km² | 33.6 km² |
+|---|---|---|
+| Street name plates (`names.png`) | 92.1 | 110.0 |
+| Heights and street light (`City.paris.street`) | 109.9 | 128.2 |
+| Plan (`City.paris.plan`) | 27.5 | 32.0 |
+| All buffers, with the city from afar | 480.5 | 508.5 |
+
+The plates were not compressed. With S3TC they take 52.9 MiB and are still sharp from 2 m away.
+
+### Gare Saint-Lazare, outdoor stairs and the names of 1984
+
+The station has 70,507 triangles, the 304 flights of steps on the whole map have 4,257 steps and 49,384 triangles. Two alternating pairs of `drive`
+per place compared the city before (801c6b547) and after, on an Apple M4 Max at 1600 × 900 with vsync off, 120 cars and 400 pedestrians,
+10 seconds after a 6-second warm-up. Docker and a browser were running.
+
+| Start and version | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, before | 5.46 / 5.52 | 11.74 / 13.43 | 25.66 / 24.75 | 5.01 / 4.40 | 1.48 / 1.49 | 734 | 1,631 |
+| Notre-Dame, after | 5.26 / 5.32 | 12.37 / 13.29 | 18.43 / 18.57 | 4.70 / 4.74 | 1.46 / 1.53 | 736 | 1,546 |
+| Rue du Cardinal Dubois, before | 5.79 / 5.97 | 12.34 / 9.97 | 56.40 / 18.93 | 5.20 / 7.83 | 1.60 / 1.59 | 740 / 768 | 1,663 |
+| Rue du Cardinal Dubois, after | 5.61 / 5.51 | 11.19 / 9.77 | 16.78 / 14.98 | 5.94 / 6.84 | 1.47 / 1.49 | 743 / 741 | 1,546 |
+| Rue Saint-Lazare, before | 5.88 / 5.94 | 10.97 / 12.15 | 16.88 / 46.41 | 6.81 / 5.45 | 1.80 / 1.53 | 726 | 1,631 |
+| Rue Saint-Lazare, after | 5.84 / 6.04 | 10.19 / 12.33 | 19.42 / 18.63 | 6.92 / 6.51 | 1.46 / 1.61 | 729 | 1,546 |
+
+The differences in frame time are within the spread between runs. Video memory falls by 85 to 117 MiB. Screenshots of one more run per place confirmed that
+the car moves. This version has not been measured on Windows.
+
+### Loading the city from afar on all cores
+
+The light version of the city was built on all threads, but no faster than on one: 3.4 s for 42 sheets, 152 landmarks and the
+kilometre around them. The threads waited for each other, because the code made thousands of small arrays (`append_array([a, b, c, d])`) and
+read variables of another object in its loops, for which Godot takes a lock each time. `ParisFacades` now fills whole arrays itself, and the
+result is the same to the last number. Apple M4 Max, 33.6 km², from the start of the engine to the third frame, three alternating pairs:
+
+| Version | Building the city from afar | Start to third frame |
+|---|---|---|
+| Before | 3.4 s | 5.76 / 5.76 / 6.08 s |
+| After | 0.35 s | 2.71 / 2.72 / 2.76 s |
+
+### Eastern Paris to Père-Lachaise
+
+Two more kilometres in the east, 280 chunks. On 2026-12-25, three alternating pairs of `drive` from Notre-Dame compared the 33.6 km² city (88acf53be) with the
+44.8 km² one, and two drives each started in four new places (Bastille `--at=1624,195`, Jaurès `--at=1848,-3087`, Belleville `--at=3218,-2183` and
+Père-Lachaise `--at=3165,-588`). Apple M4 Max with Metal at 1600 × 900, vsync off, 120 cars and 400 pedestrians, 10 seconds after a 6-second warm-up. Docker and a
+browser were running.
+
+| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, 33.6 km² | 2.42 / 2.38 / 2.38 | 10.29 / 10.16 / 9.82 | 17.46 / 52.16 / 20.49 | 4.80 / 4.41 / 4.43 | 1.97 / 1.80 / 1.87 | 735 | 1,546 |
+| Notre-Dame, 44.8 km² | 2.78 / 2.56 / 2.56 | 9.75 / 9.85 / 10.24 | 18.57 / 18.57 / 65.95 | 4.23 / 4.31 / 4.48 | 1.78 / 1.78 / 1.72 | 544 | 1,721 |
+| Bastille | 2.56 / 2.59 | 9.12 / 8.74 | 18.52 / 18.71 | 4.52 / 4.55 | 1.70 / 1.74 | 567 | 1,721 |
+| Jaurès | 2.55 / 2.58 | 10.03 / 8.66 | 21.58 / 17.53 | 4.63 / 4.89 | 1.76 / 1.70 | 558 | 1,721 |
+| Belleville | 2.57 / 2.65 | 10.14 / 10.12 | 24.35 / 17.22 | 4.43 / 5.65 | 1.85 / 1.80 | 545 / 543 | 1,753 |
+| Père-Lachaise | 2.51 / 2.64 | 8.41 / 7.76 | 17.65 / 17.40 | 5.67 / 5.64 | 1.98 / 1.96 | 548 / 550 | 1,721 |
+
+A frame and a tick take as long as before. Loading takes about 0.2 s longer. The memory shrinks by 190 MiB although the map grew by a third, because the heights to
+stand on are now read sheet by sheet around the player: they took 6.4 MB for every sheet of the map. Of the video memory, 153 MiB more are in use: the street name plates
+grew from 53 to 67 MiB, the heights and street light from 128 to 171, the plan from 32 to 43, and the buffers from 520 to 600. This version has not been measured on Windows.
+
+Parked cars no longer stand where a lane or a turn needs the room: 2,843 places of 53,387 are gone. In a first version of this map one of them, at the Bastille, held up a whole street.
+
 ### Extended car detail radius
 
 Parked and on-rail cars now keep high visual detail (simplified ~11.5k-tri body + 4 round wheels + full transparent
@@ -574,31 +721,6 @@ there cannot be ruled out. It was not measured on the RTX 2060 Super.
 |---|---:|---:|---:|---:|---:|
 | Before | 59.23 / 61.13 ms | 70.14 / 72.07 ms | 57.44 / 59.30 ms | 5.69 / 6.23 ms | 1,626 / 1,626 MB |
 | After | 61.27 / 59.53 ms | 78.23 / 73.57 ms | 59.43 / 57.71 ms | 7.04 / 6.02 ms | 1,625 / 1,619 MB |
-
-### Montmartre expansion
-
-The climb to Sacré-Cœur adds another 800 m across the north of the map. On 2026-12-25, two alternating
-pairs of `drive` runs from Notre-Dame compared the previous map with the 33.6 km² city. An additional pair
-started on Avenue de l’Opéra (`--at=-972,-1739`). The two drives in the new districts started on
-Rue du Cardinal Dubois (`--at=-170,-3499`) and Boulevard de la Chapelle (`--at=435,-3255`).
-Godot 4.8 ran on an Apple M4 Max using Metal at 1600 × 900 with vsync off, 120 cars and 400 pedestrians.
-Each run measured 10 seconds after a 6-second warm-up.
-
-| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | Static memory (MiB) | Video memory (MiB) |
-|---|---|---|---|---|---|
-| Notre-Dame, 28.8 km² | 5.48 / 4.86 | 9.83 / 10.45 | 34.63 / 10.85 | 658 / 661 | 1,466 |
-| Notre-Dame, 33.6 km² | 5.64 / 5.49 | 10.66 / 10.63 | 11.10 / 11.06 | 732 | 1,631 |
-| Avenue de l’Opéra, 28.8 km² | 4.98 | 10.31 | 10.72 | 653 | 1,466 |
-| Avenue de l’Opéra, 33.6 km² | 5.42 | 10.59 | 10.96 | 728 | 1,631 |
-| Rue du Cardinal Dubois, 33.6 km² | 5.70 | 10.43 | 10.58 | 742 | 1,663 |
-| Boulevard de la Chapelle, 33.6 km² | 5.46 | 10.49 | 10.76 | 733 | 1,631 |
-
-From Notre-Dame the car followed Rue de la Cité on the smaller map and turned onto Quai du Marché Neuf
-on the larger one. Loading took 0.39 s longer on average and video memory increased by 165 MiB.
-Screenshots confirmed that the car moved in all eight runs and followed the same street in both
-Avenue de l’Opéra runs. On that route the 99th percentile increased by 0.28 ms. Godot reported
-resources still in use at shutdown on the second 28.8 km² Notre-Dame run, both 33.6 km² Notre-Dame
-runs and the 33.6 km² Avenue de l’Opéra run.
 
 ## Making the invented city bigger
 

@@ -5,6 +5,7 @@ Models are drawn with the tools of notre_dame.py: x to the right, y up, z toward
 """
 import math
 import os
+import re
 
 import numpy as np
 import shapely
@@ -18,15 +19,16 @@ import notre_dame as ND
 import parks as PK
 import terrain as T
 
-GREEN, IRON, LAMP, SLATS, RED, AMBER, GO, BLACK, PAPER_A, PAPER_B, PAPER_C, PLATE, WHITE, CANE, BRONZE, OWN, BEER, SOIL = range(18)
+GREEN, IRON, LAMP, SLATS, RED, AMBER, GO, BLACK, PAPER_A, PAPER_B, PAPER_C, PLATE, WHITE, CANE, BRONZE, OWN, BEER, SOIL, TOMB, STELE = range(20)
 PAINTED, LAMPGLASS, SIGNAL, ENAMEL = 3, 11, 12, 13        # styles of paris.gdshader
 FINISH = {          # colour, roughness or number, style
     GREEN: ((.010, .034, .021), .38, PAINTED), IRON: ((.016, .021, .019), .42, PAINTED), LAMP: ((.55, .53, .47), .2, LAMPGLASS), SLATS: ((.016, .055, .030), .5, PAINTED),
     RED: ((.10, .01, .01), 0, SIGNAL), AMBER: ((.10, .05, .005), 1, SIGNAL), GO: ((.005, .07, .03), 2, SIGNAL), BLACK: ((.01, .01, .01), .5, PAINTED),
     PAPER_A: ((.42, .33, .16), .8, PAINTED), PAPER_B: ((.36, .05, .035), .8, PAINTED), PAPER_C: ((.05, .12, .26), .8, PAINTED), PLATE: ((.012, .035, .16), 0, ENAMEL),
     WHITE: ((.45, .44, .41), .7, PAINTED), CANE: ((.30, .19, .075), .7, PAINTED), BRONZE: ((.012, .045, .03), .45, PAINTED), OWN: ((1 / 3, 1 / 3, 1 / 3), .7, PAINTED),
-    BEER: ((.40, .17, .01), .15, PAINTED), SOIL: ((.03, .02, .012), .95, PAINTED)}
-KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "planter", "menu", "flowers", "shrub")
+    BEER: ((.40, .17, .01), .15, PAINTED), SOIL: ((.03, .02, .012), .95, PAINTED),
+    TOMB: ((1 / 9, 1 / 9, 1 / 9), 5, 0), STELE: ((.52 / 3, .50 / 3, .45 / 3), 0, 0)}               # granite and limestone of paris.gdshader
+KINDS = ("lantern", "mast", "wall_lamp", "signal", "bench", "morris", "kiosk", "books", "books_shut", "plate", "cafe", "wallace", "planter", "menu", "graves", "graves_b", "graves_c", "flowers", "shrub")
 F = ND.Frame((0, 0, 0), (0, -1, 0))
 QUAYS = ("Quai de la Tournelle", "Quai de Montebello", "Quai Saint-Michel", "Quai des Grands Augustins", "Quai de Conti", "Quai de Gesvres", "Quai de l'Hôtel de Ville", "Quai de la Mégisserie",
     "Quai Malaquais", "Quai Voltaire", "Quai du Louvre")
@@ -268,6 +270,62 @@ def wallace(m):
     m.lathe((0, 0, 0), [(.42, 2.02), (.48, 2.08), (.48, 2.16), (.38, 2.22), (.30, 2.44), (.12, 2.56), (.05, 2.62), (.07, 2.70), (0, 2.82)], 8, BRONZE)
 
 
+def cross(m, x, z, foot, high, finish, wide=.13):
+    """A stone cross, its arms along x."""
+    arm = foot + (high - foot) * .66
+    shape = box(x - wide / 2, foot, x + wide / 2, high).union(box(x - (high - foot) * .24, arm, x + (high - foot) * .24, arm + wide))
+    m.relief(F, shape, z - wide / 2, z + wide / 2, finish, back=True)
+
+
+def slab(m, x, wide, high, finish=TOMB, z0=-.78, z1=.95):
+    """A tomb's stone, raised on a kerb."""
+    m.block(F, x - wide / 2 - .06, x + wide / 2 + .06, -.7, .14, z0 - .05, z1 + .05, STELE)
+    m.block(F, x - wide / 2, x + wide / 2, .1, high, z0, z1, finish)
+
+
+def graves(m):
+    """Four plain ones side by side: slabs and headstones."""
+    for x, high, top, finish in ((-1.66, .42, 1.15, TOMB), (-.56, .30, .95, STELE), (.55, .50, 0, TOMB), (1.65, .34, 1.30, TOMB)):
+        slab(m, x, .84, high, finish)
+        if top:
+            stone = box(x - .38, -.2, x + .38, top - .2).union(Point(x, top - .38).buffer(.38, quad_segs=3)) if high != .30 else box(x - .40, -.2, x + .40, top)
+            m.relief(F, stone, -.98, -.82, finish, back=True)
+    cross(m, .55, -.80, .4, 1.55, STELE)
+    m.buds(np.array([[-.56, .2, .42]]), (.17, .17, .16), SLATS)
+
+
+def chapel(m, x, wide, deep, high):
+    """A family's small house, with a door, a gable and a cross."""
+    m.block(F, x - wide / 2 - .08, x + wide / 2 + .08, -.7, .16, -.98, deep - .90, STELE)
+    front = shapely.Polygon([(x - wide / 2, 0), (x + wide / 2, 0), (x + wide / 2, high), (x, high + .55), (x - wide / 2, high)])
+    m.relief(F, front, -.95, deep - .95, STELE, back=True)
+    z = deep - .93
+    m.relief(F, box(x - .30, .16, x + .30, high - .75).union(Point(x, high - .75).buffer(.30, quad_segs=3)), z - .05, z, BRONZE, sides=False)
+    for e in (-1, 1):
+        m.block(F, x + e * (wide / 2 - .09) - .09, x + e * (wide / 2 - .09) + .09, .16, high - .18, z - .05, z + .05, STELE)
+    m.block(F, x - wide / 2 - .06, x + wide / 2 + .06, high - .18, high + .02, z - .05, z + .09, STELE)
+    cross(m, x, z - .1, high + .45, high + 1.0, STELE, .08)
+
+
+def graves_b(m):
+    """A chapel, a tomb like a chest, and an obelisk."""
+    chapel(m, -1.45, 1.25, 1.85, 2.35)
+    slab(m, .0, 1.0, .95)
+    m.block(F, -.60, .60, .92, 1.05, -.86, 1.03, TOMB)
+    m.block(F, 1.05, 2.1, -.7, .35, -.75, .45, STELE)
+    m.lathe((1.575, .15, .35), [(.52, 0), (.52, .55), (.42, .62), (.40, .7), (.27, 2.35), (0, 2.7)], 4, TOMB, True, np.pi / 4)
+
+
+def graves_c(m):
+    """Two slabs, one with a tall cross, and a low chapel."""
+    slab(m, -1.55, 1.05, .55)
+    m.block(F, -1.95, -1.15, .5, .75, -.80, -.30, STELE)
+    cross(m, -1.55, -.55, .7, 2.05, STELE, .15)
+    slab(m, -.30, .84, .26, STELE)
+    m.relief(F, shapely.Polygon([(-.68, 0), (.08, 0), (.08, 1.0), (-.30, 1.3), (-.68, 1.0)]), -.98, -.80, STELE, back=True)
+    chapel(m, 1.30, 1.15, 1.6, 2.0)
+
+
 def flowers(m):
     """A clump half a meter wide: leaves, and blossoms in the colour of the single clump."""
     rng = np.random.default_rng(6)
@@ -309,24 +367,84 @@ def models():
 
 # --- Places ---------------------------------------------------------------------------------------
 
-# Names given after 1984.
+# Streets that got their name after 1984, and what they were called then. Checked against the city's register of street names.
 THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Notre-Dame - Place Jean-Paul II": "Parvis Notre-Dame", "Quai de la Corse - Pasquale Paoli": "Quai de la Corse",
     "Place du Pont Neuf - Christo et Jeanne-Claude": "Place du Pont Neuf", "Place de l'Hôtel de Ville-Esplanade de la Libération": "Place de l'Hôtel de Ville",
     "Quai du Marché Neuf-Maurice Grimaud": "Quai du Marché Neuf", "Quai Aimé Césaire": "Quai des Tuileries", "Quai François Mitterrand": "Quai du Louvre",
     "Quai Valéry Giscard d'Estaing": "Quai Anatole France", "Rue Gaston Gallimard": "Rue Sébastien Bottin", "Place Michel Debré": "Carrefour de la Croix Rouge",
-    "Passage de la Canopée": "Forum des Halles"}
+    "Passage de la Canopée": "Forum des Halles", "Avenue Myron Herrick": "Avenue Myron T. Herrick", "Rue Bruno Coquatrix": "Rue Édouard VII", "Rue Kepler": "Rue Keppler",
+    "Place Paul-Émile Victor": "Place Jean-Henry Dunant", "Rond-point des Champs Élysées-Marcel Dassault": "Rond-point des Champs Élysées", "Rue de l'Amiral Hamelin": "Rue Hamelin",
+    "Rue du Chevalier de Saint-George": "Rue Richepance", "Rue Maria Brignole": "Rue Brignole", "Rue Benjamin Franklin": "Rue Franklin", "Quai Jacques Chirac": "Quai Branly",
+    "Rue de la Légion d'Honneur": "Rue de Bellechasse", "Rue de Buenos Aires": "Rue de Buenos Ayres", "Rue Marietta Alboni": "Rue de l'Alboni", "Rue André Mazet": "Rue Mazet",
+    "Rue Jean Pierre-Bloch": "Rue Alexis Carrel", "Rue Juliette Récamier": "Rue Récamier", "Place de Fontenoy - Unesco": "Place de Fontenoy", "Rue Marie Pape-Carpantier": "Rue Pape-Carpentier",
+    # In the east.
+    "Rue Charles-François Dupuis": "Rue Dupuis", "Rue Michel Blanc": "Rue du Parc Royal", "Rue Madame de Sévigné": "Rue de Sévigné", "Rue Milo Adoner": "Rue du Marché des Blancs Manteaux",
+    "Passage Walter Benjamin": "Rue des Écouffes", "Rue Pierre Seel": "Rue Ferdinand Duval", "Allée des Justes Parmi les Nations": "Rue Grenier sur l'Eau",
+    # In the south.
+    "Rue Germaine de Staël": "Rue de Staël", "Villa de l'Astrolabe": "Impasse de l'Astrolabe", "Villa du Mont Tonnerre": "Impasse du Mont Tonnerre", "Villa Garnier": "Impasse Garnier",
+    "Rue Caroline et William Herschel": "Rue Herschel", "Rue Marguerite Boucicaut": "Rue Boucicaut",
+    # In the north.
+    "Rue Jouffroy d'Abbans": "Rue Jouffroy", "Rue Louis Puteaux": "Rue Puteaux", "Rue de Saint-Pétersbourg": "Rue de Léningrad", "Rue Pierre Fontaine": "Rue Fontaine",
+    "Boulevard Marguerite de Rochechouart": "Boulevard de Rochechouart", "Rue Marguerite de Rochechouart": "Rue de Rochechouart", "Rue Jean-Baptiste Pigalle": "Rue Pigalle",
+    "Passage Roux": "Impasse Roux", "Rue Jean-Baptiste Say": "Rue Say", "Rue Bernoulli": "Rue Bernouilli", "Rue Catherine de la Rochefoucauld": "Rue de La Rochefoucauld",
+    "Rue Henry Monnier": "Rue Henri Monnier", "Place Napoléon III": "Place de Roubaix", "Rue Louise-Émilie de La Tour d'Auvergne": "Rue de La Tour d'Auvergne",
+    "Impasse Louise-Emilie de la Tour d'Auvergne": "Impasse de La Tour d'Auvergne", "Place de l'Europe - Simone Veil": "Place de l'Europe", "Rue Marie-Éléonore de Bellefond": "Rue de Bellefond",
+    "Place Yvon et Claire Morandat": "Place Yvon Morandat",
+    # Montmartre and the Batignolles.
+    "Rue Camille Pissarro": "Rue Pissaro", "Rue de l'Olive": "Rue L'Olive", "Place Casadesus": "Place des Quatre Frères Casadesus", "Rue Jean Oestreicher": "Rue Pablo Casals",
+    "Rue Paul Laurent": "Impasse d'Aubervilliers", "Rue Jules Renard": "Place Jules Renard",
+    # From the Bastille to the Buttes-Chaumont.
+    "Avenue de Flandre": "Rue de Flandre", "Place de la Bataille de Stalingrad": "Place de Stalingrad", "Rue Jean et Marie Moinon": "Rue Jean Moinon",
+    "Rue Camille Crespin-du Gast": "Rue Crespin du Gast"}
+
+# Opened or named since, so they have no plates.
+NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révérend Père Carré", "Place Henri Salvador", "Passage des Jacobins", "Place René Cassin", "Allée André Breton", "Rue Baltard",
+    "Allée Jules Supervielle", "Allée Blaise Cendrars", "Passage des Lingères", "Place Marguerite de Navarre", "Avenue Hussein Ier de Jordanie", "Rue Paul et Jean Lerolle", "Place Edwige Feuillère",
+    "Place de Sydney", "Place René Char", "Allée de Beaupassage Antoine Alléno", "Rue Edgar Faure", "Place Alfred Sauvy", "Rue Georges Dumézil", "Rue George Bernard Shaw", "Rue Leroi-Gourhan",
+    "Place Le Corbusier", "Allée du Révérend Père Michel Riquet", "Place Marcel Cerdan", "Place René Laennec", "Avenue Roger Cahen", "Ruelle au Père Fragile", "Place Ousmane Sow",
+    # In the east.
+    "Allée du Professeur Jean Bernard", "Impasse du 49 Faubourg Saint-Martin", "Villa du Lavoir", "Place Olympe de Gouges", "Rue de Hesse", "Rue du Grand Veneur", "Allée Arnaud Beltrame",
+    "Passage de l'Île Louviers",
+    # In the south.
+    "Rue Jacques-Henri Lartigue", "Villa Jean-Baptiste Luquet", "Rue Marie Skobtsov", "Villa Marie Vassilieff", "Passage Jaillot", "Parvis Abdelkader Mesli", "Rue David Bowie",
+    "Avenue Pierre Mendès France", "Allée du Capitaine Dronne", "Allée du Chef d'Escadron de Guillebon", "Place Bernard Halpern",
+    # In the north.
+    "Place Jan Karski", "Place de Dublin", "Rue Georg Friedrich Haendel", "Cours Paul Ricard", "Allée Louis de Funès", "Passage Roland Topor",
+    # Montmartre and the Batignolles.
+    "Rue Christine de Pisan", "Rue Mstislav Rostropovitch", "Rue de la Barrière Blanche", "Rue Georges Picquart", "Square Paul Paray", "Place Françoise Dorin", "Place Saint-Jean",
+    "Rue des Tapisseries", "Allée Yvette Guilbert", "Rue Maxime Lisbonne", "Esplanade Nathalie Sarraute", "Rue Louis Vierne", "Belvédère de la Bohème", "Rue Romy Schneider", "Place Marcel Aymé",
+    "Place de Jérusalem", "Rue Jaïc Domergue", "Rue Charles Tournemire", "Cité Yves Klein", "Rue Boris Vian",
+    # Found all over the map by names_since.py.
+    "Allée Marguerite Yourcenar", "Allée de la Deuxième D.B.", "Allée du Général Denain", "Passerelle Marcelle Henry", "Place Jean-Pierre Lévy", "Rue Mère Teresa", "Rue Pierre Dac",
+    "Rue Severiano de Heredia", "Rue du Cinéma",
+    # From the Bastille to the Buttes-Chaumont.
+    "Allée Darius Milhaud", "Allée Gabrielle d'Estrées", "Allée Georges Rouault", "Allée Vivaldi", "Allée de la Garance", "Allée du Brindeau", "Allée du Philosophe", "Allée du Père Julien Dhuit",
+    "Cour du Marché Saint-Antoine", "Cours du 7ème Art", "Esplanade Renée Lebas", "Galerie de la Villette", "Impasse du Pilier", "Passage Emma Calvé", "Passage Jacqueline Giraud",
+    "Passage Marcel Landowski", "Passage Marie Rogissart", "Passage Miriam Makeba", "Passage de la Petite Voirie", "Passage du Ruisseau de Ménilmontant", "Place Alphonse Allais", "Place Carmen",
+    "Place Doris Lessing", "Place Gertrude Stein", "Place Henri Frenay", "Place Henri Krasucki", "Place Rutebeuf", "Quai de la Garonne", "Rue Agatha Christie", "Rue Albinoni",
+    "Rue Alexandre de Humboldt", "Rue Anna Jaclard", "Rue Antoine-Julien Hénard", "Rue Audubon", "Rue Brahms", "Rue Chrétien de Troyes", "Rue Clarice Lispector", "Rue Djamila Debèche",
+    "Rue Edmonde Charles-Roux", "Rue Emmanuèle Bernheim", "Rue Erik Satie", "Rue Fernand Raynaud", "Rue Francis Ponge", "Rue François Bloch-Lainé", "Rue Gaby Sylvia", "Rue Gaston Rébuffat",
+    "Rue Georges Auric", "Rue Georges Thill", "Rue Georges et Maï Politzer", "Rue Germaine Tailleferre", "Rue Henri Noguères", "Rue Jacques Hillairet", "Rue Jean Nohain", "Rue Jorge Semprun",
+    "Rue Joseph Kosma", "Rue Louis Delgrès", "Rue Louise Hervieu", "Rue Max Ernst", "Rue Michel Tagrine", "Rue Nelly Kaplan", "Rue Nicole Chouraqui", "Rue Paul Dukas", "Rue Paul-Henri Grauwin",
+    "Rue Riesener", "Rue Robert et Sonia Delaunay", "Rue Roland Barthes", "Rue Simone Iff", "Rue Suzanne Masson", "Rue Toussaint Louverture", "Rue de la Ferme de Savy", "Rue du Père Julien Dhuit",
+    "Square Eugène Hatton", "Square des Bouleaux", "Square du Diapason", "Square la Champmeslé", "Villa Boléro", "Villa Cantate", "Villa Jules Laforgue", "Villa Marcel Lods",
+    "Villa Nicolas de Blégny", "Villa Sonatine", "Villa Toccata", "Villa de la Saulaie", "Villa des 3 Couronnes", "Villa des Aigrettes", "Villa des Buttes Chaumont", "Villa des Houseaux",
+    "Villa des Sizerins", "Villa du Clos de Malevart", "Villa du Moulin Dagobert")
+PLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plates.txt")
+letters = lambda name: "".join(filter(str.isalpha, name.lower()))
+IN_1984 = {**{letters(new): old for new, old in THEN.items()}, **{letters(new): "" for new in NAMELESS}}
 
 
 def name_of(p):
+    """What a street of the survey was called in 1984, or "" if it had no name."""
     n = " ".join((p.get("nom_voie_ban_gauche") or p.get("nom_voie_ban_droite") or "").split())
     if not n and p.get("nom_collaboratif_gauche") == "PONT D'AUSTERLITZ":
         return "Pont d'Austerlitz"
     if p.get("nom_collaboratif_gauche") == "PONT MARIA CASARES":
         return "Pont Eugène-Varlin"
-    for new, old in THEN.items():
-        if "".join(filter(str.isalpha, n.lower())) == "".join(filter(str.isalpha, new.lower())):
-            return old
-    return n
+    if re.fullmatch(r"Voie \w+/\d+", n):           # a number of the authorities, on no plate
+        return ""
+    return IN_1984.get(letters(n), n)
 
 
 def place(r, roads, levels, b, planted, cafes, names, log):
@@ -524,8 +642,20 @@ def district(p):
 
 
 def names_of(lanes):
-    """The names on the plates, each with its district."""
-    return sorted({(name_of(p), district(p)) for _, p, _ in lanes if name_of(p) and (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")})
+    """The names on the plates, each with its district. New ones come after those of the last bake (plates.txt): a plate is known by its
+    number, so any other order would change the files of all chunks."""
+    here = {(name_of(p), district(p)) for _, p, _ in lanes if name_of(p) and (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")}
+    known = []
+    if os.path.exists(PLATES):
+        with open(PLATES, encoding="utf-8") as f:
+            known = [(name, int(code)) for code, name in (line.rstrip("\n").split("\t") for line in f)]
+    return known + sorted(here - set(known))
+
+
+def keep(names):
+    """Remembers the order of the plates for the next bake."""
+    with open(PLATES, "w", encoding="utf-8") as f:
+        f.writelines("%d\t%s\n" % (code, name) for name, code in names)
 
 
 def plates(lines, b, roads, put, names):

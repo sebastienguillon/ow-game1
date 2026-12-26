@@ -278,7 +278,12 @@ func _simulate(delta: float) -> void:
 		var v_lat := pv.dot(wr)
 		var f_lat := -v_lat * _cornering
 		var f_long := 0.0
-		if handbrake and not front:
+		if handbrake and drive == 0.0 and speed < 2.0:
+			# Stationary / parked handbrake holds all 4 wheels at full static grip, offsetting slope gravity.
+			var w_mass := mass / WHEELS
+			f_long = clampf(-v_long * stop_gain + w_mass * _gravity * wf.y, -limit, limit)
+			f_lat = clampf(-v_lat * stop_gain + w_mass * _gravity * wr.y, -limit, limit)
+		elif handbrake and not front:
 			limit *= handbrake_grip
 			f_long = -signf(v_long) * minf(stop, limit)
 			if stop > limit:

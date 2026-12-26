@@ -1,6 +1,6 @@
 """Turns the downloaded map data into the game's Paris (assets/paris/).
 
-    python tools/paris/fetch.py                  downloads the data (once, about 4.2 GB)
+    python tools/paris/fetch.py                  downloads the data (once, about 5 GB)
     python tools/paris/bake.py                   all steps, about 25 minutes
     python tools/paris/bake.py terrain           from that step on, with the results of an earlier run
     python tools/paris/bake.py terrain 2_1 3_1   only for these sheets of the map
@@ -10,13 +10,13 @@ The map is made in sheets of 1000 x 800 m, several at a time: sheet 0_0 is the n
 out with a margin around it, so that it fits its neighbours, and only its own part is kept.
 
 Steps: around (around.py: what is seen from afar; not part of a run for single sheets); for each sheet ground (ground.py: what each piece of
-ground is), terrain (parks.py lays out paths and lawns, terrain.py gives the ground its heights and triangles) and buildings (buildings.py:
+ground is; seams.py then settles what neighbours see differently), terrain (parks.py lays out paths and lawns, terrain.py gives the ground its heights and triangles) and buildings (buildings.py:
 roofs and facades; parks.py finds the trees, cafes.py places for terraces); for the whole map roads (roads.py makes lanes, lights, crosswalks,
-footpaths) and landmarks (notre_dame.py, churches.py, churches_west.py, palaces.py, louvre.py; only those that changed are built again); and
-for each sheet the export: crossings.py (bridges), street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut
+footpaths) and landmarks (notre_dame.py, churches.py, churches_west.py, churches_east.py, palaces.py, louvre.py, towers.py, monuments.py, monuments_east.py; only those that changed are built again); and
+for each sheet the export: crossings.py (bridges), stairs.py (steps), street_things.py (lamps, traffic lights, benches, name plates), and here: everything is cut
 into chunks of 200 m, as scripts/paris/paris_map.gd reads them: chunk_x_y.bin, for when the player comes near. far_i_j.bin has all the
-chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.bin has the pictures of a sheet, map.bin is for the whole
-map, and each landmark_N.bin holds one famous building.
+chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.bin has the pictures of a sheet, ground_i_j.bin the heights
+to stand on (in memory near the player), map.bin is for the whole map, and each landmark_N.bin holds one famous building.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -40,23 +40,27 @@ import around as AR
 import buildings as BU
 import cafes as CF
 import churches as CH
+import churches_east as CE
 import churches_west as CW
 import crossings as X
 import notre_dame as ND
 import palaces as PA
 import towers as TW
 import monuments as MO
+import monuments_east as ME
 import ground as G
 import louvre as LV
 import metro
 import parks as PK
 import roads as R
+import seams as SM
 import sounds as SO
 import sources
+import stairs as SA
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6860200, 653600, 6865800)
+AREA = (647600, 6860200, 655600, 6865800)
 SHEET = (1000, 800)
 MARGIN = 160
 AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
@@ -161,6 +165,12 @@ def chunk_of(xz):
     return np.floor(xz / CHUNK).astype(int)
 
 
+def number_of(key):
+    """One number for a chunk, the same however large the map is: else every far_i_j.bin would change with the map's width.
+    ParisAround and patchwork.gdshaderinc take it apart again. A 32-bit float must hold it."""
+    return (int(key[1]) + 500) * 1000 + int(key[0]) + 500
+
+
 def quads(q):
     """Quads as triangles, in the same turning direction."""
     return np.stack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]], axis=1).reshape(-1, 3, 3)
@@ -179,8 +189,15 @@ def ground_triangles(t, out):
     total /= np.linalg.norm(total, axis=1, keepdims=True)
     smooth = total[at].reshape(-1, 3, 3)
     k = chunk_of(p.mean(axis=1)[:, [0, 2]])
+    # No grass on the cliffs of the old quarries.
+    flat = n[:, 1] / np.maximum(np.linalg.norm(n, axis=1), 1e-9)
+    rock = (t["kind"] == G.GARDEN) & (flat < .62)
+    if rock.any():
+        shapely.prepare(hills := shapely.Polygon(G.GARDENS.get(G.HILLS)))
+        rock &= shapely.contains_xy(hills, *t["pos"].mean(axis=1)[:, :2].T)
+        out.add(p[rock], smooth[rock], (.58 / 3, .54 / 3, .46 / 3, 0.0), (LIMESTONE, SURFACE), k[rock])
     for kind, (layer, tint, style) in GROUND.items():
-        s = t["kind"] == kind
+        s = (t["kind"] == kind) & ~rock
         if s.any():
             out.add(p[s], smooth[s], (*(v / 3 for v in tint), 0.0), (layer, style), k[s])
     # Curbs, quay walls, steps.
@@ -316,7 +333,7 @@ def station_tracks(r, t, out, far):
     keep = (np.ptp(h, axis=1) < .75) & np.isfinite(ground.at(ends.mean(axis=1), None))
     # A bridge's sidewalks and central promenade share surface types with the yard below.
     # Cover the transition onto each approach as well as the deck itself.
-    decks = [shapely.LineString([a, b]).buffer(w / 2, cap_style="flat").buffer(3) for a, b, w in G.RAMPS]
+    decks = [shapely.LineString([a, b]).buffer(w / 2, cap_style="flat").buffer(3) for a, b, w, *_ in G.RAMPS]
     keep &= ~shapely.intersects(shapely.union_all(decks), shapely.polygons(xy))
 
     corners = np.dstack([xy[keep], h[keep]])
@@ -488,7 +505,7 @@ FINISH = {          # surface or roughness, tint or colour, style
     TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED),
     TW.SMOKE: (0.22, (.042, .058, .075), PAINTED), TW.ALUMINIUM: (0.42, (.12, .12, .115), PAINTED),
     PA.VERDIGRIS: (0.52, (.13, .26, .21), PAINTED), MO.SCARLET: (0.40, (.65, .018, .025), PAINTED),
-    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE)}
+    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE), ME.BRICK: (0.85, (.20, .085, .055), PAINTED)}
 
 
 # From how far on (m) details of what size (m) are left out: always less than a pixel.
@@ -533,7 +550,7 @@ def without(b, gone):
 
 def to_build():
     """(module, name) of every landmark."""
-    return [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre")]
+    return [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME) for k in m.PLACES)]
 
 
 def make_landmark(name, homes, at, survey, log):
@@ -553,7 +570,7 @@ def make_landmark(name, homes, at, survey, log):
         floors = [(palace, inside(shapely.union_all([shapely.Polygon(g.exterior) for g in shapely.get_parts(palace)]), .5), []), (arch, inside(arch.convex_hull, .5), [])]
     else:
         p, n, finish, plan, gone = module.build(name, homes) if module is CH else module.build(name, homes, survey)
-        there = module is not CH or gone
+        there = (module is not CH or gone) and not plan.is_empty
         models = [(p, n, finish, plan if there else shapely.Point(*p[..., :2].reshape(-1, 2).mean(axis=0)).buffer(1))]
         floors = [(plan, [homes[i][0] for i in gone], list(PA.PAVED.get(name, ())) if module is PA else [])] if there else []
         if name in TW.SIMPLE:
@@ -579,6 +596,9 @@ def make_landmark(name, homes, at, survey, log):
             a, b_ = ring[:-1], ring[1:]
             walls = np.stack([np.column_stack([a, lo]), np.column_stack([b_, lo]), np.column_stack([b_, hi]), np.column_stack([a, hi])], axis=1)
             solid.append(quads(to_game(walls))[:, ::-1])           # counterclockwise walls, seen from outside: turned around
+    if module is ME:
+        q = quads(to_game(ME.walks(name)))
+        solid += [q, q[:, ::-1]]
     triangles = np.concatenate([p for p, _, _, _ in (models[:1] if name in TW.SIMPLE else models)]).astype(np.float32)
     log("  %s: %d triangles" % (name, len(triangles)))
     return dict(name=name, meshes=meshes, triangles=triangles, floors=floors, solid=np.concatenate(solid))
@@ -591,7 +611,7 @@ def replace_houses(b, levels, area, famous, out):
 
     def pave(floor, above):
         """Paving, that much higher than the ground."""
-        floor = shapely.intersection(floor, [shapely.box(x, y, x + CHUNK, y + CHUNK) for x in range(area[0], area[2], CHUNK) for y in range(area[1], area[3], CHUNK)])
+        floor = shapely.intersection(floor, [shapely.box(x, y, x + CHUNK, y + CHUNK) for x in range(area[0] // CHUNK * CHUNK, area[2], CHUNK) for y in range(area[1] // CHUNK * CHUNK, area[3], CHUNK)])
         c = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(shapely.segmentize(floor[shapely.area(floor) > 1e-3], 8.0)))).reshape(-1, 4, 2)[:, :3]
         if len(c):
             xy = c.reshape(-1, 2)
@@ -689,7 +709,7 @@ def write_things(names):
     """The models of the street furniture, and the picture with the street names."""
     out = {"kinds": ("int", [len(ST.KINDS)])}
     # Alpha: only the colour of ST.OWN is mixed with that of the single thing (see own in paris.gdshader).
-    color = np.array([(*ST.FINISH[f][0], 7 / 255 if f == ST.OWN else 1.0) for f in range(len(ST.FINISH))])
+    color = np.array([(*ST.FINISH[f][0], 7 / 255 if f in (ST.OWN, ST.TOMB) else 1.0) for f in range(len(ST.FINISH))])
     uv2 = np.array([ST.FINISH[f][1:] for f in range(len(ST.FINISH))], float)
     for i, (k, (p, n, f)) in enumerate(ST.models().items()):
         v, nn, cc, uu, index = shared(p, np.repeat(n[:, None], 3, axis=1) if n.ndim == 2 else n, color[f], uv2[f])
@@ -767,6 +787,8 @@ def light_city(a, out, home_tile, tile_at):
         s = a["ground_kind"] == kind
         layer, tint, style = GROUND[kind]
         out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (*(v / 3 for v in tint), 0.0), (layer, style), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
+    s = a["ground_kind"] == G.WATER
+    out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (.008, .030, .035, 0.0), (.06, PAINTED), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
 
 
 class Afar:
@@ -776,7 +798,7 @@ class Afar:
         self.corner, self.numbers, self.mesh, self.of, self.walls, self.wall_of, self.homes, self.trees, self.pictures = corner, [], [], [], [], [], [], [], []
 
     def add(self, number, corner, mesh, walls, homes, trees, picture):
-        """number: of the chunk in the whole map; its walls and trees start from its own corner."""
+        """number: of number_of(); the chunk's walls and trees start from its own corner."""
         v, n, c, u, i = mesh
         self.numbers.append(number)
         self.mesh.append((v, n, c, u, i + sum(len(m[0]) for m in self.mesh)))
@@ -914,20 +936,59 @@ class Everywhere:
 ORDER = ("around", "ground", "terrain", "buildings", "roads", "landmarks", "export")
 
 
-def survey_sheet(i, j, step, log):
-    """The steps ground, terrain and buildings of a sheet, from `step` on. What the whole map needs of them goes to share.pickle."""
-    again = lambda name: ORDER.index(step) <= ORDER.index(name)
+def survey_ground(i, j, log):
+    """The step ground of a sheet."""
     whole = load("whole")
     G.learn(whole)
     area = with_margin(i, j, whole)
     sources.look_at(area)
-    if again("ground"):
-        r = G.build(area, whole, log)
-        r["survey"] = {"Arbre": r["survey"].get("Arbre", [])}
-        save("ground", {**r, "h": None}, i, j)
-    else:
-        r = load("ground", i, j)
-        r["h"] = G.Heights(area)
+    r = G.build(area, whole, log)
+    r["survey"] = {"Arbre": r["survey"].get("Arbre", [])}
+    save("ground", {**r, "h": None}, i, j)
+
+
+def compare(i, j):
+    """What this sheet and its neighbours to the east and south have to change to agree: [(sheet, surface, kind)]."""
+    out, mine = [], load("ground", i, j)
+    for other in ((i + 1, j), (i, j + 1)):
+        if other[0] < ACROSS and other[1] < DOWN and os.path.exists(path_of("ground", *other)):
+            out += [(((i, j), other)[k], g, kind) for k, g, kind in SM.verdicts(mine, load("ground", *other), SM.edge_between(core(i, j), core(*other)))]
+    return out
+
+
+def change(sheet, surfaces):
+    r = load("ground", *sheet)
+    for g, kind in surfaces:
+        SM.give(r, g, kind)
+    save("ground", r, *sheet)
+
+
+def agree(sheets, log):
+    """Settles where neighbouring sheets see different ground. Returns those that changed."""
+    changed = set()
+    with concurrent.futures.ProcessPoolExecutor(AT_ONCE, multiprocessing.get_context("spawn"), quietly) as pool:
+        for _ in range(4):                             # what a sheet takes over can reach its next edge
+            todo = {}
+            around = {(i - a, j - b) for i, j in {*sheets, *changed} for a, b in ((0, 0), (1, 0), (0, 1)) if i >= a and j >= b}
+            for found in pool.map(compare, *zip(*sorted(around))):
+                for sheet, g, kind in found:
+                    todo.setdefault(sheet, []).append((g, kind))
+            if not todo:
+                break
+            list(pool.map(change, todo, todo.values()))
+            changed.update(todo)
+            for sheet, those in sorted(todo.items()):
+                log("  %d_%d takes over from a neighbour: %s" % (*sheet, ", ".join("%.0f m2 at %.0f, %.0f" % (g.area, g.centroid.x - ORIGIN[0], ORIGIN[1] - g.centroid.y) for g, _ in those)))
+    return changed
+
+
+def survey_sheet(i, j, step, log):
+    """The steps terrain and buildings of a sheet, from `step` on. What the whole map needs of them goes to share.pickle."""
+    again = lambda name: ORDER.index(step) <= ORDER.index(name)
+    G.learn(load("whole"))
+    r = load("ground", i, j)
+    sources.look_at(r["area"])
+    r["h"] = G.Heights(r["area"])
     r["faces"], r["kinds"] = PK.lay_out(r["faces"], r["kinds"], r)
     if again("terrain"):
         t = T.build(r, log)
@@ -958,8 +1019,9 @@ def network(log):
     """The step roads: joins what the sheets share."""
     shares = [load("share", i, j) for j in range(DOWN) for i in range(ACROSS)]
     low = shapely.union_all([s["low"] for s in shares])
-    lanes = [(l, p, ok and not G.down_by_the_river(l, p, low)) for l, p, ok in load("whole")["streets"]]
-    r = dict(area=AREA, lanes=lanes, faces=[f for s in shares for f in s["faces"]], kinds=np.concatenate([s["kinds"] for s in shares]), parks={"all": {"fence": shapely.union_all([s["fence"] for s in shares])}})
+    whole = load("whole")
+    lanes = [(l, p, ok and not G.down_by_the_river(l, p, low)) for l, p, ok in whole["streets"]]
+    r = dict(area=AREA, hills=whole["gardens"].get(G.HILLS), lanes=lanes, faces=[f for s in shares for f in s["faces"]], kinds=np.concatenate([s["kinds"] for s in shares]), parks={"all": {"fence": shapely.union_all([s["fence"] for s in shares])}})
     planted = np.concatenate([s["planted"] for s in shares])
     cafes = CF.choose([p for s in shares for p in s["places"]], log)
     log("  %d faces, %d trees" % (len(r["faces"]), len(planted)))
@@ -1010,8 +1072,9 @@ def export_sheet(i, j, log):
     B = b["buildings"]
     home_at = to_game(np.array([[*h["poly"].representative_point().coords[0], 28.0] for h in B]))[:, [0, 2]]
     home_chunk = chunk_of(home_at)
+    steps, bridges = Triangles(), Triangles()
+    t, ramps, ends, handrails, flights = SA.build(r, t, levels, shapely.union_all([g.buffer(.6) for m in famous for g, _, _ in m["floors"]]), sys.modules[__name__], steps)
     ground_triangles(t, out)
-    bridges = Triangles()
     if r["decks"]:
         X.build(r, levels, sys.modules[__name__], bridges)
         out.add_all(bridges)
@@ -1022,10 +1085,12 @@ def export_sheet(i, j, log):
     out.add_all(water)
     bridges.add_all(water)
     station_tracks(r, t, out, bridges)
+    out.add_all(steps)
     piers = metro.build(mine, r, levels, n_, sys.modules[__name__], out, bridges)
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
-    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out)])
+    solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out),
+        quads(to_game(np.concatenate([ramps, ends])))[:, ::-1], quads(to_game(handrails)), quads(to_game(handrails))[:, ::-1]])
     tarmac = Tarmac(t)
     white_lines(n_, tarmac, area, out)
     in_core = lambda q: (q[..., 0] >= mine[0]) & (q[..., 0] < mine[2]) & (q[..., 1] >= mine[1]) & (q[..., 1] < mine[3])
@@ -1039,7 +1104,8 @@ def export_sheet(i, j, log):
     level = np.append(T.level_of(np.arange(14)), [0, 0])[levels.kind]
     stand = np.choose(level, levels.maps) + lift
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
-    levels.stand = stand = settle(stand, t, area, levels.kind)
+    stand = settle(stand, t, area, levels.kind)
+    levels.stand = stand = settle(stand, dict(pos=quads(ramps), kind=np.zeros(2 * len(ramps), int)), area, levels.kind)
     # Landmarks have replaced some houses since cafes.py looked for places.
     walls_at = {CF.ends_of(p_, q_): m for m, (p_, q_) in enumerate(zip(b["wall_a"], b["wall_b"]))}
     cafes = [{**c, "wall": walls_at[c["ends"]]} for c in n_["cafes"] if c["ends"] in walls_at]
@@ -1054,7 +1120,7 @@ def export_sheet(i, j, log):
     thing_chunk = chunk_of(rows[:, [1, 3]])
     # Railings stop everything, from both sides.
     q = np.stack([rails[:, :3], rails[:, 3:6], rails[:, 3:6] + rails[:, 6:] * [0, 1, 0], rails[:, :3] + rails[:, 6:] * [0, 1, 0]], axis=1)
-    solid = np.concatenate([solid, quads(q), quads(q)[:, ::-1]])
+    solid = np.concatenate([solid, quads(q), quads(q)[:, ::-1], quads(to_game(r["tombs"]))[:, ::-1]])
     more = chunk_of(solid.mean(axis=1)[:, [0, 2]])
     b = {**b, "wall_street": np.where(np.asarray(b["wall_street"]) > 0, 1.0 + ST.depth_of_walks(b, levels, area), 0.0)}
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
@@ -1080,9 +1146,7 @@ def export_sheet(i, j, log):
             s = (np.floor(trees[:, [0, 2]] / CHUNK) == key).all(axis=1)
             q = (light[4] == key).all(axis=1)
             trees_here = fine(trees[s] - [*corner, 0, 0, 0], 32)
-            # Its number in the whole map, row by row.
-            number = (j * SHEET[1] // CHUNK + v) * (ACROSS * SHEET[0] // CHUNK) + i * SHEET[0] // CHUNK + w_
-            afar.add(number, corner, shared(light[0][q] - afar.corner, *(a[q] for a in light[1:4])), walls, table, trees_here, picture[y_ + v * CHUNK:, x_ + w_ * CHUNK:][:CHUNK, :CHUNK])
+            afar.add(number_of(key), corner, shared(light[0][q] - afar.corner, *(a[q] for a in light[1:4])), walls, table, trees_here, picture[y_ + v * CHUNK:, x_ + w_ * CHUNK:][:CHUNK, :CHUNK])
             # The first triangles are the ground: one collides with them, and with those in "hit". Physics only feels the side
             # from which a triangle turns clockwise.
             write("chunk_%d_%d.bin" % tuple(key), {**mesh_table(mesh, 256), "ground": int((s_ & is_ground).sum()),
@@ -1098,6 +1162,7 @@ def export_sheet(i, j, log):
     a = slice(y_, y_ + SHEET[1]), slice(x_, x_ + SHEET[0])
     save("part", dict(ground=np.round((ground - 28) * 100).astype("<i2"), base=(base[a] - 28).astype("<f2"), kinds=levels.kind[::2, ::2][a], plan=plan(levels, landmark, area)[y_ // 2:, x_ // 2:][:SHEET[1] // 2, :SHEET[0] // 2],
         places=places, heights=heights, signals=own(things["signal"])[:, :6], guests=own(things["guests"])[:, :5], lamps={kind: own(things[kind]) for kind in ST.HEAD}), i, j)
+    log("  %d flights of steps in the survey, %d more in the register" % flights)
     log("  %d triangles, from afar %d, %.1f MB" % (len(p), len(light[0]), written() / 1e6))
 
 
@@ -1115,7 +1180,9 @@ def assemble(log):
     for q in parts.values():
         z[q["places"]] = q["heights"]
     write_roads(n, z)
-    write_things(ST.names_of(whole["streets"]))
+    names = ST.names_of(whole["streets"])
+    write_things(names)
+    ST.keep(names)
     # ParisMap interpolates across the last row and column. Copy each sample from the
     # sheet that owns it, including the southeast corner where four sheets meet.
     for (i, j), q in parts.items():
@@ -1125,7 +1192,10 @@ def assemble(log):
         if j + 1 < DOWN:
             q["ground"][-1, :] = parts[i, j + 1]["ground"][0, :]
         lit = glow[j * SHEET[1]:(j + 1) * SHEET[1], i * SHEET[0]:(i + 1) * SHEET[0]].astype("<f2")
-        write("sheet_%d_%d.bin" % (i, j), {"ground": q["ground"].tobytes(), "street": np.dstack([q["base"], lit]).tobytes(), "plan": q["plan"].tobytes()})
+        write("sheet_%d_%d.bin" % (i, j), {"street": np.dstack([q["base"], lit]).tobytes(), "plan": q["plan"].tobytes()})
+        # What one walks on, every meter: STONE, GRAVEL and GRASS of ParisMap.
+        floor = np.where(q["kinds"] == G.PATH, 1, np.where(np.isin(q["kinds"], (G.LAWN, G.GARDEN)), 2, 0)).astype("u1")
+        write("ground_%d_%d.bin" % (i, j), {"ground": q["ground"].tobytes(), "floor": floor.tobytes()})
     meshes = [m for _, k in to_build() for m in load("landmarks/" + k)["meshes"]]
     for q, (origin, mesh, reach) in enumerate(meshes):
         write("landmark_%d.bin" % q, {"origin": ("vector3", [origin]), "reach": ("float", reach), **mesh_table(mesh, 512)})
@@ -1135,22 +1205,22 @@ def assemble(log):
     write("map.bin", {"chunks": ("int", keys), "landmarks": len(meshes), "around": ("int", [(AR.WHOLE[k + 2] - AR.WHOLE[k]) // AR.TILE for k in (0, 1)]), "x": left, "z": top, "width": AREA[2] - AREA[0], "depth": AREA[3] - AREA[1],
         "sheet": ("int", SHEET), "lamps": ("float", np.round(lamps, 2)), "signals": ("float", np.round(signals, 3)), "guests": ("float", np.round(guests, 3)), "street_at": street_at.tobytes(), "streets": "\n".join(streets).encode()})
     # Files of an earlier run: the map may have had other squares.
-    known = {"chunk_%d_%d.bin" % key for key in keys} | {"far_%d_%d.bin" % at for at in parts} | {"landmark_%d.bin" % q for q in range(len(meshes))} | {"sheet_%d_%d.bin" % at for at in parts} \
+    known = {"chunk_%d_%d.bin" % key for key in keys} | {"far_%d_%d.bin" % at for at in parts} | {"landmark_%d.bin" % q for q in range(len(meshes))} | {"%s_%d_%d.bin" % (kind, *at) for at in parts for kind in ("sheet", "ground")} \
         | {"around_%d_%d.bin" % (i, j) for i in range((AR.WHOLE[2] - AR.WHOLE[0]) // AR.TILE) for j in range((AR.WHOLE[3] - AR.WHOLE[1]) // AR.TILE)}
     for path in glob.glob(os.path.join(OUT, "*_*.bin")):
         if os.path.basename(path) not in known:
             os.remove(path)
     size = written()
     sources.look_at(AREA)
-    kinds = np.block([[parts[i, j]["kinds"] for i in range(ACROSS)] for j in range(DOWN)])
-    SO.make(G.the_water(), n, kinds, AREA, OUT, to_game, write, log)
+    SO.make(G.the_water(), n, AREA, OUT, to_game, write, log)
     written()
     log("%d chunks, %d landmarks, %d signals, %d lamps; the files of the whole map: %.1f MB, everything: %.1f MB"
         % (len(keys), len(meshes), len(signals), len(lamps), size / 1e6, sum(os.path.getsize(q) for q in glob.glob(os.path.join(OUT, "*.*"))) / 1e6))
 
 
 def seams(log):
-    """Compares neighbouring sheets along their common edge: what the ground is, and how high."""
+    """Compares neighbouring sheets along their common edge: what the ground is, and how high. Every bake ends with it: it should have
+    nothing to say but houses, whose ground does not show."""
     for j in range(DOWN):
         for i in range(ACROSS):
             a, (x0, y0, x1, y1) = load("levels", i, j), core(i, j)
@@ -1159,7 +1229,8 @@ def seams(log):
                     continue
                 b = load("levels", *other)
                 kind = [q.kind[((q.y1 - y) * 2).astype(int), ((x - q.x0) * 2).astype(int)] for q in (a, b)]
-                off = np.abs(a.at(np.zeros(len(x), int), x, y) - b.at(np.zeros(len(x), int), x, y))
+                drawn = [T.level_of(k) for k in kind]                 # on a bridge its deck, not the river bank below
+                off = np.abs(a.at(drawn[0], x, y) - b.at(drawn[1], x, y))
                 for what, bad in (("kind", kind[0] != kind[1]), ("height", (off > .06) & (kind[0] >= 0) & (kind[0] != G.WATER))):
                     runs = np.flatnonzero(np.diff(np.concatenate([[0], bad.astype(int), [0]])))
                     for s, e in zip(runs[::2], runs[1::2]):
@@ -1211,7 +1282,8 @@ def main():
     step = words.pop(0) if words and words[0] in (*ORDER, "seams") else "around" if not words else "ground"
     if step == "seams":
         return seams(log)
-    sheets = [tuple(int(v) for v in w.split("_")) for w in words] or [(i, j) for j in range(DOWN) for i in range(ACROSS)]
+    every = [(i, j) for j in range(DOWN) for i in range(ACROSS)]
+    sheets = [tuple(int(v) for v in w.split("_")) for w in words] or every
     again = lambda name: ORDER.index(step) <= ORDER.index(name)
     if again("ground") and not words or not os.path.exists(path_of("whole")):
         save("whole", G.prepare(AREA, log))
@@ -1220,14 +1292,23 @@ def main():
         if sys.argv[1:]:
             return
         written()
+    if again("ground"):
+        side_by_side([("%d_%d" % s, survey_ground, *s) for s in sheets], log)
+        sheets = sorted({*sheets, *agree(sheets, log)}, key=lambda s: s[::-1])
     if again("buildings"):
-        side_by_side([("%d_%d" % s, survey_sheet, *s, step if step != "around" else "ground") for s in sheets], log)
+        side_by_side([("%d_%d" % s, survey_sheet, *s, step) for s in sheets], log)
     if again("roads"):
+        before = places_of(load("roads"))[0] if os.path.exists(path_of("roads")) else None
         network(log)
+        # Every sheet knows the points of lanes, junctions and parked cars by their numbers, which are the same for the whole map.
+        if len(sheets) < len(every) and (before is None or not np.array_equal(before, places_of(load("roads"))[0])):
+            log("  the points of the streets have new numbers: all sheets are written again")
+            sheets = every
     if again("landmarks"):
         side_by_side([(k, make_landmarks, k) for _, k in to_build()], log)
     side_by_side([("%d_%d" % s, export_sheet, *s) for s in sheets], log)
     assemble(log)
+    seams(log)
 
 
 if __name__ == "__main__":

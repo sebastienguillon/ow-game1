@@ -21,7 +21,7 @@ BRIDGES = {
     "PLE LEOPOLD": (IRON, (1, 1.6, 1), 2.0), "PONT DE LA CONCORDE": (STONE, (1, 1.14, 1.24, 1.14, 1), 3.5), "PONT ALEXANDRE": (IRON, (1,), 0),
     "PONT DES INVALIDES": (STONE, (1, 1.06, 1.06, 1), 4.0), "PONT DE L'ALMA": (BEAM, (1, 3.5), 5.0), "PLE DEBILLY": (IRON, (1, 3.4, 1), 3.0),
     "PONT D'IÉNA": (STONE, (1, 1, 1, 1, 1), 3.0), "PONT DE BIR": (IRON, (28, 50, 27, 25, 24, 42, 24), 3.5),
-    "PONT DE SULLY": (IRON, (1, 1.1, 1), 3.0)}
+    "PONT DE SULLY": (IRON, (1, 1.1, 1), 3.0), "R DE L'OURCQ": (BEAM, (1, 2.7, 1), 1.6)}
 SMOOTH = 14                     # pieces of an arch
 PARAPET, THICK = 1.0, 0.36
 
@@ -52,9 +52,8 @@ def build(r, levels, bake, out):
     crossed = shapely.union_all([r["water"], r["low"]])
     S = Shape()
     for deck, line, name in r["decks"]:
-        spec = next((v for k, v in BRIDGES.items() if name.upper().startswith(k)), (STONE, (1, 1, 1), 3.5))
-        if name in G.CANAL_BRIDGES:
-            spec = (BEAM if name in G.ROADWAYS else IRON, (1,), 0)
+        usual = (BEAM if name in G.ROADWAYS else IRON, (1,), 0) if name in G.CANAL_BRIDGES else (STONE, (1, 1, 1), 3.5)
+        spec = next((v for k, v in BRIDGES.items() if name.upper().startswith(k)), usual)
         width = G.BRIDGE_WIDTHS.get(name, 16.0)
         kind, spans, pier = spec
         sides, edges = [], []
@@ -90,7 +89,8 @@ def build(r, levels, bake, out):
             arches.append((t, t + w))
             t += w + p
         color, finish = stone if kind == STONE else iron
-        base = G.RIVER - 1.6
+        water = G.water_level(*line.interpolate(.5, True).coords[0]) if name in G.CANAL_BRIDGES else G.RIVER
+        base = water - 1.6
         for k, (t0, t1) in enumerate(arches):
             metal = kind != STONE and (kind == BEAM or t1 - t0 == max(b - a for a, b in arches))
             color, finish = iron if metal else stone
@@ -98,8 +98,12 @@ def build(r, levels, bake, out):
             T_ = t0 + (t1 - t0) * (u + 1) / 2
             deck_z = [np.array([z(at(s, q)) for q in T_]) for s in (0, 1)]
             crown = min(deck_z[0][SMOOTH // 2], deck_z[1][SMOOTH // 2]) - (0.75 if metal else 0.95)
-            foot = min(G.RIVER + (2.6 if metal else 1.7), crown - 1.0)
+            foot = min(water + (2.6 if metal else 1.7), crown - 1.0)
             low = np.full(SMOOTH + 1, crown) if kind == BEAM else foot + (crown - foot) * np.sqrt(np.maximum(1 - u ** 2, 0)) ** (1.15 if metal else 1.0)
+            if name in G.RISES:
+                # A slender arch, right below a deck that rises like it.
+                foot = min(foot, *(d[k] - .9 for d in deck_z for k in (0, -1)))
+                low = foot + (crown - foot) * (1 - u ** 2)
             for i in range(SMOOTH):
                 a, b = [at(s, T_[i]) for s in (0, 1)], [at(s, T_[i + 1]) for s in (0, 1)]
                 middle = (a[0] + b[1]) / 2
@@ -127,7 +131,8 @@ def build(r, levels, bake, out):
             for q, way in ((t0, 1), (t1, -1)):
                 a, b = at(0, q), at(1, q)
                 along = np.append(at(0, t1) - at(0, t0), 0) * way
-                S.face((*a, base), (*b, base), (*b, foot), (*a, foot), along, *stone)
+                h = crown if kind == BEAM else foot
+                S.face((*a, base), (*b, base), (*b, h), (*a, h), along, *stone)
         for (_, t0), (t1, _) in zip(arches[:-1], arches[1:]):
             for s in (0, 1):
                 a, b = at(s, t0), at(s, t1)
@@ -138,7 +143,7 @@ def build(r, levels, bake, out):
                 S.face((*(a + o * .03), base), (*(b + o * .03), base), (*(b + o * .03), zb), (*(a + o * .03), za), away, *stone)
                 # A cutwater, pointed, with a sloping cap.
                 tip = m + o * pier * 0.62
-                h = G.RIVER + 3.4
+                h = water + 3.4
                 d = np.append(b - a, 0)
                 S.face((*a, base), (*tip, base), (*tip, h), (*a, h), away - d / np.linalg.norm(d), *stone)
                 S.face((*b, base), (*tip, base), (*tip, h), (*b, h), away + d / np.linalg.norm(d), *stone)
@@ -176,28 +181,19 @@ def top_of(levels, q):
 
 
 def canal_water(area, bake, out):
-    """The Canal Saint-Martin rises in steps at the Récollets and Morts locks.
-    Split the water at each upper gate and close the drop with the gate itself."""
-    frame = shapely.box(*area).intersection(shapely.box(653200, 6863300, 653700, 6864700))
-    if frame.is_empty:
-        return
-    canal = G.the_water(("Canal",)).intersection(frame)
-    if canal.is_empty:
-        return
-    reaches = list(shapely.get_parts(canal))
-    gates = [((653296.8, 6863950.4), (653303.8, 6863953.7), 33.0, 37.4),
-             ((653513.2, 6864434.6), (653520.6, 6864430.3), 37.4, 42.9)]
-    for left, right, low, high in gates:
-        a, b = np.array(left), np.array(right)
-        gate = shapely.LineString([a - .1 * (b - a), b + .1 * (b - a)])
-        if not frame.contains(gate):
+    """The water of the canal above its first lock, and the gates that hold it back."""
+    frame = shapely.box(*area)
+    reaches, gates = G.canal()
+    for a, b, low, high in gates:
+        if not (area[0] <= (a + b)[0] / 2 < area[2] and area[1] <= (a + b)[1] / 2 < area[3]):
             continue
-        reaches = [part for g in reaches for part in shapely.ops.split(g, gate).geoms]
         q = bake.to_game(np.array([[(*a, low), (*b, low), (*b, high), (*a, high)]]))
         normal = np.array([b[1] - a[1], 0., b[0] - a[0]]) / np.linalg.norm(b - a)
         out.add(bake.quads(q), np.tile(normal, (2, 3, 1)), (.055, .045, .032, 0.0), (.6, bake.PAINTED), bake.chunk_of(q.mean(axis=1)[:, [0, 2]]).repeat(2, axis=0))
-    for reach in reaches:
-        level = next((low for a, b, low, high in gates if reach.centroid.y < a[1]), gates[-1][3])
+    for reach, level in reaches:
+        reach = T.flat(reach.intersection(frame))
+        if reach.is_empty:
+            continue
         t = shapely.constrained_delaunay_triangles(shapely.segmentize(reach, 12))
         c = shapely.get_coordinates(t).reshape(-1, 4, 2)[:, :3]
         p = bake.to_game(np.dstack([c, np.full(c.shape[:2], level)]))

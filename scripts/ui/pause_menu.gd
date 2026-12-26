@@ -71,6 +71,8 @@ func close() -> void:
 	if city_map.visible:
 		city_map.hide()
 		hud.visible = _hud_before
+		hud.update_gps(hud.minimap.gps)
+		hud.minimap.refresh()
 	get_tree().paused = false
 	Input.mouse_mode = _mouse_before
 
