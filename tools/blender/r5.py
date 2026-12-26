@@ -174,10 +174,10 @@ def shell(parts, panes, five):
     right.append(strip(skin, SIDE_R, [(.828, .383), (-.902, .383)], .012, .006, RIM if five else TRIM))
     if five:
         right.append(strip(skin, SIDE_R, [(.815, .330), (-.896, .330)], .072, .004, ENAMEL))
-        # A thin coachline.
+        # A thin red coachline.
         for a, b in ((1.50, .604), (.578, -.246), (-.264, -1.088), (-1.112, -1.42)):
             n = max(2, int(abs(a - b) / .15))
-            right.append(ribbon(skin, SIDE_R, [(a + (b - a) * t, coachline(a + (b - a) * t)) for t in np.linspace(0, 1, n + 1)], .0055, TAIL, .002))
+            right.append(ribbon(skin, SIDE_R, [(a + (b - a) * t, coachline(a + (b - a) * t)) for t in np.linspace(0, 1, n + 1)], .0055, RED, .002))
         for y in (-.135, -.985):
             right += handle(skin, y, coachline(y) + .002)
         right += lock(skin, -.170, .776)
@@ -306,7 +306,7 @@ def tail(parts, skin, five):
         parts += badges.label(badges.spot(skin, FROM_BACK, (-.436, .702), True), .132, .024, "RENAULT 5", PLATE, TRIM, .0135, .112)
         parts += badges.shadowed(badges.spot(skin, FROM_BACK, (.440, .700), True), "Lauréate", .025, .130, bold=.0, slant=.35)
         for s, frame in ((1, SIDE_R), (-1, SIDE_R.mirrored())):
-            parts.append(badges.word(badges.spot(skin, frame, (-1.290, coachline(-1.290) - .030), True), "TL", .032, TAIL, slant=.3, z1=.003))
+            parts.append(badges.word(badges.spot(skin, frame, (-1.290, coachline(-1.290) - .030), True), "TL", .032, RED, slant=.3, z1=.003))
     else:
         parts += badges.label(badges.spot(skin, FROM_BACK, (-.420, .702), True), .176, .026, "RENAULT 5 TL", PLATE, TRIM, .0145, .156)
     # The wiper turns in the middle of the tailgate and rests across the foot of the glass.

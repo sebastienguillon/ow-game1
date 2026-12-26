@@ -258,7 +258,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Where the skin bends sharply, lay a flat `label` a few millimetres proud of it, or its ends sink into the paint. Enamels are the parts `BLUE`, `RED`, `YELLOW` and `GREEN`.
   UV.y marks emblems (1) and lettering (2). From 16 to 68 m the emblems are simplified by themselves and the lettering is left out: counted with the body, it pushed
   the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
-- `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
+- `AMBER`, `TAIL`, `HEAD` and `LAMP` are lamps, not colours: they light up. Never use them for a badge, a stripe or a hub (the Lauréate's red coachline glowed with the brakes). Red paint is `RED`.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.
