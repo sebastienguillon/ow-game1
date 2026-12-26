@@ -17,14 +17,16 @@ varying flat float brake;
 varying vec3 local;
 varying flat vec4 stand;       // where the car stands (xz) and its sideways axis
 
-const vec3 TINTS[17] = {
+const vec3 TINTS[21] = {
 	vec3(1.0), vec3(0.022), vec3(0.62), vec3(0.9), vec3(0.21, 0.004, 0.006), vec3(0.55, 0.56, 0.58),
 	vec3(0.035), vec3(0.72, 0.72, 0.70), vec3(0.020), vec3(0.075, 0.066, 0.058), vec3(0.55), vec3(0.015, 0.02, 0.09),
-	vec3(0.75, 0.17, 0.012), vec3(0.78), vec3(1.0), vec3(0.52, 0.51, 0.47), vec3(0.050, 0.051, 0.054)};
-const vec3 FINISH[17] = {      // roughness, metal, specular
+	vec3(0.75, 0.17, 0.012), vec3(0.78), vec3(1.0), vec3(0.52, 0.51, 0.47), vec3(0.050, 0.051, 0.054),
+	vec3(0.012, 0.09, 0.42), vec3(0.30, 0.012, 0.016), vec3(0.76, 0.44, 0.004), vec3(0.01, 0.16, 0.05)};   // enamel of emblems
+const vec3 FINISH[21] = {      // roughness, metal, specular
 	vec3(0.07, 0.0, 0.55), vec3(0.5, 0.0, 0.4), vec3(0.12, 1.0, 0.5), vec3(0.2, 0.0, 0.5), vec3(0.08, 0.0, 0.7), vec3(0.42, 0.9, 0.5),
 	vec3(0.85, 0.0, 0.3), vec3(0.4, 0.0, 0.5), vec3(0.9, 0.0, 0.25), vec3(0.75, 0.0, 0.3), vec3(0.15, 1.0, 0.5), vec3(0.5, 0.0, 0.4),
-	vec3(0.1, 0.0, 0.7), vec3(0.22, 0.85, 0.5), vec3(0.62, 0.0, 0.35), vec3(0.3, 0.0, 0.5), vec3(0.55, 0.0, 0.4)};
+	vec3(0.1, 0.0, 0.7), vec3(0.22, 0.85, 0.5), vec3(0.62, 0.0, 0.35), vec3(0.3, 0.0, 0.5), vec3(0.55, 0.0, 0.4),
+	vec3(0.2, 0.0, 0.5), vec3(0.2, 0.0, 0.5), vec3(0.2, 0.0, 0.5), vec3(0.2, 0.0, 0.5)};
 
 void vertex() {
 	vec4 l = look + INSTANCE_CUSTOM;
@@ -69,7 +71,7 @@ float hash13(vec3 p) {
 void fragment() {
 	int id = int(UV.x + 0.5);
 	float sky = COLOR.r;
-	if (id >= 17) {
+	if (id >= 21) {
 		// Glass, on the light version for distant traffic.
 		ALBEDO = vec3(0.012, 0.014, 0.016);
 		ROUGHNESS = 0.05;

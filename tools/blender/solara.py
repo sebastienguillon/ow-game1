@@ -6,6 +6,7 @@ midway between axles, so the boot projects farther than the nose.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE = 1.302
@@ -141,8 +142,9 @@ def trim(parts):
     for y,z,back in [(2.035,.316,False),(-2.24,.655,True)]:
         parts.append(box((0,y,z),(.457,.012,.113),TRIM,.005))
         parts.append(lettering("5246 QH 75",(0,y+(-.007 if back else .007),z),back,PLATE,.078))
-    parts += [lettering("T A L B O T",(-.509,-2.213,.804),True,PLATE,.044),
-              lettering("Solara  GLS",(.509,-2.213,.804),True,PLATE,.044)]
+    skin = Skin(parts[0])
+    for x,text,wide in ((-.535,"TALBOT",.165),(.520,"Solara GLS",.215)):
+        parts += badges.shadowed(badges.spot(skin,FROM_BACK,(x,.808),True),text,.030,wide,slant=.2,spacing=1.05)
     for z in np.linspace(.578,.745,7):
         parts.append(box((0,2.051,z),(.821,.045,.009),TRIM,.004))
     for s in SIDES:
@@ -154,12 +156,9 @@ def trim(parts):
         for x,w,m in [(.348,.119,REFLECTOR),(.535,.242,TAIL),(.721,.118,AMBER)]:
             parts.append(box((s*x,-2.239,.655),(w,.042,.163),m,.01))
         parts.append(box((s*.529,-2.261,.642),(.492,.004,.006),TRIM))
-        parts.append(box((s*.509,-2.205,.804),(.268,.013,.046),TRIM,.006))
-    # Circular grille medallion and boot latch.
-    for y,z,r in [(2.086,.658,.055),(-2.223,.804,.016)]:
-        parts.append(tube([(math.cos(a)*r,y,z+math.sin(a)*r) for a in np.linspace(0,math.tau,24,False)],.006,CHROME,6,True))
-    parts += [box((0,2.087,.687),(.079,.014,.013),CHROME,.003),
-              box((0,2.087,.651),(.014,.014,.071),CHROME,.003),
+    # The T in its ring on the grille, and the boot latch.
+    parts += badges.talbot(badges.Place((0,2.074,.659),(0,1,0)),.118,.013)
+    parts += [tube([(math.cos(a)*.016,-2.223,.804+math.sin(a)*.016) for a in np.linspace(0,math.tau,24,False)],.006,CHROME,6,True),
               tube([(-.535,-2.02,.224),(-.535,-2.317,.217)],.027,TRIM,14)]
 
 

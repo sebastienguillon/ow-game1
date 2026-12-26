@@ -4,6 +4,7 @@ Dimensions from workshop manual 810, normal suspension height.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE, TRACK, RADIUS = 1.275, .677, .306
@@ -302,7 +303,10 @@ def nose(parts,skin):
         xs = np.linspace(-w,w,4*int(w/.039)+1)
         parts.append(sheet([[(x,nose_y(x,z)+.012,z+d+.005*(-1)**(i+k//2))
                              for k,x in enumerate(xs)] for d in (-.0016,.0016)],CABIN,(0,-1,0)))
-    parts.extend(chevrons())
+    parts.extend(badges.chevrons(badges.Place((0,1.936,.483),(0,1,0)),.114,.55,.342,z=.017))
+    # The model's name on both front wings, just ahead of the doors.
+    for frame in (SIDE_R,SIDE_R.mirrored()):
+        parts.extend(badges.label(badges.spot(skin,frame,(.850,.690),True),.104,.019,"GS 1220 Club",PLATE,TRIM,.0110,.090,rim=RIM))
     details = []
     outline = rounded([(.335,.604),(.406,.687),(.657,.691),(.697,.668),
                        (.739,.509),(.712,.417),(.461,.415)],.026,5)
@@ -340,8 +344,8 @@ def tail(parts):
                               edge=RIM,label="8124 LV 75"))
     parts.extend([box((.46,-1.984,.584),(.173,.009,.038),CHROME,.004),
                   box((.428,-1.989,.584),(.104,.004,.032),TRIM,.002),
-                  lettering("GS 1220",(.428,-1.992,.584),True,PLATE,.028),
-                  lettering("Club",(.512,-1.991,.584),True,TRIM,.026)])
+                  badges.word(badges.Place((.428,-1.991,.584),(0,-1,0)),"GS 1220",.0150,PLATE,.080,-.002,.0008),
+                  badges.word(badges.Place((.512,-1.9885,.584),(0,-1,0)),"Club",.0150,TRIM,.044,-.002,.0008)])
     seam = [(.578,-1.985,.451),(.578,-1.985,.799),(.578,-2.01,.819),(.578,-2.01,.843),
             (.578,-1.988,.875),(.578,-1.982,.886),(.578,-1.967,.907),(.578,-1.919,.919),
             (.578,-1.888,.918)]

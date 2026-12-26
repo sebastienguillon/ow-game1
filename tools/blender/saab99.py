@@ -7,6 +7,7 @@ around, and a short tail. One straight moulding runs along the whole flank, and 
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.2365, .706, .312
@@ -133,7 +134,7 @@ def face(parts, skin):
         parts.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(-.125, .125, 7)], .0060, .012, TRIM, .1))
     # The middle of the grille stands in a frame shaped like a shield, as on every car of this make.
     parts.append(ribbon(skin, FROM_FRONT, rounded(SHIELD, .02), .012, RIM, .012, True, .02, .005))
-    parts.append(tube([ahead(x, .583, .016) for x in (-.040, 0, .040)], .0050, RIM, 6))
+    parts.append(badges.word(badges.Place(ahead(0, .583, .010), (0, 1, .1)), "SAAB", .021, PLATE, .090, z1=.007, bold=.045, spacing=1.12))
     right = [strip(skin, FROM_FRONT, [(x, .585) for x in (.152, .24, .325)], .0075, .014, RIM, .1)]
     right.append(patch("bed", skin, FROM_FRONT, rounded([(.330, .516), (.505, .524), (.580, .655), (.330, .656)], .014), RIM, .004, .05))
     right.append(ribbon(skin, FROM_FRONT, rounded(LAMP_EDGE, .020), .010, CHROME, .008, True, .03, .004))
@@ -157,6 +158,8 @@ def rear(parts, skin):
     parts += number_plate(Vector((0, back(0, .640, 0).y - .012, .612)), True, TRIM, PLATE, (.500, .110), label=PLATE_TEXT)
     at = back(0, .772, .004)
     parts += [box(at, (.034, .018, .056), TRIM, .006, 2), turned([(0, .010), (.004, .009), (.005, 0)], 12, CHROME, at + Vector((0, -.009, .008)), (0, -1, 0))]
+    for x, text, wide in ((-.505, "SAAB", .135), (.520, "99 GL", .125)):
+        parts += badges.shadowed(badges.spot(skin, FROM_BACK, (x, .752), True), text, .027, wide, spacing=1.12)
     parts.append(tube([(-.42, -1.75, .27), (-.44, -2.02, .285), (-.44, -2.17, .262)], .021, PLASTIC, 12))
 
 

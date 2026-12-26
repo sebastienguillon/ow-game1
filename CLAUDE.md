@@ -277,6 +277,14 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   The GTS's screen was laid on a corner that bowed outwards, and the paint left over between them made a wedge.
   In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
   Never make a car by changing the numbers of another one's body: five cars built that way all came out as the same box (rebuilt 2026-12-25).
+- Behind the side windows, where the roof comes down on the haunch, draw every line of the pressing as a curve of its own: the ridge beside the rear window, the hollow at the foot of the sail panel, the edge of
+  the shoulder (`RIDGE`, `HOLLOW` and `shoulder` in `v8gt.py`; `sail` sets the lines between hollow and ridge by share, not by height). The shelf below the windows carried on to the tail left a trough beside the
+  Vantage's rear window, and one smooth sweep from roof to haunch lost its lines. Look at it from above and behind, and in dark paint: pale blue hides creases.
+- `glaze` rounds the frame of a window. Square corners (the Vantage's rear window) need a strip per side, and seen from behind a side is much shorter than along the slope of the glass.
+- A cut can delete the whole body (`carve` stops the build then) or leave a hole, without an error from Blender. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
+  starts exactly on the skin (`lift` in `pocket`). Sometimes only the order is wrong: cut the screens before the room. Apply the cuts one by one and count the open edges after each. Dark patches seen through a windscreen are holes in its glass: something of the bonnet stood before it.
+- Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds. A `warp` that sweeps the corners back must start evenly along the car: with a soft start the skin turns hollow just behind the corner.
+- Painted hollows (the Vantage's lamp bowls) come out black, because the baked sky knows no light from their own walls: give their least value with `bright` in the `Spec`.
 - Lamps with straight edges: use `square_lamp` (`coachwork.py`), which lays every point of rim and glass on the skin. A straight box behind the lenses cuts through them
   where the nose is raked or swept, and skewed the Renault 11's. A lamp that looks like a wedge means the nose is wrong: the BX's face had to be raked up to a sharp bonnet edge first.
   A grille's shell stands 1 to 2 cm ahead of the lamps, not 4, with its bars in a hollow of the body (`pocket`). Hollow the body behind grilles and lamps anyway:
@@ -284,14 +292,24 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
   and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
   and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
-- A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
-- `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
+  Side photos say nothing about width: every side view of the Renault 5 matched while its cabin was 5 cm too wide on each side. Mark the corners of the side windows, the door
+  button and the bonnet's joint in the quarter photos too, and look at the outline of the far side there.
+- Flush lamps (`face` in `r5.py`): one dark hollow behind lamps and grille together, the glass 4 to 5 mm below the skin, and a frame of a few tenths of a millimetre. A plastic bumper that wraps around is a
+  thin skin on a grid (`Bumper` in `r5.py`: outline from above, profile, height of the ends, hollows for lamps), not a bar with things stuck on it.
+- **Every car wears its real badges** (the owner's decision, 2026-12-25; before that they were plain bars and rings): the maker's emblem, name, model and trim
+  of the reference vehicle, where the photos show them, and the same name in `VehicleFactory.DISPLAY_NAMES`. They are drawn in `tools/blender/badges.py`
+  (`blender --background --python tools/blender/badges.py -- - --sheet out.png` shows them all), not cut from photos. `spot` finds the place on the skin; `word`, `label` and the emblems go on it.
+  Use satin `RIM` for an emblem in a grille, because mirror chrome turns black there, and `shadowed` or `label` for bright letters on pale paint. Keep badges off seams and handles.
+  Where the skin bends sharply, lay a flat `label` a few millimetres proud of it, or its ends sink into the paint. Enamels are the parts `BLUE`, `RED`, `YELLOW` and `GREEN`.
+  UV.y marks emblems (1) and lettering (2). From 16 to 68 m the emblems are simplified by themselves and the lettering is left out: counted with the body, it pushed
+  the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
+- `AMBER`, `TAIL`, `HEAD` and `LAMP` are lamps, not colours: they light up. Never use them for a badge, a stripe or a hub (the Lauréate's red coachline glowed with the brakes). Red paint is `RED`.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.
 - Cars are "inspired by" real ones, never exact replicas (the owner's choice, 2026-12-23, to stay clear of copyright
   and trademark trouble). Give each a few clear differences of its own (trim, bumpers, rear lamps, wheels), but keep the face recognisable: the owner had an invented grille replaced.
-  No real badges, emblems or maker's names: not on the models, nor in the game's texts and file names.
+  Badges, make and model are the exception: they are the real ones since 2026-12-25 (see above). That is worth another look before the game is ever published. Shop signs stay generic.
 - Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
   no compression for `sky.exr`, which would take over a minute to import).
 - Walking and running are generated by `tools/blender/gait.py` from measured human gait, with the foot on the ground

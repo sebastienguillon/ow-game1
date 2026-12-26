@@ -40,10 +40,10 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 const PRESETS := {
 	# Five-door Lauréate TL, sold beside the first Supercinqs. The older three-door remains in traffic.
 	"laureate": {
-		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
@@ -95,10 +95,10 @@ const PRESETS := {
 	},
 	# A front-engined British grand tourer with a 5.3-litre V8.
 	"v8gt": {
-		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.688,
-		"length": 4.65, "body_z": 0.105, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.655,
+		"length": 4.645, "body_z": 0.116, "width": 1.83, "body_h": 0.711, "clearance": 0.171,
 		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
-		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
+		"wheelbase": 2.61, "track": 1.5, "wheel_r": 0.342,
 		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
 		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
 		"idle": 750.0, "redline": 6200.0, "gears": [21.0, 34.0, 48.0, 62.0, 78.0],
@@ -139,10 +139,10 @@ const PRESETS := {
 	},
 	# Renault 5 TL
 	"renault5": {
-		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 765.0, "engine": 4590.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
@@ -517,20 +517,25 @@ static func _simplify_indices(arrays: Array, target_tris: int, max_error: float)
 
 
 ## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
-## What is inside may be coarser. Returns the arrays of the body, compacted.
+## So are the emblems (UV.y = 1), which are small pieces that would be dropped. Lettering (UV.y = 2) is left out: from 16 m on
+## it is a pixel or two high. What is inside may be coarser.
+## Returns the arrays of the body, compacted.
 static func _simplify_body(arrays: Array) -> Array:
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for k in range(0, all.size(), 3):
 		var id := int(uv[all[k]].x + 0.5)
-		var g := 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		var badge := int(uv[all[k]].y + 0.5)
+		if badge == 2:
+			continue
+		var g := 3 if badge == 1 else 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
 		groups[g].append(all[k])
 		groups[g].append(all[k + 1])
 		groups[g].append(all[k + 2])
-	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4]]  # least triangles and greatest error of body, lamps, cabin
+	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4], [0, 0.01]]  # least triangles and greatest error of body, lamps, cabin, emblems
 	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	for g in 3:
+	for g in 4:
 		if groups[g].is_empty():
 			continue
 		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify

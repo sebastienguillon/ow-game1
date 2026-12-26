@@ -7,6 +7,7 @@ lamps in a wide ribbed frame with the flashers around the corner, and ribbed tai
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.3975, .728, .308
@@ -138,11 +139,9 @@ def face(parts, skin):
     for x in np.linspace(-.27, .27, 19):
         parts.append(box((x, SHELL - .032, .645), (.0032, .012, .235), RIM, .0005, 1))
     parts.append(box((0, SHELL - .016, .646), (.012, .030, .242), CHROME, .004, 2))
-    # A plain ring on the bonnet and a plain bar on the shell where the maker's marks would be.
-    foot = Vector((0, 1.975, .822))
-    parts += [turned([(0, .020), (.006, .018), (.012, .007), (.030, .005)], 16, CHROME, foot, (0, 0, 1)),
-              tube([foot + Vector((.032 * math.cos(b), 0, .060 + .032 * math.sin(b))) for b in np.linspace(0, math.tau, 24, False)], .0034, CHROME, 6, True),
-              box((0, SHELL - .003, .791), (.052, .006, .010), RIM, .003, 2)]
+    # The star on the bonnet, and the round badge on the grille's shell below it.
+    parts += badges.standing_star((0, 1.975, .822), .038)
+    parts += badges.star(badges.Place((0, SHELL - .005, .7925), (0, 1, .12)), .0175, CHROME, INK, .005)
     right = [patch("lampbed", skin, FROM_FRONT, rounded(PANEL, .010), RIM, .003, .05), ribbon(skin, FROM_FRONT, rounded(PANEL, .010), .009, TRIM, .004, True, .04, .003)]
     for z in np.linspace(.562, .727, 12):
         right.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(.342, .694, 6)], .0062, .0075, RIM, .1))
@@ -177,7 +176,9 @@ def rear(parts, skin):
     right.append(sheet([[around(u, z, d) for z, d in ((.622, .001), (.620, .024), (.606, .026), (.602, .001))] for u in np.linspace(-.390, .192, 25)], PLASTIC, (0, 1, 0)))
     parts += both(right)
     parts += number_plate(back(0, .640, .006), True, TRIM, PLATE, (.520, .110), label=PLATE_TEXT)
-    parts += [box(back(0, .728, .010), (.120, .022, .022), PLASTIC, .005, 2), box(back(0, .835, .004), (.070, .008, .012), CHROME, .003, 2)]
+    parts.append(box(back(0, .728, .010), (.120, .022, .022), PLASTIC, .005, 2))
+    parts += badges.star(badges.spot(skin, FROM_BACK, (0, .826)), .040)
+    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (-.520, .822), True), "230 E", .028, .125)
     parts.append(tube([(-.40, -2.10, .27), (-.42, -2.36, .285), (-.42, -2.50, .270)], .021, PLASTIC, 12))
 
 
@@ -224,7 +225,7 @@ def wheel():
     tire = [(.076, .192), (.090, .210), (t, .232), (t, .256), (.092, .280), (.080, .296), (.062, .304), (.034, RADIUS), (.031, .300), (.025, .300), (.022, RADIUS)]
     parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[::-1]])], 24),
              spin([(.104, 0, None), (.103, .030, PAINT), (.099, .058, PAINT), (.103, .064, CHROME), (.101, .071, CHROME), (.095, .076, CHROME), (.092, .104, PAINT), (.086, .116, PAINT),
-                   (.088, .120, CHROME), (.084, .134, CHROME)], 36),
+                   (.088, .120, CHROME), (.084, .134, CHROME)], 36), *badges.star(badges.Place((.1035, 0, 0), (1, 0, 0)), .027, RIM, None, .0015, .10, 18),
              vents(.084, .134, .168, 12, .66, CHROME, .66),
              spin([(.084, .168, None), (.080, .176, RIM), (.082, .182, CHROME), (.088, .187, CHROME), (.086, .194, CHROME), (.070, .194, RIM), (-.070, .190, TRIM), (-.070, 0, TRIM)], 36)]
     for o in parts:

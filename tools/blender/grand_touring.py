@@ -25,8 +25,8 @@ def exhaust(x,y,z):
             turned([(0,.033),(.002,0)],18,TRIM,(x,y+.042,z),(0,-1,0))]
 
 
-def cockpit(parts,x,y,z,open_top):
-    """Low bucket seats built around the driver's hip point. Front of car = +Y."""
+def cockpit(parts,x,y,z,open_top,dash_end=.68):
+    """Low bucket seats built around the driver's hip point. Front of car = +Y. dash_end: how far the dash reaches ahead of the hips."""
     upholstery = ENAMEL if open_top else SEAT
     for s in SIDES:
         rings = []
@@ -51,7 +51,7 @@ def cockpit(parts,x,y,z,open_top):
     h = z+.38
     dash = [(-.667,h-.122),(-.668,h+.045),(-.569,h+.055),(-.522,h+.126),
             (-.197,h+.126),(-.146,h+.066),(.657,h+.053),(.667,h-.123)]
-    parts.extend([prism(rounded(dash,.046),"y",y+.414,y+.68,CABIN),
+    parts.extend([prism(rounded(dash,.046),"y",y+.414,y+dash_end,CABIN),
                   box((.261,y+.408,h-.046),(.764,.015,.013),RIM,.004),
                   box((0,y+.151,z+.001),(.171,.696,.193),TRIM,.039),
                   box((0,y+.202,z+.105),(.117,.136,.013),RIM,.005),

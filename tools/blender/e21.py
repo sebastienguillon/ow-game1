@@ -7,6 +7,7 @@ in the flank, that crease from the flashers to the tail lamps, a rear side windo
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.2815, .702, .287
@@ -164,9 +165,9 @@ def face(parts, skin):
     for x in np.linspace(.0215, .0775, 6):
         new.append(tube([Vector((x + .10 * (x - .012) * (z - .64), lean(-.022)(Vector((x, z))), z)) for z in (.553, .640, .732)], .0032, TRIM, 6))
     parts += both(new)
-    # A plain ring on the nose where the maker's mark would be, and a thin bright line under the grille.
-    p, n, _ = FROM_TOP.shoot(skin, (0, 1.905))
-    parts += [turned([(-.002, .030), (.003, .030), (.005, .027), (.003, .023)], 28, CHROME, p, n), turned([(.0025, .024), (.0035, .012), (.0035, 0)], 28, PAINT, p, n)]
+    # The roundel on the nose, the model's number in the grille, and a thin bright line under it.
+    parts += badges.roundel(badges.spot(skin, FROM_TOP, (0, 1.900)), .039)
+    parts.append(badges.word(badges.Place(ahead(-.197, .652, .010), (0, 1, -.25)), "320", .026, CHROME, .082, z1=.005, slant=.12))
     parts.append(ribbon(skin, FROM_FRONT, [(x, .5395) for x in np.linspace(-.70, .70, 25)], .006, RIM, .004, step=.05, crown=.002))
     # Apron with two air slots on either side of the plate, and a black lip.
     slots = [rounded([(.205, .388), (.574, .388), (.588, .414), (.205, .414)], .004), rounded([(.205, .349), (.558, .349), (.570, .372), (.205, .372)], .004)]
@@ -187,8 +188,8 @@ def rear(parts, skin):
         parts.append(strip(skin, FROM_BACK, [(x, z) for x in np.linspace(-.318, .318, 9)], .0050, .005, TRIM, .1))
     at, nor, _ = FROM_BACK.shoot(skin, (0, .776))
     parts += [turned([(-.002, .016), (.008, .016), (.010, .012), (.007, .008), (.007, 0)], 18, CHROME, at, nor)]
-    p, n, _ = FROM_BACK.shoot(skin, (0, .862))
-    parts += [turned([(-.002, .031), (.004, .031), (.006, .028), (.004, .024)], 28, CHROME, p, n), turned([(.0035, .025), (.0045, .012), (.0045, 0)], 28, PAINT, p, n)]
+    parts += badges.roundel(badges.spot(skin, FROM_BACK, (0, .862)), .038)
+    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (.560, .866), True), "320", .028, .088, slant=.12)
     # Lamps: clear, red with a reflector, amber around the corner.
     right = [area(around, [(-.208, .678), (.196, .678), (.202, .808), (-.208, .808)], TRIM, .002, 34, 6)]
     for u0, u1, v1, m, f in ((-.203, -.156, 0, REFLECTOR, 5), (-.152, -.055, 0, TAIL, 9), (-.053, .048, 0, TAIL, 9), (.052, .188, .006, AMBER, 11)):
@@ -238,6 +239,7 @@ def wheel():
              vents(.052, .096, .142, 8, .60, RIM, .62),
              spin([(.052, .142, None), (.060, .149, RIM), (.066, .160, RIM), (.074, .166, RIM), (.079, .174, RIM), (.076, .180, RIM), (.062, .180, RIM), (-.066, .176, TRIM), (-.066, 0, TRIM)], 32)]
     parts += [spin([(.066, 0, None), (.065, .007, CHROME), (.055, .009, CHROME)], 6, (.042 * math.cos(a), .042 * math.sin(a))) for a in np.linspace(0, math.tau, 4, False)]
+    parts += badges.roundel(badges.Place((.0745, 0, 0), (1, 0, 0)), .0195, .001, False)
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)

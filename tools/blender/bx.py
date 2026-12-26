@@ -7,6 +7,7 @@ and window frames, rear wheels half covered, and a broad blank sail with louvres
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from coachwork import *
 from seats import seats, steering
 
@@ -155,9 +156,8 @@ def face(parts, skin):
     ahead, around = on(skin, FROM_FRONT), on(skin, CORNER_F)
     # A black gap runs between the nose and the bumper, from one moulding to the other.
     parts += [area(ahead, box_of(-.360, .360, .574, .598), TRIM, .002, 16, 1), area(ahead, box_of(-.735, .735, .556, .588), TRIM, .0045, 60, 1)]
-    # An invented mark off the middle: three rising strokes.
-    for i in range(3):
-        parts.append(tube([ahead(-.225 + i * .020, .668, .004), ahead(-.212 + i * .020, .680 + i * .010, .004)], .0038, CHROME, 6))
+    # The chevrons stand beside the left lamp, not in the middle.
+    parts += badges.chevrons(badges.spot(skin, FROM_FRONT, (-.222, .694)), .080, .52, .36, z=.005)
     bed, base = grown(HEADLAMP, .006), grown(TURN, .004)
     right = [patch("lampbed", skin, FROM_FRONT, rounded(bed, .008), TRIM, .002, .04), patch("turnbed", skin, CORNER_F, rounded(base, .005), TRIM, .002, .02)]
     right.append(area(around, box_of(-.110, .078, .556, .589), TRIM, .0035, 20, 1))
@@ -175,6 +175,15 @@ def rear(parts, skin):
     parts += both(right)
     parts += number_plate(back(0, .672, .006), True, TRIM, PLATE, (.520, .110), label=PLATE_TEXT)
     parts.append(box(back(0, .842, .006), (.062, .016, .062), TRIM, .006, 2))
+    # Stiff little plates over the lamps, where the skin bends away under them.
+    for x, wide in ((-.592, .150), (.580, .180)):
+        name = badges.spot(skin, FROM_BACK, (x, .806), lift=.003)
+        parts.append(badges.plate(name, badges.slab_of(wide, .028, .003), TRIM, -.012, .002))
+        if x < 0:
+            parts.append(badges.word(name, "BX 14 RE", .0165, PLATE, .130, .0018, .0030))
+        else:
+            parts.append(badges.word(name.moved(-.018), "CITROËN", .0165, PLATE, .124, .0018, .0030))
+            parts += badges.chevrons(name.moved(.068, 0, .001), .021, .60, .40, PLATE, .003)
 
 
 def bumper(front, level=None):

@@ -4,6 +4,7 @@ ADAC dimensions: 4490 x 1690 x 1410 mm, wheelbase 2740 mm.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE, TRACK, RADIUS = 1.37, .702, .316
@@ -192,21 +193,10 @@ def fascia(parts):
         parts.append(box((0,1.925,z+.003),(2*w,.005,.006 if bright else .003),
                          CHROME if bright else SEAT,.001,1))
     # Raised numerals sit on the bonnet's downturned leading edge.
-    badge = Matrix.Translation((0,1.838,TOP(1.838)-.044)) @ Matrix.Rotation(1.417,4,"X")
-    digits = lettering("504",(0,.005,0),False,CHROME,.078)
-    base = box((0,0,0),(.143,.008,.055),TRIM,.003)
-    for piece in (digits,base):
-        piece.data.transform(badge)
-        parts.append(piece)
-    # Small standing lion in relief over the slats.
-    crest = [(-.053,.706),(-.021,.72),(.013,.709),(.011,.681),(.037,.651),
-             (.025,.62),(.048,.568),(.013,.568),(.007,.596),(-.007,.608),
-             (-.033,.563),(-.057,.565),(-.03,.601),(-.02,.64),(-.055,.623),
-             (-.056,.637),(-.019,.661),(-.059,.674),(-.059,.687),(-.018,.68),
-             (-.016,.698),(-.046,.695)]
-    parts.extend([box((0,1.932,.638),(.103,.017,.138),TRIM,.008),
-                  prism([(.78*x,.638+.76*(z-.638)) for x,z in crest],"y",1.938,1.946,CHROME),
-                  tube([(.021,1.945,.631),(.04,1.945,.648),(.034,1.945,.681),(.043,1.945,.692)],.004,CHROME)])
+    badge = badges.Place((0,1.838,TOP(1.838)-.044),(0,.153,.988))
+    parts.append(badges.word(badge,"504",.047,CHROME,.140,-.014,.005,.045,1.05))
+    # The lion, dark with a bright outline, stands out from the slats.
+    parts += badges.lion(badges.Place((0,1.925,.633),(0,1,0)),.168,TRIM,CHROME,.012)
     detail = []
     # Each opening has its own dark seal, spun chrome bezel and inset glass.
     for shape,m in [(HEADLIGHT,LAMP),(SIGNAL,AMBER)]:
@@ -226,8 +216,8 @@ def fascia(parts):
         detail.append(box((x,-2.339,z),(w,.031,h),m,.01))
     parts.extend(detail+mirrored(detail))
     parts += [box((0,-2.308,.602),(.86,.011,.197),TRIM,.005),
-              lettering("P E U G E O T",(0,-2.309,.751),True,CHROME,.05),
-              lettering("504 GL",(.366,-2.316,.64),True,PLATE,.035),
+              badges.word(badges.Place((0,-2.306,.751),(0,-1,0)),"PEUGEOT",.024,CHROME,.310,-.004,.003,.02,1.9),
+              badges.word(badges.Place((.350,-2.3135,.664),(0,-1,0)),"504 GL",.022,CHROME,.112,-.002,.002),
               tube([(-.486,-2.08,.241),(-.486,-2.41,.215)],.026,TRIM,16)]
     for y,z,s in [(2.068,.339,1),(-2.324,.602,-1)]:
         parts.extend([box((0,y,z),(.468,.017,.114),TRIM,.006),

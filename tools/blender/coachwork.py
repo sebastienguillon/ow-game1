@@ -25,9 +25,22 @@ class Line:
         self.z, self.x, self.n, self.crease, self.fine = z, x, n, crease, fine
 
 
+def between(verts, low, high):
+    """Triangles between two rows of vertices (their numbers), both from left to right."""
+    a, b, faces = 0, 0, []
+    while a < len(low) - 1 or b < len(high) - 1:
+        if b == len(high) - 1 or (a < len(low) - 1 and verts[low[a + 1]][0] < verts[high[b + 1]][0]):
+            faces.append((low[a], low[a + 1], high[b]))
+            a += 1
+        else:
+            faces.append((low[a], high[b + 1], high[b]))
+            b += 1
+    return faces
+
+
 class Coach:
     def __init__(self, stations, lines, top, corner, across, warp=None, nose_r=.04, tail_r=.03, floor=None, bevel=None):
-        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top.
+        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top, or (width, height) of a wide bevel.
         across: where the columns of the top lie, from the corner (0) to the middle (1).
         warp(x, y, z): shapes both ends (rake and bow). nose_r, tail_r: rounding of the end panels.
         bevel(y): 0 for a round corner, 1 for a flat chamfer."""
@@ -37,8 +50,9 @@ class Coach:
         self.stations, self.nose_r, self.tail_r = sorted(stations), nose_r, tail_r
         self.floor, self.bevel = floor, bevel
         self.few = {"far": [0, .22, .6, 1], "tiny": [0, .45, 1]}   # columns of the light versions
-        # Columns of the end panels from the middle to the side. The light versions have none, unless the ends are strongly bowed.
+        # Columns of the end panels from the middle to the side, or (rear, front). The light versions have none, unless the ends are strongly bowed.
         self.cols = {None: 7, "far": 0, "tiny": 0}
+        self.valley = False   # True where the top dips between nose and wings at the very front
 
     def flank(self, y):
         """Half width of the body over the height, at y."""
@@ -78,8 +92,9 @@ class Coach:
         x = self.flank(y)
         ze = self.edge(y, x)
         z0 = at(self.lines[0].z, y)
-        r = min(self.corner(y), (ze - z0) * .4)
-        stop = ze - r
+        r = self.corner(y)
+        r, rise = r if isinstance(r, tuple) else (min(r, (ze - z0) * .4),) * 2
+        stop = ze - min(rise, (ze - z0) * .4)
         zs = []
         lines = [ln for ln in self.lines if not (level and ln.fine)]
         for a, b in zip(lines, lines[1:]):
@@ -144,15 +159,22 @@ class Coach:
             y, inset = rings[j]
             half = self.half(y, inset, level)
             cols = self.cols[level]
+            cols = cols if isinstance(cols, int) else cols[j > 0]
+            # Where the top has a valley, rows straight across would fold over: `low` is the last row below it.
+            low = m - 1 - len(self.few[level] if level else self.across) - (1 if level else 4)
+            low = low if self.valley and any(b.y < a.y for a, b in zip(half[low:], half[low + 1:])) else m - 1
+            rim = [j * n + (n - i) % n for i in range(low + 1, m)] + [j * n + i for i in range(m - 2, low, -1)]
             if not cols:
-                for i in range(1, m):
+                if low < m - 1:
+                    faces += between(verts, [j * n + n - low, j * n + low], rim)
+                for i in range(1, low + 1):
                     k = i - 1
                     faces.append(list(dict.fromkeys([j * n + p for p in (k, i, (n - i) % n, (n - k) % n)])))
                 continue
             # The end panels get a grid of their own, so that they can be bowed.
-            rows, ids = [], [j * n + i for i in range(1, m)]
+            ids = [j * n + i for i in range(1, low + 1)]
             grid = [[None] * (2 * cols + 1) for _ in ids]
-            for r, i in enumerate(range(1, m)):
+            for r, i in enumerate(range(1, low + 1)):
                 p = half[i]
                 for c in range(-cols, cols + 1):
                     if c in (cols, -cols):
@@ -167,6 +189,8 @@ class Coach:
                     q = list(dict.fromkeys([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]))
                     if len(q) > 2:
                         faces.append(q)
+            if low < m - 1:
+                faces += between(verts, grid[-1], rim)
             base = [grid[0][c] for c in range(2 * cols + 1)]
             faces += [[j * n, base[c], base[c + 1]] for c in range(2 * cols)]
         o = make("shell", verts, faces, PAINT)
@@ -227,6 +251,8 @@ def carve(hull, tools, sill=None):
     original = hull.copy()
     original.data = hull.data.copy()
     cut(hull, tools)
+    if sum(f.area for f in hull.data.polygons) < .5 * sum(f.area for f in original.data.polygons):
+        raise RuntimeError("A cut has deleted the body: apply the tools one by one, or change their order (the screens before the room).")
     keep_reflections(hull, original, crisp=True)
     bpy.data.objects.remove(original)
 

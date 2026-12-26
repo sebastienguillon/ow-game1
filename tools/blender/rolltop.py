@@ -4,11 +4,12 @@ cloth that rolls back. See carkit.py for how to run it.
 Its proportions were measured from photographs of standard cars of the period: separate fenders, a narrow
 hood between them, a grille of flat slats in a bright frame, lamps standing on a bar, thin tall wheels.
 Its own: the hood with a bright spine, bumpers of two tubes, tall tail lamps, sliding front windows, wheels with
-a ring of holes. No badges, no maker's name.
+a ring of holes. The maker's chevrons on the grille, a small plate on the lid.
 Its size matches the "rolltop" preset in scripts/vehicles/vehicle_factory.gd.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE, WHEEL_R, WHEEL_X, WHEEL_W = 1.20, .295, .630, .128
@@ -296,6 +297,7 @@ def nose(skin, glass, cuts):
         out.append(blade([(x, z) for x in np.linspace(-w, w, 7).tolist()], .0038, .007, .020))
     for x in (-.083, .083):
         out.append(blade([(x, z) for z in (.545, .61, .68, .748)], .0025, .000, .014))
+    out += badges.chevrons(badges.Place(FROM_FRONT.shoot(skin, (0, .653))[0] + Vector((0, .006, 0)), (0, 1, .15)), .078, .66, .42)
     # Bright strip on the spine, with a small rounded end.
     spine = [h[0] + h[1] * .003 for h in (FROM_TOP.shoot(skin, (0, y)) for y in np.linspace(1.57, .62, 12))]
     out.append(tube(spine, .0070, CHROME, 6))
@@ -334,6 +336,7 @@ def tail(skin):
     h = FROM_BACK.shoot(skin, (0, .628))
     out.append(turned([(0, .019), (.012, .017), (.018, .010), (.020, .0)], 12, CHROME, h[0], h[1]))
     out.append(box(h[0] + Vector((0, -.026, -.004)), (.085, .012, .017), CHROME, .005, 2, (-.35, 0, 0)))
+    out += badges.label(badges.spot(skin, FROM_BACK, (-.335, .672), True), .125, .025, "2 CV 6", PLATE, TRIM, .0155, .080, rim=RIM)
     # Tall lamps beside the lid: red above, amber below, in one bright frame.
     for s in (1, -1):
         c = Vector((s * .452, -1.868, .545))
@@ -492,7 +495,7 @@ def wheel():
     return join("wheel", parts)
 
 
-def plain_front():
+def plain_front(level):
     """Stands in for the grille and the number plates at a distance."""
     nose_at = Curve(*[(z, y) for y, z in HOOD[:5]])
     line = inside(GRILLE, .001)[::3]

@@ -7,6 +7,7 @@ between them, and slim grey bumpers over a lower apron that tucks in.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from coachwork import *
 from seats import seating
 
@@ -75,7 +76,8 @@ def shell(parts, panes):
     for line in SIDE_GLASS:
         cuts += hole(rounded(line, .02))
     cuts += [pocket(skin, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .20, TRIM, .09),
-             pocket(skin, FROM_FRONT, rounded(mirror_x([(0, .728), (.420, .724, .008), (.396, .606, .008), (0, .606)]), .01), .034, TRIM, .06)]
+             pocket(skin, FROM_FRONT, rounded(mirror_x([(0, .728), (.420, .724, .008), (.396, .606, .008), (0, .606)]), .01), .034, TRIM, .06),
+             pocket(skin, FROM_BACK, rounded(mirror_x([(0, .718), (.596, .718), (.596, .608), (0, .608)]), .006), .020, TRIM, .08)]  # behind the ribbed panel
     carve(hull, cuts)
     parts.append(hull)
     right, clear = [], []
@@ -140,8 +142,7 @@ def face(parts, skin):
         parts.append(bar)
     shield = rounded([(-.043, .612), (.043, .612), (.047, .722), (-.047, .722)], .008)
     parts.append(prism_on(ahead, shield, .010, TRIM))
-    # A plain bright ring where the maker's emblem would be: never the real figure.
-    parts.append(tube([ahead(.020 * math.cos(a), .667 + .020 * math.sin(a), .0125) for a in np.linspace(0, math.tau, 16, False)], .0034, CHROME, 5, True))
+    parts += badges.lion(badges.Place(ahead(0, .667, .009), (0, 1, .12)), .102, None, RIM, .005)
     right = [patch("lampbed", skin, FROM_FRONT, rounded(HEADLAMP, .010), TRIM, .001, .05)]
     lens = quad_lens(lambda u, v, d: ahead(u, v, d + .004), [(.412, .608), (.686, .608), (.673, .732), (.438, .725)], LAMP, .012, 16)
     frost(lens, 6)
@@ -171,12 +172,8 @@ def rear(parts, skin):
         parts.append(strip(skin, FROM_BACK, [(x, z) for x in np.linspace(-.608, .608, 33)], .0075, .0085, PLASTIC, .2))
     at = back(0, .662, .006)
     parts += [turned([(-.004, .024), (.008, .024), (.012, .018), (.010, 0)], 18, TRIM, at, (0, -1, 0)), turned([(.010, .010), (.013, 0)], 12, CHROME, at, (0, -1, 0))]
-    for x, wide, label in ((-.425, .205, "SERIE 1"), (.400, .100, "1.1"), (.522, .078, "GL")):
-        parts.append(prism_on(back, [(x - wide / 2, .646), (x + wide / 2, .646), (x + wide / 2, .686), (x - wide / 2, .686)], .010, TRIM))
-        text = lettering(label, Vector((x, 0, .666)), True, RIM, .040)
-        for v in text.data.vertices:
-            v.co.y = back(v.co.x, v.co.z, .0115).y
-        parts.append(text)
+    for x, wide, high, text in ((-.420, .190, .0200, "PEUGEOT"), (.285, .115, .0250, "205"), (.480, .056, .0200, "GL")):
+        parts.append(badges.word(badges.spot(skin, FROM_BACK, (x, .666), True), text, high, PLATE, wide, .004, .0125, .03, 1.08))
     right = [patch("lampbed", skin, CORNER_B, rounded([(-.112, .598), (.114, .598), (.110, .730), (-.112, .730)], .008), TRIM, .003, .015)]
     for u0, u1, v0, v1, m in ((-.107, -.052, .603, .655, REFLECTOR), (-.107, -.052, .660, .725, TAIL), (-.049, .006, .603, .725, TAIL), (.010, .109, .603, .725, AMBER)):
         right.append(quad_lens(lambda u, v, d: around(u, v, d + .005), box_of(u0, u1, v0, v1), m, .008, 6, 8))

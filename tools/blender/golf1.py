@@ -7,6 +7,7 @@ wide rolled wheel arches, and one thin moulding along the flank.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.200, .688, .285
@@ -119,8 +120,7 @@ def face(parts, skin):
         parts.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(-.448, .448, 9)], .0048, .009, PLASTIC, .12))
     for x in (-.318, -.212, -.106, .106, .212, .318):
         parts.append(strip(skin, FROM_FRONT, [(x, .592), (x, .726)], .0040, .007, PLASTIC, .2))
-    # A plain ring where the maker's mark would be.
-    parts += [turned([(-.012, .037), (.006, .037), (.010, .034), (.006, .030)], 30, CHROME, ahead(0, .658, .010), (0, 1, 0)), turned([(.004, .031), (.006, .018), (.007, 0)], 30, TRIM, ahead(0, .658, .010), (0, 1, 0))]
+    parts += badges.vw(badges.Place(ahead(0, .657, .008), (0, 1, .05)), .046, z=.007)
     right = []
     x, z = LAMP_AT
     y = ahead(x, z, 0).y
@@ -139,6 +139,8 @@ def rear(parts, skin):
     parts += number_plate(Vector((0, back(0, .642, 0).y - .010, .642)), True, TRIM, PLATE, (.480, .108), label=PLATE_TEXT)
     at = back(0, .776, 0)
     parts.append(turned([(-.004, .020), (.004, .020), (.007, .016), (.018, .014), (.020, 0)], 22, CHROME, at, (0, -1, 0)))
+    for x, text, wide in ((-.545, "VOLKSWAGEN", .185), (.585, "Golf CL", .105)):
+        parts.append(badges.word(badges.spot(skin, FROM_BACK, (x, .735), True), text, .0175, CHROME, wide))
     parts.append(tube([(.34, -1.45, .235), (.36, -1.62, .245), (.36, -1.745, .238)], .018, PLASTIC, 12))
 
 
@@ -177,6 +179,7 @@ def wheel():
              spin([(.078, 0, None), (.077, .040, PLASTIC), (.072, .066, PLASTIC), (.066, .076, PLASTIC), (.050, .080, TRIM), (.050, .086, RIM), (.064, .096, RIM), (.066, .118, RIM), (.050, .128, RIM)], 24),
              vents(.050, .128, .156, 8, .52, RIM, .62),
              spin([(.050, .156, None), (.040, .163, RIM), (.046, .170, RIM), (.058, .174, CHROME), (.064, .180, CHROME), (.060, .187, CHROME), (-.058, .184, TRIM), (-.058, 0, TRIM)], 24)]
+    parts += badges.vw(badges.Place((.0765, 0, 0), (1, 0, 0)), .030, RIM, None, .0020, 20)
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)

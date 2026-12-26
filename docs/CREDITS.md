@@ -58,6 +58,9 @@ The shop and street names in `assets/surfaces/signs.png`, `signs_paris.png` and 
 fonts from Google Fonts, under the SIL Open Font License: Abril Fatface, Alfa Slab One, Bebas Neue, Fjalla One, Limelight, Lobster, Oleo Script, Oswald, Playfair Display SC
 and Righteous. The license allows this use. The fonts themselves are not part of the game.
 
+The names on the cars are set in Inter, which comes with Blender (SIL Open Font License). The makers' emblems are drawn for this game in `tools/blender/badges.py`,
+by eye from photos; nothing of the photos is in the game. The names and emblems of the cars are trademarks of their makers, who have nothing to do with this game.
+
 Made for this game, by the scripts in `tools/blender/`: walking and running, the cars, the trees and their leaves, the
 street furniture, and the wooden siding, roof shingles and corrugated steel. By `tools/paris/surfaces.py`: limestone, zinc,
 slate, cobbles and granite.

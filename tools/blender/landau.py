@@ -3,11 +3,12 @@ See carkit.py for how to run it.
 
 Its proportions were measured from photographs of a real car of the period: an upright radiator grille
 with the hood's ridges running into it, paired square lamps, lamp towers on the ends of the fenders, a
-padded roof with a narrow window behind the doors, and heavy bumpers. No badges, no maker's name.
+padded roof with a narrow window behind the doors, and heavy bumpers. The maker's star stands on the grille.
 Its size matches the "landau" preset in scripts/vehicles/vehicle_factory.gd.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 AXLE, WHEEL_R, WHEEL_X, WHEEL_W = 1.490, .340, .785, .205
@@ -259,7 +260,7 @@ def grille_front(x):
     return 2.508 + .032 * (1 - abs(x) / GRILLE[0])
 
 
-def plain_grille():
+def plain_grille(level):
     """Stands in for the grille's bars at a distance: fewer and wider ones."""
     return [sheet([[Vector((x + d, grille_front(x) - .004, z)) for z in (.59, .87)] for d in (-.013, .013)], RIM, (0, -1, 0)) for x in np.linspace(-.30, .30, 12).tolist()]
 
@@ -302,6 +303,9 @@ def nose(skin):
         out.append(box((x, plan(x) - .017, (z0 + zt) / 2 + .004), (.0060, .024, zt - z0 - .008), RIM))
         out.append(box((x, plan(x) + .030, .5975), (.0060, .110, .008), RIM))
     out.append(box((0, 2.54, .5905), (.68, .13, .006), TRIM))
+    # The star on top of the grille, and the name on the shell.
+    out += badges.standing_lincoln((0, 2.478, z1 + peak + .003), .078)
+    out.append(badges.word(badges.Place((-.262, plan(.262), z1 + peak * .24 - .032), (-.0925, 1, 0), (-.07, 0, 1)), "LINCOLN", .0150, INK, .115, -.004, .0012, .02, 1.15, .2))
     return out
 
 
@@ -327,6 +331,10 @@ def tail(skin):
     out += side + mirrored(side)
     y = TAIL_Y
     out.append(box((0, -2.735, .594), (1.80, .19, .012), PAINT, .004, 1))
+    back = lambda x, z, bend=False: badges.Place((x, y - .001, z), (0, -1, 0))
+    out += badges.lincoln(back(0, .857), .076)
+    for x, text, wide in ((-.640, "Lincoln", .115), (.625, "Town Car", .135)):
+        out += badges.shadowed(back(x, .853), text, .021, wide, slant=.35, bold=.0)
     # Wide bright recess with three red panels.
     out.append(box((0, y - .006, .712), (1.55, .012, .180), CHROME))
     out.append(box((0, y - .010, .797), (1.572, .026, .020), CHROME, .005, 2))

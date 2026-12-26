@@ -22,13 +22,14 @@ def option(name, default=""):
 
 # Material ids, read by shaders/car.gdshader from UV.x.
 PAINT, TRIM, CHROME, HEAD, TAIL, RIM, CABIN, PLATE, TIRE, SEAT, REFLECTOR, INK, AMBER, LAMP, VINYL, ENAMEL, PLASTIC = range(17)
-GLASS = 20
+BLUE, RED, YELLOW, GREEN = range(17, 21)  # the enamel of emblems
+GLASS = 24
 
 
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True, bright=None):
         self.name, self.axle, self.wheel_r, self.wheel_w, self.wheel_x = name, axle, wheel_r, wheel_w, wheel_x
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
@@ -36,6 +37,7 @@ class Spec:
         self.far_only = far_only    # optional replacement detail for "far" or "tiny" after decimation
         self.disc = disc            # material of the wheel discs, for the light version
         self.far_glass = far_glass  # False: far_only brings its own panes, laid on its simpler shell
+        self.bright = bright        # optional: the least open sky at a point, for painted hollows that light themselves
 
 
 class Curve:
@@ -85,7 +87,8 @@ def mat(i):
                  CABIN: ((.02, .02, .022), 0, .8), PLATE: ((.8, .8, .78), 0, .4), TIRE: ((.014, .014, .015), 0, .85),
                  SEAT: ((.05, .045, .04), 0, .7), REFLECTOR: ((.55, .55, .58), 1, .2), INK: ((.02, .03, .12), 0, .5),
                  AMBER: ((.75, .16, .01), 0, .15), LAMP: ((.8, .8, .8), 1, .12), VINYL: (tuple(v * .5 for v in paint), 0, .6),
-                 ENAMEL: ((.52, .51, .47), 0, .35), PLASTIC: ((.05, .051, .054), 0, .55), GLASS: ((.02, .025, .025), 0, .02)}
+                 ENAMEL: ((.52, .51, .47), 0, .35), PLASTIC: ((.05, .051, .054), 0, .55), BLUE: ((.012, .09, .42), 0, .2), RED: ((.30, .012, .016), 0, .2),
+                 YELLOW: ((.76, .44, .004), 0, .2), GREEN: ((.01, .16, .05), 0, .2), GLASS: ((.02, .025, .025), 0, .02)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -259,20 +262,30 @@ def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=Fals
     return o
 
 
-def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True):
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True, draft=0.0, lift=0.0):
     """A solid that cuts a hollow of the given outline and depth into the skin. Its floor follows the skin, or without `inner` points
-    only spans the outline: evenly dark, where something stands on it."""
+    only spans the outline: evenly dark, where something stands on it. depth: a number, or a function of the point on the board.
+    draft: how much smaller the floor is than the opening on every side, for a pressing with sloping walls.
+    lift: how far outside the skin the slope starts. Exactly on the skin (0) it leaves slivers, which can spoil the next cuts."""
     v, f, n = fill(outline, step, inner)
-    top, bot = [], []
+    top, bot, edge = [], [], []
+    lo, hi = [Vector((f(p[0] for p in v), f(p[1] for p in v))) for f in (min, max)]
+    mid, half = (lo + hi) / 2, (hi - lo) / 2
     for p in v:
         h = frame.shoot(skin, p)
         base = h[0] if h else frame.o
         top.append(base - frame.d * out)
-        bot.append(base + frame.d * depth)
+        if draft:
+            edge.append(base - frame.d * lift)
+            p = [m + (c - m) * (1 - draft / r) for c, m, r in zip(p, mid, half)]
+            h = frame.shoot(skin, p)
+            base = h[0] if h else base
+        bot.append(base + frame.d * (depth(p) if callable(depth) else depth))
     m = len(v)
     faces = [list(t) for t in f] + [[i + m for i in reversed(t)] for t in f]
-    faces += [[i, (i + 1) % n, (i + 1) % n + m, i + m] for i in range(n)]
-    return solid(make("cut", top + bot, faces, material))
+    rings = [0, 2 * m, m] if draft else [0, m]
+    faces += [[i + a, (i + 1) % n + a, (i + 1) % n + b, i + b] for a, b in zip(rings, rings[1:]) for i in range(n)]
+    return solid(make("cut", top + bot + edge[:n], faces, material))
 
 
 def solid(o):
@@ -650,9 +663,9 @@ def panel_spans(me):
     return spans
 
 
-def shade_open_sky(o, lift, rays=48):
+def shade_open_sky(o, lift, rays=48, bright=None):
     """Stores how much sky each corner sees (0..1) in the vertex colour: soft contact shadows for free.
-    It looks from `lift` metres above the surface."""
+    It looks from `lift` metres above the surface. bright: the least value at a point (see Spec)."""
     bm = bmesh.new()
     bm.from_mesh(o.data)
     floor = [bm.verts.new(p) for p in ((-3, -4, 0), (3, -4, 0), (3, 4, 0), (-3, 4, 0))]
@@ -694,6 +707,8 @@ def shade_open_sky(o, lift, rays=48):
                         got += c * broad
                 # Decimation can leave a zero-area corner with no normal.
                 cache[key] = got / tot if tot > 1e-6 else 1.0
+                if bright:
+                    cache[key] = max(cache[key], bright(me.vertices[vi].co))
             vals[li, :3] = cache[key]
     att = me.color_attributes.new("sky", "BYTE_COLOR", "CORNER")
     att.data.foreach_set("color_srgb", vals.ravel())
@@ -701,16 +716,17 @@ def shade_open_sky(o, lift, rays=48):
 
 
 def tag(o):
-    """Writes the material id into UV.x and leaves one material on the mesh."""
+    """Writes the material id into UV.x and leaves one material on the mesh. In the game UV.y is 1 for emblems and 2 for lettering (badges.py), else 0."""
     me = o.data
     ids = [int(m.name.split(".")[0][1:]) for m in me.materials]
     for uv in list(me.uv_layers):
         me.uv_layers.remove(uv)
     layer = me.uv_layers.new(name="UVMap")
+    badge = me.attributes.get("badge")
     for p in me.polygons:
+        v = 1.0 - (badge.data[p.index].value if badge else 0)  # glTF flips V
         for li in p.loop_indices:
-            # glTF flips V, and only U carries information here.
-            layer.data[li].uv = (float(ids[p.material_index]), 1.0)
+            layer.data[li].uv = (float(ids[p.material_index]), v)
     one = bpy.data.materials.get("car") or bpy.data.materials.new("car")
     me.materials.clear()
     me.materials.append(one)
@@ -882,7 +898,7 @@ def run(spec, build):
         tiny = far_copy(spec, car, pane, 850, 8, "tiny")
         print("FAR", count(far), "TINY", count(tiny))
         for o in (car, wh, far, tiny):
-            shade_open_sky(o, spec.lift)
+            shade_open_sky(o, spec.lift, bright=spec.bright)
         for o in (car, pane, wh, far, tiny):
             tag(o)
         bpy.ops.object.select_all(action="DESELECT")
