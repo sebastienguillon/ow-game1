@@ -201,6 +201,9 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 - `run_tests.cmd` runs all tests, headless and in parallel, in about 80 s. It starts with `tools/ensure_imports.ps1`,
   the check that `play.cmd` and `demo.cmd` make before they start the game, and stops if that fails.
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
+  Only one run at a time on a PC: a second one waits for the first, whichever worktree it starts from, and says whose it is
+  (a mutex in `run_tests.ps1`). The wait counts against a time limit, so run it in the background. Two runs at once need 11 GB.
+  Benchmarks, bakes, Blender and single groups started with Godot directly do not wait: check that nothing else is running.
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
   Browsers running alongside add hitches of up to 130 ms. To compare two versions, alternate them, several runs each.

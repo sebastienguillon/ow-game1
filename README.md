@@ -43,7 +43,7 @@ To add options, open a terminal in this folder and type `.\play.cmd`
 | `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
-| `run_tests.cmd` | Headless tests, about 80 s |
+| `run_tests.cmd` | Headless tests, about 80 s; waits if another worktree is running them |
 | `bench.cmd` | Frame-time benchmark in a real window |
 
 Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git, though: in a fresh clone, download
