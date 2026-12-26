@@ -95,10 +95,10 @@ const PRESETS := {
 	},
 	# A front-engined British grand tourer with a 5.3-litre V8.
 	"v8gt": {
-		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.688,
-		"length": 4.65, "body_z": 0.105, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.655,
+		"length": 4.645, "body_z": 0.116, "width": 1.83, "body_h": 0.711, "clearance": 0.171,
 		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
-		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
+		"wheelbase": 2.61, "track": 1.5, "wheel_r": 0.342,
 		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
 		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
 		"idle": 750.0, "redline": 6200.0, "gears": [21.0, 34.0, 48.0, 62.0, 78.0],

@@ -261,10 +261,11 @@ def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=Fals
     return o
 
 
-def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True, draft=0.0):
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True, draft=0.0, lift=0.0):
     """A solid that cuts a hollow of the given outline and depth into the skin. Its floor follows the skin, or without `inner` points
     only spans the outline: evenly dark, where something stands on it. depth: a number, or a function of the point on the board.
-    draft: how much smaller the floor is than the opening on every side, for a pressing with sloping walls."""
+    draft: how much smaller the floor is than the opening on every side, for a pressing with sloping walls.
+    lift: how far outside the skin the slope starts. Exactly on the skin (0) it leaves slivers, which can spoil the next cuts."""
     v, f, n = fill(outline, step, inner)
     top, bot, edge = [], [], []
     lo, hi = [Vector((f(p[0] for p in v), f(p[1] for p in v))) for f in (min, max)]
@@ -274,7 +275,7 @@ def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True,
         base = h[0] if h else frame.o
         top.append(base - frame.d * out)
         if draft:
-            edge.append(base)
+            edge.append(base - frame.d * lift)
             p = [m + (c - m) * (1 - draft / r) for c, m, r in zip(p, mid, half)]
             h = frame.shoot(skin, p)
             base = h[0] if h else base
