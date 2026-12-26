@@ -19,7 +19,7 @@ import urllib.request
 
 FONT = "FjallaOne-Regular.ttf"          # for the street name plates; SIL Open Font License
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
-AREA = (646600, 6858400, 656600, 6867400)      # What is downloaded: the map and the skyline around it.
+AREA = (646600, 6856400, 656600, 6867400)      # What is downloaded: the map and the skyline around it.
 TILE = 1000                                    # Pictures and heights come in tiles of 1 km.
 WFS = "https://data.geopf.fr/wfs/ows"
 WMS = "https://data.geopf.fr/wms-r/wms"

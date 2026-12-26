@@ -12,6 +12,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon
 
+import former
 import ground as G
 import sources
 import terrain as T
@@ -66,6 +67,7 @@ PLANTES_BEDS = [PLANTES(a, b, -19, -2) for a, b in ((19, 48), (52, 69), (73, 98)
 MONCEAU = lambda *q: [(649000 + x, 6864000 + y) for x, y in q]
 WILLETTE = lambda *q: [(651800 + x, 6865100 + y) for x, y in q]
 BATIGNOLLES = lambda *q: [(649800 + x, 6865400 + y) for x, y in q]
+HERE = former.here
 LOUIS = square((653447.6, 6861918.2), -14.7)
 BASINS = LOUIS(-27, 27, -27, 27)
 PARKS = {                                 # the names of ground.GARDENS
@@ -80,11 +82,21 @@ PARKS = {                                 # the names of ground.GARDENS
         lawn=[WILLETTE((41, 96), (55, 98), (51, 123), (37, 121)), WILLETTE((36, 126), (50, 128), (46, 155), (32, 153))],
         beds=[WILLETTE((42, 97), (54, 99)), WILLETTE((38, 120), (50, 122)),
             WILLETTE((37, 127), (49, 129)), WILLETTE((33, 152), (45, 154))]),
+    "Square René le Gall": Park(walk=0, way=3.2, rail=1.2),
     # The circuit runs from the pond to the playground along the railway.
     "Square des Batignolles": Park(walk=0, way=3.2, rail=1.5,
         gravel=[BATIGNOLLES((30, 68), (33, 83), (45, 87), (54, 81), (50, 66), (38, 58)),
             ring(649818, 6865554, 8), ring(649884, 6865426, 8), ring(649921, 6865441, 7)],
         beds=[BATIGNOLLES((60, 86), (69, 82), (82, 72)), BATIGNOLLES((88, 104), (94, 103), (103, 99))]),
+    # Parc Georges-Brassens, laid out from 1983 on where the slaughterhouses of Vaugirard had been. From the gate with the two bulls to the round
+    # garden, with woods on the hill in the west and the hall of the horse market in the east.
+    "Parc Georges Brassens": Park(walk=0, way=3.6, rail=1.5,
+        ways=[HERE((-3617, 2589), (-3590, 2560), (-3567, 2540), (-3530, 2532), (-3487, 2531), (-3470, 2520), (-3450, 2500))],
+        gravel=[HERE((-3366, 2380), (-3320, 2398), (-3322, 2446), (-3340, 2462), (-3380, 2462), (-3372, 2424)), ring(*HERE((-3358, 2492))[0], 46, 40), ring(*HERE((-3444, 2367))[0], 13), ring(*HERE((-3488, 2438))[0], 13),
+            ring(*HERE((-3452, 2578))[0], 17), ring(*HERE((-3306, 2590))[0], 9), ring(*HERE((-3280, 2522))[0], 8),
+            HERE((-3276, 2622), (-3227, 2500), (-3204, 2508), (-3230, 2574), (-3224, 2600), (-3240, 2640))],
+        lawn=[ring(*HERE((-3358, 2492))[0], 38, 40), *(ring(*HERE((x, z))[0], 3.4, 8) for x, z in ((-3357, 2412), (-3354, 2428), (-3352, 2444), (-3336, 2416), (-3334, 2432), (-3332, 2446)))],
+        beds=[ring(*HERE((-3358, 2492))[0], 36.5, 40), ring(*HERE((-3358, 2492))[0], 14, 24)]),
     # Parc Monceau. Wide gravel avenues meet below the rotunda. The narrower circuit runs past the Naumachie.
     "Parc Monceau": Park(walk=0, way=3.0, rail=1.8, tracks=5.0,
         ways=[MONCEAU((112, 489), (145, 509)), MONCEAU((526, 622), (559, 634)), MONCEAU((377, 487), (390, 454)),
@@ -178,7 +190,10 @@ PARKS = {                                 # the names of ground.GARDENS
     # Behind the houses. The school's courtyards are gravel, but for two lawns in the big one and the hedges of another;
     # the main one of the Invalides has cobbles.
     "yards": Park(walk=0, rail=0, court=[[(649530, 6862112), (649606, 6862112), (649606, 6861995), (649530, 6861995)],
-        [(650405, 6864197), (650631, 6864235), (650628, 6864171), (650427, 6864127)]],       # and the two courts before Gare Saint-Lazare
+        [(650405, 6864197), (650631, 6864235), (650628, 6864171), (650427, 6864127)],        # and the two courts before Gare Saint-Lazare
+        # The exhibition halls, the station of Bercy, the wholesalers beside the ring road and the prison.
+        G.FAIR.exterior.coords, *(former.here(*q) for q in (((2625, 1650), (2700, 1655), (2850, 1690), (3060, 1870), (3110, 1990), (3000, 2010), (2925, 1958), (2850, 1900), (2690, 1795), (2640, 1765)),
+            ((3270, 2700), (3420, 2650), (3640, 2700), (3640, 2990), (3330, 2990)), ((-310, 2188), (-88, 2188), (-105, 2250), (-300, 2322))))],
         gravel=[[(649030, 6861800), (649260, 6861620), (649235, 6861590), (648925, 6861290), (648740, 6861470)],
             [(654940, 6860490), (655150, 6860510), (655160, 6860320), (654950, 6860360)]],       # and the goods yard of Reuilly
         lawn=[*(list(LineString(l).buffer(13).exterior.coords) for l in ([(648919, 6861600), (648941, 6861578)], [(648896, 6861577), (648919, 6861555)])), tilted(649057, 6861607, 52, 52, -45)])}
@@ -216,9 +231,10 @@ def crossings(lines, fence, room):
     return shapely.union_all([q.buffer(room) for q in through])
 
 
-# The cemeteries of 1804 and 1825: which faces of the survey they are, how much wider than in the register their avenues
+# The cemeteries of 1804, 1824 and 1825: which faces of the survey they are, how much wider than in the register their avenues
 # are, how narrow the narrowest, whether their wall is missing in the survey.
-CEMETERIES = {"Cimetière de Montmartre": ((G.LANE,), 1.0, 4.0, False), "Cimetière du Père Lachaise": ((G.LANE, G.SIDEWALK, G.COURT), .6, 2.6, True)}
+CEMETERIES = {"Cimetière de Montmartre": ((G.LANE,), 1.0, 4.0, False), "Cimetière du Père Lachaise": ((G.LANE, G.SIDEWALK, G.COURT), .6, 2.6, True),
+    "Cimetière du Montparnasse": ((G.LANE, G.SIDEWALK, G.COURT), .6, 2.6, True)}
 
 
 def cemetery(how, g, F, kinds, gone, put, r):
@@ -241,7 +257,7 @@ def cemetery(how, g, F, kinds, gone, put, r):
         wall = shapely.set_precision(g.boundary.buffer(.2).difference(shapely.union_all([solid, gates])), G.SNAP)
     for k in np.flatnonzero(np.isin(kinds, those) & ~gone & shapely.intersects(F, plots)):
         inside = T.flat(shapely.intersection(F[k], plots, grid_size=G.SNAP))
-        rest = shapely.difference(F[k], inside, grid_size=G.SNAP)
+        rest = T.flat(shapely.difference(F[k], inside, grid_size=G.SNAP))
         gone[k] = True
         if walled:
             put(shapely.intersection(rest, wall, grid_size=G.SNAP), G.WALL)
@@ -298,9 +314,33 @@ def tombs(r, levels, stems, put, height):
     return np.array(walls, float).reshape(-1, 4, 3), count
 
 
+def ballast(F, kinds, r):
+    """The beds of the railways: gravel wherever there are tracks, apart from the streets that cross them and their sidewalks."""
+    r["ballast"] = Polygon()
+    if not r.get("railways"):
+        return F, kinds
+    beds = shapely.union_all([l.buffer(14) for l, _ in r["railways"]]).buffer(-9)
+    streets = shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(5)
+    decks = [LineString([a, b]).buffer(w / 2 + 3, cap_style="flat") for a, b, w, *_ in G.RAMPS]
+    r["ballast"] = beds = shapely.set_precision(T.flat(beds.difference(shapely.union_all([streets, *decks]))).simplify(.2), G.SNAP)
+    out, out_kinds = [], []
+    mine = np.isin(kinds, (G.SIDEWALK, G.COURT, G.LANE)) & shapely.intersects(F, beds)
+    for f, k in zip(F[mine], kinds[mine]):
+        for g, kind in ((shapely.intersection(f, beds, grid_size=G.SNAP), G.PATH), (shapely.difference(f, beds, grid_size=G.SNAP), k)):
+            for q in shapely.get_parts(T.flat(g)):
+                if q.geom_type == "Polygon" and q.area > .05:
+                    out.append(q)
+                    out_kinds.append(kind)
+    if not out:
+        return F, kinds
+    more = np.empty(len(out), dtype=object)
+    more[:] = out
+    return np.concatenate([F[~mine], more]), np.concatenate([kinds[~mine], out_kinds]).astype(kinds.dtype)
+
+
 def lay_out(faces, kinds, r):
     """Cuts the parks out of the ground's faces: sidewalks, gravel and lawns. Fills r["parks"] for the rest of this file."""
-    F = np.array(faces, dtype=object)
+    F, kinds = ballast(np.array(faces, dtype=object), np.asarray(kinds), r)
     frame = shapely.box(*r["area"])
     trails, tracks = register("troncon_de_route", "Sentier", frame), register("troncon_de_route", ("Route empierrée", "Chemin"), frame)
     out, out_kinds, gone, laid = [], [], np.zeros(len(F), bool), {}
@@ -379,11 +419,18 @@ def lay_out(faces, kinds, r):
     # The gardens behind the houses: lawn, with a gravel path along the edge. Not in the squares, and not in the old part, where all is drawn by hand.
     squares = [g for g, p in register("zone_d_activite_ou_d_interet", "Espace public", frame, True) if p["nature_detaillee"] in ("Place", "Esplanade", "Parvis", "Carrefour", "Rond-point", "Promenade", "Terrasse")]
     away = shapely.union_all([OLD_PART, *G.SCRUBBED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13)).difference(G.WASTE)
-    # A railway cutting looks like an open courtyard in the cadastral survey.
-    if r.get("railways"):
-        away = away.union(shapely.union_all([l.buffer(8) for l, count in r["railways"]]))
+    away = away.union(r["ballast"])
     open_ = np.isin(kinds, (G.SIDEWALK, G.COURT)) & ~gone
-    yards = shapely.union_all(F[open_], grid_size=G.SNAP).difference(away).buffer(-5).buffer(5)
+    yards = shapely.union_all(F[open_], grid_size=G.SNAP).difference(away)
+    # Hospitals and blocks of flats among trees: their drives make one single lane of all the ground around them. Garden is what has trees, between the drives.
+    # Only what stands near counts, so that two sheets agree.
+    estates = (kinds == G.LANE) & ~gone & (shapely.area(F) > 4000)
+    if estates.any():
+        woods = shapely.union_all([g.buffer(14) for g in register("zone_de_vegetation", ("Bois", "For", "Haie"), frame)]).buffer(-4)
+        drives = shapely.union_all([l.buffer(1.7 if p["nature"] in ("Sentier", "Escalier") else (p["largeur_de_chaussee"] or 4) / 2 + 1) for l, p, _ in r["lanes"]])
+        open_ |= estates
+        yards = yards.union(shapely.union_all(F[estates], grid_size=G.SNAP).intersection(woods).difference(shapely.union_all([away, drives, *G.COBBLED])))
+    yards = yards.buffer(-5).buffer(5)
     yards = shapely.set_precision(shapely.union_all([g.simplify(.3) for g in shapely.get_parts(yards) if g.area > 500]), G.SNAP)
     if not yards.is_empty:
         bare, lawns = (shapely.union_all([Polygon(g) for g in v]) for v in (PARKS["yards"].gravel, PARKS["yards"].lawn))
@@ -473,7 +520,7 @@ def trees(r, levels, log):
     survey = np.array([q[0] for q, _ in r["survey"].get("Arbre", [])])[:, :2]
     survey = survey[(survey[:, 0] > area[0]) & (survey[:, 0] < area[2]) & (survey[:, 1] > area[1]) & (survey[:, 1] < area[3])]
     kind = looked_up(kind_at, area, survey)
-    survey = survey[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE))]
+    survey = survey[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE)) & ~shapely.contains_xy(former.AREA, *survey.T)]
     twice = cKDTree(survey).query_pairs(1.0, output_type="ndarray")          # the survey has some trees twice
     survey = np.delete(survey, np.unique(twice[:, 1]), axis=0)
     # A street tree is as tall as the scan sees it, away from the houses. Those planted since stand in for older ones.
@@ -489,11 +536,14 @@ def trees(r, levels, log):
     open_ = np.isin(kind_at, (G.GARDEN, G.PATH, G.LAWN)) | (kind_at == G.COURT) & wood
     open_ &= ~ndimage.binary_dilation(kind_at == G.HOUSE, iterations=4)
     found = crowns(h, area, open_)
-    sites = shapely.union_all([Polygon(s).buffer(0) for s in SITES])
+    sites = shapely.union_all([Polygon(s).buffer(0) for s in SITES]).union(former.AREA)
     found = found[~shapely.contains_xy(sites, found[:, 0], found[:, 1])]
     found = found[cKDTree(survey).query(found[:, :2])[0] > np.maximum(3.0, found[:, 2] * .2)]
     q = np.concatenate([survey, found[:, :2]])
     tall = np.concatenate([tall, np.clip(found[:, 2] * 1.04, 3.2, 24.0)])
+    old = former.trees()
+    old = old[shapely.contains_xy(shapely.box(*area), *old[:, :2].T)]
+    q, tall = np.concatenate([q, old[:, :2]]), np.concatenate([tall, old[:, 2]])
     pools = shapely.union_all(r["pools"]).buffer(1.0)
     paths = shapely.union_all([l.buffer(1.2) for v in r["parks"].values() for l in v["lines"]] + [l.buffer(w - .2) for v in r["parks"].values() for l, w in v.get("avenues", ())])       # room to walk
     if "cemetery_paths" in r:

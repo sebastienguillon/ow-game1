@@ -35,6 +35,7 @@ import zlib
 
 import numpy as np
 import shapely
+from scipy import ndimage
 
 import around as AR
 import buildings as BU
@@ -43,6 +44,8 @@ import churches as CH
 import churches_east as CE
 import churches_west as CW
 import crossings as X
+import former as FO
+import monuments_south as MS
 import notre_dame as ND
 import palaces as PA
 import towers as TW
@@ -51,6 +54,7 @@ import monuments_east as ME
 import ground as G
 import louvre as LV
 import metro
+import overpasses
 import parks as PK
 import roads as R
 import seams as SM
@@ -60,7 +64,7 @@ import stairs as SA
 import street_things as ST
 import terrain as T
 
-AREA = (647600, 6860200, 655600, 6865800)
+AREA = (647600, 6858600, 655600, 6865800)
 SHEET = (1000, 800)
 MARGIN = 160
 AT_ONCE = max(1, int(os.environ.get("BAKE_SHEETS", 3)))  # each sheet takes up to 2 GB of memory
@@ -81,6 +85,10 @@ GROUND = {      # kind: surface, tint, style
     G.QUAY: (COBBLES, (1.25, 1.22, 1.15), SURFACE), G.WALL: (LIMESTONE, (.58, .57, .55), SURFACE),
     G.CURB: (GRANITE, (.75, .75, .75), SURFACE), G.GUTTER: (COBBLES, (.85, .85, .87), SURFACE),
     G.LANE: (COBBLES, (.95, .93, .90), SURFACE), G.PATH: (GRAVEL, (1.35, 1.18, .92), SURFACE), G.LAWN: (GRASS, (.70, .88, .50), SURFACE)}
+
+BALLAST = (1.0, .92, .80)            # the tint of the gravel on railways
+# The middle colour of the textures (linear), for what is drawn without them from afar.
+MIDDLE_COLOR = {LIMESTONE: (.537, .491, .412), COBBLES: (.151, .144, .130), GRANITE: (.336, .326, .319), ASPHALT: (.224, .217, .211), GRASS: (.055, .070, .027), GRAVEL: (.098, .099, .088)}
 
 
 # --- Godot's own format for stored values, read by bytes_to_var() -------------------------------
@@ -176,7 +184,10 @@ def quads(q):
     return np.stack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]], axis=1).reshape(-1, 3, 3)
 
 
-def ground_triangles(t, out):
+DROP = .62                      # cosine of the steepest slope that keeps its paving
+
+
+def ground_triangles(t, out, ballast):
     p = to_game(t["pos"])
     n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])          # x, up, z: points up for our counterclockwise ones
     n[n[:, 1] < 0] *= -1
@@ -196,8 +207,18 @@ def ground_triangles(t, out):
         shapely.prepare(hills := shapely.Polygon(G.GARDENS.get(G.HILLS)))
         rock &= shapely.contains_xy(hills, *t["pos"].mean(axis=1)[:, :2].T)
         out.add(p[rock], smooth[rock], (.58 / 3, .54 / 3, .46 / 3, 0.0), (LIMESTONE, SURFACE), k[rock])
+    # Where a street or a yard drops to a railway or a lower street, the scan has a slope a few metres wide: in truth a wall. It gets the stones of one.
+    drop = np.isin(t["kind"], (G.SIDEWALK, G.COURT, G.PATH)) & (flat < DROP) & (np.ptp(p[..., 1], axis=1) > 1.2)
+    out.add(p[drop], smooth[drop], (.45 / 3, .45 / 3, .45 / 3, 0.0), (LIMESTONE, SURFACE), k[drop])
+    # Between the tracks the gravel is grey and brown.
+    shapely.prepare(ballast)
+    done = rock.copy()
+    done[t["kind"] == G.PATH] = shapely.contains_xy(ballast, *t["pos"][t["kind"] == G.PATH].mean(axis=1)[:, :2].T)
+    dark = done & ~rock & ~drop
+    done |= drop
+    out.add(p[dark], smooth[dark], (*(v / 3 for v in BALLAST), 0.0), (GRAVEL, SURFACE), k[dark])
     for kind, (layer, tint, style) in GROUND.items():
-        s = (t["kind"] == kind) & ~rock
+        s = (t["kind"] == kind) & ~done
         if s.any():
             out.add(p[s], smooth[s], (*(v / 3 for v in tint), 0.0), (layer, style), k[s])
     # Curbs, quay walls, steps.
@@ -316,13 +337,14 @@ def station_tracks(r, t, out, far):
     Rails are visible only in nearby chunks and add no steps to the collision surface."""
     if not r.get("railways"):
         return
-    lines = []
+    lines, lengths = [], []
     for axis, count in r["railways"]:
         for offset in (-1.9, 1.9) if count == 2 else (0.,):
             line = axis.offset_curve(offset).segmentize(5)
             for part in shapely.get_parts(line):
                 xy = shapely.get_coordinates(part)
                 lines.append(np.stack([xy[:-1], xy[1:]], axis=1))
+                lengths.append(len(xy) - 1)                 # of about 5 m each
     ends = np.concatenate(lines)
     d = ends[:, 1] - ends[:, 0]
     cross = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
@@ -331,6 +353,15 @@ def station_tracks(r, t, out, far):
     h = ground.at(xy.reshape(-1, 2), None).reshape(-1, 4)
     # Omit sections through the platforms and the cuttings below road bridges.
     keep = (np.ptp(h, axis=1) < .75) & np.isfinite(ground.at(ends.mean(axis=1), None))
+    # Where the ground is higher for up to 130 m, it is a street above the tracks. Lower for up to 60 m, it is one below them.
+    level, a = h.mean(axis=1), 0
+    for count in lengths:
+        z, seen = level[a:a + count], np.isfinite(level[a:a + count])
+        if seen.any():
+            z = np.interp(np.arange(count), np.flatnonzero(seen), z[seen])
+            bed = ndimage.grey_opening(ndimage.grey_closing(z, 13, mode="nearest"), 27, mode="nearest")
+            keep[a:a + count] &= z < bed + 1.2
+        a += count
     # A bridge's sidewalks and central promenade share surface types with the yard below.
     # Cover the transition onto each approach as well as the deck itself.
     decks = [shapely.LineString([a, b]).buffer(w / 2, cap_style="flat").buffer(3) for a, b, w, *_ in G.RAMPS]
@@ -505,7 +536,8 @@ FINISH = {          # surface or roughness, tint or colour, style
     TW.BROWN: (0.55, (.105, .072, .048), PAINTED), MO.ROSE: (0.6, (.40, .255, .20), PAINTED),
     TW.SMOKE: (0.22, (.042, .058, .075), PAINTED), TW.ALUMINIUM: (0.42, (.12, .12, .115), PAINTED),
     PA.VERDIGRIS: (0.52, (.13, .26, .21), PAINTED), MO.SCARLET: (0.40, (.65, .018, .025), PAINTED),
-    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE), ME.BRICK: (0.85, (.20, .085, .055), PAINTED)}
+    CW.TRAVERTINE: (LIMESTONE, (.81, .80, .76), SURFACE), ME.BRICK: (0.85, (.20, .085, .055), PAINTED),
+    MS.TURF: (GRASS, (.62, .84, .42), SURFACE), MS.AZURE: (0.42, (.035, .11, .27), PAINTED), MS.CONCRETE: (CONCRETE, (.62, .61, .58), SURFACE)}
 
 
 # From how far on (m) details of what size (m) are left out: always less than a pixel.
@@ -550,7 +582,7 @@ def without(b, gone):
 
 def to_build():
     """(module, name) of every landmark."""
-    return [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME) for k in m.PLACES)]
+    return [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, FO) for k in m.PLACES)]
 
 
 def make_landmark(name, homes, at, survey, log):
@@ -745,7 +777,10 @@ def settle(stand, t, area, kind):
             at, z = (y * stand.shape[1] + x)[hit], z[hit]
             closer = np.isnan(flat[at]) | (np.abs(z - old[at]) < np.abs(flat[at] - old[at]))
             flat[at[closer]] = z[closer]
-    return np.where(np.isnan(best) | np.isin(kind, (G.WATER, G.WALL)), stand, best)
+    # In a gap between two faces, narrower than a pixel, the picture of the kinds shows water.
+    wet = kind == G.WATER
+    wet &= ndimage.uniform_filter(wet.astype(np.float32), 5) > .3
+    return np.where(np.isnan(best) | wet | (kind == G.WALL), stand, best)
 
 
 def mesh_table(mesh, per):
@@ -783,12 +818,31 @@ def light_city(a, out, home_tile, tile_at):
     upright(a["plain"], (.62 / 3, .59 / 3, .53 / 3, 0.0), (PLASTER, SURFACE), home_tile[a["plain_of"]])
     upright(a["banks"][:, [1, 0, 3, 2]], (.55 / 3, .55 / 3, .55 / 3, 0.0), (LIMESTONE, SURFACE), tile_at(a["banks"][:, 0, :2]))
     g = to_game(a["ground"])
-    for kind in (G.STREET, G.GARDEN):
+    if "tone" in a:
+        s = a["ground_kind"] != G.WATER
+        out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), np.column_stack([a["tone"][s], np.zeros(s.sum())]), (.9, PAINTED), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
+    for kind in (G.STREET, G.GARDEN) if "tone" not in a else ():
         s = a["ground_kind"] == kind
         layer, tint, style = GROUND[kind]
         out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (*(v / 3 for v in tint), 0.0), (layer, style), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
     s = a["ground_kind"] == G.WATER
     out.add(g[s], np.tile([0.0, 1.0, 0.0], (s.sum(), 3, 1)), (.008, .030, .035, 0.0), (.06, PAINTED), tile_at(a["ground"][s].mean(axis=1)[:, :2]))
+
+
+def tones(kind, area, ballast, places):
+    """The colour of the ground around these places as it is close by, in the middle of all its pieces within 13 m. kind: levels.kind."""
+    kind = kind[2::4, 2::4]                                      # every 2 m
+    color = np.zeros((max(GROUND) + 1, 4))
+    for k, (layer, tint, style) in GROUND.items():
+        color[k] = *np.multiply(MIDDLE_COLOR[layer], tint), 1
+    seen = np.where((kind >= 0)[..., None], color[np.maximum(kind, 0)], 0.0)
+    row, col = np.nonzero(kind == G.PATH)
+    mine = shapely.contains_xy(ballast, area[0] + col * 2 + 1.25, area[3] - row * 2 - 1.25)
+    seen[row[mine], col[mine], :3] = np.multiply(MIDDLE_COLOR[GRAVEL], BALLAST)
+    seen = np.dstack([T.ndimage.uniform_filter(seen[..., k], 13, mode="nearest") for k in range(4)])
+    row, col = (np.clip(v / 2, 0, n - 1).astype(int) for v, n in zip((area[3] - places[:, 1], places[:, 0] - area[0]), kind.shape))
+    c = seen[row, col]
+    return np.where(c[:, 3:] > .01, c[:, :3] / np.maximum(c[:, 3:], .01), color[G.SIDEWALK, :3])
 
 
 class Afar:
@@ -1021,11 +1075,11 @@ def network(log):
     low = shapely.union_all([s["low"] for s in shares])
     whole = load("whole")
     lanes = [(l, p, ok and not G.down_by_the_river(l, p, low)) for l, p, ok in whole["streets"]]
-    r = dict(area=AREA, hills=whole["gardens"].get(G.HILLS), lanes=lanes, faces=[f for s in shares for f in s["faces"]], kinds=np.concatenate([s["kinds"] for s in shares]), parks={"all": {"fence": shapely.union_all([s["fence"] for s in shares])}})
+    r = dict(area=AREA, hills=whole["gardens"].get(G.HILLS), decks=whole["decks"], lanes=lanes, faces=[f for s in shares for f in s["faces"]], kinds=np.concatenate([s["kinds"] for s in shares]), parks={"all": {"fence": shapely.union_all([s["fence"] for s in shares])}})
     planted = np.concatenate([s["planted"] for s in shares])
     cafes = CF.choose([p for s in shares for p in s["places"]], log)
     log("  %d faces, %d trees" % (len(r["faces"]), len(planted)))
-    save("roads", {**R.build(r, planted, cafes, log), "planted": planted, "cafes": cafes, "homes": [h for s in shares for h in s["homes"]]})
+    save("roads", {**R.build(r, planted, cafes, log), "cafes": cafes, "homes": [h for s in shares for h in s["homes"]]})
 
 
 # Where the palaces are that are drawn in the coordinates of the map.
@@ -1036,21 +1090,25 @@ def make_landmarks(name, log):
     """Builds a landmark, unless nothing about it has changed."""
     homes = load("roads")["homes"]
     module = next(m for m, k in to_build() if k == name)
-    at = MIDDLE.get(name) or (lambda x, y: (652000 + x, 6861800 - y) if module is CH else (x, y))(*module.PLACES[name][:2])
-    near = shapely.Point(at).buffer(700 if module is LV else 350)
+    if module is FO:
+        near = FO.QUARTERS[FO.PLACES[name]].buffer(20)
+    else:
+        at = MIDDLE.get(name) or (lambda x, y: (652000 + x, 6861800 - y) if module is CH else (x, y))(*module.PLACES[name][:2])
+        near = shapely.Point(at).buffer(700 if module is LV else 350)
     homes = [h for h in homes if h[0].intersects(near)]
     state = hashlib.sha1()
     for m in sorted({ND, CH, CW, PA, TW, module}, key=lambda m: m.__name__):
         with open(m.__file__, "rb") as f:
             state.update(f.read())
     state.update(repr((FINISH, SIMPLER, [shapely.to_wkb(g) for g, _ in homes])).encode())
+    levels, corners = Everywhere(), shapely.get_coordinates([g for g, _ in homes])
+    state.update(np.round(levels.at(np.zeros(len(corners), int), *corners.T), 1).tobytes())
     cache = path_of("landmarks/" + name)
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     if os.path.exists(cache) and load("landmarks/" + name)["state"] == state.hexdigest():
         return
     sources.look_at(near.bounds)
     survey = {q["cleabs"][-16:]: shapely.union_all([shapely.Polygon([c[:2] for c in part[0]], [[c[:2] for c in hole] for hole in part[1:]]) for part in g["coordinates"]]) for g, q in sources.layer("batiment")}
-    levels = Everywhere()
     save("landmarks/" + name, {**make_landmark(name, homes, lambda q: levels.at(np.zeros(len(q), int), q[:, 0], q[:, 1]), survey, log), "state": state.hexdigest()})
 
 
@@ -1074,9 +1132,10 @@ def export_sheet(i, j, log):
     home_chunk = chunk_of(home_at)
     steps, bridges = Triangles(), Triangles()
     t, ramps, ends, handrails, flights = SA.build(r, t, levels, shapely.union_all([g.buffer(.6) for m in famous for g, _, _ in m["floors"]]), sys.modules[__name__], steps)
-    ground_triangles(t, out)
+    ground_triangles(t, out, r["ballast"])
     if r["decks"]:
-        X.build(r, levels, sys.modules[__name__], bridges)
+        ways = [shapely.LineString(w["points"][:, :2]) for w in (*n_["lanes"], *n_["turns"]) if len(w["points"]) > 1]
+        X.build(r, levels, sys.modules[__name__], bridges, shapely.STRtree([w for w in ways if w.intersects(frame)]))
         out.add_all(bridges)
     n_ground = sum(len(a) for a in out.p)
     # The raised water belongs in both views, after the triangles that stop the player.
@@ -1086,7 +1145,7 @@ def export_sheet(i, j, log):
     bridges.add_all(water)
     station_tracks(r, t, out, bridges)
     out.add_all(steps)
-    piers = metro.build(mine, r, levels, n_, sys.modules[__name__], out, bridges)
+    piers = np.concatenate([m.build(mine, r, levels, n_, sys.modules[__name__], out, bridges) for m in (metro, overpasses)])
     roof_triangles(b, home_chunk, out)
     pots, pot_chunk = chimney_triangles(b, home_chunk, out)
     solid = np.concatenate([piers, *[m["solid"] for m in famous], barriers(r, levels, out), pools(r, levels, out),
@@ -1103,6 +1162,8 @@ def export_sheet(i, j, log):
     lift = np.array([T.RAISED.get(q, T.STEP / 2) for q in range(14)] + [0.0, 0.0])[levels.kind]
     level = np.append(T.level_of(np.arange(14)), [0, 0])[levels.kind]
     stand = np.choose(level, levels.maps) + lift
+    row, col = np.nonzero(levels.kind == G.WALL)
+    stand[row, col] = levels.at(np.zeros(len(row), int), area[0] + col * .5 + .25, area[3] - row * .5 - .25) + T.STEP / 2
     stand[levels.kind == G.WATER] = G.RIVER - 1.5
     stand = settle(stand, t, area, levels.kind)
     levels.stand = stand = settle(stand, dict(pos=quads(ramps), kind=np.zeros(2 * len(ramps), int)), area, levels.kind)
@@ -1126,6 +1187,7 @@ def export_sheet(i, j, log):
     wa, wb = (to_game(np.column_stack([b[w], b[z]])) for w, z in (("wall_a", "wall_za"), ("wall_b", "wall_zb")))
     trees = np.column_stack([to_game(planted[:, :3]), planted[:, 3:]])
     here = dict(zip(("ground", "ground_kind", "banks"), AR.land(mine, G.Heights(area))))
+    here["tone"] = tones(levels.kind, area, r["ballast"], here["ground"].mean(axis=1)[:, :2])
     light = light_version(b, here, r, levels, bridges)
     left, top = int(mine[0] - ORIGIN[0]) // CHUNK, int(ORIGIN[1] - mine[3]) // CHUNK
     afar = Afar(np.array([left * CHUNK, 0.0, top * CHUNK]))

@@ -915,6 +915,7 @@ func _test_paris_places() -> void:
 	await _check_northern_routes(game)
 	await _check_montmartre(game)
 	await _check_far_east(game)
+	await _check_far_south(game)
 	await _check_palaces(game)
 	game.queue_free()
 	await frames(2)
@@ -1230,6 +1231,28 @@ func _check_far_east(game: Node) -> void:
 	await _check_landmark_fronts(game, [Vector4(1709, 188, 1709, 172), Vector4(1777, 212, 1779.2, 225.2), Vector4(1760, -3185, 1758.5, -3198.5)])
 
 
+func _check_far_south(game: Node) -> void:
+	_check_routes(Vector3.AXIS_Z, 1600.0, [Vector2(-4265.3, 2197.8), Vector2(-2603, 2354.1), Vector2(-708.4, 3019.9), Vector2(864.3, 2720.4), Vector2(2195.2, 2710.1), Vector2(2861, 2980)])
+	var barred := await _barred(game, [Vector4(2060.3, 1895.1, 2117.1, 1848.9), Vector4(2124.1, 1847.9, 2180.7, 1801.8)], 1.0)
+	check(barred.is_empty(), "Pont de Bercy carries traffic beside the viaduct of the métro (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(2564.7, 2415.6, 2629.9, 2362.3)], 1.0)
+	barred.append_array(await _barred(game, [Vector4(2912.3, 3045.4, 3004.0, 2979.1)], 1.0))
+	check(barred.is_empty(), "so do Pont de Tolbiac and Pont National (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(2229.9, 2685.6, 2183.1, 2723.9)], 1.0)
+	check(barred.is_empty(), "Rue de Tolbiac crosses the yards of Austerlitz (barred at %s)" % [barred])
+	# Boulevard de Bercy, Rue Proudhon, Rue d'Alésia, Rue de la Procession and Quai d'Ivry.
+	barred = []
+	for way in [Vector4(2910.5, 1703.9, 3007.3, 1730.5), Vector4(3111.5, 2005.3, 3142.2, 1994.0), Vector4(-733.3, 3014.3, -708.4, 3019.9), Vector4(-2443.7, 2163.4, -2484.4, 2127.4), Vector4(3031.0, 3179.1, 3018.1, 3165.6)]:
+		barred.append_array(await _barred(game, [way], 1.0))
+	check(barred.is_empty(), "streets lead under the railways and the ring road (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(822.0, 2742.8, 862.0, 2721.6)], 1.0)
+	check(barred.is_empty(), "Avenue Edison leads through a tower (barred at %s)" % [barred])
+	await _check_landmark_fronts(game, [Vector4(-1409.4, 2898, -1407.5, 2884.1), Vector4(1602.4, 2722.6, 1611.6, 2733.2), Vector4(302.7, 3183.5, 296.7, 3173.1), Vector4(-3477.6, 1651.9, -3484.7, 1642.3),
+			Vector4(2998.2, 2058.4, 3007.5, 2050.8)])
+	await _visit(game, Vector2(-3400, 2482))
+	check(City.paris.floor_at(Vector3(-3358, 0, 2492)) == ParisMap.GRASS and City.paris.floor_at(Vector3(-3444, 0, 2367)) == ParisMap.GRAVEL, "Parc Georges-Brassens has lawns and gravel")
+
+
 ## However large the map is, only the ground near the player is in memory.
 func _check_ground_in_memory(game: Node, map: ParisMap) -> void:
 	var side := Vector2(map._sheet) * 0.5
@@ -1390,9 +1413,11 @@ func _paris_ways(at: Vector3, reach: float) -> PackedVector2Array:
 ## Lights never give way to two streets at once, and every one belongs to a junction.
 ## No lane runs into a hole or a wall, also where a bridge meets its street.
 func _check_lanes(map: ParisMap) -> void:
+	const TILT := 0.8
 	var r := map.roads
 	var places := 0
 	var bad := PackedStringArray()
+	var tilted := {}
 	for kind in [[r.lane_at, r.lane_points], [r.turn_at, r.turn_points]]:
 		var at: PackedInt32Array = kind[0]
 		var points: PackedVector3Array = kind[1]
@@ -1400,13 +1425,32 @@ func _check_lanes(map: ParisMap) -> void:
 			for i in range(at[l], at[l + 1] - 1):
 				var a := points[i]
 				var b := points[i + 1]
+				var side := Vector2(a.z - b.z, b.x - a.x).normalized() * 0.8
 				var n := maxi(int(a.distance_to(b) * 0.7), 1)
 				places += n
 				for k in n:
 					var p := a.lerp(b, float(k) / n)
 					if absf(map.ground_height(p.x, p.z) - p.y) > 0.8:
 						bad.append("(%.0f, %.0f)" % [p.x, p.z])
+					if absf(map.ground_height(p.x + side.x, p.z + side.y) - map.ground_height(p.x - side.x, p.z - side.y)) > TILT:
+						tilted["(%.0f, %.0f)" % [snappedf(p.x, 4.0), snappedf(p.z, 4.0)]] = true
 	check(bad.is_empty(), "every lane lies on the ground (%d places looked at%s)" % [places, "" if bad.is_empty() else ", %d are not: %s" % [bad.size(), ", ".join(bad.slice(0, 6))]])
+	# The height smoothed across a wall reached into the street as a bar of up to 0.9 m.
+	check(tilted.is_empty(), "no lane is much higher on one side%s" % ("" if tilted.is_empty() else " (%d places: %s)" % [tilted.size(), ", ".join(tilted.keys().slice(0, 8))]))
+	# A street that passes under another one must not climb over it: our ground has a single level.
+	const RUN := 6.0
+	bad.clear()
+	for l in r.lanes:
+		var last := r.lane_at[l + 1] - 1
+		for i in range(r.lane_at[l], last):
+			var a := r.lane_points[i]
+			var k := i + 1
+			while k < last and a.distance_to(r.lane_points[k]) < RUN:
+				k += 1
+			var b := r.lane_points[k]
+			if absf(b.y - a.y) > 0.3 * maxf(Vector2(b.x - a.x, b.z - a.z).length(), RUN) + 0.4:
+				bad.append("(%.0f, %.0f)" % [a.x, a.z])
+	check(bad.is_empty(), "no lane climbs a wall%s" % ("" if bad.is_empty() else " (%d places: %s)" % [bad.size(), ", ".join(bad.slice(0, 6))]))
 
 
 ## A parked car in a lane or a turn holds up a whole street.
@@ -1435,6 +1479,11 @@ func _check_parking_places(r: ParisRoads) -> void:
 							var q := Vector2(p.x, p.z)
 							if absf(p.y - a.y) < 3.0 and Geometry2D.get_closest_point_to_segment(q, a2, b2).distance_to(q) < 1.8:
 								bad[k] = "(%.0f, %.0f)" % [p.x, p.z]
+	# The bake drops places that overlap. A limit as long as the places themselves once dropped every other car of a row.
+	var in_rows := 0
+	for i in r.spaces.size() - 1:
+		in_rows += int(absf(r.spaces[i].distance_to(r.spaces[i + 1]) - 5.9) < 0.15)
+	check(in_rows > r.spaces.size() * 0.7, "parked cars stand in rows without gaps (%d of %d are next to another)" % [in_rows, r.spaces.size()])
 	check(bad.is_empty(), "no car is parked in a lane or a turn (%d places%s)" % [r.spaces.size(), "" if bad.is_empty() else ", %d are: %s" % [bad.size(), ", ".join(bad.values().slice(0, 6))]])
 
 

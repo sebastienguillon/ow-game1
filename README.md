@@ -1,7 +1,7 @@
 # OW Game 1
 
 An open-world sandbox prototype set in Paris in 1984. Explore the city at street level, on foot or by car, from the
-Eiffel Tower to Père-Lachaise. The game combines arcade driving with busy traffic, crowds on the sidewalks and a day/night
+Eiffel Tower to Père-Lachaise and from Montmartre to the Porte de Versailles. The game combines arcade driving with busy traffic, crowds on the sidewalks and a day/night
 cycle. Built with Godot 4.8 (GDScript, Jolt physics).
 
 ![Quai Saint-Michel](docs/screenshots/05-paris.jpg)
@@ -13,6 +13,11 @@ or drive under [Métro line 2 at Barbès](docs/screenshots/36-barbes.jpg).
 In the east, circle the column at the [Bastille](docs/screenshots/38-bastille.jpg), pass the clock tower of the [Gare de Lyon](docs/screenshots/39-gare-de-lyon.jpg)
 and the [Rotonde de la Villette](docs/screenshots/40-rotonde.jpg), cross the [lift bridge of Rue de Crimée](docs/screenshots/41-crimee.jpg) and walk through the
 [Buttes-Chaumont](docs/screenshots/42-buttes-chaumont.jpg) and [Père-Lachaise](docs/screenshots/43-pere-lachaise.jpg).
+
+In the south, meet the lion of [Place Denfert-Rochereau](docs/screenshots/44-denfert-rochereau.jpg), walk through the court of the [Salpêtrière](docs/screenshots/45-salpetriere.jpg)
+and between the [wine warehouses of Bercy](docs/screenshots/46-bercy.jpg), follow [Métro line 6](docs/screenshots/47-metro-line-6.jpg) down Boulevard Vincent-Auriol and look over
+the [Pont National](docs/screenshots/48-pont-national.jpg), the [railway yards of Austerlitz and Tolbiac](docs/screenshots/49-tolbiac.jpg) and the
+[Palais omnisports](docs/screenshots/50-palais-omnisports.jpg).
 
 In the north, visit the [Palais Garnier](docs/screenshots/29-palais-garnier.jpg),
 [Parc Monceau](docs/screenshots/30-parc-monceau.jpg), [Gare du Nord](docs/screenshots/31-gare-du-nord.jpg)
@@ -109,7 +114,7 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 
 ## The map: Paris, 1984
 
-The playable city covers **8 × 5.6 km** (44.8 km², two fifths of Paris). From Notre-Dame you can cross the Île Saint-Louis, drive east through
+The playable city covers **8 × 7.2 km** (57.6 km², more than half of Paris). From Notre-Dame you can cross the Île Saint-Louis, drive east through
 the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
 lead to the bridges and locks of the Canal Saint-Martin. The Trocadéro and the Étoile mark the west of the map.
 On the Left Bank, climb Rue Soufflot to the Panthéon, walk south through the Jardin du Luxembourg towards the
@@ -130,6 +135,11 @@ the opera does not. Its disused viaduct runs along Avenue Daumesnil, past the cl
 out of its tunnel at République and climbs from lock to lock to the Rotonde at La Villette, where Métro line 2 passes above it. Uphill
 from there lie the Buttes-Chaumont, with a temple on a rock in the lake and two bridges that lead to it, and Belleville. The western half
 of the Père-Lachaise cemetery closes the map.
+
+In the south, Avenue Denfert-Rochereau leads past the Observatoire to the lion on Place Denfert-Rochereau and on to the church at Alésia. Métro line 6 crosses
+the Left Bank there: on its viaduct from Bir-Hakeim to Pasteur, in cuttings and on arches from Saint-Jacques to Corvisart, and again up to the Pont de Bercy.
+East of Place d'Italie, Rue de Tolbiac crosses the yards of the Gare d'Austerlitz and the Seine. On the other bank stand the wine warehouses of Bercy, under
+their plane trees, and the sports hall that opened in February 1984. In the west the map ends at the exhibition halls of the Porte de Versailles.
 
 Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
 North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
@@ -179,6 +189,22 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 | Belleville | `--at=3218,-2183 --yaw=4` |
 | Notre-Dame-de-la-Croix | `--at=2857,-1470 --yaw=-68` |
 | Père-Lachaise | `--at=3165,-588 --yaw=-71` |
+| The Observatoire | `--at=-760,1979 --yaw=-96` |
+| Place Denfert-Rochereau | `--at=-1021,2242 --yaw=-58` |
+| Saint-Pierre de Montrouge, at Alésia | `--at=-1381,2909 --yaw=12` |
+| Place d’Italie | `--at=603,2333 --yaw=177` |
+| Sainte-Anne de la Butte-aux-Cailles | `--at=241,3116 --yaw=-122` |
+| The chapel of the Salpêtrière | `--at=1439,1701 --yaw=107` |
+| Avenue Edison | `--at=900,2703 --yaw=116` |
+| Notre-Dame de la Gare | `--at=1681,2788 --yaw=58` |
+| Rue de Tolbiac, above the railway yards | `--at=2227,2678 --yaw=-53` |
+| Palais omnisports de Bercy | `--at=2313,1714 --yaw=-133` |
+| The wine warehouses of Bercy | `--at=2766,2355 --yaw=-116` |
+| Notre-Dame de Bercy | `--at=3012,2003 --yaw=-153` |
+| Pont National | `--at=3069,2938 --yaw=108` |
+| Saint-Lambert de Vaugirard | `--at=-3498,1665 --yaw=7` |
+| The horse market in Rue Brancion | `--at=-3199,2557 --yaw=104` |
+| Porte de Versailles | `--at=-4197,2428 --yaw=-12` |
 
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
@@ -187,22 +213,26 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
+- In the south, the wine warehouses of Bercy and the goods yards of Austerlitz and Tolbiac are back. They were torn down later and are in no survey, so
+  their sheds and tracks are invented on the ground they covered. The streets and towers built over the yards since are gone, and so is the park of Bercy.
+  The Pont de Bercy has its width of today.
 - Street plates carry the names of 1984. Streets that opened or got their name later have no plate.
 - **Outdoor stairs** are where the city's survey has them, step by step, from Montmartre to the slopes of Passy. In the parks, which the survey
   leaves out, and where it has gaps, they follow the footpaths that are marked as stairs.
 - The parks follow the survey's footpaths. Hand-drawn lawns, flower beds and pools fill the space between them,
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
-- About 4,900 cafés have a terrace where the sidewalk leaves enough room for people to pass.
-  The terraces can seat over 56,000 guests. They fill up in the morning and empty after midnight.
+- About 6,200 cafés have a terrace where the sidewalk leaves enough room for people to pass.
+  The terraces can seat over 72,000 guests. They fill up in the morning and empty after midnight.
 - **Modelled one by one**: Notre-Dame with the spire and the lead roof it had in 1984, the Eiffel Tower, the Arc de Triomphe, the obelisk
   and the fountains of Place de la Concorde, the Madeleine, the dome of the Invalides, the front of the Palais Bourbon, the pylons of the Pont
   Alexandre III with their winged horses, the column of Place Vendôme, the Louvre with its courts and the triumphal arch before it, the Institut, the Luxembourg, the Palais-Royal with its arcades, the round corn exchange, the city hall, the town hall by the Louvre, the
   towers of the Conciergerie, Tour Saint-Jacques, the Panthéon, Tour Montparnasse, the fountain of Place Saint-Sulpice, the Monument à la République,
   the two entrance pavilions of Place des Vosges, the arch over Rue de Bretonvilliers, the Palais Garnier, Gare Saint-Lazare, Gare du Nord, Gare de l’Est,
   the Rotonde de Chartres and the Naumachie in Parc Monceau, two Montmartre windmills, the bridges with their arches, the Colonne de Juillet, the old station of the Bastille and its
-  viaduct, the Gare de Lyon, the Rotonde de la Villette, the glass dome at Place du Colonel-Fabien, the lift bridge of Rue de Crimée, the temple and the
-  bridges of the Buttes-Chaumont, the town hall of the 19th arrondissement, two lines of the Métro in the open air, and fourteen
-  churches: Notre-Dame-de-la-Croix, Saint-Ambroise, Saint-Jean-Baptiste-de-Belleville, Saint-Joseph-des-Nations, Sacré-Cœur, Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
+  viaduct, the Gare de Lyon, the Observatoire, the lion and the two pavilions of Place Denfert-Rochereau, the sports hall at Bercy, the hall of the horse market in Rue Brancion, the tower over Avenue Edison, the Rotonde de la Villette, the glass dome at Place du Colonel-Fabien, the lift bridge of Rue de Crimée, the temple and the
+  bridges of the Buttes-Chaumont, the town hall of the 19th arrondissement, three lines of the Métro in the open air, and twenty
+  churches: Saint-Pierre de Montrouge, Saint-Lambert de Vaugirard, Sainte-Anne de la Butte-aux-Cailles, Notre-Dame de la Gare,
+  Notre-Dame de Bercy, the chapel of the Salpêtrière, Notre-Dame-de-la-Croix, Saint-Ambroise, Saint-Jean-Baptiste-de-Belleville, Saint-Joseph-des-Nations, Sacré-Cœur, Sainte-Chapelle, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Eustache, Saint-Germain-l'Auxerrois, Saint-Séverin,
   Saint-Julien-le-Pauvre, the Sorbonne's chapel and that of the Institut.
 - **Invented**: every other facade. The game builds it in the style of its street and time, never as the house really
   looks. Shops, traffic lights, lamps and furniture stand where they would, but not exactly where they stood.
@@ -288,10 +318,10 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
-- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 1,120 chunks in 56 large pieces. It
+- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 1,440 chunks in 72 large pieces. It
   fills the view while detailed chunks stream in. Tour Montparnasse keeps its curved profile in the distance with
   536 triangles instead of 5,972. The map loader releases each sheet's temporary images as it assembles the city map.
-- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 56 pieces. Only the sheets within 450 m of the player are in memory; a
+- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 72 pieces. Only the sheets within 450 m of the player are in memory; a
   worker thread reads them ahead.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
@@ -723,6 +753,30 @@ stand on are now read sheet by sheet around the player: they took 6.4 MB for eve
 grew from 53 to 67 MiB, the heights and street light from 128 to 171, the plan from 32 to 43, and the buffers from 520 to 600. This version has not been measured on Windows.
 
 Parked cars no longer stand where a lane or a turn needs the room: 2,843 places of 53,387 are gone. In a first version of this map one of them, at the Bastille, held up a whole street.
+
+### Southern Paris to the Porte de Versailles
+
+Two more rows of sheets in the south, 320 chunks. On 2026-12-26, three alternating pairs of `drive` from Notre-Dame compared the 44.8 km² city (a7f5c965a) with the
+57.6 km² one, and two drives each started in four new places (Denfert `--at=-994,2278`, Place d'Italie `--at=560,2480`, Bercy `--at=2313,1714` and
+Porte de Versailles `--at=-4150,2421`). Apple M4 Max with Metal at 1600 × 900, vsync off, 120 cars and 400 pedestrians, 10 seconds after a 6-second warm-up. A virtual machine
+was running beside it.
+
+| Start and area | Load (s) | Frame p99 (ms) | Longest frame (ms) | GPU p99 (ms) | Tick p99 (ms) | Static memory (MiB) | Video memory (MiB) |
+|---|---|---|---|---|---|---|---|
+| Notre-Dame, 44.8 km² | 2.88 / 2.63 / 2.61 | 10.02 / 9.89 / 10.13 | 15.85 / 15.05 / 15.15 | 5.20 / 5.43 / 4.68 | 1.58 / 1.86 / 1.83 | 548 / 559 / 557 | 1,785 |
+| Notre-Dame, 57.6 km² | 3.08 / 2.85 / 2.83 | 9.84 / 10.36 / 9.52 | 15.83 / 18.01 / 18.62 | 5.32 / 4.97 / 5.02 | 1.82 / 1.78 / 1.84 | 637 | 1,860 |
+| Denfert | 2.86 / 2.82 | 10.00 / 9.18 | 16.13 / 18.10 | 6.68 / 6.71 | 2.02 / 2.02 | 658 | 1,860 |
+| Place d'Italie | 2.93 / 2.88 | 10.02 / 10.16 | 19.51 / 24.73 | 4.59 / 4.12 | 1.87 / 1.80 | 657 / 656 | 1,860 |
+| Bercy | 2.73 / 2.72 | 11.54 / 10.47 | 20.33 / 22.86 | 4.24 / 4.07 | 1.90 / 1.88 | 642 / 643 | 1,860 |
+| Porte de Versailles | 2.78 / 2.74 | 10.02 / 10.05 | 17.01 / 16.83 | 3.73 / 3.53 | 1.91 / 1.87 | 629 / 628 | 1,860 |
+
+A frame and a tick take as long as before. Loading takes about 0.2 s longer, and the game needs about 80 MiB more of either memory. `assets/paris` grew from 586 to 717 MiB.
+This version has not been measured on Windows.
+
+A box as large as a car went along every lane and turn of the city and touched something in about 500 places: trees, walls, the corners of houses, café tables. 22 are left, where it
+grazes something. Lanes and turns now keep away from walls and houses, trees and furniture make room, and 329 turns are gone that were tighter than any car can drive: at one of them, on
+Boulevard de Bercy, cars left the road and blocked it for up to 98 s. In five drives of 150 s from there the longest stop is now 21 s. Beside retaining walls the ground no longer rises in a bar across
+the street, which was up to 0.9 m high.
 
 ### Extended car detail radius
 

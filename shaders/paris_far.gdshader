@@ -62,7 +62,8 @@ void fragment() {
 		rough = UV2.x;
 	} else {
 		int layer = int(UV2.x + 0.5);
-		vec4 c = textureLod(surface_color, vec3(0.5, 0.5, float(layer)), 6.0);
+		// The smallest mipmap: one pixel with the middle colour of the whole texture.
+		vec4 c = textureLod(surface_color, vec3(0.5, 0.5, float(layer)), 12.0);
 		albedo = c.rgb * COLOR.rgb * 3.0 * (style == STREET ? 0.97 : 0.96);
 		rough = c.a;
 		if (style == STREET) {

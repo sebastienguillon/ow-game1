@@ -51,6 +51,9 @@ and the [later redevelopment at Clichy-Batignolles](https://www.paris.fr/pages/c
 The [RATP history of line 2](https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-ligne-2) informed the elevated railway.
 The landmarks in the east (the column and the old station at the Bastille, the Gare de Lyon, the locks, the Rotonde de la Villette, the bridges of the Buttes-Chaumont,
 the churches) were drawn from the survey's plans and the heights of the laser scan.
+Those of the south were drawn in the same way. There, the [French heritage register](https://pop.culture.gouv.fr/notice/merimee/PA00086568) described Notre-Dame de Bercy, and the
+[City of Paris](https://www.paris.fr/lieux/parc-georges-brassens-1805) and [Paris ZigZag](https://www.pariszigzag.fr/insolite/lieux-insolites/les-vestiges-des-anciens-marches-aux-chevaux-parisiens/)
+the Parc Georges-Brassens and the horse market in Rue Brancion.
 
 ## Made for this game, and fonts
 
