@@ -161,7 +161,8 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are p
   (`around`), and moves or drops trees (`beside`, `ROOM`). Furniture that stops a car keeps its `STOPS` in `street_things.py`. The log's line "too close to a wall or a house"
   lists what is left. Turns that bend by more than `TIGHT` within 6 m are left out unless they are the only way out (`without_dead_ends`): cars got stuck in them. Streets that the edge of the map cuts off after less than `STUB` are left out, or drivers turn round there and block the junction.
 - Lanes give way where a street gets narrow (`settle` in `roads.py`), and `parking` leaves out every place that a lane or a turn would touch: one car parked
-  in a lane holds up the whole street. The test `_check_parking_places` watches that. Yards for residents with a hairpin go into `NOT_FOR_CARS`.
+  in a lane holds up the whole street. The test `_check_parking_places` watches that. It also drops places of two rows that overlap: that limit must stay
+  shorter than `SPACE`, or rounding takes every other car out of a row (a third of all places, once). Yards for residents with a hairpin go into `NOT_FOR_CARS`.
 - Bridges: the survey's lines on a deck are often missing or stop early. `BRIDGE_AXES` (`ground.py`) gives measured centre lines and `ROADWAYS` the part open to cars.
   The narrow canal bridges take their height from both landings; `RISES` says how far the footbridges rise in the middle, `BELOW` which quays pass
   under a high bridge. `LOCKS` holds the canal's gates and levels, measured in the laser scan; `canal()` cuts the water into reaches (and adds the lake of the
@@ -202,9 +203,12 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are p
 - Steps, knocks and other blows built from a few ringing tones sound like toys ("chopsticks hitting a piece of tupperware"): one note
   stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
   the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
-- **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
-  `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
-  checks the loops and the gears.
+- **A new car needs a fitting sound profile**: pick one of the engine families in `ENGINES` (`tools/audio/engines.py`,
+  5 RPM anchors each — `rolltop`, `twin500`, `small4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v8sport`,
+  `landau`) or add a new family if the real engine's cylinder layout/architecture is distinct. In `VehicleFactory.PRESETS`,
+  set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `effects.py`, and
+  optional zero-cost per-car shaping (`pitch`, `tone`, `crackle`), plus `idle`, `redline` and `gears`. A test checks
+  every loop seam, whole-turn sync, horn/door/starter presence and gear progression.
 - The loops of an engine play in step in one `AudioStreamSynchronized`, so each must hold whole turns of the engine at
   `REFERENCE` rpm. Four samples of the start follow the end of every loop, because the player reads a little further.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
@@ -215,9 +219,18 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III), which are p
 
 ## Test and measure
 
-- `run_tests.cmd` runs all tests, headless and in parallel, in about 80 s. It starts with `tools/ensure_imports.ps1`,
+- `run_tests.cmd` runs all tests, headless and in parallel, in about 2.5 minutes on the development PC (640 s of processor time). It starts with `tools/ensure_imports.ps1`,
   the check that `play.cmd` and `demo.cmd` make before they start the game, and stops if that fails.
+  The check has Godot import cars, street signs and scripts with a new `class_name` if a pull changed them (5 s; without it, whatever uses the class does not compile).
   Part of them: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Only traffic,crowd`
+  Only one run at a time on a PC: a second one waits for the first, whichever worktree it starts from, and says whose it is
+  (a mutex in `run_tests.ps1`). The wait counts against a time limit, so run it in the background. Two runs at once need 11 GB.
+  Benchmarks, bakes, Blender and single groups started with Godot directly do not wait: check that nothing else is running.
+  Another agent's Godot processes made a run take 1.5 times as long.
+- The run ends with its slowest groups, and a check that took over a second says so. All cores are busy: only less work makes it faster.
+  Each line of `$groups` in `run_tests.ps1` is a process, longest first. Starting one takes 4 s, so a new car joins one of the two lines of cars.
+  Paris has three groups: `paris` (the game), `paris_places` (jumps to streets and landmarks) and `paris_map` (what the bake wrote, without the
+  game). Whatever looks at every chunk belongs in the loop of `_test_paris_map`: reading them all takes 15 s.
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
   Browsers running alongside add hitches of up to 130 ms. To compare two versions, alternate them, several runs each.
@@ -285,21 +298,53 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   The GTS's screen was laid on a corner that bowed outwards, and the paint left over between them made a wedge.
   In the light versions a flat patch on the coarse skin lets the paint break through: use `decal`, which follows the skin's own facets. Mark small features `fine` to keep them out of there.
   Never make a car by changing the numbers of another one's body: five cars built that way all came out as the same box (rebuilt 2026-12-25).
+- Behind the side windows, where the roof comes down on the haunch, draw every line of the pressing as a curve of its own: the ridge beside the rear window, the hollow at the foot of the sail panel, the edge of
+  the shoulder (`RIDGE`, `HOLLOW` and `shoulder` in `v8gt.py`; `sail` sets the lines between hollow and ridge by share, not by height). The shelf below the windows carried on to the tail left a trough beside the
+  Vantage's rear window, and one smooth sweep from roof to haunch lost its lines. Look at it from above and behind, and in dark paint: pale blue hides creases.
+- Every side of a car needs a photo of that side. The Golf had none from behind: its rear window came out 6 cm too narrow on each side, with round corners, and the exhaust on the wrong side.
+  A number plate gives the scale of such a photo (British ones are 520 × 111 mm). Check too that all parts are from the same year: it had the lamps of 1980 with the chrome bumpers of 1974.
+- Where the top of a body has an edge that wanders along the car (the raised rim beside the Golf's rear window), give `Coach` a function for `across`, so that columns follow it.
+  A bumper with a deep ledge folds over itself in its corners: give `wrap` a second path (`inner`).
+- Photos that all look at a corner from 45° cannot tell the width of a car from its length: four of them agreed on a tail for the 205 that was 3 to 6 cm off. Add one from the side with round wheels
+  (both edges of both rims pin its camera), one from straight behind, and both rear corners of the same car.
+- Lay out a lamp that turns around a corner by the length along the skin (`around_corner` in `hatch205.py`). Through a board at 45° its far end was crowded together and its panes came out ragged.
+  Its glass is straight from top to bottom while the skin bulges, so let it clear the skin (`pane`). Where a panel turns the corner within a hand's breadth, give `Coach.cols` a list with columns close together there,
+  for the light versions too: without it the far 205 lost its red lamps.
+- A rubber seal that faces the sky mirrors it and looks grey in `TRIM`: use `rubber=TIRE` for rear windows. Rear fog lamps are `RED`, not `TAIL`, or they light up with the brakes.
+- `glaze` rounds the frame of a window. Square corners (the Vantage's rear window) need a strip per side, and seen from behind a side is much shorter than along the slope of the glass.
+- A cut can delete the whole body, leave a piece of its tool standing (a flap 10 cm long behind the Renault 5's number plate) or leave a hole, without an error from Blender. `cut` stops the build for the first two. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
+  starts exactly on the skin (`lift` in `pocket`). Sometimes only the order is wrong: cut the screens before the room. Apply the cuts one by one and count the open edges after each. Dark patches seen through a windscreen are holes in its glass: something of the bonnet stood before it.
+- Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds. A `warp` that sweeps the corners back must start evenly along the car: with a soft start the skin turns hollow just behind the corner.
+- Painted hollows (the Vantage's lamp bowls) come out black, because the baked sky knows no light from their own walls: give their least value with `bright` in the `Spec`.
 - Lamps with straight edges: use `square_lamp` (`coachwork.py`), which lays every point of rim and glass on the skin. A straight box behind the lenses cuts through them
   where the nose is raked or swept, and skewed the Renault 11's. A lamp that looks like a wedge means the nose is wrong: the BX's face had to be raked up to a sharp bonnet edge first.
   A grille's shell stands 1 to 2 cm ahead of the lamps, not 4, with its bars in a hollow of the body (`pocket`). Hollow the body behind grilles and lamps anyway:
   in the `mid` version its paint breaks through thin panels.
+- The tail of a square car is straight: let the roof's crown run out evenly down the rear window (`top` in `bx.py`), bow the end panel by 1 cm and not by 7, and take the centre line
+  straight to the edge instead of rounding it off. The BX's drooped and curved all around until 2026-12-26, which its side view didn't show: look from a rear quarter and from above.
+  `wrap` folds rows that lie deeper than the radius of a crisp corner; sweep such a bumper with corners of its own for every row (`around_tail`).
 - Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
   and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
   and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
-- A car's emblem becomes a plain bar or ring. No lozenge on a Renault, no figure on a Peugeot, even when they are meant as invented.
-- `AMBER` is the turn signal's material, not a colour: never use it for a badge or a hub.
+  Side photos say nothing about width: every side view of the Renault 5 matched while its cabin was 5 cm too wide on each side. Mark the corners of the side windows, the door
+  button and the bonnet's joint in the quarter photos too, and look at the outline of the far side there. The car is symmetrical: a corner of the tail marked on both sides of
+  a left and a right quarter photo is seen four times, which gives its place and the depth that landmarks on one side leave open.
+- Flush lamps (`face` in `r5.py`): one dark hollow behind lamps and grille together, the glass 4 to 5 mm below the skin, and a frame of a few tenths of a millimetre. A plastic bumper that wraps around is a
+  thin skin on a grid (`Bumper` in `r5.py`: outline from above, profile, height of the ends, hollows for lamps), not a bar with things stuck on it.
+- **Every car wears its real badges** (the owner's decision, 2026-12-25; before that they were plain bars and rings): the maker's emblem, name, model and trim
+  of the reference vehicle, where the photos show them, and the same name in `VehicleFactory.DISPLAY_NAMES`. They are drawn in `tools/blender/badges.py`
+  (`blender --background --python tools/blender/badges.py -- - --sheet out.png` shows them all), not cut from photos. `spot` finds the place on the skin; `word`, `label` and the emblems go on it.
+  Use satin `RIM` for an emblem in a grille, because mirror chrome turns black there, and `shadowed` or `label` for bright letters on pale paint. Keep badges off seams and handles.
+  Where the skin bends sharply, lay a flat `label` a few millimetres proud of it, or its ends sink into the paint. Enamels are the parts `BLUE`, `RED`, `YELLOW` and `GREEN`.
+  UV.y marks emblems (1) and lettering (2). From 16 to 68 m the emblems are simplified by themselves and the lettering is left out: counted with the body, it pushed
+  the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
+- `AMBER`, `TAIL`, `HEAD` and `LAMP` are lamps, not colours: they light up. Never use them for a badge, a stripe or a hub (the Lauréate's red coachline glowed with the brakes). Red paint is `RED`.
 - Under every car lies a dark patch (`car_ground.gdshader`, `Look.add_under_car`): without it cars seem to float.
   It lies flat at the height of the street or the sidewalk (`City.CURB_H`, written out in the shader).
 - The owner dislikes rounded 1990s cars; 1970s and square 1980s shapes are welcome.
 - Cars are "inspired by" real ones, never exact replicas (the owner's choice, 2026-12-23, to stay clear of copyright
   and trademark trouble). Give each a few clear differences of its own (trim, bumpers, rear lamps, wheels), but keep the face recognisable: the owner had an invented grille replaced.
-  No real badges, emblems or maker's names: not on the models, nor in the game's texts and file names.
+  Badges, make and model are the exception: they are the real ones since 2026-12-25 (see above). That is worth another look before the game is ever published. Shop signs stay generic.
 - Commit the `.import` files: they hold settings that matter (compression, normal maps, no LODs on the tree,
   no compression for `sky.exr`, which would take over a minute to import).
 - Walking and running are generated by `tools/blender/gait.py` from measured human gait, with the foot on the ground
@@ -322,4 +367,4 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 
 - Commit each finished piece of work on `master` once all tests pass, without asking (the owner's choice, 2026-12-23).
   One commit per piece. Don't commit unfinished or failing work.
-- There is no remote. Ask before adding one or pushing.
+- The remote `origin` is on GitHub. Ask before pushing.

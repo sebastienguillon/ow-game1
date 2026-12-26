@@ -25,10 +25,23 @@ class Line:
         self.z, self.x, self.n, self.crease, self.fine = z, x, n, crease, fine
 
 
+def between(verts, low, high):
+    """Triangles between two rows of vertices (their numbers), both from left to right."""
+    a, b, faces = 0, 0, []
+    while a < len(low) - 1 or b < len(high) - 1:
+        if b == len(high) - 1 or (a < len(low) - 1 and verts[low[a + 1]][0] < verts[high[b + 1]][0]):
+            faces.append((low[a], low[a + 1], high[b]))
+            a += 1
+        else:
+            faces.append((low[a], high[b + 1], high[b]))
+            b += 1
+    return faces
+
+
 class Coach:
     def __init__(self, stations, lines, top, corner, across, warp=None, nose_r=.04, tail_r=.03, floor=None, bevel=None):
-        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top.
-        across: where the columns of the top lie, from the corner (0) to the middle (1).
+        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top, or (width, height) of a wide bevel.
+        across: where the columns of the top lie, from the corner (0) to the middle (1), or a function of y that says so (always as many).
         warp(x, y, z): shapes both ends (rake and bow). nose_r, tail_r: rounding of the end panels.
         bevel(y): 0 for a round corner, 1 for a flat chamfer."""
         self.lines, self.top, self.corner, self.across = lines, top, corner, across
@@ -37,8 +50,10 @@ class Coach:
         self.stations, self.nose_r, self.tail_r = sorted(stations), nose_r, tail_r
         self.floor, self.bevel = floor, bevel
         self.few = {"far": [0, .22, .6, 1], "tiny": [0, .45, 1]}   # columns of the light versions
-        # Columns of the end panels from the middle to the side. The light versions have none, unless the ends are strongly bowed.
+        # Columns of the end panels from the middle to the side, or (rear, front). The light versions have none, unless the ends are strongly bowed.
+        # A list says where they lie (1 = the side): close together where the panel turns around the corner.
         self.cols = {None: 7, "far": 0, "tiny": 0}
+        self.valley = False   # True where the top dips between nose and wings at the very front
 
     def flank(self, y):
         """Half width of the body over the height, at y."""
@@ -62,6 +77,11 @@ class Coach:
                     return g[0][1] + t * (g[1][1] - g[0][1])
         return x
 
+    def columns(self, y, level=None):
+        if level:
+            return self.few[level]
+        return self.across(y) if callable(self.across) else self.across
+
     def edge(self, y, x):
         """Height at which the flank meets the top."""
         lo, hi = at(self.lines[0].z, y) + .02, max(1.9, self.top(0, y) + .1)
@@ -78,8 +98,9 @@ class Coach:
         x = self.flank(y)
         ze = self.edge(y, x)
         z0 = at(self.lines[0].z, y)
-        r = min(self.corner(y), (ze - z0) * .4)
-        stop = ze - r
+        r = self.corner(y)
+        r, rise = r if isinstance(r, tuple) else (min(r, (ze - z0) * .4),) * 2
+        stop = ze - min(rise, (ze - z0) * .4)
         zs = []
         lines = [ln for ln in self.lines if not (level and ln.fine)]
         for a, b in zip(lines, lines[1:]):
@@ -93,7 +114,7 @@ class Coach:
             zs = [zs[0]] + [z for i, z in enumerate(zs[1:-1]) if i % 2] + [zs[-1]]
         side = [Vector((x(z), z)) for z in zs]
         xt = x(ze) - r
-        columns = self.few[level] if level else self.across
+        columns = self.columns(y, level)
         lid = [Vector((xt * (1 - t), self.top(xt * (1 - t), y))) for t in columns]
         tip = Vector((x(ze), ze))
         if self.bevel:
@@ -144,15 +165,24 @@ class Coach:
             y, inset = rings[j]
             half = self.half(y, inset, level)
             cols = self.cols[level]
+            cols = cols[j > 0] if isinstance(cols, tuple) else cols
+            places = cols if isinstance(cols, list) else None
+            cols = len(places) if places else cols
+            # Where the top has a valley, rows straight across would fold over: `low` is the last row below it.
+            low = m - 1 - len(self.columns(0, level)) - (1 if level else 4)
+            low = low if self.valley and any(b.y < a.y for a, b in zip(half[low:], half[low + 1:])) else m - 1
+            rim = [j * n + (n - i) % n for i in range(low + 1, m)] + [j * n + i for i in range(m - 2, low, -1)]
             if not cols:
-                for i in range(1, m):
+                if low < m - 1:
+                    faces += between(verts, [j * n + n - low, j * n + low], rim)
+                for i in range(1, low + 1):
                     k = i - 1
                     faces.append(list(dict.fromkeys([j * n + p for p in (k, i, (n - i) % n, (n - k) % n)])))
                 continue
             # The end panels get a grid of their own, so that they can be bowed.
-            rows, ids = [], [j * n + i for i in range(1, m)]
+            ids = [j * n + i for i in range(1, low + 1)]
             grid = [[None] * (2 * cols + 1) for _ in ids]
-            for r, i in enumerate(range(1, m)):
+            for r, i in enumerate(range(1, low + 1)):
                 p = half[i]
                 for c in range(-cols, cols + 1):
                     if c in (cols, -cols):
@@ -161,12 +191,14 @@ class Coach:
                         grid[r][c + cols] = j * n + i
                     else:
                         grid[r][c + cols] = len(verts)
-                        verts.append(self.warp(p.x * c / cols, y, p.y))
+                        verts.append(self.warp(math.copysign(places[abs(c) - 1], c) * p.x if places and c else p.x * c / cols, y, p.y))
             for r in range(len(ids) - 1):
                 for c in range(2 * cols):
                     q = list(dict.fromkeys([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]))
                     if len(q) > 2:
                         faces.append(q)
+            if low < m - 1:
+                faces += between(verts, grid[-1], rim)
             base = [grid[0][c] for c in range(2 * cols + 1)]
             faces += [[j * n, base[c], base[c + 1]] for c in range(2 * cols)]
         o = make("shell", verts, faces, PAINT)
@@ -247,13 +279,14 @@ def tub(path, inner):
     return [prism(line, "x", s * inner, s * 1.2, TRIM) for s in SIDES]
 
 
-def glaze(skin, frame, outline, seal=.014, bright=None, step=.13, sunk=.008, grow=.006, crown=.003):
-    """Glass just below the skin and a flat rubber seal around it. bright: width of a metal trim on the rubber."""
+def glaze(skin, frame, outline, seal=.014, bright=None, step=.13, sunk=.008, grow=.006, crown=.003, rubber=TRIM):
+    """Glass just below the skin and a flat rubber seal around it. bright: width of a metal trim on the rubber.
+    rubber: a rear window that faces the sky mirrors it in the satin TRIM and looks grey; TIRE stays black."""
     ring = [Vector(p[:2]) for p in outline]
     mid = sum(ring, Vector((0, 0))) / len(ring)
     wide = [p + (p - mid).normalized() * grow for p in ring]
     glass = patch("pane", skin, frame, wide, GLASS, -sunk, step)
-    parts = [ribbon(skin, frame, outline, seal, TRIM, .0015, True, .035, crown)] if seal else []
+    parts = [ribbon(skin, frame, outline, seal, rubber, .0015, True, .035, crown)] if seal else []
     if bright:
         parts.append(ribbon(skin, frame, outline, bright, CHROME, .004, True, .035, .003))
     return glass, parts
@@ -325,9 +358,13 @@ def on(skin, frame):
     return point
 
 
-def wrap(path, profile, material, caps=True, bands=None):
+INNER = .10   # how far apart the two paths of a bumper lie
+
+
+def wrap(path, profile, material, caps=True, bands=None, inner=None):
     """A bumper: `profile(p, i, n)` or a fixed list of (height, how far inside the path) swept along a plan path.
-    bands: other materials for single strips of it, by the number of the profile point they start at."""
+    bands: other materials for single strips of it, by the number of the profile point they start at.
+    inner: a second path with as many points, INNER further inside. Without it a deep profile folds over itself in a tight corner."""
     n, rows = len(path), []
     for i, p in enumerate(path):
         p = Vector(p)
@@ -335,6 +372,8 @@ def wrap(path, profile, material, caps=True, bands=None):
         q = Vector((-t.y, t.x)).normalized()
         if q.dot(-p) < 0:
             q = -q
+        if inner:
+            q = (Vector(inner[i]) - p) / INNER
         prof = profile(p, i, n) if callable(profile) else profile
         rows.append([Vector((p.x + q.x * d, p.y + q.y * d, z)) for z, d in prof])
     m = len(rows[0])

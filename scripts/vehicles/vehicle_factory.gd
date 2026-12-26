@@ -40,14 +40,15 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 const PRESETS := {
 	# Five-door Lauréate TL, sold beside the first Supercinqs. The older three-door remains in traffic.
 	"laureate": {
-		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.02, "tone": 5000.0,
 	},
 	# Two-door 320, with a straight six and rear-wheel drive.
 	"e21": {
@@ -58,7 +59,8 @@ const PRESETS := {
 		"rest": 0.311, "sag": 0.086, "com_h": 0.335, "mass": 1100.0, "engine": 7650.0, "top": 50.3,
 		"grip_f": 1.34, "grip_r": 1.29, "steer": 35.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 24.0, 35.5, 48.0, 57.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6300],
+		"horn": "german", "door": "german", "starter": "six", "pitch": 1.0, "tone": 6200.0, "crackle": 0.40,
 	},
 	# Short-wheelbase, mid-engined GTS with a high-revving V8.
 	"targa": {
@@ -69,7 +71,8 @@ const PRESETS := {
 		"rest": 0.267, "sag": 0.064, "com_h": 0.278, "mass": 1380.0, "engine": 11750.0, "top": 69.5,
 		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
 		"idle": 950.0, "redline": 7700.0, "gears": [19.5, 31.0, 43.0, 57.0, 73.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "flatv8", "loops": [950, 1800, 3100, 5000, 7400],
+		"horn": "italian", "door": "landau", "starter": "exotic", "pitch": 1.0, "tone": 5600.0, "crackle": 0.90,
 	},
 	# Early BX with long travel and self-levelling suspension.
 	"bx": {
@@ -80,7 +83,8 @@ const PRESETS := {
 		"rest": 0.355, "sag": 0.13, "level": 0.28, "com_h": 0.34, "mass": 910.0, "engine": 5480.0, "top": 44.5,
 		"grip_f": 1.3, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 39.0, 49.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "coupe", "door": "coupe", "starter": "small", "pitch": 0.96, "tone": 4500.0,
 	},
 	# Rear-engined 500 L. Short gearing and narrow tyres.
 	"cinquecento": {
@@ -91,18 +95,20 @@ const PRESETS := {
 		"rest": 0.296, "sag": 0.092, "com_h": 0.268, "mass": 530.0, "engine": 2950.0, "top": 37.5,
 		"grip_f": 1.19, "grip_r": 1.22, "steer": 37.0, "drive": "rwd",
 		"idle": 850.0, "redline": 5600.0, "gears": [8.0, 14.0, 23.0, 39.0],
-		"sound": "rolltop", "loops": [850, 1800, 3300, 5400],
+		"sound": "twin500", "loops": [850, 1500, 2500, 3900, 5400],
+		"horn": "italian", "door": "rolltop", "starter": "rolltop", "pitch": 1.0, "tone": 5600.0, "crackle": 0.15,
 	},
 	# A front-engined British grand tourer with a 5.3-litre V8.
 	"v8gt": {
-		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.688,
-		"length": 4.65, "body_z": 0.105, "width": 1.836, "body_h": 0.711, "clearance": 0.171,
+		"model": "v8gt", "seat": Vector3(-0.374, 0.426, 0.196), "lamps": 0.655,
+		"length": 4.645, "body_z": 0.116, "width": 1.83, "body_h": 0.711, "clearance": 0.171,
 		"cabin_front": -0.4, "cabin_rear": 1.55, "cabin_h": 0.439,
-		"wheelbase": 2.61, "track": 1.52, "wheel_r": 0.342,
+		"wheelbase": 2.61, "track": 1.5, "wheel_r": 0.342,
 		"rest": 0.29, "sag": 0.08, "com_h": 0.336, "mass": 1727.0, "engine": 15100.0, "top": 74.0,
 		"grip_f": 1.36, "grip_r": 1.35, "steer": 33.0, "drive": "rwd",
 		"idle": 750.0, "redline": 6200.0, "gears": [21.0, 34.0, 48.0, 62.0, 78.0],
-		"sound": "landau", "loops": [650, 1300, 2300, 3900],
+		"sound": "v8sport", "loops": [750, 1450, 2500, 4000, 5900],
+		"horn": "german", "door": "landau", "starter": "exotic", "pitch": 1.0, "tone": 6800.0, "crackle": 0.80,
 	},
 	# First-series five-door 205 GL.
 	"hatch205": {
@@ -113,7 +119,8 @@ const PRESETS := {
 		"rest": 0.314, "sag": 0.095, "com_h": 0.312, "mass": 805.0, "engine": 4890.0, "top": 41.7,
 		"grip_f": 1.32, "grip_r": 1.29, "steer": 36.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 29.5, 44.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.04, "tone": 5200.0,
 	},
 	# Mercedes-Benz W123 230 E
 	"w123": {
@@ -124,7 +131,8 @@ const PRESETS := {
 		"rest": 0.340, "sag": 0.115, "com_h": 0.39, "mass": 1360.0, "engine": 9150.0, "top": 49.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [14.0, 25.0, 37.0, 53.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.97, "tone": 4800.0,
 	},
 	# Peugeot J7 panel van
 	"j7": {
@@ -135,18 +143,20 @@ const PRESETS := {
 		"rest": 0.346, "sag": 0.121, "com_h": 0.47, "mass": 1670.0, "engine": 10400.0, "top": 36.0,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 33.0, "drive": "fwd",
 		"idle": 850.0, "redline": 5400.0, "gears": [9.0, 17.0, 25.0, 38.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
+		"horn": "van", "door": "van", "starter": "coupe", "pitch": 0.92, "tone": 4600.0,
 	},
 	# Renault 5 TL
 	"renault5": {
-		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 765.0, "engine": 4590.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.03, "tone": 5100.0,
 	},
 	# Renault 9 GTL
 	"renault9": {
@@ -157,7 +167,8 @@ const PRESETS := {
 		"rest": 0.326, "sag": 0.101, "com_h": 0.34, "mass": 875.0, "engine": 5330.0, "top": 43.8,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 19.0, 28.0, 38.0, 49.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "coupe", "door": "coupe", "starter": "small", "pitch": 0.98, "tone": 4600.0,
 	},
 	# Renault 11 GTL
 	"renault11": {
@@ -168,7 +179,8 @@ const PRESETS := {
 		"rest": 0.323, "sag": 0.098, "com_h": 0.336, "mass": 915.0, "engine": 5710.0, "top": 44.4,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 29.0, 39.0, 50.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "coupe", "door": "coupe", "starter": "small", "pitch": 0.97, "tone": 4700.0,
 	},
 	# Saab 99 GL
 	"saab99": {
@@ -179,7 +191,8 @@ const PRESETS := {
 		"rest": 0.330, "sag": 0.105, "com_h": 0.35, "mass": 1120.0, "engine": 7240.0, "top": 46.6,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 34.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [13.0, 23.0, 34.0, 51.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 1.03, "tone": 4500.0, "crackle": 0.15,
 	},
 	# Volkswagen Golf Mk I CL
 	"golf1": {
@@ -190,7 +203,8 @@ const PRESETS := {
 		"rest": 0.318, "sag": 0.093, "com_h": 0.316, "mass": 810.0, "engine": 5150.0, "top": 42.5,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [11.0, 20.0, 30.0, 46.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "german", "door": "german", "starter": "small", "pitch": 0.99, "tone": 4900.0, "crackle": 0.15,
 	},
 	# A small, simple French four-door of the 1970s: slow, narrow and very softly sprung, so it leans in corners.
 	"rolltop": {
@@ -199,7 +213,9 @@ const PRESETS := {
 		"cabin_front": -0.3, "cabin_rear": 1.45, "cabin_h": 0.6, "wheelbase": 2.4, "track": 1.26, "wheel_r": 0.295,
 		"rest": 0.36, "sag": 0.14, "level": 0.15, "com_h": 0.36, "mass": 610.0, "engine": 3700.0, "top": 40.0,
 		"grip_f": 1.2, "grip_r": 1.2, "steer": 36.0, "drive": "fwd",
-		"idle": 850.0, "redline": 5900.0, "gears": [8.5, 17.0, 26.0, 42.0], "loops": [850, 1800, 3300, 5400],
+		"idle": 850.0, "redline": 5900.0, "gears": [8.5, 17.0, 26.0, 42.0],
+		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
+		"horn": "rolltop", "door": "rolltop", "starter": "rolltop", "pitch": 1.0, "tone": 5200.0,
 	},
 	# European Mk1 Fiesta 1.1 L, a light three-door with short gearing.
 	"fiesta": {
@@ -209,7 +225,8 @@ const PRESETS := {
 		"rest": 0.31, "sag": 0.098, "com_h": 0.319, "mass": 725.0, "engine": 4430.0, "top": 39.72,
 		"grip_f": 1.29, "grip_r": 1.28, "steer": 34.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6200.0, "gears": [10.8, 18.8, 28.0, 42.5],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "small4", "loops": [850, 1500, 2400, 3800, 5800],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0,
 	},
 	# Citroen GS 1220 Club. Long, soft suspension travel with roll control.
 	"gs": {
@@ -219,7 +236,8 @@ const PRESETS := {
 		"rest": 0.36, "sag": 0.135, "level": 0.24, "com_h": 0.34, "mass": 855.0, "engine": 5010.0, "top": 42.5,
 		"grip_f": 1.26, "grip_r": 1.24, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6800.0, "gears": [11.5, 20.5, 31.0, 46.5],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "flat4", "loops": [850, 1600, 2800, 4500, 6600],
+		"horn": "coupe", "door": "coupe", "starter": "small", "pitch": 1.0, "tone": 5600.0, "crackle": 0.15,
 	},
 	# Peugeot 504 GL 2.0. The boot extends 37 cm farther past its axle than the nose.
 	"peugeot504": {
@@ -229,7 +247,8 @@ const PRESETS := {
 		"rest": 0.34, "sag": 0.115, "level": 0.43, "com_h": 0.38, "mass": 1230.0, "engine": 7350.0, "top": 45.56,
 		"grip_f": 1.31, "grip_r": 1.27, "steer": 36.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [12.5, 22.0, 33.5, 48.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 1.00, "tone": 4400.0,
 	},
 	# A French sports coupe of the early 1970s: light, low and front-wheel driven.
 	"coupe": {
@@ -238,9 +257,11 @@ const PRESETS := {
 		"cabin_front": -0.55, "cabin_rear": 1.5, "cabin_h": 0.47, "wheelbase": 2.44, "track": 1.38, "wheel_r": 0.293,
 		"rest": 0.3, "com_h": 0.33, "mass": 1055.0, "engine": 7600.0, "top": 50.0,
 		"grip_f": 1.4, "grip_r": 1.35, "steer": 36.0, "drive": "fwd",
-		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 22.5, 32.0, 43.0, 55.0], "loops": [850, 1900, 3500, 5700],
+		"idle": 850.0, "redline": 6500.0, "gears": [13.5, 22.5, 32.0, 43.0, 55.0],
+		"sound": "coupe", "loops": [850, 1600, 2700, 4300, 6200],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 1.0, "tone": 6000.0, "crackle": 0.45,
 	},
-	# 1983 Talbot Solara 1.6 GLS. Uses the coupe's four-cylinder samples.
+	# 1983 Talbot Solara 1.6 GLS. Uses the touring four-cylinder samples.
 	"solara": {
 		"model": "solara", "seat": Vector3(-0.35, 0.46, 0.12), "lamps": 0.545,
 		"length": 4.393, "width": 1.68, "body_h": 0.7, "clearance": 0.2,
@@ -248,7 +269,8 @@ const PRESETS := {
 		"rest": 0.32, "sag": 0.105, "com_h": 0.365, "mass": 1060.0, "engine": 6950.0, "top": 46.94,
 		"grip_f": 1.31, "grip_r": 1.29, "steer": 34.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [12.0, 21.0, 30.0, 41.0, 54.0],
-		"sound": "coupe", "loops": [850, 1900, 3500, 5700],
+		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 1.03, "tone": 4600.0,
 	},
 	# An American luxury four-door of the early 1980s: long, heavy and soft. In yellow it is the taxi.
 	"landau": {
@@ -257,7 +279,9 @@ const PRESETS := {
 		"cabin_front": -0.6, "cabin_rear": 1.6, "cabin_h": 0.46, "wheelbase": 2.98, "track": 1.57, "wheel_r": 0.34,
 		"rest": 0.3, "com_h": 0.42, "mass": 1830.0, "engine": 10800.0, "top": 47.0,
 		"grip_f": 1.3, "grip_r": 1.27, "steer": 38.0, "drive": "rwd",
-		"idle": 650.0, "redline": 4600.0, "gears": [17.0, 29.0, 45.0, 66.0], "loops": [650, 1300, 2300, 3900],
+		"idle": 650.0, "redline": 4600.0, "gears": [17.0, 29.0, 45.0, 66.0],
+		"sound": "landau", "loops": [650, 1150, 1900, 2900, 4300],
+		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 1.0, "tone": 4800.0,
 	},
 }
 
@@ -517,20 +541,25 @@ static func _simplify_indices(arrays: Array, target_tris: int, max_error: float)
 
 
 ## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
-## What is inside may be coarser. Returns the arrays of the body, compacted.
+## So are the emblems (UV.y = 1), which are small pieces that would be dropped. Lettering (UV.y = 2) is left out: from 16 m on
+## it is a pixel or two high. What is inside may be coarser.
+## Returns the arrays of the body, compacted.
 static func _simplify_body(arrays: Array) -> Array:
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for k in range(0, all.size(), 3):
 		var id := int(uv[all[k]].x + 0.5)
-		var g := 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		var badge := int(uv[all[k]].y + 0.5)
+		if badge == 2:
+			continue
+		var g := 3 if badge == 1 else 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
 		groups[g].append(all[k])
 		groups[g].append(all[k + 1])
 		groups[g].append(all[k + 2])
-	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4]]  # least triangles and greatest error of body, lamps, cabin
+	var limits := [[5000, 0.17], [0, 0.045], [0, 0.4], [0, 0.01]]  # least triangles and greatest error of body, lamps, cabin, emblems
 	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	for g in 3:
+	for g in 4:
 		if groups[g].is_empty():
 			continue
 		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify

@@ -7,6 +7,7 @@ to the tail and spread as they go, a domed engine lid between them, a steep smal
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from coachwork import *
 from grand_touring import cockpit, exhaust
 
@@ -241,9 +242,8 @@ def slats(parts, cuts, skin):
             blade = sheet(slat, TRIM, (0, 0, -1))
             finish(blade, 14)
             parts.append(blade)
-    # Small plain metal tag at the tip of the nose.
-    for width, length, m, d in ((.040, .062, CHROME, .003), (.033, .055, RIM, .005)):
-        parts.append(ribbon(skin, FROM_TOP, [(0, 2.062 - length / 2), (0, 2.062 + length / 2)], width, m, d))
+    # The yellow shield at the tip of the nose.
+    parts += badges.ferrari_shield(badges.spot(skin, FROM_TOP, (0, 2.056)), .072)
 
 
 def bumper(front, level=None):
@@ -278,9 +278,7 @@ def face(parts, skin):
         parts.append(box((0, y0, z), (.92, .020, .005), RIM, .002, 1))
     for x in np.linspace(-.44, .44, 11):
         parts.append(sheet([[Vector((x + h, y0 + .008 + d, z)) for h, d in ((-.0025, -.02), (0, 0), (.0025, -.02))] for z in (.306, .424)], RIM, (0, -1, 0)))
-    # An invented mark: a pair of bright vanes.
-    for k in SIDES:
-        parts.append(tube([(k * .006, y0 + .014, .334), (k * .040, y0 + .018, .372), (k * .078, y0 + .018, .377)], .005, CHROME, 6))
+    parts += badges.horse(badges.Place((0, y0 + .010, .362), (0, 1, 0)), .086, CHROME, 0, .006)
     ya = ahead(.556, .36, 0).y - .012
     right = [box((.556, ya - .040, .364), (.176, .060, .106), TRIM, .012, 2), box((.556, ya - .010, .364), (.164, .016, .094), CHROME, .010, 3)]
     lens = quad_lens(lambda u, v, d: Vector((u, ya - .002 + d, v)), box_of(.482, .630, .325, .403), LAMP, .010, 10)
@@ -311,6 +309,10 @@ def rear(parts, skin):
     parts += both(right)
     # Shadow line under the lip of the engine lid.
     parts.append(ribbon(skin, FROM_BACK, [(x, .800 - .040 * x * x) for x in np.linspace(-.690, .690, 25)], .009, TRIM, .002, step=.08))
+    parts += badges.horse(badges.spot(skin, FROM_BACK, (-.340, .708)), .080, CHROME, 0, .004)
+    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (.340, .7270), True), "308", .027, .084, bold=.03)
+    parts += [badges.word(badges.spot(skin, FROM_BACK, (.340, y), True), text, high, TRIM, wide, z1=.0025, bold=.02) for y, text, high, wide in ((.6985, "GTS", .0145, .046), (.6765, "quattrovalvole", .0125, .125))]
+    parts += badges.ferrari_word(badges.spot(skin, FROM_TOP, (0, -1.905), True), .210, CHROME, 0, .002)
     parts += number_plate(back(0, .706, .006), True, TRIM, PLATE, (.500, .106), label=PLATE_TEXT)
     parts += [box((0, -1.840, .330), (1.36, .16, .110), TRIM, .030, 2), box((0, -1.900, .392), (.56, .06, .030), CABIN, .006, 1)]
 
@@ -349,6 +351,7 @@ def star_wheel():
         parts.append(blade)
         c = (.052 * math.cos(a), .052 * math.sin(a))
         parts.append(spin([(.102, 0, None), (.102, .008, CHROME), (.096, .011, CHROME), (.090, .011, RIM)], 6, c))
+    parts += badges.ferrari_cap(badges.Place((.0982, 0, 0), (1, 0, 0)), .0205)
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)

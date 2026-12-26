@@ -20,6 +20,7 @@ var district_box: VBoxContainer
 var district_label: Label      ## Brief arrondissement heading at top-center on entering a new arrondissement.
 var district_sub_label: Label  ## Official quarter subtitle under the arrondissement heading.
 var minimap: Minimap
+var gps_card: GpsCard          ## Turn-by-turn GPS card above the minimap when routing is active.
 var show_stats := false
 var _help_timer := 14.0
 var _vehicle_timer := -1.0
@@ -48,6 +49,13 @@ func _ready() -> void:
 	place_label = _label(root, 20, Control.PRESET_BOTTOM_LEFT)
 	place_label.offset_top = -280.0
 	place_label.offset_bottom = -250.0
+	gps_card = GpsCard.new()
+	gps_card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	gps_card.offset_left = 24.0
+	gps_card.offset_right = 244.0
+	gps_card.offset_top = -350.0
+	gps_card.offset_bottom = -286.0
+	root.add_child(gps_card)
 	speed_label = _label(root, 40, Control.PRESET_BOTTOM_RIGHT)
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vehicle_label = _label(root, 28, Control.PRESET_BOTTOM_RIGHT, MenuStyle.ACCENT)
@@ -133,6 +141,24 @@ func show_district(title: String, subtitle := "") -> void:
 	district_box.modulate.a = 0.0
 
 
+func update_gps(gps: GpsRouter) -> void:
+	if gps_card == null:
+		return
+	var base_bottom := -252.0 if place_label.text.is_empty() else -286.0
+	gps_card.offset_bottom = base_bottom
+	gps_card.offset_top = base_bottom - 64.0
+	gps_card.sync(gps)
+
+
+func show_gps_arrived(place: String) -> void:
+	if gps_card == null:
+		return
+	var base_bottom := -252.0 if place_label.text.is_empty() else -286.0
+	gps_card.offset_bottom = base_bottom
+	gps_card.offset_top = base_bottom - 64.0
+	gps_card.show_arrived(place)
+
+
 func toggle_help() -> void:
 	_help_timer = 0.0 if help_label.visible else 1e9
 
@@ -147,6 +173,8 @@ func _process(delta: float) -> void:
 	stats_label.visible = show_stats
 	_step_vehicle_banner(delta)
 	_step_district_banner(delta)
+	if gps_card != null:
+		gps_card.step(delta)
 
 
 func _step_vehicle_banner(delta: float) -> void:

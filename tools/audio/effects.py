@@ -1,4 +1,4 @@
-"""Makes the other sounds of the cars: tires, wind, crashes, horns, doors, starters.
+"""Makes the other sounds of the cars: tires, wind, crashes, horns, doors, starters, overrun pops, shifts, reverse whine.
 
   tools/paris/.venv/Scripts/python.exe tools/audio/effects.py [name ...] [--out folder]
 
@@ -67,20 +67,27 @@ def wind():
 
 
 def skid():
-    """Sliding tires: rubber that sticks and lets go hundreds of times a second."""
+    """Sliding tires: sharp rubber stick-slip screech over gravelly asphalt scrub."""
     rng = np.random.default_rng(103)
     n = seconds(3.5)
     f = freqs(n)
-    out = np.zeros(n)
-    for pitch, strength in ((655, 1.0), (742, .8), (873, .6)):
-        phase = turning(rng, n, RATE, pitch, .05, 7) + .35 * wander(rng, n, RATE, 60)
-        # A rounded saw: sticks slowly, slips fast.
-        tone = sum(np.sin(phase * h + .4 * h) / h ** 1.35 for h in range(1, 9))
-        out += strength * tone * np.clip(.75 + .55 * wander(rng, n, RATE, 5) + .25 * wander(rng, n, RATE, 45), .05, 2)
-    out = apply(out, low(f, 3800, 1) * high(f, 350))
-    rub = apply(noise(rng, n), band(f, 350, 2600, 1) * bell(f, 900, .6, 6))
-    out = leveled(out, 0) + leveled(rub * (1 + .4 * wander(rng, n, RATE, 30)), -4)
-    return soft(leveled(out, -17)), RATE, True
+    # Sharp rubber tread resonances excited by gritty noise -> authentic screech without organ-like purity.
+    grit = noise(rng, n) * (0.75 + 0.40 * wander(rng, n, RATE, 11) + 0.22 * wander(rng, n, RATE, 42))
+    modes = sum(
+        g * np.abs(resonance(f, c, q))
+        for c, q, g in ((920, 32, 0.9), (1160, 36, 1.0), (1440, 30, 0.75), (2280, 24, 0.45), (2940, 22, 0.28))
+    )
+    squeal = apply(grit, modes * band(f, 520, 4200, 1))
+    # Coupled stick-slip rubber harmonics with tight drift + micro-roughness.
+    tones = np.zeros(n)
+    for pitch, strength in ((930, 0.85), (1175, 0.75), (1460, 0.45)):
+        phase = turning(rng, n, RATE, pitch, .022, 4.5) + .18 * wander(rng, n, RATE, 38)
+        tone = sum(np.sin(phase * h + .4 * h) / h ** 2.0 for h in range(1, 4))
+        tones += strength * tone * np.clip(.72 + .42 * wander(rng, n, RATE, 5.5), .15, 1.45)
+    tones = apply(tones, band(f, 600, 3600, 1))
+    scrub = apply(noise(rng, n), band(f, 280, 2600, 1) * bell(f, 820, .7, 5)) * (1 + .30 * wander(rng, n, RATE, 22))
+    out = leveled(squeal, 0) + leveled(tones, -2.5) + leveled(scrub, -7.5)
+    return soft(leveled(out, -17.5)), RATE, True
 
 
 def scrape():
@@ -95,10 +102,27 @@ def scrape():
     return soft(leveled(x, -19)), RATE, True
 
 
+def reverse_whine():
+    """Straight-cut reverse gear whine: iconic classic car transmission hum, pitch-scaled by reverse speed."""
+    rng = np.random.default_rng(105)
+    n = seconds(2.5)
+    f = freqs(n)
+    # Periodic fundamental at 420 Hz (exact integer cycles over 2.5 s -> 1050 cycles) + 2nd/3rd mesh harmonics.
+    t = np.arange(n) / RATE
+    base = 420.0
+    x = (np.sin(2 * np.pi * base * t)
+         + 0.42 * np.sin(2 * np.pi * base * 2 * t + 0.7)
+         + 0.16 * np.sin(2 * np.pi * base * 3 * t + 1.4))
+    x *= 1.0 + 0.12 * wander(rng, n, RATE, 8)
+    grit = apply(noise(rng, n), band(f, 320, 2400, 1) * bell(f, 840, .5, 6))
+    out = leveled(apply(x, band(f, 250, 2800, 1)), 0) + leveled(grit, -10)
+    return soft(leveled(out, -24)), RATE, True
+
+
 def horn(notes, shape, level=-15):
     """A steel plate hammered against its own magnet: a buzz, shaped by a short trumpet or a disc."""
     def make():
-        rng = np.random.default_rng(int(sum(notes)))
+        rng = np.random.default_rng(int(sum(notes) * 3))
         n = RATE
         t = np.arange(n) / RATE
         f = freqs(n)
@@ -131,7 +155,6 @@ def crash(seed, size, glass=0.0):
         f = freqs(n)
         hits = crumple(rng, n, .002, .07 + .35 * size, int(8 + 80 * size))
         hits[seconds(.002)] += 2.5
-        # Panels: many tones that do not fit together, the high ones dying first.
         count = 120
         tones = np.geomspace(150 - 50 * size, 6200, count) * rng.uniform(.93, 1.07, count)
         panel = ring(n, RATE, [(c, (.035 + .15 * size) * (400 / (c + 200)) ** .4 * rng.uniform(.5, 1.6),
@@ -174,12 +197,47 @@ def bump():
     return fade(soft(x / np.max(np.abs(x)) * .8), 0, .08), RATE, False
 
 
-def door(seed, opens, deep, tinny):
-    """A latch, and for closing the weight of the door landing in its frame. `deep`: pitch of the thud,
-    `tinny`: how much the panel rings."""
+def overrun_pop(seed, depth):
+    """Exhaust overrun burble/pop on throttle lift-off: muffled low-mid detonation resonating down the tailpipe."""
     def make():
         rng = np.random.default_rng(seed)
-        n = seconds(.6)
+        n = seconds(.28)
+        t = np.arange(n) / RATE
+        f = freqs(n)
+        burst = noise(rng, n) * np.exp(-t / (.014 + .010 * depth)) * (1.0 - np.exp(-t / .0015))
+        thump = ring(n, RATE, [(95 - 25 * depth, .032, 1.0, .2), (185 - 35 * depth, .022, .7, .9), (340, .014, .4, 0.0)])
+        tail = apply(burst, band(f, 70, 950 - 200 * depth, 1) * bell(f, 160 - 40 * depth, .6, 7))
+        crack = apply(burst, band(f, 650, 2400, 1)) * np.exp(-t / .008)
+        x = even(tail, 0) + even(thump, -2) + even(crack, -9 + 3 * (1 - depth))
+        x = fade(x / np.max(np.abs(x)) * .85, .001, .06)
+        return soft(np.tanh(x * 1.4) * .78), RATE, False
+    return make
+
+
+def shift_clunk(seed, crisp):
+    """Subtle clutch/gearbox linkage thump when changing gear."""
+    def make():
+        rng = np.random.default_rng(seed)
+        n = seconds(.18)
+        t = np.arange(n) / RATE
+        f = freqs(n)
+        hit = np.zeros(n)
+        hit[seconds(.006)] = 1.0
+        hit[seconds(.032)] = 0.55
+        body = ring(n, RATE, [(85, .028, 1.0, .3), (170, .018, .65, 1.1), (420 + 180 * crisp, .010, .4, 0.0)])
+        x = even(convolve(hit, body, n), 0)
+        click = apply(noise(rng, n) * np.exp(-np.maximum(t - .006, 0) / .012) * (t >= .006), band(f, 350, 2200, 1))
+        x = x + even(click, -8 + 4 * crisp)
+        x = fade(x / np.max(np.abs(x)) * .55, .001, .05)
+        return soft(x), RATE, False
+    return make
+
+
+def door(seed, opens, deep, tinny, slide=False):
+    """A latch, and for closing the weight of the door landing in its frame (or a sliding van door)."""
+    def make():
+        rng = np.random.default_rng(seed)
+        n = seconds(.65 if slide else .60)
         f = freqs(n)
 
         def click(at, strength, pitch):
@@ -194,54 +252,95 @@ def door(seed, opens, deep, tinny):
             x += leveled(swish, -13)
             x = x / np.max(np.abs(x)) * .45
         else:
+            t_hit = .12 if slide else .02
             land = np.zeros(n)
-            land[seconds(.02)] = 1
-            land[seconds(.034)] = .45
-            thud = convolve(land, ring(n, RATE, [(deep, .060, 1, .4), (deep * 1.62, .045, .7, 0), (deep * 2.7, .022, .4, 1)]), n)
-            panel = convolve(land, ring(n, RATE, [(c * rng.uniform(.95, 1.05), .02 + .05 * tinny, 1, c)
-                                                  for c in np.geomspace(deep * 3.3, 2600, 12)]), n)
-            puff = apply(noise(rng, n), low(f, 420)) * np.exp(-np.maximum(np.arange(n) / RATE - .02, 0) / .03) * (np.arange(n) > seconds(.02))
-            x = even(thud, 0) + even(panel, -8 + 8 * tinny) + even(puff, -4) + even(click(.016, 1, 1100) + click(.045, .5, 1500), -12)
+            land[seconds(t_hit)] = 1.0
+            land[seconds(t_hit + .016)] = .45
+            thud = convolve(land, ring(n, RATE, [(deep, .062, 1, .4), (deep * 1.58, .044, .7, 0), (deep * 2.6, .022, .4, 1)]), n)
+            panel = convolve(land, ring(n, RATE, [(c * rng.uniform(.95, 1.05), .018 + .048 * tinny, 1, c)
+                                                  for c in np.geomspace(deep * 3.2, 2600, 14)]), n)
+            puff = apply(noise(rng, n), low(f, 420)) * np.exp(-np.maximum(np.arange(n) / RATE - t_hit, 0) / .03) * (np.arange(n) > seconds(t_hit))
+            x = even(thud, 0) + even(panel, -9 + 8 * tinny) + even(puff, -4) + even(click(t_hit - .004, 1, 1100) + click(t_hit + .025, .5, 1500), -11)
+            if slide:
+                # Metallic rail roll before the latch slams shut (Peugeot J7 sliding door).
+                t = np.arange(n) / RATE
+                rail = apply(noise(rng, n), band(f, 380, 2600, 1) * bell(f, 920, .5, 6)) * np.exp(-((t - .06) / .045) ** 2)
+                x += even(rail, -6)
             x = balance(x, {40: -12, deep * .8: -2, deep: 0, 500: -6 + 6 * tinny, 1000: -13 + 6 * tinny, 2000: -17 + 5 * tinny, 4000: -20, 10000: -27}, .7)
-            x = np.tanh(x / np.max(np.abs(x)) * 1.6) * .75
+            x = np.tanh(x / np.max(np.abs(x)) * 1.55) * .75
         return fade(x, 0, .1), RATE, False
     return make
 
 
-def starter(seed, presses, pitch, length):
-    """The electric motor turning the engine over, slowed by every compression (`presses` a second)."""
+def starter(seed, presses, pitch, length, geared=False):
+    """Solenoid clack + mechanical starter motor laboring against each cylinder's compression."""
     def make():
         rng = np.random.default_rng(seed)
-        n = seconds(length + .12)
+        n = seconds(length + .14)
         t = np.arange(n) / RATE
         f = freqs(n)
-        push = np.cos(2 * np.pi * presses * t)
-        run = 1 - np.exp(-t / .05)
-        phase = 2 * np.pi * np.cumsum(pitch * run * (1 - .13 * push + .05 * t)) / RATE
-        whine = sum(np.sin(phase * h + h) / h ** 1.1 for h in range(1, 12)) + .5 * np.sin(phase / 8) + .4 * np.sin(phase * 1.51)
-        whine *= (.65 + .35 * push) * run
-        grind = apply(noise(rng, n), band(f, 500, 4200, 1)) * (.6 + .4 * push)
-        chug = apply(np.maximum(push, 0) ** 6 * noise(rng, n), band(f, 60, 380))
-        x = leveled(apply(whine, band(f, 220, 3600, 1)), 0) + leveled(grind, -5) + leveled(chug, -4)
-        x = fade(x, .008, .12)
-        clack = ring(n, RATE, [(c, .008, 1, c) for c in (310, 760, 1450, 2300)])
-        x += leveled(clack, -6)
+        # Compression resistance rhythmically slows the crank each time a cylinder nears TDC.
+        phase_comp = 2 * np.pi * (presses * t + 0.06 * presses * t * t)
+        push = np.cos(phase_comp)
+        run = (1.0 - np.exp(-t / .030)) * np.clip((length + .05 - t) / .09, 0.0, 1.0)
+        # Mechanical ring-gear tooth impacts + cast-iron block formants (raspy mechanical, not a pure sine).
+        mesh_hz = pitch * (0.86 + 0.16 * run) * (1.0 - .22 * push)
+        phase = 2 * np.pi * np.cumsum(mesh_hz) / RATE
+        raw_gear = sum(np.sin(phase * h + .5 * h) / h ** 1.15 for h in range(1, 8))
+        if geared:
+            # High-speed planetary/reduction starter adds a crisp upper whine harmonic.
+            raw_gear += 0.55 * np.sin(phase * 2.5 + 0.4) + 0.30 * np.sin(phase * 5.0 + 1.1)
+        # Modulate heavily with gritty motor-brush/gear-backlash noise so it never sounds electronic.
+        raw_gear *= (0.55 + 0.45 * np.maximum(push, -0.35)) * (0.75 + 0.35 * wander(rng, n, RATE, 65)) * run
+        block = sum(g * np.abs(resonance(f, c, q)) for c, q, g in (
+            (180, 4.5, 1.0), (340, 5.0, 0.9), (660, 5.5, 0.8), (1280, 6.0, 0.65), (2200, 6.0, 0.4)))
+        teeth = apply(raw_gear, block * band(f, 120, 3200, 1))
+        # Compression air/piston chug: heavy damped low-mid thump on every TDC.
+        pulse = np.maximum(push, 0.0) ** 2.6 * run
+        chug = apply(noise(rng, n) * (0.25 + 0.95 * pulse), band(f, 55, 520, 1) * bell(f, 125, .65, 6))
+        # Starter brush / gear-mesh hiss pulsing with load.
+        grind = apply(noise(rng, n), band(f, 350, 3600, 1) * bell(f, 1100, .7, 5)) * (0.35 + 0.65 * pulse) * run
+        # Crisp Bendix solenoid metallic clack right at key turn.
+        clack_imp = np.zeros(n)
+        clack_imp[seconds(.008)] = 1.0
+        clack_imp[seconds(.022)] = 0.5
+        clack = convolve(clack_imp, ring(n, RATE, [(220, .012, 1.0, .2), (620, .009, .85, 1.0), (1450, .006, .6, 0.0)]), n)
+        x = leveled(teeth, -4.0) + leveled(chug, 0.0) + leveled(grind, -3.5) + even(clack, -4.5)
+        x = balance(x, {50: -10, 90: -2, 160: 0, 320: -1, 640: -2, 1250: -4, 2500: -8, 5000: -16}, .65)
+        x = fade(x, .004, .11)
         return soft(leveled(x, -20)), RATE, False
     return make
 
 
 SOUNDS = {
-    "roll": roll, "wind": wind, "skid": skid, "scrape": scrape,
+    "roll": roll, "wind": wind, "scrape": scrape, "reverse": reverse_whine,   # skid is cut from a CC0 recording in recorded.py
     "hit1": crash(201, .0), "hit2": crash(202, .12), "hit3": crash(203, .25),
     "crash1": crash(204, .7, .6), "crash2": crash(205, 1.0, 1.0), "bump": bump,
-    # Two notes with a nasal edge for the small car, a brighter pair for the coupe, a low chord for the American.
+    "pop1": overrun_pop(221, .2), "pop2": overrun_pop(222, .55), "pop3": overrun_pop(223, .85),
+    "shift1": shift_clunk(231, .3), "shift2": shift_clunk(232, .8),
+    # Period horns (6 characters: classic French, light klaxon, German Bosch, Italian air-horn, van, US luxury).
     "horn_rolltop": horn((402, 494), ((950, 2.5, 1.0), (1650, 3, .8), (3100, 3, .35))),
+    "horn_small": horn((440,), ((1100, 2.4, 1.0), (2050, 3.0, .85), (3400, 3.0, .4)), -15.5),
     "horn_coupe": horn((438, 554), ((1250, 2.5, .9), (2300, 3, 1.0), (3700, 3, .5))),
+    "horn_german": horn((415, 515), ((880, 2.2, 1.0), (1850, 2.8, .9), (3200, 3.0, .45)), -14.5),
+    "horn_italian": horn((587, 740), ((1450, 2.6, 1.0), (2750, 3.0, 1.0), (4200, 3.0, .55)), -14.5),
+    "horn_van": horn((330, 415), ((720, 2.0, 1.0), (1450, 2.6, .8), (2600, 3.0, .35)), -14.5),
     "horn_landau": horn((349, 440, 523), ((620, 1.5, 1.0), (1500, 2.5, .7), (2600, 3, .4)), -14),
+    # Doors (open + 6 close weights: tinny 2CV/500, light hatch, mid French, solid German, heavy GT/luxury, sliding van).
     "door_open": door(301, True, 0, 0),
-    "door_rolltop": door(302, False, 150, .9), "door_coupe": door(303, False, 98, .35), "door_landau": door(304, False, 70, .1),
-    "starter_rolltop": starter(401, 4.2, 520, .75), "starter_coupe": starter(402, 8.0, 610, .65),
-    "starter_landau": starter(403, 13.5, 430, .7),
+    "door_rolltop": door(302, False, 152, .90),
+    "door_light": door(305, False, 122, .62),
+    "door_coupe": door(303, False, 98, .35),
+    "door_german": door(306, False, 78, .16),
+    "door_landau": door(304, False, 66, .10),
+    "door_van": door(307, False, 86, .45, slide=True),
+    # Starters (realistic cranking cadence in Hz & mechanical pinion frequency: 2-cyl, small I4, mid I4, I6, exotic V8, US V8).
+    "starter_rolltop": starter(401, 3.6, 175, .72),
+    "starter_small": starter(404, 5.2, 210, .62),
+    "starter_coupe": starter(402, 5.6, 225, .64),
+    "starter_six": starter(405, 6.8, 240, .66),
+    "starter_exotic": starter(406, 7.6, 295, .58, geared=True),
+    "starter_landau": starter(403, 6.4, 165, .74),
 }
 
 if __name__ == "__main__":

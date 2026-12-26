@@ -7,6 +7,7 @@ wings that swell over small wheels, a tail that falls in one line from the roof,
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = .920, .565, .250
@@ -140,9 +141,7 @@ def face(parts, skin):
         right.append(turned([(-.05, r + rim + .004), (.004, r + rim + .004), (.010, r + rim)], 32, PAINT, p + Vector((0, -.012, 0)), look))
         right += round_lamp(p + Vector((.0, .010 if r > .05 else .006, 0)), r, bulge=.022 if r > .05 else .014, flutes=11 if r > .05 else 7, rim=rim, look=look)
     parts += both(right)
-    # A plain bar where the maker's mark would be.
-    parts += [box(ahead(0, .581, .004), (.054, .012, .076), CHROME, .005, 2), box(ahead(0, .581, .0108), (.040, .003, .062), TAIL, .002, 1)]
-    parts += [box(ahead(0, .581, .0118), (.004, .003, .056), CHROME, .001, 1)]
+    parts += badges.fiat(badges.spot(skin, FROM_FRONT, (0, .581)), .078)
 
 
 def rear(parts, skin):
@@ -163,6 +162,7 @@ def rear(parts, skin):
     # The lid's handle.
     p = back(0, .868, 0)
     parts += [turned([(-.004, .017), (.008, .016), (.014, .012), (.016, 0)], 20, CHROME, p, (0, -1, .8)), tube([p + Vector((0, -.012, .006)), p + Vector((0, -.030, -.012)), p + Vector((0, -.036, -.052))], .0075, CHROME, 8)]
+    parts += badges.fiat_plates(badges.spot(skin, FROM_BACK, (-.268, .632)), .118)
     lamp = rounded(TAIL_LAMP, .012, 4)
     right = [patch("bed", skin, FROM_BACK, rounded([(p[0] + (.005 if p[0] > .46 else -.005), p[1] + (.005 if p[1] > .5 else -.005)) for p in TAIL_LAMP], .016, 4), CHROME, .010, .03), ribbon(skin, FROM_BACK, lamp, .012, CHROME, .012, True, .02, .004)]
     side = lambda z: (.430 - (z - .450) * .0585, .503 - (z - .450) * .078)

@@ -7,6 +7,7 @@ a wide band of pressed ribs below the belt, sides that lean in above it, and a r
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.250, .800, .320
@@ -181,8 +182,10 @@ def face(parts, skin):
         parts.append(sweep(skin, FROM_FRONT, [(-half, z), (half, z)], bar, PAINT, False, .08))
     for x in (-.212, .212):
         parts.append(sweep(skin, FROM_FRONT, [(x, .668), (x, .884)], [(p, d - .003) for p, d in bar], PAINT, False, .06))
-    # A plain bright bar where the maker's name would be.
-    parts.append(sweep(skin, FROM_FRONT, [(-.120, 1.004), (.120, 1.004)], [(-.007, -.002), (-.006, .007), (.006, .007), (.007, -.002)], CHROME, False, .06))
+    # The maker's name with a line under it, and the lion on the grille.
+    name = badges.spot(skin, FROM_FRONT, (0, 1.006), True)
+    parts += [badges.word(name, "PEUGEOT", .027, CHROME, .270, z1=.007, slant=.25, spacing=1.35), badges.plate(name.moved(-.006, -.0215), badges.slab_of(.262, .0045), CHROME, 0, .006)]
+    parts += badges.lion(badges.Place(ahead(0, .776, .003), (0, 1, .08)), .150, TRIM, RIM, .007)
     parts += [turned([(0, .008), (.004, .006), (.005, 0)], 10, CHROME, FROM_FRONT.shoot(skin, (x, .975))[0], (0, 1, 0)) for x in (-.505, .505)]
     at = Vector((LAMP_AT[0], 2.206, LAMP_AT[1]))
     right = [turned([(-.130, .150), (-.085, .1385), (-.040, .1265), (-.006, .1175), (.006, .1130), (.010, .1070), (-.012, .1030)], 40, PAINT, at, (0, 1, 0))]
@@ -227,6 +230,9 @@ def tail(parts, skin):
     tube_ = smooth_line([(.900, -1.900, .345), (.972, -2.020, .343), (.966, -2.170, .341), (.850, -2.245, .339), (.600, -2.255, .337), (.450, -2.245, .325), (.415, -2.215, .285), (.480, -2.175, .250), (.700, -2.140, .242)], 4)
     right.append(tube(tube_, .017, RIM, 10))
     parts += both(right)
+    name = badges.spot(skin, FROM_BACK, (.420, 1.205), True)
+    parts += [badges.word(name, "PEUGEOT", .027, CHROME, .270, z1=.006, slant=.25, spacing=1.35), badges.plate(name.moved(-.006, -.0215), badges.slab_of(.262, .0045), CHROME, 0, .005),
+              badges.word(badges.spot(skin, FROM_BACK, (.500, 1.130), True), "J7", .036, CHROME, z1=.006, slant=.25)]
     y = back(-.349, .483, .008).y
     parts += [box((-.349, y, .483), (.290, .012, .196), TRIM, .004, 1), box((-.349, y - .003, .483), (.300, .006, .206), PLATE, .003, 1), box((-.349, y - .0045, .483), (.284, .006, .190), TRIM, .003, 1)]
     parts += [lettering(t, Vector((-.349, y - .0085, .483 + dz)), True, PLATE, .098) for t, dz in (("1639", .046), ("FG 93", -.046))]

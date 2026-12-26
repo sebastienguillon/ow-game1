@@ -7,6 +7,7 @@ deep charcoal bumpers, and a black lip on the boot. `renault11.py` takes everyth
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from family import *
 
 AXLE, TRACK, RADIUS = 1.2385, .682, .285
@@ -151,8 +152,7 @@ def face(parts, skin):
     parts.append(patch("panel", skin, FROM_FRONT, rounded(box_of(-.374, .374, .568, .722), .006), TRIM, .002, .05))
     for z in np.linspace(.582, .708, 9):
         parts.append(strip(skin, FROM_FRONT, [(x, z) for x in np.linspace(-.368, .368, 9)], .0060, .012, PLASTIC, .1))
-    # A plain bar where the maker's mark would be.
-    parts.append(box(ahead(0, .648, .016), (.017, .010, .058), RIM, .004, 2))
+    parts += badges.lozenge(badges.Place(ahead(0, .646, .012), (0, 1, .08)), .094)
     right = [area(ahead, box_of(.376, .622, .566, .722), RIM, .0015, 8, 4), lamp(ahead, .381, .612, .574, .716)]
     right.append(quad_lens(lambda u, v, d: around(u, v, d + .003), TURN, AMBER, .008, 12, 6))
     parts += both(right)
@@ -170,6 +170,7 @@ def rear(parts, skin):
     parts += number_plate(Vector((0, back(0, .676, 0).y - .008, .676)), True, TRIM, PLATE, (.480, .104), label=PLATE_TEXT)
     at = back(0, .806, 0)
     parts.append(turned([(-.004, .017), (.004, .017), (.008, .013), (.010, 0)], 20, CHROME, at, (0, -1, 0)))
+    parts += badges.label(badges.spot(skin, FROM_BACK, (-.545, .797), True), .165, .021, "RENAULT 9 GTL", PLATE, TRIM, .0115, .148)
     parts += [tube([(-.34, -1.80, .28), (-.36, -1.98, .285), (-.36, -2.06, .268)], .019, PLASTIC, 12)]
 
 

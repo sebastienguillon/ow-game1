@@ -61,6 +61,9 @@ The shop and street names in `assets/surfaces/signs.png`, `signs_paris.png` and 
 fonts from Google Fonts, under the SIL Open Font License: Abril Fatface, Alfa Slab One, Bebas Neue, Fjalla One, Limelight, Lobster, Oleo Script, Oswald, Playfair Display SC
 and Righteous. The license allows this use. The fonts themselves are not part of the game.
 
+The names on the cars are set in Inter, which comes with Blender (SIL Open Font License). The makers' emblems are drawn for this game in `tools/blender/badges.py`,
+by eye from photos; nothing of the photos is in the game. The names and emblems of the cars are trademarks of their makers, who have nothing to do with this game.
+
 Made for this game, by the scripts in `tools/blender/`: walking and running, the cars, the trees and their leaves, the
 street furniture, and the wooden siding, roof shingles and corrugated steel. By `tools/paris/surfaces.py`: limestone, zinc,
 slate, cobbles and granite.
@@ -74,6 +77,7 @@ recordings (`tools/audio/recorded.py`), all of them in the public domain or CC0:
 |---|---|---|
 | Voices: what guests say, cries, the murmur of the terraces | `talk_*`, `cry_*`, `murmur_*` | LibriVox (librivox.org), read and acted by volunteers: *Pièces en un acte et monologues*, collections [1](https://archive.org/details/collection_piecesen1acteetmonologues_001_0911_librivox), [2](https://archive.org/details/collection_piecesunactemonologues_002_2103_librivox) and [3](https://archive.org/details/collectionpiecesenunactemonologues003_2412_librivox), and Molière's [*George Dandin*](https://archive.org/details/george_dandin_2002_librivox) and [*Les Précieuses ridicules*](https://archive.org/details/precieusesridicules_1012_librivox) |
 | Steps on stone (the heel) and gravel | `step_sole*`, `step_gravel*` | USC Cinema and Sunset Editorial sound effects, [Red Library: Footsteps 4](https://archive.org/details/Red_Library_Footsteps_4) (Internet Archive), CC0 |
+| Sliding tires | `skid` | USC Cinema and Sunset Editorial sound effects, [Red Library: Cars 1](https://archive.org/details/Red_Library_Cars_1) (Internet Archive), CC0 |
 | Steps on stone (the sole) and grass | `step_sole*`, `step_soft*`, `step_grass*` | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) (OpenGameArt), CC0 |
 | Sparrows | `sparrow*` | Wikimedia Commons: [a single bird, by Joseph Sardin](https://commons.wikimedia.org/wiki/File:Joseph_Sardin_-_Passer_domesticus_tschilp_call.oga), [calls](https://commons.wikimedia.org/wiki/File:House_Sparrow.ogg), [at a nest](https://commons.wikimedia.org/wiki/File:Passer_domesticus.ogg) |
 | Pigeons | `pigeon*` | Wikimedia Commons: [a wood pigeon](https://commons.wikimedia.org/wiki/File:Ringeltaube_(ruft).ogg) |

@@ -679,7 +679,7 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
 
 
 def parking(streets, arms, tarmac, decks, ways, log):
-    """Places of parked cars: x, y, direction x, y. None where it would stand in the way of a car that follows one of `ways`."""
+    """Places of parked cars: x, y, direction x, y. Rejects spots in the way of `ways` or overlapping another parked car."""
     out = []
     shapely.prepare(decks)
     for s in streets:
@@ -700,12 +700,50 @@ def parking(streets, arms, tarmac, decks, ways, log):
                     ok &= ~shapely.contains_xy(decks, q)                  # a quay goes on below the bridge, which is the ground here
                 out += np.column_stack([q, d * way])[ok].tolist()
     out = np.array(out).reshape(-1, 4)
+    if not len(out):
+        log("  0 parking spaces")
+        return out
     long, side = out[:, 2:] * 2.3, np.column_stack([-out[:, 3], out[:, 2]]) * 0.9
     cars = shapely.polygons(np.stack([out[:, :2] + long + side, out[:, :2] - long + side, out[:, :2] - long - side, out[:, :2] + long - side], axis=1))
     hit = np.zeros(len(out), bool)
     hit[STRtree(cars).query([LineString(w) for w in ways], predicate="dwithin", distance=1.15)[1]] = True
-    log("  %d parking spaces; %d more would be in the way" % ((~hit).sum(), hit.sum()))
-    return out[~hit]
+    clear = out[~hit]
+    kept = []
+    grid = collections.defaultdict(list)
+    cell = 10.0
+    hl, hw = 2.7, 1.0                         # less than SPACE: the next car in the row stands at 5.9 m, give or take a centimetre of rounding
+    for x, y, dx, dy in clear:
+        gx, gy = int(math.floor(x / cell)), int(math.floor(y / cell))
+        clash = False
+        for ox in range(gx - 1, gx + 2):
+            for oy in range(gy - 1, gy + 2):
+                for j in grid.get((ox, oy), ()):
+                    x2, y2, dx2, dy2 = kept[j]
+                    rx, ry = x2 - x, y2 - y
+                    if rx * rx + ry * ry > 42.0:
+                        continue
+                    dot_ff = abs(dx * dx2 + dy * dy2)
+                    dot_fr = abs(dx * (-dy2) + dy * dx2)
+                    if abs(rx * dx + ry * dy) >= hl + hl * dot_ff + hw * dot_fr:
+                        continue
+                    if abs(rx * (-dy) + ry * dx) >= hw + hl * dot_fr + hw * dot_ff:
+                        continue
+                    if abs(rx * dx2 + ry * dy2) >= hl + hl * dot_ff + hw * dot_fr:
+                        continue
+                    if abs(rx * (-dy2) + ry * dx2) >= hw + hl * dot_fr + hw * dot_ff:
+                        continue
+                    clash = True
+                    break
+                if clash:
+                    break
+            if clash:
+                break
+        if clash:
+            continue
+        grid[(gx, gy)].append(len(kept))
+        kept.append((x, y, dx, dy))
+    log("  %d parking spaces; %d in the way, %d overlapping" % (len(kept), hit.sum(), len(clear) - len(kept)))
+    return np.array(kept).reshape(-1, 4)
 
 
 def lines(streets, arms, nodes, arm_of, log):

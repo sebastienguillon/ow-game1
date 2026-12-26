@@ -2,10 +2,13 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution.
+## Several run one after the other: --only=traffic,crowd.
+## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, paris_places, paris_map,
+## sounds, city_sounds, budgets, distribution, gps.
 
 var failures := 0
 var world: Node3D
+var _checked_at := 0           # when the last check ended: slow ones say how long they took
 
 
 func _initialize() -> void:
@@ -13,6 +16,10 @@ func _initialize() -> void:
 
 
 func check(cond: bool, msg: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _checked_at > 1000:
+		msg += "  [%.1f s]" % ((now - _checked_at) / 1000.0)
+	_checked_at = now
 	if cond:
 		print("  ok    ", msg)
 	else:
@@ -36,21 +43,25 @@ func _run() -> void:
 		c.name = "Controls"
 		root.add_child(c)
 	Settings.path = "user://test_settings_%d.cfg" % OS.get_process_id()      # leave the player's alone
-	var only := ""
+	var only := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			only = a.trim_prefix("--only=")
+			only = a.trim_prefix("--only=").split(",", false)
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming, "paint": _test_paint,
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
+		"paris_places": _test_paris_places, "paris_map": _test_paris_map,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
-		"distribution": _test_distribution,
+		"distribution": _test_distribution, "gps": _test_gps,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
+	for name in only:
+		if not groups.has(name):
+			check(false, "there is a test group called %s" % name)
 	for name: String in groups:
-		if only == "" or only == name:
+		if only.is_empty() or only.has(name):
 			world = Node3D.new()
 			world.name = "World"
 			root.add_child(world)
@@ -456,10 +467,112 @@ func _test_player() -> void:
 	check(absf(p.global_position.y - City.CURB_H) < 0.02 and p.global_position.z < -16.0, "player steps up a curb (y %.2f)" % p.global_position.y)
 	slab.queue_free()
 
-	# A car driving into a standing player knocks them down and keeps going.
-	p.teleport(Vector3(80.0, 0.0, -60.0))
+	# Sprinting straight into a parked car stops abruptly with recoil, without falling or sprinting in place.
+	var parked := VehicleFactory.create("fiesta", Color.WHITE)
+	world.add_child(parked)
+	parked.place(Vector3(80.0, parked.ride_height, -35.0), Vector3.RIGHT)
+	parked.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -20.0))
+	var bump_hits := [0]
+	var bump_cb := func(_at: Vector3, _s: float, on_car: bool) -> void:
+		if on_car:
+			bump_hits[0] += 1
+	p.bumped.connect(bump_cb)
+	var fell_on_parked := false
+	var saw_recoil := false
+	var saw_jolt := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 180:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_on_parked = true
+		if p.recoil > 0.0:
+			saw_recoil = true
+		if p.visual._tilt.length() > 0.04:
+			saw_jolt = true
+	var held_clip := p.visual.clip
+	var held_speed := Vector2(p.velocity.x, p.velocity.z).length()
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	p.bumped.disconnect(bump_cb)
+	check(not fell_on_parked and p.grounded, "sprinting into a parked car never knocks the player down")
+	check(saw_recoil and saw_jolt and bump_hits[0] == 1 and held_speed < 0.5 and held_clip == "idle",
+		"running into a parked car stops abruptly with a single braced recoil (bumps %d, clip %s)" % [bump_hits[0], held_clip])
+
+	# Jumping from the ground onto a parked car, then from car to car, keeps the player upright.
+	var parked_b := VehicleFactory.create("peugeot504", Color.WHITE)
+	world.add_child(parked_b)
+	parked_b.place(Vector3(80.0, parked_b.ride_height, -38.8), Vector3.RIGHT)
+	parked_b.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -32.2))
+	await frames(5)
+	var fell_jumping := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 80:
+		if i == 16:
+			Input.action_press("jump")
+		elif i == 20:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.y > 0.7 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(p.global_position.y > 0.7 and p.grounded and not fell_jumping,
+		"jumping from the ground onto a parked car lands upright (y %.2f)" % p.global_position.y)
+
+	p.teleport(Vector3(80.0, 1.5, -35.0))
+	await frames(20)
+	var start_roof_y := p.global_position.y
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 110:
+		if i == 12:
+			Input.action_press("jump")
+		elif i == 15:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.z < -38.3 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(start_roof_y > 1.0 and p.global_position.y > 0.8 and p.global_position.z < -37.2 and p.grounded and not fell_jumping,
+		"jumping from car to car lands upright without falling (y %.2f -> %.2f, z %.1f)" % [start_roof_y, p.global_position.y, p.global_position.z])
+	parked.queue_free()
+	parked_b.queue_free()
+	await frames(2)
+
+	# A slow rolling car nudges the player on their feet without knocking them down.
+	p.teleport(Vector3(80.0, 0.0, -35.0))
 	var v := VehicleFactory.create("landau", Color.WHITE)
 	world.add_child(v)
+	v.place(Vector3(80.0, 0.6, -20.0), Vector3.FORWARD)
+	await frames(15)
+	var fell_slow := false
+	var nudged := false
+	for i in 300:
+		v.throttle = clampf((3.8 - v.forward_speed) * 0.4, 0.0, 0.5)
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_slow = true
+		if p.recoil > 0.0:
+			nudged = true
+		if v.global_position.z < -38.0:
+			break
+	check(not fell_slow and nudged and p.grounded, "a slow rolling car nudges the player aside without knocking them down")
+
+	# A fast car driving into a standing player knocks them down and keeps going.
+	p.teleport(Vector3(80.0, 0.0, -60.0))
 	v.place(Vector3(80.0, 0.6, 0.0), Vector3.FORWARD)
 	await frames(20)
 	var before := 0.0
@@ -535,8 +648,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
-	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "coupe",
-		"the starter Solara uses the four-cylinder sound set")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "tourer4",
+		"the starter Solara uses the touring four-cylinder sound set")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -553,7 +666,30 @@ func _test_game() -> void:
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
-	check(p.grounded, "and lands on their feet")
+	check(p.grounded and p.stun == 0.0 and p.global_position.y < v.global_position.y + 0.5, "and lands on their feet beside the door without falling")
+
+	# Exiting a moderately moving car (~36 km/h) stumbles upright to an abrupt stop instead of falling.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 10.0
+	game._toggle_vehicle()
+	var fell_mod := p.stun > 0.0
+	var stumbled_mod := p.recoil > 0.0
+	for i in 40:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_mod = true
+	check(not fell_mod and stumbled_mod and p.grounded, "getting out at moderate speed (36 km/h) braces to a stop without falling")
+
+	# Exiting at extreme speed (> 54 km/h) still tumbles and falls.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 20.0
+	game._toggle_vehicle()
+	await frames(5)
+	check(p.stun > 0.0, "bailing out at extreme speed (72 km/h) still knocks the player down")
+	p.stun = 0.0
+	await frames(20)
 
 	# Carjacking: take a traffic car that has a driver, and nobody waiting in front of it.
 	var taken: AIDriver = null
@@ -569,7 +705,14 @@ func _test_game() -> void:
 				var from := ai.vehicle.global_position
 				var ray := PhysicsRayQueryParameters3D.create(from, from - ai.vehicle.global_basis.z * 30.0,
 					Layers.WORLD | Layers.VEHICLES, [ai.vehicle.get_rid()])
-				ahead_is_free = space.intersect_ray(ray).is_empty()
+				# The ray slips past a car that stands a little to the side, so the first metres must be free across the whole width.
+				var lane := PhysicsShapeQueryParameters3D.new()
+				lane.shape = BoxShape3D.new()
+				lane.shape.size = Vector3(2.0, .6, 11.0)
+				lane.transform = Transform3D(ai.vehicle.global_basis, from + ai.vehicle.global_basis * Vector3(0, .25, -5.5))
+				lane.collision_mask = Layers.WORLD | Layers.VEHICLES
+				lane.exclude = [ai.vehicle.get_rid()]
+				ahead_is_free = space.intersect_ray(ray).is_empty() and space.intersect_shape(lane, 1).is_empty()
 				if ahead_is_free:
 					break
 	check(taken != null, "there is traffic nearby")
@@ -701,13 +844,7 @@ func _test_paris() -> void:
 	check(game.traffic.drivers.size() > 100 and game.peds.alive > 300 and game.traffic.parking.count(1) > 100, "there are cars, people and parked cars (%d, %d, %d)" % [
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
-	_check_sheet_edges(map)
-	_check_lanes(map)
-	_check_parking_places(map.roads)
-	_check_paris_lights(map)
-	var paths := _paths_by_place(map)
-	_check_parks(map, paths)
-	_check_cafes(game, map, paths)
+	_check_terraces(game, map)
 	await _check_parked_look(game.traffic)
 
 	# On foot to the car, and away with it.
@@ -723,7 +860,7 @@ func _test_paris() -> void:
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
 	check(v != null and v.preset == "fiesta" and v.front_drive and not v.rear_drive
-			and game.sounds.own.sound_set == "coupe", "and gets in the front-drive Mk1 Fiesta with four-cylinder audio")
+			and game.sounds.own.sound_set == "small4", "and gets in the front-drive Mk1 Fiesta with small four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
@@ -758,13 +895,6 @@ func _test_paris() -> void:
 	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
 	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%s)" % [game.traffic.give_ups.slice(wrecked)])
 	await _check_far_side(game)
-	await _check_eastern_routes(game)
-	await _check_southern_routes(game)
-	await _check_northern_routes(game)
-	await _check_montmartre(game)
-	await _check_far_east(game)
-	await _check_far_south(game)
-	await _check_palaces(game)
 	await _check_ground_in_memory(game, map)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
@@ -775,10 +905,47 @@ func _test_paris() -> void:
 	check(released.get_ref() == null, "unloading Paris releases its terrain and plan")
 
 
+## Streets, bridges, stairs and landmarks all over Paris: the player jumps from one to the next.
+func _test_paris_places() -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	await frames(30)
+	await _check_eastern_routes(game)
+	await _check_southern_routes(game)
+	await _check_northern_routes(game)
+	await _check_montmartre(game)
+	await _check_far_east(game)
+	await _check_far_south(game)
+	await _check_palaces(game)
+	game.queue_free()
+	await frames(2)
+
+
+## What the bake wrote, all over the map, without the game. This grows with the city, and most of it is reading the chunks: do that only once.
+func _test_paris_map() -> void:
+	var map := ParisMap.open()
+	_check_lanes(map)
+	_check_parking_places(map.roads)
+	_check_paris_lights(map)
+	var paths := _paths_by_place(map)
+	var edges := {}
+	var parks := {"trees": 0, "afloat": 0, "in_way": 0, "rails": 0, "barred": []}
+	var cafes := {"cafes": 0, "astray": []}
+	for k: Vector2i in map._keys:
+		var data := ParisMap.read_chunk(k)
+		_collect_edges(map, k, data, edges)
+		_look_at_parks(map, k, data, paths, parks)
+		_look_at_cafes(k, data, cafes)
+	_check_sheet_edges(map, edges)
+	_check_parks(parks)
+	_check_cafes(map, paths, cafes)
+	map.close()
+
+
 ## The sheets of the map are worked out one by one. Measures the finished ground 1 cm to both sides of every edge between two of them, every
 ## 25 cm: nothing may stick up there. (Curbs that run almost along an edge would, 5 cm away.) Up to a meter counts as the end of a wall.
 ## (The heights in map.bin say nothing about that: the bake gives both sheets the same row.)
-func _check_sheet_edges(map: ParisMap) -> void:
+func _check_sheet_edges(map: ParisMap, edges: Dictionary) -> void:
 	var corner := Vector2i(map.corner)
 	var size := Vector2i(map.size)
 	var sheet := map._sheet / 2                                  # m
@@ -788,10 +955,7 @@ func _check_sheet_edges(map: ParisMap) -> void:
 		var axis: int = across * 2
 		for at in range(corner[across] + sheet[across], corner[across] + size[across], sheet[across]):
 			for from in range(corner[1 - across], corner[1 - across] + size[1 - across], int(City.CHUNK)):
-				var near := PackedVector3Array()
-				for side in [-1, 0]:
-					var key := Vector2i(at / int(City.CHUNK) + side, from / int(City.CHUNK))
-					near.append_array(_ground_near(key if across == 0 else Vector2i(key.y, key.x), axis, at))
+				var near: PackedVector3Array = edges.get(Vector3i(across, at, from), PackedVector3Array())
 				var a := _ground_along(near, axis, at - 0.01, from)
 				var b := _ground_along(near, axis, at + 0.01, from)
 				var run := 0
@@ -812,9 +976,25 @@ func _check_sheet_edges(map: ParisMap) -> void:
 	check(places > 100000 and steps.is_empty(), "the ground of neighbouring sheets meets at %d places (steps: %s)" % [places, "; ".join(steps)])
 
 
+## The ground of a chunk along the edges of its sheet, for _check_sheet_edges: Vector3i(across, at, from) -> triangles from both sides.
+func _collect_edges(map: ParisMap, key: Vector2i, chunk: Dictionary, edges: Dictionary) -> void:
+	var corner := Vector2i(map.corner)
+	var size := Vector2i(map.size)
+	var sheet := map._sheet / 2
+	for across in [0, 1]:
+		for side in [0, 1]:
+			var at: int = (key[across] + side) * int(City.CHUNK)
+			var into: int = at - corner[across]
+			if into <= 0 or into >= size[across] or into % sheet[across] != 0:
+				continue
+			var edge := Vector3i(across, at, key[1 - across] * int(City.CHUNK))
+			var near: PackedVector3Array = edges.get(edge, PackedVector3Array())
+			near.append_array(_ground_near(chunk, key, across * 2, at))
+			edges[edge] = near
+
+
 ## The ground triangles of a chunk that come within 10 cm of this line across the map.
-func _ground_near(key: Vector2i, axis: int, at: float) -> PackedVector3Array:
-	var chunk := ParisMap.read_chunk(key)
+func _ground_near(chunk: Dictionary, key: Vector2i, axis: int, at: float) -> PackedVector3Array:
 	var v: PackedVector3Array = chunk["v"]
 	var index: PackedInt32Array = chunk["i"]
 	var o := Vector3(key.x, 0, key.y) * City.CHUNK
@@ -864,11 +1044,21 @@ func _visit(game: Node, at: Vector2) -> Vector3:
 	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
 	game.player.teleport(to)
 	var n := 0
-	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+	while n < 3000 and (n < 60 or game.chunks.pending() > 0 or _settling(game, to)):
 		await process_frame
 		n += 1
 	await frames(30)
 	return to
+
+
+## True while a chunk around `at` has no collision yet. It comes after the chunk itself, in what is left of each frame's time budget:
+## on a busy PC the ground 150 m away can still be missing when nothing is `pending` any more.
+func _settling(game: Node, at: Vector3) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if game.chunks.is_coming_at(at + Vector3(dx, 0.0, dz) * City.CHUNK):
+				return true
+	return false
 
 
 ## At both ends of the map every chunk is drawn once: as it is, or as it looks from afar.
@@ -1065,12 +1255,19 @@ func _check_far_south(game: Node) -> void:
 
 ## However large the map is, only the ground near the player is in memory.
 func _check_ground_in_memory(game: Node, map: ParisMap) -> void:
+	var side := Vector2(map._sheet) * 0.5
+	for i in map._ground.size():
+		var middle := map.corner + (Vector2(map.sheet_at(i)) + Vector2(0.5, 0.5)) * side
+		map.ground_height(middle.x, middle.y)
+	var read := map._ground.size() - map._ground.count(PackedByteArray())
+	await _visit(game, Vector2(-3500, -2075))      # far enough away to let go of everything around Notre-Dame as well
 	await _visit(game, Vector2(106, 107))
 	await frames(5)
 	var there := 0
 	for g in map._ground:
 		there += int(not g.is_empty())
-	check(there >= 1 and there <= 6 and map._ground.size() > 40, "%d of %d sheets of the ground are in memory" % [there, map._ground.size()])
+	check(there >= 1 and there <= 6 and map._ground.size() > 40 and read == map._ground.size(),
+			"%d of %d sheets of the ground are in memory, after %d had been read" % [there, map._ground.size(), read])
 	var far := map.corner + map.size * 0.98
 	check(map.ground_height(far.x, far.y) > -3.0 and map.floor_at(Vector3(far.x, 0, far.y)) <= ParisMap.GRASS, "the others are read when something asks for them")
 
@@ -1158,17 +1355,21 @@ func _barred(game: Node, ways: Array, wide: float, steep := 0.35) -> Array:
 			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN, Layers.WORLD)
 			var hit := space.intersect_ray(ray)
 			if hit.is_empty():
-				barred.append(at.round())
+				barred.append("%s: no ground, solid %s, player at %s" % [at.round(), game.chunks.is_loaded_at(at), game.player.global_position.round()])
 				break
 			var y: float = hit["position"].y
 			var stop := absf(y - last) > steep
+			var why := "a step of %.2f m" % (y - last)
 			if not is_nan(last) and not stop:
 				var side := (to - from).normalized().cross(Vector3.UP) * wide
 				for q: Vector3 in [Vector3.ZERO, side, -side]:
 					var back := from.move_toward(to, i - 1) + q
-					stop = stop or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD)).is_empty()
+					var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD))
+					if not wall.is_empty():
+						stop = true
+						why = "a wall at %s (%s)" % [wall["position"], wall["collider"]]
 			if stop:
-				barred.append(at.round())
+				barred.append("%s: %s" % [at.round(), why])
 				break
 			last = y
 	return barred
@@ -1278,6 +1479,11 @@ func _check_parking_places(r: ParisRoads) -> void:
 							var q := Vector2(p.x, p.z)
 							if absf(p.y - a.y) < 3.0 and Geometry2D.get_closest_point_to_segment(q, a2, b2).distance_to(q) < 1.8:
 								bad[k] = "(%.0f, %.0f)" % [p.x, p.z]
+	# The bake drops places that overlap. A limit as long as the places themselves once dropped every other car of a row.
+	var in_rows := 0
+	for i in r.spaces.size() - 1:
+		in_rows += int(absf(r.spaces[i].distance_to(r.spaces[i + 1]) - 5.9) < 0.15)
+	check(in_rows > r.spaces.size() * 0.7, "parked cars stand in rows without gaps (%d of %d are next to another)" % [in_rows, r.spaces.size()])
 	check(bad.is_empty(), "no car is parked in a lane or a turn (%d places%s)" % [r.spaces.size(), "" if bad.is_empty() else ", %d are: %s" % [bad.size(), ", ".join(bad.values().slice(0, 6))]])
 
 
@@ -1329,24 +1535,23 @@ func _on_path(map: ParisMap, near: Dictionary, q: Vector2, room: float) -> bool:
 	return false
 
 
-## Terraces stand before a cafe, leave the footpaths free, and have guests by day.
-func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
-	var cafes := 0
-	var astray := []
-	for k: Vector2i in map._keys:
-		var data := ParisMap.read_chunk(k)
-		var c: PackedFloat32Array = data["cafes"]
-		var f := ParisFacades.new()
-		for i in range(0, c.size(), ParisDetail.CAFE):
-			f.read(data["walls"], int(c[i]), data["homes"])
-			var from := int(c[i + 1])
-			var to := from + int(c[i + 2])
-			cafes += 1
-			if not f.shops or to > f.bays or (f.door >= from and f.door < to):
-				astray.append((f.a + Vector3(k.x, 0.0, k.y) * City.CHUNK).round())
-	check(cafes > 100 and astray.is_empty(), "%d cafes have their tables outside their own front (wrong: %s)" % [cafes, astray])
+## Counts the cafes of a chunk, and those whose terrace does not stand before them.
+func _look_at_cafes(k: Vector2i, data: Dictionary, found: Dictionary) -> void:
+	var c: PackedFloat32Array = data["cafes"]
+	var f := ParisFacades.new()
+	for i in range(0, c.size(), ParisDetail.CAFE):
+		f.read(data["walls"], int(c[i]), data["homes"])
+		var from := int(c[i + 1])
+		var to := from + int(c[i + 2])
+		found["cafes"] += 1
+		if not f.shops or to > f.bays or (f.door >= from and f.door < to):
+			found["astray"].append((f.a + Vector3(k.x, 0.0, k.y) * City.CHUNK).round())
 
-	var g: CafeGuests = game.guests
+
+## Terraces stand before a cafe and leave the footpaths free.
+func _check_cafes(map: ParisMap, near: Dictionary, found: Dictionary) -> void:
+	check(found["cafes"] > 100 and found["astray"].is_empty(), "%d cafes have their tables outside their own front (wrong: %s)" % [found["cafes"], found["astray"]])
+
 	var rows := map.guests
 	var afloat := 0
 	var in_way := 0
@@ -1356,6 +1561,11 @@ func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 	var n := rows.size() / CafeGuests.GUEST
 	check(n > 1000 and afloat <= n / 100 and in_way <= n / 100, "%d guests sit on the ground (%d do not) and beside the footpaths (%d on one)" % [n, afloat, in_way])
 
+
+## Terraces have guests by day.
+func _check_terraces(game: Node, map: ParisMap) -> void:
+	var g: CafeGuests = game.guests
+	var rows := map.guests
 	var was := [g.focus, g.hour]
 	g.focus = Vector3(rows[0], rows[1], rows[2])
 	var shown := []
@@ -1368,32 +1578,34 @@ func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 	g.hour = was[1]
 
 
-## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
-func _check_parks(map: ParisMap, near: Dictionary) -> void:
+## Counts the trees and railings of a chunk, and those in the wrong place.
+func _look_at_parks(map: ParisMap, k: Vector2i, data: Dictionary, near: Dictionary, found: Dictionary) -> void:
 	var links := map.roads.links
-	var trees := 0
-	var afloat := 0
-	var in_way := 0
-	var rails := 0
-	var barred := []
-	for k: Vector2i in map._keys:
-		var data := ParisMap.read_chunk(k)
-		var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
-		for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
-			var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
-			var q := Vector2(at.x, at.z)
-			trees += 1
-			afloat += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
-			in_way += int(_on_path(map, near, q, 0.3))
-		var r: PackedFloat32Array = data["rails"]
-		for i in range(0, r.size(), ParisDetail.RAIL):
-			var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
-			var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
-			rails += 1
-			for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
-				if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
-					barred.append(a.round())
-					break
+	var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
+	for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
+		var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
+		var q := Vector2(at.x, at.z)
+		found["trees"] += 1
+		found["afloat"] += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
+		found["in_way"] += int(_on_path(map, near, q, 0.3))
+	var r: PackedFloat32Array = data["rails"]
+	for i in range(0, r.size(), ParisDetail.RAIL):
+		var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
+		var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
+		found["rails"] += 1
+		for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
+			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
+				found["barred"].append(a.round())
+				break
+
+
+## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
+func _check_parks(found: Dictionary) -> void:
+	var trees: int = found["trees"]
+	var afloat: int = found["afloat"]
+	var in_way: int = found["in_way"]
+	var rails: int = found["rails"]
+	var barred: Array = found["barred"]
 	check(trees > 1500 and afloat <= trees / 100, "%d trees stand on the ground (%d do not)" % [trees, afloat])
 	check(in_way <= trees / 100, "and leave room to walk (%d on a footpath)" % in_way)
 	check(rails > 100 and barred.is_empty(), "%d railings, and none bars a footpath (wrong: %s)" % [rails, barred])
@@ -1667,8 +1879,9 @@ func _test_sounds() -> void:
 	Sound.prepare()
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
-		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
-		var samples: String = VehicleFactory.PRESETS[kind].get("sound", kind)
+		var preset: Dictionary = VehicleFactory.PRESETS[kind]
+		var loops: Array = preset["loops"]
+		var samples: String = preset.get("sound", kind)
 		var titles := [samples + "_idle"]
 		for k in range(1, loops.size()):
 			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
@@ -1678,8 +1891,18 @@ func _test_sounds() -> void:
 			var cycles := w.loop_end / (w.mix_rate * 120.0 / CarVoice.REFERENCE)
 			if w.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(cycles - roundf(cycles)) > 1e-4 or _seam(w) > 1.0:
 				bad.append(title)
-	for title: String in ["roll", "wind", "skid", "scrape", "horn_rolltop", "horn_coupe", "horn_landau"]:
+		var horn_title := "horn_" + String(preset.get("horn", samples))
+		var door_title := "door_" + String(preset.get("door", samples))
+		var starter_title := "starter_" + String(preset.get("starter", samples))
+		for req: String in [horn_title, door_title, starter_title]:
+			if not Sound._files.has(req):
+				bad.append(req)
+	for title: String in ["roll", "wind", "skid", "scrape", "reverse",
+			"horn_rolltop", "horn_small", "horn_coupe", "horn_german", "horn_italian", "horn_van", "horn_landau"]:
 		if Sound.file(title).loop_mode != AudioStreamWAV.LOOP_FORWARD or _seam(Sound.file(title)) > 1.0:
+			bad.append(title)
+	for title: String in ["pop", "shift"]:
+		if Sound.count(title) < 2:
 			bad.append(title)
 	check(bad.is_empty(), "every loop runs into its start without a click, in whole turns of the engine %s" % [bad])
 
@@ -1894,6 +2117,11 @@ func _check_own_car() -> void:
 	sounds.horn = false
 	await frames(3)
 	check(not sounds._horn.playing, "and stops")
+	v.place(Vector3(0.0, v.ride_height, 0.0), Vector3.FORWARD)
+	v.linear_velocity = Vector3.ZERO
+	v.brake_input = 1.0
+	await frames(60)
+	check(v.reversing and sounds.own._reverse.playing, "reversing produces straight-cut reverse gear whine")
 	v.reset_inputs(true)
 	v.occupied = false
 	sounds.leave(v)
@@ -2127,6 +2355,33 @@ func _part_area(mesh: Mesh, ids: Array[int]) -> float:
 	return area
 
 
+## The surface (m²) of what shines red with the rear lamps but is no lamp: lettering, or anything more than 0.75 m ahead of the tail.
+func _false_lamp_area(mesh: Mesh) -> float:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var tail := mesh.get_aabb().end.z - 0.75
+	var area := 0.0
+	for k in range(0, idx.size(), 3):
+		if int(uv[idx[k]].x + 0.5) == 4 and (v[idx[k]].z < tail or int(uv[idx[k]].y + 0.5) == 2):
+			area += (v[idx[k + 1]] - v[idx[k]]).cross(v[idx[k + 2]] - v[idx[k]]).length() * 0.5
+	return area
+
+
+## The surface of the emblems (`badge` 1) or the lettering (2) of a car, which its models carry in UV.y.
+func _badge_area(mesh: Mesh, badge: int) -> float:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var area := 0.0
+	for k in range(0, idx.size(), 3):
+		if int(uv[idx[k]].y + 0.5) == badge:
+			area += (v[idx[k + 1]] - v[idx[k]]).cross(v[idx[k + 2]] - v[idx[k]]).length() * 0.5
+	return area
+
+
 ## Automated performance & asset budget guardrails (see CLAUDE.md).
 func _test_budgets() -> void:
 	# 1. Vehicle model LODs, wheel budgets, instanced detail batches, and pool size.
@@ -2138,6 +2393,8 @@ func _test_budgets() -> void:
 	var bad_detail := []
 	var bad_origin := []
 	var bad_shape := []
+	var bad_badges := []
+	var bad_lamps := []
 	var bad_distant := []
 	for kind: String in VehicleFactory.PRESETS:
 		check(kind in VehicleFactory.KINDS and not VehicleFactory.PALETTES.get(kind, []).is_empty(),
@@ -2176,9 +2433,19 @@ func _test_budgets() -> void:
 		var off := (mid_m.get_aabb().size - body.get_aabb().size).abs()
 		if lamps < 0.85 or off.x > 0.03 or off.z > 0.03:
 			bad_shape.append("%s(lamps %d%%, width off by %.2f m, length by %.2f m)" % [model, lamps * 100, off.x, off.z])
+		# Its maker's emblem stays on; the lettering, a pixel high from there, doesn't. (The Saab only has lettering.)
+		var emblems := _badge_area(body, 1)
+		var letters := _badge_area(body, 2)
+		if emblems + letters < 0.0005 or _badge_area(mid_m, 1) < emblems * 0.6 or _badge_area(mid_m, 2) > 0.0:
+			bad_badges.append("%s(emblems %.1f cm2, %.1f simplified, letters %.1f cm2)" % [model, emblems * 1e4, _badge_area(mid_m, 1) * 1e4, letters * 1e4])
+		# The red coachline of the Lauréate was made of tail lamp, and shone along the whole car with the brakes.
+		if _false_lamp_area(body) + _false_lamp_area(mid_m) + _false_lamp_area(fm) > 0.0:
+			bad_lamps.append("%s(%.1f cm2)" % [model, _false_lamp_area(body) * 1e4])
 		if det_m.get_aabb().position.y < -0.05 or fm.get_aabb().position.y < -0.05:
 			bad_origin.append("%s(det=%.2f,far=%.2f)" % [model, det_m.get_aabb().position.y, fm.get_aabb().position.y])
 	check(bad_shape.is_empty(), "simplified cars at 16-68 m keep their lamps and their outline (%s)" % [bad_shape])
+	check(bad_badges.is_empty(), "every car wears its maker's badges, and keeps the emblems at 16-68 m (%s)" % [bad_badges])
+	check(bad_lamps.is_empty(), "nothing but the rear lamps shines with the rear lamps (%s)" % [bad_lamps])
 	check(bad_far.is_empty(), "all %d car models keep 'far' <= 3000 tris (%s)" % [seen_models.size(), bad_far])
 	check(bad_tiny.is_empty(), "all %d car models include 'tiny' <= 1800 tris (%s)" % [seen_models.size(), bad_tiny])
 	check(bad_wheel.is_empty(), "all %d car models keep 'wheel' <= 2800 tris (%s)" % [seen_models.size(), bad_wheel])
@@ -2308,6 +2575,70 @@ func _test_budgets() -> void:
 	tr.flush_fleets()
 	check(f_r5.detail.mm.custom_aabb.has_point(jump) and f_r5.detail.mm.custom_aabb.size.y >= 60.0,
 		"flush_fleets updates MultiMesh bounds immediately on focus jumps with hill-safe height")
+	# Place Vendôme previously had curved/duplicate spaces overlapping up to 3 m.
+	tr.focus = Vector3(-1140.7, 5.5, -1473.1)
+	tr.parking.fill()
+	var parked_overlaps := 0
+	var shown := tr.parking._shown
+	for a in shown.size():
+		var ia := shown[a]
+		var pa := tr.parking._place[ia]
+		var pra := VehicleFactory.preset_of(tr.parking._kind[ia])
+		var pos_a := pa.origin + pa.basis.z * float(pra.get("body_z", 0.0))
+		for b in range(a + 1, shown.size()):
+			var ib := shown[b]
+			var pb := tr.parking._place[ib]
+			if pos_a.distance_squared_to(pb.origin) > 49.0:
+				continue
+			var prb := VehicleFactory.preset_of(tr.parking._kind[ib])
+			var pos_b := pb.origin + pb.basis.z * float(prb.get("body_z", 0.0))
+			if TrafficManager._boxes_overlap(pos_a, -pa.basis.z, float(pra["length"]) * 0.5, float(pra["width"]) * 0.5,
+					pos_b, -pb.basis.z, float(prb["length"]) * 0.5, float(prb["width"]) * 0.5):
+				parked_overlaps += 1
+	check(shown.size() > 100 and parked_overlaps == 0,
+		"Place Vendôme parked cars have zero overlapping footprints (%d shown, %d overlaps)" % [shown.size(), parked_overlaps])
+	var pv := VehicleFactory.create("landau", VehicleFactory.default_color("landau"))
+	var mover := VehicleFactory.create("fiesta", VehicleFactory.default_color("fiesta"))
+	world.add_child(pv)
+	world.add_child(mover)
+	pv.place(Vector3(0.0, pv.ride_height, 0.0), Vector3.FORWARD)
+	mover.place(Vector3(3.0, mover.ride_height, 5.0), Vector3.FORWARD)
+	mover.linear_velocity = Vector3.FORWARD * 15.0
+	var pass_wake := ParisParking._approaching_hit(mover, pv)
+	mover.place(Vector3(0.0, mover.ride_height, 5.5), Vector3.FORWARD)
+	mover.linear_velocity = Vector3.FORWARD * 15.0
+	var hit_wake := ParisParking._approaching_hit(mover, pv)
+	mover.place(Vector3(0.0, mover.ride_height, 5.5), Vector3.BACK)
+	mover.linear_velocity = Vector3.BACK * 15.0
+	var away_wake := ParisParking._approaching_hit(mover, pv)
+	check(not pass_wake and hit_wake and not away_wake,
+		"parked car wake-up ignores parallel pass-by/retreating traffic and wakes on collision course")
+	pv.queue_free()
+	mover.queue_free()
+	# Stationary handbrake holds heavy cars on steep Montmartre slopes (18 deg) without rolling into neighbors.
+	var ramp := StaticBody3D.new()
+	ramp.collision_layer = Layers.WORLD
+	var rcs := CollisionShape3D.new()
+	var rbox := BoxShape3D.new()
+	rbox.size = Vector3(40.0, 2.0, 40.0)
+	rcs.shape = rbox
+	rcs.position = Vector3(0.0, -1.0, 0.0)
+	ramp.add_child(rcs)
+	ramp.rotation.x = deg_to_rad(18.0)
+	world.add_child(ramp)
+	var hill_car := VehicleFactory.create("landau", VehicleFactory.default_color("landau"))
+	world.add_child(hill_car)
+	var hf := Vector3(0.0, -sin(deg_to_rad(18.0)), -cos(deg_to_rad(18.0))).normalized()
+	var hr := hf.cross(Vector3.UP).normalized()
+	var hup := hr.cross(hf)
+	hill_car.place(hup * hill_car.ride_height, -hf)
+	hill_car.global_transform = Transform3D(hr, hup, -hf, hup * hill_car.ride_height)
+	hill_car.reset_inputs(true)
+	await frames(120)
+	check(hill_car.sleeping and hill_car.linear_velocity.length() < 0.05,
+		"parked handbrake holds a heavy car asleep on an 18 deg hill (v=%.2f, sleep=%s)" % [hill_car.linear_velocity.length(), hill_car.sleeping])
+	hill_car.queue_free()
+	ramp.queue_free()
 
 	var ch := ParisChunks.build(City.chunk_of(ParisMap.START))
 	check(ch.occluder == null and not ch.occluder_indices.is_empty(), "Paris workers prepare wall geometry without registering occluders")
@@ -2446,3 +2777,243 @@ func _test_distribution() -> void:
 				ind_pos = City.block_center(Vector2i(bx, bz))
 	check(CarDistribution.profile_at(dt_pos) == "affluent" and CarDistribution.profile_at(ind_pos) == "popular",
 		"invented city maps Downtown to affluent and Industrial to popular")
+
+
+## GPS routing in the invented city and in 1984 Paris, plus CityMap & HUD integration.
+func _test_gps() -> void:
+	# 1. Formatting and invented-city street naming helpers.
+	check(GpsRouter.format_distance(12.0) == "12 m" and GpsRouter.format_distance(47.0) == "45 m"
+			and GpsRouter.format_distance(324.0) == "320 m" and GpsRouter.format_distance(4240.0) == "4.2 km",
+		"distance formatting rounds cleanly for meters and kilometers")
+	check(SignNames.avenue_name(-20) == "1st Ave" and SignNames.avenue_name(-19) == "2nd Ave"
+			and SignNames.avenue_name(-18) == "3rd Ave" and SignNames.avenue_name(-10) == "11th Ave"
+			and SignNames.avenue_name(0) == "21st Ave",
+		"invented-city avenues use proper ordinal suffixes")
+	var park_center := City.block_center(City.CENTRAL_PARK.position)
+	check(SignNames.place_at(Vector2(park_center.x, park_center.z)) == "Central Park",
+		"Central Park is named on the invented city map")
+
+	# 2. Invented city routing: turns, cardinal signs, scaling, reroute, arrival.
+	City.configure()
+	var gps := GpsRouter.new()
+	check(gps._seg_count == 0, "GpsRouter starts lazily with zero Paris graph data")
+	# Same-street straight line (heading east along z = 0)
+	check(gps.set_destination(Vector3(20.0, 0.0, 0.0), Vector2.RIGHT, Vector2(380.0, 0.0), "", true),
+		"invented city routes straight along a single street")
+	check(gps.maneuvers.size() == 1 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.ARRIVE and absf(gps.total_distance - 360.0) < 5.0,
+		"straight route has no spurious turns (%.0f m)" % gps.total_distance)
+
+	# Heading East -> turn RIGHT (South) vs turn LEFT (North).
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, 260.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.RIGHT
+			and gps.maneuvers[0]["street"] == SignNames.avenue_name(3),
+		"heading east to south-east gives a right turn onto %s" % gps.maneuvers[0]["street"])
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, -260.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"heading east to north-east gives a left turn")
+
+	# Heading North -> turn RIGHT (East) vs turn LEFT (West).
+	gps.set_destination(Vector3(0.0, 0.0, -10.0), Vector2.UP, Vector2(260.0, -300.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.RIGHT
+			and gps.maneuvers[0]["street"] == SignNames.street_name(-3),
+		"heading north to north-east gives a right turn onto %s" % gps.maneuvers[0]["street"])
+	gps.set_destination(Vector3(0.0, 0.0, -10.0), Vector2.UP, Vector2(-260.0, -300.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"heading north to north-west gives a left turn")
+	# Driving West just before an intersection prefers turning at the upcoming corner over a mid-block U-turn.
+	gps.set_destination(Vector3(220.0, 0.0, -300.0), Vector2.LEFT, Vector2(900.0, 600.0), "", true)
+	var first_step := (gps.points[1] - gps.points[0]).normalized()
+	check(first_step.dot(Vector2.LEFT) > 0.9 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"driving heading prefers turning at the next intersection over a mid-block U-turn")
+
+	# Large 16 x 16 km map routes in O(1) time.
+	City.configure(80)
+	var big_ok := gps.set_destination(Vector3(-6500.0, 0.0, -5200.0), Vector2.RIGHT, Vector2(7200.0, 6100.0), "", true)
+	check(big_ok and gps.total_distance > 24000.0 and gps.last_compute_ms < 5.0,
+		"16 x 16 km invented city routes in %.2f ms (%.1f km)" % [gps.last_compute_ms, gps.total_distance * 0.001])
+	City.configure()
+
+	# Progress, off-route rerouting, and arrival on the invented grid.
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, 260.0), "Test Dest", true)
+	var rem0 := gps.remaining_distance
+	gps.update(Vector3(150.0, 0.0, 2.0), Vector2.RIGHT, true, 0.5)
+	check(gps.remaining_distance < rem0 - 100.0, "progress along the route reduces remaining distance")
+	# Move 90 m off-route so automatic reroute triggers.
+	gps.update(Vector3(150.0, 0.0, -100.0), Vector2.RIGHT, true, 2.0)
+	check(gps.active and gps.off_route_distance < 10.0 and gps.progress_point.distance_to(Vector2(150.0, -100.0)) < 10.0,
+		"drifting off-route automatically recalculates from the player's new position")
+	var arrived := gps.update(Vector3(300.0, 0.0, 255.0), Vector2.DOWN, true, 0.1)
+	check(arrived == "Test Dest" and not gps.active, "reaching the destination clears GPS and reports arrival")
+
+	# 3. Paris routing: all 44 landmarks, cross-city routes, zero ground disk I/O, async reroute, clean unload.
+	var map := ParisMap.open()
+	City.paris = map
+	var loaded_before := 0
+	for g in map._ground:
+		loaded_before += int(not g.is_empty())
+	var all_places := CityMap.PLACES.merged(CityMap.LOCAL_PLACES)
+	var failed_places: Array[String] = []
+	var bad_detours: Array[String] = []
+	for pname: String in all_places:
+		var pt: Vector2 = all_places[pname]
+		var ok := gps.set_destination(ParisMap.START, Vector2.LEFT, pt, pname, true)
+		if not ok:
+			failed_places.append(pname)
+		var direct := Vector2(ParisMap.START.x, ParisMap.START.z).distance_to(pt)
+		if direct > 250.0 and gps.total_distance > direct * 2.3:
+			bad_detours.append("%s(%.0f/%.0f)" % [pname, gps.total_distance, direct])
+	check(failed_places.is_empty(), "every Paris landmark (%d) is routable from Notre-Dame (failed: %s)" % [all_places.size(), failed_places])
+	check(bad_detours.is_empty(), "Paris landmark routes stay direct without wild detours (%s)" % [bad_detours])
+	var loaded_after := 0
+	for g in map._ground:
+		loaded_after += int(not g.is_empty())
+	check(loaded_after == loaded_before, "routing across all of Paris loads zero extra ground sheets (%d -> %d)" % [loaded_before, loaded_after])
+
+	# Cross-city diagonals and previously tricky one-way-exit landmarks.
+	var pairs := [
+		["Arc de Triomphe", "Père-Lachaise"],
+		["Père-Lachaise", "Arc de Triomphe"],
+		["Sacré-Cœur", "Tour Montparnasse"],
+		["Madeleine", "Saint-Eustache"],
+		["Saint-Lazare", "Gare de Lyon"],
+	]
+	var cross_ok := true
+	for pair in pairs:
+		var a: Vector2 = all_places[pair[0]]
+		var b: Vector2 = all_places[pair[1]]
+		var ok := gps.set_destination(Vector3(a.x, 10.0, a.y), Vector2.RIGHT, b, pair[1], true)
+		var direct := a.distance_to(b)
+		cross_ok = cross_ok and ok and gps.total_distance >= direct * 0.9 and gps.total_distance <= direct * 2.0 and gps.maneuvers.size() >= 2
+	check(cross_ok, "cross-city Paris routes follow legal lanes with reasonable distances and maneuvers")
+
+	# Async off-route reroute in Paris uses WorkerThreadPool cleanly, and standing off-road in a park doesn't spam reroutes.
+	gps.set_destination(Vector3(-641.0, 20.0, 832.0), Vector2.UP, all_places["Tour Eiffel"], "Tour Eiffel", false)
+	gps.update(Vector3(-641.0, 20.0, 832.0), Vector2.UP, false, 3.0)
+	check(gps._reroute_task < 0, "standing inside a park does not spam redundant reroutes")
+	gps.set_destination(ParisMap.START, Vector2.LEFT, all_places["Tour Eiffel"], "Tour Eiffel", true)
+	var off_pt := Vector3(480.0, 8.0, -340.0)     # Rue de Rivoli north of Hôtel de Ville, well off the Left Bank route
+	gps.update(off_pt, Vector2.LEFT, true, 2.0)
+	check(gps._reroute_task >= 0, "Paris off-route reroute runs asynchronously on WorkerThreadPool")
+	var deadline := Time.get_ticks_msec() + 3000
+	while gps._reroute_task >= 0 and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(5)
+		await process_frame
+		gps.update(off_pt, Vector2.LEFT, true, 0.016)
+	check(gps._reroute_task < 0 and gps.active and gps.progress_point.distance_to(Vector2(off_pt.x, off_pt.z)) < 40.0,
+		"async Paris reroute completes cleanly from the new position (%.1f m away)" % gps.progress_point.distance_to(Vector2(off_pt.x, off_pt.z)))
+	gps.close()
+	var map_ref: WeakRef = weakref(map)
+	map.close()
+	map = null
+	City.paris = null
+	check(map_ref.get_ref() == null, "GpsRouter holds no strong reference that leaks ParisMap")
+
+	# 4. End-to-end CityMap & HUD integration in the invented city.
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"city": "invented"}
+	root.add_child(game)
+	await frames(20)
+	var menu: PauseMenu = game.pause_menu
+	var cmap: CityMap = menu.city_map
+	check(not game.gps.active and not game.hud.gps_card.visible, "GPS starts inactive with card hidden")
+	await _tap(KEY_M)
+	var click_world := Vector2(600.0, 500.0)
+	var click_px := cmap._project(click_world)
+	await _mouse_click(cmap, click_px, MOUSE_BUTTON_LEFT)
+	check(game.gps.active and game.gps.is_road_route and game.gps.destination.distance_to(click_world) < 15.0,
+		"left-clicking the invented city map sets a road GPS route")
+	# Zooming in and dragging must pan without moving the waypoint.
+	var saved_dest: Vector2 = game.gps.destination
+	await _tap(KEY_PLUS)
+	await _tap(KEY_PLUS)
+	var before_pan := cmap.center
+	await _mouse_drag(cmap, cmap.size * 0.5, cmap.size * 0.5 + Vector2(60.0, 0.0))
+	check(cmap.center != before_pan and game.gps.destination == saved_dest,
+		"dragging the zoomed city map pans without replacing the GPS waypoint")
+	await _tap(KEY_M)
+	await frames(3)
+	check(game.hud.gps_card.visible and game.hud.minimap.gps == game.gps,
+		"closing the map shows the route on the minimap and the turn-by-turn HUD card")
+	# Right-click clears the waypoint.
+	await _tap(KEY_M)
+	await _mouse_click(cmap, cmap.size * 0.5, MOUSE_BUTTON_RIGHT)
+	check(not game.gps.active, "right-clicking the city map clears the GPS route")
+	# Keyboard Enter sets a waypoint at map center, Backspace clears it.
+	await _tap(KEY_ENTER)
+	check(game.gps.active, "Enter places a GPS waypoint at the city map center")
+	await _tap(KEY_BACKSPACE)
+	check(not game.gps.active, "Backspace clears the GPS waypoint")
+	await _tap(KEY_M)
+	# Arrival notification banner on HUD.
+	var p: Player = game.player
+	var near_dest := Vector2(p.global_position.x + 120.0, p.global_position.z)
+	game.gps.set_destination(p.global_position, Vector2.RIGHT, near_dest, "Oak Corner", false)
+	await frames(3)
+	p.teleport(Vector3(near_dest.x, City.ground_height(near_dest.x, near_dest.y), near_dest.y))
+	await frames(4)
+	check(not game.gps.active and game.hud.gps_card.visible and game.hud.gps_card._arrived_mode,
+		"arriving at the destination shows the arrival toast on the HUD")
+	game.hud.gps_card.step(4.0)
+	check(not game.hud.gps_card.visible, "and the arrival toast fades out automatically")
+	game.queue_free()
+	await frames(2)
+
+	# 5. End-to-end Paris CLI --gps and landmark snapping/toggling on CityMap.
+	var pgame: Node = load("res://scenes/main.tscn").instantiate()
+	pgame.args = {"gps": "Tour Eiffel", "cars": "0", "peds": "0"}
+	root.add_child(pgame)
+	await frames(15)
+	check(pgame.gps.active and pgame.gps.destination_name == "Tour Eiffel" and pgame.hud.gps_card.visible,
+		"--gps='Tour Eiffel' starts Paris with an active route and turn-by-turn HUD")
+	await _tap(KEY_M)
+	var pcmap: CityMap = pgame.pause_menu.city_map
+	var louvre_px := pcmap._project(CityMap.PLACES["Louvre"])
+	await _mouse_click(pcmap, louvre_px + Vector2(4.0, -3.0), MOUSE_BUTTON_LEFT)
+	check(pgame.gps.active and pgame.gps.destination_name == "Louvre"
+			and pgame.gps.destination == CityMap.PLACES["Louvre"],
+		"clicking near a Paris landmark snaps the GPS waypoint to it")
+	# Clicking on the active pin toggles it off.
+	await _mouse_click(pcmap, louvre_px, MOUSE_BUTTON_LEFT)
+	check(not pgame.gps.active, "clicking directly on the active GPS pin clears the route")
+	await _tap(KEY_M)
+	pgame.queue_free()
+	await frames(2)
+
+
+func _mouse_click(ctrl: Control, local_pos: Vector2, button: MouseButton) -> void:
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		ev.pressed = down
+		ev.position = local_pos
+		ev.global_position = ctrl.global_position + local_pos
+		ctrl._gui_input(ev)
+		await process_frame
+
+
+func _mouse_drag(ctrl: Control, from_pos: Vector2, to_pos: Vector2) -> void:
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = from_pos
+	down.global_position = ctrl.global_position + from_pos
+	ctrl._gui_input(down)
+	await process_frame
+	var prev := from_pos
+	for step in range(1, 5):
+		var cur := from_pos.lerp(to_pos, step / 4.0)
+		var move := InputEventMouseMotion.new()
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		move.position = cur
+		move.global_position = ctrl.global_position + cur
+		move.relative = cur - prev
+		ctrl._gui_input(move)
+		prev = cur
+		await process_frame
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to_pos
+	up.global_position = ctrl.global_position + to_pos
+	ctrl._gui_input(up)
+	await process_frame

@@ -48,7 +48,7 @@ To add options, open a terminal in this folder and type `.\play.cmd`
 | `.\play.cmd -- --city=invented` | Play in the invented city (see below) |
 | `demo.cmd` | Attract mode: the AI drives your car around |
 | `editor.cmd` | Open the project in the Godot editor |
-| `run_tests.cmd` | Headless tests, about 80 s |
+| `run_tests.cmd` | Headless tests, about 2.5 minutes; waits if another worktree is running them |
 | `bench.cmd` | Frame-time benchmark in a real window |
 
 Godot sits in `tools/godot/`, so nothing needs installing. It is too big for git, though: in a fresh clone, download
@@ -110,7 +110,7 @@ each model's `colors.html` and `colors.json`. Read-only folders use model-named 
 Run `python tools/vehicle_colors.py --check` to detect missing or stale outputs without writing.
 
 More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--at=X,Z` (start there, in meters),
-`--hour=21`. The full list is at the top of `scripts/game.gd`.
+`--gps=X,Z` (or a Paris landmark name such as `--gps="Tour Eiffel"`), `--hour=21`. The full list is at the top of `scripts/game.gd`.
 
 ## The map: Paris, 1984
 
@@ -143,6 +143,10 @@ their plane trees, and the sports hall that opened in February 1984. In the west
 
 Press **M** on foot or while driving to pause and open the [city map](docs/screenshots/24-city-map.jpg).
 North stays at the top. The yellow arrow shows your position and heading, and the blue dot marks your parked car.
+Click any point or landmark (or press **Enter** at the map center) to set a GPS destination; right-click, click the
+active pin again, or press **Backspace** / **Delete** to clear it. Routes follow Paris one-way streets, roundabouts
+and legal turns (and right-hand grid streets in the invented city), draw on both the city map and the minimap, show
+turn-by-turn prompts above the minimap, and reroute automatically off-course.
 Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
 to pan. **Home** shows the whole city again. Press **M** or **Esc** to resume.
 
@@ -258,7 +262,7 @@ and Start opens the pause menu.
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | put the view back behind the car |
 | T | +1 hour | +1 hour |
-| M | pause and open the city map | pause and open the city map |
+| M | pause and open the city map / GPS | pause and open the city map / GPS |
 | Esc | pause menu: resume, settings, fullscreen, quit | |
 | F1 / F3 / F11 | help / stats / fullscreen | |
 
@@ -295,8 +299,8 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests
-  systems/                Camera rig, time of day, saved settings
-  ui/                     HUD, minimap, full city map, pause menu, settings menu
+  systems/                Camera rig, time of day, GPS router, saved settings
+  ui/                     HUD, turn-by-turn GPS card, minimap, full city map, pause menu, settings menu
   look.gd                 The look of the game: materials, models and light
 shaders/                  City facades and windows, ground markings, trees, sea, cars, people, minimap
 assets/                   Models, textures and sounds (docs/CREDITS.md)
@@ -314,10 +318,10 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
-- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 1,120 chunks in 56 large pieces. It
+- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 1,440 chunks in 72 large pieces. It
   fills the view while detailed chunks stream in. Tour Montparnasse keeps its curved profile in the distance with
   536 triangles instead of 5,972. The map loader releases each sheet's temporary images as it assembles the city map.
-- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 56 pieces. Only the sheets within 450 m of the player are in memory; a
+- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 72 pieces. Only the sheets within 450 m of the player are in memory; a
   worker thread reads them ahead.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
@@ -525,6 +529,65 @@ models in both pairs, the slowest frames went either way, and two runs of the sa
 |---|---:|---:|---:|---:|---:|
 | Before | 39.20 / 34.67 ms | 53.55 / 45.72 ms | 57.58 / 47.10 ms | 4.76 / 4.28 ms | 1,162 / 1,161 MiB |
 | After | 36.66 / 34.30 ms | 57.02 / 44.00 ms | 67.64 / 46.34 ms | 4.61 / 4.57 ms | 1,164 / 1,164 MiB |
+
+### Both Renault 5s once more
+
+Measured again in ten photos at once: lamps flush in the face, new bumpers, tail and air vents, a cabin 5 cm narrower on each side.
+Triangles, before (`53c0ede`) and after:
+
+| Car | Near | `far` | `tiny` |
+|---|---:|---:|---:|
+| Renault 5 TL | 50,580 → 67,873 | 2,723 → 2,663 | 1,542 → 1,455 |
+| Renault 5 Lauréate | 55,922 → 70,401 | 2,723 → 2,657 | 1,544 → 1,459 |
+
+### The Aston Martin V8 Vantage once more
+
+A new body from measured lines: a boot lid without a slot, the sail panel with its ridge, hollow and shoulder, a square rear window,
+round lamps in bowls and the stepped grille. Triangles, before (`53c0ede`) and after: near 64,899 → 71,431, `far` 2,866 → 2,917, `tiny` 1,556 → 1,738.
+
+Two alternating pairs of `rush` runs on the NUC (1280 × 720) with the old and the new models of both Renault 5s and the Aston show no
+measurable cost: the average went up in one pair and down in the other. The apron got 510 more triangles after these runs. It was not measured on the RTX 2060 Super.
+
+| Models | Mean frame | Frame p99 | Longest frame | Tick p99 | Video memory |
+|---|---:|---:|---:|---:|---:|
+| Before | 36.95 / 38.13 ms | 48.40 / 52.15 ms | 50.92 / 54.15 ms | 5.72 / 6.01 ms | 1,540 / 1,540 MB |
+| After | 37.12 / 37.33 ms | 49.69 / 49.33 ms | 52.57 / 56.23 ms | 5.88 / 5.92 ms | 1,543 / 1,543 MB |
+
+### The Golf's tail once more
+
+Four photos from behind, solved together, gave what the first body only guessed: a rear window 6 cm wider on each side at its foot with tight corners,
+raised edges beside it, a sharp crease under it, and the wide lamps, badges and exhaust in their places. Both bumpers are the grey plastic ones that every Golf
+had since August 1978. Triangles, before (`986c0bc`) and after: near 60,046 → 62,894, `far` 2,716 → 2,706, `tiny` 1,488 → 1,449.
+Three alternating pairs of `rush` runs (1280 × 720, development PC) show no difference beyond the drift from run to run, which got slower as the PC warmed up:
+
+| Golf | Median frame | Frame p99 | Median graphics card | Tick p99 | Triangles drawn |
+|---|---:|---:|---:|---:|---:|
+| Before | 49.98 / 54.06 / 58.80 ms | 64.81 / 127.50 / 73.57 ms | 48.19 / 52.93 / 57.61 ms | 7.13 / 8.34 / 7.86 ms | 4.03 M |
+| After | 53.37 / 55.04 / 58.51 ms | 69.81 / 70.16 / 75.20 ms | 51.91 / 53.18 / 55.82 ms | 7.67 / 7.53 / 7.83 ms | 4.03 M |
+
+The second run before had two pauses of 0.5 and 2.7 s from outside the game.
+
+### The Peugeot 205's tail
+
+Seven photos solved together (from straight behind, both rear corners, the side) showed what was wrong: the tail was 4 to 5 cm too wide on each side, the sill of the rear
+window 9 cm too high, and the lamps were squeezed around too sharp a corner. Now the window reaches down to where it belongs with a thin black rubber, the lamps are
+laid out around the corner with their amber, red and clear fields, and the slatted panel, lock, badges, bumper with its slanted ends, fog lamps, wiper, filler cap and
+the rear doors sit where the photos have them. The roof came down by 13 mm. The Golf's rear window got the same matt rubber.
+Triangles, before (`0f5d29f`) and after: near 56,309 → 54,773, `far` 2,822 → 3,000, `tiny` 1,589 → 1,665.
+
+60 cars of this model and nothing else (1280 × 720, development PC, median of six rounds in changing order), graphics card:
+
+| Peugeot 205 | Near body | Near glass | `far` | `tiny` |
+|---|---:|---:|---:|---:|
+| Before | 13.35 ms | 1.29 ms | 3.74 ms | 3.19 ms |
+| After | 13.02 ms | 1.30 ms | 3.66 ms | 3.15 ms |
+
+Four pairs of `rush` runs, two in each order, scatter by more than they differ, because the crowd and the traffic are random:
+
+| Models | Median frame | Frame p99 | Tick p99 |
+|---|---:|---:|---:|
+| Before | 49.69 / 49.33 / 51.68 / 50.47 ms | 62.26 / 65.63 / 64.27 / 68.18 ms | 7.61 / 7.49 / 7.30 / 7.18 ms |
+| After | 49.90 / 52.81 / 50.02 / 51.25 ms | 67.80 / 69.21 / 68.75 / 66.58 ms | 7.28 / 7.36 / 7.18 / 7.30 ms |
 
 ### Full city map
 

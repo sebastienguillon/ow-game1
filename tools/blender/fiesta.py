@@ -4,6 +4,7 @@ Build as described in carkit.py. Body axes are centred between the axles.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import badges
 from carkit import *
 
 SIDES = (-1, 1)
@@ -133,10 +134,7 @@ def cabin(parts,panes):
 
 
 def oval(parts,x,y,z,s):
-    line = [(x+.066*math.cos(a),y,z+.027*math.sin(a)) for a in np.linspace(0,math.tau,28,False)]
-    parts.extend([prism([(p[0],p[2]) for p in line],"y",y-s*.014,y,INK),
-                  tube(line,.003,CHROME,6,True),
-                  lettering("Ford",(x,y+s*.002,z),s<0,PLATE,.039)])
+    parts.extend(badges.ford(badges.Place((x,y-s*.012,z),(0,s,0)),.138,.013))
 
 
 def ends(parts):
@@ -167,7 +165,7 @@ def ends(parts):
                   box((0,-1.733,.793),(.143,.04,.028),TRIM,.009),
                   box((0,-1.727,.478),(.19,.035,.058),REFLECTOR,.007),
                   box((-.419,-1.723,.773),(.178,.019,.046),TRIM,.007),
-                  lettering("Fiesta L",(-.419,-1.735,.773),True,PLATE,.042),
+                  badges.word(badges.Place((-.419,-1.7325,.773),(0,-1,0)),"Fiesta 1.1 L",.021,PLATE,.150,-.002,.001),
                   tube([(-.457,-1.444,.209),(-.457,-1.806,.186)],.021,TRIM,14)])
     oval(parts,.429,-1.735,.777,-1)
     for y,z,s in [(1.674,.301,1),(-1.741,.625,-1)]:
@@ -214,6 +212,16 @@ def wheel():
     return join("wheel",objs)
 
 
+def plain_ends(level):
+    """Lamps, grille and bumpers for the light versions, whose boxes the simplification leaves in tatters."""
+    out = [box((0,1.650,.566),(1.43,.05,.235),TRIM),box((0,1.690,.387),(1.53,.10,.095),CHROME),
+           box((0,-1.784,.377),(1.53,.10,.095),CHROME),box((0,-1.735,.625),(.55,.03,.17),TRIM)]
+    for s in SIDES:
+        out += [box((s*.566,1.668,.588),(.252,.04,.159),HEAD),box((s*.568,1.668,.474),(.234,.04,.047),AMBER),
+                box((s*.649,-1.750,.691),(.135,.05,.19),TAIL),box((s*.649,-1.750,.529),(.135,.05,.12),AMBER)]
+    return out
+
+
 def build():
     parts,panes = [],[]
     body(parts)
@@ -227,4 +235,4 @@ def build():
 
 if __name__ == "__main__":
     run(Spec("fiesta",AXLE,RADIUS,.142,TRACK,.163,
-             lambda p: abs(p.x)<.64 and -1.51<p.y<.586 and p.z<1.225,lift=.016),build)
+             lambda p: abs(p.x)<.64 and -1.51<p.y<.586 and p.z<1.225,lift=.016,far_only=plain_ends),build)
