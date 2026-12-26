@@ -105,9 +105,9 @@ def choose(found, log):
 SEAT = (.34, .30, .22)      # a chair of the model "cafe" in street_things.py: beside and behind the middle, and how far it turns to the table
 
 
-def furnish(cafes, put, height):
-    """Tables, hedges at both ends, the menu, light. put(kind, place, direction, room, number...). Returns the guests on
-    the chairs: x, y, height of the ground, angle as in street_things.place(), a number for who it is and how they sit."""
+def furnish(cafes, put, height, in_lane):
+    """Tables, hedges at both ends, the menu, light. put(kind, place, direction, room, number...). Nothing stands
+    where in_lane(place, size) says that a car would hit it. Returns the guests on the chairs: x, y, height of the ground, angle as in street_things.place(), a number for who it is and how they sit."""
     guests = []
     for c in cafes:
         rng = np.random.default_rng([5, int(c["p"][0] * 10), int(c["p"][1] * 10)])
@@ -120,17 +120,20 @@ def furnish(cafes, put, height):
                 n = int((hi - lo) / SET)
                 for j in range(n):
                     q = p + d * (lo + (hi - lo) * (j + .5) / n) + o * v
-                    put("cafe", q, o, 0, c["color"])
+                    room = not in_lane(q, .5)
+                    if room:
+                        put("cafe", q, o, 0, c["color"])
                     first = rng.random() < busy
                     for s, there in ((-1, first), (1, rng.random() < (.75 if first else busy * .3))):
-                        if there:
+                        if there and room:
                             seat, way = q + d * s * SEAT[0] - o * SEAT[1], o - d * s * SEAT[2]
                             guests.append((*seat, height(seat), math.atan2(way[1], way[0]), int(rng.integers(0, 1000))))
         for u in (.17, c["wide"] - .17):
             for v in np.arange(.6, c["deep"] - .3, 1.02):
-                q = p + d * u + o * v
-                put("planter", q, d if u < 1 else -d, 0)
-                put("shrub", q, o, 0, float(rng.integers(0, 6)), .52, z=height(q) + .40)
+                q, plant = p + d * u + o * v, float(rng.integers(0, 6))
+                if not in_lane(q, .3):
+                    put("planter", q, d if u < 1 else -d, 0)
+                    put("shrub", q, o, 0, plant, .52, z=height(q) + .40)
         put("menu", p + d * (middle - AISLE - .05) + o * (c["deep"] + .12), o, 0)
         lights = max(int(c["wide"] / 5 + .5), 1)
         for k in range(lights):

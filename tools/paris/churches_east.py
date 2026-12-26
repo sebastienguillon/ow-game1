@@ -135,11 +135,11 @@ def end_of_arm(m, far, s, t, high, ridge, round_, low):
 
 
 def parish(m, plans, h, back, front, arm, low, roof, high, ridge, towers, round_=True, finish=STONE, cover=SLATE, aisles=(2.0, 4.6, 2.6),
-           lights_=(1.7, 5.0), pitch=5.0, body=None, sacristy=None, flyers=True, doors=(3.0, 6.4), eye=2.8):
-    """h: half width of the nave; back, front: where its round end begins, and the front; arm: half width of the transept and its ends;
+           lights_=(1.7, 5.0), pitch=5.0, body=None, sacristy=None, flyers=True, doors=(3.0, 6.4), eye=2.8, nave=SLATE):
+    """h: half width of the nave; back, front: where its round end begins, and the front; arm: half width of the transept and its ends (inside the nave if there is none);
     low, roof: walls of the aisles, and how high their roofs reach; high, ridge: the same for the nave;
     towers: arguments of steeple(); aisles: width, height and sill of their windows; lights_: width and height of those above;
-    body: a box in which the plan counts as the church with its aisles; sacristy: [(box, height of its walls, of its ridge)] behind it."""
+    body: a box in which the plan counts as the church with its aisles; sacristy: [(box, height of its walls, of its ridge)] behind it; nave: what covers its roof."""
     t, v0, v1 = arm
     plan = shapely.union_all(list(plans.values())).buffer(.4, join_style="mitre").buffer(-.35, join_style="mitre")
     whole = plan.intersection(body or box(-200, -60, 60, 60)).intersection(box(-200, -60, front - .05, 60))
@@ -149,16 +149,17 @@ def parish(m, plans, h, back, front, arm, low, roof, high, ridge, towers, round_
     hits = [box(u - r, v - r, u + r, v + r).buffer(.05) for u, v, r, *_ in towers]
     ring = split(ring, shapely.union_all(hits))
     inside = lambda p: any(g.contains(Point(p)) for g in hits)
-    ends = lambda p: abs(p[0]) < t + .1 and (p[1] < v0 + 1.6 or p[1] > v1 - 1.6)
+    ends = lambda p: v1 > h and abs(p[0]) < t + .1 and (p[1] < v0 + 1.6 or p[1] > v1 - 1.6)
     at_front = lambda p: p[0] > front - .9
     outer = dict(top=low, pitch=pitch, win=(aisles[0], aisles[1] * .66, aisles[1]), sill=aisles[2], arched=round_, butt=(.8, .8, low - .7, 0 if round_ else 3.4),
         ledges=((1.2, .3, .2), (low - .5, .5, .35)))
     upper = dict(top=high, pitch=pitch, low=low - .6, win=(lights_[0], lights_[1] * .66, lights_[1]), sill=high - lights_[1] - 1.3, arched=round_, butt=(.6, .3, high - 1.2, 0),
         ledges=((high - .6, .6, .4),))
-    cross(m, ring, h, back, front, arm, outer, roof, upper, ridge, lambda p: at_front(p) or ends(p) or inside(p), 7 if round_ else 5, aisles=False)
+    cross(m, ring, h, back, front, arm, outer, roof, upper, ridge, lambda p: at_front(p) or ends(p) or inside(p), 7 if round_ else 5, finish=nave, aisles=False)
     low_roofs(m, ring, shapely.union_all([box(back, -h, front, h), Point(back, 0).buffer(h, quad_segs=6), box(-t, v0, t, v1)]), low, roof, cover)
     for s, far in ((-1, v0), (1, v1)):
-        end_of_arm(m, far, s, t, high, ridge, round_, low)
+        if v1 > h:
+            end_of_arm(m, far, s, t, high, ridge, round_, low)
         if flyers:
             # Low walls over the roofs of the aisles, from the piers to the nave.
             for a, b in ((t + pitch, front - 5), (back, -t - pitch * .8)):

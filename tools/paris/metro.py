@@ -1,7 +1,9 @@
 """The metro where it runs above the streets, in the two levels of detail of a chunk: line 2 from the ramp at Anvers to the one behind
-Jaurès, and line 5 from Saint-Marcel through the Gare d'Austerlitz, over the Seine and down the loop to the Quai de la Rapée.
+Jaurès, line 5 from Saint-Marcel through the Gare d'Austerlitz, over the Seine and down the loop to the Quai de la Rapée, and line 6 in
+three pieces: from the Seine to Pasteur, from the cutting of Saint-Jacques to Corvisart, and from Place d'Italie to Bercy.
 
-The rails follow the register, which knows their heights. All is measured along the track (m)."""
+The rails follow the register, which knows their heights, except on line 6: there it is up to 2 m off, so they come from the laser scan.
+All is measured along the track (m)."""
 import math
 
 import numpy as np
@@ -19,10 +21,13 @@ GAUGE = 24.0                    # from one pair of columns to the next
 
 class Line:
     """box: where the register is read; stations and ramps: from, to (Lambert 93; the nearest places on the track count). On a ramp the
-    track climbs out of the ground between walls. arch: the feet of an arch that carries the track."""
+    track climbs out of the ground between walls. arch: the feet of an arch that carries the track. cuts: where it lies in an open cutting
+    (its walls are TRENCHES in ground.py). arcade: where arches of stone carry it over a bridge. rail: the heights of the rails (x in the
+    game, m above the sea) if not those of the register; then the box is where the line begins and ends."""
 
-    def __init__(self, box, stations=(), ramps=(), arch=None):
+    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None):
         self.box, self.stations, self.ramps, self.arch = shapely.box(*box), stations, ramps, arch
+        self.cuts, self.arcade, self.rail = cuts, arcade, rail
         self.tracks = None
 
     def read(self):
@@ -35,10 +40,15 @@ class Line:
                 if line.intersects(self.box):
                     parts.append(line)
         self.tracks = []
-        for line in shapely.get_parts(shapely.line_merge(shapely.MultiLineString(parts))):
+        lines = shapely.line_merge(shapely.MultiLineString(parts))
+        for line in shapely.get_parts(lines.intersection(self.box) if self.rail else lines):
             c = shapely.get_coordinates(line, include_z=True)
             c = c[::-1] if c[0, 0] > c[-1, 0] else c
             c = c[np.append(True, np.hypot(*np.diff(c[:, :2], axis=0).T) > .01)]
+            if self.rail:
+                far = np.array(self.rail, float) + [652000, 0]
+                x = np.union1d(c[:, 0], far[(far[:, 0] > c[0, 0]) & (far[:, 0] < c[-1, 0]), 0])
+                c = np.column_stack([x, np.interp(x, c[:, 0], c[:, 1]), np.interp(x, *far.T)])
             self.tracks.append(Track(self, c))
 
 
@@ -58,7 +68,8 @@ class Track:
         self.path = LineString(c[:, :2])
         self.long = self.s[-1]
         near = lambda pairs: [tuple(sorted(self.path.project(Point(q)) for q in pair)) for pair in pairs if all(self.path.distance(Point(q)) < 30 for q in pair)]
-        self.stations, self.ramps = near(line.stations), near(line.ramps)
+        self.stations, self.ramps, self.cuts = near(line.stations), near(line.ramps), near(line.cuts)
+        self.arcade = (near([line.arcade]) or [None])[0] if line.arcade else None
         self.arch = (near([line.arch]) or [None])[0] if line.arch else None
 
     def at(self, s, side, up):
@@ -68,13 +79,33 @@ class Track:
         return np.column_stack([np.interp(s, self.s, self.x) + n[:, 0] * side, np.interp(s, self.s, self.y) + n[:, 1] * side, np.interp(s, self.s, self.z) + up])
 
 
+here = lambda *q: tuple((652000 + x, 6861800 - z) for x, z in q)
 LINES = (
     Line((652050, 6864440, 653830, 6865210),
         # Barbès, La Chapelle, Stalingrad and Jaurès.
         stations=[((a, 6865100), (b, 6865100)) for a, b in ((652338, 652413), (653059, 653134), (653455, 653530))] + [((653814, 6864858), (653815, 6864783))],
         # Out of a cutting between the two carriageways, at both ends.
         ramps=[((652130, 6865024), (652251, 6865046)), ((653814.6, 6864616), (653814.5, 6864470))]),
-    Line((653100, 6860130, 653800, 6860790), ramps=[((653655.6, 6860734.4), (653600.3, 6860774.9))], arch=((653556.0, 6860529.0), (653659.0, 6860619.5))))
+    Line((653100, 6860130, 653800, 6860790), ramps=[((653655.6, 6860734.4), (653600.3, 6860774.9))], arch=((653556.0, 6860529.0), (653659.0, 6860619.5))),
+    # Line 6. Passy lies beyond the map; Bir-Hakeim, Dupleix, La Motte-Picquet, Cambronne and Sèvres-Lecourbe.
+    Line((647602, 6860545, 649548, 6862190),
+        stations=[here(*q) for q in (((-4121, 60), (-4164, -6)), ((-3811, 427), (-3877, 395)), ((-3414, 620), (-3481, 588)), ((-3125, 756), (-3193, 725)), ((-2646, 971), (-2702, 946)))],
+        ramps=[here((-2571, 1024), (-2505, 1152))], cuts=[here((-2505, 1152), (-2453, 1254))],
+        rail=((-4400, 42.8), (-4117, 42.8), (-4106, 42.4), (-4074, 41.1), (-4042, 40.3), (-3887, 40.4), (-3761, 40.3), (-3725, 40.6), (-3635, 41.4), (-3527, 42.5), (-3401, 42.8), (-3347, 42.8), (-3202, 43.8),
+            (-2573, 44.0), (-2564, 43.9), (-2545, 43.0), (-2500, 40.65), (-2452, 38.6))),
+    # Saint-Jacques, Glacière and Corvisart.
+    Line((651300, 6859020, 652456, 6859430),
+        stations=[here(*q) for q in (((-621, 2407), (-690, 2378)), ((-157, 2605), (-222, 2578)), ((343, 2732), (285, 2759)))],
+        ramps=[here(*q) for q in (((-540, 2442), (-396, 2503)), ((-346, 2525), (-249, 2566)), ((262, 2769), (376, 2716)))], cuts=[here(*q) for q in (((-698, 2375), (-548, 2438)), ((376, 2716), (456, 2680)))],
+        rail=((-700, 51.15), (-580, 51.15), (-543, 51.45), (-506, 52.0), (-470, 52.7), (-440, 53.1), (-378, 53.1), (-341, 52.7), (-304, 51.7), (-280, 51.2), (-28, 51.0), (82, 51.2), (156, 52.6), (250, 52.9), (378, 52.65),
+            (414, 51.8), (456, 50.7))),
+    # Nationale, Chevaleret, Quai de la Gare, and the bridge of Bercy.
+    Line((652948, 6859270, 654425, 6860230),
+        stations=[here(*q) for q in (((1262, 2356), (1200, 2387)), ((1657, 2161), (1594, 2192)), ((1996, 1931), (1946, 1967)))],
+        ramps=[here(*q) for q in (((1037, 2467.6), (1121, 2426)), ((2254, 1728.5), (2338, 1660)))], cuts=[here(*q) for q in (((948, 2511), (1037, 2467.6)), ((2338, 1660), (2424, 1593.5)))],
+        arcade=here((2051, 1892.5), (2175, 1792.5)),
+        rail=((948, 51.4), (989, 52.35), (1061, 54.55), (1115, 56.1), (1187, 56.25), (1276, 56.1), (1330, 54.5), (1402, 51.9), (1456, 49.8), (1491, 48.5), (1527, 47.5), (1671, 47.2), (1758, 46.7), (1825, 45.6), (1857, 44.1), (1888, 43.0),
+            (1919, 42.1), (2173, 41.9), (2189, 41.5), (2204, 40.7), (2235, 38.9), (2266, 37.6), (2329, 34.3), (2391, 31.2), (2424, 29.6))))
 
 
 def build(mine, r, levels, network, bake, out, far):
@@ -104,33 +135,48 @@ def viaduct(track, frame, r, levels, network, bake, out, far):
     for a, b, here in zip(breaks, breaks[1:], shapely.within(middle, frame)):
         if not here or b - a < .01:
             continue
-        beam(a, b, -4.25, 4.25, -1.12, -.16, STEEL)
-        if any(start <= a < end for start, end in track.ramps):
+        within = lambda pieces: any(start <= a < end for start, end in pieces)
+        cut, ramp = within(track.cuts), within(track.ramps)
+        if not cut:
+            beam(a, b, -4.25, 4.25, -1.12, -.16, STEEL)
+        if ramp:
             beam(a, b, -4.1, 4.1, -8, -1.11, STONE, solid=True)
         for side in (-1, 1):
             offset = side * 4.12
-            beam(a, b, offset - .16, offset + .16, -1.31, .45, RIM)
-            beam(a, b, offset - .10, offset + .10, 1.06, 1.16, STEEL, True)
-            beam(a, min(a + .09, b), offset - .09, offset + .09, .40, 1.12, STEEL, True)
+            if not cut:
+                beam(a, b, offset - .16, offset + .16, -1.31, .45, RIM)
+                beam(a, b, offset - .10, offset + .10, 1.06, 1.16, STEEL, True)
+                beam(a, min(a + .09, b), offset - .09, offset + .09, .40, 1.12, STEEL, True)
             for rail in (1.05, 2.50):
                 t = side * rail
                 beam(a, b, t - .075, t + .075, -.16, .01, SLEEPER, True)
-            if any(start <= a < end for start, end in track.stations):
+            if within(track.stations):
                 # Island of light between the canopies, with a glazed outer wall and iron ribs.
                 lo, hi = sorted((side * 3.1, side * 7.6))
-                beam(a, b, lo, hi, -1.05, .91, STONE)
+                beam(a, b, lo, hi, -4.5 if ramp else -1.05, .91, STONE)
                 beam(a, b, lo - .25, hi + .25, 5.32, 5.68, ROOF)
                 edge = side * 7.46
+                if cut:
+                    for t in np.arange(a, b, 6):
+                        beam(t, t + .2, side * 5.6 - .1, side * 5.6 + .1, .91, 5.35, STEEL)
+                    continue
                 beam(a, b, edge - .10, edge + .10, .80, 5.32, GLASS)
                 for h in (1.0, 2.25, 5.12):
                     beam(a, b, edge - .21, edge + .21, h, h + .22, RIM, True)
                 for t in np.arange(a, b, 3):
                     beam(t, t + .15, edge - .21, edge + .21, .92, 5.35, STEEL, True)
-            elif b - a > 2:
+            elif b - a > 2 and not cut and not (track.arcade and track.arcade[0] - 12 < a < track.arcade[1]):
                 for t in np.linspace(a, b, 5)[:-1]:
                     beam(t, t + (b - a) / 4, offset - .21, offset + .21, -1.14, -.97, STEEL, True, rise=1.19)
     if track.arch:
         arch(track, frame, beam)
+    if track.arcade:
+        arcade(track, frame, levels, beam)
+    for a, b in track.cuts:
+        # The black mouth of the tunnel at its end.
+        end = 0 if a < 3 else track.long if b > track.long - 3 else None
+        if end is not None and frame.contains(Point(track.at([end], 0, 0)[0, :2])):
+            beam(max(end - .3, 0), min(end + .3, track.long), -3.7, 3.7, -.2, 3.9, SLEEPER)
     columns(track, frame, r, levels, network, beam)
     if not shapes:
         return np.empty((0, 3, 3))
@@ -162,7 +208,7 @@ def columns(track, frame, r, levels, network, beam):
     walks = shapely.STRtree(paths[shapely.intersects(paths, room)])
     start = track.ramps[0][1] + 17 if track.ramps and track.ramps[0][0] < 200 else 8
     for place in np.arange(start, track.long - 2, GAUGE):
-        if any(a - 2 < place < b + 2 for a, b in track.ramps) or track.arch and track.arch[0] - 6 < place < track.arch[1] + 6:
+        if any(a - 2 < place < b + 2 for a, b in (*track.ramps, *track.cuts, *([track.arcade] if track.arcade else []))) or track.arch and track.arch[0] - 6 < place < track.arch[1] + 6:
             continue
         if not frame.contains(Point(track.at([place], 0, 0)[0, :2])):
             continue
@@ -181,6 +227,41 @@ def columns(track, frame, r, levels, network, beam):
                     beam(t - w, t + w, offset - w, offset + w, lo, hi, color, True)
             beam(t - .43, t + .43, -4.44, 4.44, -1.53, -1.05, RIM)
             break
+
+
+def arcade(track, frame, levels, beam):
+    """On the Pont de Bercy (1909): two rows of narrow arches of stone, with a way between them."""
+    first, last = track.arcade
+    n = int(round((last - first) / 6.2))
+    step = (last - first) / n
+    wide, steps = step - 1.5, 5
+    for i in range(n + 1):
+        s = first + i * step
+        q = track.at([s, s + step / 2], 0, 0)
+        if not frame.contains(Point(q[0, :2])):
+            continue
+        down = float(levels.at(np.zeros(1), *q[:1, :2].T)[0] - q[0, 2])
+        spring = -1.7 - wide / 2
+        for side in (-1, 1):
+            lo, hi = sorted((side * 2.5, side * 3.75))
+            beam(s - .75, s + .75, lo, hi, down - .6, -1.1, STONE, solid=True)
+            for bottom, top, more in ((down - .6, down + .55, .12), (spring - .3, spring, .1)):
+                beam(s - .75 - more, s + .75 + more, lo - more, hi + more, bottom, top, STONE, True)
+            if i < n:
+                # The ring of each arch, and the wall above it.
+                x = -np.cos(np.linspace(0, math.pi, 2 * steps + 1)) * wide / 2
+                y = spring + np.sqrt(np.maximum(wide * wide / 4 - x * x, 0))
+                for k in range(2 * steps):
+                    a, b = s + step / 2 + x[k], s + step / 2 + x[k + 1]
+                    beam(a, b, lo - .06, hi + .06, y[k], y[k] + .5, STONE, rise=y[k + 1] - y[k])
+                    beam(a, b, lo, hi, max(y[k], y[k + 1]) + .1, -1.1, STONE)
+    breaks = np.linspace(first - .75, last + .75, 12)
+    for a, b in zip(breaks, breaks[1:]):
+        if frame.contains(Point(track.at([(a + b) / 2], 0, 0)[0, :2])):
+            beam(a, b, -4.3, 4.3, -1.35, -1.05, STONE)
+            for side in (-1, 1):
+                lo, hi = sorted((side * 3.95, side * 4.3))
+                beam(a, b, lo, hi, -1.1, .95, STONE)
 
 
 def arch(track, frame, beam):

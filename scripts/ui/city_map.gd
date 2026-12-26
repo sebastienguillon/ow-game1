@@ -39,6 +39,15 @@ const PLACES := {
 	"Buttes-Chaumont": Vector2(2755, -2939),
 	"Belleville": Vector2(2288, -1934),
 	"Père-Lachaise": Vector2(3400, -720),
+	"Porte de Versailles": Vector2(-4285, 2400),
+	"Vaugirard": Vector2(-3196, 2068),
+	"Alésia": Vector2(-1420, 2939),
+	"Denfert-Rochereau": Vector2(-1000, 2229),
+	"Observatoire": Vector2(-700, 1985),
+	"Place d’Italie": Vector2(692, 2555),
+	"Salpêtrière": Vector2(1329, 1735),
+	"Bercy": Vector2(2386, 1782),
+	"Pont National": Vector2(2966, 2990),
 }
 const LOCAL_PLACES := {
 	"Place Blanche": Vector2(-968, -3298),
@@ -50,6 +59,14 @@ const LOCAL_PLACES := {
 	"Place Voltaire": Vector2(2589, -360),
 	"Faidherbe": Vector2(2678, 72),
 	"Montgallet": Vector2(2894, 1360),
+	"Pernety": Vector2(-2060, 2257),
+	"Rue Daguerre": Vector2(-1362, 2181),
+	"La Santé": Vector2(-450, 2270),
+	"Les Gobelins": Vector2(610, 2330),
+	"Butte-aux-Cailles": Vector2(300, 2969),
+	"Parc de Choisy": Vector2(1036, 2957),
+	"Place Jeanne-d’Arc": Vector2(1622, 2742),
+	"Pont de Tolbiac": Vector2(2571, 2408),
 }
 const INK := Color("111923")
 const PAPER := Color("f6f5ea")

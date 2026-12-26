@@ -21,6 +21,10 @@ SPACE = 5.9                     # Length of a parking space.
 NEAR = 16.0                     # Junctions closer than this are one.
 WALK = 3.6                      # Width of a crosswalk.
 CLEAR = 2.35                    # Turns that come closer than this get in each other's way.
+STUB = 25.0                     # A street that ends sooner behind a junction at the edge of the map is left out: cars would turn round in the junction.
+ROOM = 1.3                      # From the middle of a lane to the nearest tree,
+ASIDE = 1.05                    # and to the nearest wall or house.
+TIGHT = math.radians(110)       # No car turns by more than this within 6 m.
 # For people on foot since the 1970s, or not a street at all.
 NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue Xavier Privas", "Parvis Notre-Dame", "Port ", "PORT SAINT-BERNARD", "Square Alban Satragne", "Voie Georges",
     "quai Madeleine", "Rue du Chat qui Pêche", "Rue de la Parcheminerie", "Rue Saint-Julien", "Rue Galande", "Cour ", "Passage", "Impasse", "Allée", "Galerie", "Péristyle",
@@ -30,14 +34,23 @@ NO_CARS = ("Rue de la Huchette", "Rue de la Harpe", "Rue Saint-Séverin", "Rue X
     # Restricted drives through gated courtyards and the promenade in the 17th.
     "Cité des Trois Bornes", "Square du Graisivaudan", "Square de Vivarais", "Rue de la Crèche", "PROM BERNARD LAFAY")
 # Ramps to the low quays and tunnels don't share the surface road's height. Drives inside the Gare de Lyon and on a quay. A way under a house for people on foot.
-NOT_FOR_CARS = ("TRONROUT0000000000195207", "TRONROUT0000000338524318", "TRONROUT0000000000198508", "TRONROUT0000000000199337", "TRONROUT0000000000185344",
-    "TRONROUT0000000256812297", "TRONROUT0000000000179873")          # yards for residents on Place Maurice Chevalier and Place Jean-Baptiste Clément, with a hairpin
+NOT_FOR_CARS = ("TRONROUT0000000000195207", "TRONROUT0000000230033214", "TRONROUT0000000338524318", "TRONROUT0000000000198508", "TRONROUT0000000000199337", "TRONROUT0000000000185344",
+    "TRONROUT0000000256812297", "TRONROUT0000000000179873",          # yards for residents on Place Maurice Chevalier and Place Jean-Baptiste Clément, with a hairpin
+    # Place André Masson, Rue des Deux Avenues where it leads under a house, and the port of Bercy.
+    "TRONROUT0000000289566165", "TRONROUT0000000000205760", "TRONROUT0000000230033208", "TRONROUT0000000000201024",
+    # The port of Bercy where it passes under the Pont de Tolbiac, and the way beside the tracks over Boulevard Brune.
+    "TRONROUT0000000000203521", "TRONROUT0000000000206009", "TRONROUT0000000000206556", "TRONROUT0000000000205995",
+    # Ways that end in a garden or before a wall: at the Parc Georges-Brassens, on Square Adanson, Place du Louvre, beside the Petit Palais, off Avenue de Marigny;
+    # to an underground garage on Rue du Bouloi; between the planters of Rue Paul Cézanne and the air shafts of Rue du Général Renault; to the motorway from
+    # Rue Escoffier; into the hospital on Boulevard de Port-Royal.
+    "TRONROUT0000000357502610", "TRONROUT0000000000201112", "TRONROUT0000002008148476", "TRONROUT0000000000188414", "TRONROUT0000000000187418",
+    "TRONROUT0000002206766360", "TRONROUT0000000000184892", "TRONROUT0000000000191067", "TRONROUT0000002292240955", "TRONROUT0000000290538187")
 NO_CROSSWALKS = ("Place Charles de Gaulle", "PL CHARLES DE GAULLE")          # people get to the Arc de Triomphe through a tunnel
 # The survey loses the curbs in a square or yard. Keep to the width in the register there.
 KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin", "Rue Charles V", "Rue du Petit Musc", "Rue Albert Thomas",
     "PONT D'AUSTERLITZ", "R JEAN FOURASTIE", "Rue de la Rosière", "Rue de Lourmel", "Rue Auguste Comte", "Rue Berthollet",
     "Quai Saint-Bernard", "Rue Soufflot", "Boulevard de Courcelles", "Avenue de Villiers", "Rue Léon Droux",
-    "Rue Bossuet", "Avenue Trudaine", "Rue de Chéroy", "PONT MARIA CASARES",
+    "Rue Bossuet", "Avenue Trudaine", "Avenue d'Eylau", "Rue de Chéroy", "PONT MARIA CASARES",
     "Rue du Mont Cenis", "Rue de Saussure", "Rue Jean Oestreicher")
 # On these tight turns keep going into the junction a little longer to clear the corner house.
 WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
@@ -166,7 +179,7 @@ def build(r, planted, cafes, log=print):
     tarmac = shapely.union_all(squares.tree.geometries, grid_size=0.01)
     shapely.prepare(tarmac)
     streets = []
-    frame = shapely.box(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+    frame = shapely.box(x0 + 6, y0 + 6, x1 - 6, y1 - 6)              # room to turn round before the edge
     hills = shapely.Polygon(r.get("hills"))
     for line, p, curbs in r["lanes"]:
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
@@ -186,7 +199,7 @@ def build(r, planted, cafes, log=print):
         if not (curbs or line.intersection(squares.near(line.buffer(1).bounds)).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or name.startswith(NO_CARS) or p["largeur_de_chaussee"] < 3:
             continue
         for part in shapely.get_parts(line.intersection(frame)):
-            if part.length > 1.0:
+            if part.length > (1.0 if line.within(frame) else STUB):
                 streets.append(Street(part, p))
     G.on_cores(lambda s: widths(s, squares), streets)
     streets = [s for s in streets if s.line.length < 14 or settle(s)]
@@ -281,6 +294,12 @@ def build(r, planted, cafes, log=print):
                     q = q[::-1]
                 lanes.append(dict(points=q, street=i, way=way, k=k, n=s.lanes[way], start=arm_of[i, way], end=arm_of[i, 1 - way],
                     speed=13.5 if s.major and s.width > 7 else 10.5 if s.width > 5 else 8.0))
+    solid = np.concatenate([F[np.isin(kinds, (G.WALL, G.HOUSE))], *(shapely.get_parts(v["fence"]) for v in r["parks"].values())])
+    whole = shapely.get_type_id(solid) == 3
+    whole[whole] = shapely.area(shapely.polygons(shapely.get_exterior_ring(solid[whole]))) < 900
+    solid[whole] = shapely.polygons(shapely.get_exterior_ring(solid[whole]))            # nobody drives through what a wall surrounds
+    solid = STRtree(solid)
+    aside(lanes, solid)
     turns = []
     out_of, into = collections.defaultdict(list), collections.defaultdict(list)
     for n, lane in enumerate(lanes):
@@ -320,7 +339,7 @@ def build(r, planted, cafes, log=print):
                         to = [to[-1] if kind == LEFT else to[0]]
                     for m in to:
                         pair = streets[arms[a]["street"]].name, streets[arms[b]["street"]].name
-                        points = curve(p0, d0, lanes[m]["points"][0], arms[b]["away"], 1.65 if pair in WIDE_TURNS else 1.0)
+                        points = around(solid, road, [curve(p0, d0, lanes[m]["points"][0], arms[b]["away"], reach) for reach in ((1.65,) if pair in WIDE_TURNS else (1.0, 1.3, 0.75, 1.65, 0.5))])
                         turns.append(dict(node=j, start=n, end=m, kind=kind, points=points))
         # Leave out the ways over a sidewalk, if there is another.
         mine = turns[first:]
@@ -330,6 +349,17 @@ def build(r, planted, cafes, log=print):
         for n in {t["start"] for t in mine}:
             these = sorted((t for t in mine if t["start"] == n), key=lambda t: t["off"])
             turns += [t for i, t in enumerate(these) if i == 0 or t["off"] < 0.25]
+        # And those too tight for a car, if its lane has another way on and the street another way in.
+        mine = turns[first:]
+        left = list(mine)
+        bend = [sharpest(np.concatenate([lanes[t["start"]]["points"][-12:, :2], t["points"], lanes[t["end"]]["points"][:12, :2]])) for t in mine]
+        for i in np.argsort(bend)[::-1]:
+            if bend[i] < TIGHT:
+                break
+            t, others = mine[i], [u for u in left if u is not mine[i]]
+            if any(u["start"] == t["start"] for u in others) and any(lanes[u["end"]]["start"] == lanes[t["end"]]["start"] for u in others):
+                t["tight"], left = True, others              # goes in without_dead_ends
+        aside(turns[first:], solid, ends=False)
         node["turns"] = range(first, len(turns))
         for a in node["turns"]:
             turns[a]["against"] = []
@@ -341,32 +371,131 @@ def build(r, planted, cafes, log=print):
                 if s["end"] == t["end"] or np.hypot(*(s["points"][:, None] - t["points"][None]).transpose(2, 0, 1)).min() < CLEAR:
                     s["against"].append(b)
                     t["against"].append(a)
-    lanes, turns = without_dead_ends(lanes, turns, nodes, r["area"])
+    lanes, turns = without_dead_ends(lanes, turns, nodes, r["area"], log)
     log("  %d lanes, %d turns, %d junctions with lights" % (len(lanes), len(turns), sum(n["lights"] for n in nodes)))
     for x, y, k in in_the_way(F, kinds, lanes + turns):
         log("  WARNING: %s in a lane at game position %.0f, %.0f" % (k, x - 652000, 6861800 - y))
+    ways = np.array([LineString(w["points"]) for w in lanes + turns if len(w["points"]) > 1], dtype=object)
+    i, j = solid.query(ways, predicate="dwithin", distance=0.75)
+    tight = shapely.get_coordinates(shapely.shortest_line(ways[i], solid.geometries[j])).reshape(-1, 2, 2)[:, 0]
+    log("  too close to a wall or a house: " + (", ".join(sorted({"%.0f %.0f" % (round((x - 652000) / 3) * 3, round((6861800 - y) / 3) * 3) for x, y in tight})) or "nowhere"))
+    planted = beside(planted, lanes + turns, log)
     paths, links = footpaths(r, F, kinds, arms, nodes, planted[:, :2], [c["area"] for c in cafes], log)
     level = [w["points"] for w in lanes if streets[w["street"]].p["position_par_rapport_au_sol"] == "0"] + [w["points"] for w in turns]       # not on bridges
-    spaces = parking(streets, arms, tarmac, level, log)
-    return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces,
+    spaces = parking(streets, arms, tarmac, shapely.union_all([d[0] for d in r["decks"]]), level, log)
+    return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, paths=paths, links=links, spaces=spaces, planted=planted,
         lines=lines(streets, arms, nodes, arm_of, log))
 
 
-def without_dead_ends(lanes, turns, nodes, area):
+def sharpest(q, run=6.0):
+    """By how much a way turns within `run` metres, at most (rad)."""
+    q = shapely.get_coordinates(shapely.segmentize(LineString(q), 0.5))
+    d = np.diff(q, axis=0)
+    long = np.hypot(*d.T)
+    d, long = d[long > 1e-6], long[long > 1e-6]
+    if len(d) < 2:
+        return 0.0
+    s, way = np.cumsum(long), np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    return float(np.abs(way[np.minimum(np.searchsorted(s, s + run), len(s) - 1)] - way).max())
+
+
+def around(solid, road, ways):
+    """The first way that does not come too close to a wall or a house, or the one that stays furthest away. Not over more of a sidewalk than the usual one."""
+    best, usual = None, shapely.contains_xy(road, ways[0]).mean() - 0.05
+    for w in ways:
+        if best is not None and shapely.contains_xy(road, w).mean() < usual:
+            continue
+        line = LineString(w)
+        near = solid.query(line, predicate="dwithin", distance=ASIDE)
+        if not len(near):
+            return w
+        far = shapely.distance(line, solid.geometries[near]).min() - 0.1 * shapely.length(shapely.intersection(line, solid.geometries[near])).sum()
+        if best is None or far > best[0] + 0.05:
+            best = far, w
+    return best[1]
+
+
+def aside(ways, solid, ends=True):
+    """Moves the ways past the corners of houses and walls, where a car would touch them, by up to 1.6 m. ends: also their ends."""
+    lines = np.array([LineString(w["points"]) for w in ways], dtype=object)
+    for n in np.unique(solid.query(lines, predicate="dwithin", distance=ASIDE)[0]) if len(lines) else ():
+        old = shapely.get_coordinates(shapely.segmentize(lines[n], 1.5))
+        moved = np.zeros_like(old)
+        free = np.ones(len(old))
+        if not ends:
+            free[[0, -1]] = 0
+        for _ in range(12):
+            q = shapely.points(old + moved)
+            i, j = solid.query(q, predicate="dwithin", distance=ASIDE - 0.01)
+            if not len(i):
+                break
+            what = solid.geometries[j]
+            line = np.where(shapely.get_type_id(what) == 3, shapely.get_exterior_ring(what), what)
+            foot = shapely.get_coordinates(shapely.shortest_line(q[i], line)).reshape(-1, 2, 2)[:, 1]
+            off = (old + moved)[i] - foot
+            far = np.hypot(*off.T) * np.where(shapely.contains(what, q[i]), -1, 1)
+            push = np.where((np.abs(far) > 0.02)[:, None], off / np.where(np.abs(far) > 0.02, far, 1)[:, None] * (ASIDE - far)[:, None], 0)
+            step = np.zeros_like(old)
+            np.add.at(step, i, push)
+            step /= np.maximum(np.bincount(i, minlength=len(old)), 1)[:, None]
+            moved += step * free[:, None]
+            # Its neighbours come along, or the way would have a kink.
+            moved[1:-1] = np.where((np.hypot(*step[1:-1].T) > 0)[:, None], moved[1:-1], (moved[:-2] + 2 * moved[1:-1] + moved[2:]) / 4) * free[1:-1, None]
+            moved /= np.maximum(np.hypot(*moved.T) / 1.6, 1.0)[:, None]
+        if np.hypot(*moved.T).max() > 0.05:
+            ways[n]["points"] = shapely.get_coordinates(LineString(old + moved).simplify(0.04))
+
+
+def beside(planted, ways, log):
+    """The trees without those that a car would hit: some stand on islands and widened sidewalks of today. A step aside is enough for most."""
+    lines = np.array([LineString(w["points"]) for w in ways if len(w["points"]) > 1], dtype=object)
+    find = STRtree(lines)
+    at = shapely.points(planted[:, :2])
+    planted, close = planted.copy(), np.unique(find.query(at, predicate="dwithin", distance=ROOM)[0])
+    gone = []
+    for i in close:
+        q = planted[i, :2]
+        line = lines[find.nearest(at[i])]
+        c = shapely.get_coordinates(line.interpolate(line.project(at[i])))[0]
+        away = (q - c) / max(math.dist(q, c), 1e-6)
+        new = Point(c + away * (ROOM + 0.02))
+        if math.dist(q, c) < ROOM - 0.5 or len(find.query(new, predicate="dwithin", distance=ROOM)):
+            gone.append(i)
+        else:
+            planted[i, :2] = new.x, new.y
+    log("  %d trees moved out of the way of cars, %d left out" % (len(close) - len(gone), len(gone)))
+    return np.delete(planted, gone, axis=0)
+
+
+def without_dead_ends(lanes, turns, nodes, area, log):
     """Leaves out the lanes that lead nowhere, unless they leave the map."""
     x0, y0, x1, y1 = area
-    good = np.array([min(q[0] - x0, x1 - q[0], q[1] - y0, y1 - q[1]) < 25 for q in (l["points"][-1] for l in lanes)])
-    leaves = good.copy()
+    edge = np.array([min(q[0] - x0, x1 - q[0], q[1] - y0, y1 - q[1]) < 25 for q in (l["points"][-1] for l in lanes)])
+
+    def leading_on(turns):
+        good = edge.copy()
+        while True:
+            new = good.copy()
+            for t in turns:
+                new[t["start"]] |= good[t["end"]]
+            if (new == good).all():
+                return good
+            good = new
+    every = leading_on(turns)
+    # The turns too tight for a car go, but not the only way out of a quarter.
     while True:
-        new = good.copy()
-        for t in turns:
-            new[t["start"]] |= good[t["end"]]
-        if (new == good).all():
+        turns_left = [t for t in turns if "tight" not in t]
+        good = leading_on(turns_left)
+        back = [t for t in turns if "tight" in t and not good[t["start"]] and good[t["end"]]]
+        if not back:
             break
-        good = new
+        for t in back:
+            del t["tight"]
+    assert (good == every).all()
+    log("  %d turns too tight for a car left out" % (len(turns) - len(turns_left)))
     lane_rank, keep = np.cumsum(good) - 1, []
     for i, t in enumerate(turns):
-        if good[t["start"]] and good[t["end"]]:
+        if good[t["start"]] and good[t["end"]] and "tight" not in t:
             keep.append(i)
     rank = {i: k for k, i in enumerate(keep)}
     out = []
@@ -549,9 +678,10 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log):
     return P[keep], L
 
 
-def parking(streets, arms, tarmac, ways, log):
+def parking(streets, arms, tarmac, decks, ways, log):
     """Places of parked cars: x, y, direction x, y. None where it would stand in the way of a car that follows one of `ways`."""
     out = []
+    shapely.prepare(decks)
     for s in streets:
         a, b = s.mouth[0] + WALK + 5, s.line.length - s.mouth[1] - WALK - 5
         n = int((b - a) / SPACE)
@@ -566,6 +696,8 @@ def parking(streets, arms, tarmac, ways, log):
                 q = p + side * off[:, None]
                 way = 1 if s.lanes[0] and (k == 0 or not s.lanes[1]) else -1
                 ok = shapely.contains_xy(tarmac, q) & shapely.contains_xy(tarmac, q + d * 2.4 + side * (0.7 if k else -0.7)) & shapely.contains_xy(tarmac, q - d * 2.4 + side * (0.7 if k else -0.7))
+                if s.p["position_par_rapport_au_sol"] == "0":
+                    ok &= ~shapely.contains_xy(decks, q)                  # a quay goes on below the bridge, which is the ground here
                 out += np.column_stack([q, d * way])[ok].tolist()
     out = np.array(out).reshape(-1, 4)
     long, side = out[:, 2:] * 2.3, np.column_stack([-out[:, 3], out[:, 2]]) * 0.9
