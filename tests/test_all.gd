@@ -2,10 +2,13 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution.
+## Several run one after the other: --only=traffic,crowd.
+## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, paris_places, paris_map,
+## sounds, city_sounds, budgets, distribution.
 
 var failures := 0
 var world: Node3D
+var _checked_at := 0           # when the last check ended: slow ones say how long they took
 
 
 func _initialize() -> void:
@@ -13,6 +16,10 @@ func _initialize() -> void:
 
 
 func check(cond: bool, msg: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _checked_at > 1000:
+		msg += "  [%.1f s]" % ((now - _checked_at) / 1000.0)
+	_checked_at = now
 	if cond:
 		print("  ok    ", msg)
 	else:
@@ -36,21 +43,25 @@ func _run() -> void:
 		c.name = "Controls"
 		root.add_child(c)
 	Settings.path = "user://test_settings_%d.cfg" % OS.get_process_id()      # leave the player's alone
-	var only := ""
+	var only := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			only = a.trim_prefix("--only=")
+			only = a.trim_prefix("--only=").split(",", false)
 	var groups := {
 		"city": _test_city, "look": _test_look, "streaming": _test_streaming, "paint": _test_paint,
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
+		"paris_places": _test_paris_places, "paris_map": _test_paris_map,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
+	for name in only:
+		if not groups.has(name):
+			check(false, "there is a test group called %s" % name)
 	for name: String in groups:
-		if only == "" or only == name:
+		if only.is_empty() or only.has(name):
 			world = Node3D.new()
 			world.name = "World"
 			root.add_child(world)
@@ -701,13 +712,7 @@ func _test_paris() -> void:
 	check(game.traffic.drivers.size() > 100 and game.peds.alive > 300 and game.traffic.parking.count(1) > 100, "there are cars, people and parked cars (%d, %d, %d)" % [
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
-	_check_sheet_edges(map)
-	_check_lanes(map)
-	_check_parking_places(map.roads)
-	_check_paris_lights(map)
-	var paths := _paths_by_place(map)
-	_check_parks(map, paths)
-	_check_cafes(game, map, paths)
+	_check_terraces(game, map)
 	await _check_parked_look(game.traffic)
 
 	# On foot to the car, and away with it.
@@ -758,12 +763,6 @@ func _test_paris() -> void:
 	check(off_road == 0, "on the roads and bridges (%d cars above or below them)" % off_road)
 	check(game.traffic.give_ups.size() - wrecked <= 2, "and hardly any driver gets stuck (%s)" % [game.traffic.give_ups.slice(wrecked)])
 	await _check_far_side(game)
-	await _check_eastern_routes(game)
-	await _check_southern_routes(game)
-	await _check_northern_routes(game)
-	await _check_montmartre(game)
-	await _check_far_east(game)
-	await _check_palaces(game)
 	await _check_ground_in_memory(game, map)
 	await _check_city_map(game, KEY_ESCAPE)
 	game.queue_free()
@@ -774,10 +773,46 @@ func _test_paris() -> void:
 	check(released.get_ref() == null, "unloading Paris releases its terrain and plan")
 
 
+## Streets, bridges, stairs and landmarks all over Paris: the player jumps from one to the next.
+func _test_paris_places() -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	await frames(30)
+	await _check_eastern_routes(game)
+	await _check_southern_routes(game)
+	await _check_northern_routes(game)
+	await _check_montmartre(game)
+	await _check_far_east(game)
+	await _check_palaces(game)
+	game.queue_free()
+	await frames(2)
+
+
+## What the bake wrote, all over the map, without the game. This grows with the city, and most of it is reading the chunks: do that only once.
+func _test_paris_map() -> void:
+	var map := ParisMap.open()
+	_check_lanes(map)
+	_check_parking_places(map.roads)
+	_check_paris_lights(map)
+	var paths := _paths_by_place(map)
+	var edges := {}
+	var parks := {"trees": 0, "afloat": 0, "in_way": 0, "rails": 0, "barred": []}
+	var cafes := {"cafes": 0, "astray": []}
+	for k: Vector2i in map._keys:
+		var data := ParisMap.read_chunk(k)
+		_collect_edges(map, k, data, edges)
+		_look_at_parks(map, k, data, paths, parks)
+		_look_at_cafes(k, data, cafes)
+	_check_sheet_edges(map, edges)
+	_check_parks(parks)
+	_check_cafes(map, paths, cafes)
+	map.close()
+
+
 ## The sheets of the map are worked out one by one. Measures the finished ground 1 cm to both sides of every edge between two of them, every
 ## 25 cm: nothing may stick up there. (Curbs that run almost along an edge would, 5 cm away.) Up to a meter counts as the end of a wall.
 ## (The heights in map.bin say nothing about that: the bake gives both sheets the same row.)
-func _check_sheet_edges(map: ParisMap) -> void:
+func _check_sheet_edges(map: ParisMap, edges: Dictionary) -> void:
 	var corner := Vector2i(map.corner)
 	var size := Vector2i(map.size)
 	var sheet := map._sheet / 2                                  # m
@@ -787,10 +822,7 @@ func _check_sheet_edges(map: ParisMap) -> void:
 		var axis: int = across * 2
 		for at in range(corner[across] + sheet[across], corner[across] + size[across], sheet[across]):
 			for from in range(corner[1 - across], corner[1 - across] + size[1 - across], int(City.CHUNK)):
-				var near := PackedVector3Array()
-				for side in [-1, 0]:
-					var key := Vector2i(at / int(City.CHUNK) + side, from / int(City.CHUNK))
-					near.append_array(_ground_near(key if across == 0 else Vector2i(key.y, key.x), axis, at))
+				var near: PackedVector3Array = edges.get(Vector3i(across, at, from), PackedVector3Array())
 				var a := _ground_along(near, axis, at - 0.01, from)
 				var b := _ground_along(near, axis, at + 0.01, from)
 				var run := 0
@@ -811,9 +843,25 @@ func _check_sheet_edges(map: ParisMap) -> void:
 	check(places > 100000 and steps.is_empty(), "the ground of neighbouring sheets meets at %d places (steps: %s)" % [places, "; ".join(steps)])
 
 
+## The ground of a chunk along the edges of its sheet, for _check_sheet_edges: Vector3i(across, at, from) -> triangles from both sides.
+func _collect_edges(map: ParisMap, key: Vector2i, chunk: Dictionary, edges: Dictionary) -> void:
+	var corner := Vector2i(map.corner)
+	var size := Vector2i(map.size)
+	var sheet := map._sheet / 2
+	for across in [0, 1]:
+		for side in [0, 1]:
+			var at: int = (key[across] + side) * int(City.CHUNK)
+			var into: int = at - corner[across]
+			if into <= 0 or into >= size[across] or into % sheet[across] != 0:
+				continue
+			var edge := Vector3i(across, at, key[1 - across] * int(City.CHUNK))
+			var near: PackedVector3Array = edges.get(edge, PackedVector3Array())
+			near.append_array(_ground_near(chunk, key, across * 2, at))
+			edges[edge] = near
+
+
 ## The ground triangles of a chunk that come within 10 cm of this line across the map.
-func _ground_near(key: Vector2i, axis: int, at: float) -> PackedVector3Array:
-	var chunk := ParisMap.read_chunk(key)
+func _ground_near(chunk: Dictionary, key: Vector2i, axis: int, at: float) -> PackedVector3Array:
 	var v: PackedVector3Array = chunk["v"]
 	var index: PackedInt32Array = chunk["i"]
 	var o := Vector3(key.x, 0, key.y) * City.CHUNK
@@ -1042,12 +1090,19 @@ func _check_far_east(game: Node) -> void:
 
 ## However large the map is, only the ground near the player is in memory.
 func _check_ground_in_memory(game: Node, map: ParisMap) -> void:
+	var side := Vector2(map._sheet) * 0.5
+	for i in map._ground.size():
+		var middle := map.corner + (Vector2(map.sheet_at(i)) + Vector2(0.5, 0.5)) * side
+		map.ground_height(middle.x, middle.y)
+	var read := map._ground.size() - map._ground.count(PackedByteArray())
+	await _visit(game, Vector2(-3500, -2075))      # far enough away to let go of everything around Notre-Dame as well
 	await _visit(game, Vector2(106, 107))
 	await frames(5)
 	var there := 0
 	for g in map._ground:
 		there += int(not g.is_empty())
-	check(there >= 1 and there <= 6 and map._ground.size() > 40, "%d of %d sheets of the ground are in memory" % [there, map._ground.size()])
+	check(there >= 1 and there <= 6 and map._ground.size() > 40 and read == map._ground.size(),
+			"%d of %d sheets of the ground are in memory, after %d had been read" % [there, map._ground.size(), read])
 	var far := map.corner + map.size * 0.98
 	check(map.ground_height(far.x, far.y) > -3.0 and map.floor_at(Vector3(far.x, 0, far.y)) <= ParisMap.GRASS, "the others are read when something asks for them")
 
@@ -1285,24 +1340,23 @@ func _on_path(map: ParisMap, near: Dictionary, q: Vector2, room: float) -> bool:
 	return false
 
 
-## Terraces stand before a cafe, leave the footpaths free, and have guests by day.
-func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
-	var cafes := 0
-	var astray := []
-	for k: Vector2i in map._keys:
-		var data := ParisMap.read_chunk(k)
-		var c: PackedFloat32Array = data["cafes"]
-		var f := ParisFacades.new()
-		for i in range(0, c.size(), ParisDetail.CAFE):
-			f.read(data["walls"], int(c[i]), data["homes"])
-			var from := int(c[i + 1])
-			var to := from + int(c[i + 2])
-			cafes += 1
-			if not f.shops or to > f.bays or (f.door >= from and f.door < to):
-				astray.append((f.a + Vector3(k.x, 0.0, k.y) * City.CHUNK).round())
-	check(cafes > 100 and astray.is_empty(), "%d cafes have their tables outside their own front (wrong: %s)" % [cafes, astray])
+## Counts the cafes of a chunk, and those whose terrace does not stand before them.
+func _look_at_cafes(k: Vector2i, data: Dictionary, found: Dictionary) -> void:
+	var c: PackedFloat32Array = data["cafes"]
+	var f := ParisFacades.new()
+	for i in range(0, c.size(), ParisDetail.CAFE):
+		f.read(data["walls"], int(c[i]), data["homes"])
+		var from := int(c[i + 1])
+		var to := from + int(c[i + 2])
+		found["cafes"] += 1
+		if not f.shops or to > f.bays or (f.door >= from and f.door < to):
+			found["astray"].append((f.a + Vector3(k.x, 0.0, k.y) * City.CHUNK).round())
 
-	var g: CafeGuests = game.guests
+
+## Terraces stand before a cafe and leave the footpaths free.
+func _check_cafes(map: ParisMap, near: Dictionary, found: Dictionary) -> void:
+	check(found["cafes"] > 100 and found["astray"].is_empty(), "%d cafes have their tables outside their own front (wrong: %s)" % [found["cafes"], found["astray"]])
+
 	var rows := map.guests
 	var afloat := 0
 	var in_way := 0
@@ -1312,6 +1366,11 @@ func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 	var n := rows.size() / CafeGuests.GUEST
 	check(n > 1000 and afloat <= n / 100 and in_way <= n / 100, "%d guests sit on the ground (%d do not) and beside the footpaths (%d on one)" % [n, afloat, in_way])
 
+
+## Terraces have guests by day.
+func _check_terraces(game: Node, map: ParisMap) -> void:
+	var g: CafeGuests = game.guests
+	var rows := map.guests
 	var was := [g.focus, g.hour]
 	g.focus = Vector3(rows[0], rows[1], rows[2])
 	var shown := []
@@ -1324,32 +1383,34 @@ func _check_cafes(game: Node, map: ParisMap, near: Dictionary) -> void:
 	g.hour = was[1]
 
 
-## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
-func _check_parks(map: ParisMap, near: Dictionary) -> void:
+## Counts the trees and railings of a chunk, and those in the wrong place.
+func _look_at_parks(map: ParisMap, k: Vector2i, data: Dictionary, near: Dictionary, found: Dictionary) -> void:
 	var links := map.roads.links
-	var trees := 0
-	var afloat := 0
-	var in_way := 0
-	var rails := 0
-	var barred := []
-	for k: Vector2i in map._keys:
-		var data := ParisMap.read_chunk(k)
-		var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
-		for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
-			var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
-			var q := Vector2(at.x, at.z)
-			trees += 1
-			afloat += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
-			in_way += int(_on_path(map, near, q, 0.3))
-		var r: PackedFloat32Array = data["rails"]
-		for i in range(0, r.size(), ParisDetail.RAIL):
-			var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
-			var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
-			rails += 1
-			for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
-				if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
-					barred.append(a.round())
-					break
+	var origin := Vector3(k.x, 0.0, k.y) * City.CHUNK
+	for i in range(0, (data["trees"] as PackedFloat32Array).size(), ParisChunks.TREE):
+		var at: Vector3 = ParisChunks.tree_at(data["trees"], i, origin)["pos"]
+		var q := Vector2(at.x, at.z)
+		found["trees"] += 1
+		found["afloat"] += int(absf(map.ground_height(at.x, at.z) - at.y) > 0.6)
+		found["in_way"] += int(_on_path(map, near, q, 0.3))
+	var r: PackedFloat32Array = data["rails"]
+	for i in range(0, r.size(), ParisDetail.RAIL):
+		var a := Vector2(r[i] + origin.x, r[i + 2] + origin.z)
+		var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
+		found["rails"] += 1
+		for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
+			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
+				found["barred"].append(a.round())
+				break
+
+
+## Trees stand on the ground and railings beside the footpaths: neither is in anybody's way.
+func _check_parks(found: Dictionary) -> void:
+	var trees: int = found["trees"]
+	var afloat: int = found["afloat"]
+	var in_way: int = found["in_way"]
+	var rails: int = found["rails"]
+	var barred: Array = found["barred"]
 	check(trees > 1500 and afloat <= trees / 100, "%d trees stand on the ground (%d do not)" % [trees, afloat])
 	check(in_way <= trees / 100, "and leave room to walk (%d on a footpath)" % in_way)
 	check(rails > 100 and barred.is_empty(), "%d railings, and none bars a footpath (wrong: %s)" % [rails, barred])

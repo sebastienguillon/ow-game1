@@ -1,13 +1,23 @@
 # Runs the groups of tests/test_all.gd side by side, a few at a time, at low priority.
-# Usage: run_tests.ps1 [-Only traffic,crowd] [-Jobs 4]
+# Usage: run_tests.ps1 [-Only traffic,crowd] [-Jobs 4] [-Slowest 5]
 # Only one run at a time on this PC: a second one waits, whichever checkout of the game it starts from.
-param([string[]]$Only = @(), [int]$Jobs = 4)
+param([string[]]$Only = @(), [int]$Jobs = 4, [int]$Slowest = 5)
 $root = Split-Path $PSScriptRoot
 $godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
-$groups = 'paris', 'traffic', 'crowd', 'streaming', 'rolltop', 'fiesta', 'gs', 'peugeot504', 'coupe', 'solara', 'landau', 'w123', 'j7', 'renault5', 'renault9', 'renault11', 'saab99', 'golf1', 'laureate', 'e21', 'targa', 'bx', 'cinquecento', 'v8gt', 'hatch205', 'player', 'city', 'game', 'demo', 'people', 'look', 'sounds', 'city_sounds', 'budgets', 'distribution', 'paint'
+# Each line is one process, the longest first: started last, a long one would keep the others waiting. Starting Godot takes 4 s, so the
+# short groups share one. A failed check says which car it was.
+$groups = @(
+    'paris_places', 'paris', 'paris_map', 'demo', 'city_sounds', 'game', 'streaming'
+    'rolltop,fiesta,gs,peugeot504,coupe,solara,landau,w123,j7,renault5,renault9'
+    'renault11,saab99,golf1,laureate,e21,targa,bx,cinquecento,v8gt,hatch205'
+    'budgets,distribution'
+    'sounds', 'traffic', 'crowd', 'people'
+    'look,player,city,paint'
+)
 $Only = @($Only -split ',' | Where-Object { $_ })
-if ($Only) { $groups = @($groups | Where-Object { $Only -contains $_ }) }
-if (-not $groups) { Write-Host "No such test group: $Only"; exit 1 }
+$unknown = @($Only | Where-Object { ($groups -join ',').Split(',') -notcontains $_ })
+if ($unknown) { Write-Host "No such test group: $unknown"; exit 1 }
+if ($Only) { $groups = @($groups | ForEach-Object { @($_.Split(',') | Where-Object { $Only -contains $_ }) -join ',' } | Where-Object { $_ }) }
 # A run keeps all cores busy and takes up to 6 GB of memory. Two at once can run out of it, and 'streaming' falls behind.
 # Windows gives a mutex back by itself when its process is killed, so nothing is left to clean up.
 $lock = [Threading.Mutex]::new($false, 'Global\ow-game1-tests')
@@ -30,6 +40,7 @@ try {
     New-Item -ItemType Directory -Force $logs | Out-Null
     $queue = [Collections.Queue]::new(@($groups))
     $running = @(); $done = @()
+    $clock = [Diagnostics.Stopwatch]::StartNew()      # without the wait for another run
     while ($queue.Count -or $running) {
         while ($queue.Count -and $running.Count -lt $Jobs) {
             $g = $queue.Dequeue()
@@ -57,7 +68,11 @@ try {
         elseif ($errors -match 'SCRIPT ERROR|Failed to load script') { $failed++; Write-Host "  group '$g' failed: script errors" }
     }
     Remove-Item -Recurse -Force $logs
-    Write-Host "`n$ok checks passed, $failed of $($groups.Count) groups failed"
+    Write-Host "`nSlowest groups:"
+    $done | Sort-Object { $_.Process.ExitTime - $_.Process.StartTime } -Descending | Select-Object -First $Slowest | ForEach-Object {
+        Write-Host ('  {0,4:N0} s  {1}' -f ($_.Process.ExitTime - $_.Process.StartTime).TotalSeconds, $_.Name)
+    }
+    Write-Host "`n$ok checks passed, $failed of $($groups.Count) processes failed, $([int]$clock.Elapsed.TotalSeconds) s"
 }
 finally { $lock.ReleaseMutex(); $lock.Dispose() }
 exit $failed
