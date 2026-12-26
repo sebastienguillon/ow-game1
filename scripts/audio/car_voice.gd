@@ -154,9 +154,10 @@ func play(delta: float, speed: float, throttle: float, backwards: bool, airborne
 	loop(_road, pow(fast / 30.0, 1.4) * level * (0.0 if airborne else 1.0), muffled)
 	_road.pitch_scale = (0.62 + 0.38 * fast / 20.0) * pitch
 	_slide = lerpf(_slide, slide, 1.0 - exp(-(22.0 if slide > _slide else 9.0) * delta))
-	loop(_skid, _slide * level, muffled)
+	var squeal := pow(clampf((_slide - 0.22) / 0.78, 0.0, 1.0), 1.5)
+	loop(_skid, squeal * level, muffled)
 	if _skid.playing:
-		_skid.pitch_scale = (0.86 + 0.2 * _slide + 0.004 * fast) * pitch
+		_skid.pitch_scale = (0.92 + 0.14 * squeal + 0.003 * fast) * pitch
 	if _reverse != null:
 		var rev := clampf(fast / 8.0, 0.0, 1.0) if backwards and fast > 0.35 else 0.0
 		loop(_reverse, rev * 0.45 * level, muffled)

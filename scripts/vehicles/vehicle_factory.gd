@@ -72,7 +72,7 @@ const PRESETS := {
 		"grip_f": 1.43, "grip_r": 1.45, "steer": 32.0, "drive": "rwd",
 		"idle": 950.0, "redline": 7700.0, "gears": [19.5, 31.0, 43.0, 57.0, 73.0],
 		"sound": "flatv8", "loops": [950, 1800, 3100, 5000, 7400],
-		"horn": "italian", "door": "landau", "starter": "exotic", "pitch": 1.0, "tone": 7800.0, "crackle": 0.90,
+		"horn": "italian", "door": "landau", "starter": "exotic", "pitch": 1.0, "tone": 5600.0, "crackle": 0.90,
 	},
 	# Early BX with long travel and self-levelling suspension.
 	"bx": {
@@ -132,7 +132,7 @@ const PRESETS := {
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 36.0, "drive": "rwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [14.0, 25.0, 37.0, 53.0],
 		"sound": "tourer4", "loops": [800, 1450, 2400, 3800, 5700],
-		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.97, "tone": 3700.0,
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.97, "tone": 4800.0,
 	},
 	# Peugeot J7 panel van
 	"j7": {
@@ -281,7 +281,7 @@ const PRESETS := {
 		"grip_f": 1.3, "grip_r": 1.27, "steer": 38.0, "drive": "rwd",
 		"idle": 650.0, "redline": 4600.0, "gears": [17.0, 29.0, 45.0, 66.0],
 		"sound": "landau", "loops": [650, 1150, 1900, 2900, 4300],
-		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 1.0, "tone": 3800.0,
+		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 1.0, "tone": 4800.0,
 	},
 }
 

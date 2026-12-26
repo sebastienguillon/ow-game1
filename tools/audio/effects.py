@@ -313,7 +313,7 @@ def starter(seed, presses, pitch, length, geared=False):
 
 
 SOUNDS = {
-    "roll": roll, "wind": wind, "skid": skid, "scrape": scrape, "reverse": reverse_whine,
+    "roll": roll, "wind": wind, "scrape": scrape, "reverse": reverse_whine,   # skid is cut from a CC0 recording in recorded.py
     "hit1": crash(201, .0), "hit2": crash(202, .12), "hit3": crash(203, .25),
     "crash1": crash(204, .7, .6), "crash2": crash(205, 1.0, 1.0), "bump": bump,
     "pop1": overrun_pop(221, .2), "pop2": overrun_pop(222, .55), "pop3": overrun_pop(223, .85),
