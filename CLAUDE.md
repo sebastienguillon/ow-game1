@@ -185,9 +185,12 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 - Steps, knocks and other blows built from a few ringing tones sound like toys ("chopsticks hitting a piece of tupperware"): one note
   stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
   the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
-- **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
-  `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
-  checks the loops and the gears.
+- **A new car needs a fitting sound profile**: pick one of the engine families in `ENGINES` (`tools/audio/engines.py`,
+  5 RPM anchors each — `rolltop`, `twin500`, `small4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v8sport`,
+  `landau`) or add a new family if the real engine's cylinder layout/architecture is distinct. In `VehicleFactory.PRESETS`,
+  set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `effects.py`, and
+  optional zero-cost per-car shaping (`pitch`, `tone`, `crackle`), plus `idle`, `redline` and `gears`. A test checks
+  every loop seam, whole-turn sync, horn/door/starter presence and gear progression.
 - The loops of an engine play in step in one `AudioStreamSynchronized`, so each must hold whole turns of the engine at
   `REFERENCE` rpm. Four samples of the start follow the end of every loop, because the player reads a little further.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
@@ -299,11 +302,15 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   where the nose is raked or swept, and skewed the Renault 11's. A lamp that looks like a wedge means the nose is wrong: the BX's face had to be raked up to a sharp bonnet edge first.
   A grille's shell stands 1 to 2 cm ahead of the lamps, not 4, with its bars in a hollow of the body (`pocket`). Hollow the body behind grilles and lamps anyway:
   in the `mid` version its paint breaks through thin panels.
+- The tail of a square car is straight: let the roof's crown run out evenly down the rear window (`top` in `bx.py`), bow the end panel by 1 cm and not by 7, and take the centre line
+  straight to the edge instead of rounding it off. The BX's drooped and curved all around until 2026-12-26, which its side view didn't show: look from a rear quarter and from above.
+  `wrap` folds rows that lie deeper than the radius of a crisp corner; sweep such a bumper with corners of its own for every row (`around_tail`).
 - Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
   and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
   and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
   Side photos say nothing about width: every side view of the Renault 5 matched while its cabin was 5 cm too wide on each side. Mark the corners of the side windows, the door
-  button and the bonnet's joint in the quarter photos too, and look at the outline of the far side there.
+  button and the bonnet's joint in the quarter photos too, and look at the outline of the far side there. The car is symmetrical: a corner of the tail marked on both sides of
+  a left and a right quarter photo is seen four times, which gives its place and the depth that landmarks on one side leave open.
 - Flush lamps (`face` in `r5.py`): one dark hollow behind lamps and grille together, the glass 4 to 5 mm below the skin, and a frame of a few tenths of a millimetre. A plastic bumper that wraps around is a
   thin skin on a grid (`Bumper` in `r5.py`: outline from above, profile, height of the ends, hollows for lamps), not a bar with things stuck on it.
 - **Every car wears its real badges** (the owner's decision, 2026-12-25; before that they were plain bars and rings): the maker's emblem, name, model and trim

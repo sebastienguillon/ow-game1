@@ -31,6 +31,7 @@ SOURCES = {
     "sparrow1.oga": COMMONS + "Joseph%20Sardin%20-%20Passer%20domesticus%20tschilp%20call.oga", "sparrow2.ogg": COMMONS + "House%20Sparrow.ogg",
     "sparrow3.ogg": COMMONS + "Passer%20domesticus.ogg", "pigeon1.ogg": COMMONS + "Ringeltaube%20%28ruft%29.ogg",
     "leather.flac": ARCHIVE + "Red_Library_Footsteps_4/R27-45-Footsteps%20on%20Hard%20Surface.flac", "gravel.flac": ARCHIVE + "Red_Library_Footsteps_4/R19-18-Footsteps%20on%20Gravel%20Path.flac",
+    "skid.flac": ARCHIVE + "Red_Library_Cars_1/R03-19-Old%20Auto%20Tire%20Skid.flac",
     "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}
@@ -288,7 +289,27 @@ def on_grass(k):
     return lambda: on_ground(step_of("Fantozzi-Sand%s.flac" % SINGLE[k], 0, .34), -32, 2600, 6)
 
 
+def tire_skid():
+    """Seamless loop cut from two real classic-car tire screeches (USC Red Library, CC0)."""
+    a = part("skid.flac", 3.15, 5.10)
+    b = part("skid.flac", 0.68, 1.53)
+    xf = int(0.24 * RATE)
+    n = len(a) + len(b) - 2 * xf
+    out = np.zeros(n)
+    w = np.sin(np.linspace(0.0, np.pi / 2.0, xf))
+    for clip, pos in ((a, 0), (b, len(a) - xf)):
+        c = clip.copy()
+        c[:xf] *= w
+        c[-xf:] *= w[::-1]
+        idx = (pos + np.arange(len(c))) % n
+        np.add.at(out, idx, c)
+    f = freqs(n, RATE)
+    out = apply(out, high(f, 380, 2) * low(f, 7500, 1))
+    return soft(leveled(out, -18.5, RATE)), RATE, True
+
+
 SOUNDS = {
+    "skid": tire_skid,
     **{"step_sole%d" % (k + 1): on_stone(k, True) for k in range(len(LEATHER))}, **{"step_soft%d" % (k + 1): on_stone(k, False) for k in range(6)},
     **{"step_gravel%d" % (k + 1): on_gravel(k) for k in range(len(GRAVEL))}, **{"step_grass%d" % (k + 1): on_grass(k) for k in range(6)},
     **{"sparrow%d" % (k + 1): chirp(*c) for k, c in enumerate(CHIRPS)}, "pigeon1": coo(2.33, 5.25), "pigeon2": coo(5.17, 8.55),

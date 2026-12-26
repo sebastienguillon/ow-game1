@@ -467,10 +467,112 @@ func _test_player() -> void:
 	check(absf(p.global_position.y - City.CURB_H) < 0.02 and p.global_position.z < -16.0, "player steps up a curb (y %.2f)" % p.global_position.y)
 	slab.queue_free()
 
-	# A car driving into a standing player knocks them down and keeps going.
-	p.teleport(Vector3(80.0, 0.0, -60.0))
+	# Sprinting straight into a parked car stops abruptly with recoil, without falling or sprinting in place.
+	var parked := VehicleFactory.create("fiesta", Color.WHITE)
+	world.add_child(parked)
+	parked.place(Vector3(80.0, parked.ride_height, -35.0), Vector3.RIGHT)
+	parked.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -20.0))
+	var bump_hits := [0]
+	var bump_cb := func(_at: Vector3, _s: float, on_car: bool) -> void:
+		if on_car:
+			bump_hits[0] += 1
+	p.bumped.connect(bump_cb)
+	var fell_on_parked := false
+	var saw_recoil := false
+	var saw_jolt := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 180:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_on_parked = true
+		if p.recoil > 0.0:
+			saw_recoil = true
+		if p.visual._tilt.length() > 0.04:
+			saw_jolt = true
+	var held_clip := p.visual.clip
+	var held_speed := Vector2(p.velocity.x, p.velocity.z).length()
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	p.bumped.disconnect(bump_cb)
+	check(not fell_on_parked and p.grounded, "sprinting into a parked car never knocks the player down")
+	check(saw_recoil and saw_jolt and bump_hits[0] == 1 and held_speed < 0.5 and held_clip == "idle",
+		"running into a parked car stops abruptly with a single braced recoil (bumps %d, clip %s)" % [bump_hits[0], held_clip])
+
+	# Jumping from the ground onto a parked car, then from car to car, keeps the player upright.
+	var parked_b := VehicleFactory.create("peugeot504", Color.WHITE)
+	world.add_child(parked_b)
+	parked_b.place(Vector3(80.0, parked_b.ride_height, -38.8), Vector3.RIGHT)
+	parked_b.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -32.2))
+	await frames(5)
+	var fell_jumping := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 80:
+		if i == 16:
+			Input.action_press("jump")
+		elif i == 20:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.y > 0.7 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(p.global_position.y > 0.7 and p.grounded and not fell_jumping,
+		"jumping from the ground onto a parked car lands upright (y %.2f)" % p.global_position.y)
+
+	p.teleport(Vector3(80.0, 1.5, -35.0))
+	await frames(20)
+	var start_roof_y := p.global_position.y
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 110:
+		if i == 12:
+			Input.action_press("jump")
+		elif i == 15:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.z < -38.3 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(start_roof_y > 1.0 and p.global_position.y > 0.8 and p.global_position.z < -37.2 and p.grounded and not fell_jumping,
+		"jumping from car to car lands upright without falling (y %.2f -> %.2f, z %.1f)" % [start_roof_y, p.global_position.y, p.global_position.z])
+	parked.queue_free()
+	parked_b.queue_free()
+	await frames(2)
+
+	# A slow rolling car nudges the player on their feet without knocking them down.
+	p.teleport(Vector3(80.0, 0.0, -35.0))
 	var v := VehicleFactory.create("landau", Color.WHITE)
 	world.add_child(v)
+	v.place(Vector3(80.0, 0.6, -20.0), Vector3.FORWARD)
+	await frames(15)
+	var fell_slow := false
+	var nudged := false
+	for i in 300:
+		v.throttle = clampf((3.8 - v.forward_speed) * 0.4, 0.0, 0.5)
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_slow = true
+		if p.recoil > 0.0:
+			nudged = true
+		if v.global_position.z < -38.0:
+			break
+	check(not fell_slow and nudged and p.grounded, "a slow rolling car nudges the player aside without knocking them down")
+
+	# A fast car driving into a standing player knocks them down and keeps going.
+	p.teleport(Vector3(80.0, 0.0, -60.0))
 	v.place(Vector3(80.0, 0.6, 0.0), Vector3.FORWARD)
 	await frames(20)
 	var before := 0.0
@@ -546,8 +648,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
-	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "coupe",
-		"the starter Solara uses the four-cylinder sound set")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "tourer4",
+		"the starter Solara uses the touring four-cylinder sound set")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -564,7 +666,30 @@ func _test_game() -> void:
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
-	check(p.grounded, "and lands on their feet")
+	check(p.grounded and p.stun == 0.0 and p.global_position.y < v.global_position.y + 0.5, "and lands on their feet beside the door without falling")
+
+	# Exiting a moderately moving car (~36 km/h) stumbles upright to an abrupt stop instead of falling.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 10.0
+	game._toggle_vehicle()
+	var fell_mod := p.stun > 0.0
+	var stumbled_mod := p.recoil > 0.0
+	for i in 40:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_mod = true
+	check(not fell_mod and stumbled_mod and p.grounded, "getting out at moderate speed (36 km/h) braces to a stop without falling")
+
+	# Exiting at extreme speed (> 54 km/h) still tumbles and falls.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 20.0
+	game._toggle_vehicle()
+	await frames(5)
+	check(p.stun > 0.0, "bailing out at extreme speed (72 km/h) still knocks the player down")
+	p.stun = 0.0
+	await frames(20)
 
 	# Carjacking: take a traffic car that has a driver, and nobody waiting in front of it.
 	var taken: AIDriver = null
@@ -728,7 +853,7 @@ func _test_paris() -> void:
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
 	check(v != null and v.preset == "fiesta" and v.front_drive and not v.rear_drive
-			and game.sounds.own.sound_set == "coupe", "and gets in the front-drive Mk1 Fiesta with four-cylinder audio")
+			and game.sounds.own.sound_set == "small4", "and gets in the front-drive Mk1 Fiesta with small four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
@@ -911,11 +1036,21 @@ func _visit(game: Node, at: Vector2) -> Vector3:
 	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
 	game.player.teleport(to)
 	var n := 0
-	while n < 1200 and (n < 60 or game.chunks.pending() > 0):
+	while n < 3000 and (n < 60 or game.chunks.pending() > 0 or _settling(game, to)):
 		await process_frame
 		n += 1
 	await frames(30)
 	return to
+
+
+## True while a chunk around `at` has no collision yet. It comes after the chunk itself, in what is left of each frame's time budget:
+## on a busy PC the ground 150 m away can still be missing when nothing is `pending` any more.
+func _settling(game: Node, at: Vector3) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if game.chunks.is_coming_at(at + Vector3(dx, 0.0, dz) * City.CHUNK):
+				return true
+	return false
 
 
 ## At both ends of the map every chunk is drawn once: as it is, or as it looks from afar.
@@ -1190,17 +1325,21 @@ func _barred(game: Node, ways: Array, wide: float, steep := 0.35) -> Array:
 			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN, Layers.WORLD)
 			var hit := space.intersect_ray(ray)
 			if hit.is_empty():
-				barred.append(at.round())
+				barred.append("%s: no ground, solid %s, player at %s" % [at.round(), game.chunks.is_loaded_at(at), game.player.global_position.round()])
 				break
 			var y: float = hit["position"].y
 			var stop := absf(y - last) > steep
+			var why := "a step of %.2f m" % (y - last)
 			if not is_nan(last) and not stop:
 				var side := (to - from).normalized().cross(Vector3.UP) * wide
 				for q: Vector3 in [Vector3.ZERO, side, -side]:
 					var back := from.move_toward(to, i - 1) + q
-					stop = stop or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD)).is_empty()
+					var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD))
+					if not wall.is_empty():
+						stop = true
+						why = "a wall at %s (%s)" % [wall["position"], wall["collider"]]
 			if stop:
-				barred.append(at.round())
+				barred.append("%s: %s" % [at.round(), why])
 				break
 			last = y
 	return barred
@@ -1684,8 +1823,9 @@ func _test_sounds() -> void:
 	Sound.prepare()
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
-		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
-		var samples: String = VehicleFactory.PRESETS[kind].get("sound", kind)
+		var preset: Dictionary = VehicleFactory.PRESETS[kind]
+		var loops: Array = preset["loops"]
+		var samples: String = preset.get("sound", kind)
 		var titles := [samples + "_idle"]
 		for k in range(1, loops.size()):
 			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
@@ -1695,8 +1835,18 @@ func _test_sounds() -> void:
 			var cycles := w.loop_end / (w.mix_rate * 120.0 / CarVoice.REFERENCE)
 			if w.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(cycles - roundf(cycles)) > 1e-4 or _seam(w) > 1.0:
 				bad.append(title)
-	for title: String in ["roll", "wind", "skid", "scrape", "horn_rolltop", "horn_coupe", "horn_landau"]:
+		var horn_title := "horn_" + String(preset.get("horn", samples))
+		var door_title := "door_" + String(preset.get("door", samples))
+		var starter_title := "starter_" + String(preset.get("starter", samples))
+		for req: String in [horn_title, door_title, starter_title]:
+			if not Sound._files.has(req):
+				bad.append(req)
+	for title: String in ["roll", "wind", "skid", "scrape", "reverse",
+			"horn_rolltop", "horn_small", "horn_coupe", "horn_german", "horn_italian", "horn_van", "horn_landau"]:
 		if Sound.file(title).loop_mode != AudioStreamWAV.LOOP_FORWARD or _seam(Sound.file(title)) > 1.0:
+			bad.append(title)
+	for title: String in ["pop", "shift"]:
+		if Sound.count(title) < 2:
 			bad.append(title)
 	check(bad.is_empty(), "every loop runs into its start without a click, in whole turns of the engine %s" % [bad])
 
@@ -1911,6 +2061,11 @@ func _check_own_car() -> void:
 	sounds.horn = false
 	await frames(3)
 	check(not sounds._horn.playing, "and stops")
+	v.place(Vector3(0.0, v.ride_height, 0.0), Vector3.FORWARD)
+	v.linear_velocity = Vector3.ZERO
+	v.brake_input = 1.0
+	await frames(60)
+	check(v.reversing and sounds.own._reverse.playing, "reversing produces straight-cut reverse gear whine")
 	v.reset_inputs(true)
 	v.occupied = false
 	sounds.leave(v)
