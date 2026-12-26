@@ -67,25 +67,6 @@ def leveled(x, level, rate=RATE):
     return x * db(level - loudness(x, rate))
 
 
-def balance(x, wanted, amount=.85, lowest=0.0, fading=0.0, rate=RATE):
-    """Corrects the balance of low and high notes towards `wanted`: {Hz: dB per third of an octave}.
-    Works on broad bands, so single notes and narrow resonances stay. Below `lowest` Hz it lifts nothing,
-    and turns down by `fading` dB per octave."""
-    f = freqs(len(x), rate)
-    spectrum = np.fft.rfft(x)
-    edges = 20.0 * 2.0 ** (np.arange(0, 24 * 10 + 1) / 24.0)
-    power = np.histogram(f, edges, weights=np.abs(spectrum) ** 2)[0]
-    reach = np.exp(-0.5 * (np.arange(-36, 37) / 24.0 / .30) ** 2)
-    now = 10.0 * np.log10(np.convolve(power, reach, "same") + 1e-12)
-    mid = np.log2(np.sqrt(edges[1:] * edges[:-1]))
-    goal = np.interp(mid, np.log2(list(wanted)), list(wanted.values()))
-    fix = (goal - now) * amount
-    first = np.searchsorted(mid, np.log2(max(lowest, 20.0)))
-    fix[:first] = np.minimum(fix[:first], fix[first] - fading * (mid[first] - mid[:first]))
-    fix -= fix.max()
-    return np.fft.irfft(spectrum * db(np.interp(np.log2(np.maximum(f, 1.0)), mid, fix)), len(x))
-
-
 def noise(rng, n):
     return rng.standard_normal(n)
 

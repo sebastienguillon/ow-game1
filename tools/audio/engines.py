@@ -1,486 +1,558 @@
-"""Makes the engine loops of the cars: assets/sounds/<engine>_<layer>.wav.
+"""Makes the engine loops of the cars from recordings of real ones: assets/sounds/<engine>_<layer>.wav.
 
   tools/paris/.venv/Scripts/python.exe tools/audio/engines.py [engine ...] [--out folder]
 
-Nothing is recorded: the sound is worked out from how each engine is built. For every cylinder, the gas
-that leaves and enters is followed through one cycle (pressure, piston, valves). Those pulses go through
-the exhaust pipes and mufflers as sound waves, and out of the tailpipe. Intake, valve gear, fan, gears and
-the rush of gas are added on top, each at a level set by ear weight. Last comes the grain: gas noise that
-swells with every pulse. Real engines are mostly noise above about 500 Hz; without it they sound like a buzzer,
-while sports/exotic DOHC and straight-six engines keep stronger coherent harmonics so they sing at high RPM.
+The recordings are CC0 (docs/CREDITS.md) and are downloaded the first time (recorded.py). Each one is a car that drives or revs.
+SWEEPS says where in it the engine pulls or coasts, and roughly how fast it turns. From there on:
 
-Each engine has loops for five engine speeds, on the throttle ("on") and off it ("off"). The game plays
-all of them at once, in step, and turns up the ones that fit (scripts/audio/car_voice.gd). For that,
-every cycle has a whole number of samples, and the sample rate written in the file is such that all
-loops turn at REFERENCE rpm: the player's pitch is then rpm / REFERENCE for all of them.
+  1. `crank` follows the engine through the sweep, to a few degrees of crank angle: the firing order and its multiples must fit.
+  2. The sound is unrolled, so that every engine cycle (two turns) has the same number of samples: a sweep becomes a steady speed.
+     Sounds that belong to the car and not to the engine speed (pipes, muffler, body) would shift with it: `unshift` puts them back.
+  3. `joined` puts runs of whole cycles together, each where it fits best, until the loop is long enough, and the end into the start.
+     `steady` keeps its balance the same all the way.
+  4. Microphones hung under a bonnet, at a bumper or in a cabin. What was muffled gets its treble from another recording (`air`), and
+     `behind` draws all of them towards what one hears behind a car. `voice` is what is left to the taste.
+
+Each engine has loops for five engine speeds, on the throttle ("on") and off it ("off"). The game plays all of them at once, in
+step, and turns up the ones that fit (scripts/audio/car_voice.gd). For that, every cycle has a whole number of samples, all loops
+begin at the same crank angle, and the sample rate written in the file is such that all of them turn at REFERENCE rpm: the
+player's pitch is then rpm / REFERENCE for all.
+
+An earlier version worked the sound out from the gas in the pipes (git: 6aa14cfd9). It never lost the ring of an electric toy.
 """
+import hashlib
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from soundkit import (RATE, OUT, apply, balance, band, bell, db, freqs, high, leveled, low, noise,
-                      resonance, save, soft, wander)
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import resample_poly
+from recorded import RAW, part
+from soundkit import RATE, OUT, a_weight, apply, bell, db, freqs, high, leveled, loudness, low, save, soft
 
 REFERENCE = 1500.0
-SECONDS = 3.0
-GAS = 287.0
-AIR = 101325.0
+SECONDS, IDLE_SECONDS = 3.2, 5.0
+
+# --- Where the engines are heard -------------------------------------------------------------------------
+
+# Recording, "on" (pulls), "off" (coasts, or turns without load) or "idle", then moments (s) and engine speeds (rpm) there. The
+# speeds were read from spectrograms: they must be right to a tenth, `crank` does the rest.
+SWEEPS = {
+    # Renault 19 with the Cléon C2J, the 1.4 of the R9, the R11 and the late R5: microphone under the bonnet.
+    "cleon": [
+        ("r19_a.mp3", "idle", 0.1, 780, 2.95, 780),
+        ("r19_b.mp3", "on", 10.2, 1420, 12, 2020, 14, 2180, 17, 3000, 20.2, 4090), ("r19_b.mp3", "on", 26.4, 3050, 30, 3840, 32, 3990, 39.2, 5600),
+        ("r19_b.mp3", "on", 54, 1330, 58, 2100, 62, 3270, 66, 4440, 69.4, 5180), ("r19_b.mp3", "on", 78.2, 2220, 82, 3500, 85, 4130),
+        ("r19_b.mp3", "on", 98.6, 3560, 103, 5000, 107.8, 5930), ("r19_b.mp3", "on", 120.2, 2220, 124, 3950, 128, 5220, 132.8, 6060),
+        ("r19_a.mp3", "on", 41.5, 3480, 43.3, 6180), ("r19_a.mp3", "on", 44.7, 3700, 49.5, 5880),
+        ("r19_b.mp3", "off", 39.5, 5540, 43, 4100, 47, 2300), ("r19_b.mp3", "off", 47.2, 2260, 51, 2250, 53.4, 1320),
+        ("r19_b.mp3", "off", 86, 4120, 88.8, 3250), ("r19_b.mp3", "off", 108.2, 5900, 111, 4400, 113.5, 3570),
+        ("r19_b.mp3", "off", 133.3, 6020, 137, 4350, 141, 2500, 145.2, 960)],
+    # Ford Escort of 1985, a telephone in the car: full throttle through the gears.
+    "escort": [
+        ("escort_rev.mp3", "idle", 6.2, 1120, 8.6, 1110),
+        ("escort_pull.mp3", "on", 15.9, 3700, 17.4, 5000, 19, 6550), ("escort_pull.mp3", "on", 19.9, 4000, 25.2, 6180),
+        ("escort_pull.mp3", "on", 25.95, 4000, 33.9, 5180), ("escort_pull.mp3", "on", 34.6, 3680, 48.1, 4390),
+        ("escort_town.mp3", "on", 21.1, 3000, 23, 4900), ("escort_town.mp3", "on", 31.6, 1520, 34, 2350, 36.8, 3080),
+        ("escort_town.mp3", "on", 45.2, 1480, 47.4, 2650, 49.4, 4650), ("escort_town.mp3", "on", 75.3, 2180, 77, 4320),
+        ("escort_town.mp3", "off", 24.2, 2850, 27, 2520, 30.4, 1500), ("escort_town.mp3", "off", 37.4, 3080, 40, 2650, 43.8, 1370),
+        ("escort_town.mp3", "off", 59.4, 3600, 62.5, 1900), ("escort_town.mp3", "off", 78.2, 2580, 85, 2450, 87, 2050)],
+    # Peugeot 404 of 1964, 25 cm from the exhaust: the engine of the J7, and the one the 504's grew from.
+    "p404": [
+        ("p404.mp3", "idle", 10.2, 1125, 12.1, 1125),
+        ("p404.mp3", "on", 24, 1450, 26, 1520, 28.1, 2880), ("p404.mp3", "on", 29.5, 1530, 34, 2200, 38.7, 2570), ("p404.mp3", "on", 60, 1380, 62, 2280, 65, 2940),
+        ("p404.mp3", "on", 217.2, 1550, 220.2, 3150), ("p404.mp3", "on", 222, 1700, 226.8, 3230), ("p404.mp3", "on", 272.3, 1500, 275, 2500, 278.4, 3300),
+        ("p404.mp3", "on", 85, 1950, 89, 2140), ("p404.mp3", "on", 119.5, 2300, 123, 2740),
+        ("p404.mp3", "off", 40.2, 1560, 53, 1590), ("p404.mp3", "off", 66.4, 1780, 74, 1790), ("p404.mp3", "off", 77.5, 1530, 79.5, 1500), ("p404.mp3", "off", 28.35, 2850, 29.1, 1700),
+        ("p404.mp3", "off", 92, 2050, 98, 2240), ("p404.mp3", "off", 110, 2060, 118, 2230), ("p404.mp3", "off", 228.5, 2030, 240, 2180, 260, 2120), ("p404.mp3", "off", 265.9, 1720, 268.8, 1180)],
+    # MGB of 1974, microphone on the rear bumper.
+    "mgb": [
+        ("mgb.mp3", "idle", 14, 1050, 42, 1060),
+        ("mgb.mp3", "on", 50.1, 1880, 52.5, 3050), ("mgb.mp3", "on", 53.8, 1980, 56, 2950), ("mgb.mp3", "on", 61.6, 1580, 64, 2550, 66.6, 3720),
+        ("mgb.mp3", "on", 68.1, 2330, 69.9, 2530), ("mgb.mp3", "on", 74.9, 1900, 78.5, 3400), ("mgb.mp3", "on", 104, 1400, 107.7, 3060), ("mgb.mp3", "on", 109, 1950, 111, 2270), ("mgb.mp3", "on", 122.8, 1830, 126.6, 2650),
+        ("mgb.mp3", "off", 81, 2200, 84, 2380, 90, 2380, 96.5, 2230), ("mgb.mp3", "off", 57.2, 3150, 58.8, 2300), ("mgb.mp3", "off", 100.9, 2100, 103, 1410),
+        ("mgb.mp3", "off", 112.5, 2280, 115.5, 2080, 117.3, 1400), ("mgb.mp3", "off", 126.9, 2600, 129.4, 1500)],
+    # Citroën 2CV: at the road, and in the car.
+    "twocv": [
+        ("twocv_road.mp3", "on", .05, 5030, 3.55, 6170), ("twocv_road.mp3", "on", 4.75, 4310, 7.65, 4690),
+        ("twocv_car.mp3", "on", 29, 3420, 38, 3750), ("twocv_car.mp3", "on", 70, 3800, 100, 4250), ("twocv_car.mp3", "on", 126, 4320, 133.5, 4630),
+        ("twocv_car.mp3", "off", 10.5, 4080, 20.5, 4060), ("twocv_car.mp3", "off", 40, 3780, 60, 3690)],
+    # A BMW R 1150 GS. Its engine is built like the 2CV's: two cylinders face to face, cooled by air, one firing per turn.
+    "boxer": [("boxer.mp3", "idle", 12.5, 1225, 31, 1240), ("boxer.mp3", "on", 35.3, 1920, 39.6, 1900), ("boxer.mp3", "off", 35.3, 1920, 39.6, 1900)],
+    # Fiat 500 of 1971 driving away.
+    "fiat": [("fiat500.mp3", "on", 5.6, 2820, 7, 3080, 10.3, 4620), ("fiat500.mp3", "on", 13, 2650, 15, 3600, 18.4, 4700)],
+    # A BMW F 800 GS: two cylinders side by side that rise together, like those of the 500.
+    "parallel": [
+        ("parallel.mp3", "idle", 28.5, 1390, 37, 1380), ("parallel.mp3", "idle", 48.5, 1380, 70, 1380), ("parallel.mp3", "on", 38.7, 3660, 42.6, 3900),
+        ("parallel.mp3", "off", 180.35, 6700, 181.4, 1300), ("parallel.mp3", "off", 185.9, 7100, 187.1, 1300), ("parallel.mp3", "off", 187.75, 5900, 188.7, 1300),
+        ("parallel.mp3", "off", 190.5, 4600, 196, 4650), ("parallel.mp3", "off", 197, 4000, 198.9, 3950), ("parallel.mp3", "off", 38.7, 3660, 42.6, 3900)],
+    # Volkswagen Beetle, from the road and in it; and one that idles.
+    "beetle": [
+        ("beetle_idle.mp3", "idle", 2, 830, 40, 830),
+        ("beetle.mp3", "on", 33.1, 1980, 34.05, 2950), ("beetle.mp3", "on", 35.5, 1580, 37.5, 2300, 39.5, 2990), ("beetle.mp3", "on", 41.1, 1760, 45.2, 2190), ("beetle.mp3", "on", 60.6, 960, 63, 1850, 65.5, 2530),
+        ("beetle.mp3", "on", 77.2, 1590, 80.7, 2100), ("beetle.mp3", "on", 146, 1050, 149.7, 2700), ("beetle.mp3", "on", 188.5, 1330, 192, 1980, 196.7, 2380),
+        ("beetle.mp3", "off", 34.2, 2950, 34.8, 2150), ("beetle.mp3", "off", 39.7, 2930, 40.35, 1980), ("beetle.mp3", "off", 149.9, 2600, 150.6, 1850), ("beetle.mp3", "off", 197.3, 2330, 200, 1880),
+        ("beetle.mp3", "off", 200.5, 1870, 207, 1970), ("beetle.mp3", "off", 208.2, 1890, 211, 1830, 215.5, 1400), ("beetle.mp3", "off", 67.8, 1490, 76, 1510)],
+    # The straight six of a BMW 320 of 1988 revving: the engine of the 320 of 1977, with injection...
+    "bmw": [
+        ("bmw320.mp3", "idle", 2.6, 760, 5.6, 745),
+        ("bmw320.mp3", "on", 5.8, 900, 6.1, 1900), ("bmw320.mp3", "on", 6.85, 1360, 7.2, 2300), ("bmw320.mp3", "on", 14.9, 900, 15.15, 1700),
+        ("bmw320.mp3", "on", 7.7, 1850, 8.05, 2360, 8.3, 2060, 8.6, 2400, 8.8, 2160, 9.05, 2500, 9.25, 2200, 9.5, 2360, 9.7, 2100, 9.9, 2400),
+        ("bmw320.mp3", "on", 16.9, 1800, 17.2, 2500, 17.4, 2240, 17.9, 3160, 18.6, 3000, 19, 3500),
+        ("bmw320.mp3", "off", 9.95, 2360, 10.5, 1700, 11.2, 1200, 12, 840), ("bmw320.mp3", "off", 19.05, 3500, 20, 2240, 21, 1300, 22, 840)],
+    # ...and a race car's under full load.
+    "racer6": [("racer6.mp3", "on", 52.2, 5400, 53.5, 5950), ("racer6.mp3", "on", 56, 4000, 57.9, 6450), ("racer6.mp3", "off", 53.9, 4750, 55, 3900)],
+    # Ferrari 360 Spider, right above its V8, which fires left and right in turn like the 308's.
+    "ferrari": [
+        ("ferrari.mp3", "idle", 19, 1100, 25.8, 1095),
+        ("ferrari.mp3", "on", 6.7, 1400, 7.3, 2650, 8.35, 2830), ("ferrari.mp3", "on", 8.36, 2900, 8.65, 4350), ("ferrari.mp3", "on", 10.7, 1130, 12.5, 1640, 13.9, 1650), ("ferrari.mp3", "on", 14, 1660, 15, 2300, 15.75, 2480),
+        ("ferrari.mp3", "off", 5.2, 3700, 6.3, 1500), ("ferrari.mp3", "off", 8.8, 4300, 9.9, 1700), ("ferrari.mp3", "off", 16.2, 4250, 17.4, 1650), ("ferrari.mp3", "off", 2.2, 1800, 4.3, 1030)],
+    # An Italian sports car pulling through its gears, for the speeds the 360 does not reach. It is a V10, whose two sides fire in turn
+    # as well. Counted as if eight firings were a cycle, five of those are four of its own: hence the number of cycles in `raw_loop`.
+    "v10": [
+        ("sports10.mp3", "on", .95, 2800, 1.9, 4950, 2.15, 5850, 2.65, 6300, 3.1, 7800, 3.6, 9750), ("sports10.mp3", "on", 3.9, 6900, 5.6, 9780), ("sports10.mp3", "on", 5.95, 7500, 7.85, 9330), ("sports10.mp3", "on", 8.15, 7440, 10, 8500),
+        ("sports10.mp3", "off", 10.3, 8370, 12, 7950, 13.9, 7010)],
+    # Mustang GT500: a V8 of 5.4 litres with four camshafts, 60 cc more than the Vantage's.
+    "mustang": [
+        ("mustang_c.mp3", "idle", 25.8, 690, 27.2, 683),
+        ("mustang_a.mp3", "on", 3.1, 1000, 5.8, 3270), ("mustang_a.mp3", "on", 7.7, 2180, 10.1, 3360), ("mustang_a.mp3", "on", 12.2, 2290, 18.3, 3470),
+        ("mustang_b.mp3", "on", 2.8, 1570, 5.1, 3350), ("mustang_b.mp3", "on", 7.4, 2280, 11.7, 3730), ("mustang_b.mp3", "on", 13.7, 2420, 17, 3000, 22.2, 3440), ("mustang_b.mp3", "on", 24, 2520, 26.5, 2730, 32, 2750),
+        ("mustang_a.mp3", "off", 29, 1640, 33, 1320, 38.5, 1130), ("mustang_c.mp3", "off", 22.5, 1080, 25, 760)],
+    # A Jaguar XK revving: a V8 of four litres, also with four camshafts.
+    "xk": [
+        ("xk.mp3", "idle", 53, 600, 71, 600),
+        ("xk.mp3", "on", 23.75, 3525, 24.5, 3960), ("xk.mp3", "on", 28.15, 975, 28.8, 3225), ("xk.mp3", "on", 29.6, 2610, 30.2, 2670), ("xk.mp3", "on", 31.7, 3110, 32.7, 3920),
+        ("xk.mp3", "off", 13, 3450, 14.2, 2100), ("xk.mp3", "off", 15.85, 3450, 17.8, 1650), ("xk.mp3", "off", 24.7, 3900, 26, 2625, 27.6, 1160), ("xk.mp3", "off", 33, 3900, 34.4, 2210, 35.8, 930),
+        ("xk.mp3", "off", 41.35, 3710, 43.2, 1650), ("xk.mp3", "off", 44.1, 3900, 45.4, 2250, 46.7, 1010), ("xk.mp3", "off", 48.2, 3750, 50, 2175, 51.4, 750)],
+    # An Australian V8 Supercar flat out, for the top of the range.
+    "supercar": [("supercar.mp3", "on", 0, 6700, .5, 7750, 1.15, 8650), ("supercar.mp3", "on", 1.5, 6750, 1.95, 7150)],
+    # Chevrolet Caprice (V8, 5 litres), a few metres away, and the idle of a Cadillac Eldorado of 1978 at the exhaust.
+    "caprice": [
+        ("cadillac.mp3", "idle", 23.5, 685, 36.4, 685),
+        ("caprice.mp3", "on", 10.9, 950, 12.4, 2020), ("caprice.mp3", "on", 60.1, 1035, 62, 1387, 64, 1522), ("caprice.mp3", "on", 55.7, 945, 59.8, 1000), ("caprice.mp3", "on", 49, 652, 53, 660),
+        ("caprice.mp3", "off", 13.2, 1500, 15.7, 922), ("caprice.mp3", "off", 16.5, 885, 26.5, 862), ("caprice.mp3", "off", 28, 750, 42.8, 750)],
+}
+CYLINDERS = {"twocv": 2, "boxer": 2, "fiat": 2, "parallel": 2, "bmw": 6, "racer6": 6, "ferrari": 8, "v10": 8, "mustang": 8, "xk": 8, "supercar": 8, "caprice": 8}      # the others have four
+
+
+MUFFLED = {"escort", "mgb", "mustang"}       # recorded in the cabin, or with the microphone wrapped up: nothing much above 700 Hz
 
 
 class Engine:
-    def __init__(self, **k):
-        self.balance_amt = 0.80
-        self.body_modes = ()
-        self.__dict__.update(k)
+    def __init__(self, speeds, takes, level_on, level_off, idle=None, air=None, voice={}, dull=0.0):
+        self.speeds, self.takes, self.level_on, self.level_off, self.idle, self.air, self.voice, self.dull = speeds, takes, level_on, level_off, idle or takes[0], air, voice, dull
 
 
-# Lengths in metres. `fires`: crank angle at which each cylinder fires. `banks`: which exhaust manifold it is on.
-# `idle`, `on`, `off`: how loud each part of the scale is, in dB per third of an octave.
-# `grain_on`, `grain`: how loud the gas noise is against the notes, in dB per frequency, on and off throttle.
-# `fading`: how fast the sound thins out below the firing note, in dB per octave.
-# `pipe`: the way from the manifold to the open air, as (length, diameter, wool), wool = how much it swallows.
+# `takes`: the recordings, the main one first; the others fill in the speeds it lacks. `idle`: whose idle. `air`: where the treble of a muffled one comes
+# from. `level_on`, `level_off`: loudness at each speed; the first is the idle's. `voice`: dB per frequency. `dull`: dB less per octave above 1 kHz.
 ENGINES = {
-    # 1. Citroen 2CV 6: 602 cc air-cooled flat-twin, one firing per turn: light, nasal and breathy, fan whirr.
-    "rolltop": Engine(
-        seed=11, fires=[0, 360], banks=[0, 0], bore=.074, stroke=.070, ratio=8.5, valve_in=.040, valve_ex=.034,
-        evo=140, evc=395, ivo=350, ivc=590, runners=[.55, .62], runner_d=.030, crossover=[0.0],
-        pipe=[(.35, .036, 0), (.32, .115, .25), (.75, .034, 0), (.42, .105, .45), (.55, .032, 0)],
-        intake=[(.38, .030, 0), (.16, .150, .2), (.20, .042, 0)],
-        speeds=[850, 1500, 2500, 3900, 5600], rough=1.3, uneven=.10, fading=12,
-        fan=9, fan_level=-9, gears=[(17, -17), (34, -24)], valves=-13, block=-13, rush=-14, breath=-10, rasp=1.0,
-        clatter=[1150, 2100, 3300, 4700], body_modes=[(340, 4.5, 3.0), (880, 5.0, 2.0)],
-        grain_on={60: -14, 160: -8, 400: -5, 800: 0, 1600: 4, 4000: 8},
-        grain={60: -10, 160: -5, 400: -1, 1000: 3, 2500: 6},
-        idle={40: -30, 63: -17, 100: -7, 160: -6, 250: -3, 400: 0, 630: -1, 1000: -3, 1600: -3, 2500: -8, 4000: -13, 8000: -20},
-        on={45: -36, 63: -26, 80: -19, 100: -15, 160: -10, 250: -4, 400: 0, 630: -2, 1000: -5, 1600: -6, 2500: -9, 4000: -13, 8000: -20},
-        off={45: -36, 63: -22, 100: -13, 160: -10, 250: -5, 400: -1, 630: -1, 1000: -3, 1600: -3, 2500: -7, 4000: -12, 8000: -19},
-        level_on=[-29, -26.5, -24, -20.5, -17.5], level_off=[-29, -28.5, -27, -25, -23]),
-
-    # 2. Fiat 500 L: 499 cc rear-mounted air-cooled parallel-twin: higher-pitched, metallic, busy rear fan buzz.
-    "twin500": Engine(
-        seed=17, fires=[0, 360], banks=[0, 0], bore=.0674, stroke=.070, ratio=7.1, valve_in=.032, valve_ex=.028,
-        evo=136, evc=392, ivo=348, ivc=592, runners=[.22, .26], runner_d=.028, crossover=[0.0],
-        pipe=[(.22, .034, 0), (.36, .125, .28), (.18, .030, 0)],
-        intake=[(.18, .028, 0), (.14, .110, .15), (.12, .034, 0)],
-        speeds=[850, 1500, 2500, 3900, 5400], rough=1.35, uneven=.12, fading=14,
-        fan=12, fan_level=-10, gears=[(21, -18)], valves=-11, block=-11, rush=-13, breath=-11, rasp=1.15,
-        clatter=[1450, 2500, 3900, 5400], body_modes=[(460, 4.5, 3.5), (1250, 5.0, 2.5)],
-        grain_on={60: -15, 160: -9, 400: -5, 800: -1, 1600: 3, 4000: 7},
-        grain={60: -11, 160: -6, 400: -2, 1000: 2, 2500: 5},
-        idle={40: -32, 63: -20, 100: -10, 160: -6, 250: -2, 400: 0, 630: 0, 1000: -2, 1600: -2, 2500: -6, 4000: -11, 8000: -19},
-        on={45: -36, 63: -28, 100: -16, 160: -9, 250: -3, 400: 0, 630: 0, 1000: -3, 1600: -4, 2500: -7, 4000: -11, 8000: -18},
-        off={45: -36, 63: -25, 100: -14, 160: -9, 250: -4, 400: -1, 630: 0, 1000: -2, 1600: -3, 2500: -6, 4000: -10, 8000: -18},
-        level_on=[-28.5, -26, -23.5, -20, -17], level_off=[-28.5, -28, -26.5, -24.5, -22.5]),
-
-    # 3. Economy 1.1-1.4 L inline-4 (Renault 5, R9, R11, Fiesta 1.1, 205 GL, Golf I, BX 14): light, eager, tappet hum.
-    "small4": Engine(
-        seed=19, fires=[0, 180, 360, 540], banks=[0, 0, 0, 0], bore=.070, stroke=.072, ratio=9.2,
-        valve_in=.034, valve_ex=.029, evo=132, evc=388, ivo=346, ivc=594, runners=[.34, .28, .30, .38], runner_d=.030,
-        crossover=[0.0],
-        pipe=[(1.05, .038, 0), (.38, .115, .42), (1.10, .038, 0), (.45, .135, .48), (.38, .036, 0)],
-        intake=[(.26, .034, 0), (.20, .155, .25), (.22, .048, 0)],
-        speeds=[850, 1500, 2400, 3800, 5800], rough=1.05, uneven=.09, fading=20,
-        fan=0, fan_level=-40, gears=[(29, -32)], valves=-17, block=-14, rush=-16, breath=-13, rasp=.65,
-        clatter=[1550, 2600, 3900, 5400], body_modes=[(260, 4.0, 2.0), (740, 4.5, 2.0)],
-        grain_on={60: -17, 160: -12, 400: -7, 800: -2, 1600: 3, 4000: 7},
-        grain={60: -14, 160: -8, 400: -4, 1000: 1, 2500: 5},
-        idle={31: -22, 50: -10, 80: -4, 125: -2, 200: 0, 315: -3, 500: -6, 1000: -10, 2000: -14, 4000: -19, 8000: -28},
-        on={45: -18, 63: -10, 100: -4, 160: -1, 250: 0, 400: -2, 630: -4, 1000: -8, 2000: -12, 4000: -17, 8000: -26},
-        off={45: -18, 63: -9, 100: -3, 160: 0, 250: -1, 400: -6, 630: -8, 1000: -12, 2000: -16, 4000: -21, 8000: -30},
-        level_on=[-28.5, -26, -23, -19.5, -16.5], level_off=[-28.5, -28, -26.5, -24.5, -22]),
-
-    # 4. Mid-size 1.6-2.3 L touring inline-4 (Peugeot 504, W123 230E, Saab 99, Solara, J7): deeper, smoother, refined.
-    "tourer4": Engine(
-        seed=21, fires=[0, 180, 360, 540], banks=[0, 0, 0, 0], bore=.088, stroke=.081, ratio=9.0,
-        valve_in=.042, valve_ex=.036, evo=130, evc=390, ivo=345, ivc=595, runners=[.40, .34, .36, .44], runner_d=.036,
-        crossover=[0.0],
-        pipe=[(1.25, .046, 0), (.46, .145, .44), (1.25, .046, 0), (.50, .155, .46), (.48, .044, 0)],
-        intake=[(.34, .042, 0), (.24, .190, .26), (.26, .058, 0)],
-        speeds=[800, 1450, 2400, 3800, 5700], rough=0.95, uneven=.08, fading=16,
-        fan=5, fan_level=-23, gears=[(24, -38)], valves=-21, block=-15, rush=-16, breath=-11.5, rasp=.62,
-        clatter=[1250, 2200, 3400, 4800], body_modes=[(180, 3.8, 2.5), (520, 4.5, 2.0)],
-        grain_on={60: -17, 160: -12, 400: -6.5, 800: -1.5, 1600: 3.5, 4000: 8},
-        grain={60: -14, 160: -8.5, 400: -3.5, 1000: 1.5, 2500: 5.5},
-        idle={31: -14, 50: -4, 80: -1, 125: 0, 200: 0, 315: -4, 500: -7.5, 1000: -12, 2000: -17, 4000: -22, 8000: -32},
-        on={45: -9, 63: -3, 100: 0, 160: 0, 250: -0.5, 400: -3, 630: -5.5, 1000: -9.5, 2000: -14.5, 4000: -20, 8000: -30},
-        off={45: -10, 63: -3.5, 100: 0, 160: -0.5, 250: -3, 400: -7, 630: -9.5, 1000: -14, 2000: -19, 4000: -24, 8000: -33},
-        level_on=[-27.5, -25, -22, -18.5, -16], level_off=[-27.5, -27, -25.5, -23.5, -21]),
-
-    # 5. Sports 1.6 L inline-4 (Renault 17 TS): round, throaty bark with Weber/injection intake growl.
-    "coupe": Engine(
-        seed=23, fires=[0, 180, 360, 540], banks=[0, 0, 0, 0], bore=.078, stroke=.084, ratio=10.2,
-        valve_in=.039, valve_ex=.034, evo=122, evc=398, ivo=336, ivc=606, runners=[.44, .35, .37, .48], runner_d=.036,
-        crossover=[0.0],
-        pipe=[(1.05, .046, 0), (.36, .125, .28), (1.10, .046, 0), (.42, .145, .32), (.40, .045, 0)],
-        intake=[(.28, .040, 0), (.20, .175, .08), (.22, .064, 0)],
-        speeds=[850, 1600, 2700, 4300, 6200], rough=1.1, uneven=.10, fading=19, balance_amt=0.72,
-        fan=0, fan_level=-40, gears=[(23, -38)], valves=-21, block=-15, rush=-14, breath=-9.5, rasp=.95,
-        clatter=[1400, 2400, 3700, 5200], body_modes=[(240, 4.0, 2.5), (680, 4.5, 2.2)],
-        grain_on={60: -18, 160: -13, 400: -8, 800: -3, 1600: 1.5, 4000: 6},
-        grain={60: -14, 160: -8, 400: -4, 1000: 1, 2500: 5},
-        idle={31: -14, 50: -3, 80: -2, 125: -2, 200: 0, 315: -5, 500: -9, 1000: -13, 2000: -18, 4000: -22, 8000: -31},
-        on={45: -9, 63: -4, 100: -1, 160: 0, 250: 0, 400: -3, 630: -5, 1000: -9, 2000: -13, 4000: -18, 8000: -27},
-        off={45: -9, 63: -3, 100: 0, 160: 0, 250: -3, 400: -8, 630: -10, 1000: -14, 2000: -19, 4000: -23, 8000: -32},
-        level_on=[-29, -26.5, -23.5, -19.5, -16.5], level_off=[-29, -28.5, -26.5, -24.5, -22]),
-
-    # 6. Citroen GS 1220 Club: air-cooled flat-4 boxer, high-revving, sewing-machine smooth + turbine fan whirr.
-    "flat4": Engine(
-        seed=29, fires=[0, 180, 360, 540], banks=[0, 1, 0, 1], bore=.077, stroke=.0656, ratio=8.2,
-        valve_in=.036, valve_ex=.031, evo=130, evc=395, ivo=342, ivc=598,
-        runners=[.42, .56, .46, .62], runner_d=.031, crossover=[0.25, 0.72],
-        pipe=[(.95, .040, 0), (.38, .125, .36), (1.10, .038, 0), (.44, .135, .42), (.42, .038, 0)],
-        intake=[(.34, .034, 0), (.18, .160, .18), (.20, .048, 0)],
-        speeds=[850, 1600, 2800, 4500, 6600], rough=0.95, uneven=.09, fading=16, balance_amt=0.74,
-        fan=11, fan_level=-12, gears=[(25, -26)], valves=-16, block=-14, rush=-15, breath=-11, rasp=.85,
-        clatter=[1350, 2350, 3600, 5000], body_modes=[(310, 4.5, 2.8), (940, 5.0, 2.2)],
-        grain_on={60: -17, 160: -12, 400: -7, 800: -2, 1600: 2.5, 4000: 7},
-        grain={60: -13, 160: -7, 400: -3, 1000: 1.5, 2500: 5.5},
-        idle={31: -20, 50: -10, 80: -4, 125: -2, 200: 0, 315: -2, 500: -4, 1000: -7, 2000: -11, 4000: -16, 8000: -25},
-        on={45: -16, 63: -9, 100: -4, 160: -1, 250: 0, 400: -1, 630: -3, 1000: -6, 2000: -10, 4000: -14, 8000: -23},
-        off={45: -16, 63: -8, 100: -3, 160: -1, 250: -2, 400: -5, 630: -7, 1000: -10, 2000: -14, 4000: -19, 8000: -28},
-        level_on=[-29.5, -27, -24, -20.5, -17.5], level_off=[-29.5, -29, -27.5, -25.5, -23]),
-
-    # 7. BMW 320 E21: 2.0 L M20 inline-6 (firing every 120 deg = pure 3rd order): silky, musical metallic sing.
-    "inline6": Engine(
-        seed=31, fires=[0, 120, 240, 360, 480, 600], banks=[0, 0, 0, 1, 1, 1], bore=.080, stroke=.066, ratio=9.2,
-        valve_in=.040, valve_ex=.034, evo=126, evc=396, ivo=340, ivc=604,
-        runners=[.46, .42, .38, .44, .40, .36], runner_d=.036, crossover=[0.55, 0.70],
-        pipe=[(1.15, .048, 0), (.42, .135, .36), (1.15, .048, 0), (.46, .150, .38), (.45, .046, 0)],
-        intake=[(.32, .042, 0), (.24, .195, .14), (.25, .062, 0)],
-        speeds=[800, 1550, 2700, 4300, 6300], rough=0.88, uneven=.08, fading=7, balance_amt=0.74,
-        fan=7, fan_level=-24, gears=[], valves=-21, block=-16, rush=-14, breath=-9.5, rasp=.80,
-        clatter=[1500, 2600, 3900, 5400], body_modes=[(260, 4.0, 2.2), (720, 4.5, 2.0)],
-        grain_on={60: -18, 160: -13, 400: -7.5, 800: -2.5, 1600: 2.0, 4000: 6.5},
-        grain={60: -15, 160: -10, 400: -5, 1000: 0.5, 2500: 5},
-        idle={31: -14, 50: -5, 80: -1, 125: 0, 200: 0, 315: -3.5, 500: -6.5, 1000: -11, 2000: -16, 4000: -21, 8000: -30},
-        on={45: -10, 63: -4, 100: 0, 160: 0, 250: 0, 400: -2, 630: -3.5, 1000: -7, 2000: -11, 4000: -16, 8000: -25},
-        off={45: -10, 63: -4, 100: 0, 160: 0, 250: -3, 400: -7, 630: -9, 1000: -13, 2000: -18, 4000: -23, 8000: -32},
-        level_on=[-28.5, -26, -22.5, -18.5, -15.5], level_off=[-28.5, -28, -26, -23.5, -21]),
-
-    # 8. Ferrari 308 GTS Quattrovalvole: 2.93 L flat-plane DOHC V8 (two 180-deg banks!), raw metallic Italian bark & roar.
-    "flatv8": Engine(
-        seed=35, fires=[0, 90, 180, 270, 360, 450, 540, 630], banks=[0, 1, 0, 1, 0, 1, 0, 1], bore=.081, stroke=.071,
-        ratio=9.2, valve_in=.033, valve_ex=.028, evo=118, evc=404, ivo=330, ivc=612,
-        runners=[.46, .48, .50, .44, .47, .52, .45, .49], runner_d=.038, crossover=[0.20, 0.36],
-        pipe=[(.65, .052, 0), (.36, .140, .20), (.55, .050, 0), (.34, .135, .22), (.32, .050, 0)],
-        intake=[(.26, .044, 0), (.20, .210, .06), (.20, .072, 0)],
-        speeds=[950, 1800, 3100, 5000, 7400], rough=1.08, uneven=.14, fading=4, balance_amt=0.76,
-        fan=0, fan_level=-40, gears=[], valves=-19, block=-14, rush=-11, breath=-7.5, rasp=1.40,
-        clatter=[1500, 2500, 3800, 5300], body_modes=[(210, 3.2, 2.6), (620, 3.8, 2.0)],
-        grain_on={60: -15, 160: -10, 400: -4.5, 800: 0.5, 1600: 4.5, 4000: 8.5},
-        grain={60: -12, 160: -7, 400: -2, 1000: 2.5, 2500: 6.5},
-        idle={31: -12, 50: -4, 80: -1, 125: 0, 200: 0, 315: -2, 500: -5, 1000: -9, 2000: -14, 4000: -19, 8000: -28},
-        on={45: -8, 63: -3, 100: 0, 160: 0, 250: 0, 400: -1, 630: -2.5, 1000: -5.5, 2000: -10, 4000: -15, 8000: -24},
-        off={45: -8, 63: -3, 100: 0, 160: 0, 250: -1.5, 400: -4.5, 630: -7, 1000: -11, 2000: -16, 4000: -21, 8000: -30},
-        level_on=[-27, -24, -20.5, -17, -14.5], level_off=[-27, -26, -23.5, -21, -18.5]),
-
-    # 9. Aston Martin V8 Vantage: 5.34 L cross-plane DOHC V8, quad Webers, thunderous twin sports exhaust.
-    "v8sport": Engine(
-        seed=41, fires=[0, 90, 180, 270, 360, 450, 540, 630], banks=[0, 1, 0, 0, 1, 0, 1, 1], bore=.100, stroke=.085,
-        ratio=9.3, valve_in=.049, valve_ex=.041, evo=122, evc=400, ivo=336, ivc=606,
-        runners=[.28, .32, .38, .46, .34, .42, .48, .26], runner_d=.042, crossover=[0.42, 0.95],
-        pipe=[(1.15, .058, 0), (.42, .150, .28), (1.10, .058, 0), (.38, .140, .24), (.55, .056, 0)],
-        intake=[(.26, .048, 0), (.18, .280, .08), (.22, .082, 0)],
-        speeds=[750, 1450, 2500, 4000, 5900], rough=1.15, uneven=.11, fading=4, balance_amt=0.68,
-        fan=6, fan_level=-24, gears=[(31, -34)], valves=-21, block=-15, rush=-12, breath=-8.5, rasp=1.20,
-        clatter=[1200, 2200, 3400, 4900], body_modes=[(150, 3.8, 3.2), (460, 4.5, 2.5), (1250, 5.0, 2.0)],
-        grain_on={60: -19, 160: -14, 400: -9, 800: -4, 1600: 0.5, 4000: 5.5},
-        grain={60: -15, 160: -10, 400: -5, 1000: 0, 2500: 4.5},
-        idle={31: -10, 50: -2, 80: 0, 160: -1, 250: -2, 400: -4, 630: -7, 1000: -12, 2000: -18, 4000: -24, 8000: -33},
-        on={35: -10, 50: -2, 80: 0, 125: 0, 200: 0, 315: -1, 500: -3, 1000: -6, 2000: -11, 4000: -17, 8000: -26},
-        off={35: -10, 50: -2, 80: 0, 125: 0, 200: -2, 315: -4, 500: -7, 1000: -11, 2000: -16, 4000: -22, 8000: -31},
-        level_on=[-28.5, -25.5, -22, -18, -15], level_off=[-28.5, -27.5, -25, -22, -19.5]),
-
-    # 10. Lincoln Town Car & Taxi: 5.0 L cross-plane V8, smooth warm American boulevard burble.
-    "landau": Engine(
-        seed=37, fires=[0, 90, 180, 270, 360, 450, 540, 630], banks=[0, 1, 0, 0, 1, 0, 1, 1], bore=.1016, stroke=.0762,
-        ratio=8.4, valve_in=.045, valve_ex=.037, evo=130, evc=390, ivo=344, ivc=596,
-        runners=[.16, .20, .28, .38, .24, .34, .42, .14], runner_d=.036, crossover=[0.35, 1.25],
-        pipe=[(1.3, .055, 0), (.55, .165, .48), (1.3, .055, 0), (.40, .130, .28), (.75, .050, 0)],
-        intake=[(.35, .045, 0), (.20, .330, .24), (.30, .075, 0)],
-        speeds=[650, 1150, 1900, 2900, 4300], rough=1.2, uneven=.13, fading=4,
-        fan=6, fan_level=-22, gears=[], valves=-24, block=-17, rush=-15, breath=-12, rasp=.85,
-        clatter=[1000, 1900, 2900, 4300],
-        grain_on={60: -16, 160: -11, 400: -5.5, 800: -0.5, 1600: 4.5, 4000: 9},
-        grain={60: -13, 160: -7.5, 400: -2.5, 1000: 2.5, 2500: 6.5},
-        idle={31: -11, 50: -3, 80: 0, 160: -1, 250: -2, 400: -4, 630: -8, 1000: -13, 2000: -20, 4000: -27, 8000: -36},
-        on={35: -10, 50: -3, 80: 0, 125: 0, 200: 0, 315: -2, 500: -4, 1000: -8, 1600: -13, 3000: -20, 8000: -32},
-        off={35: -11, 50: -4, 80: 0, 125: -0.5, 200: -2, 315: -4, 500: -7, 1000: -11.5, 1600: -17, 3000: -23, 8000: -34},
-        level_on=[-27, -24, -21, -18, -15.5], level_off=[-27, -26, -24.5, -22.5, -20]),
+    # Citroën 2CV 6: 602 cc, two cylinders.
+    "rolltop": Engine([850, 1500, 2500, 3900, 5600], ["twocv", "boxer"], [-28, -26, -23.5, -20, -17], [-28, -28, -26, -24, -22], "boxer"),
+    # Fiat 500 L: 499 cc, two cylinders in the tail.
+    "twin500": Engine([950, 1500, 2500, 3700, 5000], ["fiat", "parallel"], [-28, -25.5, -23, -19.5, -17], [-28, -27.5, -26, -24, -22], "parallel"),
+    # Renault 5 TL and Lauréate, 9 and 11: the Cléon block with its rattling tappets. The Solara's from Poissy rattles as well.
+    "cleon": Engine([800, 1500, 2500, 3900, 5700], ["cleon"], [-27.5, -25, -22, -18.5, -16], [-27.5, -27, -25, -23, -20.5]),
+    # Fiesta, Golf, 205 and BX: small fours that rev.
+    "small4": Engine([850, 1500, 2500, 3900, 5900], ["escort", "cleon"], [-27.5, -25, -22, -18.5, -16], [-27.5, -27, -25, -23, -20.5], air="cleon"),
+    # Peugeot 504 and J7.
+    "xc4": Engine([800, 1500, 2300, 3300, 5200], ["p404", "mgb", "escort"], [-27, -24.5, -22, -18.5, -16], [-27, -26.5, -25, -23, -20.5], air="p404"),
+    # Mercedes 230 E, Saab 99: two litres and more, better silenced.
+    "tourer4": Engine([800, 1500, 2300, 3300, 5400], ["mgb", "p404", "escort"], [-27, -24.5, -22, -18.5, -16], [-27, -26.5, -25, -23, -20.5], "p404", "p404", dull=1.5),
+    # Renault 17 TS: twin-choke carburettor and an open exhaust.
+    "coupe": Engine([850, 1600, 2700, 3800, 6100], ["mgb", "escort"], [-27, -24.5, -21.5, -17.5, -15], [-27, -26.5, -24.5, -22, -19.5], air="cleon", voice={250: 0, 700: 2, 2500: 2}),
+    # Citroën GS 1220: a flat four cooled by air.
+    "flat4": Engine([850, 1600, 2600, 4200, 6400], ["beetle", "escort"], [-28, -25.5, -22.5, -19, -16.5], [-28, -27.5, -25.5, -23.5, -21], air="beetle", voice={500: 0, 1000: 1, 3000: 2}),
+    # BMW 320: a straight six of two litres.
+    "inline6": Engine([800, 1550, 2700, 4300, 6100], ["bmw", "racer6"], [-27.5, -25, -21.5, -17.5, -15], [-27.5, -27, -25, -22, -19.5], voice={150: 0, 300: 2, 700: 2, 2000: 0}, dull=.5),
+    # Ferrari 308 GTS: a V8 that sounds like two fours chasing each other.
+    "flatv8": Engine([1000, 1800, 2900, 4500, 7000], ["ferrari", "v10"], [-26, -23, -20, -16, -13.5], [-26, -25, -22.5, -20, -17.5], voice={500: 0, 1000: 2, 2500: 2}),
+    # Aston Martin V8 Vantage.
+    "v8sport": Engine([750, 1500, 2400, 3600, 6000], ["mustang", "supercar", "xk"], [-26.5, -23.5, -20.5, -16.5, -14], [-26.5, -25.5, -23.5, -21, -18.5], air="xk", voice={100: 2, 500: 1, 1000: 0}),
+    # Lincoln Town Car.
+    "landau": Engine([650, 1050, 1500, 2100, 3700], ["caprice", "mustang", "xk"], [-26.5, -24, -21.5, -18.5, -15.5], [-26.5, -26, -24.5, -22.5, -20], air="xk", voice={100: 2, 500: 0}, dull=1.5),
 }
 
-
-# --- Gas -----------------------------------------------------------------------------------------------
-
-def orifice(area, p_up, p_down, temp):
-    """Mass flow (kg/s) through an opening, never faster than sound."""
-    ratio = np.maximum(p_down / p_up, .5283)
-    return area * p_up * np.sqrt(2.0 * 1.4 / (.4 * GAS * temp) * np.maximum(ratio ** 1.4286 - ratio ** 1.7143, 0.0))
+# --- Following the engine --------------------------------------------------------------------------------
 
 
-def gas_cycle(e, rpm, manifold, fire):
-    """Flow out of the exhaust valve and into the intake valve (kg/s), one value per degree of a 720 degree
-    cycle, for each value of `fire` (how well it burned, 0..1). `manifold`: intake pressure (Pa)."""
-    area = np.pi / 4 * e.bore ** 2
-    swept = area * e.stroke
-    clear = swept / (e.ratio - 1.0)
-    step = .125
-    dt = step / (6.0 * rpm)
-    angles = np.arange(e.evo, e.ivc, step)
-    a = np.radians(angles)
-    crank = e.stroke / 2
-    rod = e.stroke * 1.75
-    volume = clear + area * (crank + rod - crank * np.cos(a) - np.sqrt(rod ** 2 - (crank * np.sin(a)) ** 2))
-
-    def opening(first, last, d):
-        x = np.clip((angles - first) / (last - first), 0, 1)
-        lift = d * .25 * np.sin(np.pi * x) ** 1.4
-        return .68 * np.pi * d * lift
-
-    def through(size, p, outside, temp, temp_outside):
-        """Flow from the cylinder to the outside of a valve; negative the other way."""
-        up, down = np.maximum(p, outside), np.minimum(p, outside)
-        return np.where(p > outside, 1, -1) * orifice(size, up, down, np.where(p > outside, temp, temp_outside))
-
-    out_area, in_area = opening(e.evo, e.evc, e.valve_ex), opening(e.ivo, e.ivc, e.valve_in)
-    p = manifold * (1.05 + 3.3 * fire)
-    m = p * volume[0] / (GAS * (600.0 + 850.0 * fire))
-    out, into = np.zeros((720, len(fire))), np.zeros((720, len(fire)))
-    for i in range(1, len(angles)):
-        temp = p * volume[i - 1] / (m * GAS)
-        q_out = through(out_area[i], p, AIR, temp, 750.0)
-        q_in = -through(in_area[i], p, manifold, temp, 310.0)
-        dm = np.maximum((q_in - q_out) * dt, -.3 * m)
-        p = p * (1.0 + 1.36 * (dm / m - (volume[i] - volume[i - 1]) / volume[i]))
-        m = m + dm
-        d = int(angles[i]) % 720
-        out[d] += q_out * step
-        into[d] += q_in * step
-    return out.T, into.T
+def smoothed(x, width):
+    """x averaged over about `width` samples to each side (three plain averages in a row: as quick for wide ones as for narrow ones)."""
+    size = max(1, int(round(width * 2)))
+    for _ in range(3):
+        x = uniform_filter1d(x, size, mode="nearest")
+    return x
 
 
-# --- Waves in pipes ------------------------------------------------------------------------------------
-
-class Duct:
-    """Sound waves through a row of pipes, as 2 x 2 matrices for every frequency (pressure and flow)."""
-
-    def __init__(self, f, heat):
-        self.f = f
-        self.c = 331.0 * np.sqrt(heat / 273.0)
-        self.rho = 1.2 * 293.0 / heat
-        self.m = (np.ones_like(f) + 0j, np.zeros_like(f) + 0j, np.zeros_like(f) + 0j, np.ones_like(f) + 0j)
-
-    def join(self, n):
-        a, b, c, d = self.m
-        self.m = (a * n[0] + b * n[2], a * n[1] + b * n[3], c * n[0] + d * n[2], c * n[1] + d * n[3])
-        return self
-
-    def pipe(self, length, d, wool=0.0):
-        z = self.rho * self.c / (np.pi / 4 * d * d)
-        loss = (.10 + .004 * np.sqrt(self.f)) * .04 / d + wool * 6.0 * self.f / (self.f + 500.0)
-        k = (2 * np.pi * self.f / self.c - 1j * loss) * length
-        return self.join((np.cos(k), 1j * z * np.sin(k), 1j * np.sin(k) / z, np.cos(k)))
-
-    def resist(self, d, amount):
-        """Losses of the gas stream where a pipe opens into a chamber or the air."""
-        zero = np.zeros_like(self.f)
-        return self.join((zero + 1, zero + amount * self.rho * self.c / (np.pi / 4 * d * d), zero, zero + 1))
-
-    def side(self, admittance):
-        """Something else hanging on the pipe at this point."""
-        zero = np.zeros_like(self.f)
-        return self.join((zero + 1, zero, admittance, zero + 1))
-
-    def closed(self):
-        """Admittance looking in, when the far end is closed."""
-        return self.m[2] / self.m[0]
-
-    def out(self, d):
-        """Sound far from the open end, per flow at the closed end."""
-        z = self.rho * self.c / (np.pi / 4 * d * d)
-        ka = np.pi * self.f * d / self.c
-        load = z * (.25 * ka ** 2 / (1 + .25 * ka ** 2) + 1j * .61 * ka / (1 + .5 * ka) + .06)
-        return 2j * np.pi * self.f / (self.m[2] * load + self.m[3])
+def unroll(x, rate, cycles, per):
+    """x with `per` samples for each engine cycle. `cycles`: how many cycles have passed at each sample of x."""
+    return unrolled(resample_poly(x, 4, 1), rate, cycles, per)
 
 
-def exhaust_paths(e, f, heat):
-    """For each cylinder, the response from its valve to the listener."""
-    def branch(i):
-        return Duct(f, heat * 1.15).pipe(e.runners[i], e.runner_d).closed()
-
-    size = range(len(e.fires))
-    main = e.pipe[0][1]
-    shared = Duct(f, heat)
-    for length, d, wool in e.pipe:
-        shared.pipe(length, d, wool)
-        shared.resist(d, .10 if d < .08 else .02)
-    ends = {}
-    for bank in set(e.banks):
-        ends[bank] = Duct(f, heat * 1.1).pipe(e.crossover[bank], main)
-        if len(e.crossover) > 1:
-            other = Duct(f, heat * 1.1).pipe(e.crossover[1 - bank], main)
-            for j in size:
-                if e.banks[j] != bank:
-                    other.side(branch(j))
-            ends[bank].side(other.closed())
-        ends[bank].join(shared.m)
-    paths = []
-    for i in size:
-        duct = Duct(f, heat * 1.1).pipe(e.runners[i], e.runner_d)
-        for j in size:
-            if j != i and e.banks[j] == e.banks[i]:
-                duct.side(branch(j))
-        paths.append(duct.join(ends[e.banks[i]].m).out(e.pipe[-1][1]))
-    return paths
+def unrolled(fine, rate, cycles, per):
+    """The same for a sound that has four times as many samples already."""
+    first, last = int(np.ceil(cycles[0])), int(np.floor(cycles[-1]))
+    at = np.interp(np.arange(first * per, last * per) / per, cycles, np.arange(len(cycles)))
+    return np.interp(at * 4, np.arange(len(fine)), fine), at / rate
 
 
-# --- One loop ------------------------------------------------------------------------------------------
+def best_path(score, reach, stiff):
+    """The best way through a table of scores (moment, choice) that never jumps."""
+    cost, back = score[0].copy(), np.zeros(score.shape, np.int32)
+    step = np.arange(-reach, reach + 1)
+    for t in range(1, len(score)):
+        near = np.lib.stride_tricks.sliding_window_view(np.pad(cost, reach, constant_values=-1e9), 2 * reach + 1) - stiff * (step / reach) ** 2
+        k = near.argmax(1)
+        back[t] = np.arange(len(cost)) + step[k]
+        cost = score[t] + near[np.arange(len(cost)), k]
+    path = [int(cost.argmax())]
+    for t in range(len(score) - 1, 0, -1):
+        path.append(int(back[t][path[-1]]))
+    return np.array(path[::-1])
 
-def make(e, rpm, on, idle=False):
-    """One loop: returns the sound at RATE (nearly) and the samples per cycle."""
-    rng = np.random.default_rng(e.seed * 1000 + int(rpm) + (7 if on else 0))
+
+def crank(x, points, count):
+    """Engine cycles passed at each sample of x, from a rough idea of the engine speed: `points` = [(s, rpm)...]."""
+    q = 8
+    y, rate = resample_poly(x, 1, q), RATE / q
+    t = np.arange(len(y)) / rate
+    rpm = np.exp(np.interp(t, [p[0] for p in points], np.log([p[1] for p in points])))
+    per = 256
+    for width, choices in ((.16, 81), (.035, 41)):
+        cycles = np.cumsum(rpm) / 120.0 / rate
+        z, when = unroll(y, rate, cycles, per)
+        long = int(np.clip(.35 * np.median(rpm) / 120.0, 4, 20)) * per
+        long = min(long, len(z))
+        hop = max(per // 4, int(.012 * np.median(rpm) / 120.0 * per))
+        frames = np.lib.stride_tricks.sliding_window_view(z, long)[::hop] * np.hanning(long)
+        size = 4 * long
+        s = np.abs(np.fft.rfft(frames, size))
+        fine = size / per                                       # bins per multiple of the cycle's frequency
+        s = s / (smoothed(s, 1.5 * fine) + 1e-9)
+        s = np.log1p(s)
+        top = int(min(100, 1100.0 / (np.median(rpm) / 120.0), rate * .45 / (rpm.max() / 120.0)))
+        k = np.arange(1, top + 1)
+        weight = np.where(k % count == 0, 1.0, np.where(k % 2 == 0, .6, .35)) / np.sqrt(np.maximum(k / count, 1.0))
+        choice = np.linspace(-width, width, choices)
+        bins = np.minimum(np.round(np.exp(choice)[:, None] * k * fine).astype(int), s.shape[1] - 1)
+        score = (s[:, bins] * weight).sum(2) / weight.sum()
+        path = best_path(score - .15 * (choice / width) ** 2, 4, .02)
+        middle = when[np.minimum(np.arange(len(frames)) * hop + long // 2, len(when) - 1)]
+        rpm = rpm * np.exp(np.interp(t, middle, smoothed(choice[path], 2.0)))
+    # The notes of the engine say how far the crank really is: their phases must stand still. All of them together, each as far as it is
+    # a clean note: reflections turn the phase of a single one back and forth, and the others would wobble with it.
+    cycles = np.cumsum(rpm) / 120.0 / rate
+    turned, weight = 0.0, 1e-20
+    for k in sorted({count // 2 or 1, count, count * 3 // 2, 2 * count, 5 * count // 2, 3 * count, 4 * count}):
+        if k * rpm.max() / 120.0 > .4 * rate:
+            break
+        wave = y * np.exp(-2j * np.pi * k * cycles)
+        quick, slow = (smoothed(wave.real, w * rate) + 1j * smoothed(wave.imag, w * rate) for w in (.012, .045))
+        clean = np.clip(np.mean(np.abs(slow) ** 2) / np.mean(np.abs(quick) ** 2) * 1.6 - .6, .001, 1.0)      # noise: 0, a note: 1
+        slow = slow / np.sqrt(np.mean(np.abs(slow) ** 2) + 1e-20) * clean ** 1.5
+        turned = turned + k * np.imag(np.conj(slow) * np.gradient(slow))
+        weight = weight + k * k * np.abs(slow) ** 2
+    turned, weight = smoothed(turned, .01 * rate), smoothed(weight, .01 * rate)
+    cycles = cycles + np.cumsum(turned / (weight + .02 * weight.mean())) / (2 * np.pi)
+    cycles = np.maximum.accumulate(cycles)
+    return np.interp(np.arange(len(x)) / RATE, t, cycles)
+
+
+CRANK = 2           # raise it after a change to crank(), or the old results stay in use
+_followed = {}
+_steady = {}
+
+
+def sweeps(take, load):
+    """The sweeps of a recording, followed: [(sound with four times as many samples, cycles)]."""
+    if (take, load) not in _followed:
+        found = []
+        for name, what, *points in SWEEPS[take]:
+            if what != load:
+                continue
+            points = list(zip(points[::2], points[1::2]))
+            x = part(name, points[0][0], points[-1][0])
+            # Following a sweep takes seconds, and several engines share recordings: keep the result.
+            key = hashlib.md5(repr((name, points, CYLINDERS.get(take, 4), CRANK)).encode()).hexdigest()[:12]
+            path = os.path.join(RAW, "crank_%s_%s.npy" % (name.split(".")[0], key))
+            if not os.path.exists(path):
+                cycles = crank(x, [(s - points[0][0], rpm) for s, rpm in points], CYLINDERS.get(take, 4))
+                np.save(path + ".%d.npy" % os.getpid(), cycles.astype(np.float64))
+                os.replace(path + ".%d.npy" % os.getpid(), path)
+            found.append((resample_poly(x, 4, 1), np.load(path)))
+        _followed[take, load] = found
+    return _followed[take, load]
+
+
+# --- Balance ---------------------------------------------------------------------------------------------
+
+EDGES = 25.0 * 2.0 ** (np.arange(0, 24 * 9.4 + 1) / 24.0)
+MIDDLE = np.sqrt(EDGES[1:] * EDGES[:-1])
+
+
+def envelope(x, width=.33):
+    """Level of each part of the scale (dB, smoothed over `width` octaves), as if x had the loudness 0."""
+    f = freqs(len(x))
+    p = np.histogram(f, EDGES, weights=np.abs(np.fft.rfft(x)) ** 2)[0]
+    reach = np.exp(-.5 * (np.arange(-60, 61) / 24.0 / width) ** 2)
+    p = np.convolve(p, reach / reach.sum(), "same") / len(x) ** 2
+    return 10.0 * np.log10(p + 1e-13) - loudness(x)
+
+
+def shaped(x, gain, limit=18.0):
+    """x with a gain (dB) for each part of the scale."""
+    f = freqs(len(x))
+    gain = np.clip(gain, -limit, limit)
+    return apply(x, db(np.interp(np.log2(np.maximum(f, 1.0)), np.log2(MIDDLE), gain)))
+
+
+def curve(points):
+    """{Hz: dB} for each part of the scale."""
+    return np.interp(np.log2(MIDDLE), np.log2(list(points)), list(points.values())) if points else np.zeros(len(MIDDLE))
+
+
+# What one hears a few metres behind a car, in dB per octave against the loudness of the whole: the average of the recordings made in the open.
+BEHIND_ON = {300: -1, 500: -3.5, 1000: -6.5, 2000: -9, 4000: -14, 8000: -20, 16000: -30}
+BEHIND_OFF = {300: -2, 500: -5, 1000: -7, 2000: -9.5, 4000: -14, 8000: -19, 16000: -30}
+
+
+def behind(x, firing, wanted, share=.75):
+    """x drawn towards the balance behind the car, from its second firing note on. What lies below is the engine's own."""
+    lacks = curve(wanted) - 10 * np.log10(24.0) - envelope(x, .5)
+    above = np.clip(np.log2(MIDDLE / max(1.6 * firing, 200.0)), 0, 1)
+    return shaped(x, share * above * lacks, 20.0)
+
+
+# --- Loops -----------------------------------------------------------------------------------------------
+
+def runs(take, load, rpm, per, reach):
+    """Pieces of whole cycles near `rpm`: [(sound, how much slower or faster it was (octaves) in each cycle)]."""
+    if (take, load, per) not in _steady:
+        _steady.clear()                         # one speed after the other
+        _steady[take, load, per] = [unrolled(x, RATE, cycles, per) for x, cycles in sweeps(take, load)]
+    found = []
+    for z, when in _steady[take, load, per]:
+        count = len(z) // per
+        if count < 6:
+            continue
+        speed = 120.0 / np.gradient(when[::per][:count])
+        off = np.log2(smoothed(speed, 1.0) / rpm)
+        good = np.abs(off) <= reach
+        good[:1] = good[-1:] = False
+        edge = np.flatnonzero(np.diff(np.r_[0, good.astype(int), 0])).reshape(-1, 2)
+        found += [(z[a * per:b * per], off[a:b]) for a, b in edge if b - a >= 4]
+    return found
+
+
+def moved(levels, octaves):
+    """An envelope moved up the scale."""
+    scale = np.log2(MIDDLE)
+    return np.interp(scale - octaves, scale, levels)
+
+
+def unshift(x, octaves):
+    """Puts back what unrolling did to the pipes and the body, which sound the same at any engine speed. x came from `octaves` higher
+    and now lies that much too low."""
+    if abs(octaves) < .02:
+        return x
+    now = envelope(x, .25)
+    return shaped(x, .8 * (moved(now, octaves) - now), 14.0)
+
+
+def evened(x, per):
+    """Without the swell of a car that drives by or a throttle that opens."""
+    f = freqs(len(x))
+    heard = apply(x, a_weight(f)) ** 2
+    wide = max(per * 2.0, .16 * RATE)
+    return x / np.sqrt(smoothed(heard, wide) + 1e-14)
+
+
+def steady(x, per, share):
+    """A loop whose balance stays the same from beginning to end, without passing noises (voices, birds, gravel). The pieces come from
+    different moments of a drive: without this it would swell and fade in every turn of the loop."""
+    size = int(max(.07 * RATE, 2 * per)) // 4 * 4
+    hop = len(x) / np.ceil(len(x) / (size / 4))
+    starts = np.round(np.arange(0, len(x) - .5, hop)).astype(int)
+    window = np.sin(np.pi * (np.arange(size) + .5) / size)
+    at = (starts[:, None] + np.arange(size)) % len(x)
+    s = np.fft.rfft(x[at] * window)
+    f = np.fft.rfftfreq(size, 1.0 / RATE)
+    # How loud each part of the scale (a third of an octave) is at each moment, against its average.
+    middle = 31.5 * 2.0 ** (np.arange(0, 28) / 3.0)
+    part_of = np.exp(-.5 * (np.log2(np.maximum(f, 1.0) / middle[:, None]) / .17) ** 2)
+    level = np.abs(s) ** 2 @ part_of.T + 1e-16
+    reach = max(1.0, .11 * RATE / hop)
+    level = uniform_filter1d(uniform_filter1d(level, int(2 * reach) | 1, axis=0, mode="wrap"), int(2 * reach) | 1, axis=0, mode="wrap")
+    gain = np.clip(.5 * share * np.log(level.mean(0) / level), -1.6, 1.4)
+    near = np.interp(np.log2(np.maximum(f, 1.0)), np.log2(middle), np.arange(len(middle)))
+    low_one = np.minimum(near.astype(int), len(middle) - 2)
+    s = s * np.exp(gain[:, low_one] * (1 - near + low_one) + gain[:, low_one + 1] * (near - low_one))
+    # Whatever stands out from what a note usually does was not the engine.
+    much = np.abs(s)
+    s = s * np.minimum(1.0, 2.0 * np.median(much, axis=0) / (much + 1e-12))
+    out, sum_of = np.zeros(len(x)), np.zeros(len(x))
+    np.add.at(out, at, np.fft.irfft(s, size) * window)
+    np.add.at(sum_of, at, np.broadcast_to(window ** 2, at.shape))
+    out = out / sum_of
+    # And the whole as loud everywhere.
+    wide = int(max(.05 * RATE, 1.5 * per)) | 1
+    heard = apply(out, a_weight(freqs(len(out)))) ** 2
+    heard = uniform_filter1d(uniform_filter1d(heard, wide, mode="wrap"), wide, mode="wrap")
+    return out * np.clip((heard.mean() / (heard + 1e-16)) ** (.5 * share), .5, 2.2)
+
+
+def joined(pieces, per, count, rng):
+    """A loop of `count` cycles from pieces of whole cycles."""
+    blend = max(1, int(round(.10 * RATE / per)))        # cycles that overlap, about 0.1 s
+    pieces = [p for p in pieces if len(p) // per >= blend * 2 + 2] or pieces
+    used = [np.zeros(len(p) // per) for p in pieces]
+    ramp = np.linspace(0, np.pi / 2, blend * per)
+    up, down = np.sin(ramp), np.cos(ramp)
+
+    def fit(a, b):
+        return float(np.dot(a, b) / np.sqrt(np.dot(a, a) * np.dot(b, b) + 1e-20))
+
+    def laid(old, new):
+        """One into the other, without a bump in loudness however alike they are."""
+        like = np.clip(fit(old, new), -.7, 1)
+        return (old * down + new * up) / np.sqrt(1 + 2 * like * up * down)
+
+    # Begin where the longest piece begins, and go on from place to place.
+    order = sorted(range(len(pieces)), key=lambda i: -len(pieces[i]))
+    i, at = order[0], 0
+    out = pieces[i][:0]
+    while True:
+        take = min(len(pieces[i]) // per - at, count + blend * 2 - len(out) // per)
+        chunk = pieces[i][at * per:(at + take) * per]
+        used[i][at:at + take] += 1
+        if len(out):
+            out = np.concatenate([out[:-blend * per], laid(out[-blend * per:], chunk[:blend * per]), chunk[blend * per:]])
+        else:
+            out = chunk.copy()
+        if len(out) // per >= count + blend:
+            break
+        # Where does it go on best? Not where it has been.
+        end, options = out[-blend * per:], []
+        for j, p in enumerate(pieces):
+            for a in range(0, len(p) // per - blend * 2 - 1):
+                run = len(p) // per - a
+                again = used[j][a:a + 12].mean()
+                options.append((fit(end, p[a * per:(a + blend) * per]) - .5 * again + .15 * min(run / 16.0, 1.0) + .02 * rng.random(), j, a))
+        if not options:
+            i, at = order[0], 0
+            continue
+        _, i, at = max(options)
+    out = out[:(count + blend) * per]
+    start = laid(out[count * per:], out[:blend * per])       # the end runs into the beginning
+    return np.concatenate([start, out[blend * per:count * per]])
+
+
+def gather(takes, load, rpm):
+    """The recording to use at this speed: the first that has enough, or else the one that comes nearest."""
     per = 2 * int(round(RATE * 120.0 / rpm / 2))
-    cycles = max(int(round(SECONDS * rpm / 120.0)), 8)
-    n = per * cycles
-    f = freqs(n)
-    count = len(e.fires)
-    firing = rpm / 120.0 * count        # Hz
-    span = max(e.speeds) - min(e.speeds)
-    fast = (rpm - min(e.speeds)) / span
+    seconds = 1.1
+    near = []
+    for take in takes:
+        for reach in (.10, .16, .24, .34) if load != "idle" else (.5, 1.0):
+            found = runs(take, load, rpm, per, reach)
+            if sum(len(p) for p, _ in found) >= seconds * RATE:
+                return take, per, found
+        near.append(take)
+    best = None
+    for place, take in enumerate(near):     # none was that fast: from the nearest speed there is, and rather from the right car
+        for reach in (.45, .6, .8, 1.0, 1.3, 1.6):
+            found = runs(take, load, rpm, per, reach)
+            if sum(len(p) for p, _ in found) >= .6 * RATE:
+                if best is None or reach + .2 * place < best[0]:
+                    best = reach + .2 * place, take, found
+                break
+    return best[1], per, best[2]
 
-    # How the engine breathes and burns here.
-    if idle:
-        manifold, fire, spread = .36 * AIR, .85, .10
-    elif on:
-        manifold, fire, spread = .96 * AIR, 1.0, .07
-    else:
-        manifold, fire, spread = .30 * AIR, .30, .35
-    spread *= e.rough
-    heat = 560.0 + 260.0 * fast + (90.0 if on else -40.0)
-    strengths = np.linspace(0.0, 1.25, 6)
-    outs, intos = gas_cycle(e, rpm, manifold, strengths * fire)
 
-    # Lay the pulses of every cylinder on the loop, each a little different.
-    degrees = np.arange(n) * 720.0 / per
-    flows = []
-    into = np.zeros(n)
-    grid = np.arange(721)
-    own = 1.0 + e.uneven * rng.uniform(-1, 1, count)
-    for i in range(count):
-        flow = np.zeros(n)
-        power = np.clip(own[i] * (1.0 + spread * rng.standard_normal(cycles)), 0.0, 1.25)
-        late = rng.standard_normal(cycles) * (2.2 if idle else 1.1 if on else 2.0) * e.rough
-        for c in range(cycles):
-            at = (np.arange(per) + c * per + int(round((e.fires[i] + late[c]) / 720.0 * per))) % n
-            local = np.arange(per) * 720.0 / per
-            k = np.interp(power[c], strengths, np.arange(len(strengths)))
-            a, w = int(min(k, len(strengths) - 2)), k - int(min(k, len(strengths) - 2))
-            shape = outs[a] * (1 - w) + outs[a + 1] * w
-            flow[at] += np.interp(local, grid, np.append(shape, shape[0]))
-            shape = intos[a] * (1 - w) + intos[a + 1] * w
-            into[at] += np.interp(local, grid, np.append(shape, shape[0]))
-        flows.append(flow)
+def raw_loop(takes, load, rpm):
+    """A loop as recorded: (recording, samples per cycle, sound)."""
+    take, per, found = gather(takes, load, rpm)
+    rng = np.random.default_rng(int(rpm))
+    pieces = []
+    for x, off in found:
+        pieces.append(evened(unshift(evened(x, per), float(np.mean(off))), per))
+    count = 5 * int(round((IDLE_SECONDS if load == "idle" else SECONDS) * rpm / 120.0 / 5))
+    x = steady(joined(pieces, per, count, rng), per, .6 if load == "idle" else .9)
+    f = freqs(len(x))
+    lowest = .45 * rpm / 120.0 * CYLINDERS.get(take, 4)
+    return take, per, leveled(apply(x, high(f, max(lowest, 24.0), 3) * low(f, 15000.0, 2)), 0.0)
 
-    # Strong pulses lean forward as they travel, which gives the rasp.
-    peak = max(np.max(np.abs(x)) for x in flows)
-    lean = e.rasp * (1.0 if on else .3) * 6.0e-4 * RATE
-    if lean > 0:
-        idx = np.arange(n)
-        flows = [np.interp(idx + lean * x / peak, idx, x, period=n) for x in flows]
 
-    coarse = np.arange(0.0, RATE / 2 + 2.0)       # every Hz is fine enough for the pipes
-    paths = [np.interp(f, coarse, p) for p in exhaust_paths(e, coarse, heat)]
-    tail = sum(np.fft.rfft(x) * p for x, p in zip(flows, paths))
-    if e.body_modes:
-        color = np.ones_like(f)
-        for center, q, gain in e.body_modes:
-            color = color * bell(f, center, 1.0 / q, gain)
-        tail = tail * color
-    exhaust = np.fft.irfft(tail * high(f, 28.0) * low(f, 9500.0, 1), n)
-
-    # The rush of gas in the tailpipe, loudest when a pulse passes.
-    speed = np.fft.irfft(sum(np.fft.rfft(x) for x in flows) * low(f, 220.0, 1), n)
-    speed = np.maximum(speed, 0.0) + .25 * np.mean(np.abs(speed))
-    rush = apply(noise(rng, n), high(f, 350.0, 3) * low(f, 2800.0, 1) * bell(f, 700, .8, 5)) * (speed / speed.max()) ** 1.5
-
-    # The intake: the same air on its way in, through the throttle and the air filter box.
-    duct = Duct(coarse, 310.0)
-    for k, (length, d, wool) in enumerate(e.intake):
-        duct.pipe(length, d, wool)
-        duct.resist(d, (.15 if on else 6.0) if k == 0 else .12)
-    breath = np.fft.irfft(np.fft.rfft(into) * np.interp(f, coarse, duct.out(e.intake[-1][1])) * high(f, 40.0) * low(f, 3800.0, 1), n)
-    hiss = apply(noise(rng, n), band(f, 700.0, 5000.0, 1)) * (.35 + np.clip(into / (np.max(into) + 1e-12), 0, 1))
-    breath = leveled(breath, 0.0) + leveled(hiss, -13.0)
-
-    # Valves landing, and the knock of the burning on the block.
-    ticks, knock = np.zeros(n), np.zeros(n)
-    for i in range(count):
-        for c in range(cycles):
-            for angle, hit in ((e.evc, .8), (e.ivc, 1.0), (e.evo, .35)):
-                at = (e.fires[i] + angle + rng.normal(0, 1.0)) / 720.0 * per + c * per
-                ticks[int(at) % n] += hit * own[i] * rng.uniform(.6, 1.2)
-            at = (e.fires[i] + 12 + rng.normal(0, 2.0)) / 720.0 * per + c * per
-            knock[int(at) % n] += rng.uniform(.75, 1.15)
-    ring = sum(resonance(f, m * u, q) for m, q in zip(e.clatter, (7, 9, 11, 12)) for u in (.93, 1.06))
-    ticks = apply(ticks, ring * low(f, 7000.0, 1))
-    body = sum(resonance(f, m, 4.0) for m in (240.0, 410.0, 690.0, 1120.0, 1650.0))
-    knock = apply(knock, body * low(f, 1800.0, 1))
-
-    # The fan and the gears turn with the crank.
-    turn = 2 * np.pi * degrees / 360.0
-    whine = np.zeros(n)
-    if e.fan:
-        blade = sum(np.sin(turn * e.fan * h + h) / h ** 1.3 for h in (1, 2, 3))
-        air = apply(noise(rng, n), band(f, 300.0 + 700.0 * fast, 3500.0, 1))
-        whine += leveled(leveled(blade, 0) + leveled(air, 1.5) * (1 + .25 * np.sin(turn * e.fan)), e.fan_level + 6 * fast)
-    for teeth, level in e.gears:
-        sway = 1 + .3 * np.sin(turn / 2) + .25 * wander(rng, n, RATE, 6.0)
-        whine += leveled(np.sin(turn * teeth + .6 * np.sin(turn)) * sway, level + 5 * fast)
-
-    quiet = 0.0 if on or idle else 1.0
-    total = leveled(exhaust, 0.0)
-    total = total + leveled(rush, e.rush + 4 * fast - 1 * quiet)
-    total = total + leveled(breath, e.breath - (9 if idle else 7 * quiet))
-    total = total + leveled(ticks, e.valves + (3 if idle else 0) + 3 * quiet)
-    total = total + leveled(knock, e.block - 3 * quiet) + whine * db(3 * quiet)
-    total = np.tanh(total / (2.4 * np.std(total)))      # a little overdrive packs it closer together
-
-    # The grain takes over from the notes as they get higher, and leaves the broad shape as it is. Below the
-    # firing note there is none: that would be a rumble no engine has.
-    wanted = e.idle if idle else e.on if on else e.off
-    ratio = e.grain_on if on else e.grain
-    share = db(np.interp(np.log2(np.maximum(f, 1.0)), np.log2(list(ratio)), list(ratio.values()))) ** 2 * high(f, .8 * firing, 4) ** 2
-    swell = np.sqrt(np.maximum(speed, 0.0))
-    swell = .5 + swell / np.mean(swell) * (1 + .25 * wander(rng, n, RATE, 9.0))
-    grain = balance(noise(rng, n), wanted, 1.0)
-    grain = balance(grain / np.std(grain) * swell, wanted, 1.0)
-    notes = balance(total, wanted, amount=e.balance_amt, lowest=.95 * firing, fading=e.fading)
-    x = apply(notes / np.std(notes), np.sqrt(1 / (1 + share))) + apply(grain / np.std(grain), np.sqrt(share / (1 + share)))
-
-    # No engine turns perfectly evenly.
-    sway = wander(rng, n, RATE, 2.5) * 2.0e-4 * RATE
-    return np.interp(np.arange(n) + sway, np.arange(n), x, period=n), per
+def whole_loop(e, load, rpm):
+    """A loop with all it needs but its loudness and its place in the turn: (recordings, samples per cycle, sound)."""
+    take, per, x = raw_loop([e.idle] if load == "idle" else e.takes, load, rpm)
+    if take in MUFFLED and e.air:
+        other = raw_loop([e.air], load, rpm)[2]
+        other = np.roll(other, turned_to(other, x, per, per))
+        f = freqs(len(x))
+        top = high(f, 700.0, 2)
+        x = apply(x, np.sqrt(1 - top ** 2)) + apply(other, top)
+        take = "%s+%s" % (take, e.air)
+    x = behind(x, rpm / 120.0 * CYLINDERS.get(take.split("+")[0], 4), BEHIND_ON if load == "on" else BEHIND_OFF)
+    return take, per, shaped(x, curve(e.voice) - e.dull * np.maximum(np.log2(MIDDLE / 1000.0), 0.0))
 
 
 def layers(e):
-    """(name, rpm, on, idle, loudness) of every loop of an engine."""
-    yield "idle", e.speeds[0], False, True, e.level_on[0]
+    """(name, load, rpm, loudness) of every loop of an engine."""
+    yield "idle", "idle", e.speeds[0], e.level_on[0]
     for k in range(1, len(e.speeds)):
-        yield "on%d" % k, e.speeds[k], True, False, e.level_on[k]
-        yield "off%d" % k, e.speeds[k], False, False, e.level_off[k]
+        yield "on%d" % k, "on", e.speeds[k], e.level_on[k]
+        yield "off%d" % k, "off", e.speeds[k], e.level_off[k]
 
 
-def write(name, layer, rpm, on, idle, level, out):
-    x, per = make(ENGINES[name], rpm, on, idle)
-    # Written as if it turned at REFERENCE rpm.
-    save("%s_%s" % (name, layer), soft(leveled(x, level), .92), int(round(per * REFERENCE / 120.0)), True, out, RATE)
+def turned_to(x, other, per, per_other):
+    """By how many samples x must be turned for its firings to fall together with those of another loop."""
+    grid = 512
+
+    def cycle(x, per):
+        mean = x[:len(x) // per * per].reshape(-1, per).mean(0)
+        s = np.fft.rfft(mean)
+        s = np.concatenate([s, np.zeros(max(0, grid // 2 + 1 - len(s)))])[:grid // 2 + 1]
+        s[0] = 0
+        s[40:] = 0
+        return s / np.sqrt(np.sum(np.abs(s) ** 2) + 1e-20)
+
+    match = np.fft.irfft(np.conj(cycle(x, per)) * cycle(other, per_other), grid)
+    return int(round(match.argmax() / grid * per))
+
+
+def in_step(made):
+    """Turns every loop until its firings fall together with those of its neighbours: {name: (samples per cycle, rpm, sound)}."""
+    done = {}
+    for name in sorted(made, key=lambda n: (made[n][1], n[:2] == "of")):
+        per, rpm, x = made[name]
+        if done:
+            before = min(done, key=lambda n: (abs(np.log(made[n][1] / rpm)), n[:2] != name[:2]))
+            x = np.roll(x, turned_to(x, done[before], per, made[before][0]))
+        done[name] = x
+    return done
+
+
+def build(name, out):
+    e = ENGINES[name]
+    made, source = {}, []
+    for layer, load, rpm, _ in layers(e):
+        take, per, x = whole_loop(e, load, rpm)
+        made[layer] = (per, rpm, x)
+        source.append("%s=%s" % (layer, take))
+    ready = in_step(made)
+    for layer, _, rpm, level in layers(e):
+        # Written as if it turned at REFERENCE rpm.
+        save("%s_%s" % (name, layer), soft(leveled(ready[layer], level, RATE), .92), int(round(made[layer][0] * REFERENCE / 120.0)), True, out, RATE)
+    print("%s: %s" % (name, "  ".join(source)))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     folder = args[args.index("--out") + 1] if "--out" in args else OUT
     wanted = [a for a in args if a in ENGINES] or list(ENGINES)
-    with ProcessPoolExecutor(4) as pool:
-        jobs = [pool.submit(write, name, *layer, folder) for name in wanted for layer in layers(ENGINES[name])]
-        for job in jobs:
-            job.result()
+    if len(wanted) == 1:
+        build(wanted[0], folder)
+    else:
+        with ProcessPoolExecutor(3) as pool:
+            for job in [pool.submit(build, name, folder) for name in wanted]:
+                job.result()

@@ -87,6 +87,8 @@ func step(delta: float, speed: float, throttle: float, backwards := false, airbo
 		if gear <= 1:
 			# The clutch slips until the car has caught up with the engine.
 			target = maxf(turning, lerpf(idle, redline * 0.42, throttle))
+			if target > turning:
+				quick = 6.0         # only the crank and its flywheel, but they are heavy
 		_choose_gear(turning, throttle)
 	if target < rpm and turning < idle:
 		quick = 4.0                 # nothing but its own friction slows the engine
