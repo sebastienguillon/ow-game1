@@ -449,29 +449,51 @@ func _exit_vehicle() -> void:
 	var v := vehicle
 	var space := get_world_3d().direct_space_state
 	var spot := Vector3.ZERO
+	var on_roof := false
 	for side in [-1.0, 1.0, 0.0]:
-		var local := Vector3(side * (v.half_extents.x + 0.8), 0.0, -1.2 if v.preset == "j7" else -0.3)
 		if side == 0.0:
-			local = Vector3(0.0, v.half_extents.y * 2.0 + 0.5, 0.0)
+			# Roof fallback: place feet directly on top of the cabin so the player never drops through the roof.
+			var roof_top := v.global_transform * Vector3(0.0, v.half_extents.y * 2.0 + 0.5, 0.0)
+			var roof_ray := PhysicsRayQueryParameters3D.create(roof_top, v.global_position, Layers.VEHICLES)
+			var roof_hit := space.intersect_ray(roof_ray)
+			spot = (roof_hit["position"] as Vector3) if not roof_hit.is_empty() else (v.global_position + Vector3.UP * (v.half_extents.y + 0.35))
+			on_roof = true
+			break
+		var local := Vector3(side * (v.half_extents.x + 0.85), 0.0, -1.2 if v.preset == "j7" else -0.3)
 		spot = v.global_transform * local
+		var gy := City.ground_height(spot.x, spot.z)
+		if absf(v.global_position.y - gy) < 1.6:
+			spot.y = gy
+		else:
+			spot.y = maxf(v.global_position.y - v.ride_height, gy)
 		var q := PhysicsShapeQueryParameters3D.new()
 		var cap := CapsuleShape3D.new()
-		cap.radius = 0.35
-		cap.height = 1.6
+		cap.radius = 0.34
+		cap.height = 1.4
 		q.shape = cap
-		q.transform = Transform3D(Basis(), spot + Vector3.UP * 0.4)
+		# Center at +1.05 m (bottom at +0.35 m) so curbs and uneven tarmac do not falsely block a door exit.
+		q.transform = Transform3D(Basis(), spot + Vector3.UP * 1.05)
 		q.collision_mask = Layers.WORLD | Layers.VEHICLES
 		if space.intersect_shape(q, 1).is_empty():
 			break
-	if spot.y < City.ground_height(spot.x, spot.z) + 1.0:
-		spot.y = City.ground_height(spot.x, spot.z)
 	add_child(player)
 	player.teleport(spot)
-	var speed := v.linear_velocity.length()
-	player.velocity = v.linear_velocity * 0.5
-	if speed > 9.0:
+	player.set_heading(v.heading())
+	player.ignore_vehicle(v, 0.75)
+	var hv := Vector3(v.linear_velocity.x, 0.0, v.linear_velocity.z)
+	var speed := hv.length()
+	if speed > 15.0:
+		# Extreme-speed bailout (> 54 km/h): tumble and fall.
+		player.velocity = hv * 0.55 + Vector3.UP * 1.4
 		player.stun = 1.4
 		player.grounded = false
+	elif speed > 3.0:
+		# Moderate rolling exit: step out with brief momentum and brace to an abrupt stop on foot.
+		var carry := hv.normalized() * clampf(speed * 0.42, 1.4, 5.2)
+		player.velocity = carry
+		player.stumble(hv.normalized(), clampf(speed / 13.0, 0.4, 1.15), clampf(0.22 + speed * 0.015, 0.25, 0.42))
+	elif on_roof:
+		player.velocity = Vector3.ZERO
 	v.reset_inputs(true)
 	v.occupied = false
 	v.refresh_lights()

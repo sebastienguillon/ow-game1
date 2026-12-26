@@ -26,7 +26,7 @@ var camera: Camera3D
 var traffic: TrafficManager
 var peds: PedestrianManager
 var guests: CafeGuests                  ## Null in the invented city.
-var player: Player
+var player: Player: set = _set_player
 var hour := 12.0: set = _set_hour
 var ear_velocity := Vector3.ZERO
 var last_ms := 0.0                      ## Time spent in the last tick (profiling).
@@ -577,6 +577,20 @@ func _on_startled(at: Vector3, woman: bool, hurt: bool) -> void:
 ## A driver whose car has just been taken calls after the thief.
 func robbed(at: Vector3) -> void:
 	get_tree().create_timer(_rng.randf_range(0.7, 1.2), false).timeout.connect(func() -> void: single(Sound.pick("cry_thief"), at + Vector3.UP * 1.5, 1.0, 0.04))
+
+
+func _set_player(p: Player) -> void:
+	if player != null and is_instance_valid(player) and player.bumped.is_connected(_on_player_bumped):
+		player.bumped.disconnect(_on_player_bumped)
+	player = p
+	if player != null and not player.bumped.is_connected(_on_player_bumped):
+		player.bumped.connect(_on_player_bumped)
+
+
+## Soft physical thud when the player runs abruptly into a car or wall.
+func _on_player_bumped(at: Vector3, strength: float, _on_vehicle: bool) -> void:
+	var vol := lerpf(-14.0, -6.0, clampf(strength / 1.3, 0.0, 1.0))
+	single("bump", at, vol, 0.08)
 
 
 # --- Footsteps -----------------------------------------------------------------------------------------------
