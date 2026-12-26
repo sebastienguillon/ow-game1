@@ -16,7 +16,11 @@ static var _counts := {}
 static var _picked := {}
 
 
+## A missing one leaves whatever needs it silent. Usually Godot has not imported it yet: play.cmd and run_tests.cmd see to that.
 static func file(title: String) -> AudioStreamWAV:
+	if not _files.has(title):
+		push_error("The sound \"%s\" is missing. Start the game with play.cmd, or run Godot with --headless --import." % title)
+		_files[title] = null            # once is enough
 	return _files[title]
 
 

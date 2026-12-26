@@ -1,5 +1,6 @@
 # Each checkout imports its own scenes and textures. A city bake can renumber the street plates
 # on every chunk, so names.png must match the new map even when the cars have not changed.
+# Sounds belong to it too: a car whose engine was not imported drives without a sound (2026-12-26, all new engines after a pull).
 # The same import lists the scripts that have a class_name. Without it, whatever uses a class that came with a pull does not compile.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -7,18 +8,20 @@ $root = Split-Path $PSScriptRoot
 function Test-GameImports {
     $sources = @(Get-ChildItem "$root/assets/vehicles" -Filter '*.glb')
     $sources += Get-Item -LiteralPath "$root/assets/paris/names.png"
+    $sources += Get-ChildItem "$root/assets/sounds" -Filter '*.wav'
+    # Straight from .NET: with a cmdlet for each of these steps, the 280 files take 3 s.
+    $md5 = [Security.Cryptography.MD5]::Create()
     foreach ($source in $sources) {
         $settings = "$($source.FullName).import"
-        if (!(Test-Path -LiteralPath $settings)) { return $false }
+        if (![IO.File]::Exists($settings)) { return $false }
         # A texture compressed for video memory names its format ('path.s3tc="...-<hash>.s3tc.ctex"'),
         # but its stamp is '...-<hash>.md5' like any other.
-        if ((Get-Content -Raw -LiteralPath $settings) -notmatch '(?m)^path(?:\.\w+)?="res://(([^"]+-[0-9a-f]{32})\.[^"]+)"') { return $false }
-        $imported = Join-Path $root $Matches[1]
-        $stamp = Join-Path $root "$($Matches[2]).md5"
-        if (!(Test-Path -LiteralPath $imported)) { return $false }
-        if (!(Test-Path -LiteralPath $stamp)) { return $false }
-        $hash = (Get-FileHash -LiteralPath $source.FullName -Algorithm MD5).Hash
-        if ((Get-Content -Raw -LiteralPath $stamp) -notmatch "source_md5=`"$hash`"") { return $false }
+        if ([IO.File]::ReadAllText($settings) -notmatch '(?m)^path(?:\.\w+)?="res://(([^"]+-[0-9a-f]{32})\.[^"]+)"') { return $false }
+        $imported = "$root/$($Matches[1])"
+        $stamp = "$root/$($Matches[2]).md5"
+        if (![IO.File]::Exists($imported) -or ![IO.File]::Exists($stamp)) { return $false }
+        $hash = [BitConverter]::ToString($md5.ComputeHash([IO.File]::ReadAllBytes($source.FullName))).Replace('-', '')
+        if ([IO.File]::ReadAllText($stamp) -notmatch "source_md5=`"$hash`"") { return $false }
     }
     return $true
 }
@@ -39,7 +42,7 @@ function Get-UnlistedScripts {
 }
 
 if (!(Test-GameImports) -or (Get-UnlistedScripts)) {
-    Write-Host 'Importing vehicle models, Paris street signs and new scripts before launch...'
+    Write-Host 'Importing vehicle models, sounds, Paris street signs and new scripts before launch...'
     & "$PSScriptRoot/godot/Godot_v4.8-stable_win64_console.exe" --headless --path $root --import
     if ($LASTEXITCODE -ne 0 -or !(Test-GameImports)) {
         throw 'Game asset import failed. Check the Godot errors above.'
