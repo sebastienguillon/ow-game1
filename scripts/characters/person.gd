@@ -20,6 +20,10 @@ var _anim: AnimationPlayer
 var _body: MeshInstance3D
 var _air := 0.0
 var _half := 0                    ## Which half of a step cycle it was at the last look.
+var _tilt := Vector2.ZERO         ## Procedural pitch/roll recoil (rad): +x leans back, +y leans left.
+var _tilt_vel := Vector2.ZERO
+var _dip := 0.0                   ## Subtle vertical knee-bend absorb (m, <= 0).
+var _dip_vel := 0.0
 
 
 ## The model as imported: node with a skeleton, the meshes "person" and "far", and the clips.
@@ -183,21 +187,60 @@ func move(speed: float) -> void:
 
 # --- For the player ------------------------------------------------------------------------------
 
-## Faces `heading`, on their feet or knocked down.
-func pose(heading: float, down: bool) -> void:
-	rotation.y = heading
+## Applies a brief physical upper-body recoil along `world_push` (e.g. bumping into a car or stumbling on exit).
+func jolt(world_push: Vector3, strength := 1.0) -> void:
+	var s := clampf(strength, 0.25, 1.4)
+	var flat := Vector3(world_push.x, 0.0, world_push.z)
+	var local := Basis(Vector3.UP, -rotation.y) * (flat.normalized() if flat.length_squared() > 1e-4 else Vector3.BACK)
+	# Positive local.z is backward (+pitch rocks back on heels); local.x is right (-roll leans right).
+	_tilt_vel.x += local.z * 3.8 * s
+	_tilt_vel.y += -local.x * 2.8 * s
+	_dip_vel -= 0.75 * s
+
+
+## Subtle knee-bend cushion when landing cleanly from a jump (e.g. onto a car roof).
+func absorb_landing(strength := 1.0) -> void:
+	var s := clampf(strength, 0.2, 1.2)
+	_dip_vel -= 0.9 * s
+	_tilt_vel.x -= 1.2 * s
+
+
+## Faces `heading`, on their feet or knocked down, and applies procedural bump/landing recoil.
+func pose(heading: float, down: bool, delta := 0.0) -> void:
 	if down:
+		_tilt = Vector2.ZERO
+		_tilt_vel = Vector2.ZERO
+		_dip = 0.0
+		_dip_vel = 0.0
+		basis = Basis(Vector3.UP, heading)
+		position.y = 0.0
 		play("fall", 1.5, 0.12)
-	elif clip == "fall":
+		return
+	if delta > 0.0 and (_tilt.length_squared() > 1e-6 or _tilt_vel.length_squared() > 1e-6 or absf(_dip) > 1e-4 or absf(_dip_vel) > 1e-4):
+		var dt := minf(delta, 0.05)
+		_tilt_vel += (-150.0 * _tilt - 18.0 * _tilt_vel) * dt
+		_tilt = (_tilt + _tilt_vel * dt).clamp(Vector2(-0.28, -0.24), Vector2(0.32, 0.24))
+		_dip_vel += (-180.0 * _dip - 20.0 * _dip_vel) * dt
+		_dip = clampf(_dip + _dip_vel * dt, -0.10, 0.02)
+	elif delta > 0.0:
+		_tilt = Vector2.ZERO
+		_tilt_vel = Vector2.ZERO
+		_dip = 0.0
+		_dip_vel = 0.0
+	basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _tilt.x) * Basis(Vector3.BACK, _tilt.y)
+	position.y = _dip
+	if clip == "fall":
 		play(idle_clip, 1.0, 0.5)
 
 
 ## Walks, runs or falls. Call it every physics tick.
-func animate(speed: float, grounded: bool, delta: float) -> void:
+func animate(speed: float, grounded: bool, delta: float, bracing := false) -> void:
 	if clip == "fall":
 		return
 	_air = 0.0 if grounded else _air + delta
 	if _air > 0.12:
 		play("jump", 1.0, 0.15)
+	elif bracing and speed < 2.2:
+		play(idle_clip, 1.0, 0.08)
 	else:
 		move(speed)

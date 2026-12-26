@@ -467,10 +467,112 @@ func _test_player() -> void:
 	check(absf(p.global_position.y - City.CURB_H) < 0.02 and p.global_position.z < -16.0, "player steps up a curb (y %.2f)" % p.global_position.y)
 	slab.queue_free()
 
-	# A car driving into a standing player knocks them down and keeps going.
-	p.teleport(Vector3(80.0, 0.0, -60.0))
+	# Sprinting straight into a parked car stops abruptly with recoil, without falling or sprinting in place.
+	var parked := VehicleFactory.create("fiesta", Color.WHITE)
+	world.add_child(parked)
+	parked.place(Vector3(80.0, parked.ride_height, -35.0), Vector3.RIGHT)
+	parked.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -20.0))
+	var bump_hits := [0]
+	var bump_cb := func(_at: Vector3, _s: float, on_car: bool) -> void:
+		if on_car:
+			bump_hits[0] += 1
+	p.bumped.connect(bump_cb)
+	var fell_on_parked := false
+	var saw_recoil := false
+	var saw_jolt := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 180:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_on_parked = true
+		if p.recoil > 0.0:
+			saw_recoil = true
+		if p.visual._tilt.length() > 0.04:
+			saw_jolt = true
+	var held_clip := p.visual.clip
+	var held_speed := Vector2(p.velocity.x, p.velocity.z).length()
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	p.bumped.disconnect(bump_cb)
+	check(not fell_on_parked and p.grounded, "sprinting into a parked car never knocks the player down")
+	check(saw_recoil and saw_jolt and bump_hits[0] == 1 and held_speed < 0.5 and held_clip == "idle",
+		"running into a parked car stops abruptly with a single braced recoil (bumps %d, clip %s)" % [bump_hits[0], held_clip])
+
+	# Jumping from the ground onto a parked car, then from car to car, keeps the player upright.
+	var parked_b := VehicleFactory.create("peugeot504", Color.WHITE)
+	world.add_child(parked_b)
+	parked_b.place(Vector3(80.0, parked_b.ride_height, -38.8), Vector3.RIGHT)
+	parked_b.reset_inputs(true)
+	await frames(20)
+	p.teleport(Vector3(80.0, 0.0, -32.2))
+	await frames(5)
+	var fell_jumping := false
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 80:
+		if i == 16:
+			Input.action_press("jump")
+		elif i == 20:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.y > 0.7 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(p.global_position.y > 0.7 and p.grounded and not fell_jumping,
+		"jumping from the ground onto a parked car lands upright (y %.2f)" % p.global_position.y)
+
+	p.teleport(Vector3(80.0, 1.5, -35.0))
+	await frames(20)
+	var start_roof_y := p.global_position.y
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 110:
+		if i == 12:
+			Input.action_press("jump")
+		elif i == 15:
+			Input.action_release("jump")
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_jumping = true
+		if p.global_position.z < -38.3 and p.grounded:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	check(start_roof_y > 1.0 and p.global_position.y > 0.8 and p.global_position.z < -37.2 and p.grounded and not fell_jumping,
+		"jumping from car to car lands upright without falling (y %.2f -> %.2f, z %.1f)" % [start_roof_y, p.global_position.y, p.global_position.z])
+	parked.queue_free()
+	parked_b.queue_free()
+	await frames(2)
+
+	# A slow rolling car nudges the player on their feet without knocking them down.
+	p.teleport(Vector3(80.0, 0.0, -35.0))
 	var v := VehicleFactory.create("landau", Color.WHITE)
 	world.add_child(v)
+	v.place(Vector3(80.0, 0.6, -20.0), Vector3.FORWARD)
+	await frames(15)
+	var fell_slow := false
+	var nudged := false
+	for i in 300:
+		v.throttle = clampf((3.8 - v.forward_speed) * 0.4, 0.0, 0.5)
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_slow = true
+		if p.recoil > 0.0:
+			nudged = true
+		if v.global_position.z < -38.0:
+			break
+	check(not fell_slow and nudged and p.grounded, "a slow rolling car nudges the player aside without knocking them down")
+
+	# A fast car driving into a standing player knocks them down and keeps going.
+	p.teleport(Vector3(80.0, 0.0, -60.0))
 	v.place(Vector3(80.0, 0.6, 0.0), Vector3.FORWARD)
 	await frames(20)
 	var before := 0.0
@@ -564,7 +666,30 @@ func _test_game() -> void:
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
-	check(p.grounded, "and lands on their feet")
+	check(p.grounded and p.stun == 0.0 and p.global_position.y < v.global_position.y + 0.5, "and lands on their feet beside the door without falling")
+
+	# Exiting a moderately moving car (~36 km/h) stumbles upright to an abrupt stop instead of falling.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 10.0
+	game._toggle_vehicle()
+	var fell_mod := p.stun > 0.0
+	var stumbled_mod := p.recoil > 0.0
+	for i in 40:
+		await physics_frame
+		if p.stun > 0.0 or p.visual.clip == "fall":
+			fell_mod = true
+	check(not fell_mod and stumbled_mod and p.grounded, "getting out at moderate speed (36 km/h) braces to a stop without falling")
+
+	# Exiting at extreme speed (> 54 km/h) still tumbles and falls.
+	game._enter_vehicle(v)
+	await frames(5)
+	v.linear_velocity = v.heading() * 20.0
+	game._toggle_vehicle()
+	await frames(5)
+	check(p.stun > 0.0, "bailing out at extreme speed (72 km/h) still knocks the player down")
+	p.stun = 0.0
+	await frames(20)
 
 	# Carjacking: take a traffic car that has a driver, and nobody waiting in front of it.
 	var taken: AIDriver = null
