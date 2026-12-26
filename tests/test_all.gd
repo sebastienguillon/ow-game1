@@ -648,8 +648,8 @@ func _test_game() -> void:
 	check(game.nearest_vehicle(2.6) != null, "walking toward the curb brings the car in reach")
 	game._toggle_vehicle()
 	check(game.vehicle != null and not p.is_inside_tree(), "the player gets in the car")
-	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "coupe",
-		"the starter Solara uses the four-cylinder sound set")
+	check(game.vehicle.preset == "solara" and game.sounds.own.sound_set == "tourer4",
+		"the starter Solara uses the touring four-cylinder sound set")
 	_clear_street(game.traffic, game.vehicle.global_position)
 	Input.action_press("accelerate")
 	await frames(150)
@@ -853,7 +853,7 @@ func _test_paris() -> void:
 	game._toggle_vehicle()
 	var v: Vehicle = game.vehicle
 	check(v != null and v.preset == "fiesta" and v.front_drive and not v.rear_drive
-			and game.sounds.own.sound_set == "coupe", "and gets in the front-drive Mk1 Fiesta with four-cylinder audio")
+			and game.sounds.own.sound_set == "small4", "and gets in the front-drive Mk1 Fiesta with small four-cylinder audio")
 	if v != null:
 		_clear_street(game.traffic, v.global_position)
 		Input.action_press("accelerate")
@@ -1823,8 +1823,9 @@ func _test_sounds() -> void:
 	Sound.prepare()
 	var bad: Array[String] = []
 	for kind: String in VehicleFactory.PRESETS:
-		var loops: Array = VehicleFactory.PRESETS[kind]["loops"]
-		var samples: String = VehicleFactory.PRESETS[kind].get("sound", kind)
+		var preset: Dictionary = VehicleFactory.PRESETS[kind]
+		var loops: Array = preset["loops"]
+		var samples: String = preset.get("sound", kind)
 		var titles := [samples + "_idle"]
 		for k in range(1, loops.size()):
 			titles.append_array(["%s_on%d" % [samples, k], "%s_off%d" % [samples, k]])
@@ -1834,8 +1835,18 @@ func _test_sounds() -> void:
 			var cycles := w.loop_end / (w.mix_rate * 120.0 / CarVoice.REFERENCE)
 			if w.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(cycles - roundf(cycles)) > 1e-4 or _seam(w) > 1.0:
 				bad.append(title)
-	for title: String in ["roll", "wind", "skid", "scrape", "horn_rolltop", "horn_coupe", "horn_landau"]:
+		var horn_title := "horn_" + String(preset.get("horn", samples))
+		var door_title := "door_" + String(preset.get("door", samples))
+		var starter_title := "starter_" + String(preset.get("starter", samples))
+		for req: String in [horn_title, door_title, starter_title]:
+			if not Sound._files.has(req):
+				bad.append(req)
+	for title: String in ["roll", "wind", "skid", "scrape", "reverse",
+			"horn_rolltop", "horn_small", "horn_coupe", "horn_german", "horn_italian", "horn_van", "horn_landau"]:
 		if Sound.file(title).loop_mode != AudioStreamWAV.LOOP_FORWARD or _seam(Sound.file(title)) > 1.0:
+			bad.append(title)
+	for title: String in ["pop", "shift"]:
+		if Sound.count(title) < 2:
 			bad.append(title)
 	check(bad.is_empty(), "every loop runs into its start without a click, in whole turns of the engine %s" % [bad])
 
@@ -2050,6 +2061,11 @@ func _check_own_car() -> void:
 	sounds.horn = false
 	await frames(3)
 	check(not sounds._horn.playing, "and stops")
+	v.place(Vector3(0.0, v.ride_height, 0.0), Vector3.FORWARD)
+	v.linear_velocity = Vector3.ZERO
+	v.brake_input = 1.0
+	await frames(60)
+	check(v.reversing and sounds.own._reverse.playing, "reversing produces straight-cut reverse gear whine")
 	v.reset_inputs(true)
 	v.occupied = false
 	sounds.leave(v)

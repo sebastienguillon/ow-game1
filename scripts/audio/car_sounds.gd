@@ -54,7 +54,7 @@ func _ready() -> void:
 	_scrape = Sound.player_3d(self, Sound.file("scrape"), 7.0, 60.0)
 	_horn = Sound.player_3d(self, null, 9.0, 150.0)
 	_other_horn = Sound.player_3d(self, null, 9.0, 150.0)
-	for i in 6:
+	for i in 8:
 		_singles.append(Sound.player_3d(self, null, 8.0, 120.0))
 		_singles[i].max_db = 3.0
 	_ray.collision_mask = Layers.WORLD
@@ -80,8 +80,8 @@ func enter(v: Vehicle, was_running: bool) -> void:
 		own.level = 1.0
 	else:
 		own.drivetrain.start()
-		single("starter_" + own.sound_set, v.global_position, -4.0)
-	single("door_" + own.sound_set, v.global_position, -5.0)
+		single("starter_" + own.starter_set, v.global_position, -4.0)
+	single("door_" + own.door_set, v.global_position, -5.0)
 
 
 ## The player gets out: the engine dies, the car keeps its voice until it is silent.
@@ -158,14 +158,21 @@ func _sound_own(delta: float) -> void:
 	own.position = v.global_position
 	var throttle := maxf(v.throttle, v.brake_input if v.reversing else 0.0)
 	own.play(delta, v.forward_speed, throttle, v.reversing, v.grounded_wheels == 0, v.slide, 1.0)
+	if v.occupied:
+		if own.drivetrain.shifted != 0:
+			single("shift2" if own.drivetrain.shifted < 0 else "shift1", own.position, -12.5)
+		var pop := own.pop_intensity(delta, throttle)
+		if pop > 0.0:
+			var tail := own.position - v.heading() * (v.half_extents.z * 0.9)
+			single(Sound.pick("pop"), tail, lerpf(-11.5, -4.5, pop), own.pop_pitch())
 
 	var fast := v.linear_velocity.length() if v.occupied else 0.0
-	var gust := pow(fast / 45.0, 2.2)
+	var gust := minf(pow(fast / 48.0, 2.0), 1.0)
 	if gust < 0.01:
 		_wind.stop()
 	else:
-		_wind.volume_db = linear_to_db(gust) - 1.0
-		_wind.pitch_scale = 0.75 + fast / 120.0
+		_wind.volume_db = linear_to_db(gust) - 2.0
+		_wind.pitch_scale = minf(0.75 + fast / 120.0, 1.35)
 		if not _wind.playing:
 			_wind.play()
 
@@ -220,7 +227,7 @@ static func _blow(p: AudioStreamPlayer3D, voice: CarVoice, on: bool) -> void:
 		return
 	p.position = voice.position
 	if not p.playing:
-		p.stream = Sound.file("horn_" + voice.sound_set)
+		p.stream = Sound.file("horn_" + voice.horn_set)
 		p.play()
 
 
@@ -300,13 +307,13 @@ func _is_blocked(ear: Vector3, at: Vector3) -> bool:
 # --- Single sounds -----------------------------------------------------------------------------------------
 
 ## Plays a sound once, somewhere in the world.
-func single(title: String, at: Vector3, volume_db := 0.0) -> void:
+func single(title: String, at: Vector3, volume_db := 0.0, pitch := 0.0) -> void:
 	var p := _singles[_next_single]
 	_next_single = (_next_single + 1) % _singles.size()
 	p.stream = Sound.file(title)
 	p.position = at
 	p.volume_db = volume_db
-	p.pitch_scale = randf_range(0.94, 1.06)
+	p.pitch_scale = (pitch * randf_range(0.92, 1.08)) if pitch > 0.0 else randf_range(0.94, 1.06)
 	p.play()
 	played.append(title)
 	if played.size() > 40:

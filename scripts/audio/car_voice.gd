@@ -16,13 +16,16 @@ var driver: AIDriver = null     ## Whose car this is...
 var vehicle: Vehicle = null     ## ...or the player's car.
 var kind := ""
 var sound_set := ""
+var horn_set := ""
+var door_set := ""
+var starter_set := ""
 var drivetrain: Drivetrain
 var level := 0.0                ## Fades the voice in and out, 0..1.
 var leaving := false            ## Fading out, then free for another car.
 var blocked := false            ## A building stands between the car and the listener.
 var velocity := Vector3.ZERO
 var _behind := 0.0              ## `blocked`, smoothed.
-var _muffled := 0.0             ## The `_behind` the filters are set for.
+var _muffled := -1.0            ## The `_behind` the filters are set for.
 var _full := false              ## Uses all loops: only for the player's car.
 var _streams := {}              ## Kind -> AudioStreamSynchronized
 var _speeds := PackedFloat32Array()
@@ -32,7 +35,14 @@ var _engine_loops: AudioStreamSynchronized
 var _engine: AudioStreamPlayer3D
 var _road: AudioStreamPlayer3D
 var _skid: AudioStreamPlayer3D
+var _reverse: AudioStreamPlayer3D
 var _slide := 0.0
+var _pitch_trim := 1.0          ## Subtle per-car pitch character around the family loop.
+var _tone_hz := 5000.0          ## Per-car brightness cutoff when unoccluded.
+var _crackle := 0.0             ## Overrun exhaust pop intensity (0 = quiet, 1 = exotic).
+var _prev_effort := 0.0
+var _overrun := 0.0
+var _pop_cd := 0.0
 var last_speed := 0.0           ## At the last tick on rails.
 var _throttle := 0.0
 var _age := randf() * 100.0
@@ -48,6 +58,8 @@ func _ready() -> void:
 	_engine = Sound.player_3d(self, null, reach, FARTHEST)
 	_road = Sound.player_3d(self, Sound.file("roll"), reach, FARTHEST)
 	_skid = Sound.player_3d(self, Sound.file("skid"), reach, FARTHEST)
+	if _full:
+		_reverse = Sound.player_3d(self, Sound.file("reverse"), reach, 40.0)
 	for car: String in VehicleFactory.PRESETS:
 		var preset := VehicleFactory.preset_of(car)
 		var samples: String = preset.get("sound", car)
@@ -64,6 +76,7 @@ func take(car_kind: String, ai: AIDriver, v: Vehicle, speed: float) -> void:
 	driver = ai
 	vehicle = v
 	_behind = 0.0
+	_muffled = -1.0
 	var preset := VehicleFactory.preset_of(kind)
 	_speeds = PackedFloat32Array(preset["loops"])
 	drivetrain = Drivetrain.new(preset)
@@ -74,6 +87,15 @@ func take(car_kind: String, ai: AIDriver, v: Vehicle, speed: float) -> void:
 	_throttle = 0.0
 	_slide = 0.0
 	sound_set = preset.get("sound", kind)
+	horn_set = preset.get("horn", sound_set)
+	door_set = preset.get("door", sound_set)
+	starter_set = preset.get("starter", sound_set)
+	_pitch_trim = float(preset.get("pitch", 1.0))
+	_tone_hz = float(preset.get("tone", 5000.0))
+	_crackle = float(preset.get("crackle", 0.0))
+	_prev_effort = 0.0
+	_overrun = 0.0
+	_pop_cd = 0.0
 	_engine_loops = _streams[sound_set]
 	_engine.stream = _engine_loops
 	_gains.resize(_engine_loops.stream_count)
@@ -93,6 +115,8 @@ func drop() -> void:
 	_engine.stop()
 	_road.stop()
 	_skid.stop()
+	if _reverse != null:
+		_reverse.stop()
 
 
 func _engine_stream(engine: String, speeds: Array) -> AudioStreamSynchronized:
@@ -115,15 +139,14 @@ func play(delta: float, speed: float, throttle: float, backwards: bool, airborne
 	var muffled := -9.0 * _behind
 	if _behind != _muffled:
 		_muffled = _behind
-		var cutoff := lerpf(5000.0, 700.0, _behind)
-		_engine.attenuation_filter_cutoff_hz = cutoff
-		_road.attenuation_filter_cutoff_hz = cutoff
+		_engine.attenuation_filter_cutoff_hz = lerpf(_tone_hz, 700.0, _behind)
+		_road.attenuation_filter_cutoff_hz = lerpf(5000.0, 700.0, _behind)
 
 	# An engine never runs quite evenly.
 	var calm := 1.0 - drivetrain.effort
 	var rpm := drivetrain.rpm * (1.0 + calm * (0.007 * sin(_age * 6.3) + 0.006 * sin(_age * 2.17)))
 	_mix(rpm, drivetrain.effort)
-	_engine.pitch_scale = maxf(rpm / REFERENCE * pitch, 0.05)
+	_engine.pitch_scale = maxf(rpm / REFERENCE * _pitch_trim * pitch, 0.05)
 	var turning := clampf(rpm / drivetrain.idle, 0.0, 1.0)
 	_engine.volume_db = linear_to_db(maxf(level * turning * turning, 0.0001)) + muffled
 
@@ -131,9 +154,46 @@ func play(delta: float, speed: float, throttle: float, backwards: bool, airborne
 	loop(_road, pow(fast / 30.0, 1.4) * level * (0.0 if airborne else 1.0), muffled)
 	_road.pitch_scale = (0.62 + 0.38 * fast / 20.0) * pitch
 	_slide = lerpf(_slide, slide, 1.0 - exp(-(22.0 if slide > _slide else 9.0) * delta))
-	loop(_skid, _slide * level, muffled)
+	var squeal := pow(clampf((_slide - 0.22) / 0.78, 0.0, 1.0), 1.5)
+	loop(_skid, squeal * level, muffled)
 	if _skid.playing:
-		_skid.pitch_scale = (0.86 + 0.2 * _slide + 0.004 * fast) * pitch
+		_skid.pitch_scale = (0.92 + 0.14 * squeal + 0.003 * fast) * pitch
+	if _reverse != null:
+		var rev := clampf(fast / 8.0, 0.0, 1.0) if backwards and fast > 0.35 else 0.0
+		loop(_reverse, rev * 0.45 * level, muffled)
+		if _reverse.playing:
+			_reverse.pitch_scale = clampf(0.55 + fast * 0.09, 0.55, 1.65) * pitch
+
+
+## Returns 0..1 when the player's car should emit an overrun exhaust pop on throttle lift-off.
+func pop_intensity(delta: float, throttle: float) -> float:
+	if _crackle <= 0.0 or drivetrain == null or not drivetrain.running or drivetrain.cranking > 0.0:
+		_prev_effort = 0.0
+		_overrun = 0.0
+		return 0.0
+	var rev_share := drivetrain.rpm / drivetrain.redline
+	if _prev_effort > 0.32 and throttle < 0.08 and rev_share > 0.40:
+		_overrun = randf_range(0.55, 1.15)
+	if throttle > 0.15:
+		_overrun = 0.0
+	_prev_effort = drivetrain.effort
+	_pop_cd = maxf(_pop_cd - delta, 0.0)
+	_overrun = maxf(_overrun - delta, 0.0)
+	if _overrun > 0.0 and _pop_cd <= 0.0 and rev_share > 0.32:
+		if randf() < delta * (3.0 + 6.5 * _crackle * rev_share):
+			_pop_cd = randf_range(0.11, 0.28)
+			return clampf(_crackle * rev_share, 0.2, 1.0)
+	return 0.0
+
+
+## Pitch scaling for overrun pops so a big V8 burbles deeper than a high-revving flat-plane V8.
+func pop_pitch() -> float:
+	match sound_set:
+		"flatv8": return 1.24
+		"v8sport": return 0.80
+		"inline6": return 1.08
+		"twin500", "flat4": return 1.15
+		_: return 1.0
 
 
 ## The throttle a car on rails would need for the way its speed changes.

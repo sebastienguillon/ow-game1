@@ -185,9 +185,12 @@ Grand and Petit Palais, Orsay, the lamps of the Pont Alexandre III, the metro's 
 - Steps, knocks and other blows built from a few ringing tones sound like toys ("chopsticks hitting a piece of tupperware"): one note
   stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
   the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
-- **A new car needs its own sound**: an entry in `ENGINES` with the real engine's layout and size, a horn, a door and a starter in
-  `effects.py`, and `idle`, `redline`, `gears` and `loops` in its preset (`loops` = the `speeds` in `engines.py`). A test
-  checks the loops and the gears.
+- **A new car needs a fitting sound profile**: pick one of the engine families in `ENGINES` (`tools/audio/engines.py`,
+  5 RPM anchors each — `rolltop`, `twin500`, `small4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v8sport`,
+  `landau`) or add a new family if the real engine's cylinder layout/architecture is distinct. In `VehicleFactory.PRESETS`,
+  set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `effects.py`, and
+  optional zero-cost per-car shaping (`pitch`, `tone`, `crackle`), plus `idle`, `redline` and `gears`. A test checks
+  every loop seam, whole-turn sync, horn/door/starter presence and gear progression.
 - The loops of an engine play in step in one `AudioStreamSynchronized`, so each must hold whole turns of the engine at
   `REFERENCE` rpm. Four samples of the start follow the end of every loop, because the player reads a little further.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
