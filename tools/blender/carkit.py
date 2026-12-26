@@ -261,20 +261,29 @@ def patch(name, skin, frame, outline, material, offset=.002, step=.05, flip=Fals
     return o
 
 
-def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True):
+def pocket(skin, frame, outline, depth, material, step=.05, out=.12, inner=True, draft=0.0):
     """A solid that cuts a hollow of the given outline and depth into the skin. Its floor follows the skin, or without `inner` points
-    only spans the outline: evenly dark, where something stands on it."""
+    only spans the outline: evenly dark, where something stands on it. depth: a number, or a function of the point on the board.
+    draft: how much smaller the floor is than the opening on every side, for a pressing with sloping walls."""
     v, f, n = fill(outline, step, inner)
-    top, bot = [], []
+    top, bot, edge = [], [], []
+    lo, hi = [Vector((f(p[0] for p in v), f(p[1] for p in v))) for f in (min, max)]
+    mid, half = (lo + hi) / 2, (hi - lo) / 2
     for p in v:
         h = frame.shoot(skin, p)
         base = h[0] if h else frame.o
         top.append(base - frame.d * out)
-        bot.append(base + frame.d * depth)
+        if draft:
+            edge.append(base)
+            p = [m + (c - m) * (1 - draft / r) for c, m, r in zip(p, mid, half)]
+            h = frame.shoot(skin, p)
+            base = h[0] if h else base
+        bot.append(base + frame.d * (depth(p) if callable(depth) else depth))
     m = len(v)
     faces = [list(t) for t in f] + [[i + m for i in reversed(t)] for t in f]
-    faces += [[i, (i + 1) % n, (i + 1) % n + m, i + m] for i in range(n)]
-    return solid(make("cut", top + bot, faces, material))
+    rings = [0, 2 * m, m] if draft else [0, m]
+    faces += [[i + a, (i + 1) % n + a, (i + 1) % n + b, i + b] for a, b in zip(rings, rings[1:]) for i in range(n)]
+    return solid(make("cut", top + bot + edge[:n], faces, material))
 
 
 def solid(o):

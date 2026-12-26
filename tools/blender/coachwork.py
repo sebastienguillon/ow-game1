@@ -27,7 +27,7 @@ class Line:
 
 class Coach:
     def __init__(self, stations, lines, top, corner, across, warp=None, nose_r=.04, tail_r=.03, floor=None, bevel=None):
-        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top.
+        """top(x, y): height of the skin seen from above. corner(y): radius between flank and top, or (width, height) of a wide bevel.
         across: where the columns of the top lie, from the corner (0) to the middle (1).
         warp(x, y, z): shapes both ends (rake and bow). nose_r, tail_r: rounding of the end panels.
         bevel(y): 0 for a round corner, 1 for a flat chamfer."""
@@ -78,8 +78,9 @@ class Coach:
         x = self.flank(y)
         ze = self.edge(y, x)
         z0 = at(self.lines[0].z, y)
-        r = min(self.corner(y), (ze - z0) * .4)
-        stop = ze - r
+        r = self.corner(y)
+        r, rise = r if isinstance(r, tuple) else (min(r, (ze - z0) * .4),) * 2
+        stop = ze - min(rise, (ze - z0) * .4)
         zs = []
         lines = [ln for ln in self.lines if not (level and ln.fine)]
         for a, b in zip(lines, lines[1:]):

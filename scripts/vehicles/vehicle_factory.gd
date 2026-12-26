@@ -40,10 +40,10 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 const PRESETS := {
 	# Five-door Lauréate TL, sold beside the first Supercinqs. The older three-door remains in traffic.
 	"laureate": {
-		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "laureate", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 790.0, "engine": 4690.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],
@@ -139,10 +139,10 @@ const PRESETS := {
 	},
 	# Renault 5 TL
 	"renault5": {
-		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.533,
-		"length": 3.54, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
+		"model": "renault5", "seat": Vector3(-0.311, 0.468, 0.15), "lamps": 0.495,
+		"length": 3.49, "body_z": 0.03, "width": 1.525, "body_h": 0.67, "clearance": 0.2,
 		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.53,
-		"wheelbase": 2.419, "track": 1.283, "wheel_r": 0.279,
+		"wheelbase": 2.419, "track": 1.267, "wheel_r": 0.279,
 		"rest": 0.335, "sag": 0.11, "com_h": 0.328, "mass": 765.0, "engine": 4590.0, "top": 39.2,
 		"grip_f": 1.31, "grip_r": 1.28, "steer": 35.0, "drive": "fwd",
 		"idle": 850.0, "redline": 6100.0, "gears": [10.0, 18.0, 28.0, 42.0],

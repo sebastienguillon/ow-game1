@@ -465,6 +465,16 @@ models in both pairs, the slowest frames went either way, and two runs of the sa
 | Before | 39.20 / 34.67 ms | 53.55 / 45.72 ms | 57.58 / 47.10 ms | 4.76 / 4.28 ms | 1,162 / 1,161 MiB |
 | After | 36.66 / 34.30 ms | 57.02 / 44.00 ms | 67.64 / 46.34 ms | 4.61 / 4.57 ms | 1,164 / 1,164 MiB |
 
+### Both Renault 5s once more
+
+Measured again in ten photos at once: lamps flush in the face, new bumpers, tail and air vents, a cabin 5 cm narrower on each side.
+Triangles, before (`53c0ede`) and after:
+
+| Car | Near | `far` | `tiny` |
+|---|---:|---:|---:|
+| Renault 5 TL | 50,580 → 67,944 | 2,723 → 2,663 | 1,542 → 1,455 |
+| Renault 5 Lauréate | 55,922 → 70,414 | 2,723 → 2,657 | 1,544 → 1,459 |
+
 ### Full city map
 
 The map uses the same Paris texture as the minimap. Opening it pauses the simulation. Its markers and labels

@@ -247,6 +247,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - Measuring a car from photos: mark the same 20 or so landmarks in three to seven photos and solve all cameras together. Pin the scale with what is known (wheelbase, width over the tyres, overall width),
   and the focal length of a phone (about 0.76, 1.5 or 2 × the picture's width), or a camera drifts to infinity. What a side photo shows as the outline lies at the side of the car on the roof
   and in the middle on the bonnet: read each point at its own distance. If all photos agree but one, that one's camera is wrong, not the car.
+  Side photos say nothing about width: every side view of the Renault 5 matched while its cabin was 5 cm too wide on each side. Mark the corners of the side windows, the door
+  button and the bonnet's joint in the quarter photos too, and look at the outline of the far side there.
+- Flush lamps (`face` in `r5.py`): one dark hollow behind lamps and grille together, the glass 4 to 5 mm below the skin, and a frame of a few tenths of a millimetre. A plastic bumper that wraps around is a
+  thin skin on a grid (`Bumper` in `r5.py`: outline from above, profile, height of the ends, hollows for lamps), not a bar with things stuck on it.
 - **Every car wears its real badges** (the owner's decision, 2026-12-25; before that they were plain bars and rings): the maker's emblem, name, model and trim
   of the reference vehicle, where the photos show them, and the same name in `VehicleFactory.DISPLAY_NAMES`. They are drawn in `tools/blender/badges.py`
   (`blender --background --python tools/blender/badges.py -- - --sheet out.png` shows them all), not cut from photos. `spot` finds the place on the skin; `word`, `label` and the emblems go on it.
