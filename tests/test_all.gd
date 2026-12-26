@@ -1338,12 +1338,17 @@ func _check_palaces(game: Node) -> void:
 	check(barred.is_empty(), "and through the Arc de Triomphe (barred at %s)" % [barred])
 	barred = await _barred(game, [Vector4(-3818.8, -512.1, -3705.6, -398.9)], 4.0)
 	check(barred.is_empty(), "and below the Eiffel Tower (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(-3238.4, -1106.2, -3230.0, -949.9), Vector4(-3222.4, -1107.0, -3214.0, -950.7)], 4.0, 0.35, 0.15)
+	check(barred.is_empty(), "both carriageways of Pont de l'Alma are clear (barred at %s)" % [barred])
+	barred = await _barred(game, [Vector4(479.0, 200.8, 535.5, 183.8)], 3.0, 0.35, 0.10)
+	check(barred.is_empty(), "Pont Saint-Louis is clear at both landings (barred at %s)" % [barred])
 
 
 ## Where a wall, a step or a hole bars one of the `ways` (from x, z, to x, z), `wide` on both sides of it. The canal's footbridges are `steep`.
-func _barred(game: Node, ways: Array, wide: float, steep := 0.35) -> Array:
+func _barred(game: Node, ways: Array, wide: float, steep := 0.35, low := 1.0) -> Array:
 	await _visit(game, Vector2(ways[0].x, ways[0].y))
 	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var heights := PackedFloat32Array([1.0]) if low >= 1.0 else PackedFloat32Array([low, 0.45, 1.0])
 	var barred := []
 	for w: Vector4 in ways:
 		var from := Vector3(w.x, 0.0, w.y)
@@ -1364,10 +1369,18 @@ func _barred(game: Node, ways: Array, wide: float, steep := 0.35) -> Array:
 				var side := (to - from).normalized().cross(Vector3.UP) * wide
 				for q: Vector3 in [Vector3.ZERO, side, -side]:
 					var back := from.move_toward(to, i - 1) + q
-					var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(back.x, last + 1.0, back.z), Vector3(at.x + q.x, y + 1.0, at.z + q.z), Layers.WORLD))
-					if not wall.is_empty():
-						stop = true
-						why = "a wall at %s (%s)" % [wall["position"], wall["collider"]]
+					for h in heights:
+						var p0 := Vector3(back.x, last + h, back.z)
+						var p1 := Vector3(at.x + q.x, y + h, at.z + q.z)
+						var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(p0, p1, Layers.WORLD))
+						if wall.is_empty() and low < 1.0:
+							wall = space.intersect_ray(PhysicsRayQueryParameters3D.create(p1, p0, Layers.WORLD))
+						if not wall.is_empty():
+							stop = true
+							why = "a wall at %s (%s)" % [wall["position"], wall["collider"]]
+							break
+					if stop:
+						break
 			if stop:
 				barred.append("%s: %s" % [at.round(), why])
 				break

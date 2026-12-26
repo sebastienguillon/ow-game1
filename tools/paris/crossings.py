@@ -111,14 +111,18 @@ def build(r, levels, bake, out, ways):
             color, finish = iron if metal else stone
             u = -np.cos(np.linspace(0, np.pi, SMOOTH + 1))
             T_ = t0 + (t1 - t0) * (u + 1) / 2
+            depth = 0.75 if metal else 0.95
             deck_z = [np.array([z(at(s, q)) for q in T_]) for s in (0, 1)]
-            crown = min(deck_z[0][SMOOTH // 2], deck_z[1][SMOOTH // 2]) - (0.75 if metal else 0.95)
+            mid_z = np.array([z((at(0, q) + at(1, q)) / 2) for q in T_])
+            ceiling = np.minimum.reduce([deck_z[0], mid_z, deck_z[1]]) - depth
+            crown = float(ceiling[SMOOTH // 2])
             foot = min(water + (2.6 if metal else 1.7), crown - 1.0)
-            low = np.full(SMOOTH + 1, crown) if kind == BEAM else foot + (crown - foot) * np.sqrt(np.maximum(1 - u ** 2, 0)) ** (1.15 if metal else 1.0)
+            # Follow the camber of beam bridges so the girder and abutments never poke above the deck at the landings.
+            low = ceiling if kind == BEAM else np.minimum(foot + (crown - foot) * np.sqrt(np.maximum(1 - u ** 2, 0)) ** (1.15 if metal else 1.0), ceiling)
             if name in G.RISES:
                 # A slender arch, right below a deck that rises like it.
-                foot = min(foot, *(d[k] - .9 for d in deck_z for k in (0, -1)))
-                low = foot + (crown - foot) * (1 - u ** 2)
+                foot = min(foot, *(d[j] - .9 for d in deck_z for j in (0, -1)))
+                low = np.minimum(foot + (crown - foot) * (1 - u ** 2), ceiling)
             for i in range(SMOOTH):
                 a, b = [at(s, T_[i]) for s in (0, 1)], [at(s, T_[i + 1]) for s in (0, 1)]
                 middle = (a[0] + b[1]) / 2
@@ -143,11 +147,10 @@ def build(r, levels, bake, out, ways):
                     else:
                         S.face(up(q0, low[i]), up(q1, low[i + 1]), up(q1, deck_z[s][i + 1]), up(q0, deck_z[s][i]), away, color, finish)
             # Sides of the piers and the abutments, under the arch.
-            for q, way in ((t0, 1), (t1, -1)):
+            for (q, end), way in (((t0, 0), 1), ((t1, -1), -1)):
                 a, b = at(0, q), at(1, q)
                 along = np.append(at(0, t1) - at(0, t0), 0) * way
-                h = crown if kind == BEAM else foot
-                S.face((*a, base), (*b, base), (*b, h), (*a, h), along, *stone)
+                S.face((*a, base), (*b, base), (*b, low[end]), (*a, low[end]), along, *stone)
         for (_, t0), (t1, _) in zip(arches[:-1], arches[1:]):
             for s in (0, 1):
                 a, b = at(s, t0), at(s, t1)
