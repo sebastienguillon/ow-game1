@@ -313,4 +313,4 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 
 - Commit each finished piece of work on `master` once all tests pass, without asking (the owner's choice, 2026-12-23).
   One commit per piece. Don't commit unfinished or failing work.
-- There is no remote. Ask before adding one or pushing.
+- The remote `origin` is on GitHub. Ask before pushing.
