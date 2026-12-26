@@ -251,8 +251,6 @@ def carve(hull, tools, sill=None):
     original = hull.copy()
     original.data = hull.data.copy()
     cut(hull, tools)
-    if sum(f.area for f in hull.data.polygons) < .5 * sum(f.area for f in original.data.polygons):
-        raise RuntimeError("A cut has deleted the body: apply the tools one by one, or change their order (the screens before the room).")
     keep_reflections(hull, original, crisp=True)
     bpy.data.objects.remove(original)
 

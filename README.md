@@ -507,8 +507,8 @@ Triangles, before (`53c0ede`) and after:
 
 | Car | Near | `far` | `tiny` |
 |---|---:|---:|---:|
-| Renault 5 TL | 50,580 → 67,944 | 2,723 → 2,663 | 1,542 → 1,455 |
-| Renault 5 Lauréate | 55,922 → 70,414 | 2,723 → 2,657 | 1,544 → 1,459 |
+| Renault 5 TL | 50,580 → 67,873 | 2,723 → 2,663 | 1,542 → 1,455 |
+| Renault 5 Lauréate | 55,922 → 70,401 | 2,723 → 2,657 | 1,544 → 1,459 |
 
 ### The Aston Martin V8 Vantage once more
 
