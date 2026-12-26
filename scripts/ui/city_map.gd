@@ -1,6 +1,6 @@
 class_name CityMap
 extends Minimap
-## A north-up view of the whole playable area. Only redrawn on opening, resizing or navigation.
+## A north-up view of the whole playable area. Only redrawn on opening, resizing, navigation or GPS selection.
 
 # World (x, z) in metres, at the monuments and squares modelled in tools/paris.
 const PLACES := {
@@ -56,14 +56,21 @@ const PAPER := Color("f6f5ea")
 const INSET := 0.05
 const MAX_SCALE := 2.0
 const ZOOM_STEP := 1.4
+const DRAG_THRESHOLD := 6.0
+const PICK_RADIUS := 18.0
 
 var _area: Rect2
 var _player: Vector2
+var _player_pos: Vector3
 var _street: String
 var _clock: String
 var _zoom := 1.0
 var _scale := 1.0               # Canvas pixels per metre.
 var _bold := FontVariation.new()
+var _pressing := false
+var _dragged := false
+var _press_pos := Vector2.ZERO
+var _hover_place := ""
 
 
 func _ready() -> void:
@@ -80,13 +87,19 @@ func _ready() -> void:
 
 func open(hud: Hud) -> void:
 	var mini := hud.minimap
+	_player_pos = mini.center
 	_player = Vector2(mini.center.x, mini.center.z)
 	heading_yaw = mini.heading_yaw
+	driving = mini.driving
 	traffic = mini.traffic
 	marked = mini.marked
+	gps = mini.gps
 	_street = hud.place_label.text
 	_clock = hud.clock_label.text
 	_area = Rect2(City.paris.corner, City.paris.size) if City.paris != null else Rect2().grow(City.coast)
+	_pressing = false
+	_dragged = false
+	_hover_place = ""
 	show()
 	grab_focus()
 	_view(_area.get_center(), 1.0)
@@ -109,18 +122,99 @@ func _view(at: Vector2, zoom: float, anchor := Vector2.ZERO) -> void:
 	var mid := _area.get_center()
 	at = at.clamp(mid - limit, mid + limit)
 	center = Vector3(at.x, 0.0, at.y)
-	mouse_default_cursor_shape = CURSOR_DRAG if _zoom > 1.0 else CURSOR_ARROW
+	_update_cursor()
 	refresh(_scale)
+
+
+func _update_cursor() -> void:
+	if not _hover_place.is_empty():
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	elif _zoom > 1.0:
+		mouse_default_cursor_shape = CURSOR_DRAG
+	else:
+		mouse_default_cursor_shape = CURSOR_ARROW
+
+
+func _visible_places() -> Dictionary:
+	return PLACES.merged(LOCAL_PLACES) if _scale >= 0.60 else PLACES
+
+
+func _place_near(screen_pos: Vector2) -> Array:
+	if City.paris == null:
+		return []
+	var best_name := ""
+	var best_pos := Vector2.ZERO
+	var best_d := PICK_RADIUS
+	var places := _visible_places()
+	for place: String in places:
+		var pt: Vector2 = places[place]
+		var d := _project(pt).distance_to(screen_pos)
+		if d < best_d:
+			best_d = d
+			best_name = place
+			best_pos = pt
+	return [best_name, best_pos] if not best_name.is_empty() else []
+
+
+## Sets a GPS destination at world (x, z), or clears it if clicking directly on the active pin.
+func set_waypoint_at(world_pos: Vector2, label := "") -> void:
+	if gps == null or not _area.has_point(world_pos):
+		return
+	if gps.active and _project(gps.destination).distance_to(_project(world_pos)) < PICK_RADIUS:
+		gps.clear()
+		queue_redraw()
+		return
+	var fwd := Vector2(-sin(heading_yaw), -cos(heading_yaw))
+	gps.set_destination(_player_pos, fwd, world_pos, label, driving)
+	queue_redraw()
+
+
+## Clears any active GPS waypoint.
+func clear_waypoint() -> void:
+	if gps != null and gps.active:
+		gps.clear()
+		queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
 	var at := Vector2(center.x, center.z)
-	if event is InputEventMouseButton and event.pressed:
-		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP: _view(at, _zoom * ZOOM_STEP, event.position - size * 0.5)
-			MOUSE_BUTTON_WHEEL_DOWN: _view(at, _zoom / ZOOM_STEP, event.position - size * 0.5)
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		_view(at - event.relative / _scale, _zoom)
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			match mb.button_index:
+				MOUSE_BUTTON_WHEEL_UP: _view(at, _zoom * ZOOM_STEP, mb.position - size * 0.5)
+				MOUSE_BUTTON_WHEEL_DOWN: _view(at, _zoom / ZOOM_STEP, mb.position - size * 0.5)
+				MOUSE_BUTTON_LEFT:
+					_pressing = true
+					_dragged = false
+					_press_pos = mb.position
+					accept_event()
+				MOUSE_BUTTON_RIGHT:
+					clear_waypoint()
+					accept_event()
+		elif mb.button_index == MOUSE_BUTTON_LEFT and _pressing:
+			_pressing = false
+			if not _dragged:
+				var hit := _place_near(mb.position)
+				if not hit.is_empty():
+					set_waypoint_at(hit[1], hit[0])
+				else:
+					set_waypoint_at(_unproject(mb.position))
+			accept_event()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if _pressing and not _dragged and mm.position.distance_to(_press_pos) > DRAG_THRESHOLD:
+				_dragged = true
+			if _dragged or not _pressing:
+				_view(at - mm.relative / _scale, _zoom)
+		else:
+			var hit := _place_near(mm.position)
+			var hovered: String = hit[0] if not hit.is_empty() else ""
+			if hovered != _hover_place:
+				_hover_place = hovered
+				_update_cursor()
+				queue_redraw()
 	elif event is InputEventMagnifyGesture:
 		_view(at, _zoom * event.factor, event.position - size * 0.5)
 	elif event is InputEventKey and event.pressed:
@@ -132,6 +226,13 @@ func _gui_input(event: InputEvent) -> void:
 			KEY_RIGHT: _view(at + Vector2.RIGHT * 100.0 / _scale, _zoom)
 			KEY_UP: _view(at + Vector2.UP * 100.0 / _scale, _zoom)
 			KEY_DOWN: _view(at + Vector2.DOWN * 100.0 / _scale, _zoom)
+			KEY_DELETE, KEY_BACKSPACE: clear_waypoint()
+			KEY_ENTER, KEY_KP_ENTER:
+				var hit := _place_near(size * 0.5)
+				if not hit.is_empty():
+					set_waypoint_at(hit[1], hit[0])
+				else:
+					set_waypoint_at(at)
 			_: return
 		accept_event()
 
@@ -140,12 +241,70 @@ func _project(p: Vector2) -> Vector2:
 	return size * 0.5 + (p - Vector2(center.x, center.z)) * _scale
 
 
+func _unproject(px: Vector2) -> Vector2:
+	return Vector2(center.x, center.z) + (px - size * 0.5) / _scale
+
+
+func _draw_city_route(bounds: Rect2) -> void:
+	if gps == null or not gps.active or gps.points.size() < 2:
+		return
+	var pts := gps.points
+	var n := pts.size()
+	var spans: Array[PackedVector2Array] = []
+	var run := PackedVector2Array()
+	var prev := _project(gps.progress_point)
+	var start_i := clampi(gps.progress_index + 1, 1, n - 1)
+	for i in range(start_i, n):
+		var cur := _project(pts[i])
+		var seg := _clip_segment(prev, cur, bounds)
+		if not seg.is_empty():
+			var p0: Vector2 = seg[0]
+			var p1: Vector2 = seg[1]
+			if run.is_empty():
+				run.append(p0)
+				run.append(p1)
+			elif run[run.size() - 1].distance_squared_to(p0) < 1.5:
+				run.append(p1)
+			else:
+				spans.append(run)
+				run = PackedVector2Array([p0, p1])
+		elif not run.is_empty():
+			spans.append(run)
+			run = PackedVector2Array()
+		prev = cur
+	if not run.is_empty():
+		spans.append(run)
+
+	var outline_w := clampf(6.5, 5.0, 8.0)
+	var fill_w := clampf(3.6, 2.8, 5.0)
+	for span in spans:
+		if span.size() >= 2:
+			draw_polyline(span, ROUTE_OUTLINE, outline_w, true)
+	for span in spans:
+		if span.size() >= 2:
+			draw_polyline(span, ROUTE_COLOR, fill_w, true)
+
+	# Off-road connector from player to road start when off-road.
+	if gps.off_route_distance > 12.0:
+		var conn := _clip_segment(_project(_player), _project(gps.progress_point), bounds)
+		if not conn.is_empty():
+			_draw_dashed(conn[0], conn[1], ROUTE_DASH, 2.5, 7.0, 5.0)
+
+	# Off-road connector from road end to exact destination pin.
+	var end_w := pts[n - 1]
+	if end_w.distance_to(gps.destination) > 12.0:
+		var tail := _clip_segment(_project(end_w), _project(gps.destination), bounds)
+		if not tail.is_empty():
+			_draw_dashed(tail[0], tail[1], ROUTE_DASH, 2.5, 7.0, 5.0)
+
+
 func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
 	var player := _project(_player)
+	_draw_city_route(bounds)
 	if City.paris != null:
 		var plan := bounds.intersection(Rect2(_project(_area.position), _area.size * _scale)).grow(-10.0)
-		var places := PLACES.merged(LOCAL_PLACES) if _scale >= 0.60 else PLACES
+		var places := _visible_places()
 		var occupied: Array[Rect2] = []
 		for place: String in places:
 			occupied.append(Rect2(_project(places[place]), Vector2.ZERO).grow(7.0))
@@ -154,6 +313,15 @@ func _draw() -> void:
 	# At city scale the traffic would be a single white cloud around the player.
 	if _scale >= PX_PER_M:
 		_draw_traffic(_scale, 0.0)
+	if gps != null and gps.active:
+		var dest_px := _project(gps.destination)
+		if bounds.has_point(dest_px):
+			_draw_waypoint_pin(dest_px, 1.15)
+		else:
+			var rim := dest_px.clamp(Vector2.ONE * 14.0, size - Vector2.ONE * 14.0)
+			draw_circle(rim, 8.5, INK, true, -1.0, true)
+			draw_circle(rim, 5.8, ROUTE_COLOR, true, -1.0, true)
+			draw_circle(rim, 2.2, PAPER, true, -1.0, true)
 	var pin := player.clamp(Vector2.ONE * 24, size - Vector2.ONE * 24)
 	if bounds.has_point(player):
 		draw_circle(pin, 21.0, Color(INK, 0.9), true, -1.0, true)
@@ -181,9 +349,13 @@ func _car_dot(at: Vector2) -> void:
 func _draw_place(text: String, at: Vector2, player: Vector2, bounds: Rect2, occupied: Array[Rect2]) -> void:
 	if not bounds.has_point(at):
 		return
+	var hovered := text == _hover_place
+	if hovered:
+		draw_circle(at, 11.5, Color(ROUTE_COLOR, 0.35), true, -1.0, true)
+		draw_circle(at, 8.0, ROUTE_COLOR, false, 2.0, true)
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	draw_circle(at, 6.0, INK, true, -1.0, true)
-	draw_circle(at, 3.5, PAPER, true, -1.0, true)
+	draw_circle(at, 3.5, ROUTE_COLOR if hovered else PAPER, true, -1.0, true)
 	# In the overview a label can be wider than the gap between neighbouring landmarks.
 	var x := clampf(at.x - width * 0.5, bounds.position.x, bounds.end.x - width)
 	var below := Rect2(x, at.y + 10, width, 22)
@@ -207,10 +379,23 @@ func _draw_frame() -> void:
 	var top := -position.y * 0.5
 	var bottom := size.y - top
 	var city := "PARIS" if City.paris != null else "CITY MAP"
+	var city_w := _bold.get_string_size(city, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
 	draw_string(_bold, Vector2(0, top + 8), city, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, PAPER)
+	var gps_right := size.x - 196.0
+	var street_right := gps_right
+	if gps != null and gps.active:
+		var gps_text := "%s · %s" % [gps.destination_name, GpsRouter.format_distance(gps.remaining_distance)]
+		var gps_w := minf(_bold.get_string_size(gps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, size.x * 0.36)
+		var gps_x := gps_right - gps_w
+		draw_circle(Vector2(gps_x - 14.0, top), 5.5, ROUTE_COLOR, true, -1.0, true)
+		draw_string(_bold, Vector2(gps_x, top + 7), gps_text, HORIZONTAL_ALIGNMENT_LEFT, gps_w + 4.0, 18, PAPER)
+		street_right = gps_x - 36.0
 	if not _street.is_empty():
-		draw_line(Vector2(90, top - 10), Vector2(90, top + 10), MenuStyle.ACCENT, 2.0)
-		draw_string(font, Vector2(108, top + 7), _street, HORIZONTAL_ALIGNMENT_LEFT, size.x - 330, 19, PAPER)
+		var sep_x := city_w + 18.0
+		var max_street_w := street_right - (sep_x + 18.0)
+		if max_street_w > 60.0:
+			draw_line(Vector2(sep_x, top - 10), Vector2(sep_x, top + 10), MenuStyle.ACCENT, 2.0)
+			draw_string(font, Vector2(sep_x + 18.0, top + 7), _street, HORIZONTAL_ALIGNMENT_LEFT, max_street_w, 19, PAPER)
 	for x in [size.x - 170, size.x - 162]:
 		draw_rect(Rect2(x, top - 7, 4, 14), MenuStyle.ACCENT)
 	draw_string(_bold, Vector2(size.x - 148, top + 6), "PAUSED", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, MenuStyle.ACCENT)
@@ -228,10 +413,20 @@ func _draw_frame() -> void:
 	var units := "%d m" % metres if metres < 1000 else "%d km" % (metres / 1000)
 	draw_polyline([Vector2(64, bottom - 4), Vector2(64, bottom + 4), Vector2(64 + length, bottom + 4), Vector2(64 + length, bottom - 4)], PAPER, 2.0)
 	draw_string(font, Vector2(length + 78, bottom + 6), units, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
-	_draw_arrow(Vector2(312, bottom), 0.4)
-	draw_string(font, Vector2(330, bottom + 6), "You", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+	var key_x := maxf(300.0, length + 148.0)
+	_draw_arrow(Vector2(key_x, bottom), 0.4)
+	draw_string(font, Vector2(key_x + 18.0, bottom + 6), "You", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+	key_x += 68.0
 	if is_instance_valid(marked):
-		_car_dot(Vector2(398, bottom))
-		draw_string(font, Vector2(415, bottom + 6), "Parked car", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
-	draw_string(font, Vector2(0, bottom + 6), "Scroll to zoom       Drag to pan       Home to reset       M / Esc to close", HORIZONTAL_ALIGNMENT_RIGHT, size.x, 17, PAPER)
+		_car_dot(Vector2(key_x + 12.0, bottom))
+		draw_string(font, Vector2(key_x + 28.0, bottom + 6), "Parked car", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+		key_x += 128.0
+	var hint := "Click: set GPS    Right-click: clear    Scroll: zoom    Drag: pan    Home: reset    M / Esc: close" \
+		if (gps != null and gps.active) else \
+		"Click: set GPS    Scroll: zoom    Drag: pan    Home: reset    M / Esc: close"
+	var hint_w := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	if gps != null and gps.active and key_x + 76.0 < size.x - hint_w - 20.0:
+		_draw_waypoint_pin(Vector2(key_x + 12.0, bottom), 0.85)
+		draw_string(font, Vector2(key_x + 28.0, bottom + 6), "GPS", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+	draw_string(font, Vector2(0, bottom + 6), hint, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 17, PAPER)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(PAPER, 0.55), false, 1.0)

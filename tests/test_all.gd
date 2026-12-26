@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless checks for the city, vehicles, player, traffic and pedestrians.
 ## run_tests.cmd runs all groups side by side. For a single one, from the project folder:
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
-## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution.
+## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, sounds, city_sounds, budgets, distribution, gps.
 
 var failures := 0
 var world: Node3D
@@ -45,7 +45,7 @@ func _run() -> void:
 		"player": _test_player, "traffic": _test_traffic, "crowd": _test_crowd,
 		"game": _test_game, "demo": _test_demo, "people": _test_people, "paris": _test_paris,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
-		"distribution": _test_distribution,
+		"distribution": _test_distribution, "gps": _test_gps,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2402,3 +2402,243 @@ func _test_distribution() -> void:
 				ind_pos = City.block_center(Vector2i(bx, bz))
 	check(CarDistribution.profile_at(dt_pos) == "affluent" and CarDistribution.profile_at(ind_pos) == "popular",
 		"invented city maps Downtown to affluent and Industrial to popular")
+
+
+## GPS routing in the invented city and in 1984 Paris, plus CityMap & HUD integration.
+func _test_gps() -> void:
+	# 1. Formatting and invented-city street naming helpers.
+	check(GpsRouter.format_distance(12.0) == "12 m" and GpsRouter.format_distance(47.0) == "45 m"
+			and GpsRouter.format_distance(324.0) == "320 m" and GpsRouter.format_distance(4240.0) == "4.2 km",
+		"distance formatting rounds cleanly for meters and kilometers")
+	check(SignNames.avenue_name(-20) == "1st Ave" and SignNames.avenue_name(-19) == "2nd Ave"
+			and SignNames.avenue_name(-18) == "3rd Ave" and SignNames.avenue_name(-10) == "11th Ave"
+			and SignNames.avenue_name(0) == "21st Ave",
+		"invented-city avenues use proper ordinal suffixes")
+	var park_center := City.block_center(City.CENTRAL_PARK.position)
+	check(SignNames.place_at(Vector2(park_center.x, park_center.z)) == "Central Park",
+		"Central Park is named on the invented city map")
+
+	# 2. Invented city routing: turns, cardinal signs, scaling, reroute, arrival.
+	City.configure()
+	var gps := GpsRouter.new()
+	check(gps._seg_count == 0, "GpsRouter starts lazily with zero Paris graph data")
+	# Same-street straight line (heading east along z = 0)
+	check(gps.set_destination(Vector3(20.0, 0.0, 0.0), Vector2.RIGHT, Vector2(380.0, 0.0), "", true),
+		"invented city routes straight along a single street")
+	check(gps.maneuvers.size() == 1 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.ARRIVE and absf(gps.total_distance - 360.0) < 5.0,
+		"straight route has no spurious turns (%.0f m)" % gps.total_distance)
+
+	# Heading East -> turn RIGHT (South) vs turn LEFT (North).
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, 260.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.RIGHT
+			and gps.maneuvers[0]["street"] == SignNames.avenue_name(3),
+		"heading east to south-east gives a right turn onto %s" % gps.maneuvers[0]["street"])
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, -260.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"heading east to north-east gives a left turn")
+
+	# Heading North -> turn RIGHT (East) vs turn LEFT (West).
+	gps.set_destination(Vector3(0.0, 0.0, -10.0), Vector2.UP, Vector2(260.0, -300.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.RIGHT
+			and gps.maneuvers[0]["street"] == SignNames.street_name(-3),
+		"heading north to north-east gives a right turn onto %s" % gps.maneuvers[0]["street"])
+	gps.set_destination(Vector3(0.0, 0.0, -10.0), Vector2.UP, Vector2(-260.0, -300.0), "", true)
+	check(gps.maneuvers.size() == 2 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"heading north to north-west gives a left turn")
+	# Driving West just before an intersection prefers turning at the upcoming corner over a mid-block U-turn.
+	gps.set_destination(Vector3(220.0, 0.0, -300.0), Vector2.LEFT, Vector2(900.0, 600.0), "", true)
+	var first_step := (gps.points[1] - gps.points[0]).normalized()
+	check(first_step.dot(Vector2.LEFT) > 0.9 and gps.maneuvers[0]["kind"] == GpsRouter.Turn.LEFT,
+		"driving heading prefers turning at the next intersection over a mid-block U-turn")
+
+	# Large 16 x 16 km map routes in O(1) time.
+	City.configure(80)
+	var big_ok := gps.set_destination(Vector3(-6500.0, 0.0, -5200.0), Vector2.RIGHT, Vector2(7200.0, 6100.0), "", true)
+	check(big_ok and gps.total_distance > 24000.0 and gps.last_compute_ms < 5.0,
+		"16 x 16 km invented city routes in %.2f ms (%.1f km)" % [gps.last_compute_ms, gps.total_distance * 0.001])
+	City.configure()
+
+	# Progress, off-route rerouting, and arrival on the invented grid.
+	gps.set_destination(Vector3(10.0, 0.0, 0.0), Vector2.RIGHT, Vector2(300.0, 260.0), "Test Dest", true)
+	var rem0 := gps.remaining_distance
+	gps.update(Vector3(150.0, 0.0, 2.0), Vector2.RIGHT, true, 0.5)
+	check(gps.remaining_distance < rem0 - 100.0, "progress along the route reduces remaining distance")
+	# Move 90 m off-route so automatic reroute triggers.
+	gps.update(Vector3(150.0, 0.0, -100.0), Vector2.RIGHT, true, 2.0)
+	check(gps.active and gps.off_route_distance < 10.0 and gps.progress_point.distance_to(Vector2(150.0, -100.0)) < 10.0,
+		"drifting off-route automatically recalculates from the player's new position")
+	var arrived := gps.update(Vector3(300.0, 0.0, 255.0), Vector2.DOWN, true, 0.1)
+	check(arrived == "Test Dest" and not gps.active, "reaching the destination clears GPS and reports arrival")
+
+	# 3. Paris routing: all 44 landmarks, cross-city routes, zero ground disk I/O, async reroute, clean unload.
+	var map := ParisMap.open()
+	City.paris = map
+	var loaded_before := 0
+	for g in map._ground:
+		loaded_before += int(not g.is_empty())
+	var all_places := CityMap.PLACES.merged(CityMap.LOCAL_PLACES)
+	var failed_places: Array[String] = []
+	var bad_detours: Array[String] = []
+	for pname: String in all_places:
+		var pt: Vector2 = all_places[pname]
+		var ok := gps.set_destination(ParisMap.START, Vector2.LEFT, pt, pname, true)
+		if not ok:
+			failed_places.append(pname)
+		var direct := Vector2(ParisMap.START.x, ParisMap.START.z).distance_to(pt)
+		if direct > 250.0 and gps.total_distance > direct * 2.3:
+			bad_detours.append("%s(%.0f/%.0f)" % [pname, gps.total_distance, direct])
+	check(failed_places.is_empty(), "every Paris landmark (%d) is routable from Notre-Dame (failed: %s)" % [all_places.size(), failed_places])
+	check(bad_detours.is_empty(), "Paris landmark routes stay direct without wild detours (%s)" % [bad_detours])
+	var loaded_after := 0
+	for g in map._ground:
+		loaded_after += int(not g.is_empty())
+	check(loaded_after == loaded_before, "routing across all of Paris loads zero extra ground sheets (%d -> %d)" % [loaded_before, loaded_after])
+
+	# Cross-city diagonals and previously tricky one-way-exit landmarks.
+	var pairs := [
+		["Arc de Triomphe", "Père-Lachaise"],
+		["Père-Lachaise", "Arc de Triomphe"],
+		["Sacré-Cœur", "Tour Montparnasse"],
+		["Madeleine", "Saint-Eustache"],
+		["Saint-Lazare", "Gare de Lyon"],
+	]
+	var cross_ok := true
+	for pair in pairs:
+		var a: Vector2 = all_places[pair[0]]
+		var b: Vector2 = all_places[pair[1]]
+		var ok := gps.set_destination(Vector3(a.x, 10.0, a.y), Vector2.RIGHT, b, pair[1], true)
+		var direct := a.distance_to(b)
+		cross_ok = cross_ok and ok and gps.total_distance >= direct * 0.9 and gps.total_distance <= direct * 2.0 and gps.maneuvers.size() >= 2
+	check(cross_ok, "cross-city Paris routes follow legal lanes with reasonable distances and maneuvers")
+
+	# Async off-route reroute in Paris uses WorkerThreadPool cleanly, and standing off-road in a park doesn't spam reroutes.
+	gps.set_destination(Vector3(-641.0, 20.0, 832.0), Vector2.UP, all_places["Tour Eiffel"], "Tour Eiffel", false)
+	gps.update(Vector3(-641.0, 20.0, 832.0), Vector2.UP, false, 3.0)
+	check(gps._reroute_task < 0, "standing inside a park does not spam redundant reroutes")
+	gps.set_destination(ParisMap.START, Vector2.LEFT, all_places["Tour Eiffel"], "Tour Eiffel", true)
+	var off_pt := Vector3(480.0, 8.0, -340.0)     # Rue de Rivoli north of Hôtel de Ville, well off the Left Bank route
+	gps.update(off_pt, Vector2.LEFT, true, 2.0)
+	check(gps._reroute_task >= 0, "Paris off-route reroute runs asynchronously on WorkerThreadPool")
+	var deadline := Time.get_ticks_msec() + 3000
+	while gps._reroute_task >= 0 and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(5)
+		await process_frame
+		gps.update(off_pt, Vector2.LEFT, true, 0.016)
+	check(gps._reroute_task < 0 and gps.active and gps.progress_point.distance_to(Vector2(off_pt.x, off_pt.z)) < 40.0,
+		"async Paris reroute completes cleanly from the new position (%.1f m away)" % gps.progress_point.distance_to(Vector2(off_pt.x, off_pt.z)))
+	gps.close()
+	var map_ref: WeakRef = weakref(map)
+	map.close()
+	map = null
+	City.paris = null
+	check(map_ref.get_ref() == null, "GpsRouter holds no strong reference that leaks ParisMap")
+
+	# 4. End-to-end CityMap & HUD integration in the invented city.
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.args = {"city": "invented"}
+	root.add_child(game)
+	await frames(20)
+	var menu: PauseMenu = game.pause_menu
+	var cmap: CityMap = menu.city_map
+	check(not game.gps.active and not game.hud.gps_card.visible, "GPS starts inactive with card hidden")
+	await _tap(KEY_M)
+	var click_world := Vector2(600.0, 500.0)
+	var click_px := cmap._project(click_world)
+	await _mouse_click(cmap, click_px, MOUSE_BUTTON_LEFT)
+	check(game.gps.active and game.gps.is_road_route and game.gps.destination.distance_to(click_world) < 15.0,
+		"left-clicking the invented city map sets a road GPS route")
+	# Zooming in and dragging must pan without moving the waypoint.
+	var saved_dest: Vector2 = game.gps.destination
+	await _tap(KEY_PLUS)
+	await _tap(KEY_PLUS)
+	var before_pan := cmap.center
+	await _mouse_drag(cmap, cmap.size * 0.5, cmap.size * 0.5 + Vector2(60.0, 0.0))
+	check(cmap.center != before_pan and game.gps.destination == saved_dest,
+		"dragging the zoomed city map pans without replacing the GPS waypoint")
+	await _tap(KEY_M)
+	await frames(3)
+	check(game.hud.gps_card.visible and game.hud.minimap.gps == game.gps,
+		"closing the map shows the route on the minimap and the turn-by-turn HUD card")
+	# Right-click clears the waypoint.
+	await _tap(KEY_M)
+	await _mouse_click(cmap, cmap.size * 0.5, MOUSE_BUTTON_RIGHT)
+	check(not game.gps.active, "right-clicking the city map clears the GPS route")
+	# Keyboard Enter sets a waypoint at map center, Backspace clears it.
+	await _tap(KEY_ENTER)
+	check(game.gps.active, "Enter places a GPS waypoint at the city map center")
+	await _tap(KEY_BACKSPACE)
+	check(not game.gps.active, "Backspace clears the GPS waypoint")
+	await _tap(KEY_M)
+	# Arrival notification banner on HUD.
+	var p: Player = game.player
+	var near_dest := Vector2(p.global_position.x + 120.0, p.global_position.z)
+	game.gps.set_destination(p.global_position, Vector2.RIGHT, near_dest, "Oak Corner", false)
+	await frames(3)
+	p.teleport(Vector3(near_dest.x, City.ground_height(near_dest.x, near_dest.y), near_dest.y))
+	await frames(4)
+	check(not game.gps.active and game.hud.gps_card.visible and game.hud.gps_card._arrived_mode,
+		"arriving at the destination shows the arrival toast on the HUD")
+	game.hud.gps_card.step(4.0)
+	check(not game.hud.gps_card.visible, "and the arrival toast fades out automatically")
+	game.queue_free()
+	await frames(2)
+
+	# 5. End-to-end Paris CLI --gps and landmark snapping/toggling on CityMap.
+	var pgame: Node = load("res://scenes/main.tscn").instantiate()
+	pgame.args = {"gps": "Tour Eiffel", "cars": "0", "peds": "0"}
+	root.add_child(pgame)
+	await frames(15)
+	check(pgame.gps.active and pgame.gps.destination_name == "Tour Eiffel" and pgame.hud.gps_card.visible,
+		"--gps='Tour Eiffel' starts Paris with an active route and turn-by-turn HUD")
+	await _tap(KEY_M)
+	var pcmap: CityMap = pgame.pause_menu.city_map
+	var louvre_px := pcmap._project(CityMap.PLACES["Louvre"])
+	await _mouse_click(pcmap, louvre_px + Vector2(4.0, -3.0), MOUSE_BUTTON_LEFT)
+	check(pgame.gps.active and pgame.gps.destination_name == "Louvre"
+			and pgame.gps.destination == CityMap.PLACES["Louvre"],
+		"clicking near a Paris landmark snaps the GPS waypoint to it")
+	# Clicking on the active pin toggles it off.
+	await _mouse_click(pcmap, louvre_px, MOUSE_BUTTON_LEFT)
+	check(not pgame.gps.active, "clicking directly on the active GPS pin clears the route")
+	await _tap(KEY_M)
+	pgame.queue_free()
+	await frames(2)
+
+
+func _mouse_click(ctrl: Control, local_pos: Vector2, button: MouseButton) -> void:
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		ev.pressed = down
+		ev.position = local_pos
+		ev.global_position = ctrl.global_position + local_pos
+		ctrl._gui_input(ev)
+		await process_frame
+
+
+func _mouse_drag(ctrl: Control, from_pos: Vector2, to_pos: Vector2) -> void:
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = from_pos
+	down.global_position = ctrl.global_position + from_pos
+	ctrl._gui_input(down)
+	await process_frame
+	var prev := from_pos
+	for step in range(1, 5):
+		var cur := from_pos.lerp(to_pos, step / 4.0)
+		var move := InputEventMouseMotion.new()
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		move.position = cur
+		move.global_position = ctrl.global_position + cur
+		move.relative = cur - prev
+		ctrl._gui_input(move)
+		prev = cur
+		await process_frame
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to_pos
+	up.global_position = ctrl.global_position + to_pos
+	ctrl._gui_input(up)
+	await process_frame

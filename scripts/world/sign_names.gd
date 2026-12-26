@@ -33,3 +33,36 @@ static func of_road(b: Vector2i, edge: int) -> int:
 		return SHOPS.size() + posmod(road + City.DEFAULT_HALF_BLOCKS, STREETS.size())
 	var avenue := b.x + (1 if edge == 1 else 0)
 	return SHOPS.size() + STREETS.size() + posmod(avenue + City.DEFAULT_HALF_BLOCKS, AVENUES)
+
+
+## Human-readable name of the east-west street at grid coordinate `iz` (z = iz * City.BLOCK).
+static func street_name(iz: int) -> String:
+	var raw: String = STREETS[posmod(iz + City.DEFAULT_HALF_BLOCKS, STREETS.size())]
+	return raw.to_lower().capitalize()
+
+
+## Human-readable name of the north-south avenue at grid coordinate `ix` (x = ix * City.BLOCK).
+static func avenue_name(ix: int) -> String:
+	var n := posmod(ix + City.DEFAULT_HALF_BLOCKS, AVENUES) + 1
+	var rem100 := n % 100
+	var suffix := "th"
+	if rem100 < 11 or rem100 > 13:
+		match n % 10:
+			1: suffix = "st"
+			2: suffix = "nd"
+			3: suffix = "rd"
+	return "%d%s Ave" % [n, suffix]
+
+
+## Name of the nearest street or intersection at world position (x, z) in the invented city.
+static func place_at(at: Vector2) -> String:
+	var b := City.block_of(Vector3(at.x, 0.0, at.y))
+	if City.CENTRAL_PARK.has_point(b):
+		return "Central Park"
+	var ix := clampi(roundi(at.x / City.BLOCK), -City.half_blocks, City.half_blocks)
+	var iz := clampi(roundi(at.y / City.BLOCK), -City.half_blocks, City.half_blocks)
+	var dx := absf(at.x - ix * City.BLOCK)
+	var dz := absf(at.y - iz * City.BLOCK)
+	if dx < 22.0 and dz < 22.0:
+		return "%s & %s" % [street_name(iz), avenue_name(ix)]
+	return avenue_name(ix) if dx < dz else street_name(iz)
