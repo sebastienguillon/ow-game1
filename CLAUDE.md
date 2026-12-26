@@ -283,8 +283,18 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - Behind the side windows, where the roof comes down on the haunch, draw every line of the pressing as a curve of its own: the ridge beside the rear window, the hollow at the foot of the sail panel, the edge of
   the shoulder (`RIDGE`, `HOLLOW` and `shoulder` in `v8gt.py`; `sail` sets the lines between hollow and ridge by share, not by height). The shelf below the windows carried on to the tail left a trough beside the
   Vantage's rear window, and one smooth sweep from roof to haunch lost its lines. Look at it from above and behind, and in dark paint: pale blue hides creases.
+- Every side of a car needs a photo of that side. The Golf had none from behind: its rear window came out 6 cm too narrow on each side, with round corners, and the exhaust on the wrong side.
+  A number plate gives the scale of such a photo (British ones are 520 × 111 mm). Check too that all parts are from the same year: it had the lamps of 1980 with the chrome bumpers of 1974.
+- Where the top of a body has an edge that wanders along the car (the raised rim beside the Golf's rear window), give `Coach` a function for `across`, so that columns follow it.
+  A bumper with a deep ledge folds over itself in its corners: give `wrap` a second path (`inner`).
+- Photos that all look at a corner from 45° cannot tell the width of a car from its length: four of them agreed on a tail for the 205 that was 3 to 6 cm off. Add one from the side with round wheels
+  (both edges of both rims pin its camera), one from straight behind, and both rear corners of the same car.
+- Lay out a lamp that turns around a corner by the length along the skin (`around_corner` in `hatch205.py`). Through a board at 45° its far end was crowded together and its panes came out ragged.
+  Its glass is straight from top to bottom while the skin bulges, so let it clear the skin (`pane`). Where a panel turns the corner within a hand's breadth, give `Coach.cols` a list with columns close together there,
+  for the light versions too: without it the far 205 lost its red lamps.
+- A rubber seal that faces the sky mirrors it and looks grey in `TRIM`: use `rubber=TIRE` for rear windows. Rear fog lamps are `RED`, not `TAIL`, or they light up with the brakes.
 - `glaze` rounds the frame of a window. Square corners (the Vantage's rear window) need a strip per side, and seen from behind a side is much shorter than along the slope of the glass.
-- A cut can delete the whole body (`carve` stops the build then) or leave a hole, without an error from Blender. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
+- A cut can delete the whole body, leave a piece of its tool standing (a flap 10 cm long behind the Renault 5's number plate) or leave a hole, without an error from Blender. `cut` stops the build for the first two. Usually a point of the outline misses the skin (a windscreen corner just outside the pillar or the roof), the skin folds over itself, or a slope
   starts exactly on the skin (`lift` in `pocket`). Sometimes only the order is wrong: cut the screens before the room. Apply the cuts one by one and count the open edges after each. Dark patches seen through a windscreen are holes in its glass: something of the bonnet stood before it.
 - Where a nose dips between bonnet and wings, set `valley` on the `Coach`, or its end panel folds. A `warp` that sweeps the corners back must start evenly along the car: with a soft start the skin turns hollow just behind the corner.
 - Painted hollows (the Vantage's lamp bowls) come out black, because the baked sky knows no light from their own walls: give their least value with `bright` in the `Spec`.

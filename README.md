@@ -507,8 +507,8 @@ Triangles, before (`53c0ede`) and after:
 
 | Car | Near | `far` | `tiny` |
 |---|---:|---:|---:|
-| Renault 5 TL | 50,580 → 67,944 | 2,723 → 2,663 | 1,542 → 1,455 |
-| Renault 5 Lauréate | 55,922 → 70,414 | 2,723 → 2,657 | 1,544 → 1,459 |
+| Renault 5 TL | 50,580 → 67,873 | 2,723 → 2,663 | 1,542 → 1,455 |
+| Renault 5 Lauréate | 55,922 → 70,401 | 2,723 → 2,657 | 1,544 → 1,459 |
 
 ### The Aston Martin V8 Vantage once more
 
@@ -522,6 +522,42 @@ measurable cost: the average went up in one pair and down in the other. The apro
 |---|---:|---:|---:|---:|---:|
 | Before | 36.95 / 38.13 ms | 48.40 / 52.15 ms | 50.92 / 54.15 ms | 5.72 / 6.01 ms | 1,540 / 1,540 MB |
 | After | 37.12 / 37.33 ms | 49.69 / 49.33 ms | 52.57 / 56.23 ms | 5.88 / 5.92 ms | 1,543 / 1,543 MB |
+
+### The Golf's tail once more
+
+Four photos from behind, solved together, gave what the first body only guessed: a rear window 6 cm wider on each side at its foot with tight corners,
+raised edges beside it, a sharp crease under it, and the wide lamps, badges and exhaust in their places. Both bumpers are the grey plastic ones that every Golf
+had since August 1978. Triangles, before (`986c0bc`) and after: near 60,046 → 62,894, `far` 2,716 → 2,706, `tiny` 1,488 → 1,449.
+Three alternating pairs of `rush` runs (1280 × 720, development PC) show no difference beyond the drift from run to run, which got slower as the PC warmed up:
+
+| Golf | Median frame | Frame p99 | Median graphics card | Tick p99 | Triangles drawn |
+|---|---:|---:|---:|---:|---:|
+| Before | 49.98 / 54.06 / 58.80 ms | 64.81 / 127.50 / 73.57 ms | 48.19 / 52.93 / 57.61 ms | 7.13 / 8.34 / 7.86 ms | 4.03 M |
+| After | 53.37 / 55.04 / 58.51 ms | 69.81 / 70.16 / 75.20 ms | 51.91 / 53.18 / 55.82 ms | 7.67 / 7.53 / 7.83 ms | 4.03 M |
+
+The second run before had two pauses of 0.5 and 2.7 s from outside the game.
+
+### The Peugeot 205's tail
+
+Seven photos solved together (from straight behind, both rear corners, the side) showed what was wrong: the tail was 4 to 5 cm too wide on each side, the sill of the rear
+window 9 cm too high, and the lamps were squeezed around too sharp a corner. Now the window reaches down to where it belongs with a thin black rubber, the lamps are
+laid out around the corner with their amber, red and clear fields, and the slatted panel, lock, badges, bumper with its slanted ends, fog lamps, wiper, filler cap and
+the rear doors sit where the photos have them. The roof came down by 13 mm. The Golf's rear window got the same matt rubber.
+Triangles, before (`0f5d29f`) and after: near 56,309 → 54,773, `far` 2,822 → 3,000, `tiny` 1,589 → 1,665.
+
+60 cars of this model and nothing else (1280 × 720, development PC, median of six rounds in changing order), graphics card:
+
+| Peugeot 205 | Near body | Near glass | `far` | `tiny` |
+|---|---:|---:|---:|---:|
+| Before | 13.35 ms | 1.29 ms | 3.74 ms | 3.19 ms |
+| After | 13.02 ms | 1.30 ms | 3.66 ms | 3.15 ms |
+
+Four pairs of `rush` runs, two in each order, scatter by more than they differ, because the crowd and the traffic are random:
+
+| Models | Median frame | Frame p99 | Tick p99 |
+|---|---:|---:|---:|
+| Before | 49.69 / 49.33 / 51.68 / 50.47 ms | 62.26 / 65.63 / 64.27 / 68.18 ms | 7.61 / 7.49 / 7.30 / 7.18 ms |
+| After | 49.90 / 52.81 / 50.02 / 51.25 ms | 67.80 / 69.21 / 68.75 / 66.58 ms | 7.28 / 7.36 / 7.18 / 7.30 ms |
 
 ### Full city map
 

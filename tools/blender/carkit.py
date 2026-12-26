@@ -312,6 +312,8 @@ def prism(outline, axis, a, b, material):
 
 
 def cut(o, tools):
+    """Takes the tools away from `o`. Blender can get that wrong without an error: it deletes the whole body, or leaves a piece of a tool standing."""
+    uncut, area = Skin(o).trees[0], sum(f.area for f in o.data.polygons)
     for t in tools:
         m = o.modifiers.new("cut", "BOOLEAN")
         m.operation, m.solver, m.object, m.material_mode = "DIFFERENCE", "EXACT", t, "TRANSFER"
@@ -319,6 +321,12 @@ def cut(o, tools):
         bpy.ops.object.modifier_apply(modifier=m.name)
     for t in tools:
         bpy.data.objects.remove(t)
+    if sum(f.area for f in o.data.polygons) < .3 * area:
+        raise RuntimeError("A cut has deleted the body: apply the tools one by one, or change their order (the screens before the room).")
+    for v in o.data.vertices:
+        near, normal, _, distance = uncut.find_nearest(v.co)
+        if distance > .004 and (v.co - near).dot(normal) > .7 * distance:
+            raise RuntimeError(f"A cut has left a piece of its tool {distance * 100:.1f} cm outside the body, at {[round(c, 2) for c in v.co]}: give that pocket some lift.")
 
 
 def cut_body(hull, tools):
