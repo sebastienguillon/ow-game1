@@ -388,6 +388,8 @@ and the holodeck fills the rest.
   - Houses that the scan doesn't know (`buildings.py`): a court or a building site within the outline made slabs of them. They take the register's height, or that of their neighbours.
 - Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
   terrace must stand before the right shop front: change both together. The test `_check_cafes` notices.
+  Since 2026-12-31 each draws its name and color from its own place. From one sequence for all, two terraces less on the Quai Branly gave 2,000 chunks other cafes, and the whole map would have had to be published again.
+  The map gets the new names with the next export of a sheet, once. Whenever a bake changes files far away from what you changed, look which fields differ (`packed.read`) before `put`.
 - Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
 - Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
   bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for

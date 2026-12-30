@@ -88,7 +88,6 @@ def sites(r, b, levels, planted):
 
 def choose(found, log):
     """The nicest of the places of all sheets, not too close to each other, with name and color."""
-    rng = np.random.default_rng(1984)
     out, near = [], {}
     for _, c in sorted(found, key=lambda f: (-f[0], f[1]["ends"])):
         m = np.array(c["area"].centroid.coords[0])
@@ -96,6 +95,8 @@ def choose(found, log):
         if any(math.dist(m, e) < APART for u in (-1, 0, 1) for v in (-1, 0, 1) for e in near.get((i + u, j + v), ())):
             continue
         near.setdefault((i, j), []).append(m)
+        # Each draws its own: from one sequence for all of them, a single place more or less gave every cafe behind it another name, and all sheets had to be published again.
+        rng = np.random.default_rng([1984, int(m[0]), int(m[1])])
         c["name"], c["color"] = int(rng.choice(NAMES)), int(rng.integers(0, 5))
         out.append(c)
     log("  %d cafés with a terrace, of %d places for one" % (len(out), len(found)))
