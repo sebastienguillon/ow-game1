@@ -63,12 +63,12 @@ def city_hall(m, plans):
     mid = lambda v: (W(v) - .9, v)
     tower = lambda q: walls(m, lambda p, n, l: TOWERS if west(n) else TOWER_SIDE, gates=[gate(q)])
     wing = walls(m, lambda p, n, l: WINGS)
-    roof = mansard(17.0, 5.4, 2.2, 2.6, 6.0)
+    roof = mansard(17.0, 6.6, 2.4, 3.6, 6.0)
     parts = [(north, 25.3, None, tower(mid(21.2))), (south, 25.3, None, tower(mid(-21.2))),
         (middle, 17.0, None, walls(m, lambda p, n, l: MIDDLE if west(n) else None, gates=[((W(.1), .1), 2.2, 6.6, "door")])),
         *((q, 24.8, None, walls(m, lambda p, n, l: STATUED if l > 14 else CORNER)) for q in corners), *((q, 24.8, None, walls(m, lambda p, n, l: STATUED)) for q in east),
         (hall, 22.6, None, walls(m, lambda p, n, l: BALLROOM)), *((q, 17.0, roof, wing) for q in (west_n, west_s, east_n, east_s, south_w)),
-        (north_w, 17.0, roof, wing), (glass, 13.8, [(.5, 14.0), (7.0, 16.0)], walls(m, lambda p, n, l: NORTH)), (rest, 21.4, [(.6, 21.8), (4.5, 24.4)], walls(m, lambda p, n, l: YARD))]
+        (north_w, 17.0, roof, wing), (glass, 13.8, [(.5, 14.0), (7.0, 16.0)], walls(m, lambda p, n, l: NORTH)), (rest, 21.4, [(.6, 21.8), (4.5, 26.4)], walls(m, lambda p, n, l: YARD))]
     shell(m, parts)
     m.add(np.array([[(-11.5, -8.0, 14.0), (8.8, -7.5, 14.0), (8.0, 10.0, 14.0)], [(-11.5, -8.0, 14.0), (8.0, 10.0, 14.0), (-12.0, 9.5, 14.0)]]), np.tile(UP, (2, 1)), GLASS)
     # The steep roofs, their dormers and the tall chimneys beside them.

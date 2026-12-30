@@ -8,11 +8,13 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
 import fronts as FR
+import lettering as LT
 import louvre as LV
 import palaces as PA
 from churches import SLATE, between, column, pediment, plane, round_top
 from fronts import chimney, front, gallery, slab, trophy, walls
-from monuments_west import shell
+from fire_stations import GATE_GREEN
+from monuments_west import RESEDA, shell
 from notre_dame import IRON, LEAD, STONE, Frame, disc
 
 
@@ -448,6 +450,14 @@ def block_of(name):
     return strip, lines, [q for q in ((c, a), (b, d)) if not any(q[0] is p[0] and q[1] is p[1] for p in lines)]
 
 
+def blinds(m, F, xs):
+    """The Hôtel Meurice (number 228, eleven arches) wears its name on the green blinds under them. Pictures of 2006 and 2009 show them, none of 1984 was found: the letters are a guess."""
+    for x in xs:
+        if 172.7 < F.at([x, 0], 0)[0] < 212.8:
+            m.relief(F, round_top(2.55, 5.7, x, 4.6, 7), -.42, -.40, RESEDA, back=True)
+            LT.word(m, F, "playfair", "HOTEL MEURICE", x, 4.72, .15, -.40, .012, GATE_GREEN, sides=False, fit=2.1)
+
+
 def arcades(name):
     def draw(m, plans):
         strip, lines, sides = block_of(name)
@@ -492,6 +502,8 @@ def arcades(name):
                 hole = round_top(2.55, 5.7, x, 0, 7)
                 m.relief(F, hole.buffer(.24).difference(hole).intersection(box(x - 3, 4.4, x + 3, 9)), 0, .06)
                 FR.crown(m, F, "key", x, 5.95, 2.5)
+            if name == "rivoli_4":
+                blinds(m, F, xs)
             for i in range(n + 1):
                 x0, x1 = max(-l / 2 + i * step - (step - 2.55) / 2, -l / 2), min(-l / 2 + i * step + (step - 2.55) / 2, l / 2)
                 m.block(F, x0 - .05, x1 + .05, 4.2, 4.45, -thick - .05, .1)

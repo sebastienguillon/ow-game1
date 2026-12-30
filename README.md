@@ -396,7 +396,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 10,500 cafés have a terrace where the sidewalk leaves enough room for people to pass.
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
-- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 971 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
+- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 981 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
   - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.
@@ -1459,6 +1459,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
+  Its mud flaps hang out of the arches and bear the names TALBOT and RANCHO. Until 2026-12-30 a corner of each rear one was pulled 75 cm forward, through the wheel, and its exhaust began in the air: `tools/blender/loose.py` now finds such parts.
 - **Mercedes-Benz 450 SEL 6.9.** The long saloon of 1979 with European lamps ([picture](docs/screenshots/104-450-sel-6-9.jpg)), measured in five sharp photos of one car. `w116.py` was laid over them: windows, doors, arches, lamps and bumpers lie within a centimetre.
   Its lamps, tail lamps and bumpers turn around the corners, so each has a path of its own seen from above, and the body is cut away behind it. The bright frame of the rear window follows the plane of the glass and not the skin, which wobbled under it.
   The aprons under both ends must be level and evenly round from above. As traced, their underside folded over itself, and the first cut deleted the body without a word about the cause.
@@ -1502,7 +1503,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,479 | 20,312 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,421 | 20,586 | 2,992 | 1,650 | 6.5 s | 179 km/h |
-| Talbot-Matra Rancho | 57,839 | 17,109 | 2,982 | 1,631 | 8.7 s | 142 km/h |
+| Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
@@ -2040,7 +2041,7 @@ Of the 192 MB more video memory at Notre-Dame, 69 are the distant city and 31 th
 got stuck on a traffic island at the Porte de Bagnolet, at the very end of its way. `tests/ring_check.gd` casts rays along all 429 km of lanes and finds 28 places with a step of 12 to 25 cm.
 Traffic (`tests/flow.gd`, 32 places, most of them new): 5.3 m/s on average, 3.7% of the cars wait for more than 30 s and 0.7% for more than 60 s. The worst is Boulevard Macdonald, where a lane ends in the way of the cars that go straight on.
 657 of 17,014 junctions have such a lane, nearly all with traffic lights: that comes from `roads.py` and is older than the ring road (solved since, see the next section).
-This version has not been measured on Windows.
+The next section has a measurement on Windows.
 
 ### The edges of the ring road (29 December 2026)
 
@@ -2052,7 +2053,8 @@ Between the parapets there is only roadway: low walls, curbs and cobbles of the 
 jumping sideways.
 
 `tests/ring.gd` drives every lane and slip road as before, and the group `paris_map` looks for footpaths, trees and lamps in the road, and for gaps in the parapets: a dozen places of a metre or two are left, beside the mouths of tunnels.
-The cost in frame time has not been measured: the masts and parapets need a run of `bench.cmd` on the Windows PC.
+On the Windows PC (30 December 2026, 2560 × 1421, vsync off, two drives from `--at=-5607,-1481`) the ring road runs at 88 and 94 frames per second: 9.2 ms for the graphics card on average (p99 10.2 and 11.6), 6.9 and 7.9 ms for the slowest 1% of the ticks.
+What the masts and parapets alone cost was not measured.
 
 ### Where cars wait before a junction (28 December 2026)
 
@@ -2399,7 +2401,24 @@ down when it is hot. Apple M4 Max with Metal at 1600 × 900, `drive` from Notre-
 
 The first version kept a model of every landmark in memory that was made for 1.6 km, and drew it from all over the city: 5.8 million triangles, more with every building. Now the models get simpler from 400 m, 1.1 km and 3.2 km on (`SIMPLER` in `bake.py`),
 and only the last ones stay in memory (1.4 million triangles for all of them). In views over the roofs from the Louvre, Notre-Dame, the Sorbonne, Chaillot and the Étoile, 0.1 to 2.5% of the pixels changed visibly, mostly bars of windows.
-What is left is the detail within 400 m of the player. This version has not been measured on Windows.
+What is left is the detail within 400 m of the player.
+
+On the Windows PC (i7-3770 with RTX 2060 Super, 2560 × 1436, vsync off, 120 cars and 400 people, 12 seconds after a 9-second warm-up), the same old version and a2bee8304 in turns, three runs each. The new one also has six more cars and the drive at dawn.
+"Over the roofs" is a camera that stands still 120 m up and looks at the Panthéon and the city behind it (`--view=300,120,1300,32,-9,70`).
+
+| | Notre-Dame, before | now | Madeleine, before | now | Over the roofs, before | now |
+|---|---|---|---|---|---|---|
+| Frames per second | 96 to 103 | 95 to 98 | 102 to 106 | 102 to 104 | 79 to 83 | 77 to 79 |
+| Frame p99 (ms) | 14.8 to 18.2 | 15.5 to 17.2 | 16.6 to 17.7 | 16.4 to 17.8 | 18.1 to 20.7 | 18.2 to 19.2 |
+| GPU avg (ms) | 7.97 to 8.09 | 8.52 to 8.75 | 8.02 to 8.12 | 8.19 to 8.47 | 10.71 to 10.73 | 11.32 to 11.36 |
+| GPU p99 (ms) | 9.46 to 9.56 | 10.01 to 10.21 | 10.80 to 11.42 | 11.40 to 11.90 | 12.27 to 12.32 | 12.76 to 13.01 |
+| Tick p99 (ms) | 6.6 to 8.5 | 7.0 to 7.9 | 7.0 to 8.2 | 6.8 to 7.5 | 6.9 to 8.7 | 6.6 to 7.4 |
+| Draw calls | 766 to 775 | 866 to 905 | 503 to 535 | 524 to 556 | 925 to 951 | 1,231 to 1,245 |
+| Video memory (MB) | 2,003 | 2,232 | 1,948 | 2,149 | 1,950 | 2,129 to 2,136 |
+
+The graphics card needs 0.2 to 0.6 ms more per frame, a tick takes as long as before, and the game needs about 20 MB more memory. With vsync at 60 Hz, twice 12 seconds each at Notre-Dame, the Madeleine, the Champs-Élysées, the ring road at the Porte Dauphine and over the roofs:
+no frame was dropped in five of the ten runs, 2 of 722 in one, and 12 to 23 in the other four, mostly in bursts of 0.4 to 2 s that came at another time in the next run or not at all. Browsers, T3 Code and a virus scanner were running. An empty Godot window
+dropped frames in such bursts as well, and without vsync the longest frames of the old version (34 ms) were no shorter than those of the new one (32 ms), so the buildings are not the cause. Whether anything is left without those programs has not been measured.
 
 ## Making the invented city bigger
 

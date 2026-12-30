@@ -215,8 +215,8 @@ def spots(out, half, *places):
 AGENT = {"User-Agent": "landmark-lab/1.0 (python-urllib)"}
 
 
-def fetched(url, pause=.7):
-    """What the archive answers, kept on disk so that nothing is asked twice; one request at a time, and as slowly as it wishes."""
+def fetched(url, pause=.7, queue="lock"):
+    """What the archive answers, kept on disk so that nothing is asked twice; one request at a time, and as slowly as it wishes. queue: an archive that has nothing to do with the others gets its own."""
     import fcntl
     import hashlib
     where = os.path.join(sources.RAW, "commons")
@@ -225,7 +225,7 @@ def fetched(url, pause=.7):
     if os.path.exists(kept):
         with open(kept, "rb") as f:
             return f.read()
-    with open(os.path.join(where, "lock"), "w") as turn:
+    with open(os.path.join(where, queue), "w") as turn:
         fcntl.flock(turn, fcntl.LOCK_EX)
         for k in range(5):
             time.sleep(pause)

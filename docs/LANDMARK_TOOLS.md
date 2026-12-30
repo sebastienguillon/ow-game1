@@ -1,12 +1,14 @@
 # How the famous buildings are made
 
-[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making 970 of them.
+[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making 980 of them.
 All scripts lie in `tools/paris/`, `python` is `tools/paris/.venv/bin/python`.
 
 ## The way of working
 
 1. **Look at the place.** `lab.py plan` lays the register's outlines over the photo from above and the laser scan, and prints corners and heights. `lab.py photos` and `lab.py photo` show pictures from Wikimedia Commons:
    they are there to look at, nothing of them goes into the game. The search there is often busy: `"Category:..."` works then. Thumbnails exist in a few widths only (500, 960), and it refuses quick calls.
+   **`street.py` shows any building from the street**, also those that nobody ever photographed for its own sake: from several sides (`views`), its walls laid flat in metres, to count storeys and bays (`faces`, `face`), or everything around a place (`around`, to find a statue).
+   They are pictures of today: compare with older ones before you believe a colour or a window.
 2. **Is it from before 1985?** The register's dates are often missing. `lab.py before` lays today's outlines over IGN's aerial photos of 1950-65, 1965-80 and
    2000-05 (their picture of 1980 is blank over Paris). Do that for every house without a date whose number begins with 0000002: the hospital of the 2020s behind Lariboisière had been drawn as a part of it, and the
    Fondation Avicenne stood on the plan of a new house 120 m away. A new building comes with a pit in the laser scan, up to 9 m deep: into `LEVELLED` or `PLANES` in `ground.py` with it. What came later goes into `LATER` in `ground.py`
@@ -18,7 +20,7 @@ All scripts lie in `tools/paris/`, `python` is `tools/paris/.venv/bin/python`.
 5. **Add the script to `to_build()`** in `bake.py` if it is new. The lab knows only what is listed there.
 6. **Bake**: `bake.py landmarks` makes those whose script changed. If the plan of any of them changed, it goes on with the streets by itself (a new statue is in the way of a footpath), otherwise it writes the sheets only.
    The landmarks come before the streets for that reason: `raw/landmarks/NAME.box.pickle` holds each plan.
-7. **Look for faults on the map**: `landmark_check.py houses`, `holes`, `feet` and `inside` list them (a few minutes each; its first lines say how to read them). Then look at the place in the game, by day and at night: the lab shows a model alone and in daylight.
+7. **Look for faults on the map**: `landmark_check.py houses`, `holes`, `feet` and `inside` list them (a few minutes each; its first lines say how to read them), and `heights` compares every model with the laser scan in 10 s. Then look at the place in the game, by day and at night: the lab shows a model alone and in daylight.
 8. **Write it into LANDMARKS.md** and run `python tools/landmark_list.py --check`.
 
 A landmark is kept until something it depends on changes: its own file, the shared tools that every one uses (`notre_dame`, `churches`, `churches_west`, `palaces`, `towers`, `figures`, `closing`, `night`), whatever its module lists in `USES`, the statues,
@@ -48,8 +50,9 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | `high_rises.py` | `grid`: fronts of equal windows with 20 triangles each. Leave out a key that you don't need (`pier`, `apron`), `None` fails. `least=99` is a wall without windows |
 | `churches_parish.py` | Churches from a line of sizes (`SIZES`), with the parts for fronts, towers, domes and porches |
 | `church_fronts.py`, `parish_fronts.py` | Fronts and towers of single churches, which `SIZES` asks for by name. The heights in `parish_fronts.py` count from the street and those in `SIZES` from the ground of the church |
+| `tower_blocks.py` | Towers. `dress` takes a different look for each side (`looks`) or for parts of one wall from left to right (`[(2.0, look), (None, look)]`), `turned` moves bays from storey to storey, `decks` lays balconies around, `STEPS` has roofs at several heights, `waisted` and `lifted` (`front_de_seine.py`) put a tower on a waist |
 | `chapels_small.py` | Chapels in courts: `front_of` (a gable with a door), `modern` (a low hall of the 1960s), `tilted` (folded roofs), `porch` |
-| `pedestals.py` | What statues, fountains and tombs stand on: mouldings, basins, jets, bowls, railings, chains, rocks, vases, masks |
+| `pedestals.py` | What statues, fountains and tombs stand on: mouldings, basins, jets, bowls, railings, chains, rocks, vases, masks, and `bust`: head and shoulders cut from any statue whose arms hang down |
 | `sculptor.py`, `sculptures.py`, `figures.py` | The statues. `sculptures.py` says how each stands and what it wears, `sculptor.py` carves them in Blender into `figures.npz`, `figures.put` sets one up. A change there makes all landmarks anew |
 
 **Buildings**
@@ -60,7 +63,7 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | Palaces, ministries, mansions | `louvre.py`, `louvre_parts.py` (its two gates for cars, the street front and the gables of the square court), `palaces.py`, `ministries.py`, `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
 | Museums, stages, hospitals, schools | `museums.py`, `monuments_theatres.py`, `playhouses.py`, `hospitals.py`, `cite_universitaire.py`, `fire_stations.py` and `stations_*.py` |
 | Shops, cafes, industry | `stores.py`, `famous_cafes.py` (`TERRACES`: the tables in front, for `cafes.py`), `champs_elysees.py`, `warehouses.py`, `monuments_trades.py` |
-| The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984 |
+| The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984; `front_de_seine.py` |
 | Outdoors | `monuments_statues.py`, `monuments_fountains.py`, `monuments_squares.py`, `monuments_gardens.py`, `monuments_tombs.py`, `memorials.py`, `war_memorials.py`, `small_sights.py`, `outskirts.py` |
 | By quarter | `monuments*.py`, `villette.py` (east, south, west, north and east, southern edge, the middle, Left Bank, both woods, sports) |
 | Bridges | `bridges.py`: rails, cornices, pier heads, statues, lamps, a line in `STYLE` each. The decks and arches are in `crossings.py`, which leaves out what stands in its `DRESSED` |

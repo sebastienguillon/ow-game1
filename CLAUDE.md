@@ -338,8 +338,8 @@ and the holodeck fills the rest.
 - After every enlargement, look at the drawn plan of each part (`plan` in `sheet_i_j.bin`, or the map screen zoomed in): green that is grey, or an edge as straight as a sheet's, shows there
   and not from the street. A lawn beside a road without curbs in the survey counted as roadway (5 hectares by the Lac Daumesnil): `classify` leaves out what is wider than 50 m, and in the Bois de
   Boulogne `add_curbs` parts road and lawn. `MEADOWS` in `north_east.py` lists grass that the survey calls a drive. Islands around a monument that it has as roadway or as sidewalk are in `ISLES` and `BEDS` of `ground.py`. Service roads through a garden make asphalt of it: into `GONE` with them.
-- **Famous buildings**: 971 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
-  the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
+- **Famous buildings**: 981 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
+  the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake) and `street.py` (any building as one sees it from the street, its walls laid flat in metres), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
   before drawing a door or a chimney, and write the building into the list (`python tools/landmark_list.py --check`).
   - `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights first: both hold things of today (building sites, tents). The neighbors of a replaced house get
     a bare wall on that side (`bared` in `bake.py`). The Eiffel Tower and Tour Montparnasse have their own simple versions for afar (`SIMPLE`).
@@ -579,7 +579,7 @@ and the holodeck fills the rest.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in
   `run_command`. New vehicles are suggested by themselves, by `VehicleFactory.DISPLAY_NAMES`: two with the same name need a `REMARKS` entry, other words for one go into `ALSO`. The test group `commands` spawns every kind in Paris.
   `VehicleSpawner` finds the room for one.
-- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 787 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
+- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 793 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
   long text, and then asks each whole name whether it contains a word, instead of taking it apart (3 to 8 ms per letter on the NUC). Whatever has thousands of choices needs such a way of its own, not `Commands._rank`.
   Names in other languages go into `ALSO`, short forms into `SHORT`. The test `_check_places` lists what must be found first.
   `Monuments` is written by `tools/monument_names.py`, from a table of the French names of 1984 and the places in docs/LANDMARKS.md: a new landmark needs a line there. Whoever types "Danton" gets the street before the statue (`LESSER`).
@@ -661,6 +661,8 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
 - Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
+  **Never open a window on the owner's main monitor** (the owner's wish, 2026-12-30). SGI73770 has three: `--screen 0` is the left one, `--screen 1` the right one, and 2 the main one in the middle. `--position` counts from the left edge of all three, so it is easy to hit the middle by mistake.
+  The owner may be working meanwhile: a temporary `override.cfg` with `[display]` and `window/size/no_focus=true` keeps the window from taking the keyboard, and `--demo` from capturing the mouse (`--bench=fly` and `rush` do capture it).
 
 ## Test and measure
 
@@ -679,6 +681,8 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
   Browsers running alongside add hitches of up to 130 ms. To compare two versions, alternate them, several runs each.
+  Frames that are dropped in one run and not in the next mostly come from other programs: an empty Godot project with vsync has them too, so run one as a control. Give both versions the same user folder: Godot keeps the driver's cache of shaders in memory, and it grows with every version one has run
+  (`user://vulkan`, 152 MB on the development PC against 24 MB when new).
 - `tests/profile.gd` (headless) times the parts of a tick and the individual functions.
 - Screenshots: `play.cmd -- --shots=C:/some/folder --shot-times=3,6 --hour=18` saves them and quits. With `--facts` each gets the strip and the `.json` of a debug screenshot.
 - **Debug screenshots** (F12, `DebugShot` and `SceneFacts`) are how the owner shows a fault. They lie in the folder `OW Game 1` of the user's Pictures, the newest is the one meant. The small cross marks the middle, "Centre +" says what stands there

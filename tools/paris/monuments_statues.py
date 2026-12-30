@@ -10,19 +10,22 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
 import figures
+import lettering as LT
 import palaces as PA
 import pedestals as PD
 import towers as TW
 from churches import GOLD
+from fire_stations import VINE
 from louvre import BRONZE, PAINT
-from monuments import ROSE, limb
+from monuments import ROSE, SCARLET, limb
+from churches_west import TRAVERTINE
 from churches_west import TRAVERTINE as MARBLE
 from monuments_sport import CONCRETE
 from notre_dame import STONE, Frame
 from palaces import VERDIGRIS
 from pedestals import BACK, FRONT, GRANITE, boards, circle, field, group, moulded, panel, pedestal, slab, steps, turned, words
 
-USES = (figures, PD)
+USES = (figures, PD, LT)
 REACH = 900.0                    # they are drawn up to here (m)
 
 
@@ -497,6 +500,84 @@ def fellah(m, plans):
     return box(.0, -1.75, 1.9, 1.75)
 
 
+def vauban(m, plans):
+    """Bouchard, 1960: Vauban in stone among the gabions of a siege, on a slanted block with the plan of one of his fortresses."""
+    moulded(m, slab(1.5, 1.5), [(0, -.6), (0, .06)], STONE)
+    moulded(m, slab(1.17, 1.17), [(0, .06), (-.09, 1.0), (-.1, 1.0), (-.2, 3.2)], STONE)
+    F = Frame((1.0, 0, 0), (1, 0, 0))
+    LT.word(m, F, "cinzel", "VAUBAN", 0, 2.68, .27, -.06, .075, PD.GRANITE)
+    LT.word(m, F, "cinzel", "1633 - 1707", 0, 2.42, .15, -.06, .085, PD.GRANITE)
+    a = np.arange(16) * math.pi / 8                                                  # the star of the ramparts
+    star = lambda r: Polygon(np.column_stack([r * np.where(np.arange(16) % 2, .72, 1) * np.sin(a), 1.62 + r * np.where(np.arange(16) % 2, .72, 1) * np.cos(a)]))
+    for r in (.56, .44, .3):
+        m.relief(F.moved(z=.05), star(r).difference(star(r - .035)), -.05, .02, STONE)
+    m.relief(F.moved(z=.05), box(-.13, 1.49, .13, 1.75).difference(shapely.union_all([box(-.13 + .09 * k, 1.49, -.11 + .09 * k, 1.75) for k in range(4)])), -.05, .02, STONE)
+    first = len(m.p)
+    PD.boulder(m, Polygon([(.96, -.9), (.97, .9), (-.9, .92), (-.95, -.92)]), .4, STONE, 5, .1, 3)
+    PD.boulder(m, Polygon([(-.02, -.7), (.0, .5), (-.8, .75), (-.85, -.75)]), 1.25, STONE, 9, .2, 4)
+    for u, v, r, high in ((.28, .62, .27, 1.35), (-.35, -.68, .25, 1.0)):                      # the gabions, baskets full of earth
+        m.lathe((u, v, .3), [(q, high * k / 16) for k in range(17) for q in (r * (.98 + .06 * (k % 2)),)] + [(0, high)], 14, STONE)
+    for k in range(first, len(m.p)):
+        m.p[k] = m.p[k] + np.array([0, 0, 3.12])
+    figures.put(m, FRONT, "coat_wide", 0, 3.55, .12, 2.75, STONE)
+    return slab(1.5, 1.5)
+
+
+def grasse(m, plans):
+    """Landowski, 1931: Admiral de Grasse before a relief of bronze, on which his sailors haul in the ropes and bring up a gun, crowded about by the crew on the deck above."""
+    W, H, y0 = 2.62, 3.2, .52
+    moulded(m, box(-.52, -W - .12, .06, W + .12), [(0, -.9), (0, y0)], STONE)
+    outer = Polygon([(-W - .12, 0), (W + .12, 0), (W + .12, H - .04), (-.35, H + .12), (-W - .12, H - .12)])
+    inner = Polygon([(-W, y0), (W, y0), (W, H - .16), (-.35, H), (-W, H - .24)])
+    B = Frame((-.1, 0, 0), (1, 0, 0))
+    m.relief(B, outer.difference(inner), -.42, .1, STONE, back=True)
+    m.relief(B, inner, -.42, 0, VERDIGRIS, back=True)
+    at = lambda *q: [tuple(B.at([x, y], z)) for x, y, z in q]
+    m.relief(B, Polygon([(-.35, 2.55), (W, 2.5), (W, 2.68), (-.35, 2.74)]), 0, .1, VERDIGRIS)                                # the edge of the deck, the crew above it
+    rng = np.random.default_rng(1722)
+    for x in np.arange(-.25, W - .1, .2):
+        PD.ellipsoid(m, tuple(B.at([x, 2.83 + .05 * rng.random()], .03)), (.09, .085, .11), VERDIGRIS, 7)
+    for k in range(7):                                                                                                      # the shrouds
+        limb(m, at((-2.45 + .3 * k, 2.88, .03), (-1.75 + .3 * k, 1.75, .03)), (.022, .022), VERDIGRIS, 5)
+    for x, turn, high, z in ((-2.3, 62, 1.92, .1), (-1.85, 58, 1.9, .14), (-1.4, 64, 1.95, .1), (-.95, 70, 1.9, .1)):       # they pull
+        figures.put(m, B, "push", x, y0 + .06, z, high, VERDIGRIS, turn=turn, flat=.45, behind=.0, version="light")
+    limb(m, at((-2.2, 1.5, .2), (-1.2, 1.62, .24), (-.3, 1.42, .2)), (.03, .03, .03), VERDIGRIS, 6)
+    figures.put(m, B, "push", .55, y0 + .06, .08, 1.85, VERDIGRIS, turn=60, flat=.4, behind=.0, version="light")
+    limb(m, at((.7, 1.05, .16), (1.35, 1.3, .2), (1.75, 1.32, .2)), (.17, .15, .13), VERDIGRIS, 10)                         # the gun on its carriage
+    m.relief(B, Polygon([(.75, .8), (2.5, .8), (2.5, 1.02), (2.2, 1.2), (1.6, 1.2), (.8, 1.0)]), 0, .14, VERDIGRIS)
+    for x in (1.0, 1.55, 2.2):
+        m.relief(B, Point(x, .72).buffer(.14, 5), 0, .19, VERDIGRIS)
+    figures.put(m, B, "push", 1.95, y0 + .06, .16, 1.95, VERDIGRIS, turn=-60, flip=True, flat=.45, behind=.0, version="light")
+    limb(m, at((.85, .75, .3), (2.0, 1.45, .34)), (.035, .035), VERDIGRIS, 6)
+    moulded(m, box(.42, -.55, 1.2, .55), [(0, -.9), (0, .34)], STONE)                                                       # himself
+    LT.word(m, Frame((1.2, 0, 0), (1, 0, 0)), "cinzel", "DE GRASSE. 1722-1788", 0, .13, .085, 0, .006, PD.GRANITE, fit=1.0)
+    moulded(m, box(.48, -.48, 1.12, .48), [(0, .34), (0, .42)], VERDIGRIS)
+    figures.put(m, FRONT, "coat_wig", 0, .42, .8, 2.0, VERDIGRIS)
+    return box(-.52, -W - .12, 1.2, W + .12)
+
+
+def fusilles_cascade(m, plans):
+    """In memory of the 35 young men shot there on 16 August 1944: a round pillar with their names between crosses of Lorraine, in the wood behind the great cascade."""
+    r = .92
+    m.lathe((0, 0, 0), [(3.1, -.5), (3.1, .06), (2.2, .24), (1.35, .4), (r + .1, .46), (r + .1, .56), (r, .6), (r, 2.95), (r - .06, 3.02), (0, 3.12)], 40, TRAVERTINE)
+    for k in range(4):
+        F = turned(k * 90, (r * .985 * math.cos(k * math.pi / 2), r * .985 * math.sin(k * math.pi / 2)))
+        m.relief(F, shapely.union_all([box(-.07, .95, .07, 2.75), box(-.2, 2.35, .2, 2.48), box(-.32, 1.98, .32, 2.12)]), -.1, .09, TRAVERTINE)
+        G = turned(45 + k * 90, (r * math.cos(math.pi / 4 + k * math.pi / 2), r * math.sin(math.pi / 4 + k * math.pi / 2)))
+        rng = np.random.default_rng(k)
+        for j in range(17):                                                                                                 # the names, too small to read
+            w = .12 + .09 * rng.random()
+            m.relief(G, box(-.24, 1.05 + j * .095, -.24 + 2 * w, 1.09 + j * .095), -.05, .006, PD.GRANITE, sides=False)
+    ring = [(5.0 * math.cos(t), 5.0 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 37)]
+    PD.fence(m, ring, .85, .16, finish=PD.CAST, tips=False, posts=3)
+    for e in (-1, 1):                                                                                                       # bowls with flowers beside it
+        m.lathe((1.5, e * 8.2, 0), [(.28, -.2), (.28, .12), (.2, .2), (.5, .35), (.72, .62), (.76, .72), (.68, .72), (.6, .66), (0, .66)], 20, CONCRETE)
+        for t in np.arange(14) * 2.4:
+            q = .55 * math.sqrt((t / 2.4 + .5) / 14)
+            PD.ellipsoid(m, (1.5 + q * math.cos(t), e * 8.2 + q * math.sin(t), .78), (.12, .12, .1), (VINE, SCARLET, MARBLE)[int(t / 2.4) % 3], 6)
+    return shapely.union_all([circle(5.05, 36), *(circle(.76, 12, (1.5, e * 8.2)) for e in (-1, 1))])
+
+
 # --- Where they stand --------------------------------------------------------------------------------------------------------------
 
 def local(name, x, y):
@@ -520,7 +601,7 @@ PLACES = {          # x, y (Lambert 93), the way it looks (degrees from the east
     "alphand": (647917.0, 6863979.0, -84, 53.4), "genevieve": (652694.9, 6861328.9, -27, 34.6), "athena": (656538.2, 6859608.6, 180, 44.8), "zouave": (648794.95, 6862865.6, 3.1, 30.6),
     "garnier": (651321.0, 6860225.8, -100, 56.55), "pinel": (653225.0, 6860238.8, -60, 36.1), "mickiewicz": (649008.8, 6862924.2, 95, 32.8), "barye": (653011.0, 6861304.8, 118, 35.5),
     "serpollet": (647787.9, 6864452.3, -20, 40.4), "fayette_washington": (648139.9, 6863375.7, -45, 61.05), "steinlen": (651418.0, 6865699.0, 180, 92.4), "writers": (649250.0, 6864600.0, 0, 45.0),
-    "fellah": (650187.6, 6861172.4, 125, 37.0),
+    "fellah": (650187.6, 6861172.4, 125, 37.0), "vauban": (649415.2, 6862209.35, 25.5, 34.95), "grasse": (647739.8, 6862457.75, 51.3, 48.75), "fusilles_cascade": (644560.0, 6862667.3, 150, 39.7),
 }
 PLACES = {k: (*v, ()) for k, v in PLACES.items()}
 

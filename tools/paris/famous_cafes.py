@@ -257,7 +257,7 @@ LILAS = immeuble((4.6, 7.8, 11.0, 14.2, 17.4, 20.5), 23.6, pitch=2.9, rails=(1, 
 
 
 def closerie(m, plans, site):
-    """A house at a corner, with glass rooms and terraces under green canopies behind tall hedges."""
+    """A house at a corner, with glass rooms and terraces under green canopies behind tall hedges. The west end of the terrace and its name are those of 1983."""
     house = max((shapely.make_valid(g) for g in plans.values()), key=lambda g: g.area)
     glass = [g for g in plans.values() if g.area < 100]
     whole = whole_of({0: house})
@@ -266,22 +266,33 @@ def closerie(m, plans, site):
     for k, g in enumerate(glass):
         veranda(m, g.simplify(.3).difference(whole).buffer(0), 2.75, GATE_GREEN, GATE_GREEN, .55, 1.2, whole, ())
     south, corner, east = [(-9.6, -3.35), (6.98, -3.60)], [(6.98, -3.60), (8.48, -1.20)], [(8.48, -1.20), (1.2, 12.6)]
-    awning(m, [south[0], south[1], east[0], east[1]], 3.85, 4.9, 1.0, GATE_GREEN, GATE_GREEN, .3)
+    awning(m, [south[0], south[1], east[0], east[1]], 4.4, 4.9, 1.55, GATE_GREEN, GATE_GREEN, .3)
+    side = (south[0], (south[0][0], south[0][1] - 4.9))                                                     # the end of the terrace, as a photo of 1983 shows it: canvas with the name, a row of small panes, a panel below
+    F, l = between(*side)
+    m.block(F, -l / 2, l / 2, -.4, 1.72, -.08, .02, GATE_GREEN)
+    m.relief(F, Polygon([(-l / 2, 2.28), (l / 2, 2.28), (l / 2, 2.87), (-l / 2, 4.42)]), .0, .06, GATE_GREEN, back=True)
+    m.block(F, -l / 2, l / 2, 2.26, 2.31, -.02, .08, CREAM)
+    m.relief(F, box(-l / 2, 1.72, l / 2, 2.28), -.06, -.04, CREAM, sides=False, back=True)                   # curtains behind them
+    for k in range(6):
+        x = -l / 2 + .06 + k * (l - .12) / 5
+        m.block(F, x - .06, x + .06, 1.72, 2.28, -.08, .02, GATE_GREEN)
+    LT.word(m, F, "norican", "La", .15, 2.98, .3, .06, .02, PAINT)
+    LT.word(m, F, "norican", "Closerie des Lilas", .1, 2.5, .3, .06, .02, PAINT, fit=3.6)
     F, l = between(*corner)
     glazed(m, *corner, 3.6, WOOD, door=(0,))
-    m.block(F, -1.9, 1.9, 4.2, 4.35, 0, 1.8, IRON)                                                          # a small roof of iron and glass over the door
+    m.block(F, -1.9, 1.9, 4.5, 4.62, 0, 1.8, IRON)                                                          # a small roof of iron and glass over the door
     edge = outside([south[0], south[1], east[0], east[1]], 7.4)
     gap = lambda a, b, s, t: [tuple(np.array(a) + (np.array(b) - a) * s), tuple(np.array(a) + (np.array(b) - a) * t)]
     hedge(m, gap(edge[0], edge[1], .02, .93), 1.75, .8, luck=1)
     hedge(m, gap(edge[2], edge[3], .10, .96), 1.75, .8, luck=2)
     LT.on_edge(m, [south[0], south[1], east[0], east[1]], 4.9, 2.62, "playfair", ("LA CLOSERIE DES LILAS", None, "LA CLOSERIE DES LILAS"), .17, CREAM)
     for e in (-1, 1):                                                                                       # two white ovals above that roof
-        m.relief(F, shapely.affinity.scale(Point(e * 1.15, 4.95).buffer(.45, quad_segs=6), 1.55, 1), 1.2, 1.28, PAINT, back=True)
-        for y, t in ((5.02, "La Closerie"), (4.72, "des Lilas")):
+        m.relief(F, shapely.affinity.scale(Point(e * 1.15, 5.15).buffer(.45, quad_segs=6), 1.55, 1), 1.2, 1.28, PAINT, back=True)
+        for y, t in ((5.22, "La Closerie"), (4.92, "des Lilas")):
             LT.word(m, F, "norican", t, e * 1.15, y, .17, 1.28, .01, GATE_GREEN, sides=False)
     for u, v in (gap(edge[0], edge[1], .5, .93)[1], gap(edge[2], edge[3], .10, .5)[0]):
         m.lathe((u, v, 0), [(.09, -.4), (.05, .3), (.04, 2.3), (.10, 2.4), (.2, 2.55), (.22, 2.7), (.15, 2.85), (0, 2.9)], 8, PAINT)
-    return shapely.union_all([whole, *glass, *(LineString(gap(*q)).buffer(.4, cap_style="flat") for q in ((edge[0], edge[1], .02, .93), (edge[2], edge[3], .10, .96)))])
+    return shapely.union_all([whole, *glass, LineString(side).buffer(.12, cap_style="flat"), *(LineString(gap(*q)).buffer(.4, cap_style="flat") for q in ((edge[0], edge[1], .02, .93), (edge[2], edge[3], .10, .96)))])
 
 
 # --- The west -----------------------------------------------------------------------------------------------------------------------------------------------
