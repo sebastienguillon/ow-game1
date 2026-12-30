@@ -17,6 +17,7 @@ import churches_quarters as CZ
 import churches_small as CX
 import figures
 import fronts as FR
+import lettering as LT
 import louvre as LV
 import palaces as PA
 import parish_fronts as PF
@@ -504,6 +505,425 @@ def alfort(m, F, w, high, ridge, st, finish):
     Q.niche(m, F, 0, 5.0, .35, 1.9, 1, STONE, "madonna", roof=False)
     m.block(F, -.06, .06, 3.0, 4.4, .75, .85, CLAY), m.block(F, -.4, .4, 3.8, 3.92, .75, .85, CLAY)
     CP.cross_on(m, *F.at([0, 0], -.4)[:2], 12.2, 1.2)
+
+
+# --- Fronts drawn after street pictures -------------------------------------------------------------------------------------------------------------------------------
+
+def half_octagon(u, v, half, way=1):
+    """The plan of an apse with three sides beyond the end of a nave at u."""
+    k = half * math.tan(math.pi / 8)
+    q = [(u, v - half), (u + way * (half - k), v - half), (u + way * half, v - k), (u + way * half, v + k), (u + way * (half - k), v + half), (u, v + half)]
+    return Polygon(q)
+
+
+def apse_roof(m, shape, u, v, eave, ridge, cover=SLATE):
+    c = np.array(shapely.geometry.polygon.orient(shape.buffer(.35, join_style="mitre"), 1.0).exterior.coords)
+    for a, b in zip(c[:-1], c[1:]):
+        if abs(a[0] - u) > .5 or abs(b[0] - u) > .5:
+            plane(m, [(*a, eave), (*b, eave), (u, v, ridge)], cover)
+
+
+def cornered(m, shape, u, top, half, out, foot, tip, finish=STONE, steps_=2):
+    """Buttresses on the corners of an apse, each looking out halfway between its two walls."""
+    c = np.array(shapely.geometry.polygon.orient(shape, 1.0).exterior.coords)[:-1]
+    for a, b, d in zip(np.roll(c, 1, axis=0), c, np.roll(c, -1, axis=0)):
+        if abs(b[0] - u) < .3:
+            continue
+        n = [np.array([(q - p)[1], -(q - p)[0]]) / np.hypot(*(q - p)) for p, q in ((a, b), (b, d))]
+        w = (n[0] + n[1]) / np.linalg.norm(n[0] + n[1])
+        F = Frame((*(b - w * .2), 0), (*w, 0))
+        Q.pier(m, F, 0, half, foot, top, out + .2, finish, tip=tip, stages=steps_)
+
+
+def conflans_end(m, F, w, low, high, st, finish):
+    """The former seminary of Conflans, 1866: over a long flight of steps a door with a carved field, a round window without tracery and two slits in the gable. The far end of the transept stands against the house."""
+    if F.n[1] > 0:
+        wall(m, F, 0, box(-w, CP.FOOT if low is None else low, w, high), [], .5, finish)
+        return
+    SILL = 2.8
+    holes = [Q.gate(m, F, 0, 3.3, 2.5, 5.0, n=2, luck=4, y=SILL, lintel=2.9, step=.3, finish=finish, leaves_=False)]
+    y, r = 10.3, 1.3
+    ring = disc(0, y, r, 8)
+    m.relief(F, ring, -.5, -.48, GLASS, sides=False)
+    m.relief(F, disc(0, y, r + .42, 8).difference(ring), 0, .16, finish)
+    m.relief(F, disc(0, y, r + .18, 8).difference(ring), 0, .28, finish)
+    for k in (-.75, 0, .75):
+        m.block(F, k * r - .03, k * r + .03, y - r * math.sqrt(1 - (k * .98) ** 2), y + r * math.sqrt(1 - (k * .98) ** 2), -.48, -.42, IRON)
+    holes.append(ring)
+    wall(m, F, 0, box(-w, CP.FOOT, w, high), holes, .5, finish)
+    for e in (-1, 1):                                                                # the slits stand in the gable above this wall
+        m.relief(F, box(e * .42 - .16, high + .5, e * .42 + .16, high + 2.1), 0, .03, DARK, sides=False)
+        m.relief(F, box(e * .42 - .26, high + .4, e * .42 + .26, high + 2.2).difference(box(e * .42 - .16, high + .5, e * .42 + .16, high + 2.1)), 0, .07, finish)
+        Q.pier(m, F, e * (w - .35), .5, CP.FOOT, high - 2.6, 1.1, finish, stages=3)
+        m.ledge(F, *sorted((e * (w - .85), e * 2.0)), 3.9, .3, 0, .22, finish)
+        # The parapet of the steps falls with them.
+        W = Frame((*(F.o + F.r * e * 2.0)[:2], 0), F.r * e)
+        s = 1 if np.dot(W.r, F.n) > 0 else -1
+        m.relief(W, Polygon([(0, -1.0), (s * 5.4, -1.0), (s * 5.4, .85), (s * .9, SILL + .9), (0, SILL + .9)]), -.45, 0, finish, back=True)
+    CX.stairs_(m, F, 1.6, SILL, 5.2, 16, finish)
+
+
+CONFLANS_APSE = half_octagon(-7.6, -.5, 4.6, -1)
+
+
+def conflans(m):
+    """Its choir has three sides, with tall windows over a ledge and small ones in the crypt, and a buttress on every corner."""
+    apse_roof(m, CONFLANS_APSE, -7.6, -.5, 14.65, 19.7)
+    cornered(m, CONFLANS_APSE, -7.6, 12.6, .5, 1.1, CP.FOOT, 1.6, STONE)
+    c = np.array(shapely.geometry.polygon.orient(CONFLANS_APSE, 1.0).exterior.coords)
+    for a, b in zip(c[:-1], c[1:]):
+        if abs(a[0] + 7.6) > .5 or abs(b[0] + 7.6) > .5:
+            F, l = between(a, b)
+            holes = [Q.bay(m, F, 1.9, 4.9, 7.0, 0, 5.2, 2, .06, .45, "ringed", STONE, .22), Q.bay(m, F, 1.7, 1.2, 2.3, 0, .7, 2, .06, .4, "ringed", STONE, .22)] if l > 3 else []
+            wall(m, F, 0, box(-l / 2 - .02, CP.FOOT, l / 2 + .02, 14.65), holes, .45, STONE)
+            m.ledge(F, -l / 2, l / 2, 4.0, .35, 0, .3, STONE)
+            m.ledge(F, -l / 2, l / 2, 14.1, .5, 0, .35, STONE)
+
+
+def cluny(m, F, w, high, ridge, st, finish):
+    """Saint-Joseph de Cluny: a gable of rough stone with a small window of three lobes, below it a rose in a deep round arch. What is below the wall of the garden is a guess."""
+    d = Q.gate(m, F, 0, 3.2, 2.9, 5.2, n=2, luck=5, lintel=3.1, step=.32, finish=finish)
+    y, r = 14.4, 1.9
+    arch = round_top(5.0, y + 2.7 - 9.0, 0, 9.0, 6)
+    m.relief(F, arch, -.6, -.55, finish, sides=False)
+    m.relief(F, round_top(5.8, y + 3.1 - 9.0, 0, 9.0, 6).difference(arch), 0, .22, finish)
+    rose = CY.rose_window(m, F, 0, y, r, finish, 12, .75)
+    m.relief(F, disc(0, y, r * .98, 6).difference(disc(0, y, r * .86, 6)), -.6, -.42, finish)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        m.relief(F, LineString([(r * .3 * math.cos(a), y + r * .3 * math.sin(a)), (r * .9 * math.cos(a), y + r * .9 * math.sin(a))]).buffer(.05), -.6, -.42, finish)
+    small = shapely.union_all([disc(.42 * math.cos(a), 20.6 + .42 * math.sin(a), .4, 4) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)])
+    m.relief(F, small, -.4, -.38, DARK, sides=False)
+    m.relief(F, disc(0, 20.6, 1.15, 6).difference(small), 0, .14, finish)
+    end_wall(m, F, w, high, ridge, [d, arch, small], finish, finish, cross=False)
+    for e in (-1, 1):
+        Q.pier(m, F, e * (w - .1), .6, CP.FOOT, high - 1.2, 1.3, finish, stages=3)
+    m.ledge(F, -w, w, 8.2, .35, 0, .25, finish)
+
+
+def cluny_spire(m):
+    """The spire on the ridge right behind the front: a square foot with four pinnacles that little arches tie to it, eight sides with louvres, and a tall point, all in dark lead."""
+    u, v, b = -17.2, 0.0, 1.75
+    for k, d in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):
+        F = Frame((u + d[0] * b, v + d[1] * b, 0), (*d, 0))
+        m.relief(F, box(-b, 20.4, b, 23.6), -.3, 0, LEAD, back=True)
+        m.ledge(F, -b, b, 23.4, .25, 0, .2, LEAD)
+        for y in np.arange(21.0, 23.0, .45):
+            m.strip(F, -b * .7, b * .7, [(.02, y), (.12, y + .28)], SLATE)
+        e = np.array([math.cos(math.pi / 4 + k * math.pi / 2), math.sin(math.pi / 4 + k * math.pi / 2)])
+        c = np.array([u, v]) + e * b * 1.32
+        m.pinnacle((*c, 23.3), .42, 4.6, LEAD)
+        W = Frame((*c, 0), (-e[1], e[0], 0))
+        s = 1 if np.dot(W.r[:2], e) < 0 else -1
+        t = np.linspace(0, 1, 6)
+        arch = np.column_stack([s * 1.25 * t, 25.0 + 1.1 * np.sqrt(t)])
+        m.relief(W, Polygon(np.vstack([arch, arch[::-1] + [0, .32]])), -.08, .08, LEAD, back=True)
+    LV.flat(m, box(u - b, v - b, u + b, v + b), 23.6)
+    Q.fleche(m, u, v, 1.15, 24.4, 31.0, 39.2, LEAD, skirt=1.5)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        d = np.array([math.cos(a), math.sin(a), 0])
+        F = Frame(np.array([u, v, 0]) + d * 1.0, d)
+        m.relief(F, box(-.3, 24.7, .3, 29.6), -.05, 0, DARK, sides=False)
+        for y in np.arange(24.9, 29.4, .42):
+            m.strip(F, -.3, .3, [(.0, y), (.12, y + .26)], LEAD)
+
+
+def blomet(m):
+    """Rue Blomet: over the low house on the street stands a tall apse of five sides, with a parapet of openwork between pinnacles, which hides its roof."""
+    g = half_octagon(11.2, .5, 4.0, 1)
+    apse_roof(m, g.buffer(-.7, join_style="mitre"), 11.2, .5, 18.3, 22.6, LEAD)
+    cornered(m, g, 11.2, 17.6, .38, .7, 5.0, 3.0, STONE, 3)
+    c = np.array(shapely.geometry.polygon.orient(g, 1.0).exterior.coords)
+    for a, b in zip(c[:-1], c[1:]):
+        if abs(a[0] - 11.2) > .5 or abs(b[0] - 11.2) > .5:
+            F, l = between(a, b)
+            Q.fringe(m, F, -l / 2, l / 2, 17.6, .5, .12, STONE)
+            Q.tracery(m, F, -l / 2, l / 2, 18.9, 1.35, .2, STONE)
+
+
+def violet(m, F, w, high, ridge, st, finish):
+    """The front on Rue Violet, 1890s: a steep gable between two strips that end in small gables of their own; two windows, a row of blind arches, two pairs of lights and a rose with a ring of twelve."""
+    T, half, top = TRAVERTINE, 3.45, 15.2
+    holes = []
+    for e in (-1, 1):
+        x = e * 1.25
+        q = round_top(1.1, 2.5, x, 3.0, 4)
+        m.relief(F, q, -.25, -.2, BROWN, sides=False)
+        for y in np.arange(3.2, 5.2, .22):
+            m.block(F, x - .5, x + .5, y, y + .06, -.2, -.16, UMBER)
+        m.relief(F, CX.arch_ring(1.1, 2.5, x, 3.0, .28), 0, .1, T)
+        holes.append(q)
+        for k in (-1, 1):                                                            # two lights under one arch
+            q = round_top(.62, 2.3, e * 1.05 + k * .42, 8.4, 4)
+            m.relief(F, q, -.4, -.38, GLASS, sides=False)
+            m.relief(F, CX.arch_ring(.62, 2.3, e * 1.05 + k * .42, 8.4, .14), 0, .14, T)
+            holes.append(q)
+        for k in (-1, 0, 1):
+            CX.column(m, F.at([e * 1.05 + k * .42 * 2, 8.4], .08), .09, 1.95, T)
+        m.relief(F, round_top(2.1, 3.0, e * 1.05, 8.3, 6).difference(round_top(1.78, 2.8, e * 1.05, 8.3, 6)), 0, .2, T)
+        q = round_top(.85, 2.6, e * 4.55, 10.6, 4)                                   # the window of each side
+        m.relief(F, q, -.24, -.22, GLASS, sides=False)
+        m.relief(F, CX.arch_ring(.85, 2.6, e * 4.55, 10.6, .2), 0, .12, T)
+        m.ledge(F, *sorted((e * (half + .3), e * w)), 10.2, .2, 0, .14, T)
+        holes.append(q)
+        m.block(F, *sorted((e * half, e * (half + .55))), CP.FOOT, top + 1.6, 0, .35, finish)
+        small_ = Frame((*(F.o + F.r * e * (half + .275))[:2], 0), F.n)
+        m.relief(small_, Polygon([(-.42, top + 1.6), (.42, top + 1.6), (0, top + 2.9)]), 0, .45, T, back=True)
+        for a, b in (((-.42, top + 1.6), (0, top + 2.9)), ((.42, top + 1.6), (0, top + 2.9))):
+            Q.coping(m, small_, a, b, .1, .16, .4, T, high=.12)
+    n = 6
+    m.block(F, -half, half, 6.35, 6.6, 0, .32, T)
+    m.ledge(F, -half, half, 8.0, .3, 0, .34, T)
+    for i in range(n):                                                               # the blind arches, with a small figure in each
+        x = (i - (n - 1) / 2) * half * 2 / n
+        m.relief(F, CX.arch_ring(.72, 1.15, x, 6.65, .16), 0, .22, T)
+        m.relief(F, round_top(.72, 1.15, x, 6.65, 4), .01, .03, T, sides=False)
+        figures.put(m, F, figures.one("church", 3 * i + 1), x, 6.65, .1, .95, T, version="light")
+    y, r = 13.0, 1.75                                                                # the rose: a disc of stone with twelve round holes and a star in the middle
+    whole = disc(0, y, r, 8)
+    eyes = [disc(r * .74 * math.cos(a), y + r * .74 * math.sin(a), r * .165, 4) for a in np.arange(12) * math.pi / 6]
+    eyes += [disc(r * .42 * math.cos(a), y + r * .42 * math.sin(a), r * .10, 3) for a in (np.arange(12) + .5) * math.pi / 6] + [disc(0, y, r * .24, 5)]
+    m.relief(F, whole, -.45, -.43, GLASS, sides=False)
+    m.relief(F, whole.difference(shapely.union_all(eyes)), -.43, -.18, T)
+    m.relief(F, disc(0, y, r + .2, 8).difference(whole), 0, .1, T)
+    m.relief(F, disc(0, y, r + .55, 8).difference(disc(0, y, r + .3, 8)).intersection(box(-9, y - .5, 9, 99)), 0, .24, T)
+    holes.append(whole)
+    Q.niche(m, F, 0, 16.4, 0, 1.4, 6, T)
+    shape = Polygon([(-w, CP.FOOT), (w, CP.FOOT), (w, top), (half, top), (0, ridge + .4), (-half, top), (-w, top)])
+    wall(m, F, 0, shape, holes, .5, finish)
+    for e in (-1, 1):
+        Q.coping(m, F, (e * (half + .1), top - .1), (0, ridge + .6), 0, .5, .3, T, high=.36)
+        m.ledge(F, *sorted((e * (half + .5), e * w)), top - .4, .4, 0, .3, T)
+    m.block(F, -w, w, CP.FOOT, 1.1, 0, .12, T)
+    CX.cross_of_stone(m, F, 0, ridge + .6, 1.6, -.2, T)
+
+
+def raymond_walls(m, F, l, a, b, n):
+    """Both ends are walls of rough brown brick without a window; the long sides are rendered."""
+    if l > 15:
+        return None
+    lo, hi = min(a[2], b[2]), max(a[2], b[2])
+    m.relief(F, Polygon([(-l / 2, CP.FOOT), (l / 2, CP.FOOT), (l / 2, b[2] - .3), (-l / 2, a[2] - .3)]), 0, .1, UMBER)
+    for y in np.arange(.3, lo - .5, .42):
+        m.block(F, -l / 2, l / 2, y, y + .05, .1, .14, BROWN)
+    return []
+
+
+def framed(m, F, x, y, w, h, out=.16, finish=CONCRETE):
+    """A small window in a frame of concrete that stands out of the wall. Returns the hole."""
+    q = box(x - w / 2, y, x + w / 2, y + h)
+    m.relief(F, q, -.3, -.28, DARK, sides=False)
+    m.relief(F, q.buffer(.12, join_style="mitre").difference(q), -.05, out, finish)
+    return q
+
+
+def deux_moulins(m, plans):
+    """Saint-Jean-des-Deux-Moulins, 1968: a low white hall around the foot of a block of flats, with a slab for a bell and a cross at its corner."""
+    street = lambda m, F, l, top: [framed(m, F, x, y, .34, .95) for x in np.arange(-l / 2 + 1.4, l * .16, 1.05) for y in (2.5, 4.3)]
+    def side(m, F, l, top):
+        return [framed(m, F, x, y, w, 1.05) for x, y, w in ((-3.6, 4.3, .5), (-2.7, 4.4, .5), (-1.5, 4.5, .6), (-4.4, 2.6, .5), (-3.6, 2.6, .5), (-2.3, 2.6, .6), (-.8, 2.5, .8), (-3.9, .5, .4), (-3.0, .4, .4))]
+    def court(m, F, l, top):
+        d = box(-l / 2 + .7, 0, -l / 2 + 1.9, 3.1)
+        m.relief(F, d, -.3, -.28, BROWN, sides=False)
+        return [d]
+    out = modern([(None, 7.0)], (-9.0, -8.7), finish=WHITE, kind="bare", trim=CONCRETE, fronts=(((0, 1), street), ((-1, 0), side), ((0, -1), court)))(m, plans)
+    P = Frame((-8.9, -8.75, 0), (0, -1, 0))                                                    # the figure beside the door
+    figures.put(m, P, figures.one("church", 5), 1.2, 1.9, .05, 3.4, UMBER, version="light")
+    slab, F = box(-13.0, 7.3, -9.6, 8.95), Frame((-11.3, 8.95, 0), (0, 1, 0))
+    hole = box(-.75, 8.3, .55, 9.7)
+    m.relief(F, box(-1.7, CP.FOOT, 1.7, 10.7).difference(hole), -1.65, 0, WHITE, back=True)
+    m.relief(F, hole, -1.0, -.98, DARK, sides=False)
+    PF.bell(m, F.at([-.1, 9.5], -.45), .42)
+    m.block(F, -.1, .1, 2.6, 5.5, 0, .14, BROWN), m.block(F, -.8, .8, 4.4, 4.6, 0, .14, BROWN)
+    m.block(Frame((-8.8, 8.8, 0), (0, 1, 0)), -.9, .9, 5.9, 7.1, 0, 1.1, CONCRETE)                 # a box of concrete over the corner
+    return shapely.union_all([out, slab])
+
+
+def annonciation(m, F, w, high, ridge, st, finish):
+    """The Dominicans' church of the Rue du Faubourg Saint-Honoré, Edmond Morin 1877: a gable under a carved cornice, a round window with square panels around it, and a deep round door between bundles of shafts."""
+    holes = [Q.gate(m, F, 0, 2.7, 4.6, 6.0, n=5, luck=3, y=.9, lintel=4.2, step=.3, round_=True, field="carved", finish=finish)]
+    y, r = 18.6, 2.3
+    ring = disc(0, y, r, 10)
+    m.relief(F, ring, -.8, -.78, GLASS, sides=False)
+    for k in range(8):
+        a = math.pi * k / 4
+        m.relief(F, LineString([(.55 * math.cos(a), y + .55 * math.sin(a)), (r * math.cos(a), y + r * math.sin(a))]).buffer(.07), -.78, -.6, finish)
+    m.relief(F, disc(0, y, .62, 5).difference(disc(0, y, .45, 5)), -.78, -.6, finish)
+    m.relief(F, disc(0, y, r + .35, 10).difference(ring), -.4, -.1, finish)
+    m.relief(F, disc(0, y, r + .75, 10).difference(disc(0, y, r + .35, 10)), 0, .2, finish)
+    for k in range(20):                                                                        # little blocks around the rim, and the panels
+        a = 2 * math.pi * k / 20
+        m.relief(F, shapely.affinity.translate(shapely.affinity.rotate(box(r + .78, -.16, r + 1.0, .16), math.degrees(a), origin=(0, 0)), 0, y), 0, .26, finish)
+    for k in range(-3, 13):
+        a = math.pi * (k + .5) / 10
+        q = shapely.affinity.translate(shapely.affinity.rotate(box(r + 1.15, -.42, r + 1.95, .42), math.degrees(a), origin=(0, 0)), 0, y)
+        m.relief(F, q.difference(q.buffer(-.12, join_style="mitre")), 0, .16, finish)
+        m.relief(F, q.centroid.buffer(.2, 3), 0, .1, finish)
+    shape = Polygon([(-w, CP.FOOT), (w, CP.FOOT), (w, high), (0, ridge + .3), (-w, high)])
+    wall(m, F, 0, shape, holes + [ring], .6, finish)
+    for e in (-1, 1):
+        Q.coping(m, F, (e * (w + .25), high + .1), (0, ridge + .65), 0, .6, .5, finish, high=.4)
+        n = 9
+        for i in range(n):                                                                     # the teeth under the slanted cornice
+            t = (i + .5) / n
+            x0, y0 = e * w * (1 - t), high + (ridge + .3 - high) * t
+            m.block(F, x0 - .16, x0 + .16, y0 - .95, y0 - .5, 0, .3, finish)
+        m.block(F, *sorted((e * (w - .7), e * w)), CP.FOOT, high - .3, 0, .3, finish)
+    CX.cross_of_stone(m, F, 0, ridge + .6, 1.5, -.2, finish)
+    m.ledge(F, -w, w, 12.6, .5, 0, .45, finish)
+    for x in np.arange(-w + .4, w, .62):
+        m.block(F, x - .12, x + .12, 12.1, 12.55, 0, .3, finish)
+    Q.tracery(m, F, -w, w, 13.1, .9, .2, finish)
+    CX.stairs_(m, F, 2.6, .9, 1.6, 6, finish)
+
+
+def delivrance(m):
+    """The mother house of the sisters of Saint Thomas of Villeneuve in Neuilly: a white front of the 17th century's kind with a round window between two saints, scrolls that lead up from the aisles, and a cartouche in its pediment."""
+    F, T, w = Frame((12.15, 0, 0), (1, 0, 0)), WHITE, 4.85
+    LEDGE, TOP = 4.6, 11.1
+    d, y, r = box(-1.1, .15, 1.1, 2.9), 7.65, 1.32
+    ring = disc(0, y, r, 9)
+    m.relief(F, d, -.4, -.36, BROWN, sides=False), m.block(F, -.03, .03, .15, 2.9, -.36, -.3, WOOD)
+    m.relief(F, box(-1.45, 0, 1.45, 3.25).difference(d), 0, .14, T)
+    m.block(F, -1.6, 1.6, 3.25, 3.5, 0, .2, T), m.ledge(F, -1.9, 1.9, 3.5, .3, 0, .45, T)
+    m.block(F, -1.3, 1.3, 3.9, 4.45, 0, .08, UMBER)
+    for k, words in enumerate(("DE BONNE DELIVRANCE", "NOTRE-DAME")):
+        LT.word(m, F, "cinzel", words, 0, 3.96 + k * .24, .17, .082, .008, OCHRE, fit=2.3, sides=False)
+    for e in (-1, 1):
+        m.relief(F, disc(e * 1.6, 4.05, .2, 4).union(disc(e * 1.5, 4.38, .13, 4)), 0, .14, T)
+    m.relief(F, ring, -.36, -.34, GLASS, sides=False)
+    m.relief(F, disc(0, y, .42, 5).difference(disc(0, y, .36, 5)).union(shapely.union_all([LineString([(.4 * math.cos(a), y + .4 * math.sin(a)), (r * math.cos(a), y + r * math.sin(a))]).buffer(.025) for a in np.arange(8) * math.pi / 4])), -.34, -.28, DARK)
+    m.relief(F, disc(0, y, r + .42, 9).difference(ring), 0, .1, T), m.relief(F, disc(0, y, r + .16, 9).difference(ring), 0, .18, T)
+    # The aisles reach further out on the side of the garden than towards the neighbour.
+    sides = ((-1, 8.6), (1, 6.4))
+    for e, out in sides:
+        a = np.radians(np.linspace(90, 0, 9))
+        curve = [(e * (7.7 - 2.85 * math.sin(k)), 8.3 - 2.5 * math.cos(k)) for k in a[::-1]]                                          # hollow, from the foot of the urn up to the wall
+        body = Polygon([(e * w, LEDGE), (e * 7.7, LEDGE), *curve, (e * w, 8.3)]).buffer(0)
+        body = body.intersection(box(-out, 0, out, 12))
+        m.relief(F, body, -.45, -.1, T, back=True)
+        line = LineString(curve).intersection(box(-out, 0, out, 12))
+        m.relief(F, line.buffer(.13, cap_style="flat"), -.55, .06, T, back=True)
+        x0, x1 = sorted((e * w, e * out))
+        m.block(F, x0, x1, CP.FOOT, LEDGE, -.45, 0, T)
+        m.ledge(F, x0 - .1, x1 + .1, LEDGE - .1, .35, 0, .3, T)
+        if out > 8:
+            m.block(F, -8.6, -7.6, LEDGE, 6.1, -.9, .1, T), m.ledge(F, -8.7, -7.5, 6.1, .22, .1, .2, T)
+            CP.urn(m, F.at([-8.1, 6.3], -.4), 2.1, T)
+    m.ledge(F, -w, w, LEDGE - .1, .35, 0, .3, T)
+    for e in (-1, 1):
+        x = e * 3.15
+        m.block(F, x - 1.0, x + 1.0, LEDGE + .25, 9.7, 0, .16, T)
+        m.block(F, *sorted((e * (w - .3), e * w)), LEDGE + .25, 9.7, 0, .08, T)
+        for y0, y1, z in ((9.7, 9.85, .26), (9.95, 10.2, .22), (10.2, 10.4, .32)):
+            m.block(F, x - 1.05, x + 1.05, y0, y1, 0, z, T)
+        m.block(F, x - 1.0, x + 1.0, 10.4, TOP, 0, .16, T)
+        hole = round_top(.95, 2.7, x, 6.4)
+        m.relief(F, hole, .16, .175, STONE, sides=False)
+        m.relief(F, hole.buffer(.1, join_style="mitre").difference(hole).intersection(box(x - 2, 6.4, x + 2, 9.4)), .16, .24, T)
+        m.block(F, x - .75, x + .75, 6.1, 6.35, .1, .5, T)
+        figures.put(m, F, "bishop" if e < 0 else "saint", x, 6.35, .36, 2.05, T, version="light")
+        m.block(F, e * 4.3 - .45, e * 4.3 + .45, TOP + .35, 12.35, -.8, .15, T), m.ledge(F, e * 4.3 - .5, e * 4.3 + .5, 12.3, .16, .15, .1, T)
+        m.lathe(F.at([e * 4.3, 12.45], -.33), [(.24, 0), (.14, .18), (.4, .62), (.42, .78), (.3, .92), (.2, 1.0), (.23, 1.15), (.1, 1.75), (.17, 1.85), (.14, 2.1), (0, 2.2)], 9, T)
+    m.ledge(F, -w - .1, w + .1, TOP, .38, 0, .55, T)
+    tip = 13.1
+    m.relief(F, Polygon([(-w, TOP + .3), (w, TOP + .3), (w, TOP + .5), (0, tip + .1), (-w, TOP + .5)]), -.5, .1, T, back=True)
+    for e in (-1, 1):
+        Q.coping(m, F, (e * (w + .1), TOP + .36), (0, tip), 0, .6, .5, T, high=.34)
+    shield = shapely.affinity.scale(disc(0, 11.0, .85, 6), 1, 1.35)
+    m.relief(F, shapely.affinity.scale(disc(0, 11.05, 1.12, 5), 1, 1.35), .1, .5, T), m.relief(F, shield, .5, .62, T)
+    m.buds(F.at([[0, 12.45], [-.95, 12.0], [.95, 12.0], [-1.2, 11.3], [1.2, 11.3], [-.9, 10.2], [.9, 10.2], [0, 9.6]], .45), (.34, .3, .22), T)
+    for k, words in enumerate(("EST", "CARITAS", "DEUS")):
+        LT.word(m, F, "cinzel", words, 0, 10.62 + k * .36, .24, .622, .01, UMBER, sides=False)
+    m.block(F, -.5, .5, tip + .1, tip + .75, -.6, .15, T), m.block(F, -.36, .36, tip + .75, tip + .9, -.5, .05, T)
+    m.relief(F, Polygon([(-.3, tip + .9), (.3, tip + .9), (.14, tip + 1.4), (.14, tip + 2.8), (-.14, tip + 2.8), (-.14, tip + 1.4)]).union(box(-.5, tip + 2.1, .5, tip + 2.38)), -.36, -.1, T, back=True)
+    wall(m, F, 0, box(-w, CP.FOOT, w, TOP + .35), [d, ring], .5, T)
+    CX.stairs_(m, F, 1.7, .15, .4, 1, STONE)
+
+
+JANSON_APSE = Polygon([(9.0 + 3.45 * math.cos(math.radians(a)), -.4 + 3.45 * math.sin(math.radians(a))) for a in np.linspace(-90, 90, 8)])
+
+
+def janson_ends(m, F, w, low, high, st, finish):
+    """The gable behind the choir is bare, the other one has a rose."""
+    q = [CY.rose_window(m, F, 0, 6.6, 1.5, finish)] if F.n[0] < 0 else []
+    wall(m, F, 0, box(-w, CP.FOOT if low is None else low, w, high), q, .5, finish)
+
+
+def janson(m):
+    """The chapel of the lycée Janson-de-Sailly seen from Rue de la Pompe's side street: a round choir with three tall windows under a slate cone, a gable behind it, and corbels under all the eaves."""
+    apse_roof(m, JANSON_APSE, 9.0, -.4, 8.4, 11.3)
+    c = np.array(shapely.geometry.polygon.orient(JANSON_APSE, 1.0).exterior.coords)
+    k = 0
+    for a, b in zip(c[:-1], c[1:]):
+        if abs(a[0] - 9.0) < .1 and abs(b[0] - 9.0) < .1:
+            continue
+        F, l = between(a, b)
+        hole = round_top(1.15, 4.3, 0, 2.9)
+        holes = [hole] if k % 2 else []
+        if holes:
+            m.relief(F, hole, -.45, -.43, GLASS, sides=False)
+            for x in (-.29, 0, .29):
+                m.block(F, x - .015, x + .015, 2.9, 7.0, -.43, -.4, IRON)
+            for y in np.arange(3.4, 7.0, .5):
+                m.block(F, -.57, .57, y, y + .03, -.43, -.4, IRON)
+            m.ledge(F, -.65, .65, 2.7, .2, 0, .14, STONE)
+        wall(m, F, 0, box(-l / 2 - .02, CP.FOOT, l / 2 + .02, 8.4), holes, .45, STONE)
+        m.ledge(F, -l / 2 - .06, l / 2 + .06, 8.05, .35, 0, .35, STONE), m.ledge(F, -l / 2, l / 2, .7, .3, 0, .15, STONE)
+        for x in (-.5, 0, .5):
+            m.block(F, x * l * .66 - .1, x * l * .66 + .1, 7.75, 8.05, 0, .28, STONE)
+        k += 1
+    for e in (-1, 1):                                                                # the buttresses end halfway up, thin strips go on above them
+        F = Frame((-1.0, -.4 + e * 5.1, 0), (0, e, 0))
+        for i in range(7):
+            x = -10 + i * 20 / 6
+            x = min(max(x, -9.65), 9.65)
+            m.block(F, x - .35, x + .35, CP.FOOT, 5.2, 0, .75, STONE), m.strip(F, x - .35, x + .35, [(.75, 5.2), (.2, 6.1)], STONE)
+        for x in np.arange(-9.6, 9.7, .8):
+            m.block(F, x - .1, x + .1, 8.75, 9.1, 0, .3, STONE)
+
+
+def infant_jesus(m):
+    """The chapel of the hospital Saint-Vincent-de-Paul on Avenue Denfert-Rochereau, 1655, for the novices of the Oratory: a gable on four Ionic pilasters over a high foot, with a wheel window and an inscription. The steep roof stands behind it with a hip."""
+    F, w, T, foot, cap = Frame((9.4, 0, 0), (1, 0, 0)), 5.7, TRAVERTINE, 4.2, 10.5
+    d = box(-1.05, .5, 1.05, 4.2)
+    m.relief(F, d, -.35, -.3, WOOD, sides=False)
+    for x in (-.55, .55):
+        for y0, y1 in ((.7, 1.6), (1.8, 2.9), (3.05, 4.0)):
+            m.relief(F, box(x - .36, y0, x + .36, y1).difference(box(x - .26, y0 + .1, x + .26, y1 - .1)), -.3, -.24, BROWN)
+    m.relief(F, box(-1.4, 0, 1.4, 4.5).difference(d), 0, .12, T)
+    m.block(F, -.95, .95, 4.65, 5.15, 0, .06, SMOKE), m.ledge(F, -1.6, 1.6, 5.35, .35, 0, .4, T)
+    y, r = 8.15, 1.6
+    ring = disc(0, y, r, 8)
+    m.relief(F, ring, -.32, -.3, GLASS, sides=False)
+    for k in range(12):
+        a = math.pi * k / 6
+        m.relief(F, LineString([(.5 * math.cos(a), y + .5 * math.sin(a)), (r * math.cos(a), y + r * math.sin(a))]).buffer(.05), -.3, -.16, T)
+        m.relief(F, disc(1.28 * math.cos(a + math.pi / 12), y + 1.28 * math.sin(a + math.pi / 12), .3, 3).difference(disc(1.28 * math.cos(a + math.pi / 12), y + 1.28 * math.sin(a + math.pi / 12), .22, 3)), -.3, -.16, T)
+    m.relief(F, disc(0, y, .56, 5).difference(disc(0, y, .4, 5)), -.3, -.16, T)
+    m.relief(F, disc(0, y, r + .42, 8).difference(ring), 0, .2, T), m.relief(F, disc(0, y, r + .2, 8).difference(ring), 0, .3, T)
+    for x in (-w + .85, -2.45, 2.45, w - .85):
+        m.block(F, x - .8, x + .8, .4, foot - .3, 0, .42, T), m.ledge(F, x - .8, x + .8, foot - .3, .3, 0, .55, T)
+        m.block(F, x - .66, x + .66, foot, cap, 0, .26, T)
+        m.block(F, x - .74, x + .74, foot, foot + .3, 0, .36, T)
+        m.block(F, x - .8, x + .8, cap - .22, cap, 0, .42, T)
+        for e in (-1, 1):                                                            # the scrolls of an Ionic head
+            m.relief(F, disc(x + e * .58, cap - .42, .27, 4), .1, .44, T)
+        m.block(F, x - .5, x + .5, cap - .5, cap - .26, .2, .36, T)
+    m.block(F, -w, w, 0, .4, 0, .5, T)
+    m.block(F, -w, w, cap, cap + .7, 0, .3, T), m.ledge(F, -w, w, cap + .7, .2, 0, .4, T)
+    m.block(F, -w, w, cap + .9, cap + 1.75, 0, .26, T)
+    LT.word(m, F, "cinzel", "SANCTISSIMAE TRINITATI ET INFANTIAE IESV SACRVM", 0, cap + 1.1, .42, .262, .01, UMBER, fit=2 * w - 1.0, sides=False)
+    m.ledge(F, -w - .1, w + .1, cap + 1.75, .5, 0, .75, T)
+    top, tip = cap + 2.25, cap + 4.75
+    gable_ = Polygon([(-w - .3, top), (w + .3, top), (w + .3, top + .2), (0, tip + .3), (-w - .3, top + .2)])
+    m.relief(F, gable_, -.5, .2, T, back=True)
+    for e in (-1, 1):
+        Q.coping(m, F, (e * (w + .4), top + .1), (0, tip + .25), 0, .75, .5, T, high=.4)
+    m.relief(F, disc(0, top + .95, .5, 5), .2, .36, T), m.buds(F.at([[0, top + 1.0], [-.5, top + 1.25], [.5, top + 1.25]], .36), (.3, .3, .3), T)
+    wall(m, F, 0, box(-w, CP.FOOT, w, top + .1), [d, ring], .5, T)
+    CX.stairs_(m, F, 1.6, .5, .6, 3, T)
 
 
 # --- Halls that are not churches in shape -----------------------------------------------------------------------------------------------------------------------------
@@ -1153,9 +1573,9 @@ MEDIATOR = [(11.9, 14.5, 10.4), (-1.0, 14.5, 7.0), (-15.6, 14.5, 4.4), (-13.8, 1
 SIZES = {
     "claude_bernard_chapel": dict(naves=[(-18.0, 10.6, -.1, 5.4, 14.6, 16.6, "h", "g")], blocks=[(box(10.6, -3.0, 15.8, 3.0), 11.6, None)], low=[(None, 5.2, 6.6)], style=dict(R, high=(1.6, 7.0)), finish=OCHRE, cover=TILE),
     "bon_secours_armees": dict(naves=[(-8.8, 14.2, .1, 7.1, 15.2, 22.4, "a", "g")], low=[(None, 6.2, None)], style=dict(G, high=(1.6, 7.4))),
-    "janson_chapel": dict(naves=[(-11.0, 9.0, -.4, 5.1, 9.6, 13.8, "g", "g"), (8.6, 8.8, -.2, 2.9, 8.4, 11.2, "x", "a")], low=[(None, 6.0, None)], style=R, cover=LEAD),
+    "janson_chapel": dict(naves=[(-11.0, 9.0, -.4, 5.1, 9.6, 13.8, "g", "g")], low=[(None, 6.0, None)], style=dict(R, high=(1.8, 5.2), sill=3.1, pitch=3.4, bars="ringed", butt=(.6, .2), ends=janson_ends), extra=janson, alone=JANSON_APSE),
     "bon_secours_plantes": dict(naves=[(-17.0, 18.0, -1.0, 5.6, 16.6, 21.2, "g", "g")], arms=[(-9.4, 5.4, -8.4, 8.0, 16.6, 21.0, "g", "g")], low=[(None, 11.6, None)], style=dict(R, high=(1.5, 5.6)), cover=TILE, finish=OCHRE),
-    "bonne_delivrance": dict(naves=[(-11.4, 11.6, 0.0, 4.3, 11.2, 15.8, "h", "h")], low=[(None, 10.0, None)], style=dict(G, high=(1.3, 5.6))),
+    "bonne_delivrance": dict(naves=[(-11.4, 11.6, 0.0, 4.3, 11.2, 15.8, "h", "h")], low=[(None, 6.4, None)], style=dict(R, high=(1.2, 3.0), sill=7.0, butt=(.5, .1)), finish=WHITE, extra=delivrance, aisle_doors=False),
     "paix_soult": dict(naves=[(-19.4, 2.0, 2.2, 6.0, 12.6, 15.4, "f", "x")], arms=[(6.8, 5.2, -8.8, 14.4, 13.2, 16.8, "h", "h")], rounds=[(12.2, 2.2, 4.3, 9.4, 12.0)], low=[(box(-30, -12, 3, -3.5), 9.4, 11.0), (None, 5.6, None)],
         front=-1, style=dict(C, high=(1.2, 3.0), low=(1.2, 2.4)), finish=TRAVERTINE, cover=VERDIGRIS, face=soult, aisle_doors=False),
     "lys_blomet": dict(naves=[(-17.6, 16.6, -2.1, 6.1, 10.6, 15.4, "h", "g")], low=[(None, 10.6, None)], style=dict(C, high=(1.5, 5.0)), cover=TILE),
@@ -1163,8 +1583,8 @@ SIZES = {
         towers=[("drawn", 17.45, 5.0, 1.75, fondary_tower)], face=fondary, aisle_doors=False),
     "charles_simon": dict(naves=[(-14.2, 6.2, 1.1, 8.4, 8.6, 14.6, "f", "g"), (6.2, 11.0, .6, 7.0, 7.6, 12.0, "x", "h")], low=[(None, 7.4, None)], rounds=[(-12.2, -8.0, 1.5, 8.6, 11.6)], front=-1, style=R, cover=TILE,
         face=simon, aisle_doors=False),
-    "joseph_cluny": dict(naves=[(-19.4, 13.2, 0.0, 4.2, 16.4, 23.4, "f", "a")], arms=[(5.2, 3.4, -8.6, 8.6, 16.4, 22.8, "g", "g")], low=[(None, 9.6, 12.4)], front=-1, style=dict(G, low=(1.5, 3.8), high=(1.7, 4.2), fly=(3.9, 9.0), tips=1.8),
-        face=front_of((2.4, 4.6), "rose", r=2.0, hood="gable"), extra=lambda m: Q.fleche(m, -16.4, 0, 1.0, 23.0, 26.4, 33.0, SLATE)),
+    "joseph_cluny": dict(naves=[(-19.4, 12.6, 0.0, 4.9, 20.4, 23.1, "f", "a")], arms=[(5.2, 4.2, -8.8, 8.4, 20.4, 23.1, "g", "g")], low=[(None, 12.2, None)], front=-1,
+        style=dict(G, low=(1.5, 4.6), high=(1.6, 5.6), bars="ringed", butt=(.9, .8), tips=2.2, rail=.9), face=cluny, extra=cluny_spire),
     "louis_alfort": dict(naves=[(-12.4, 12.6, -.5, 5.4, 4.2, 7.8, "f", "g")], low=[(None, 3.6, None)], front=-1, style=dict(M, low=(.8, 1.8), high=(.8, 1.8)), finish=OCHRE, face=alfort, aisle_doors=False),
     "marc_malakoff": dict(naves=[(-16.0, 16.2, 0.0, 6.2, 4.9, 8.6, "f", "g")], low=[(None, 3.8, None)], front=-1, style=M, cover=TILE, finish=TRAVERTINE, face=front_of((1.8, 2.7), "three", size=(.5, 1.8)), aisle_doors=False),
     "paul_plaisance": dict(naves=[(-14.2, 9.8, 0.0, 4.8, 7.2, 10.2, "h", "g")], low=[(None, 6.4, None)], style=R, cover=TILE, finish=TRAVERTINE),
@@ -1174,15 +1594,17 @@ SIZES = {
         face=front_of((2.2, 4.0), "three", size=(1.2, 3.6), cross=False), extra=sauveur_tower, aisle_doors=False),
     "jeanne_reille": dict(naves=[(-17.5, 12.6, 0.0, 3.9, 15.4, 19.6, "h", "h")], low=[(Polygon([(-21.3, -8.2), (12.4, -8.2), (16.6, -6.4), (19.4, -2.7), (19.4, 2.7), (16.6, 6.4), (12.4, 8.2), (-21.3, 8.2)]), 13.6, None), (None, 4.4, None)],
         towers=[("drawn", -22.0, .2, 2.5, reille_tower)], front=-1, style=dict(G, pitch=5.4, low=(2.4, 7.6), high=(.1, .1), base=.8), extra=reille),
-    "conflans_chapel": dict(naves=[(-7.6, 13.4, -3.6, 4.5, 14.4, 20.0, "a", "x")], arms=[(5.0, 4.3, -13.2, 8.0, 14.0, 19.2, "g", "g")], low=[(None, 11.4, 13.0)], style=dict(G, high=(1.5, 6.2), tips=1.6)),
+    "conflans_chapel": dict(naves=[(-7.6, 9.0, -.5, 4.6, 14.6, 19.7, "x", "x")], arms=[(5.0, 4.1, -12.7, 11.3, 14.4, 19.6, "g", "g")], low=[(None, 11.6, None, dict(G, low=(1.7, 5.2), sill=5.0, base=0, butt=(.9, 1.0), tips=2.0, rail=.7))], rounds=[(0.0, 12.0, 1.5, 10.8, 15.8)],
+        blocks=[(box(9.05, -8.7, 12.7, 7.3), 17.4, None)], style=dict(G, high=(1.8, 6.6), low=(1.7, 5.2), sill=5.0, base=0, butt=(.9, .3), ends=conflans_end), extra=conflans, alone=CONFLANS_APSE, aisle_doors=False),
     "jesus_enfant": dict(naves=[(-10.4, 10.2, -.2, 7.2, 9.0, 16.0, "h", "f")], low=[(None, 7.6, None)], style=dict(R, high=(1.4, 4.6)), face=enfant, aisle_doors=False),
     "boucicaut_chapel": dict(naves=[(-5.4, 4.6, 0.0, 3.4, 8.2, 11.2, "f", "g")], arms=[(.4, 3.0, -6.7, 6.5, 5.4, 8.2, "g", "g")], low=[(None, 5.0, None)], front=-1, style=dict(R, low=(.9, 2.2), high=(.9, 2.2)), cover=TILE, finish=BRICK, face=boucicaut, aisle_doors=False),
-    "vincent_hopital": dict(naves=[(-9.7, 9.4, 0.0, 5.7, 13.4, 21.2, "x", "h")], low=[(None, 5.0, None)], style=dict(C, high=(1.6, 5.4)), finish=TRAVERTINE),
+    "vincent_hopital": dict(naves=[(-9.7, 8.85, 0.0, 5.7, 13.0, 21.2, "x", "h")], low=[(None, 5.0, None)], style=dict(C, high=(1.6, 5.4)), finish=TRAVERTINE, cover=TILE, extra=infant_jesus, aisle_doors=False),
     "chardon_lagache": dict(naves=[(-11.6, 9.0, -.2, 4.7, 15.0, 21.0, "f", "g")], low=[(None, 6.2, None)], front=-1, style=dict(R, high=(1.4, 5.4)), face=lagache, aisle_doors=False),
     "joseph_hopital": dict(naves=[(-16.6, 14.4, 0.0, 6.6, 15.8, 22.8, "g", "g"), (14.4, 16.4, 0.0, 4.9, 11.6, 17.6, "x", "a"), (-20.4, -16.6, 0.0, 4.9, 10.8, 16.0, "f", "x")], arms=[(10.8, 2.8, -9.4, 9.4, 9.6, 12.6, "g", "g")],
         low=[(None, 7.0, None)], front=-1, style=dict(R, high=(1.6, 5.6)), face=joseph, extra=joseph_gable, aisle_doors=False),
     "france_malakoff": dict(naves=[(-11.0, 6.2, -1.3, 4.4, 16.0, 21.6, "f", "a")], low=[(None, 15.0, None)], front=-1, style=dict(G, high=(1.5, 6.6), low=(1.4, 5.0), butt=(.6, .4)), face=malakoff, aisle_doors=False),
-    "blomet_chapel": dict(naves=[(-.8, 12.0, .7, 4.0, 18.0, 23.6, "x", "a")], blocks=[(box(-17.6, -7.4, -.8, 4.7), 21.6, None)], low=[(None, 6.0, None)], style=dict(R, high=(1.3, 8.0))),
+    "blomet_chapel": dict(naves=[(-7.4, 11.2, .5, 4.0, 18.9, 23.0, "x", "x")], blocks=[(box(-17.6, -7.5, -7.4, 4.7), 21.9, None), (half_octagon(11.2, .5, 4.0, 1), 18.3, None)], low=[(None, 5.8, None)],
+        style=dict(G, high=(1.9, 9.0), low=(1.0, 2.0), bars="ringed", butt=(.6, .5)), extra=blomet, aisle_doors=False),
     "dominicaines_charles": dict(naves=[(-14.2, 10.4, 0.0, 4.2, 11.4, 16.0, "f", "a")], low=[(None, 5.0, None)], front=-1, style=dict(G, high=(1.3, 5.4)), face=front_of((1.8, 3.4), "three", size=(.8, 3.6), eye=.8), aisle_doors=False),
     "auxiliatrices": dict(naves=[(-10.4, 5.2, .1, 4.4, 12.6, 14.8, "g", "x"), (5.2, 11.2, .1, 3.9, 11.4, 14.2, "x", "f")], arms=[(-2.6, 4.4, -7.7, 7.7, 12.6, 14.8, "g", "g")], low=[(None, 10.8, None)],
         domes=[(-2.4, .1, 4.6, 13.0, 17.4, 21.6, 23.6, dict(bays=12, cover=LEAD, finish=TRAVERTINE))], blocks=[(box(-2.4 + a - 1.3, .1 + b - 1.3, -2.4 + a + 1.3, .1 + b + 1.3), 16.6, None) for a in (-4.6, 4.6) for b in (-4.6, 4.6)],
@@ -1195,9 +1617,10 @@ SIZES = {
     "grace_hospital": dict(naves=[(-4.6, 7.6, -.2, 4.5, 13.4, 18.2, "g", "x")], low=[(box(-9, -4, -4.6, 4), 9.6, 11.4), (None, 8.4, 11.0)], style=dict(R, high=(1.3, 3.4))),
     "charite_malar": dict(naves=[(-11.6, 11.8, .6, 4.5, 11.8, 16.6, "f", "g")], low=[(box(-20, -20, -3.9, 20), 11.4, 13.4), (None, 10.8, None)], towers=[(4.5, -5.3, 1.8, 16.4, 20.6, "tent", 12.4, BRICK, TILE, dict(bells=(1, 2.6)))], front=-1,
         style=dict(R, high=(1.3, 5.0), low=(1.2, 4.0)), cover=TILE, finish=BRICK, face=front_of((2.0, 3.6), "three", size=(.8, 3.6), hood="round", saint=1), aisle_doors=False),
-    "lalique": dict(naves=[(-11.6, 7.0, .3, 3.3, 9.8, 13.8, "f", "g")], low=[(None, 8.0, None)], rounds=[(12.0, -1.9, 1.0, 6.0, 8.2)], front=-1, style=dict(G, high=(1.1, 5.0)), face=front_of((1.6, 3.0), "three", size=(.8, 3.8)), aisle_doors=False),
-    "assomption_violet": dict(naves=[(-18.6, 9.4, .3, 5.4, 13.6, 20.6, "f", "g"), (9.4, 12.2, 0.0, 3.8, 12.6, 19.0, "x", "a")], low=[(None, 5.0, None)], front=-1, style=dict(R, high=(1.5, 5.6)), face=front_of((2.4, 4.2), "rose", r=1.7, saint=5), aisle_doors=False),
-    "annonciation_honore": dict(naves=[(-21.6, 14.0, -1.2, 6.8, 19.4, 25.4, "f", "a")], low=[(None, 12.4, None)], front=-1, style=dict(R, high=(1.4, 4.4), low=(1.3, 4.4)), face=front_of((2.6, 4.8), "one", size=(4.2, 8.4), hood="gable")),
+    "lalique": dict(naves=[(-11.6, 7.0, .3, 3.3, 9.8, 13.8, "f", "g")], low=[(None, 8.0, None)], rounds=[(11.4, -1.8, 1.0, 8.6, 13.0)], front=-1, style=dict(G, high=(1.1, 5.0)), face=front_of((1.6, 3.0), "three", size=(.8, 3.8), eye=.5), aisle_doors=False),
+    "assomption_violet": dict(naves=[(-18.9, 9.4, .0, 5.5, 14.0, 19.6, "f", "g"), (9.4, 12.2, 0.0, 3.8, 12.6, 18.2, "x", "a")], low=[(box(9, -9, 99, 9), 9.3, None), (None, 5.0, None)],
+        blocks=[(box(-18.6, -6.0, -11.0, -3.7), 15.2, None), (box(-18.6, 3.7, -14.6, 5.7), 15.2, None)], front=-1, style=dict(R, high=(1.5, 5.6)), face=violet, aisle_doors=False),
+    "annonciation_honore": dict(naves=[(-21.6, 14.0, -1.2, 6.8, 19.4, 25.4, "f", "a")], low=[(None, 12.4, None)], front=-1, style=dict(R, high=(1.4, 4.4), low=(1.3, 4.4)), face=annonciation),
     "martyrium": dict(naves=[(-7.8, 8.6, .2, 5.3, 14.4, 19.6, "x", "f")], low=[(None, 11.0, None)], style=dict(G, high=(1.6, 6.4), tips=2.0), face=martyr, extra=martyr_tower, aisle_doors=False),
     "benoit_priory": dict(naves=[(-10.4, 10.4, 0.0, 4.4, 11.0, 15.8, "h", "f")], low=[(None, 9.0, None)], style=dict(R, high=(1.2, 4.4)), face=front_of((1.8, 3.4), "three", size=(.7, 3.6), saint=2), aisle_doors=False),
     "adventiste_neuilly": dict(naves=[(-14.8, 15.2, -1.0, 4.5, 10.4, 14.6, "g", "f")], towers=[("drawn", 10.0, 5.2, 1.7, bineau_tower)], low=[(None, 6.4, 7.6)], style=dict(G, high=(1.1, 2.2), low=(1.1, 2.6)),
@@ -1209,14 +1632,14 @@ SIZES = {
     "presentation": dict(naves=[(-7.8, 8.0, 0.0, 4.5, 8.4, 11.4, "g", "f")], low=[(None, 6.0, None)], style=dict(R, high=(1.1, 2.6)), cover=TILE, finish=TRAVERTINE, face=front_of((1.7, 3.0), "three", size=(.7, 2.0)), aisle_doors=False),
     "croix_thouin": dict(naves=[(-2.6, 6.8, 1.2, 4.6, 9.6, 13.6, "g", "f")], low=[(None, 5.0, None)], style=dict(R, high=(1.2, 3.6)), face=front_of((2.0, 3.8), "rose", r=1.3, hood="gable"), aisle_doors=False),
     "belleville_low": modern([(box(-4.2, -10.6, 6.0, -1.0), 3.8), (None, 6.2)], (-7.6, 7.4)),
-    "pierre_paul_tissandier": modern([(box(-20, -10.4, 20, 5.2), 10.0, WHITE), (None, 6.0)], (0, -9.6), finish=TRAVERTINE, step=3.4),
+    "pierre_paul_tissandier": modern([(box(-20, -10.4, 20, 5.2), 10.0, WHITE), (None, 6.0)], (11.4, 7.6), finish=UMBER, trim=WHITE, kind="band", step=3.2),
     "yves_foyer": foyer,
     "velankany": modern([(box(-7.2, -8.2, 10.4, 17.0), 2.9, TURF), (None, 4.0)], (0, -16.3), kind="band", cross=1.6),
     "coreenne": modern([(None, 9.0)], (0, -4.6), finish=STONE, kind="slits"),
     "coptes": modern([(box(-11.0, -10.0, 9.4, 2.4), 13.0), (None, 7.2)], (99, 99), finish=TRAVERTINE, kind="slits", step=3.0, fronts=(((-1, 0), copts_street),)),
     "benoit_issy": modern([(None, 4.2)], (0, -11.2), kind="band", cross=0),
     "francois_vanves": vanves,
-    "deux_moulins": modern([(None, 7.2)], (-9.6, 9.0), kind="slits", step=2.0),
+    "deux_moulins": deux_moulins,
     "seraphin": seraphin,
     "valmy": valmy,
     "armenienne_issy": armenians,
@@ -1230,7 +1653,7 @@ SIZES = {
     "pauvres_issy": tilted([[(-12.6, -10.1, 5.6), (12.3, -11.2, 8.3), (12.3, 4.2, 8.3), (2.7, 3.4, 7.2), (-12.6, 2.5, 5.6)], [(2.7, 3.4, 3.6), (10.0, 4.1, 3.6), (9.4, 11.0, 3.6), (4.2, 10.0, 3.6), (2.5, 8.0, 3.6)]],
         dressed=pauvres_walls, extra=pauvres, kind="slits", finish=TRAVERTINE, trim=CONCRETE),
     "loriettes": tilted([[(-9.0, -9.6, 6.9), (7.6, -9.6, 8.8), (9.7, 4.4, 9.1), (-4.2, 6.7, 7.4), (-4.0, 9.0, 7.4), (-9.4, 9.0, 6.9)]], (0, -9.6), TRAVERTINE, 40),
-    "joseph_raymond": tilted([[(-12.6, -6.6, 7.0), (12.5, -6.6, 7.0), (12.4, 6.5, 8.5), (-12.6, 6.6, 8.5)]], (-8.0, -6.6), kind="band", step=3.4),
+    "joseph_raymond": tilted([[(-12.6, -6.6, 7.0), (12.5, -6.6, 7.0), (12.4, 6.5, 8.5), (-12.6, 6.6, 8.5)]], (-8.0, -6.6), TRAVERTINE, kind="band", step=2.1, dressed=raymond_walls),
     "christ_mediateur": tilted([[(12.6, 12.0, 11.2), *e] for e in zip(MEDIATOR, MEDIATOR[1:] + MEDIATOR[:1])], (3.0, 14.5), CONCRETE, roof=LEAD, step=3.0),
     "auxiliatrice_clichy": tilted([[(-12.8, -5.7, 12.6), (-12.3, -9.2, 12.8), (-10.9, -10.6, 12.4)], [(-12.8, -5.7, 12.6), (-10.9, -10.6, 12.4), (8.6, -8.0, 6.4)], [(-12.8, -5.7, 12.6), (8.6, -8.0, 6.4), (11.2, -10.5, 5.2)], [(-12.8, -5.7, 12.6), (11.2, -10.5, 5.2), (12.4, -10.2, 4.8)],
         [(-12.8, -5.7, 12.6), (12.4, -10.2, 4.8), (12.8, 0.0, 4.2)], [(-12.8, -5.7, 12.6), (12.8, 0.0, 4.2), (10.9, 5.0, 4.6)], [(-12.8, -5.7, 12.6), (10.9, 5.0, 4.6), (4.8, 10.6, 5.8)]], None, OCHRE, SLATE, dressed=clichy_street, extra=clichy_tower, trim=CONCRETE),
@@ -1317,4 +1740,4 @@ def build(name, homes, survey, part=0):
     return PA.placed(PLACES[name], size if callable(size) else lambda m, plans: church(m, plans, **size), homes, survey, part)
 
 
-USES = (CP, Q, CX, CY, PF, figures, FR)
+USES = (CP, Q, CX, CY, PF, figures, FR, LT)
