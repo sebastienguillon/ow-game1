@@ -1177,8 +1177,8 @@ SIZES = {
         towers=[(-13.2, -19.4, 4.6, 60.0, 67.0, "tent", 47.0, TRAVERTINE, TRAVERTINE, dict(bells=(3, 9.0)))],
         domes=[(1.6, 9.4, 8.2, 27.6, 35.0, 44.0, 47.0, dict(sides=8, bays=8, ribs=False, finish=TRAVERTINE, cover=CONCRETE, lamp=.1)), *[(u, v, r, -2.0, w, t, t, dict(sides=8, bays=8, ribs=False, finish=TRAVERTINE, cover=CONCRETE, lamp=.06))
             for u, v, r, w, t in ((1.4, -5.4, 6.8, 22.6, 28.0), (-13.0, 9.2, 6.0, 23.0, 31.0), (18.6, 12.8, 6.6, 21.6, 27.0), (.8, 27.4, 6.8, 22.4, 27.4))]]),
-    "ferdinand": dict(naves=[], low=[(box(-28, -9.6, 24, 11.4), 14.0, None), (None, 10.8, None)], style=dict(M, low=(1.2, 5.0)), finish=TRAVERTINE,
-        domes=[(u, v, 6.2, 14.0, 15.6, 20.2, 20.2, dict(bays=12, lamp=.05, cover=LEAD, finish=TRAVERTINE)) for u, v in ((-9.6, -.4), (3.6, 1.0), (16.6, 2.4))], extra="ferdinand", alone="FERDINAND_"),
+    "ferdinand": dict(naves=[], low=[(box(-28, -9.6, 24, 11.4), 12.0, None), (None, 10.8, None)], style=dict(M, low=(1.2, 5.0)), finish=TRAVERTINE,
+        domes=[(u, v, 6.2, 12.0, 13.6, 18.0, 18.0, dict(bays=12, lamp=.05, cover=LEAD, finish=TRAVERTINE)) for u, v in ((-9.6, -.4), (3.6, 1.0), (16.6, 2.4))], extra="ferdinand", alone="FERDINAND_"),
     "perpetuel": dict(naves=[(-26.0, 5.0, -2.0, 7.6, 21.4, 28.0, "f", "x"), (5.0, 22.0, -2.0, 7.6, 21.6, 28.2, "x", "g"), (22.0, 28.0, -2.0, 5.2, 18.4, 22.4, "x", "a")], arms=[(10.6, 5.2, -15.0, 13.4, 21.6, 28.2, "g", "g")], low=[(None, 11.8, 13.8)], front=-1, finish=ROCK, face="perpetuel", extra="perpetuel_porch", body=shapely.union_all([box(-29.2, -8.6, 60, 4.6), box(-31.2, -40, 60, -8.6), box(-31.2, 4.6, 60, 40)]).difference(box(-40, -5.0, -27, 1.0)), aisle_doors=False,
         style=dict(G, low=(2.4, 4.6), high=(3.4, 6.0), bars="ringed", tips=0, pitch=6.4)),
     "louis_ile": dict(naves=[(-26.6, 21.0, 1.4, 6.6, 23.4, 30.6, "g", "a")], arms=[(3.0, 5.4, -10.6, 14.6, 23.4, 30.6, "h", "h")], low=[(None, 11.8, 16.4)], front=-1, style=C, towers=[("drawn", -23.9, 12.8, 1.85, "nothing_more")], extra="louis_ile", aisle_doors=False),

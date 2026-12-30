@@ -76,8 +76,8 @@ QUAY = dict(pitch=4.25, rows=[dict(y=1.0, high=3.1, wide=1.6, crown="key", frame
     rough=[(.4, 5.9, .55)], ledges=[(5.9, .45, .35), (12.6, .25, .15), (19.2, 1.0, 1.15)], between=[dict(kind="panel", y=7.4, high=3.4, wide=.9)])
 MIDDLE = dict(bays=5, rows=[dict(y=.05, high=5.0, wide=2.35, top="arch", fill="iron", deep=.7, crown="key"), dict(y=7.1, high=4.2, wide=1.75, crown="gable", rail=1), dict(y=14.0, high=2.6, wide=1.65)],
     rough=[(.4, 5.9, .55)], order=[(6.4, 18.3, 1.15, .85, "round")], ledges=[(5.9, .45, 1.6), (19.3, .9, 1.9), (24.9, .5, .4)], between=[dict(kind="panel", y=20.9, high=2.6, wide=2.2, ends=True)])
-WORKS = dict(pitch=4.3, rows=[dict(y=.3, high=4.7, wide=2.5, top="arch", fill="iron", deep=.5), dict(y=7.5, high=2.2, wide=1.5)], rough=[(.3, 6.0, .5)], ledges=[(6.1, .35, .25), (11.7, .8, .7)])
-YARD = dict(pitch=4.0, rows=[dict(y=.2, high=4.6, wide=2.0, top="arch", fill="fine", deep=.5), dict(y=6.6, high=1.5, wide=1.3)], ledges=[(5.6, .3, .2), (11.6, .7, .6)], between=[dict(kind="panel", y=1.0, high=3.0, wide=.7)])
+WORKS = dict(pitch=4.3, rows=[dict(y=.3, high=4.7, wide=2.5, top="arch", fill="iron", deep=.5), dict(y=7.0, high=2.0, wide=1.5)], rough=[(.3, 6.0, .5)], ledges=[(6.1, .35, .25), (9.8, .8, .7)])
+YARD = dict(pitch=4.0, rows=[dict(y=.2, high=4.6, wide=2.0, top="arch", fill="fine", deep=.5), dict(y=6.6, high=1.5, wide=1.3)], ledges=[(5.6, .3, .2), (9.8, .7, .6)], between=[dict(kind="panel", y=1.0, high=3.0, wide=.7)])
 
 
 def monnaie(m, plans, site):
@@ -85,7 +85,7 @@ def monnaie(m, plans, site):
     parts = [(box(-9.5, -12.6, 2.5, 12.6), 25.4, FLAT, lambda p, n, l: MIDDLE if n[0] > .7 else dict(MIDDLE, bays=0, order=(), between=())), (box(-16.2, -60, .1, 60), 20.2, [(1.0, 20.4), (8.0, 23.6)], None), (box(-120, -60, -87, -30), 18.5, hip(18.5, 22, 6), WORKS),
         (box(-61.5, -6.8, -51.2, 6.8), 14.2, [(.6, 14.5), (4.6, 17.4)], None)]
     pick = lambda p, n, l: QUAY if p[0] > -16.5 else WORKS
-    block(m, whole, site, pick, 12.5, hip(12.5, 15.4, 5), parts, court=lambda p, n, l: PLAIN if p[0] < -50 and abs(p[1]) < 6 else dict(QUAY, rows=QUAY["rows"], rough=()) if p[0] > -17.4 and l > 12 else YARD)
+    block(m, whole, site, pick, 10.6, hip(10.6, 13.4, 5), parts, court=lambda p, n, l: PLAIN if p[0] < -50 and abs(p[1]) < 6 else dict(QUAY, rows=QUAY["rows"], rough=()) if p[0] > -17.4 and l > 12 else YARD)
     F, l = between((2.27, -12.5), (2.27, 12.5))
     for i, x in enumerate(np.linspace(-l / 2 + .6, l / 2 - .6, 6)):                                         # the six virtues before the attic
         m.block(F, x - .5, x + .5, 20.2, 20.9, -.2, 1.5)

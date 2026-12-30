@@ -105,6 +105,7 @@ import playhouses as PH
 import stores as KA
 import high_rises as HR
 import tower_blocks as TB
+import front_de_seine as FD
 import pioneers as PN
 import warehouses as WH
 import museums as MU
@@ -781,7 +782,7 @@ def laid_bare(b, famous):
 
 def to_build():
     """(module, name) of every landmark."""
-    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR) for k in m.PLACES)]
+    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, FD, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR) for k in m.PLACES)]
     twice = {k for _, k in out if sum(k == q for _, q in out) > 1}
     assert not twice, "two landmarks have the same name, and the second one would never be built: %s" % twice
     return out

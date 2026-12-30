@@ -695,14 +695,16 @@ def condorcet(m, plans):
     nave = plans["0000000245201643"].buffer(.35, join_style="mitre")
     south = nave.intersection(box(-99, -99, 20.0, 99))
     strip = school.intersection(box(12.0, 5, 20.0, 30.9))
+    low = school.difference(nave.buffer(.02)).intersection(box(-999, -999, -17.4, 5.2).union(box(-999, -999, -64, 45)))                  # two storeys to the west and the south
     corner = school.intersection(box(12.0, 30.9, 21.2, 60)).intersection(box(10.8, 0, 99, 99))
-    rest = school.difference(strip.buffer(.02)).difference(corner.buffer(.02)).difference(nave).intersection(box(-999, -999, 12.8, 999))
+    rest = school.difference(strip.buffer(.02)).difference(corner.buffer(.02)).difference(nave).difference(low.buffer(.02)).intersection(box(-999, -999, 12.8, 999))
     plain = dict(pitch=3.6, rows=[dict(y=1.0, high=2.8, wide=1.4), dict(y=5.9, high=2.6, wide=1.4), dict(y=10.4, high=2.3, wide=1.3)], ledges=[(4.8, .3, .15), (9.4, .25, .12), (13.9, .6, .45)])
+    two = dict(plain, rows=plain["rows"][:2], ledges=[(4.8, .3, .15), (9.4, .6, .45)])
     court = dict(pitch=3.4, rows=[dict(y=6.6, high=2.4, wide=1.3), dict(y=10.4, high=2.3, wide=1.3)], ledges=[(9.4, .25, .12), (13.9, .6, .45)])
     side_ = dict(pitch=6.0, rows=[dict(y=8.4, high=3.6, wide=2.6, top="arch", fill="iron", sill=False)], ledges=[(-.2, 1.0, .12), (13.9, .6, .45)])
     inside = box(-17.2, 5.4, 12.9, 31.2)
     pick = lambda q, n, l: court if inside.buffer(.5).contains(Point(q)) else plain
-    shell(m, [(south, 14.5, None, walls(m, lambda q, n, l: None if n[0] > .9 else side_)), (rest, 14.5, [(.4, 14.8), (3.2, 17.9), (5.0, 18.6)], walls(m, pick)), (corner, 14.5, [(.4, 14.8), (4.4, 15.9)], walls(m, lambda q, n, l: None if n[0] > .9 and l > 6 else plain)),
+    shell(m, [(south, 14.5, None, walls(m, lambda q, n, l: None if n[0] > .9 else side_)), (rest, 14.5, [(.4, 14.8), (3.2, 17.9), (5.0, 18.6)], walls(m, pick)), (low, 10.0, [(.4, 10.3), (3.2, 12.4), (5.0, 12.9)], walls(m, lambda q, n, l: two)), (corner, 14.5, [(.4, 14.8), (4.4, 15.9)], walls(m, lambda q, n, l: None if n[0] > .9 and l > 6 else plain)),
         (strip, 11.4, FLAT, walls(m, lambda q, n, l: None if n[0] > .9 else court))])
     x0, y0, x1, y1 = south.bounds
     v = (y0 + y1) / 2
