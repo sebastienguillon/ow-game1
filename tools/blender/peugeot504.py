@@ -440,7 +440,7 @@ def rear(parts, skin, taxi=False):
     parts.append(ribbon(skin, FROM_TOP, line, .0045, CHROME, .0040, step=.03, crown=.002))
     parts += badges.label(badges.spot(skin, FROM_BACK, (-.406, .601), True), .118, .026, "GLD" if taxi else "GL", TIRE, PLATE, .0165, .056, rim=RIM, lift=.0035, bold=.05, slant=.25)
     # Exhaust, on the right.
-    parts += [tube([(.500, -1.70, .270), (.530, -2.05, .300), (.553, -2.24, .320), (.570, -2.350, .320)], .0235, TRIM, 14), turned([(0, .0205), (.002, 0)], 14, CABIN, (.570, -2.351, .320), (.05, -1, 0))]
+    parts += [tube([(.420, -1.58, .288), (.500, -1.70, .270), (.530, -2.05, .300), (.553, -2.24, .320), (.570, -2.350, .320)], .0235, TRIM, 14), turned([(0, .0205), (.002, 0)], 14, CABIN, (.570, -2.351, .320), (.05, -1, 0))]
 
 
 def evenly(line, step):

@@ -402,15 +402,15 @@ def behind(hull, y):
     return skin
 
 
-def carve(hull, tools, sill=None, under=-.6, crisp=True):
+def carve(hull, tools, sill=None, under=-.6, crisp=True, but=None):
     """Cuts the openings and takes the reflections from the uncut pressing, with crisp flat panels. The underside is black,
     and so is everything below the height `sill`. under: how far down a face must look to count as underside.
-    crisp: "round" for a body without flat panels (see `keep_reflections`)."""
+    crisp: "round" for a body without flat panels, but: faces that don't count for the shading (see `keep_reflections` for both)."""
     blacken(hull, lambda c, n, z: (n.z < under and c.z < .45) or (sill and z < sill + .002))
     original = hull.copy()
     original.data = hull.data.copy()
     cut(hull, tools)
-    keep_reflections(hull, original, crisp)
+    keep_reflections(hull, original, crisp, but)
     bpy.data.objects.remove(original)
 
 
@@ -462,8 +462,8 @@ def glaze(skin, frame, outline, seal=.014, bright=None, step=.13, sunk=.008, gro
     return glass, parts
 
 
-def lip(skin, path, frame=SIDE_R, rise=.006, width=.03, inner=.02, material=PAINT, step=.03):
-    """The folded edge of a wheel arch: it turns into the well and runs out softly into the flank."""
+def lip(skin, path, frame=SIDE_R, rise=.006, width=.03, inner=.02, material=PAINT, step=.03, kept=False):
+    """The folded edge of a wheel arch: it turns into the well and runs out softly into the flank. kept: marked so that it stays round from 16 m on (see `kept` in horizon.py)."""
     rows = []
     pts = resample(path, step, False)
     for i, p in enumerate(pts):
@@ -476,7 +476,10 @@ def lip(skin, path, frame=SIDE_R, rise=.006, width=.03, inner=.02, material=PAIN
                 row.append(hit[0] - frame.d * h)
         if len(row) == 6:
             rows.append(row)
-    return sheet(rows, material, frame.d)
+    o = sheet(rows, material, frame.d)
+    if kept:
+        o.data.attributes.new("badge", "INT", "FACE").data.foreach_set("value", [3 + f.index // 5 // 3 % 2 for f in o.data.polygons])
+    return o
 
 
 def seam(skin, frame, line, width=.0045, material=TRIM, n=5, step=.02):

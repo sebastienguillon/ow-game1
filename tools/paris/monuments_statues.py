@@ -55,6 +55,8 @@ RIDERS = {
     "joffre": ("ride_marshal", 2.7, 2.4, 1.15, 4.4, dict(reliefs=None, text=("JOFFRE",))),
     "albert": ("ride_marshal", 2.65, 2.4, 1.15, 4.6, dict(reliefs=None, stone=GRANITE, text=("ALBERT",))),
     "washington": ("ride_sword", 2.6, 2.3, 1.0, 4.3, dict(finish=VERDIGRIS, stone=ROSE, reliefs=None, text=("WASHINGTON",))),
+    # Bartlett, 1908, in the Cour Napoleon until the works for the pyramid; since then on the Cours la Reine. Which way it looked there is a guess.
+    "fayette_louvre": ("ride_sword", 2.7, 2.4, 1.15, 4.2, dict(finish=VERDIGRIS, reliefs=None, text=("LA FAYETTE",))),
     "bolivar": ("ride_sword", 2.35, 2.0, 1.0, 3.5, dict(reliefs=None, text=("BOLIVAR",))),
     "jeanne_augustin": ("ride_jeanne_sword", 2.25, 1.8, .9, 2.9, dict(finish=VERDIGRIS, stone=GRANITE, reliefs=None, stairs=1)),
 }
@@ -588,6 +590,7 @@ PLACES = {          # x, y (Lambert 93), the way it looks (degrees from the east
     "louis14": (651668.4, 6863059.0, 187, 38.1), "henri": (651646.2, 6862102.0, -29, 38.8), "louis13": (653446.7, 6861919.3, -102.7, 36.1), "jeanne": (651007.6, 6862856.3, -107, 33.9),
     "charlemagne": (652169.5, 6861655.0, -155, 35.4), "foch": (647713.7, 6862773.4, -38, 60.75), "marcel": (652462.5, 6861932.4, -114, 34.25), "joffre": (648840.9, 6861654.7, 135, 36.25),
     "albert": (649987.6, 6862947.2, -5, 33.05), "washington": (648200.4, 6862976.8, 8, 47.8), "bolivar": (649689.3, 6862937.2, 0, 34.2), "jeanne_augustin": (650084.3, 6864151.9, -78, 34.0),
+    "fayette_louvre": (651203.4, 6862561.6, 159.5, 33.94),
     "france": (647747.2, 6861984.0, 32, 35.5),
     "ney": (651290.6, 6860203.6, -90, 56.6), "balzac": (650789.0, 6860462.0, -100, 52.2), "diderot": (651160.0, 6861694.3, -65, 35.8), "montaigne": (651868.5, 6861297.5, -100, 41.3),
     "beaumarchais": (653560.9, 6861688.3, -95, 35.2), "balzac_friedland": (648809.0, 6864077.0, -60, 49.0), "fayolle": (649595.4, 6861729.0, -98, 39.3), "mangin": (649557.5, 6861370.4, -90, 37.2),

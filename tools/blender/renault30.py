@@ -121,7 +121,7 @@ def nose(parts, skin):
     parts += badges.label(badges.Place(bars(.305, .6510, .0010), (0, 1, -.15)), .108, .0205, "Injection", RIM, TRIM, .0150, .094, slant=.16, bold=.03)
     lower(parts, 2.2220, -.0150)
     *board, text = number_plate(Vector((0, 2.176, .352)), False, TRIM, PLATE, (.505, .104), label=base.PLATE_TEXT)
-    parts += board + badges.marked(2)(lambda: [text])()
+    parts += straps(parts, (0, 2.176, .352)) + board + badges.marked(2)(lambda: [text])()
 
 
 # --- Bumpers ---------------------------------------------------------------------------------

@@ -1,13 +1,5 @@
 # Fixes
 
-- **Slip roads of the ring road: cars that join it drive into those already there** (found on 2026-12-30, the largest cause of cars in each other known to be left). Two lanes run into each other side by side. Why the
-  drivers don't make room for each other is still to be found out. Seen at three places of the interchange at the Porte de Bercy, all within 300 m, in the game's coordinates (x, z):
-  - (3234, 3035), two slip roads from the Quai de Bercy meet (turns 53142 and 53054);
-  - (3235, 3101), two lanes of the ring road turn off side by side (turns 52951 and 52952);
-  - (3059, 3188), a slip road joins the ring road (turns 52363 and 52362).
-
-  The numbers are those of `roads.bin` of that day and change with every bake: go by the places. `tests/flow.gd` counts the pairs and tells where the first five were. Look for more such places first, there are 365 slip roads and motorways.
-
 - **Telephone booths on the ring road** (noticed on 2026-12-30, by the owner too). 33 of the 3,905 stand beside a lane of the ring road, a slip road or a motorway, at its height and with no street within 14 m. 21 of them are within 6 m of the middle of
   a lane, on the hard shoulder or right behind it, where nobody can walk. One is in the covered piece before the Porte Dauphine, beside the Ferrari of the drive at dawn: (-5533, -1587). Others to look at (x, z): (-6212, -531), (-5133, -2185), (141, -5155), (2787, -5105),
   (5022, -680), (3056, 2881), (-4038, 2933).
@@ -15,9 +7,29 @@
     A booth on a street that crosses above the ring road is right where it is: compare the heights, or some twenty good ones go too.
   - Give the test `_look_at_booths` the same rule, so that they don't come back with the next bake. The booth of the film (`FILM`) must stay where it is.
 
+- **A car gets stuck in the Rue du Général de Langle de Cary**, by the Porte de Bercy at (3424, 2990) in the game's coordinates (found on 2026-12-30, not yet looked into). The demo's car, started with `--at=3440,2994`, stood there for about 90 s in
+  every run, and cars of the traffic get stuck at (3427, 2990) and (3424, 3003) too, as soon as they are near enough to have a body. On rails they pass. So something solid probably stands in the lane or in the turn at that light (turn 53721 of that day).
+  `tests/flow.gd --at=3440,2994` names the places in its last lines.
+
+- **A piece of viaduct that leads nowhere stands in the Salpêtrière** (found on 2026-12-30): 200 m of it beside the Boulevard de l'Hôpital, from (1117, 1747) to (1206, 1570), without stairs, trains or a line at either end. It is a track of line 5, which runs below the ground there. `metro.py` takes every track inside the box of
+  a `Line`, and the box of line 6 from Nationale to Bercy reaches that far, so it got a deck at the height of line 6.
+  Leave out the tracks that come near none of the line's stations (in `Line.read`), or cut the box, and bake those sheets again, with their versions from afar. It needs the raw data, so it is work for the Mac.
+
 - **Straighten the white lines on the roads** (the owner's note of 2026-12-28).
 
 ## Wishes for later
+
+- **The métro network, one can ride it** (the owner's wish, 2026-12-30: real rides, no jumps). Agreed in four steps:
+  1. Trains on line 6 where it runs above the streets, seen and heard from there: done on 2026-12-30.
+  2. Riding above ground: go up to a station of line 6, wait, get in, look out, get off, and a key that skips to the next station for whoever is in a hurry. It needs solid decks and platforms, stairs, a gate for the ticket, lights and signs in the stations, passengers, and a train one can stand in (`Trains` has no bodies).
+     Nobody may be locked in, on a platform or in a train, at any hour.
+  3. The rest of line 6: its tunnels and the stations below the ground. The entrances in the streets are there (`tools/paris/metro_entrances.txt`). Bel-Air, in the open air, is still in the tunnel for `rails.py` and has a model of its own.
+  4. The other lines with the same tools, then the connections between them. In 1984 there were 15 lines with 194 km, of which 176 km and some 260 stations lie on the map. Lines 2 and 5 have viaducts in `metro.py` already: they only need an entry in `rails.LINES` and their own trains
+     (MF 67). What is known about 1984, with the sources, is in the research folder, `Metro/`.
+- **The railway, with its main stations and trains** (the owner's wish, 2026-12-30). Build Montparnasse, Saint-Lazare, the Nord, the Est, Austerlitz and the Gare de Lyon whole, with halls, platforms and signs, and let trains run that vanish beyond the edge of the map.
+  - What is there: fronts and roofs of the stations (docs/LANDMARKS.md), the tracks and yards from the survey (`bake.station_tracks`), bridges over and under them (`overpasses.py`), and the tools of the métro: `RailLine` takes a line that keeps left and ends at the edge of the map (`side` in `rails.py`).
+  - What is new: tracks that part and join, so a timetable for a whole station and not for one line; trains of 1984 with locomotives and carriages (BB 16500 and 25500 with their stainless steel suburban trains, Corail, the first orange TGV from the Gare de Lyon since 1981); how a train goes into the holodeck at the edge.
+  - Start with one station and the line it belongs to.
 
 - **The woman at the end of the drive at dawn, dressed as in the film** (the owner's wish, 2026-12-30). There she is blonde with long hair, in a pale ruffled top that leaves the shoulders bare and a pale yellow pleated skirt below the knee. In the game (`Sweetheart`) she is the `woman_skirt` of the crowd with its
   second look: a striped blouse in a pale beige, a brown skirt, blond hair. See the film from 8:11 to 8:20 in the research folder, `Rendez-vous/`, and the notes beside it.

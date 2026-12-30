@@ -34,6 +34,7 @@ BEACON = 37  # the blue beacons of a fire engine: they flash while it is on call
 SATIN = 38  # satin black paint, darker than TRIM: the bonnet and the stripes of a Manta GT/E
 # 39 is the tax sticker on the windscreen. No model has it: the game adds it (scripts/vehicles/vignette.gd, tools/vignette.py)
 CREAM = 40  # pale leather, without the gloss of ENAMEL: the seats and the trim of a Countach
+WALNUT = 41  # polished walnut: the dashboard of a Rolls-Royce Camargue
 
 
 class Spec:
@@ -105,7 +106,7 @@ def mat(i):
                  FARE_A: ((.55, .55, .52), 0, .2), FARE_B: ((.75, .20, .01), 0, .2), FARE_C: ((.012, .03, .30), 0, .2), SIGN_INK: ((.42, .012, .012), 0, .3), GLASS: ((.02, .025, .025), 0, .02),
                  LIME: ((.15, .27, .04), 0, .12), FOREST: ((.020, .070, .036), 0, .12), ORANGE: ((.56, .085, .015), 0, .7), CLARET: ((.30, .012, .016), 0, .7),
                  PRESSED: ((.42, .43, .44), 1, .35), STEEL: ((.28, .285, .29), 1, .4),
-                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6)}
+                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6), WALNUT: ((.150, .058, .020), 0, .22)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -359,7 +360,7 @@ def beside_wheels(parts, path, inner, thick=.026):
     """Cuts the bench to the width between the wheel houses, or it stands in both wells."""
     low, high, top = min(p[0] for p in path), max(p[0] for p in path), max(p[1] for p in path) + thick
     for o in parts:
-        at_, material = [o.matrix_world @ v.co for v in o.data.vertices], next((m for m in (SEAT, VINYL) if o.data.materials[0] == mat(m)), None)
+        at_, material = [o.matrix_world @ v.co for v in o.data.vertices], next((m for m in (SEAT, VINYL, CREAM) if o.data.materials[0] == mat(m)), None)
         if material and max(p.x for p in at_) > inner - thick and min(p.y for p in at_) < high and max(p.y for p in at_) > low and min(p.z for p in at_) < top:
             cut(o, wheel_houses(path, inner, material, thick))
 
@@ -577,6 +578,28 @@ def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM, label="7
     return parts + [lettering(label, center + Vector((0, .0068 * s, 0)), back, ink, min(.095, size[0] * (1.435 / len(label))))]
 
 
+def straps(parts, at, back=False, xs=(-.13, .13), drop=0.0, reach=.14, size=(.026, .022)):
+    """What holds a number plate that stands clear of the car: two flat straps from its rear side to what the photos leave it before, the apron or the bumper. Give it the parts without
+    the plate. at: the middle of the plate; drop: how far below that the straps lie. Where nothing stands behind within `reach`, they rise from its upper edge to the bumper above."""
+    points, faces = [], []
+    for o in filter(None, parts):
+        base = len(points)
+        points += [o.matrix_world @ v.co for v in o.data.vertices]
+        faces += [tuple(base + i for i in f.vertices) for f in o.data.polygons]
+    tree, s, out = BVHTree.FromPolygons(points, faces), -1 if back else 1, []
+    for x in xs:
+        start = Vector(at) + Vector((x, -.007 * s, -drop))
+        hit = tree.ray_cast(start, Vector((0, -s, 0)), reach)[0]
+        if hit:
+            out.append(box((start + hit) / 2, (size[0], abs(start.y - hit.y) + .010, size[1]), TIRE))
+            continue
+        hit = tree.ray_cast(start, Vector((0, 0, 1)), reach)[0]
+        if not hit:
+            raise RuntimeError(f"nothing to hold the plate at {tuple(at)}")
+        out.append(box((start + hit) / 2, (size[0], .005, hit.z - start.z + .010), TIRE))
+    return out
+
+
 def lettering(label, center, back, ink, height):
     t = bpy.data.curves.new("t", "FONT")
     t.body, t.size, t.align_x, t.align_y, t.resolution_u = label, height, "CENTER", "CENTER", 1
@@ -642,10 +665,11 @@ def finish(o, angle=38):
     o.data.set_sharp_from_angle(angle=math.radians(angle))
 
 
-def keep_reflections(o, source, crisp=False):
+def keep_reflections(o, source, crisp=False, but=None):
     """Cutting holes disturbs the shading around them: takes the normals back from the uncut shape.
     With `crisp`, large faces decide the shading, so flat panels stay flat up to their narrow rounded edges.
-    "round" is for bodies that bend everywhere: the smaller a face, the more it says about the slope at its corner. Large faces there drew ripples along the flanks of dark cars."""
+    "round" is for bodies that bend everywhere: the smaller a face, the more it says about the slope at its corner. Large faces there drew ripples along the flanks of dark cars.
+    but(centre, normal): narrow faces that say nothing about the panels beside them, such as the inner side of a lip that dies out."""
     finish(o, 35)
     src = source.data
     for p in src.polygons:
@@ -657,7 +681,7 @@ def keep_reflections(o, source, crisp=False):
     if crisp:
         for v in bm.verts:
             # The flat floor doesn't count, or the lower edge of a painted skirt turns down with it and shines like a mirror.
-            around = [f for f in v.link_faces if f.normal.z > -.97] or v.link_faces
+            around = [f for f in v.link_faces if f.normal.z > -.97 and not (but and but(f.calc_center_median(), f.normal))] or v.link_faces
             v.normal = sum((f.normal * (1 / max(f.calc_area(), 1e-6) if crisp == "round" else f.calc_area()) for f in around), Vector()).normalized()
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
@@ -667,7 +691,7 @@ def keep_reflections(o, source, crisp=False):
     paint = [i for i, m in enumerate(me.materials) if m.name in ("m0", f"m{BLACK}", f"m{SATIN}")]
     normals = [Vector(n.vector) for n in me.corner_normals]
     for p in me.polygons:
-        if p.material_index not in paint:
+        if p.material_index not in paint or but and but(p.center, p.normal):
             continue
         for li in p.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co

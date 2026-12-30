@@ -123,7 +123,7 @@ REAR_GLASS = [(-.226, .938, .012), (-.327, 1.285, .012), (-.859, 1.279, .012), (
 QUARTER = [(-1.094, .938, .012), (-.972, 1.260, .020), (-1.130, 1.222, .3), (-1.420, 1.142, .3), (-1.620, 1.076, .3), (-1.742, 1.024, .018), (-1.738, .975, .040), (-1.690, .940, .030)]
 SCREEN = GLASS_AT.outline()
 BACKLIGHT = mirror_x([(0, 1.266, .5), (.25, 1.272, .3), (.448, 1.282, .020), (.520, 1.062, .020), (.30, 1.038, .3), (0, 1.026, .5)])
-CAR = Family(COACH, (ARCH_F, ARCH_B), [DOOR_GLASS, REAR_GLASS, QUARTER], SCREEN, BACKLIGHT, (-1.74, .97, .285, (-1.10, .66)), .47, .300, (.012, .026, .022), (None, .008, None), .012, .030, (.006, .034), foot=.30, rubber=TIRE, houses=0, bowed=True)
+CAR = Family(COACH, (ARCH_F, ARCH_B), [DOOR_GLASS, REAR_GLASS, QUARTER], SCREEN, BACKLIGHT, (-1.74, .97, .285, (-1.10, .66)), .47, .300, (.012, .026, .022), (None, .008, None), .012, .030, (.006, .034), foot=.30, rubber=TIRE, houses=0, bowed=True, kept=True)
 LEFT = Frame((-1.2, 0, 0), (0, 1, 0), (1, 0, 0))
 GUTTER = [*COACH.post(.014, .04, .90, 7), (.100, 1.324), (-.100, 1.330), (-.500, 1.326), (-.900, 1.307), (-1.100, 1.284), (-1.300, 1.236), (-1.550, 1.154), (-1.800, 1.046)]
 
@@ -316,7 +316,8 @@ def rear(parts, skin):
     parts += badges.chevrons(name.moved(.013, 0, .0005), .020, .62, .42, TRIM, .0025)
     y = back(0, .680, 0).y
     parts += number_plate(Vector((0, y + .004, .680)), True, TRIM, PLATE, (.500, .106), label=PLATE_TEXT)
-    parts.append(tube([(-.560, -1.80, .330), (-.640, -2.00, .372), (-.700, -2.165, .386)], .026, PLASTIC, 12))
+    # The pipe comes out of the floor. It is marked as emblems are, or the version for 16 to 68 m squashes it into a wedge.
+    parts.append(badges.marked(1)(tube)([(-.450, -1.57, .332), (-.640, -2.00, .372), (-.700, -2.165, .386)], .026, PLASTIC, 12))
 
 
 BEAM_F = [(.816, 2.008), (.808, 2.050), (.780, 2.125), (.738, 2.202), (.690, 2.262), (.600, 2.291), (.480, 2.323), (.355, 2.350), (.200, 2.372), (0, 2.380)]

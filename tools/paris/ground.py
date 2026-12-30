@@ -91,20 +91,31 @@ L0, L1 = np.array([650992.8, 6862849.0]), np.array([650854.6, 6862520.7])       
 at_carrousel = lambda along, across: tuple(np.round(A0 + ALONG * along + ACROSS * across, 2))
 at_lemonnier = lambda along, across: tuple(np.round(L0 + (L1 - L0) / np.hypot(*(L1 - L0)) * along + np.array([(L1 - L0)[1], -(L1 - L0)[0]]) / np.hypot(*(L1 - L0)) * across, 2))
 END = float(np.hypot(*(A1 - A0)))
+# The gates of the Louvre: a point in the middle and the direction (degrees) that u runs in; v lies to its left. louvre_parts.py draws them, with their arches where the ways lead through.
+GUICHETS, ROHAN = ((651096.0, 6862460.0), -20.5), ((651220.0, 6862706.0), -26.6)
+def at_gate(gate, u, v):
+    a = np.radians(gate[1])
+    return (float(gate[0][0] + np.cos(a) * u - np.sin(a) * v), float(gate[0][1] + np.sin(a) * u + np.cos(a) * v))
+# u on the street, u on the court, width. The survey's curbs lie within them: a way that lay beside them left a strip of sidewalk standing in the roadway.
+GUICHETS_WAYS = [(-22.85, -22.85, 2.7), (-11.15, -11.15, 7.8), (.75, .75, 7.8), (12.65, 12.65, 7.8), (24.35, 24.35, 2.7)]
+ROHAN_WAYS = [(-20.6, -20.6, 3.6), (-12.4, -12.4, 3.8), (-4.3, -4.3, 3.8), (4.2, 4.2, 3.9), (12.6, 14.0, 4.0), (20.5, 21.6, 3.6)]
+def along_gate(gate, way, v0, v1, street=11.0, court=-9.6):
+    """The middle line of a way, from v0 to v1."""
+    return tuple(at_gate(gate, way[1] + (way[0] - way[1]) * (v - court) / (street - court), v) for v in (v0, v1))
 # The ways through the buildings: from, to, width.
-PASSAGES = [((651080, 6862446.5), (651091, 6862475), 6.2), ((651089.5, 6862443), (651101.5, 6862472), 6.2), ((651101, 6862440), (651111.5, 6862469.5), 6.0),
-    ((651200.8, 6862697), (651216.5, 6862729), 4.7), ((651208.5, 6862692.5), (651224, 6862724.5), 4.7), ((651216.5, 6862688.5), (651232, 6862720.5), 4.7), ((651225.5, 6862686), (651240, 6862717), 4.7)]
+PASSAGES = [(*along_gate(GUICHETS, w, -11.5, 10.0), w[2]) for w in GUICHETS_WAYS] + [(*along_gate(ROHAN, w, -13.0, 12.0), w[2]) for w in ROHAN_WAYS]
 REBUILT = ("Place du Carrousel", "Avenue du Général Lemonnier", "Place de la Bastille", *west.REBUILT)            # these streets of the register...
-GATES = [[p[0], p[1]] for p in PASSAGES]
+# Where the lanes lead through them: three below the Grands Guichets, three below the Pavillon de Rohan.
+GATES = [[(651080, 6862446.5), (651091, 6862475)], [(651089.5, 6862443), (651101.5, 6862472)], [(651101, 6862440), (651111.5, 6862469.5)], *[list(along_gate(ROHAN, ROHAN_WAYS[i], -16.0, 18.0)) for i in (1, 3, 4)]]
 OURS = [                                                                  # ...are replaced with: name, points, lanes, width, both ways?
     ("Place du Carrousel", [(651219.9, 6862735.1), *GATES[3][::-1], at_carrousel(END - 45, -6.4)], 1, 4.5, False),
-    ("Place du Carrousel", [(651232.6, 6862728.9), *GATES[5][::-1], at_carrousel(END - 45, -6.4)], 1, 4.5, False),
+    ("Place du Carrousel", [(651232.6, 6862728.9), *GATES[4][::-1], at_carrousel(END - 45, -6.4)], 1, 4.5, False),
     ("Place du Carrousel", [at_carrousel(END - 45, -6.4), at_carrousel(45, -6.4)], 3, 10.0, False),
     ("Place du Carrousel", [at_carrousel(45, -6.4), *GATES[0][::-1], (651079.3, 6862440.9)], 1, 5.0, False),
     ("Place du Carrousel", [at_carrousel(45, -6.4), *GATES[1][::-1], (651088.9, 6862437.6)], 1, 5.0, False),
     ("Place du Carrousel", [(651100.3, 6862433.5), *GATES[2], at_carrousel(45, 6.4)], 1, 5.0, False),
     ("Place du Carrousel", [at_carrousel(45, 6.4), at_carrousel(END - 45, 6.4)], 2, 10.0, False),
-    ("Place du Carrousel", [at_carrousel(END - 45, 6.4), *GATES[6], (651241.7, 6862724.4)], 1, 4.5, False),
+    ("Place du Carrousel", [at_carrousel(END - 45, 6.4), *GATES[5], (651241.7, 6862724.4)], 1, 4.5, False),
     ("Avenue du Général Lemonnier", [tuple(L0), tuple(L1)], 2, 10.0, True)]
 # There the survey does not count; the outlines of streets and sidewalks do.
 SCRUBBED = [Polygon([at_carrousel(3, -40), at_carrousel(3, -16.5), at_carrousel(3, 16.5), at_carrousel(3, 60), at_carrousel(END / 2, 85), at_carrousel(END - 4, 17.5), at_carrousel(END - 2, -20), at_carrousel(END / 2, -45)]),
@@ -292,7 +303,9 @@ LEVELLED += west.LEVELLED + north_east.LEVELLED + south.LEVELLED + woods.LEVELLE
 INSURGES = Point(*here((-3938, 2964))).buffer(50, 12).difference(shapely.union_all([      # not the ring road before the walls at both ends of its cover
     Polygon(here((-3894.4, 2971.9), (-3903.8, 2995.7), (-3885, 3004), (-3875, 2979))), Polygon(here((-3987.4, 2959.5), (-3976.2, 2938), (-3990, 2930), (-4001, 2952)))]))
 # Rue du Chevaleret below the end of today's bridge of Rue des Grands Moulins.
-PLANES = [(INSURGES, lambda x, y: 57.85 - .009 * (y - here((0, 2964))[0][1])),
+# Where the pyramid stands today: the scan looks through the glass of this and the three small ones into the hall below, and the court had a pit there down to the Seine.
+PYRAMID = Point(651272, 6862542).buffer(55)
+PLANES = [(PYRAMID, lambda x, y: np.full(np.shape(x), 33.95)), (INSURGES, lambda x, y: 57.85 - .009 * (y - here((0, 2964))[0][1])),
     (Polygon(here((2245, 2980), (2245.4, 2984), (2248.6, 2995.8), (2250.4, 3003), (2256, 3003.5), (2262, 2999), (2258, 2980))), lambda x, y: np.full(x.shape, 34.25)),
     # The court of the hospital Saint-Joseph is the roof of a basement: the ground scan has nothing but its light wells there, 7 m further down.
     (Polygon(here((-2536.2, 2677.3), (-2531.4, 2679.5), (-2465.4, 2744.8), (-2467.6, 2749.9), (-2491.4, 2772.7), (-2495.8, 2773.1), (-2563.7, 2703.7))), lambda x, y: np.full(x.shape, 63.3)),
@@ -1854,6 +1867,10 @@ PARVIS = [(652143, 6861732), (652237, 6861690), (652217, 6861652), (652203, 6861
 # Stone without a line in the survey: all around Notre-Dame,
 PAVED = [west.VIADUCT, Polygon([(652211, 6861645), (652241, 6861629), (652244, 6861633), (652281, 6861613), (652298, 6861604), (652327, 6861592), (652342, 6861591), (652355, 6861597), (652363, 6861605), (652367, 6861620), (652364, 6861631), (652385, 6861660), (652246, 6861713)]),
     Polygon(here((-4270, -920), (-4228, -959), (-4190, -916), (-4227, -880)))]                 # and the terrace between the two halves of the Palais de Chaillot
+def round_garden(c, r, n=32):
+    return [(c[0] + r * np.cos(a), c[1] + r * np.sin(a)) for a in np.arange(n) * 2 * np.pi / n]
+
+
 # Parks and squares with lawns: rough outlines, the faces inside them count. See parks.py for what is in them.
 GARDENS = {
     "republique_west": [at_republique(u, v) for u, v in ((-97, -21), (-39, -21), (-33, 0), (-39, 27), (-97, 27))],
@@ -1871,6 +1888,9 @@ GARDENS = {
     "tuileries": [(650590, 6863045), (650702, 6862989), (650792, 6862944), (650860, 6862911), (650944, 6862869), at_lemonnier(20, 14.5), at_lemonnier(300, 14.5), (650846, 6862553), (650779, 6862584), (650590, 6862674)],
     "carrousel_north": [(650991, 6862782), (650944, 6862683), (651024, 6862648), (651080, 6862648), (651100, 6862638), (651120, 6862648), (651150, 6862690), (651130, 6862716), (651080, 6862741)],
     "carrousel_south": [(650935, 6862669), (650897, 6862590), (650910, 6862571), (650990, 6862540), (651055, 6862530), (651075, 6862515), (651085, 6862536), (651068, 6862572), (651030, 6862598), (651012, 6862635)],
+    # The two round gardens in the Cour Napoleon, given up in 1984 for the pyramid. Measured in IGN's photo of 1965 to 1980.
+    "napoleon_west": round_garden((651237.9, 6862548.6), 28.5),
+    "napoleon_east": round_garden((651312.2, 6862520.1), 30.5),
     "palais_royal": [(651335, 6862852), (651440, 6862852), (651500, 6863010), (651360, 6863010)],
     "halles": [(651752, 6862826), (651800, 6862802), (651868, 6862774), (651915, 6862766), (651985, 6862768), (652048, 6862720), (652020, 6862592), (651972, 6862600), (651925, 6862614), (651905, 6862640),
         (651848, 6862661), (651790, 6862686), (651768, 6862700), (651822, 6862725), (651828, 6862765), (651800, 6862785), (651752, 6862796)],
@@ -1895,9 +1915,9 @@ GARDENS = {
     "branly": branly.OUTLINE, "zoo": zoo.OUTLINE, **west.GARDENS, **south.GARDENS, **woods.GARDENS, **woods.SPORT,          # the zoo before the wood it lies in
     "foch_north": [(647534, 6863899), (647560, 6863903), (647750, 6863930), (647900, 6863949), (648030, 6863967), (648075, 6863968), (648040, 6863983), (648005, 6863993), (647900, 6863983), (647750, 6863957), (647560, 6863921), (647542, 6863912), (647533, 6863904)],
     "foch_south": [(647538, 6863853), (647560, 6863856), (647750, 6863885), (647900, 6863907), (648010, 6863924), (648060, 6863932), (648035, 6863905), (648018, 6863893), (647900, 6863873), (647720, 6863846), (647560, 6863820), (647543, 6863822)]}
-OUTLINED = ("tuileries", "carrousel_north", "carrousel_south", "halles", "oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east",
+OUTLINED = ("tuileries", "napoleon_west", "napoleon_east", "carrousel_north", "carrousel_south", "halles", "oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east",
     "laurent_prache", "desruelles", "invalides_front", "breteuil_south", *ISLES, "foch_north", "foch_south", "republique_west", "republique_east", *west.GARDENS, *south.GARDENS, *woods.GARDENS, *woods.SPORT, "zoo", "branly")       # exactly so, the survey has no line there
-WITH_LANES = ("invalides_front", HILLS, "Parc Georges Brassens", "Parc de la Hauteur", "Jardin de l'Abondance", "heliport", "Parc Suzanne Lenglen", "cite_air", "Square Forceval", "Parc Montsouris", *woods.GARDENS, *woods.SPORT)   # their paths make lanes of them in the survey
+WITH_LANES = ("napoleon_west", "napoleon_east", "invalides_front", HILLS, "Parc Georges Brassens", "Parc de la Hauteur", "Jardin de l'Abondance", "heliport", "Parc Suzanne Lenglen", "cite_air", "Square Forceval", "Parc Montsouris", *woods.GARDENS, *woods.SPORT)   # their paths make lanes of them in the survey
 LAID_OUT_ANEW = ("halles", "zoo", "branly")                                         # and nothing that the survey has in it counts
 # Between the Luxembourg garden and the Senate.
 CUTS = [[(651113, 6861202), (651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651322, 6861080)], [(651405, 6861085), (651414, 6861085), (651414, 6861226)]]

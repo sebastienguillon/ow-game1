@@ -356,7 +356,8 @@ def tail(skin):
         out.append(box((s * .300, -1.984, .386), (.032, .038, .150), CHROME, .013, 2))
         out.append(box((s * .300, -1.90, .378), (.03, .17, .045), TRIM))
         out.append(turned([(.0, .026), (.007, .026), (.009, .022), (.010, .0)], 14, REFLECTOR if s > 0 else TAIL, (s * .52, -1.985, .385), (0, -1, 0)))
-    out.append(tube([(-.36, .3, .235), (-.40, -.9, .235), (-.40, -1.90, .262)], .021, RIM, 10))
+        out.append(box((s * .52, -1.968, .385), (.018, .036, .092), TRIM))     # what holds it, between both tubes of the bumper
+    out.append(tube([(-.355, .44, .330), (-.36, .3, .235), (-.40, -.9, .235), (-.40, -1.90, .262)], .021, RIM, 10))
     return out
 
 

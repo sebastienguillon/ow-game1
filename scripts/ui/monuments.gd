@@ -670,6 +670,7 @@ const LIST := [
 	["Statue de Jeanne d’Arc, boulevard Saint-Marcel", 807, 1800, "13e", ""],
 	["Statue de Jeanne d’Arc, place des Pyramides", -992, -1056, "1er", ""],
 	["Statue de Jeanne d’Arc, place Saint-Augustin", -1916, -2352, "8e", ""],
+	["Statue de La Fayette", -797, -762, "1er", "cour napoleon louvre"],
 	["Statue de la Liberté", -4858, 450, "15e", "grenelle cygnes liberty"],
 	["Statue de Louis XIII", 1447, -119, "4e", "vosges 13"],
 	["Statue de Louis XIV", -332, -1259, "1er", "victoires 14"],

@@ -1,6 +1,6 @@
 """Lanes and whole streets that had been laid out, but that nobody could drive on (a change to assets/paris/roads.bin).
 
-  python side_lanes.py    (four minutes; bake.py does it at the end of every bake, before circles.py, stops.py, groups.py, lights.py and buses.py, which have to follow)
+  python side_lanes.py    (four minutes; bake.py does it at the end of every bake, before circles.py, stops.py, merges.py, groups.py, lights.py and buses.py, which have to follow)
 
 roads.py lets only the outermost lanes of a street turn left or right. That is right where the street goes on straight ahead, because cars side by side would cross each other's way. But where it
 ends and one can only turn, the lanes in the middle had no way on, so without_dead_ends left them out, and then all those before them that led nowhere else: 34 km of painted lanes stood empty next

@@ -371,7 +371,7 @@ def rear(parts, skin):
     parts += [patch("plate", skin, FROM_BACK, rounded(box_of(-.021, .021, .758, .815), .005), TRIM, .006, .02), turned([(.004, .0125), (.012, .0115), (.013, .008), (.011, 0)], 16, RIM, at, nor)]
     for x, text, wide in ((-.520, "SAAB", .146), (.446, "99 GL", .176)):
         parts += [badges.word(badges.spot(skin, FROM_BACK, (x, .776), True), text, .034, TRIM, wide, -.001, .006, .055, 1.06)]
-    parts.append(tube([(-.44, -1.72, .27), (-.47, -2.04, .285), (-.485, -2.180, .255), (-.490, -2.235, .205)], .021, PLASTIC, 12))
+    parts.append(tube([(-.44, -1.50, .285), (-.44, -1.72, .27), (-.47, -2.04, .285), (-.485, -2.180, .255), (-.490, -2.235, .205)], .021, PLASTIC, 12))
 
 
 def front_beam(p, i, n):
