@@ -197,6 +197,7 @@ static func open() -> ParisRoads:
 	r._link_grid = SpatialGrid.build(lcx, lcz, lids, CELL)
 	ParisPosters.clear_paths(r)
 	PhoneBooths.clear_paths(r)
+	PassyStation.clear_paths(r, RailBed.lines())
 	FilmRoute.clear_lane(r)
 	return r
 

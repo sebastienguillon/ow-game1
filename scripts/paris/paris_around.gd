@@ -681,7 +681,7 @@ func _build(i: int) -> void:
 		for ci in numbers.size():
 			keys[ci] = _key(numbers[ci])
 		_sheet_chunk_keys[i] = keys
-		var rows: PackedFloat32Array = d["trees"]
+		var rows := RailBed.clear_trees(d["trees"], t.origin, true)
 		if not rows.is_empty():
 			var from: PackedInt32Array = d["tree_at"]
 			_sheet_tree_data[i] = [rows, numbers, from, t.origin]

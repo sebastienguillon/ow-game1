@@ -402,7 +402,7 @@ def rear(parts, skin):
     p = back(0, .868, 0)
     parts += [box(p, (.058, .010, .044), TRIM, .004, 1), turned([(.004, .012), (.008, .011), (.009, 0)], 18, CHROME, p, (0, -1, 0))]
     parts += badges.label(badges.spot(skin, FROM_BACK, (-.405, .748), True), .250, .031, "RENAULT 11 GTL", PLATE, TRIM, .0172, .228)
-    parts.append(tube([(-.46, -1.66, .285), (-.48, -1.84, .305), (-.495, -1.955, .312)], .019, PLASTIC, 12))
+    parts.append(badges.marked(1)(tube)([(-.38, -1.50, .285), (-.46, -1.66, .285), (-.48, -1.84, .305), (-.495, -1.955, .312)], .019, PLASTIC, 12))
 
 
 def bumpers(parts):

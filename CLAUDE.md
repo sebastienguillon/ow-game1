@@ -614,10 +614,31 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - `Embrace` bends both people by hand with `Puppet`, like `BoardingAct`, and hands them back in the same order: bones, parent, place, and `player.teleport` last. `Puppet.lay` lays a hand flat on a back; before it, fingers stuck out like forks. Look at it with
   `tests/embrace.gd` after any change to `Puppet` or to the two models: no number tells whether it looks tender.
 
+## Trains (`scripts/rail/`)
+
+The first step of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
+
+- **`RailLine` is a line with its timetable**, read from `assets/paris/rails.bin`, which `tools/paris/rails.py` works out (15 s, every bake ends with it; it needs `idfm_*.geojson` from `fetch.py` and the finished ground). A place on it is how many metres it lies along its middle, `off` metres to the left.
+  In the open air it follows `metro.LINES` point for point, or the wheels leave the tracks. Whatever changes the ground beside the line or `metro.py` needs `rails.py` again. A new line is an entry in `LINES` there.
+- **No train is a node, and none ever makes a decision.** 40 slots share the round trip of 67 minutes, and the clock says where each one is (`Trains._look_up`): the network costs nothing where nobody looks. Whether a slot runs is decided inside a tunnel, by the hour (`share`), so nobody sees a train appear or vanish.
+  The trains keep real time, while the game's clock runs sixty times as fast: that is why they come every 100 s in the rush hour and not every 1.7.
+- Their cars are drawn in shared batches: `near` up to 75 m (20,000 triangles, one looks in), `far` up to 420 m, `tiny` up to 3.5 km. Within 125 m a car lies on the track with its two bogies, further away its two joints will do. Custom data: how far the doors are open (left, right), lamps and number, the turn of the wheels.
+  The last car is the first one turned round, so its doors change sides. The model comes from `tools/blender/mp73.py`, its paint from `shaders/paint.gdshaderinc` (`before_film`, shared with the cars).
+- **What the baked map lacks goes into its chunks when they are read**, like the roof of `RingRoof`, on worker threads: `RailBed` lays ballast, sleepers, treads and guide bars, `RailCut` digs out cuttings, takes away what `metro.py` left standing on the platforms and opens the tunnels, `PassyStation` draws the station that `metro.py` never had.
+  A bake that draws any of this itself has to take it out there.
+  - The scan had the ground up to 2.2 m above the rails (the roofs at Saint-Jacques, slopes before every mouth). `RailCut.dig` clips the triangles of the ground out of convex pieces and closes the sides with walls. `clear` takes triangles only if all three corners lie on the same side of the line, or the deck goes with the railing.
+  - `ParisMap.open` reads the rails before the roads: footpaths must keep out of the station Passy, which was a lawn.
+  - Whoever climbs down into a cutting must get out again: at its open end the track leads onto the viaduct, where one drops through the deck to the street. The bed is laid in pieces of 4 m, and they must end where a cutting does (`_parted`): two cuttings had a gap of 1.5 m
+    in their floor with nothing at all below it. The test `_cuttings` looks for such gaps and for steps on the way out.
+  - The decks of the viaducts and the platforms are not solid yet: nobody gets up there so far. Riding needs that first.
+- **Sound** (`TrainSounds`): the three nearest trains have a voice each. The sound comes from the part of the train that is nearest, and out of the tunnel's mouth while that part is still inside. `Sound.file` before `Sound.prepare` silences the whole game (one missing entry, and nothing else is loaded):
+  so `open` is called by the game once the cars have their sounds.
+- `tests/trains_check.gd` (group `trains`) pushes a car's box along both tracks through the finished chunks, looks for the track below its wheels, and watches 220 s of the rush hour. `tests/record_train.gd` records a train at a place, with its level every second.
+
 ## Sound
 
 - All sounds in `assets/sounds/` are made by the scripts in `tools/audio/` (Python in `tools/paris/.venv`): `engines.py` cuts the engines from recordings (90 s, or
-  a few names), `recorded.py` the doors, starters, horns, crashes, voices and steps, `effects.py` (cars) and `city.py` (30 s) work out the rest. Recordings are downloaded
+  a few names), `recorded.py` the doors, starters, horns, crashes, voices and steps, `metro.py` the trains, `effects.py` (cars) and `city.py` (30 s) work out the rest. Recordings are downloaded
   the first time. Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
 - A sound that is not imported makes a car silent. That happened to all new engines after a pull (2026-12-26: "the R5 and the BX are almost silent"), so
   `ensure_imports.ps1` checks the sounds too. When something can't be heard, look for missing sounds in the game's log before you touch any level.
@@ -657,6 +678,8 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - A starter's recording catches after 0.6 s (`CRANKING` in `recorded.py`), just when the game's engine does (`Drivetrain.CRANK_TIME`): change both together.
   `gas` in a preset is how much gas the driver gives while it catches: the engine roars once before it idles. Modern starters whine at 1 to 2.6 kHz; those of the 1970s have their weight at 300 to 900 Hz.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
+- The whine of the métro's gears (`tools/audio/metro.py`) is one loop, played faster or slower with the train. Its note goes in a straight line with the speed, so an arrival and a departure from one recording give it: follow the note, play both at an even speed, and keep only what stands out in both.
+  The same recording had a hum at 700 and 1,200 Hz that did not move: the choppers of a younger train. Whatever keeps its pitch while the train brakes is no gear.
 - Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
 - Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
@@ -782,7 +805,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Real times to 100 km/h are drawn together (5.1 × √(t / 6): 6 s becomes 5, 29 s becomes 11), or the slow cars are no fun.
 - `brake` must stay below 9.3 × the weaker `grip`, or the wheels lock and a keyboard can't steer. With `traction` at 0.9 and more, the BMW and the Aston Martin slid on long after the player let go.
   Drivers of the traffic turn the wheel at `STEER_AI` whatever `wheel` says, because `buses.py` counts on it.
-- **The game shows a paint as the catalogue has it, in full sun.** The film (AgX) bleaches what is bright: until 2026-12-27 the Ferrari was salmon and silver was white. `before_film` in `car.gdshader` undoes that
+- **The game shows a paint as the catalogue has it, in full sun.** The film (AgX) bleaches what is bright: until 2026-12-27 the Ferrari was salmon and silver was white. `before_film` in `paint.gdshaderinc` undoes that
   for `PAINT` and `VINYL`. If a car looks wrong, compare its hex with photos and correct the catalogue, never the hex to make up for the light. Who changes `Look.EXPOSURE` or `Look.CONTRAST` must change
   the shader's numbers too (a test in the group `paint` compares them).
   After a change there, look at red, orange, golden yellow (the van of the PTT), lemon, beige, green, blue, silver and white, and compare hues in numbers: a rule meant for reds caught golden yellows and beiges too, and the van turned mustard. Fixed colours (`TINTS`: ivory, the bus's green, enamels) are not corrected: they are set by eye.
@@ -920,7 +943,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
 - If the `mid` version of a new car has notches that its neighbours don't have, count its triangles: the game halves them until the error passes 0.165. The Renault 4 F4 fell to 7,000 where
   other cars stop at 11,000 to 14,000, because its error lay just under the limit. A few thousand triangles less in the body (stations, columns) made it stop a step earlier. Any rebuild can tip a car that lies close to the limit: at 0.17 a narrower
-  bench was enough for the van of the PTT (0.169), which then had corners in its roof. The next below is the CX with 0.161.
+  bench was enough for the van of the PTT (0.169), which then had corners in its roof.
+  The CX lay at 0.161: a few triangles more for its exhaust took it to 32,000, one step too fine. It has a limit of its own now (`stray`, 0.19), and marks hold the lips of its arches (`kept` of `Family`).
+- An exhaust must come out of the floor and not begin below it: until 2026-12-30 it hung in the air on 18 cars, and from low behind one saw its cut end. `tools/blender/loose.py` finds such parts. Mark the pipe as an emblem is marked
+  (`badges.marked(1)(tube)`): counted with the body, it is squashed to a flat wedge from 16 m on.
 - The error doesn't tell when two thin sheets come through each other. The 2CV has cloth 13 mm above the metal of its roof, and fenders 1 cm thick: at 0.141 the paint stood in patches in the cloth, and the lamps had black flaps. Such a car gets a limit of its own
   (`stray` in its preset). Marks (`kept`) didn't help there: depending on which parts had them, the error went to 0.167 or down to 0.138.
 - **Look at `far` and `tiny` from close by as well** (`Look.car_mesh`), from two corners: `tiny` casts the shadow of the near car, too. The 2CV's had lost its bonnet and most of its fenders until 2026-12-28.
