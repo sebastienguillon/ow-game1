@@ -472,7 +472,7 @@ paint|Marrone Dino|106-M-73|79513b|M|1977–1981|1|Documented for the earlier 30
 paint|Oro Chiaro|106-Y-137|b7a174|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Rosso Rubino|106-R-83|802a35|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
 
-vehicle|Ferrari Testarossa||1984 · European Type F110 coupé · single high mirror and central-nut wheels|Undated model paint chart, dated Ferrari ranges and Paris show cars
+vehicle|Ferrari Testarossa|testarossa|1984 · European Type F110 coupé · single high mirror and central-nut wheels|Undated model paint chart, dated Ferrari ranges and Paris show cars
 photo|1985 Ferrari Testarossa Paris 61337 - front-left three-quarter - RM Sothebys.webp|Paris-delivered chassis 61337 in Rosso Corsa over beige and brown, in the form shown in 1984. The photograph shows the single high mirror, the yellow lamp units of French cars, the small round repeater and the central-nut wheels.
 notes|The reference is the European coupé presented in Paris in October 1984. It has one mirror halfway up the left windscreen pillar, star-shaped five-spoke wheels with a central nut, five body-coloured strakes across each side intake, five black slats in front of the tail lamps, a slim painted rear bumper and small round repeaters behind the front wheels. The show and press cars still wore rectangular repeaters. Cars for France had yellow lamp units behind clear glass, others white ones. Two low mirrors followed in 1986 and five-bolt wheels in 1988. American cars have black rear bumper blocks and large square side lamps. The registry lists 4,485 × 1,976 × 1,130 mm, a 2,550 mm wheelbase, tracks of 1,518 and 1,660 mm and 1,506 kg dry. The 4,943 cc flat twelve gives 390 hp at 6,300 rpm, with five gears, 0–100 km/h in 5.8 s and 290 km/h. Michelin TRX tyres measure 240/45 in front and 280/45 behind, both VR 415. The Lido presentation of 2 October 1984 and the motor show brought 37 orders. About 110 cars were built that year. The earliest dated delivery by Pozzi in Levallois found so far is from June 1985, so in the Paris of 1984 this is a show or dealer's car. The paint chart has no dates. The same Glasurit codes are documented for the 308 by 1984 and for the 400i from 1984, which gives the evidence year. Only Rosso Corsa was found on cars of 1984. Its share in the game would follow the 308: 85%, and no other red. The swatches repeat those of the 308. Silver takes the darker shade that the 308 received in 1984. Marrone is an estimate. Cabins are usually beige or cream leather with a brown or black dashboard. The Florence car is all black.
 source|Automotive Masterpieces · Pininfarina show car 53285, Paris 1984, Rosso Corsa FER 300/6|https://automotivemasterpieces.com/cars/AU-34567
@@ -488,6 +488,11 @@ source|RM Sotheby's · chassis 61337, delivered by Pozzi in December 1985|https:
 source|RM Sotheby's · chassis 61337, closer photos and cabin|https://rmsothebys.com/auctions/pa22/lots/r0052-1986-ferrari-testarossa-monospecchio/
 source|SpeedHolics · nineteenth car, built in 1984, delivered in Florence in January 1985|https://www.speedholics.com/offerings/1984-ferrari-testarossa-monodado-monospecchio
 source|Ferrari · presentation of the Testarossa in 1984|https://www.ferrari.com/en-EN/history/moments/1984/masterpiece-of-style
+share|d8231d|85
+share|1d1f20|4
+share|aaafb5|3
+share|edece5|2
+share|f5cb1f|2
 paint|Rosso Corsa|FER300/6|d8231d|S|1984 (Paris show cars)|1||
 paint|Bianco|FER100|edece5|S|1984 (Ferrari range)|2||
 paint|Giallo|FER102|f5cb1f|S|1984 (Ferrari range)|2||

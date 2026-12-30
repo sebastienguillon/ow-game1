@@ -25,7 +25,7 @@ The counts include all documented options, even those excluded from the current 
 | [Citroën Visa](#citroën-visa) | 1979–1984 | Future | 29 | 0 |
 | [Ferrari 275 GTB](#ferrari-275-gtb) | 1965 · Series I short-nose road berlinetta · two-cam | `f275` | 9 | 7 |
 | [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa`, `targa_open` | 44 | 17 |
-| [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | Future | 18 | 0 |
+| [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | `testarossa` | 18 | 17 |
 | [Fiat 500](#fiat-500) | Nuova 500 L · 1968–72 | `cinquecento` | 15 | 14 |
 | [Fiat Ritmo Abarth (130 TC)](#fiat-ritmo-abarth-130-tc) | 1983–1984 · early three-door 130 TC | `ritmo` | 6 | 6 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
@@ -692,30 +692,30 @@ Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the 
 
 ## Ferrari Testarossa
 
-**Future vehicle** · 1984 · European Type F110 coupé · single high mirror and central-nut wheels · Undated model paint chart, dated Ferrari ranges and Paris show cars
+**Preset `testarossa`** · 1984 · European Type F110 coupé · single high mirror and central-nut wheels · Undated model paint chart, dated Ferrari ranges and Paris show cars
 
 The reference is the European coupé presented in Paris in October 1984. It has one mirror halfway up the left windscreen pillar, star-shaped five-spoke wheels with a central nut, five body-coloured strakes across each side intake, five black slats in front of the tail lamps, a slim painted rear bumper and small round repeaters behind the front wheels. The show and press cars still wore rectangular repeaters. Cars for France had yellow lamp units behind clear glass, others white ones. Two low mirrors followed in 1986 and five-bolt wheels in 1988. American cars have black rear bumper blocks and large square side lamps. The registry lists 4,485 × 1,976 × 1,130 mm, a 2,550 mm wheelbase, tracks of 1,518 and 1,660 mm and 1,506 kg dry. The 4,943 cc flat twelve gives 390 hp at 6,300 rpm, with five gears, 0–100 km/h in 5.8 s and 290 km/h. Michelin TRX tyres measure 240/45 in front and 280/45 behind, both VR 415. The Lido presentation of 2 October 1984 and the motor show brought 37 orders. About 110 cars were built that year. The earliest dated delivery by Pozzi in Levallois found so far is from June 1985, so in the Paris of 1984 this is a show or dealer's car. The paint chart has no dates. The same Glasurit codes are documented for the 308 by 1984 and for the 400i from 1984, which gives the evidence year. Only Rosso Corsa was found on cars of 1984. Its share in the game would follow the 308: 85%, and no other red. The swatches repeat those of the 308. Silver takes the darker shade that the 308 received in 1984. Marrone is an estimate. Cabins are usually beige or cream leather with a brown or black dashboard. The Florence car is all black.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rosso Corsa | `FER300/6` | `#d8231d` | solid | 1984 (Paris show cars) · 1 | Candidate |
-| Bianco | `FER100` | `#edece5` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Giallo | `FER102` | `#f5cb1f` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Nero | `FER1240` | `#1d1f20` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Argento | `FER101/C` | `#aaafb5` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1984 (Ferrari range) · 2 | Candidate |
+| Rosso Corsa | `FER300/6` | `#d8231d` | solid | 1984 (Paris show cars) · 1 | **Default** 85% |
+| Bianco | `FER100` | `#edece5` | solid | 1984 (Ferrari range) · 2 | In game 2% |
+| Giallo | `FER102` | `#f5cb1f` | solid | 1984 (Ferrari range) · 2 | In game 2% |
+| Nero | `FER1240` | `#1d1f20` | solid | 1984 (Ferrari range) · 2 | In game 4% |
+| Argento | `FER101/C` | `#aaafb5` | metallic | 1984 (Ferrari range) · 2 | In game 3% |
+| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
 | Rosso | `FER305/C` | `#993337` | metallic | 1984 (Ferrari range) · 2 | Left out of the game: its Ferraris have a single red, Rosso Corsa (the owner's choice, 2026-12-27). |
-| Prugna | `FER306/C` | `#5a293e` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Medio | `FER506/C` | `#456781` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Grigio | `FER700/C` | `#71777c` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Marrone | `FER800/C` | `#7f5f45` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Nero | `FER901/C` | `#303133` | metallic | 1984 (Ferrari range) · 2 | Candidate |
+| Prugna | `FER306/C` | `#5a293e` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Medio | `FER506/C` | `#456781` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Grigio | `FER700/C` | `#71777c` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Marrone | `FER800/C` | `#7f5f45` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Nero | `FER901/C` | `#303133` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
 
 **Sources**
 

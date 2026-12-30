@@ -73,6 +73,12 @@ const PALETTES := {
 		Color("456781"), Color("2e4764"), Color("a6b5a2"), Color("243c34"), Color("93a999"),
 		Color("71777c"), Color("303133"),
 	],
+	"testarossa": [
+		Color("d8231d"), Color("edece5"), Color("f5cb1f"), Color("1d1f20"), Color("aaafb5"),
+		Color("b9a57f"), Color("5a293e"), Color("315591"), Color("2e4764"), Color("7ea1b7"),
+		Color("456781"), Color("a6b5a2"), Color("243c34"), Color("93a999"), Color("71777c"),
+		Color("7f5f45"), Color("303133"),
+	],
 	"cinquecento": [
 		Color("e7a523"), Color("e9e6da"), Color("ce493b"), Color("2d435a"), Color("c4b496"),
 		Color("e2d6b7"), Color("a9352d"), Color("e8c948"), Color("222326"), Color("b43f32"),
@@ -403,6 +409,12 @@ const PAINT_NAMES := {
 		"Blu Medio", "Blu Sera", "Verde Chiaro", "Verde Scuro", "Verde Tenue",
 		"Grigio", "Nero",
 	],
+	"testarossa": [
+		"Rosso Corsa", "Bianco", "Giallo", "Nero", "Argento",
+		"Oro Chiaro", "Prugna", "Blu Chiaro", "Blu Sera", "Azzurro",
+		"Blu Medio", "Verde Chiaro", "Verde Scuro", "Verde Tenue", "Grigio",
+		"Marrone", "Nero",
+	],
 	"cinquecento": [
 		"Giallo Positano", "Bianco", "Rosso Corallo", "Blu Scuro", "Beige Sabbia",
 		"Avorio Antico", "Rosso Corallo Scuro", "Giallo Tahiti", "Nero", "Rosso Medio",
@@ -676,6 +688,7 @@ const PAINT_SHARES := {
 	"f275": [6.0, 85.0, 1.0, 2.0, 1.0, 3.0, 2.0],
 	"targa": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"targa_open": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
+	"testarossa": [85.0, 2.0, 2.0, 4.0, 3.0, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333],
 	"cinquecento": [6.581, 12.099, 11.284, 4.299, 3.291, 3.291, 11.284, 6.581, 5.584, 11.284, 4.299, 4.654, 4.299, 11.169],
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],

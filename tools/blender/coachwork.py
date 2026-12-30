@@ -402,15 +402,15 @@ def behind(hull, y):
     return skin
 
 
-def carve(hull, tools, sill=None, under=-.6, crisp=True):
+def carve(hull, tools, sill=None, under=-.6, crisp=True, but=None):
     """Cuts the openings and takes the reflections from the uncut pressing, with crisp flat panels. The underside is black,
     and so is everything below the height `sill`. under: how far down a face must look to count as underside.
-    crisp: "round" for a body without flat panels (see `keep_reflections`)."""
+    crisp: "round" for a body without flat panels, but: faces that don't count for the shading (see `keep_reflections` for both)."""
     blacken(hull, lambda c, n, z: (n.z < under and c.z < .45) or (sill and z < sill + .002))
     original = hull.copy()
     original.data = hull.data.copy()
     cut(hull, tools)
-    keep_reflections(hull, original, crisp)
+    keep_reflections(hull, original, crisp, but)
     bpy.data.objects.remove(original)
 
 

@@ -116,6 +116,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Ferrari 308 GTS Quattrovalvole | `--car=targa` |
 | Ferrari 308 GTS Quattrovalvole without its roof | `--car=targa_open` |
 | Lamborghini Countach 5000 S | `--car=countach` |
+| Ferrari Testarossa | `--car=testarossa` |
 | Citroën BX 14 RE | `--car=bx` |
 | Fiat 500 L | `--car=cinquecento` |
 | Aston Martin V8 Vantage | `--car=v8gt` |
@@ -1474,6 +1475,14 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The glass over the headlamps is clear (mark 7 in `badges.py`). With the tint of the windows the lamps behind it looked switched off.
   - Its V12 has a sound of its own (`colombo`): two rows of six, each put together from recordings of engines in line, with the treble of a real V12. It has all the lines of such an engine (3, 6, 9, 12, 15, 18, 24 and 36 times the cycle).
   - One fault came to light that all cars had: since the tax sticker, the pane of an open door stayed behind in the opening. The sticker is a second material on the glass, and two values that Godot keeps per car had landed in the same slot. They have numbers of their own now (`instance_index`).
+- **Ferrari Testarossa.** The European car as Paris first saw it at the Lido on 2 October 1984 ([picture](docs/screenshots/107-ferrari-testarossa.jpg)): a single mirror high on the driver's pillar, wheels with one central nut, and a slim painted bumper at the rear.
+  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps stay closed for now, like those of the Countach and the 308.
+  - The body is one skin and grows wider all the way to the rear wheels. The five blades along each side are parts of their own over a hollow that deepens towards the rear. Points of the skin right below a blade see no sky and came out as black spots between the blades: the hollow gets
+    its light from a rule of its own, pale ahead and darker towards the opening, as in the photos.
+  - Its door is more than 20 cm thick, because the air for the radiators passes behind its skin, and the blades hid the joint from the search for the door's outline. So the outline is drawn by hand, and the depth of the inner side stands in a table (`HAND` and `LINING` in `tools/vehicle_doors.py`).
+  - From 16 m on the simplifier went a step too far and took away the mirror and the exhausts. The car has a limit of its own (`stray` in its preset).
+  - Its flat twelve borrows the sound of the Countach's V12 (`v12`), a little lower. Its pistons fire at the same even intervals as those of a V12.
+  - All photos agree on a roof 1.16 m high, 3 cm more than Ferrari's figure. The model keeps the height of the photos.
 - **Rolls-Royce Corniche.** The convertible of 1977 to 1984 with its hood up, measured from 72 landmarks in fourteen photos whose cameras were solved together. The hood's rear corner was 3 to 5 cm too full until its far outline was checked too: the near seam fitted in every photo and said nothing about the width. The grille's 22 blades stand splayed, each with a bright and a dark side, so that dark shows between them from the quarter. The wheel has only 1,668 triangles on purpose: with a few hundred more the game takes a coarser version of it from 16 m on, an octagon.
 - **Talbot 1308 GT.** A GT of 1979 with the first nose, when the bonnet already said TALBOT and the tailgate still SIMCA. Measured in seven photos of five cars, whose cameras were solved together. The posts between the side windows are what one notices first: a satin plate between two thin black lines in the middle, and only a narrow groove before the last window. The thick pale bumpers are skins with a drawn-in foot, cut at a slant behind the wheels. Its nine slots per wheel are pressed through raised pads.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
@@ -1507,6 +1516,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
+| Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
 | Opel Manta A GT/E | 60,945 | 19,779 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 
 Five alternating pairs of `rush` runs on the NUC (1280 × 720, 14 s, nothing else running), master without and with the 14 vehicles, 120 cars around each time. The graphics chip sets the pace there, and the difference is smaller than the

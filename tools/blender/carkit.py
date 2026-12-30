@@ -642,10 +642,11 @@ def finish(o, angle=38):
     o.data.set_sharp_from_angle(angle=math.radians(angle))
 
 
-def keep_reflections(o, source, crisp=False):
+def keep_reflections(o, source, crisp=False, but=None):
     """Cutting holes disturbs the shading around them: takes the normals back from the uncut shape.
     With `crisp`, large faces decide the shading, so flat panels stay flat up to their narrow rounded edges.
-    "round" is for bodies that bend everywhere: the smaller a face, the more it says about the slope at its corner. Large faces there drew ripples along the flanks of dark cars."""
+    "round" is for bodies that bend everywhere: the smaller a face, the more it says about the slope at its corner. Large faces there drew ripples along the flanks of dark cars.
+    but(centre, normal): narrow faces that say nothing about the panels beside them, such as the inner side of a lip that dies out."""
     finish(o, 35)
     src = source.data
     for p in src.polygons:
@@ -657,7 +658,7 @@ def keep_reflections(o, source, crisp=False):
     if crisp:
         for v in bm.verts:
             # The flat floor doesn't count, or the lower edge of a painted skirt turns down with it and shines like a mirror.
-            around = [f for f in v.link_faces if f.normal.z > -.97] or v.link_faces
+            around = [f for f in v.link_faces if f.normal.z > -.97 and not (but and but(f.calc_center_median(), f.normal))] or v.link_faces
             v.normal = sum((f.normal * (1 / max(f.calc_area(), 1e-6) if crisp == "round" else f.calc_area()) for f in around), Vector()).normalized()
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
@@ -667,7 +668,7 @@ def keep_reflections(o, source, crisp=False):
     paint = [i for i, m in enumerate(me.materials) if m.name in ("m0", f"m{BLACK}", f"m{SATIN}")]
     normals = [Vector(n.vector) for n in me.corner_normals]
     for p in me.polygons:
-        if p.material_index not in paint:
+        if p.material_index not in paint or but and but(p.center, p.normal):
             continue
         for li in p.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co

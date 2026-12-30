@@ -68,6 +68,7 @@ const CATALOG := {
 	"porsche911_open": {"tier": "exotic", "weight": 0.025},
 	"f275":        {"tier": "exotic",    "weight": 0.01},     # some 450 built, twenty years before
 	"countach":    {"tier": "exotic",    "weight": 0.02},     # the importer in Paris sold 15 of them in three years
+	"testarossa":  {"tier": "exotic",    "weight": 0.02},     # shown at the Lido on 2 October 1984: some 110 were built that year
 	"sc10":        {"tier": "bus",       "weight": 1.00},
 	"pr180":       {"tier": "bus",       "weight": 0.50},
 	"peugeot504_taxi": {"tier": "taxi",  "weight": 0.24},
