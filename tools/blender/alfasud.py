@@ -516,7 +516,7 @@ def bumper(front, level=None):
 def bumpers(parts):
     parts += bumper(True) + bumper(False)
     parts += [box((0, 1.72, .40), (1.10, .26, .06), TRIM, .012, 1), box((0, -1.74, .500), (1.16, .20, .05), TRIM, .012, 1)]
-    parts += number_plate(Vector((0, 1.948, .306)), False, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
+    parts += straps(parts, (0, 1.948, .306)) + number_plate(Vector((0, 1.948, .306)), False, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
     # The lamp for the rear plate sits on the bumper in a black housing.
     parts += [box((0, -1.918, .578), (.194, .062, .030), TIRE, .009, 2), box((0, -1.901, .593), (.150, .022, .004), REFLECTOR, .001, 1)]
     parts.append(tube([(.420, -1.36, .302), (.500, -1.45, .300), (.533, -1.69, .292), (.546, -1.78, .276), (.551, -1.855, .250)], .0185, TIRE, 12))

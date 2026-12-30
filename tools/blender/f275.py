@@ -543,6 +543,7 @@ def exhausts():
         tip = [Vector((x, y, .2720 + (y + 2.205) * -.225)) for y in (-2.015, -2.205)]
         out += [tube(line, .0290, TIRE, 14), tube(tip, .0310, CHROME, 18), dimmed(turned([(.0002, .0290), (.0010, .0275), (.0010, 0)], 18, TIRE, tip[1], tip[1] - tip[0]), .04)]
     out.append(box((.4680, -1.980, .3000), (.1500, .0140, .0160), TIRE, .003, 1))
+    out += [box((x, -1.980, .286), (.012, .010, .088), TIRE) for x in (.5010, .4340)]     # it hangs on the floor, and the pipes on it
     out.append(tube([(.46, -.70, .200), (.46, -1.56, .150)], .060, TIRE, 12))
     return both(out)
 
@@ -671,7 +672,7 @@ def build():
     interior(parts)
     # The maker's plate on the nose, and the plate below the mouth.
     parts += badges.ferrari_shield(badges.spot(skin, FROM_TOP, (0, 1.900), True), .058, .0035, .80)
-    parts += number_plate(Vector((0, 1.975, .262)), False, TRIM, PLATE, (.455, .100), label=PLATE_TEXT)
+    parts += straps(parts, (0, 1.975, .262), drop=-.043) + number_plate(Vector((0, 1.975, .262)), False, TRIM, PLATE, (.455, .100), label=PLATE_TEXT)
     return done(parts, panes, wheel())
 
 
