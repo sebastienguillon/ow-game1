@@ -431,7 +431,7 @@ def face(parts, skin):
     # The slats and the apron below the bumper, the indicators and the number plate.
     lower(parts)
     *board, text = number_plate(Vector((0, 2.158, .356)), False, TRIM, PLATE, (.505, .104), label=PLATE_TEXT)
-    parts += board + badges.marked(2)(lambda: [text])()
+    parts += straps(parts, (0, 2.158, .356)) + board + badges.marked(2)(lambda: [text])()
 
 
 def lower(parts, ahead=2.128, drop=0.0):

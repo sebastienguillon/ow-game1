@@ -338,8 +338,8 @@ and the holodeck fills the rest.
 - After every enlargement, look at the drawn plan of each part (`plan` in `sheet_i_j.bin`, or the map screen zoomed in): green that is grey, or an edge as straight as a sheet's, shows there
   and not from the street. A lawn beside a road without curbs in the survey counted as roadway (5 hectares by the Lac Daumesnil): `classify` leaves out what is wider than 50 m, and in the Bois de
   Boulogne `add_curbs` parts road and lawn. `MEADOWS` in `north_east.py` lists grass that the survey calls a drive. Islands around a monument that it has as roadway or as sidewalk are in `ISLES` and `BEDS` of `ground.py`. Service roads through a garden make asphalt of it: into `GONE` with them.
-- **Famous buildings**: 970 models in 69 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
-  the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
+- **Famous buildings**: 981 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
+  the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake) and `street.py` (any building as one sees it from the street, its walls laid flat in metres), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
   before drawing a door or a chimney, and write the building into the list (`python tools/landmark_list.py --check`).
   - `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights first: both hold things of today (building sites, tents). The neighbors of a replaced house get
     a bare wall on that side (`bared` in `bake.py`). The Eiffel Tower and Tour Montparnasse have their own simple versions for afar (`SIMPLE`).
@@ -530,6 +530,12 @@ and the holodeck fills the rest.
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
   to the ground wherever that is (moat, light wells).
+  - Cars drive through it at two places, the guichets by the Pont du Carrousel and the Pavillon de Rohan (`louvre_parts.py`). Each is one composition with its arches centred on the roadways between the survey's curbs, and three tables in `ground.py` must agree with it: `PASSAGES` (what is open), `GATES` (the lanes) and the axes `GUICHETS` and `ROHAN`.
+    Until 2026-12-30 the arches came from the pieces of the plan, and piers and jogs of the walls stood in the lanes.
+  - The colonnade (`EAST`) is asked of the wall's place, not of the way it faces: short return walls that face east were taken for it and left out, which were the holes in Rue de Rivoli. The lab shows both sides of every triangle, so it never shows such a hole.
+  - Where the pyramid stands today, the scan looks through its glass into the hall below: until 2026-12-30 the Cour Napoléon had a pit of 9 m with the Seine at its bottom (now flat: `PYRAMID` in `PLANES`; `LEVELLED` took its heights from the pit's own rim). Smeared paving is a steep slope: look at the heights.
+    The survey calls the court a lane, so the two round gardens there are in `WITH_LANES`.
+  - What is drawn from the inside only, such as a vault, throws no shadow, and the sun shone through a slit of 10 cm between wall and roof right into the gates. `passage` draws the outside, too.
 - Sunlight would shine through houses, because their detailed walls have holes for windows and no floors: `ParisDetail._stop_the_sun`
   puts shadow-only walls behind them.
 - Materials are numbers in UV2 (`paris.gdshader`, `paris_parts.gdshaderinc`), the same in `bake.py`: keep them in step. A finish (`FINISH` in `bake.py`) with a roughness below 0.05 is polished steel: the shader makes it a mirror (the Géode). Leave such a ball out of the height picture (`pictures`): it mirrored its own outline, with teeth.
@@ -573,7 +579,7 @@ and the holodeck fills the rest.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in
   `run_command`. New vehicles are suggested by themselves, by `VehicleFactory.DISPLAY_NAMES`: two with the same name need a `REMARKS` entry, other words for one go into `ALSO`. The test group `commands` spawns every kind in Paris.
   `VehicleSpawner` finds the room for one.
-- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 786 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
+- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 793 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
   long text, and then asks each whole name whether it contains a word, instead of taking it apart (3 to 8 ms per letter on the NUC). Whatever has thousands of choices needs such a way of its own, not `Commands._rank`.
   Names in other languages go into `ALSO`, short forms into `SHORT`. The test `_check_places` lists what must be found first.
   `Monuments` is written by `tools/monument_names.py`, from a table of the French names of 1984 and the places in docs/LANDMARKS.md: a new landmark needs a line there. Whoever types "Danton" gets the street before the statue (`LESSER`).
@@ -608,10 +614,31 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - `Embrace` bends both people by hand with `Puppet`, like `BoardingAct`, and hands them back in the same order: bones, parent, place, and `player.teleport` last. `Puppet.lay` lays a hand flat on a back; before it, fingers stuck out like forks. Look at it with
   `tests/embrace.gd` after any change to `Puppet` or to the two models: no number tells whether it looks tender.
 
+## Trains (`scripts/rail/`)
+
+The first step of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
+
+- **`RailLine` is a line with its timetable**, read from `assets/paris/rails.bin`, which `tools/paris/rails.py` works out (15 s, every bake ends with it; it needs `idfm_*.geojson` from `fetch.py` and the finished ground). A place on it is how many metres it lies along its middle, `off` metres to the left.
+  In the open air it follows `metro.LINES` point for point, or the wheels leave the tracks. Whatever changes the ground beside the line or `metro.py` needs `rails.py` again. A new line is an entry in `LINES` there.
+- **No train is a node, and none ever makes a decision.** 40 slots share the round trip of 67 minutes, and the clock says where each one is (`Trains._look_up`): the network costs nothing where nobody looks. Whether a slot runs is decided inside a tunnel, by the hour (`share`), so nobody sees a train appear or vanish.
+  The trains keep real time, while the game's clock runs sixty times as fast: that is why they come every 100 s in the rush hour and not every 1.7.
+- Their cars are drawn in shared batches: `near` up to 75 m (20,000 triangles, one looks in), `far` up to 420 m, `tiny` up to 3.5 km. Within 125 m a car lies on the track with its two bogies, further away its two joints will do. Custom data: how far the doors are open (left, right), lamps and number, the turn of the wheels.
+  The last car is the first one turned round, so its doors change sides. The model comes from `tools/blender/mp73.py`, its paint from `shaders/paint.gdshaderinc` (`before_film`, shared with the cars).
+- **What the baked map lacks goes into its chunks when they are read**, like the roof of `RingRoof`, on worker threads: `RailBed` lays ballast, sleepers, treads and guide bars, `RailCut` digs out cuttings, takes away what `metro.py` left standing on the platforms and opens the tunnels, `PassyStation` draws the station that `metro.py` never had.
+  A bake that draws any of this itself has to take it out there.
+  - The scan had the ground up to 2.2 m above the rails (the roofs at Saint-Jacques, slopes before every mouth). `RailCut.dig` clips the triangles of the ground out of convex pieces and closes the sides with walls. `clear` takes triangles only if all three corners lie on the same side of the line, or the deck goes with the railing.
+  - `ParisMap.open` reads the rails before the roads: footpaths must keep out of the station Passy, which was a lawn.
+  - Whoever climbs down into a cutting must get out again: at its open end the track leads onto the viaduct, where one drops through the deck to the street. The bed is laid in pieces of 4 m, and they must end where a cutting does (`_parted`): two cuttings had a gap of 1.5 m
+    in their floor with nothing at all below it. The test `_cuttings` looks for such gaps and for steps on the way out.
+  - The decks of the viaducts and the platforms are not solid yet: nobody gets up there so far. Riding needs that first.
+- **Sound** (`TrainSounds`): the three nearest trains have a voice each. The sound comes from the part of the train that is nearest, and out of the tunnel's mouth while that part is still inside. `Sound.file` before `Sound.prepare` silences the whole game (one missing entry, and nothing else is loaded):
+  so `open` is called by the game once the cars have their sounds.
+- `tests/trains_check.gd` (group `trains`) pushes a car's box along both tracks through the finished chunks, looks for the track below its wheels, and watches 220 s of the rush hour. `tests/record_train.gd` records a train at a place, with its level every second.
+
 ## Sound
 
 - All sounds in `assets/sounds/` are made by the scripts in `tools/audio/` (Python in `tools/paris/.venv`): `engines.py` cuts the engines from recordings (90 s, or
-  a few names), `recorded.py` the doors, starters, horns, crashes, voices and steps, `effects.py` (cars) and `city.py` (30 s) work out the rest. Recordings are downloaded
+  a few names), `recorded.py` the doors, starters, horns, crashes, voices and steps, `metro.py` the trains, `effects.py` (cars) and `city.py` (30 s) work out the rest. Recordings are downloaded
   the first time. Never edit the files; change the script, run it, and let Godot import them (`--headless --import`).
 - A sound that is not imported makes a car silent. That happened to all new engines after a pull (2026-12-26: "the R5 and the BX are almost silent"), so
   `ensure_imports.ps1` checks the sounds too. When something can't be heard, look for missing sounds in the game's log before you touch any level.
@@ -651,6 +678,8 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 - A starter's recording catches after 0.6 s (`CRANKING` in `recorded.py`), just when the game's engine does (`Drivetrain.CRANK_TIME`): change both together.
   `gas` in a preset is how much gas the driver gives while it catches: the engine roars once before it idles. Modern starters whine at 1 to 2.6 kHz; those of the 1970s have their weight at 300 to 900 Hz.
 - `Drivetrain` is for the ear. Only the player's car feels it: the pull drops for 0.24 s at each shift.
+- The whine of the métro's gears (`tools/audio/metro.py`) is one loop, played faster or slower with the train. Its note goes in a straight line with the speed, so an arrival and a departure from one recording give it: follow the note, play both at an even speed, and keep only what stands out in both.
+  The same recording had a hum at 700 and 1,200 Hz that did not move: the choppers of a younger train. Whatever keeps its pitch while the train brakes is no gear.
 - Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
 - Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
@@ -776,7 +805,7 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   Real times to 100 km/h are drawn together (5.1 × √(t / 6): 6 s becomes 5, 29 s becomes 11), or the slow cars are no fun.
 - `brake` must stay below 9.3 × the weaker `grip`, or the wheels lock and a keyboard can't steer. With `traction` at 0.9 and more, the BMW and the Aston Martin slid on long after the player let go.
   Drivers of the traffic turn the wheel at `STEER_AI` whatever `wheel` says, because `buses.py` counts on it.
-- **The game shows a paint as the catalogue has it, in full sun.** The film (AgX) bleaches what is bright: until 2026-12-27 the Ferrari was salmon and silver was white. `before_film` in `car.gdshader` undoes that
+- **The game shows a paint as the catalogue has it, in full sun.** The film (AgX) bleaches what is bright: until 2026-12-27 the Ferrari was salmon and silver was white. `before_film` in `paint.gdshaderinc` undoes that
   for `PAINT` and `VINYL`. If a car looks wrong, compare its hex with photos and correct the catalogue, never the hex to make up for the light. Who changes `Look.EXPOSURE` or `Look.CONTRAST` must change
   the shader's numbers too (a test in the group `paint` compares them).
   After a change there, look at red, orange, golden yellow (the van of the PTT), lemon, beige, green, blue, silver and white, and compare hues in numbers: a rule meant for reds caught golden yellows and beiges too, and the van turned mustard. Fixed colours (`TINTS`: ivory, the bus's green, enamels) are not corrected: they are set by eye.
@@ -917,7 +946,11 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
 - If the `mid` version of a new car has notches that its neighbours don't have, count its triangles: the game halves them until the error passes 0.165. The Renault 4 F4 fell to 7,000 where
   other cars stop at 11,000 to 14,000, because its error lay just under the limit. A few thousand triangles less in the body (stations, columns) made it stop a step earlier. Any rebuild can tip a car that lies close to the limit: at 0.17 a narrower
-  bench was enough for the van of the PTT (0.169), which then had corners in its roof. The next below is the CX with 0.161.
+  bench was enough for the van of the PTT (0.169), which then had corners in its roof.
+  The CX lay at 0.161: a few triangles more for its exhaust took it to 32,000, one step too fine. It has a limit of its own now (`stray`, 0.19), and marks hold the lips of its arches (`kept` of `Family`).
+- An exhaust must come out of the floor and not begin below it: until 2026-12-30 it hung in the air on 18 cars, and from low behind one saw its cut end. `tools/blender/loose.py` finds such parts. Mark the pipe as an emblem is marked
+  (`badges.marked(1)(tube)`): counted with the body, it is squashed to a flat wedge from 16 m on. The same goes for small lamps: the Corniche's red ones vanished there and the clear halves of the Lauréate's plate lamps went dark.
+  A number plate that hangs clear of the car, as measured, needs something to hang on: `straps` in `carkit.py`.
 - The error doesn't tell when two thin sheets come through each other. The 2CV has cloth 13 mm above the metal of its roof, and fenders 1 cm thick: at 0.141 the paint stood in patches in the cloth, and the lamps had black flaps. Such a car gets a limit of its own
   (`stray` in its preset). Marks (`kept`) didn't help there: depending on which parts had them, the error went to 0.167 or down to 0.138.
 - **Look at `far` and `tiny` from close by as well** (`Look.car_mesh`), from two corners: `tiny` casts the shadow of the near car, too. The 2CV's had lost its bonnet and most of its fenders until 2026-12-28.

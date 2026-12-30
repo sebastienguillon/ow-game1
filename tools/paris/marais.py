@@ -55,7 +55,7 @@ def soubise(m, plans, site):
     palace = Polygon([(-96, -90), (-64.8, -90), (-74.8, -16.9), (-96, -16.9)])
     side = box(-44, -25, 1, 26)
     rest = whole.difference(gallery)
-    block(m, rest.union(wall), site, lambda p, n, l: PALACE if palace.buffer(.4).contains(Point(p)) else PLAIN if p[0] > -73 and p[1] < -25 else ARCHIVES, 15.0, hip(15.0, 21, 6), [(wall, 7.4, FLAT, PLAIN), (palace.intersection(rest), 12.8, mansard(12.8, 4.6, 1.7, 2.4, 6.5), None),
+    block(m, rest.union(wall), site, lambda p, n, l: PALACE if palace.buffer(.4).contains(Point(p)) else PLAIN if p[0] > -73 and p[1] < -25 else ARCHIVES, 15.0, hip(15.0, 22.8, 6), [(wall, 7.4, FLAT, PLAIN), (palace.intersection(rest), 12.8, mansard(12.8, 6.2, 2.1, 2.8, 6.5), None),
         (side.intersection(rest), 13.2, mansard(13.2, 3.4), dict(ARCHIVES, rows=[*ARCHIVES["rows"][:2], dict(y=9.7, high=2.0, wide=1.3)], ledges=[(4.6, .3, .2), (9.0, .25, .18), (12.5, .6, .6)]))], court=lambda p, n, l: PALACE if palace.buffer(.4).contains(Point(p)) and p[0] > -80 else ARCHIVES if l > 6 else COURT)
     under = walk.intersection(ring.buffer(2.6)).difference(gate).difference(rest)
     slab(m, under, 6.0, up=False)

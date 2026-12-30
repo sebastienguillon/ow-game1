@@ -21,7 +21,7 @@ to stand on (in memory near the player), map.bin is for the whole map, overview.
 streets.bin where the GPS finds each street (street_list.py), labels.bin where its name stands on the big map (map_names.py), phones.bin where the telephone booths stand (phones.py),
 stops.bin says where cars wait before a junction (stops.py; before that, side_lanes.py finds a way on for lanes that roads.py had to leave out, circles.py gives large roundabouts
 their lanes and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
-buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), and each landmark_N.bin holds one famous building.
+buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains run and when (rails.py), and each landmark_N.bin holds one famous building.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -103,6 +103,7 @@ import playhouses as PH
 import stores as KA
 import high_rises as HR
 import tower_blocks as TB
+import front_de_seine as FD
 import pioneers as PN
 import warehouses as WH
 import museums as MU
@@ -148,6 +149,7 @@ import terrain as T
 import villette as VI
 import walks
 import zoo
+import rails
 import zoo_animals
 import zoo_rocks as ZR
 from extent import AREA, CHUNK, CHUNKS, SHEET, SHEETS, core, square
@@ -779,7 +781,7 @@ def laid_bare(b, famous):
 
 def to_build():
     """(module, name) of every landmark."""
-    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR) for k in m.PLACES)]
+    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, FD, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR) for k in m.PLACES)]
     twice = {k for _, k in out if sum(k == q for _, q in out) > 1}
     assert not twice, "two landmarks have the same name, and the second one would never be built: %s" % twice
     return out
@@ -1747,6 +1749,7 @@ def assemble(log):
     map_names.make(OUT, write, log)
     phones.make(OUT, write, log)
     zoo_animals.make(write, log)
+    rails.make(OUT, write, log)
     written()
     log("%d chunks, %d landmarks, %d signals, %d lamps; the files of the whole map: %.1f MB, everything: %.1f MB"
         % (len(keys), len(meshes), len(signals), len(lamps), size / 1e6, sum(os.path.getsize(q) for q in glob.glob(os.path.join(OUT, "*.*"))) / 1e6))

@@ -3,13 +3,14 @@ one looks between a bumper and what should hang on it (the Rancho's mud flaps an
 
     blender --background --factory-startup --python tools/blender/loose.py -- [car ...] [--gap=0.012] [--below=0.5] [--from=folder]
 
-Without names it takes every car in assets/vehicles (5 to 10 s each). A line gives the size of the piece in cm, its place (x to the right, y ahead, z up, in m), how far away the nearest other part is and its material (see carkit.py).
+Without names it takes every car in assets/vehicles (2 to 5 s each). A line gives the size of the piece in cm, its place (x to the right, y ahead, z up, in m), how far away and in which direction the nearest other part is, and its material (see carkit.py).
 --below leaves out what lies higher. In the cabin much hangs free on purpose, such as looking glasses, seats and shelves, and nobody can see it.
 """
 import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -57,7 +58,22 @@ def loose(path):
     tree, clusters = BVHTree.FromPolygons(points, faces, epsilon=0), Groups(len(points))
     for i, k in tree.overlap(tree):
         clusters.join(piece[faces[i][0]], piece[faces[k][0]])
-    for f in faces:
+    # Of the largest cluster, the body itself, only what lies near one of the others can matter.
+    root = [clusters.find(piece[f[0]]) for f in faces]
+    body = max(set(root), key=root.count)
+    at, boxes = np.array(points), {}
+    for f, r in zip(faces, root):
+        if r != body:
+            boxes.setdefault(r, set()).update(f)
+    near = np.zeros(len(faces), bool)
+    corners = at[np.array(faces)]
+    low_, high_ = corners.min(axis=1) - GAP, corners.max(axis=1) + GAP
+    for own in boxes.values():
+        own = at[list(own)]
+        near |= ((low_ <= own.max(axis=0)) & (high_ >= own.min(axis=0))).all(axis=1)
+    for f, r, close in zip(faces, root, near):
+        if r == body and not close:
+            continue
         me = piece[f[0]]
         for a, b in zip(f, f[1:] + f[:1]):
             for p in (points[a], (points[a] + points[b]) / 2):
@@ -74,9 +90,10 @@ def loose(path):
         if (low.z + high.z) / 2 > BELOW:
             continue
         rest = BVHTree.FromPolygons(points, [f for f in faces if f[0] not in own], epsilon=0)
-        away = min(rest.find_nearest(points[i])[3] for i in own)
+        away, corner, other = min(((hit[3], points[i], hit[0]) for i in own for hit in [rest.find_nearest(points[i])]), key=lambda h: h[0])
+        way = (other - corner) * 100
         size, middle = (high - low) * 100, (low + high) / 2
-        yield f"{size.x:5.1f} x {size.y:5.1f} x {size.z:5.1f} cm at ({middle.x:+.3f}, {middle.y:+.3f}, {middle.z:.3f}), {away * 100:.1f} cm off, material {sorted({material[k] for k in part})}, {len(part)} triangles"
+        yield f"{size.x:5.1f} x {size.y:5.1f} x {size.z:5.1f} cm at ({middle.x:+.3f}, {middle.y:+.3f}, {middle.z:.3f}), {away * 100:.1f} cm off ({way.x:+.1f}, {way.y:+.1f}, {way.z:+.1f}), material {sorted({material[k] for k in part})}, {len(part)} triangles"
 
 
 names = [a for a in ARGS if not a.startswith("--")] or sorted(f[:-4] for f in os.listdir(FOLDER) if f.endswith(".glb"))

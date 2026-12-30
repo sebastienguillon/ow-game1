@@ -26,15 +26,15 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Large churches | 98 | 98 | 0 | – | – | – | – |
 | Smaller churches and chapels | 70 | 141 | 0 | – | – | – | – |
 | Protestant churches, synagogues and others | 21 | 21 | 0 | – | – | – | – |
-| Monuments, statues and fountains | 105 | 157 | 0 | – | – | – | – |
+| Monuments, statues and fountains | 109 | 161 | 0 | – | – | – | – |
 | Bridges | 14 | 67 | 0 | – | – | – | – |
 | Palaces, museums, schools, hospitals | 105 | 169 | 0 | – | – | – | – |
 | Town halls | 25 | 33 | 0 | – | – | – | – |
 | Theatres and cinemas | 18 | 31 | 0 | – | – | – | – |
 | Department stores, hotels, banks, cafes | 18 | 34 | 0 | – | – | – | – |
-| Buildings of the 20th century | 46 | 118 | 0 | – | – | – | – |
+| Buildings of the 20th century | 46 | 125 | 0 | – | – | – | – |
 | Stations, sport, industry, markets | 29 | 44 | 0 | – | – | – | – |
-| **All** | 549 | 913 | 0 | – | – | – | – |
+| **All** | 553 | 924 | 0 | – | – | – | – |
 <!-- /totals -->
 
 ## What is invented
@@ -43,16 +43,19 @@ Photographs from the street were found for nearly everything that one sees from 
 
 - **Churches**: the front and porch of Notre-Dame-du-Perpétuel-Secours, the front of Sainte-Hélène, the sides of Notre-Dame-de-Grâce de Passy, the other doors of La Salette, the back of Saint-Éloi, the colour of Notre-Dame-de-Fatima's roof, Saint-Marcel's walls
   below the slates, the frescoes of Saint-Louis de Vincennes, the tips of some slender spires (the laser scan misses them), the backs of the Protestant churches. Saint-Jacques of Montrouge follows a model of its architect and one picture from the air. Saint-Marcel stands without its tower of 1993.
-- **Small chapels**: only 32 of the 71 follow photographs. Of all the others the outlines and heights are measured, and fronts and materials invented (`chapels_small.py` says which).
-- **Towers**: those of Masséna, Chéops and Dunois, Saint-Blaise, the Place des Fêtes, La Chapelle, Boucry, Paris Seine, Mars, Évasion, Mirabeau, Bichat, Maine-Montparnasse II and Michelet follow photographs, the other fronts in `tower_blocks.py` are types of the time.
+- **Small chapels**: 44 of the 71 follow photographs or pictures taken from the street (`street.py`). Of the others the outlines and heights are measured, and fronts and materials invented (`chapels_small.py` says which): they stand in courts and gardens where no picture was found.
+- **Towers**: their heights are those of the laser scan, and nearly all fronts follow photographs or pictures taken from the street. Invented after their neighbours are Borrego, Belleville, Compans, Villette, Quatre-Chemins, two of Levallois, two of Boulogne, Pyrénées, Lacretelle,
+  the crescent of Malakoff and the low blocks of Grenelle (`tower_blocks.py`). On the Front de Seine (`front_de_seine.py`) it is not known what stood in the place of the Tour Cristal (1990): the slab simply goes on there. Which name belongs to which of its towers is known of few only.
   What stood in 1984 where six newer towers stand today (`LATER` there) is a guess: low halls.
 - **Ministries and state banks**: several fronts, and everything behind them. See "Left out" about the sites that the survey hides.
-- **Halls and shops**: details of the Grand Rex and the Folies Bergère, the Coupole's front of 1984, the Drugstore, the rotunda of the Musée Guimet, the glass houses of the Palais-Royal's galleries, the fronts of the arcades Colbert, Panoramas and Jouffroy towards their
+- **Halls and shops**: details of the Grand Rex and the Folies Bergère, the Coupole's front of 1984, the backs and roofs of the houses beside the Moulin Rouge, the Drugstore, the rotunda of the Musée Guimet, the glass houses of the Palais-Royal's galleries, the fronts of the arcades Colbert, Panoramas and Jouffroy towards their
   streets, the front of the Sofitel at the Porte de Sèvres (torn down in 2013), the warehouse on the Quai d'Austerlitz, the sides of the Marché Beauvau.
 - **Colours of 1984**: the Bataclan wears its bright ones, though it was painted over for a while. The Piscine Molitor is as it was before its years of ruin, without the storeys of 2014.
 - **Statues**: who is who in the groups of the Arc de Triomphe, the Opéra and the war memorials: the figures come from a set of some 60 (`sculptures.py`) and only the gesture is right. Most busts of the parks, the exact spots of the tombs of Montmartre and of many small tombs, the inner court of the
   Mémorial de la Déportation, the street wall of the Mémorial de la Shoah.
 - **Cité universitaire**: the backs, and the fronts of the houses of Tunisia and Lebanon. The two halls at the foot of the Fondation Avicenne.
+- **The Louvre**: the way La Fayette looks in the Cour Napoléon (he stood there until the works for the pyramid) and the paths and beds of its two round gardens, read from aerial photos of 1965 to 1980. The arches for people on foot at the two gates stand open day and night. The front on Rue de Rivoli east of the
+  Pavillon de Marengo follows an engraving of 1756 and photos of today.
 - **Hôpital Lariboisière**: the fronts of the wing behind the wards, the sheds and the wall on Boulevard de la Chapelle. They made way for the new hospital of the 2020s, and only aerial photos from 1950 to 2005 show where they stood.
 
 ## Names on the buildings
@@ -61,13 +64,15 @@ They are the real ones, as they stood there in 1984 (the owner's decision, 2026-
 but the letters are not always:
 
 - **Seen in a photo of those years**: the Samaritaine (September 1985: letters on the roof, a second line on the front, dark blue boards with a yellow script), the hotel Concorde La Fayette with the yellow tubes "10e anniversaire" (it opened in 1974, so they hung there in 1984, though the photo's title says 1989) and the
-  Palais des Congrès, the Grand Hôtel (1984).
+  Palais des Congrès, the Grand Hôtel (1984), the Moulin Rouge with the cinema Paramount Montmartre beside it (1979, 1980 and 1983), the Closerie des Lilas (1983: white script on the canvas at the west end of the terrace; its other letters follow later photos),
+  the Hilton (1981: on the end wall towards the Eiffel Tower).
 - **Old and still there**, so also in 1984: BAZAR DE L'HOTEL DE VILLE on the frieze of its rotunda, the Printemps' mosaics, F. POTIN in relief on Boulevard de Sébastopol, the mosaics THÉ and LUNCHS in Rue de Rennes under Tati's gingham (Tati since 1978), the Comptoir d'escompte's gilded frieze
   (the bank in it was the BNP), LVTETIA, CERAMIC HOTEL.
 - **The name of that year in letters from photos of other years**: the Galeries Lafayette, the Société Générale (1920s), the Claridge (the hotel had closed around 1977, its letters stayed), the Ritz, the Café de la Paix, the Flore, the Deux Magots, Lipp, the Coupole, Maxim's, Fouquet's. The Bon Marché was "Au Bon Marché" until 1989.
-- **The name of that year in invented letters**: the Lido, the Drugstore and Citroën on the Champs-Élysées, the Crédit Lyonnais, the George V, the Plaza Athénée, the Closerie des Lilas, and the hotels Hilton, Nikko, Novotel (Bagnolet), PLM Saint-Jacques and Sofitel (Porte de Sèvres).
+- **The name of that year in invented letters**: the Lido, the Drugstore and Citroën on the Champs-Élysées, the Crédit Lyonnais, the George V, the Plaza Athénée, the Meurice (on its green blinds, as in photos of 2006 and 2009), and the hotels Novotel (Bagnolet), PLM Saint-Jacques and Sofitel (Porte de Sèvres).
+  Dated photos of these places were looked for on 2026-12-30: none shows the sign.
   The Sheraton at Montparnasse was the Montparnasse Park Hotel from 1982 to 1986.
-- **Without a name so far**: the Crillon and the Meurice, which wear theirs small (the Meurice on its blinds).
+- **Without a name**: the Crillon, which wears none towards the square, and the Hôtel Nikko: a view from the Eiffel Tower of 1981 shows none on that side, and no other picture was found.
 
 The photos and the notes lie in the research folder under `Places/Names of 1984`. The tool is `tools/paris/lettering.py`.
 
@@ -321,7 +326,10 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - George Washington, Place d'Iéna `washington` (-3800, -1177)
 - Simón Bolívar, Cours la Reine `bolivar` (-2311, -1137)
 - Maréchal Ney, Carrefour de l'Observatoire `ney` (-709, 1596)
-- Galliéni, Vauban, Fayolle and Mangin, Place Vauban `gallieni` (-2501, 62), `fayolle` (-2405, 71), `mangin` (-2442, 430)
+- Galliéni, Fayolle and Mangin, Place Vauban `gallieni` (-2501, 62), `fayolle` (-2405, 71), `mangin` (-2442, 430)
+- Vauban, Boulevard de La Tour-Maubourg `vauban` (-2585, -409)
+- Admiral de Grasse, Trocadéro `grasse` (-4260, -658)
+- Memorial to those shot at the cascade, Bois de Boulogne `fusilles_cascade` (-7440, -867)
 - Général Leclerc, Porte d'Orléans `leclerc` (-1563, 3697)
 - Diderot, Boulevard Saint-Germain `diderot` (-840, 106)
 - Montaigne and Auguste Comte, Quartier latin `montaigne` (-132, 502), `comte` (-280, 629)
@@ -345,7 +353,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Fontaine, Place Victor-Hugo `hugo` (-4423, -1731)
 - Place Saint-Georges, monument to Gavarni `gavarni` (-585, -2669)
 - Monument aux Morts, Père-Lachaise `aux_morts` (3380, -692)
-- Famous tombs of Père-Lachaise, Montmartre and Montparnasse `mur_federes` (3983, -554), `tomb_thiers` (3465, -715), `cone_beaujour` (3496, -940), `abelard` (3384, -502), `casimir_perier` (3512, -592), `demidoff` (3605, -541), `victimes_revolutions` (3381, -987), `tombs_gate` (3333, -654), `tombs_chopin` (3496, -604), `tombs_poets` (3431, -892), `tombs_hill` (3603, -726), `tombs_marshals` (3677, -482), `tomb_wilde` (3844, -797), `tomb_proust` (3613, -930), `camps` (3932, -544), `tombs_montmartre` (-1085, -3658), `tombs_montparnasse` (-1450, 1802), `moulin_charite` (-1567, 1833)
+- Famous tombs of Père-Lachaise, Montmartre and Montparnasse (Pierre Larousse among them) `mur_federes` (3983, -554), `tomb_thiers` (3465, -715), `cone_beaujour` (3496, -940), `abelard` (3384, -502), `casimir_perier` (3512, -592), `demidoff` (3605, -541), `victimes_revolutions` (3381, -987), `tombs_gate` (3333, -654), `tombs_chopin` (3496, -604), `tombs_poets` (3431, -892), `tombs_hill` (3603, -726), `tombs_marshals` (3677, -482), `tomb_wilde` (3844, -797), `tomb_proust` (3613, -930), `camps` (3932, -544), `tombs_montmartre` (-1085, -3658), `tombs_montparnasse` (-1450, 1802), `moulin_charite` (-1567, 1833)
 - Mur des Fédérés `mur_federes` (3983, -554)
 - Mémorial de la Déportation, Île de la Cité `deportation` (478, 305)
 - Mémorial de la Shoah, Rue Geoffroy-l'Asnier `shoah` (751, -50)
@@ -358,7 +366,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Francis Garnier, Port-Royal `garnier` (-679, 1574)
 - Jeanne d'Arc, Boulevard Saint-Marcel `jeanne_marcel` (807, 1800)
 - Philippe Pinel, Salpêtrière `pinel` (1225, 1561)
-- Pierre Larousse and Berlioz `berlioz` (-1142, -3207)
+- Berlioz `berlioz` (-1142, -3207)
 - Léon Serpollet, Place Saint-Ferdinand `serpollet` (-4212, -2652)
 - Daubenton, Jardin d'Acclimatation `daubenton` (-5984, -2772)
 - Barye, Pont de Sully `barye` (1011, 495)
@@ -377,6 +385,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Hittorff's fountains, the eight towns and the columns of the Place de la Concorde `concorde_fountains` (-1802, -1241), `concorde_towns` (-1802, -1241), `concorde_columns` (-1802, -1241)
 - The gilded figures of the Palais de Chaillot `golden_figures` (-4228, -917)
 - La Fayette and Washington, Place des États-Unis `fayette_washington` (-3860, -1576)
+- La Fayette, Cour Napoléon of the Louvre `fayette_louvre` (-797, -762)
 - Rochambeau, Place Rochambeau `rochambeau` (-3594, -1349)
 - The writers of the Parc Monceau `writers` (-2750, -2800)
 - Louis XIII on horseback, Place des Vosges `louis13` (1447, -119)
@@ -571,7 +580,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Hôtel des Postes, Rue du Louvre `postes` (-207, -1130)
 - Félix Potin, Rue de Rennes `potin_rennes` (-1514, 979)
 - Félix Potin, Boulevard de Sébastopol `potin_sebasto` (478, -1306)
-- Hotels: Ritz, Meurice, George-V, Plaza `ritz` (-1224, -1521), `rivoli_1` (-1480, -1260), `george5` (-3286, -1624), `plaza` (-3030, -1335)
+- Hotels: Ritz, Meurice, George-V, Plaza `ritz` (-1224, -1521), `rivoli_4` (-1295, -1199), `george5` (-3286, -1624), `plaza` (-3030, -1335)
 - Arcades: Passages Vivienne, Colbert, des Panoramas, Jouffroy `vivienne` (-456, -1311), `colbert` (-488, -1321), `panoramas` (-270, -1899), `jouffroy` (-272, -1936)
 - Siège of the SNCF, Rue Saint-Lazare `lyon_railway` (-1228, -2398)
 - Maxim's, Rue Royale `maxims` (-1718, -1445)
@@ -582,7 +591,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Maison de la Radio `radio` (-4957, 173)
 - Centre Pompidou `pompidou` (489, -672)
 - Forum des Halles `forum` (95, -826)
-- Front de Seine `seine` (-4591, 567)
+- Front de Seine: its towers, the Hôtel Nikko and François Stahly's chimney `seine` (-4540, 603), `seine_north` (-4475, 461), `seine_south` (-4779, 716), `tour_totem` (-4556, 434), `hotel_nikko` (-4563, 494), `tour_beaugrenelle` (-4604, 688), `seine_chimney` (-4388, 397), `later_cristal` (-4724, 622)
 - Palais des Congrès `congres` (-4527, -2834)
 - Palais de Chaillot `chaillot` (-4210, -899)
 - Palais de Tokyo `tokyo` (-3568, -1123)
@@ -607,7 +616,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Italie 2 and the towers around Place d'Italie `galaxie` (720, 2860)
 - Préfecture, Boulevard Morland `morland` (1251, 554)
 - Hôtel PLM Saint-Jacques `plm` (-446, 2527)
-- Hôtels Nikko, Hilton, Sheraton, Sofitel `hilton` (-3893, -167), `sheraton` (-1850, 1750), `sofitel` (-5030, 2410)
+- Hôtels Hilton, Sheraton, Sofitel `hilton` (-3893, -167), `sheraton` (-1850, 1750), `sofitel` (-5030, 2410)
 - Palais des Sports and Parc des Expositions `palaissports` (-4391, 2373), `expo` (-4300, 2435)
 - Université Dauphine `dauphine` (-5290, -1790)
 - Soviet embassy, Boulevard Lannes `russie` (-5531, -1364)
@@ -662,7 +671,8 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - **Protected sites**: the survey blurs the Hôtel de Matignon, the Ministry of the Interior, the Banque de France, the Préfecture de police, the Prison de la Santé and the Fort Neuf de Vincennes on purpose. What is there comes from public photographs of the street fronts only.
   The Fort Neuf and the Fort de Vanves are the register's plain buildings. Please leave it at that.
 - **Ordinary houses that hold something**: the Scots Kirk and St Michael's, the Coptic chapel in the 18e. They stay ordinary houses.
-- **No photograph found**: the chapel of Notre-Dame d'Espérance before 1997, Admiral de Grasse at the Trocadéro, Pierre Larousse, Vauban, the memorial to those shot at the cascade of the Bois de Boulogne. A picture of any of them is enough to build it.
+- **No photograph found**: the chapel of Notre-Dame d'Espérance before 1997. One picture is enough to build it.
+- **Barracks on the Quai Branly** (-3533, -748): offices of a ministry, two and three storeys under tiled hip roofs, stood in a grid where the museum is today. A view from the Eiffel Tower of 1983 shows them. Not built yet.
 - **Later than 1984**: Lyautey (1985), and what the table below names.
 - **Beyond the map**: the village church of Ivry, Saint-Jean-Baptiste du Plateau, the war memorials of Montreuil, Aubervilliers, Ivry, Courbevoie and Puteaux.
 - **Later churches**: Sainte-Croix d'Ivry-Port (2005), Notre-Dame-d'Espérance (1997), Notre-Dame-Réconciliatrice, the Chinese Baptist church.

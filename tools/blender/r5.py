@@ -375,9 +375,10 @@ def tail(parts, skin, five):
         out = Vector((0, nor.y, nor.z)).normalized()
         tilt = -math.atan2(out.z, -out.y)
         turn = lambda dx, d: q + Vector((dx * s, 0, 0)) + out * d
+        part = badges.marked(1)(box)     # the clear half counts as an emblem, or it goes dark from 16 m on
         parts += [box(turn(0, .003), (.150, .012, .094), TRIM, .005, 1, rot=(tilt, 0, 0)), box(turn(-.043, .020), (.058, .040, .086), TRIM, .007, 2, rot=(tilt, 0, 0)),
-                  box(turn(.029, .017), (.084, .034, .084), PLATE, .007, 2, rot=(tilt, 0, 0))]
-        parts += [box(turn(x, .0345), (.0050, .002, .072), REFLECTOR, 0, 1, rot=(tilt, 0, 0)) for x in (.003, .016, .029, .042, .055)]
+                  part(turn(.029, .017), (.084, .034, .084), PLATE, .007, 2, rot=(tilt, 0, 0))]
+        parts += [part(turn(x, .0345), (.0050, .002, .072), REFLECTOR, 0, 1, rot=(tilt, 0, 0)) for x in (.003, .016, .029, .042, .055)]
     q, nor, _ = FROM_BACK.shoot(skin, (0, .650))
     parts += [turned([(-.004, .021), (.004, .020), (.005, .014), (.016, .013), (.018, .010), (.018, 0)], 18, CHROME, q, nor), box(q + nor * .018, (.003, .003, .014), TRIM)]
     if five:
@@ -612,7 +613,7 @@ def build(five):
     beside_wheels(parts, ARCH_B, .44)
     parts += [box((0, .470, .800), (1.26, .34, .17), CABIN, .045, 3), box((0, .600, .850), (.96, .20, .05), CABIN, .015, 1), box((-.311, .350, .862), (.40, .20, .08), TRIM, .025, 3),
               box((0, -.45, .292), (1.30, 1.80, .02), TRIM), box((0, -1.46, .400), (1.02, .30, .10), TRIM, .03, 1),
-              tube([(-.351, -1.29, .25), (-.351, -1.60, .290), (-.372, -1.70, .278)], .019, PLASTIC, 10),
+              badges.marked(1)(tube)([(-.351, -1.17, .308), (-.351, -1.29, .25), (-.351, -1.60, .290), (-.372, -1.70, .278)], .019, PLASTIC, 10),
               box((0, .235, 1.270), (.20, .030, .060), TRIM, .012, 2)]
     # The aerial stands at the front edge of the roof, right above the mirror, and leans back 35 degrees.
     foot, back = Vector((0, .222, 1.360)), Vector((0, -.574, .819))

@@ -1,0 +1,133 @@
+// A car of a train, in one material but for its panes (train_glass.gdshader). UV.x is the part and UV.y the mark (see tools/blender/mp73.py), COLOR.r how much open sky the
+// spot sees (baked). Every car is an instance of a MultiMesh. Its custom data (scripts/rail/trains.gd):
+//   r, g: how far the doors on its right and on its left are open, 0 to 1
+//   b:    its lamps (0 = none, 1 = white, 2 = red), 4 more for the first class, and 8 times the number of the train
+//   a:    how far its wheels have turned (rad)
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/city_light.gdshaderinc"
+#include "res://shaders/paint.gdshaderinc"
+
+uniform float night : hint_range(0.0, 1.0) = 0.0;
+
+varying flat vec4 blue;        // the paint in the sun, and how much more light it gets from everything else
+varying flat vec4 pale;
+varying flat float vivid;
+varying flat float lamps;
+varying flat float first_class;
+varying vec3 local;
+
+const float DOOR_WAY = 0.63;                              // m that a leaf slides
+const vec3 BLUE = vec3(0.180, 0.455, 0.610);              // the livery of 1974 to 1992, as one sees it (sRGB)
+const vec3 PALE = vec3(0.880, 0.880, 0.835);
+
+const vec3 TINTS[24] = {
+	vec3(1.0), vec3(1.0), vec3(1.0), vec3(0.016), vec3(0.50, 0.51, 0.52), vec3(0.012, 0.014, 0.016),
+	vec3(0.030, 0.029, 0.027), vec3(0.022), vec3(0.20, 0.215, 0.205), vec3(0.022, 0.024, 0.027), vec3(0.85, 0.83, 0.76), vec3(0.22, 0.006, 0.008),
+	vec3(0.42, 0.012, 0.016), vec3(0.012, 0.018, 0.075), vec3(0.56, 0.56, 0.52), vec3(0.13, 0.045, 0.022), vec3(0.9, 0.9, 0.86), vec3(0.055, 0.050, 0.046),
+	vec3(0.62, 0.60, 0.50), vec3(0.62, 0.60, 0.50), vec3(0.070, 0.085, 0.080), vec3(0.75, 0.30, 0.012), vec3(0.030, 0.032, 0.034), vec3(0.66, 0.44, 0.02)};
+const vec3 FINISH[24] = {      // roughness, metal, specular
+	vec3(0.20, 0.0, 0.5), vec3(0.20, 0.0, 0.5), vec3(0.20, 0.0, 0.5), vec3(0.60, 0.0, 0.4), vec3(0.38, 0.9, 0.5), vec3(0.05, 0.0, 0.8),
+	vec3(0.85, 0.0, 0.3), vec3(0.90, 0.0, 0.25), vec3(0.55, 0.3, 0.4), vec3(0.60, 0.0, 0.3), vec3(0.15, 0.0, 0.6), vec3(0.10, 0.0, 0.7),
+	vec3(0.25, 0.0, 0.5), vec3(0.25, 0.0, 0.5), vec3(0.45, 0.0, 0.4), vec3(0.60, 0.0, 0.35), vec3(0.50, 0.0, 0.3), vec3(0.80, 0.0, 0.3),
+	vec3(0.50, 0.0, 0.4), vec3(0.50, 0.0, 0.4), vec3(0.45, 0.0, 0.4), vec3(0.15, 0.0, 0.6), vec3(0.80, 0.0, 0.3), vec3(0.35, 0.0, 0.5)};
+
+void vertex() {
+	int part = int(UV.x + 0.5);
+	int mark = int(UV.y + 0.5);
+	int state = int(INSTANCE_CUSTOM.b + 0.5);
+	lamps = float(state % 4);
+	first_class = float((state / 4) % 2);
+	local = VERTEX;
+	if (mark >= 8) {
+		// All ten figures stand in one place: keep the one that is meant.
+		int number = state / 8;
+		int place = (mark - 8) / 10;
+		int figure = place == 0 ? number / 100 : (place == 1 || place == 3 ? number / 10 : number);
+		if (figure % 10 != (mark - 8) % 10) {
+			VERTEX = vec3(0.0, 2.0, 0.0);
+		}
+	} else if (mark == 5) {
+		// The wheels turn around the nearest of the four axles.
+		float axle = sign(VERTEX.z) * (abs(VERTEX.z) > 5.0 ? 5.75 : 4.25);
+		float c = cos(INSTANCE_CUSTOM.a);
+		float s = sin(INSTANCE_CUSTOM.a);
+		vec2 q = VERTEX.yz - vec2(0.5, axle);
+		VERTEX.yz = vec2(0.5, axle) + vec2(c * q.x + s * q.y, c * q.y - s * q.x);
+		NORMAL.yz = vec2(c * NORMAL.y + s * NORMAL.z, c * NORMAL.z - s * NORMAL.y);
+	} else if (mark > 0) {
+		float open = mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g;
+		VERTEX.z += (mark == 1 || mark == 3 ? -DOOR_WAY : DOOR_WAY) * open;
+	}
+	blue = vec4(0.0);
+	pale = vec4(0.0);
+	vivid = 0.0;
+	if (part < 3) {
+		float raised;
+		float strong;
+		blue.rgb = in_the_sun(BLUE, raised, vivid);
+		blue.a = raised;
+		pale.rgb = in_the_sun(PALE, raised, strong);
+		pale.a = raised;
+	}
+}
+
+void fragment() {
+	int id = int(UV.x + 0.5);
+	float sky = COLOR.r;
+	vec3 c = TINTS[id];
+	vec3 f = FINISH[id];
+	float raised = 1.0;
+	float strong = 0.0;
+	ROUGHNESS = f.x;
+	METALLIC = f.y;
+	SPECULAR = f.z;
+	if (id < 3) {
+		// The livery goes by the height: blue up to the belt, a dark blue line, off-white around the windows, blue again.
+		float edge = max(fwidth(local.y) * 0.5, 0.0005);
+		float white = id == 0 ? smoothstep(2.17 - edge, 2.17 + edge, local.y) * smoothstep(3.207 + edge, 3.207 - edge, local.y) : float(id == 2);
+		c = mix(blue.rgb, pale.rgb, white);
+		raised = mix(blue.a, pale.a, white);
+		strong = vivid * (1.0 - white);
+		if (id == 0) {
+			float line = smoothstep(2.095 - edge, 2.095 + edge, local.y) * smoothstep(2.17 + edge, 2.17 - edge, local.y);
+			c = mix(c, vec3(0.014, 0.020, 0.075), line);
+			raised = mix(raised, 1.0, line);
+			line = first_class * smoothstep(3.125 - edge, 3.125 + edge, local.y) * smoothstep(3.207 + edge, 3.207 - edge, local.y);
+			c = mix(c, vec3(0.62, 0.40, 0.012), line);
+			raised = mix(raised, 1.15, line);
+		}
+		// Dust of the brakes and the tyres on the lower part.
+		float dust = smoothstep(1.75, 1.0, local.y);
+		c = mix(c, vec3(0.13, 0.115, 0.095) / raised, dust * 0.16);
+		ROUGHNESS += dust * 0.15;
+	}
+	ALBEDO = c * mix(0.45, 1.0, sky);
+	AO = sky;
+	AO_LIGHT_AFFECT = 0.35;
+	// The compartment is lit day and night.
+	float lamplight = mix(0.16, 0.30, night);
+	if (id == 14 || id == 15 || id == 17 || (id == 4 && abs(local.x) < 1.13 && local.y > 1.19)) {
+		EMISSION = c * vec3(1.0, 1.0, 0.88) * lamplight * sky * (id == 4 ? 0.5 : 1.0);
+	} else if (id == 16) {
+		EMISSION = vec3(1.0, 1.0, 0.88) * mix(1.6, 1.1, night);
+	} else if (id == 5) {
+		// From afar one looks through the panes at the lit walls and the dark seats.
+		float up = smoothstep(2.25, 3.1, local.y);
+		EMISSION = vec3(1.0, 0.98, 0.84) * mix(0.035, 0.26, night) * mix(0.35, 1.0, up) * step(-7.4, local.z);
+	} else if (id == 10) {
+		EMISSION = vec3(1.0, 0.92, 0.72) * step(0.5, lamps) * step(lamps, 1.5) * mix(2.2, 5.0, night);
+	} else if (id == 11) {
+		EMISSION = vec3(1.0, 0.03, 0.02) * step(1.5, lamps) * 2.6;
+	} else if (id == 18 || id == 19) {
+		EMISSION = c * mix(0.10, 0.30, night) * step(0.5, lamps);
+	}
+	{
+		CITY_LIGHT_MIRROR(0.3)
+	}
+	if (id < 3) {
+		IRRADIANCE.rgb *= raised;
+		RADIANCE.rgb *= 1.0 - strong * smoothstep(0.1, 0.6, dot(NORMAL, VIEW)) * 0.8;
+	}
+}

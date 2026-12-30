@@ -336,6 +336,9 @@ washington: Statue de George Washington
 bolivar: Statue de Simón Bolívar
 ney: Statue du maréchal Ney
 gallieni: Statue de Gallieni
+vauban: Statue de Vauban
+grasse: Statue de l’amiral de Grasse | trocadero
+fusilles_cascade: Mémorial des fusillés de la Cascade | bois de boulogne resistance
 fayolle: Statue du maréchal Fayolle
 mangin: Statue du général Mangin
 leclerc: Statue du général Leclerc
@@ -468,6 +471,7 @@ concorde_towns: -
 concorde_columns: -
 golden_figures: -
 fayette_washington: Monument à La Fayette et Washington | statue
+fayette_louvre: Statue de La Fayette | cour napoleon louvre
 rochambeau: Statue de Rochambeau
 writers: -
 louis13: Statue de Louis XIII | vosges 13
@@ -820,6 +824,13 @@ radio: =Maison de la Radio
 pompidou: Centre Pompidou | beaubourg musee art moderne
 forum: Forum des Halles
 seine: =Front de Seine
+seine_north: -
+seine_south: -
+later_cristal: -
+tour_totem: Tour Totem | front de seine beaugrenelle
+hotel_nikko: Hôtel Nikko | front de seine beaugrenelle
+tour_beaugrenelle: Tour Beaugrenelle | front de seine
+seine_chimney: Cheminée du Front de Seine | beaugrenelle stahly
 congres: Palais des Congrès | hotel concorde la fayette
 chaillot: Palais de Chaillot | musee de l'homme marine theatre
 tokyo: Palais de Tokyo | musee art moderne
@@ -849,7 +860,6 @@ galaxie: Centre commercial Galaxie | italie 2 tours
 morland: Préfecture de Paris | morland
 plm: Hôtel PLM Saint-Jacques
 hilton: Hôtel Hilton
-@-4552,422: Hôtel Nikko
 sheraton: Montparnasse Park Hotel | sheraton
 sofitel: Hôtel Sofitel Paris | porte de sevres
 palaissports: Palais des Sports

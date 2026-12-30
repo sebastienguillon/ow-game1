@@ -18,13 +18,13 @@ class Family:
     houses: how thick the walls of the rear wells are inside the cabin (see `wheel_houses`). The bench must be cut to fit between them: `beside_wheels`.
     sunken(skin): for a rear window that lies in a hollow of the body: the outline of the hollow from behind, the middle of its seal, and the Skin that glass and seal lie on. The car makes
     the painted frame between them itself. `backlight` is then only what the light versions show.
-    under: how far down a face must look to be black (see carve). bowed: the cabin's front wall follows the bow of the windscreen (see `Coach.room`)."""
+    under: how far down a face must look to be black (see carve). bowed: the cabin's front wall follows the bow of the windscreen (see `Coach.room`). kept: the lips of the arches stay round from 16 m on (see `lip`)."""
 
     def __init__(self, coach, arches, glass, screen, backlight, room, inner=.46, sill=None, seal=(.018, .026), bright=(None, None),
-                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0, rubber=TRIM, even=0, houses=.022, sunken=None, under=-.6, bowed=False):
+                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0, rubber=TRIM, even=0, houses=.022, sunken=None, under=-.6, bowed=False, kept=False):
         self.coach, self.arches, self.glass, self.screen, self.backlight, self.room = coach, arches, glass, screen, backlight, room
         self.inner, self.sill, self.seal, self.bright, self.even, self.houses, self.sunken, self.under = inner, sill, seal, bright, even, houses, sunken, under
-        self.bowed = bowed
+        self.bowed, self.kept = bowed, kept
         self.round_glass, self.round_screen, self.lip, self.lips, self.foot, self.rubber = round_glass, round_screen, lip, lips, foot, rubber if isinstance(rubber, tuple) else (TRIM, rubber)
 
     def shell(self, parts, panes, more=None, dark=(), paint=None):
@@ -63,7 +63,7 @@ class Family:
             panes.append(g)
             parts += seal
         panes += both(clear)
-        right += [lip(skin, [p for p in a if p[1] >= self.foot], rise=self.lip[0], width=self.lip[1], material=m) for a, m in zip(self.arches, self.lips) if m is not None]
+        right += [lip(skin, [p for p in a if p[1] >= self.foot], rise=self.lip[0], width=self.lip[1], material=m, kept=self.kept) for a, m in zip(self.arches, self.lips) if m is not None]
         parts += both(right)
         return skin
 

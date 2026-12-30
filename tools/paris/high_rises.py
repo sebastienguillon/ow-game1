@@ -31,7 +31,7 @@ from towers import ALUMINIUM, BROWN, SMOKE
 
 USES = (FR, HM, MW, LT)
 arr = lambda *q: np.array(q, float)
-CANVAS, VERDIGRIS = 27, 17
+CANVAS, VERDIGRIS, LANTERN = 27, 17, 41
 
 
 class Board:
@@ -608,13 +608,21 @@ def hilton(m, plans, site):
     low = [q for q in shapely.get_parts(g.difference(shapely.union_all([bar, arm]).buffer(.05))) if q.area > 8]
     s = dict(storey=2.95, pitch=3.75, y=.6, high=1.75, holes=((0, 2.9),), deep=.3, wall=PAINT, glass=SMOKE, sash=ALUMINIUM, bars=2, shade=.35, slab=(.26, .22, PAINT), pier=(.22, .3, PAINT), ground=4.6, foot=("glass", 1.4, 3.75, PAINT), head=.6, crown=(.9, .3, PAINT))
     end = dict(s, panel=(1.0, PAINT), panel_at=0, pier=(.05, .02, PAINT), bars=0)
-    dress = lambda p, n, l: end if l < 15.5 else s
+    north = lambda p, n, l: l > 14 and n[1] < -.7 and p[1] < -40                                            # towards the Eiffel Tower: drawn below
+    dress = lambda p, n, l: dict(s, least=999) if north(p, n, l) else end if l < 15.5 else s
     shell(m, [(bar, 34.4, FLAT, dressed(m, dress)), (arm, 36.8, FLAT, dressed(m, dress)), *((q, 4.2, FLAT, dressed(m, dict(s, ground=0.0, storey=4.0, high=3.0, slab=(.2, .05, PAINT)))) for q in low)])
     shell(m, [(box(-13.0, 8, -4.5, 27), 40.4, FLAT, dressed(m, dict(PLANT, wall=PAINT))), (box(-12.0, -22, -6.5, -12), 38.0, FLAT, dressed(m, PLANT))])
     plate(m, box(-1, 10.5, 6.5, 20), 4.2, 4.8, PAINT)
     for v in (11.5, 19):
         m.lathe((5.8, v, 0), [(.15, 0), (.15, 4.2)], 8, ALUMINIUM)
-    LT.on_roof(m, bar, 35.2, "jost", "HILTON", 2.2, (0,), BLUE, foot=1.3, gap=.3)
+    F, l = between((-14.6, -41.5), (0, -41.5))                                                               # that end as a view from the tower shows it in 1981: a slot, a few windows, the name under the roof
+    B, floors = Board(m, F), 4.6 + np.arange(9) * (34.4 - .6 - 4.6) / 10
+    for x0, x1 in ((-3.5, .25), (4.75, 6.1), (3.3, 4.2)):
+        B.flat(np.full(9, x0), np.full(9, x1), floors + 1.0, floors + (2.3 if x1 - x0 > 1 else 1.9), .02, SMOKE)
+    B.flat(-1.65, -1.55, floors + 1.0, floors + 2.3, .04, PAINT)
+    m.relief(F, box(2.35, 4.6, 2.95, 33.2), .0, .02, DARK, sides=False)
+    LT.word(m, F, "jost", "HILTON", -3.0, 31.6, 1.45, 0, .2, ALUMINIUM, fit=5.8)
+    LT.word(m, F, "jost", "HILTON", -3.0, 31.6, 1.45, .2, .006, LANTERN, sides=False, fit=5.8)
     LT.word(m, between((6.5, 10.5), (6.5, 20))[0], "jost", "PARIS HILTON", 0, 4.31, .38, 0, .04, DARK, gap=.2)
     return shapely.union_all([g])
 

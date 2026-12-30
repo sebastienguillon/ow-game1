@@ -47,12 +47,12 @@ def door(m, F, x, w, y, high, finish=WOOD, trim=STONE):
 def mairie8(m, plans, site):
     """The house of the engineer Cail (1865): a gate on Boulevard Malesherbes, a court with a fountain, and a long wing on Rue de Lisbonne that ends in a round terrace."""
     whole = whole_of(plans, .5)
-    kind = dict(pitch=3.5, rows=[dict(y=1.3, high=2.7, wide=1.35), dict(y=6.2, high=3.3, wide=1.35, crown="flat"), dict(y=11.3, high=2.9, wide=1.3, crown="gable"), dict(y=15.8, high=2.1, wide=1.25)], ledges=[(5.0, .4, .3), (10.5, .3, .22), (15.1, .22, .16), (18.9, .8, .75)], rough=[(.4, 4.9, .75)], quoins=.8, dormers=dict(DORMERS, every=1))
-    front = dict(kind, pitch=3.7, rows=[dict(y=-1.3, high=3.0, wide=1.6, crown="mask"), dict(y=3.5, high=2.0, wide=1.4), dict(y=7.0, high=3.4, wide=1.5, crown="flat", rail=2, out=.8), dict(y=12.0, high=2.7, wide=1.4), dict(y=16.0, high=2.0, wide=1.3)], ledges=[(6.2, .5, .5), (11.3, .3, .22), (18.9, .8, .75)], rough=[(-2.2, 6.0, .7)])
-    yard = dict(COURT, pitch=3.6, rows=[dict(y=1.3, high=2.7, wide=1.3), dict(y=6.2, high=3.0, wide=1.3, rail=1), dict(y=11.3, high=2.8, wide=1.3, rail=1), dict(y=15.8, high=2.0, wide=1.2)], ledges=[(5.0, .3, .2), (18.9, .6, .55)], dormers=dict(DORMERS, every=2))
+    kind = dict(pitch=3.5, rows=[dict(y=1.3, high=2.7, wide=1.35), dict(y=6.2, high=3.3, wide=1.35, crown="flat"), dict(y=11.3, high=2.9, wide=1.3, crown="gable")], ledges=[(5.0, .4, .3), (10.5, .3, .22), (15.1, .8, .75)], rough=[(.4, 4.9, .75)], quoins=.8, dormers=dict(DORMERS, every=1))
+    front = dict(kind, pitch=3.7, rows=[dict(y=-1.3, high=3.0, wide=1.6, crown="mask"), dict(y=3.5, high=2.0, wide=1.4), dict(y=7.0, high=3.4, wide=1.5, crown="flat", rail=2, out=.8), dict(y=12.0, high=2.4, wide=1.4)], ledges=[(6.2, .5, .5), (11.3, .3, .22), (15.1, .8, .75)], rough=[(-2.2, 6.0, .7)])
+    yard = dict(COURT, pitch=3.6, rows=[dict(y=1.3, high=2.7, wide=1.3), dict(y=6.2, high=3.0, wide=1.3, rail=1), dict(y=11.3, high=2.8, wide=1.3, rail=1)], ledges=[(5.0, .3, .2), (15.1, .6, .55)], dormers=dict(DORMERS, every=2))
     end = max(shapely.get_parts(whole.intersection(box(-20, -30, 5, -24.3))), key=lambda g: g.area)
     mid = arr(-49.0, 38.4)
-    block(m, whole, site, lambda p, n, l: front if n[0] < -.3 and p[0] < -36 and l > 5 else kind if n[0] > .7 or n[1] < -.7 and p[1] < -20 else yard, 19.6, mansard(19.6, 3.9, 1.5, 1.4, 5),
+    block(m, whole, site, lambda p, n, l: front if n[0] < -.3 and p[0] < -36 and l > 5 else kind if n[0] > .7 or n[1] < -.7 and p[1] < -20 else yard, 15.8, mansard(15.8, 3.9, 1.5, 1.4, 5),
           [(end, 8.6, FLAT, dict(PLAIN, ledges=[(3.9, .25, .2), (8.0, .5, .45)]))], court=yard, low=-4.5)
     q = np.array(shapely.geometry.polygon.orient(end, 1.0).exterior.coords)
     for a, b in zip(q[:-1], q[1:]):
@@ -70,7 +70,7 @@ def mairie8(m, plans, site):
         m.relief(F, box(e * .75 - .52, -2.3, e * .75 + .52, .7), .1, .16, WOOD)
     m.buds(F.at([[0, 3.6], [0, 4.6]], .4), arr((.6, .3, .85), (.4, .25, .3)))
     FR.letters(m, F, "LIBERTE EGALITE FRATERNITE", 0, 6.02, .3, .52)
-    chimneys(m, [(-5.3, v, (0, 1), 2.4) for v in (-23, -9, 6, 20)] + [(-39.0, 38.0, (.8, -.55), 2.4), (-52, 26, (.8, -.55), 2.4)], 21, 27.6)
+    chimneys(m, [(-5.3, v, (0, 1), 2.4) for v in (-23, -9, 6, 20)] + [(-39.0, 38.0, (.8, -.55), 2.4), (-52, 26, (.8, -.55), 2.4)], 17.2, 23.8)
     return whole
 
 
