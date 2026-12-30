@@ -1,0 +1,33 @@
+# Godot
+.godot/
+
+# The baked map: tools/map_files.py fetches it, and assets/paris.packs says which one. Only how Godot imports the street signs is in Git.
+/assets/paris/*
+!/assets/paris/names.png.import
+# Bundled engine binaries (download from godotengine.org)
+tools/godot/
+
+# Python
+__pycache__/
+
+# Map data for Paris, downloaded by tools/paris/fetch.py, and the Python packages its scripts need
+tools/paris/raw/
+tools/paris/.venv/
+
+# Recordings in the public domain, downloaded by tools/audio/recorded.py
+tools/audio/raw/
+
+# A font for the livery of a van, downloaded by tools/livery_sos.py
+tools/blender/raw/
+
+# The old places of the research, which lies outside of the project now (tools/research.py)
+/Vehicles/
+/Fire stations/
+
+/build/
+
+# Steps on the way to the animals, made by tools/animals/build.py
+tools/animals/raw/
+
+# Photos of vehicles and what was measured in them, on a machine without the research folder
+tools/vehicle_photos/raw/

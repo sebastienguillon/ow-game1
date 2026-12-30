@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c1dun8pl0f7en"
+path="res://.godot/imported/city_light.glsl-b82beb09432530c68034da26f1c9ef1b.res"
+
+[deps]
+
+source_file="res://shaders/city_light.glsl"
+dest_files=["res://.godot/imported/city_light.glsl-b82beb09432530c68034da26f1c9ef1b.res"]
+
+[params]
+

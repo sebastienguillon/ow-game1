@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bt4ihrkwf04j5"
+path="res://.godot/imported/crowd_poses.glsl-27dc02e3d0ff135d5de385f90d09d087.res"
+
+[deps]
+
+source_file="res://shaders/crowd_poses.glsl"
+dest_files=["res://.godot/imported/crowd_poses.glsl-27dc02e3d0ff135d5de385f90d09d087.res"]
+
+[params]
+

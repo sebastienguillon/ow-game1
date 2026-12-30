@@ -1,0 +1,1963 @@
+# Made by "python phones.py places" from BD TOPO (IGN, Licence Ouverte): what it is; x; y (Lambert 93); size (m); name
+esplanade;645631;6865292;262;Esplanade du Souvenir Français
+esplanade;645643;6857738;83;Esplanade des Constellations
+esplanade;645647;6861793;356;Pelouse Billie Holiday
+esplanade;645738;6858787;52;Esplanade du Foncet
+esplanade;645847;6865186;129;Esplanade Saint Jean-Baptiste
+esplanade;646148;6859056;101;Esplanade de Séoul-Guro
+esplanade;646234;6857798;128;Esplanade du Belvédère
+esplanade;646462;6860141;104;Esplanade Henri de France
+esplanade;646990;6860301;5;Esplanade André Chamson
+esplanade;647021;6860309;5;Esplanade Max Guedj
+esplanade;647308;6858958;87;Esplanade de la Manufacture
+esplanade;647734;6859400;5;Esplanade du 9 Novembre 1989
+esplanade;647798;6862692;120;Esplanade Joseph Wresinski
+esplanade;647867;6865162;42;Esplanade du Général Casso
+esplanade;647921;6860730;5;Esplanade du Capitaine Henri Pierret
+esplanade;647984;6862677;5;Esplanade Bernard Dupérier
+esplanade;648227;6862260;156;Esplanade des Ouvriers de la Tour Eiffel
+esplanade;648400;6865951;54;Esplanade Pierre Tchernia
+esplanade;648497;6862638;412;Esplanade David Ben Gourion
+esplanade;648720;6859166;5;Esplanade Silvia Monfort
+esplanade;649117;6862741;460;Esplanade Habib Bourguiba
+esplanade;649380;6862931;24;Esplanade d'Arménie
+esplanade;649498;6861231;304;Esplanade Jacques Chaban-Delmas
+esplanade;649533;6861591;154;Esplanade du Souvenir Français
+esplanade;649605;6862500;480;Esplanade des Invalides
+esplanade;650335;6864943;5;Esplanade de Samarcande
+esplanade;650739;6862943;476;Esplanade et Terrasse des Feuillants
+esplanade;651083;6859474;5;Esplanade Charles-Axel Guillaumot
+esplanade;651107;6859096;41;Allée Mary Reynolds
+esplanade;651340;6860576;173;Esplanade Gaston Monnerville
+esplanade;652387;6859825;5;Esplanade Léo Hamon
+esplanade;652424;6862043;158;Place de l'Hôtel de Ville - Esplanade de la Libération
+esplanade;653081;6866775;110;Esplanade Alice Milliat
+esplanade;653239;6861141;182;Esplanade des Villes Compagnons de la Libération
+esplanade;653247;6865566;181;Esplanade Nathalie Sarraute
+esplanade;653341;6863242;82;Esplanade André Tollet
+esplanade;653389;6858600;5;Dalle des Olympiades
+esplanade;653606;6860299;5;Esplanade Hubert Beuve-Méry
+esplanade;653752;6861793;181;Esplanade Roger Joseph Boscovich
+esplanade;653774;6864891;44;Belvédère Claude-Gérard Marcus
+esplanade;654344;6861632;58;Esplanade Gilles Jacquier
+esplanade;654361;6863273;90;Esplanade Roger Linet
+esplanade;654430;6860169;62;Esplanade Johnny Hallyday
+esplanade;654601;6859034;163;Esplanade Pierre Vidal-Naquet
+esplanade;654612;6861555;53;Esplanade Renée Lebas
+esplanade;654804;6857348;40;Esplanade Henri Rol-Tanguy
+esplanade;655013;6857068;131;Esplanade Georges Marrane
+esplanade;655270;6866188;5;Prairie du Cercle
+esplanade;655312;6866101;5;Prairie du Cercle
+esplanade;655392;6857108;39;Esplanade Janice Joplin
+esplanade;655407;6865929;5;Prairie du Triangle
+esplanade;656430;6857100;179;Esplanade Kateb Yacine
+esplanade;656660;6864310;63;Esplanade Claude Luter
+hospital;645582;6860260;78;Hôpital Henry Dunant
+hospital;646321;6860805;458;Hôpital Universitaire Paris Île-de-France Ouest - Site Sainte-Périne
+hospital;646639;6866094;210;Hôpital Américain
+hospital;646918;6858436;94;Hôpital Suisse de Paris
+hospital;647038;6858965;313;Hôpital Corentin Celton
+hospital;647167;6865982;126;Hôpital Franco-Britanique - Site Kléber
+hospital;647254;6865823;137;Hôpital Franco-Britanique - Site Barbès
+hospital;648009;6864465;44;Hôpital Marmottan
+hospital;648148;6859633;173;Hôpital Vaugirard
+hospital;649424;6859020;5;Hôpital Léopold Bellan - Site Losserand
+hospital;649770;6860786;480;Hôpital Necker
+hospital;650895;6866664;5;Hôpital Maison Blanche
+hospital;650903;6865765;152;Hôpital Bretonneau
+hospital;651028;6866765;384;Hôpital Bichat-Claude Bernard
+hospital;651480;6858917;410;Hôpital Sainte-Anne
+hospital;651550;6859863;341;Hôpital Cochin
+hospital;652067;6859564;129;Hôpital Broca
+hospital;652417;6858340;179;Hôpital Privé des Peupliers
+hospital;652575;6864959;306;Hôpital Lariboisière
+hospital;652637;6860574;52;Hôpital Privé Geoffroy Saint-Hilaire
+hospital;653043;6864798;209;Hôpital Fernand Widal
+hospital;653374;6857797;99;Hôpital Henri Ey
+hospital;653402;6859914;796;Hôpital de la Pitié-Salpêtrière
+hospital;653619;6863941;450;Hôpital Saint-Louis
+hospital;653914;6861346;296;Hôpital des Quinze-Vingts
+hospital;654354;6864428;110;Hôpital Fondation Adolphe de Rothschild
+hospital;654684;6861121;358;Hôpital Saint-Antoine
+hospital;655361;6860673;216;Hôpital des Diaconesses
+hospital;655507;6865453;130;Hôpital Jean Jaurès
+hospital;655915;6860536;319;Hôpital Rothschild
+hospital;656131;6863092;353;Hôpital Tenon
+hospital;656428;6860487;60;Hôpital Pierre Rouquès - les Bluets
+hospital;656455;6860369;269;Hôpital Trousseau
+hospital;656583;6861705;168;Hôpital de la Croix Saint-Simon
+hospital;657857;6860556;400;Hôpital d'Instruction des Armées Bégin
+market;646263;6867102;71;Marché Villebois-Mareuil
+market;646518;6857022;68;Marché de la Fourche
+market;646965;6862169;49;Marché de Passy
+market;647477;6863267;5;Marché Saint-Didier
+market;647722;6858175;97;Marché de Vanves
+market;647837;6865835;91;Marché Henri Barbusse
+market;648094;6864815;54;Marché des Ternes
+market;648694;6858180;97;Marché Couvert de Malakoff
+market;648758;6859223;5;Marché du Livre Ancien et d'Occasion Georges Brassens
+market;648901;6857258;27;Marché de la Marne
+market;648913;6867180;47;Marché du Centre
+market;649721;6864350;5;Marché Treilhard
+market;650094;6865710;69;Marché des Batignolles
+market;650103;6857546;67;Marché Victor Hugo
+market;651058;6867352;52;
+market;651241;6867135;51;Marché Lecuyer
+market;651294;6861520;53;Marché Saint-Germain
+market;651342;6867038;146;
+market;651419;6867219;69;Marché Jules Vallès
+market;651427;6867077;155;
+market;651488;6867355;5;Marché l'Entrepôt
+market;651531;6867036;134;
+market;651533;6867230;166;
+market;651536;6867290;5;Marché Paul Bert
+market;651571;6867241;5;Marché Serpette
+market;651577;6867188;5;Marché aux Puces
+market;651618;6867040;100;Marché Malik
+market;651650;6867191;5;Marché des Rosiers
+market;651680;6867238;5;Marché Cambo
+market;651704;6867050;5;Marché Dauphine
+market;651750;6867069;154;
+market;651792;6867061;5;Marché Malassis
+market;651813;6867265;214;
+market;651814;6867038;5;
+market;651819;6867119;5;Marché Antica
+market;651850;6867137;199;
+market;651869;6867040;67;
+market;651898;6867060;5;Marché Vernaison
+market;651901;6867139;5;Marché Michelet
+market;652134;6861907;96;Marché aux Fleurs Reine Élizabeth II
+market;652695;6864293;71;Marché Saint-Quentin
+market;652921;6863604;66;Marché Saint-Martin
+market;653185;6865851;51;Marché de la Chapelle
+market;653192;6862715;50;Marché des Enfants Rouges
+market;654082;6864776;62;Halle Secrétan
+market;654338;6861180;61;Marché Beauvau-Marché d'Aligre
+market;655795;6866922;101;
+market;656176;6865087;123;
+market;656900;6858273;5;Marché du Centre
+market;657389;6864725;108;
+market;657442;6858065;50;Marché Émile Bertrand
+metro;645397;6859984;5;Porte de Saint-Cloud
+metro;645540;6861094;5;Porte d'Auteuil
+metro;645682;6860588;5;Exelmans
+metro;645700;6861149;5;Porte d'Auteuil
+metro;645740;6865242;5;Pont de Neuilly
+metro;645816;6860822;5;Michel-Ange-Molitor
+metro;646014;6861124;5;Michel-Ange-Auteuil
+metro;646170;6860801;5;Chardon-Lagache
+metro;646294;6861637;5;Jasmin
+metro;646329;6861049;5;Église d'Auteuil
+metro;646452;6861958;5;Ranelagh
+metro;646572;6864812;5;les Sablons
+metro;646633;6858485;5;Mairie d'Issy
+metro;646670;6861039;5;Mirabeau
+metro;646710;6857327;107;Fort d'Issy - Vanves - Clamart
+metro;646740;6862250;5;la Muette
+metro;646948;6863730;5;Porte Dauphine (Maréchal de Lattre de Tassigny)
+metro;646990;6860929;5;Javel-André Citroën
+metro;647029;6862919;5;Rue de la Pompe (Avenue Georges Mandel)
+metro;647070;6858821;5;Corentin Celton
+metro;647074;6859894;5;Balard
+metro;647204;6866687;5;Pont de Levallois-Bécon
+metro;647290;6866501;5;Pont de Levallois-Bécon
+metro;647344;6860129;5;Lourmel
+metro;647502;6864350;5;Porte Maillot
+metro;647518;6864384;5;Porte Maillot
+metro;647585;6866039;5;Anatole France
+metro;647601;6863562;5;Victor Hugo
+metro;647602;6860977;5;Charles Michels
+metro;647603;6862167;5;Passy
+metro;647733;6860362;5;Boucicaut
+metro;647779;6859420;5;Porte de Versailles
+metro;647780;6865649;5;Louise Michel
+metro;647790;6861878;5;Bir-Hakeim (Grenelle)
+metro;647795;6862790;5;Trocadéro
+metro;647875;6864169;5;Argentine
+metro;647880;6864207;5;Argentine
+metro;647931;6863223;5;Boissière
+metro;648042;6860521;5;Félix Faure
+metro;648127;6865301;5;Porte de Champerret
+metro;648165;6861385;5;Dupleix
+metro;648169;6863751;5;Kléber
+metro;648172;6860762;5;Commerce
+metro;648204;6863015;5;Iéna
+metro;648284;6860999;5;Avenue Émile Zola
+metro;648321;6864083;5;Charles de Gaulle-Étoile
+metro;648380;6859919;5;Convention
+metro;648387;6857473;5;Malakoff - Rue Étienne Dolet
+metro;648393;6864023;5;Charles de Gaulle-Étoile
+metro;648493;6858278;5;Malakoff - Plateau de Vanves
+metro;648519;6865191;5;Péreire
+metro;648537;6864452;5;Ternes
+metro;648560;6861192;5;la Motte-Picquet-Grenelle
+metro;648692;6863762;5;George V
+metro;648696;6860174;5;Vaugirard (Adolphe Chérioux)
+metro;648773;6862990;5;Alma-Marceau
+metro;648827;6861065;5;Cambronne
+metro;648918;6864599;5;Courcelles
+metro;648934;6864573;5;Courcelles
+metro;649010;6865108;5;Wagram
+metro;649042;6858853;5;Porte de Vanves
+metro;649095;6861846;5;École Militaire
+metro;649138;6867199;5;Mairie de Clichy
+metro;649203;6863554;5;Franklin Delano Roosevelt
+metro;649209;6860400;5;Volontaires
+metro;649292;6860857;5;Ségur
+metro;649333;6865010;5;Malesherbes
+metro;649335;6860838;5;Sèvres-Lecourbe
+metro;649357;6864705;5;Monceau
+metro;649384;6863812;5;Saint-Philippe du Roule
+metro;649390;6862195;5;la Tour-Maubourg
+metro;649545;6860549;5;Pasteur
+metro;649626;6863272;5;Champs-Élysées-Clemenceau
+metro;649630;6859302;5;Plaisance
+metro;649655;6866307;45;Porte de Clichy
+metro;649681;6861484;5;Saint-François-Xavier
+metro;649702;6862538;5;Invalides
+metro;649708;6863947;5;Miromesnil
+metro;649760;6862088;5;Varenne
+metro;649791;6864813;5;Villiers
+metro;649826;6860995;5;Duroc
+metro;649885;6860970;5;Duroc
+metro;649930;6859542;5;Pernety
+metro;649933;6860716;5;Falguière
+metro;650124;6860496;5;Montparnasse-Bienvenüe
+metro;650135;6865824;5;Brochant
+metro;650137;6862576;5;Assemblée Nationale
+metro;650178;6861191;5;Vaneau
+metro;650213;6864042;5;Saint-Augustin
+metro;650220;6864911;5;Rome
+metro;650247;6860054;5;Gaîté
+metro;650294;6862301;5;Solférino
+metro;650329;6864530;5;Europe-Simone Veil
+metro;650374;6863126;5;Concorde
+metro;650456;6860335;5;Edgar Quinet
+metro;650457;6860613;5;Montparnasse-Bienvenüe
+metro;650461;6858362;5;Porte d'Orléans (Général Leclerc)
+metro;650505;6863504;5;Madeleine
+metro;650520;6861952;5;Rue du Bac
+metro;650525;6863474;5;Madeleine
+metro;650539;6865505;5;la Fourche
+metro;650584;6858912;5;Alésia
+metro;650587;6861483;5;Sèvres-Babylone
+metro;650601;6864201;5;Saint-Lazare
+metro;650607;6860963;5;Saint-Placide
+metro;650625;6864609;5;Liège
+metro;650671;6861114;5;Rennes
+metro;650692;6866088;5;Guy Môquet
+metro;650708;6865050;5;Place de Clichy
+metro;650739;6860739;5;Notre-Dame-des-Champs
+metro;650753;6863923;5;Havre-Caumartin
+metro;650766;6860455;5;Vavin
+metro;650788;6859224;5;Mouton-Duvernet
+metro;650791;6866587;5;Porte de Saint-Ouen
+metro;650806;6866583;5;Porte de Saint-Ouen
+metro;650851;6862906;5;Tuileries
+metro;650890;6860092;5;Raspail
+metro;650916;6861475;5;Saint-Sulpice
+metro;650968;6859559;5;Denfert-Rochereau
+metro;651017;6863634;5;Opéra
+metro;651043;6864260;5;Trinité-d'Estienne d'Orves
+metro;651059;6863862;5;Chaussée d'Antin-La Fayette
+metro;651083;6865062;5;Blanche
+metro;651121;6861737;5;Saint-Germain des Prés
+metro;651150;6863106;5;Pyramides
+metro;651258;6861641;5;Mabillon
+metro;651283;6863490;5;Quatre Septembre
+metro;651324;6859416;5;Saint-Jacques
+metro;651333;6862691;5;Palais Royal (Musée du Louvre)
+metro;651399;6864462;5;Saint-Georges
+metro;651406;6864915;5;Pigalle
+metro;651489;6864217;5;Notre-Dame-de-Lorette
+metro;651501;6865141;5;Abbesses
+metro;651504;6865734;5;Lamarck-Caulaincourt
+metro;651542;6861546;5;Odéon
+metro;651582;6863767;5;Richelieu-Drouot
+metro;651604;6864088;5;le Peletier
+metro;651630;6863418;5;Bourse
+metro;651643;6862501;5;Louvre-Rivoli
+metro;651736;6862246;5;Pont Neuf (la Monnaie)
+metro;651789;6863715;5;Grands Boulevards
+metro;651812;6859208;5;Glacière
+metro;651876;6861665;5;Saint-Michel
+metro;651889;6864202;5;Cadet
+metro;651894;6864963;5;Anvers
+metro;651953;6866039;5;Jules Joffrin
+metro;651974;6866605;5;Porte de Clignancourt
+metro;651988;6863641;5;Grands Boulevards
+metro;651992;6863268;5;Sentier
+metro;652048;6862470;5;les Halles
+metro;652063;6862736;5;les Halles
+metro;652094;6862370;5;Châtelet
+metro;652096;6861883;5;Cité
+metro;652108;6863631;5;Bonne Nouvelle
+metro;652116;6862161;5;Châtelet
+metro;652162;6866189;5;Simplon
+metro;652171;6861315;5;Maubert-Mutualité
+metro;652237;6862828;5;Étienne Marcel
+metro;652266;6864344;5;Poissonnière
+metro;652320;6865453;5;Château Rouge
+metro;652326;6859060;5;Corvisart
+metro;652339;6863540;5;Bonne Nouvelle
+metro;652373;6865062;5;Barbès-Rochechouart
+metro;652407;6860259;5;Censier-Daubenton
+metro;652434;6860922;5;Cardinal Lemoine
+metro;652436;6862105;5;Hôtel de Ville
+metro;652444;6860538;5;Place Monge (Jardin des Plantes)
+metro;652454;6859800;5;les Gobelins
+metro;652475;6865884;5;Marcadet-Poissonniers
+metro;652486;6863092;5;Réaumur-Sébastopol
+metro;652532;6863474;5;Strasbourg-Saint-Denis
+metro;652576;6862528;5;Rambuteau
+metro;652644;6860863;5;Jussieu
+metro;652680;6859166;5;Place d'Italie
+metro;652684;6864605;5;Gare du Nord
+metro;652754;6863800;5;Château d'Eau
+metro;652794;6858672;5;Tolbiac
+metro;652811;6863012;5;Arts et Métiers
+metro;652836;6861707;5;Pont Marie (Cité des Arts)
+metro;652901;6859698;5;Campo-Formio
+metro;652912;6864192;5;Gare de l'Est (Verdun)
+metro;652935;6858128;5;Maison Blanche
+metro;652994;6857878;5;Porte d'Italie
+metro;653001;6866645;5;Porte de la Chapelle
+metro;653050;6861889;5;Saint-Paul (le Marais)
+metro;653078;6865800;5;Marx Dormoy
+metro;653099;6865122;5;la Chapelle
+metro;653117;6860053;5;Saint-Marcel
+metro;653143;6863616;5;Jacques Bonsergent
+metro;653167;6863146;5;Temple
+metro;653213;6864507;5;Château-Landon
+metro;653219;6861409;5;Sully-Morland
+metro;653233;6859429;5;Nationale
+metro;653239;6863329;5;République
+metro;653306;6863192;5;République
+metro;653328;6857973;5;Porte de Choisy
+metro;653397;6860421;5;Gare d'Austerlitz
+metro;653399;6863253;5;République
+metro;653456;6864785;5;Louis Blanc
+metro;653473;6865109;5;Stalingrad
+metro;653484;6860879;5;Quai de la Rapée
+metro;653543;6862780;5;Filles du Calvaire
+metro;653585;6862531;5;Saint-Sébastien-Froissart
+metro;653621;6859621;5;Chevaleret
+metro;653648;6862114;5;Chemin Vert
+metro;653650;6858136;5;Porte d'Ivry
+metro;653659;6861520;5;Bastille
+metro;653684;6862903;5;Oberkampf
+metro;653705;6861505;5;Bastille
+metro;653814;6862026;5;Bréguet-Sabin
+metro;653814;6864809;5;Jaurès
+metro;653843;6864354;5;Colonel Fabien
+metro;653860;6863535;5;Goncourt (Hôpital Saint-Louis)
+metro;653866;6863493;5;Goncourt (Hôpital Saint-Louis)
+metro;653937;6862432;5;Richard Lenoir
+metro;653969;6859850;5;Quai de la Gare
+metro;653983;6860806;5;Gare de Lyon
+metro;654098;6864707;5;Bolivar
+metro;654115;6862509;5;Saint-Ambroise
+metro;654118;6865546;5;Riquet
+metro;654119;6863003;5;Parmentier
+metro;654200;6861415;5;Ledru-Rollin
+metro;654233;6863690;5;Belleville-Commune de Paris 1871
+metro;654238;6861456;5;Ledru-Rollin
+metro;654273;6857507;5;Pierre et Marie Curie
+metro;654275;6865807;5;Crimée
+metro;654289;6863753;5;Belleville-Commune de Paris 1871
+metro;654414;6862887;5;Rue Saint-Maur
+metro;654423;6860206;5;Bercy
+metro;654459;6862221;5;Voltaire (Léon Blum)
+metro;654503;6865215;5;Laumière
+metro;654553;6863403;5;Couronnes
+metro;654625;6864409;5;Buttes Chaumont
+metro;654738;6866269;5;Corentin Cariou
+metro;654757;6863136;5;Ménilmontant
+metro;654809;6861319;5;Faidherbe-Chaligny
+metro;654876;6863940;5;Pyrénées
+metro;654921;6861796;5;Charonne
+metro;654956;6863947;5;Pyrénées
+metro;654968;6860972;5;Reuilly-Diderot
+metro;655012;6865416;5;Ourcq
+metro;655042;6866681;5;Porte de la Villette
+metro;655066;6862678;5;Père Lachaise
+metro;655190;6860069;5;Dugommier
+metro;655198;6864571;5;Botzaris
+metro;655200;6861541;5;Rue des Boulets
+metro;655229;6864079;5;Jourdain
+metro;655231;6860650;5;Montgallet
+metro;655261;6862197;5;Philippe-Auguste
+metro;655447;6865600;5;Porte de Pantin
+metro;655458;6867238;5;Aubervilliers-Pantin-Quatre Chemins
+metro;655462;6864248;5;Place des Fêtes
+metro;655518;6864838;5;Danube
+metro;655570;6861984;5;Alexandre Dumas
+metro;655613;6861030;5;Nation
+metro;655617;6862932;5;Gambetta
+metro;655713;6860097;5;Daumesnil Félix Éboué
+metro;655827;6864118;5;Télégraphe
+metro;655841;6861437;5;Avron
+metro;655867;6862897;5;Gambetta
+metro;655886;6859320;5;Porte de Charenton
+metro;655920;6864614;5;Pré-Saint-Gervais
+metro;656030;6860308;5;Bel-Air
+metro;656063;6861487;5;Buzenval
+metro;656090;6860546;5;Picpus
+metro;656090;6863287;5;Pelleport
+metro;656137;6859849;5;Michel Bizot
+metro;656164;6865876;5;Hoche
+metro;656292;6863671;5;Saint-Fargeau
+metro;656379;6862908;5;Porte de Bagnolet
+metro;656428;6861557;5;Maraîchers
+metro;656433;6859624;5;Porte Dorée
+metro;656446;6858604;5;Liberté
+metro;656476;6864237;5;Porte des Lilas
+metro;656609;6862802;5;Porte de Bagnolet
+metro;656625;6860944;5;Porte de Vincennes
+metro;656743;6861638;5;Porte de Montreuil
+metro;656945;6858108;5;Charenton-Écoles
+metro;656991;6866058;5;Église de Pantin
+metro;657217;6862897;5;Gallieni
+metro;657219;6864583;5;Mairie des Lilas
+metro;657324;6860870;5;Saint-Mandé
+metro;657573;6857351;5;Maisons-Alfort-École Vétérinaire
+metro;658839;6860661;5;Château de Vincennes
+parvis;645723;6857746;45;Parvis du Plateau Rodin-Egalité
+parvis;646397;6858655;44;Parvis Jacques Chirac
+parvis;647085;6858876;169;Parvis Corentin Celton
+parvis;647764;6862715;5;Parvis des Libertés et des Droits de l'Homme
+parvis;648194;6865458;35;Parvis Jean-Maurice Verdier
+parvis;649475;6866376;5;Parvis Robert Badinter
+parvis;650066;6864189;5;Parvis François Lebel
+parvis;650073;6862297;45;Parvis Maurice Druon
+parvis;650207;6860108;64;Parvis Daniel Templier
+parvis;652073;6857265;39;Parvis Robert Doisneau
+parvis;652517;6862340;22;Parvis Élise et Célestin Freinet
+parvis;652963;6862177;28;Parvis des 260 Enfants
+parvis;654103;6866546;154;Parvis Rosa Parks
+parvis;655804;6860480;50;Parvis Claire Heymann et Maria Errazuriz
+parvis;656151;6857464;102;Parvis Anne Sylvestre
+parvis;657273;6864472;153;Parvis des Droits de l'Enfant
+parvis;657545;6864909;55;Parvis Audre Lorde
+place;644705;6863674;32;Place Lady Wallace
+place;644987;6860995;5;Jardin des Mousquetaires
+place;645099;6864339;97;Place de Bagatelle
+place;645242;6859981;223;Jardins de la Porte de Saint-Cloud
+place;645248;6860327;66;Place Jules Rimet
+place;645400;6860216;5;Place du Général Stefanik
+place;645636;6859834;5;Place de l'Abbé Franz Stock
+place;645645;6860013;5;Place Léon Deubel
+place;645673;6866245;33;Place la Fontaine
+place;645702;6858133;95;Place Léon Blum
+place;645720;6866566;50;Place des 3 Frères Rocquigny
+place;645731;6858448;64;Place Jacques Madaule
+place;645754;6865499;39;Place Joseph H. Sitruk
+place;645802;6857752;28;Place du Souvenir Français
+place;645807;6860145;107;Place Paul Reynaud
+place;645843;6865403;56;Place du Général Gouraud
+place;645900;6857901;34;Place d'Etchmiadzine
+place;645923;6858902;54;Place du Spectacle
+place;645949;6858126;91;Place du Président Kennedy
+place;645952;6859075;76;Place La Fayette
+place;646010;6866884;65;Place Louis de Funès
+place;646013;6860373;79;Place Claude François
+place;646042;6861145;5;Place Jean Lorrain
+place;646080;6859331;5;Place Gisèle Halimi
+place;646135;6857821;41;Cour de l'Escarpe
+place;646137;6857622;52;Cour des Cavaliers
+place;646159;6859602;45;Place du Maréchal de Rochambeau
+place;646187;6857982;42;Place du Bachaga Boualam
+place;646219;6858626;32;Place du Maréchal Juin
+place;646284;6862806;5;Place de Colombie
+place;646314;6861817;5;Place du Préfet Claude Érignac
+place;646319;6861032;5;Place Théodore Rivière
+place;646321;6865235;52;Place Sainte-Foy
+place;646324;6857848;49;Cour des Barbettes
+place;646336;6867303;53;Place de Belgique
+place;646346;6861073;5;Place de l'Église d'Auteuil
+place;646430;6865198;54;Place Achille Peretti
+place;646447;6861163;5;Place Paul Beauregard
+place;646458;6857674;49;Cour des Poternes
+place;646486;6858269;19;Place Marie Noël
+place;646554;6857020;58;Place de Lunebourg
+place;646556;6857308;66;Place de la Gare
+place;646595;6860202;5;Place Albert Cohen
+place;646605;6862910;5;Place Tattegrain
+place;646659;6858572;102;Place Bonaventure Leca
+place;646692;6861084;5;Place de Barcelone
+place;646698;6865105;124;Place Winston Churchill
+place;646742;6858060;27;Place des Tilleuls
+place;646757;6864700;29;Place du Colonel Passy
+place;646793;6860662;5;Place de la Laïcité
+place;646820;6862271;5;Place Jane Évrard
+place;646829;6867216;67;Place Jean Mermoz
+place;646859;6861644;5;Place du Docteur Hayem
+place;646872;6864733;95;Place du Marché
+place;646880;6863098;5;Place Mike Brant
+place;646881;6858221;22;Place d'Alembert
+place;646927;6863812;5;Place des Généraux de Trentinian
+place;646930;6863741;5;Place du Paraguay
+place;646936;6865764;59;Place du Duc d'Orléans
+place;646962;6862379;5;Place Possoz
+place;646971;6866158;66;Place de la Libération
+place;646980;6860719;5;Place de la Montagne du Goulet
+place;646993;6857357;32;Place du Clos Montholon
+place;647008;6862216;5;Place de Passy
+place;647018;6861450;34;Place Do Huu Vi
+place;647029;6858713;23;Place de la Fontaine
+place;647070;6858806;81;Place Paul Vaillant-Couturier
+place;647138;6864733;49;Place Parmentier
+place;647194;6862038;5;Place du Père Marcellin Champagnat
+place;647203;6862102;21;Place Claude Goasguen
+place;647208;6860039;5;Place Jenny Alpha
+place;647218;6866678;45;Place du Maréchal Juin
+place;647247;6859802;5;Place Robert Guillemard
+place;647256;6860925;5;Place Alphonse Humbert
+place;647316;6858355;53;Place Dom Paul Bellot
+place;647346;6866777;88;Place Georges Pompidou
+place;647347;6865095;21;Place Madeleine Daniélou
+place;647429;6866611;56;Place Marie-Jeanne Bassot
+place;647444;6858041;86;Place du Président Kennedy
+place;647506;6858228;24;Place du Maréchal de Lattre de Tassigny
+place;647512;6866650;45;Place Baudin
+place;647561;6862651;5;Place José Marti
+place;647563;6858124;101;Place de la République
+place;647569;6866040;83;Place du Général Leclerc
+place;647570;6860994;79;Place Charles Michels
+place;647580;6865519;34;Place du Maréchal de Lattre de Tassigny
+place;647626;6864829;28;Place Anny Flore
+place;647651;6857376;58;Place Léo Figuères
+place;647677;6863756;5;Place du Venezuela
+place;647693;6859378;5;Place de la Porte de Versailles
+place;647749;6858389;31;Place du Général Leclerc
+place;647818;6861883;5;Place des Martyrs Juifs du Vélodrome d'Hiver
+place;647874;6861898;5;Place de Kyoto
+place;647876;6866827;63;Place du 11 Novembre 1918
+place;647930;6860748;79;Place Violet
+place;647941;6866274;73;Place d'Estienne d'Orves
+place;647963;6865337;174;Place de la Porte de Champerret
+place;647981;6866875;18;Place du Souvenir Français
+place;647982;6862508;136;Place de Varsovie
+place;647984;6860381;5;Place du Comtat Venaissin
+place;648015;6864608;73;Place Tristan Bernard
+place;648025;6859198;5;Place Amédée Gordini
+place;648062;6860547;5;Place Étienne Pernet
+place;648074;6861438;5;Place Marcel Cerdan
+place;648099;6861005;5;Place Alfred Dreyfus
+place;648116;6862025;5;Place de Sydney
+place;648133;6859781;5;Place Henri Rollet
+place;648185;6858681;64;Place des Provinces
+place;648190;6865289;17;Place du 22 Novembre 1943
+place;648194;6866434;72;Place Jean Zay
+place;648288;6865513;66;Place de Jérusalem
+place;648289;6861520;5;Place Marie-Madeleine Fourcade
+place;648318;6863288;5;Place de l'Amiral de Grasse
+place;648322;6867130;5;Place des Impressionnistes
+place;648331;6864843;34;Place Aimé Maillart
+place;648349;6859943;5;Place Geneviève de Gaulle-Anthonioz
+place;648350;6863540;5;Place de l'Uruguay
+place;648378;6859217;5;Place Romain Gary
+place;648395;6863836;5;Place Slavik
+place;648398;6863140;5;Place Rochambeau
+place;648427;6862975;5;Place de Tokyo
+place;648485;6862015;114;Place Jacques Rueff
+place;648499;6865464;88;Place Paul Léautaud
+place;648521;6864456;109;Place des Ternes
+place;648544;6866495;76;Place du 8 Mai 1945
+place;648582;6860382;5;Place Hubert Monmarché
+place;648595;6863275;62;Place de Beyrouth
+place;648600;6863148;44;Place Pierre Brisson
+place;648648;6864725;18;Place Jacqueline François
+place;648674;6859422;5;Place Jacques Marette
+place;648725;6862913;38;Place Diana
+place;648727;6865439;27;Place Loulou Gasté
+place;648741;6862389;27;Place Edwige Feuillère
+place;648743;6863571;38;Place Paul-Émile Victor
+place;648749;6858126;89;Place du 11 Novembre 1918 - Espace Léo Figuères
+place;648756;6862950;101;Place de l'Alma
+place;648774;6862689;69;Place de la Résistance
+place;648798;6860544;19;Place Athanase Bassinet
+place;648803;6867221;14;Place du 24 Avril 1915 Charles Aznavour
+place;648807;6859726;5;Place Charles Vallin
+place;648815;6864076;90;Place Georges Guillaumin
+place;648851;6860429;5;Place du Général Beuret
+place;648859;6863002;70;Place de la Reine Astrid
+place;648861;6865141;83;Place du Brésil
+place;648868;6867382;28;Place Danielle Casanova
+place;648897;6859188;5;Place Chantal Mauduit
+place;648909;6865246;58;Place d'Israël
+place;648917;6867348;32;Place Saint-Vincent de Paul
+place;648920;6864563;12;Place de la République de l'Équateur
+place;648922;6864180;22;Place du Père Ambroise-Marie Carré
+place;648942;6866001;30;Place Paul Tortelier
+place;648946;6867197;36;Place du Marché
+place;648973;6858686;5;Place Marthe Simard
+place;648995;6866053;27;Place Louis Bernier
+place;649015;6865096;56;Place Monseigneur Loutil
+place;649045;6865879;29;Place des Magasins de l'Opéra Comique
+place;649069;6864096;41;Place Maurice Couve de Murville
+place;649071;6858200;27;Nouvelle Place Depinoy
+place;649087;6861418;123;Place de Fontenoy-UNESCO
+place;649173;6867010;139;Place des Martyrs de l'Occupation Allemande
+place;649187;6865242;62;Place du Nicaragua
+place;649241;6864277;36;Place Gérard Oury
+place;649276;6860895;5;Place de la République de Panama
+place;649289;6859514;5;Place du Général Monclar
+place;649321;6859912;5;Place Vassily Kandinsky
+place;649322;6864718;90;Place de la République Dominicaine
+place;649359;6861742;36;Place Denys Cochin
+place;649372;6861521;54;Place Pierre Laroque
+place;649375;6866547;125;Place Jacques Chirac
+place;649401;6862967;88;Place du Canada
+place;649408;6862194;58;Place Salvador Allende
+place;649413;6863988;36;Place Théodore Chassériau
+place;649414;6863866;26;Place Chassaigne-Goyon
+place;649415;6864390;74;Place de Rio de Janeiro
+place;649426;6864957;202;Place du Général Catroux
+place;649440;6857559;59;Place Jean Jaurès
+place;649459;6862723;67;Place de Finlande
+place;649474;6860768;5;Place Henri Queuille
+place;649545;6861710;171;Place Vauban
+place;649577;6860487;5;Place Jacques et Thérèse Tréfoüel
+place;649593;6859230;52;Place Louise Losserand
+place;649609;6860900;35;Place Simone Michel-Lévy
+place;649611;6858775;5;Place Alice Guy
+place;649633;6867243;75;Place de la République François Mitterrand
+place;649652;6865057;46;Place de Lévis
+place;649673;6863261;115;Place Clemenceau
+place;649676;6861497;47;Place André Tardieu
+place;649684;6865357;23;Place André Zirnheld
+place;649703;6860046;5;Place Madeleine Renaud et Jean-Louis Barrault
+place;649732;6867000;31;Place Jean-Émile Anizan
+place;649751;6857109;27;Place du 8 Mai 1945
+place;649762;6864152;30;Place du Pérou
+place;649853;6863676;47;Place Beauvau
+place;649876;6859244;52;Place du Lieutenant Stéphane Piobetta
+place;649884;6859864;54;Place de l'Amphithéâtre
+place;649885;6860971;25;Place Léon-Paul Fargue
+place;649896;6859812;5;Place Slimane Azem
+place;649906;6864780;30;Place Prosper Goubaux
+place;649943;6860724;5;Place Camille Claudel
+place;649951;6859802;76;Place de Séoul
+place;649973;6866584;32;Place Blanche Lefebvre
+place;649981;6857677;46;Place du Général Leclerc
+place;649988;6859898;142;Place de Catalogne
+place;649991;6862490;73;Place du Palais Bourbon
+place;649999;6864272;39;Place du Guatemala
+place;650002;6859772;5;Place de l'Abbé Jean Lebeuf
+place;650011;6863749;34;Place des Saussaies
+place;650029;6857862;62;Place Émile Cresp
+place;650037;6857803;78;Place de la Libération
+place;650057;6862527;47;Place du Président Édouard Herriot
+place;650079;6864714;28;Place Jean-Pierre Lévy
+place;650091;6859505;5;Place de la Garenne
+place;650098;6864120;153;Place Saint-Augustin
+place;650119;6860474;5;Place Bienvenüe
+place;650131;6859357;5;Place Flora Tristan
+place;650161;6859878;52;Place Constantin Brancusi
+place;650169;6860387;5;Place Raoul Dautry
+place;650219;6863042;346;Place de la Concorde
+place;650223;6859563;5;Place de Moro-Giafferi
+place;650269;6862402;5;Place Michel Rocard
+place;650322;6859114;5;Place Loulou de la Falaise
+place;650324;6857876;36;Place Gabrielle de Guerchy
+place;650330;6859359;23;Place Marielle de Sarnez
+place;650339;6865979;13;Placette Claude Bouvelle
+place;650368;6860351;5;Place Joséphine Baker
+place;650370;6860382;143;Place Fernand Mourlot
+place;650370;6866738;80;Place Arnault Tzanck
+place;650374;6857818;43;Place Théophile Gautier
+place;650386;6860656;75;Place du 18 Juin 1940
+place;650448;6863548;243;Place de la Madeleine
+place;650471;6864109;40;Place Gabriel Péri
+place;650473;6864730;57;Place de Dublin
+place;650484;6858185;69;Place Édith Thomas
+place;650484;6859340;74;Place Gilbert Perroy
+place;650490;6866455;5;Place Marie Dubas
+place;650491;6862461;87;Place Henry de Montherlant
+place;650518;6861986;56;Place René Char
+place;650540;6865216;27;Placette Hervé Benessiano
+place;650547;6863247;39;Place Maurice Barrès
+place;650599;6859293;64;Place Jacques Demy
+place;650606;6864149;63;Place du Havre
+place;650615;6867133;49;Place Payret
+place;650648;6861362;34;Place Alphonse Deville
+place;650652;6864363;73;Place de Budapest
+place;650664;6865041;92;Place de Clichy
+place;650695;6858154;5;Place Ambroise Croizat
+place;650711;6863529;54;Place Henri Salvador
+place;650746;6864063;24;Place Georges Berry
+place;650763;6860734;34;Place Pierre Lafue
+place;650777;6860418;5;Place Pablo Picasso
+place;650781;6864894;28;Place Lili et Nadia Boulanger
+place;650790;6859671;5;Place Gilbert Privat
+place;650808;6863258;131;Place Vendôme
+place;650822;6861543;65;Place Michel Debré
+place;650846;6860609;48;Place Laurent Terzieff et Pascale de Boysson
+place;650882;6861413;16;Place Mireille et Jacques Renouvin
+place;650896;6863736;60;Place Charles Garnier
+place;650898;6866051;5;Place Mohamed Lakhdar Toumi
+place;650908;6858401;52;Place Jules Hénaffe
+place;650923;6866438;22;Place Noël Veg
+place;650953;6863868;75;Place Diaghilev
+place;650959;6865861;42;Place Jacques Froment
+place;650983;6858836;5;Place des Droits de l'Enfant
+place;650983;6864275;130;Place d'Estienne d'Orves
+place;651020;6863619;135;Place de l'Opéra
+place;651043;6865064;49;Place Blanche
+place;651054;6857195;109;Place Marcel Cachin
+place;651060;6863782;55;Place Jacques Rouché
+place;651065;6861707;51;Place du Québec
+place;651076;6861760;28;Place Jean-Paul Sartre-Simone de Beauvoir
+place;651094;6863871;58;Place Théophile Bader
+place;651100;6861415;116;Place Saint-Sulpice
+place;651100;6865789;38;Place Nattier
+place;651108;6861777;58;Place Juliette Gréco
+place;651147;6862585;56;Place du Carrousel
+place;651156;6864869;15;Place André Breton
+place;651158;6861690;28;Place Jacques Copeau
+place;651165;6862227;71;Place Justin Godart
+place;651168;6863411;31;Place Gaillon
+place;651190;6865318;20;Place Anne-Marie Carrière
+place;651233;6862845;85;Place André Malraux
+place;651240;6861446;25;Place August Strindberg
+place;651255;6861652;43;Place d'Acadie
+place;651256;6863855;30;Place Adrien Oudin
+place;651268;6864726;25;Place Juliette Drouet
+place;651272;6862170;42;Place Mahmoud Darwich
+place;651292;6859565;48;Place de l'Île de Sein
+place;651292;6862528;248;Cour Napoléon
+place;651292;6862777;59;Place Colette
+place;651293;6860251;63;Place Camille Jullian
+place;651343;6862707;66;Place du Palais Royal
+place;651345;6860688;68;Place André Honnorat
+place;651345;6863053;21;Place Mireille
+place;651363;6862150;86;Place de l'Institut
+place;651365;6862821;77;Cour d'Honneur
+place;651375;6864101;5;Place Alain Goldmann
+place;651379;6862858;69;Galerie d'Orléans
+place;651380;6860380;28;Place Ernest Denis
+place;651394;6861246;23;Place Pierre Dux
+place;651397;6858512;70;Place Mohamed Bouazizi
+place;651397;6864597;46;Place Gustave Toudouze
+place;651407;6864898;81;Place Pigalle
+place;651412;6866878;28;Place Françoise Dorléac
+place;651417;6865699;46;Place Claude Nougaro
+place;651429;6861353;5;Place Yves Bonnefoy
+place;651434;6864002;30;Place Jacob Kaplan
+place;651440;6864754;17;Place Gabriel Kaspereit
+place;651444;6858687;87;Place Eugène Claudius-Petit
+place;651445;6865306;48;Place Émile Goudeau
+place;651464;6865594;21;Place Dalida
+place;651472;6862463;155;Cour Carrée
+place;651473;6861302;71;Place de l'Odéon
+place;651475;6861205;42;Place Paul Claudel
+place;651486;6865144;5;Place des Abbesses
+place;651517;6858479;5;Place Jacques Debû-Bridel
+place;651524;6861554;80;Place Henri Mondor
+place;651529;6863754;37;Place Daniel Iffla-Osiris
+place;651537;6865389;69;Place Jean-Baptiste Clément
+place;651576;6862786;49;Place du Lieutenant Henri Karcher
+place;651579;6865896;50;Place Robert Verdier
+place;651594;6864192;57;Place Kossuth
+place;651602;6865731;28;Place Suzanne Denglos-Fau
+place;651629;6860292;65;Place Alphonse Laveran
+place;651630;6865710;17;Placette Montéhus
+place;651632;6864710;27;Place Lino Ventura
+place;651646;6862102;47;Place du Pont Neuf - Christo et Jeanne Claude
+place;651649;6863133;54;Place des Petits Pères
+place;651661;6865369;39;Place du Tertre
+place;651674;6858706;11;Place Alice et Mathieu Dubois
+place;651694;6862737;43;Place des Deux Écus
+place;651704;6865392;22;Place Jean Marais
+place;651748;6865016;28;Place Charles Dullin
+place;651756;6862029;86;Place Dauphine
+place;651759;6866318;27;Place Nilda Fernández
+place;651763;6862576;6;Place Paul et Marcelle Vergara
+place;651771;6864329;20;Place José Rizal
+place;651787;6861647;53;Place Saint-André des Arts
+place;651820;6866137;34;Place Charles Bernard
+place;651857;6861692;115;Place Saint-Michel
+place;651876;6866873;137;Place Django Reinhardt
+place;651879;6863201;43;Place Ghislaine Dupont-Claude Verlon-Camille Lepage
+place;651916;6860779;35;Place de l'Estrapade
+place;651927;6866249;18;Place Michel Petrucciani
+place;651945;6862754;58;Place René Cassin
+place;651947;6866609;52;Place des Tirailleurs Sénégalais
+place;651948;6858829;24;Place Milena Salvini
+place;651952;6866038;58;Place Jules Joffrin
+place;651958;6865269;17;Place Louise Blanquart
+place;651961;6862581;41;Place Maurice Quentin
+place;651968;6865657;39;Place Jean Gabin
+place;651994;6860885;201;Place du Panthéon
+place;652002;6860429;24;Place Alfred Kastler
+place;652011;6865837;27;Place Aminadabu Birara
+place;652018;6864595;30;Place Georges Enesco
+place;652048;6860440;20;Place Hubert Curien
+place;652062;6866400;63;Place Albert Kahn
+place;652067;6859400;22;Place Claude Bourdet
+place;652073;6862611;5;Patio Pina Bausch
+place;652094;6862364;44;Place Sainte-Opportune
+place;652109;6860927;35;Place Sainte-Geneviève
+place;652112;6862142;53;Place du Châtelet
+place;652114;6864265;39;Place Chavarche et Arpik Missakian
+place;652134;6861906;86;Place Louis Lépine
+place;652141;6860698;22;Place Emmanuel Levinas
+place;652141;6860947;17;Place de l'Abbé Basset
+place;652152;6860402;25;Place Lucien Herr
+place;652157;6857445;104;Place Henri Barbusse
+place;652157;6862494;90;Place Joachim Du Bellay
+place;652162;6859185;5;Place de la Bergère d'Ivry
+place;652162;6861683;146;Parvis Notre-Dame - Place Jean-Paul II
+place;652173;6865344;32;Place Jeanne Bohec
+place;652187;6861002;23;Place Jacqueline de Romilly
+place;652188;6858802;5;Place de la Commune de Paris
+place;652195;6861311;79;Place Maubert
+place;652197;6867199;66;Place Debain
+place;652209;6863198;5;Place Pierre Lazareff
+place;652212;6862990;39;Place Goldoni
+place;652225;6865801;32;Place Claude Moncorgé
+place;652241;6864572;5;Place Garbis Aprikian
+place;652309;6865456;52;Place du Château Rouge
+place;652317;6861454;21;Place Jacques Duhamel
+place;652324;6860045;47;Place Claude Sautet
+place;652324;6864346;27;Place du 8 Novembre 1942
+place;652345;6862426;64;Place Edmond Michelet
+place;652355;6860241;33;Place Bernard Halpern
+place;652356;6862346;16;Place Marguerite Porete
+place;652376;6865157;19;Place de l'Assommoir
+place;652377;6859436;37;Place en Hommage aux Femmes Victimes de Violences
+place;652400;6861077;29;Place Josette et Maurice Audin
+place;652412;6862360;79;Place Igor Stravinsky
+place;652429;6860519;64;Place Monge
+place;652433;6862511;158;Place Georges Pompidou
+place;652436;6866154;19;Place Cécile Brunschvicg
+place;652442;6860695;12;Place Benjamin Fondane
+place;652446;6859084;25;Place André et Françoise Trannoy
+place;652450;6864385;70;Place Franz Liszt
+place;652470;6858825;44;Place Paul Verlaine
+place;652481;6857800;53;Place Hrant Dink
+place;652510;6864693;56;Place de Roubaix
+place;652515;6865187;24;Place des Chibanis et des Chibanias
+place;652536;6858704;32;Place Lucien Désandré
+place;652537;6861699;21;Place Louis Aragon
+place;652592;6858330;5;Place Jean delay
+place;652630;6858816;5;Place André Masson
+place;652630;6864485;61;Place de Valenciennes
+place;652642;6862207;15;Place des Émeutes de Stonewall
+place;652654;6860870;99;Place Jussieu
+place;652668;6861809;24;Place Pierre Kauffmann
+place;652673;6859154;5;Place Henri Langlois
+place;652692;6865202;33;Place Cheikha Remitti
+place;652693;6859533;5;Place Artemisia Gentileschi
+place;652705;6861781;74;Place Marie-Claude Vaillant-Couturier et Pierre Villon
+place;652711;6865801;70;Place Louis Baillot
+place;652720;6863018;5;Place Pan Yuliang
+place;652737;6858137;5;Place des 44 Enfants d'Izieu
+place;652764;6860170;39;Place de l'Émir Abd el-Kader
+place;652764;6861188;73;Place Mohammed V
+place;652774;6857130;79;Place Jean Jaurès
+place;652799;6863018;31;Place Théodor Herzl
+place;652810;6861721;167;Place du Bataillon Français de l'Onu en Corée
+place;652816;6857249;28;Place des Combattants
+place;652827;6862607;18;Place Renée Vivien
+place;652885;6863071;31;Place Bernard Lazare
+place;652895;6862546;21;Place Patrice Chéreau
+place;652928;6863644;23;Place Tony Dreyfus
+place;652938;6862264;21;Place Monique Antoine
+place;652997;6864256;216;Place du 11 Novembre 1918
+place;653014;6863364;56;Place Johann Strauss
+place;653027;6866334;115;Place du Professeur Muhammad Yunus
+place;653030;6861895;32;Place des Combattantes et Combattants du Sida
+place;653035;6864146;56;Place Madeleine Braun
+place;653125;6863642;98;Place Jacques Bonsergent
+place;653137;6862033;5;Place Shimon Peres
+place;653143;6865346;65;Place des Messageries de l'Est
+place;653144;6865894;42;Place de Torcy
+place;653160;6863140;41;Place Élisabeth Dmitrieff
+place;653204;6864926;46;Place Jan Karski
+place;653220;6864682;38;Place Dulcie September
+place;653247;6861373;79;Place du Père Teilhard de Chardin
+place;653262;6861281;60;Cour de l'Île Louviers
+place;653279;6862940;34;Place Nathalie Lemel
+place;653293;6860159;212;Cour Saint-Louis
+place;653332;6864247;82;Place Raoul Follereau
+place;653343;6863246;202;Place de la République
+place;653347;6858131;5;Place de Vénétie
+place;653369;6860649;133;Place Valhubert
+place;653390;6860094;104;Cour Mazarin
+place;653392;6862935;47;Place Olympe de Gouges
+place;653407;6858966;5;Place Nationale
+place;653422;6860013;105;Cour Sainte-Claire
+place;653425;6857858;5;Place de Port-au-Prince
+place;653452;6861931;5;Place des Vosges
+place;653474;6858835;5;Place du Docteur Navarre
+place;653527;6860943;47;Place Philippe de Broca
+place;653544;6860819;5;Place Mazas
+place;653545;6863811;25;Place du Docteur Alfred Fournier
+place;653565;6862731;41;Square Pasdeloup
+place;653597;6859087;5;Place Jeanne d'Arc
+place;653624;6864245;32;Place Angélique du Coudray
+place;653650;6867245;135;Place des Métiers
+place;653662;6858758;25;Place du Professeur Christian Cabrol
+place;653669;6864393;27;Place Robert Desnos
+place;653684;6861592;159;Place de la Bastille
+place;653691;6864173;39;Place Simon et Cyla Wiesenthal
+place;653699;6858862;5;Place Serge Poliakoff
+place;653715;6863134;45;Place Darno Maffini
+place;653792;6865028;126;Place de la Bataille de Stalingrad
+place;653815;6864407;118;Place du Colonel Fabien
+place;653841;6859242;5;Place de l'Escadrille Normandie-Niémen
+place;653852;6857145;108;Place du Général de Gaulle
+place;653860;6859024;31;Place Jean de Bueil
+place;653866;6866797;145;Place Charles Tillon
+place;653892;6859630;5;Place Tina Turner
+place;653896;6863095;83;Place de la Fontaine Timbaud
+place;653909;6857998;5;Place du Docteur Yersin
+place;653943;6860815;5;Place des Combattants en Afrique du Nord
+place;653978;6860754;93;Place Louis Armand
+place;653979;6863971;29;Place Sainte-Marthe
+place;653998;6859684;5;Place Jean Vilar
+place;654069;6857810;79;Place Jean Ferrat
+place;654072;6858761;5;Place Bv/13
+place;654111;6857902;39;Place Allain Leprest
+place;654139;6859216;5;Place Jean-Michel Basquiat
+place;654162;6860972;5;Place du 19 Mars 1962
+place;654246;6860760;185;Place Henri Frenay
+place;654318;6863955;33;Place Henri Fiszbin
+place;654320;6863778;39;Place du Général Ingold
+place;654359;6861173;110;Place d'Aligre
+place;654399;6858928;40;Place Robert Antelme
+place;654415;6863484;34;Place Marek Edelman
+place;654421;6865610;47;Place de l'Édit de Nantes
+place;654444;6860874;35;Place Ady et Gilberte Steg
+place;654449;6862066;56;Place du Père Chaillet
+place;654478;6864228;5;Place Madeleine Riffaud
+place;654491;6860185;100;Place du Bataillon du Pacifique
+place;654518;6862181;146;Place Léon Blum
+place;654522;6858740;5;Place Aurélie Nemours
+place;654563;6858607;5;Place Farhat Hached
+place;654573;6862269;37;Place Hubertine Auclert
+place;654639;6859885;5;Place Léonard Bernstein
+place;654649;6863853;26;Place Fréhel
+place;654652;6858692;5;Place Paul Ricœur
+place;654672;6863574;52;Place Alphonse Allais
+place;654690;6864906;51;Place Roger Madec
+place;654695;6859896;97;Place Ginette Hamelin
+place;654699;6858656;28;Place Keith Haring
+place;654704;6860383;5;Place Doris Lessing
+place;654717;6861294;22;Place du Docteur Antoine Béclère
+place;654752;6863152;48;Place Jean Ferrat
+place;654765;6861319;105;Place Mireille Havet
+place;654768;6866127;63;Place de l'Argonne
+place;654826;6860411;5;Place Gertrude Stein
+place;654829;6857115;71;Place Voltaire
+place;654840;6861279;25;Place Marie-Louise Dugès-Lachapelle
+place;654936;6860430;65;Place Moussa et Odette Abadi
+place;654941;6859173;5;Place Saint-Estèphe
+place;654941;6864355;18;Place Hannah Arendt
+place;654946;6867187;73;Place du 19 Mars 1962
+place;654948;6864967;5;Place Jacques Féron
+place;654956;6863320;41;Place Maurice Chevalier
+place;654996;6859740;5;Place Lachambeaudie
+place;655000;6865064;31;Place Francis Poulenc
+place;655024;6860915;26;Place Jean Lauprêtre
+place;655028;6859325;90;Place des Vins de France
+place;655104;6863330;27;Place de Ménilmontant
+place;655116;6862743;56;Place Auguste Métivier
+place;655117;6863410;29;Place des Sources du Nord
+place;655183;6867097;27;Place aux Femmes
+place;655222;6860637;46;Place Sarah Monod
+place;655253;6863913;58;Place Henri Malberg
+place;655267;6857296;67;Place Marcel Cachin
+place;655327;6862942;33;Place Joseph Epstein
+place;655332;6863072;45;Place Henri Matisse
+place;655334;6857359;32;Place Oum Kalthoum
+place;655372;6861503;18;Place Marie-José Nicoli
+place;655420;6864126;22;Place Martine Durlach
+place;655423;6865692;166;Place de la Fontaine aux Lions
+place;655451;6857174;5;Place Oum Kalthoum
+place;655469;6863655;57;Place du Guignier
+place;655572;6864273;173;Place des Fêtes
+place;655606;6862935;68;Place Martin Nadaud
+place;655658;6860115;123;Place Félix Eboué
+place;655669;6861096;250;Place de la Nation
+place;655766;6857334;74;Place de l'Insurrection d'Août 1944
+place;655793;6866747;27;Place de la Gare de Marchandises
+place;655799;6866770;45;Place Jean Moulin
+place;655862;6859219;5;Place Lise et Artur London
+place;655868;6861008;57;Place de l'Île de la Réunion
+place;655880;6861124;58;Place des Antilles
+place;655922;6866446;50;Place Jean-Baptiste Belley
+place;655993;6860159;27;Place sans Nom
+place;656005;6862837;37;Place Émile Landrin
+place;656050;6861913;72;Place de la Réunion
+place;656051;6864531;57;Place Charles Monselet
+place;656073;6866543;63;Place du Président Salvador Allende
+place;656086;6864989;16;Place Giengen sur Brenz
+place;656124;6866109;58;Place Olympe de Gouges
+place;656134;6857693;74;Place Marguerite Deshaies
+place;656225;6857637;68;Place Lise Meitner
+place;656242;6864940;52;Place du Général Leclerc
+place;656275;6864130;32;Place de Flore
+place;656298;6860151;24;Place Yvette Vincent-Alleaume
+place;656340;6863595;5;Place François Béranger
+place;656363;6862924;56;Place Édith Piaf
+place;656416;6862273;20;Place des Grès
+place;656443;6863073;41;Place Octave Chanute
+place;656506;6859626;100;Place Édouard Renard
+place;656534;6862195;48;Square des Cardeurs
+place;656554;6862094;60;Place Bilal Berreni
+place;656565;6865098;26;Place Jean Jaurès
+place;656592;6862942;62;Place Sully Lombard
+place;656644;6864369;96;Place du Maquis du Vercors
+place;656696;6864860;124;Place Séverine
+place;656704;6861896;23;Place Marie de Miribel
+place;656708;6859916;24;Place Antoine Furetière
+place;656746;6857441;65;Place du Confluent France-Chine
+place;656830;6864596;71;Place Léon Blum
+place;656850;6857349;31;Place du 19 Mars 1962
+place;656927;6865050;67;Place de la Société des Auteurs
+place;656939;6864467;26;Place Marie Trintignant
+place;656957;6858140;36;Place Aristide Briand
+place;656960;6864591;23;Place des Sources du Nord
+place;656965;6866021;125;Place de l'Église
+place;656969;6858057;61;Place Ramon
+place;657017;6858092;50;Place de l'Église
+place;657118;6857914;31;Place Arthur Dussault
+place;657130;6864034;46;Place du Vel d'Hiv
+place;657154;6864552;35;Place du Colonel Fabien
+place;657181;6859950;52;Place de la Libération
+place;657208;6858072;43;Place Henri IV
+place;657216;6861465;5;Place Hannah Arendt
+place;657242;6863337;109;Place de l'Hôtel de Ville
+place;657251;6863330;102;Place Salvador Allende
+place;657266;6861210;25;Place Emma Couriau
+place;657268;6860872;73;Place du Général Leclerc
+place;657293;6866258;73;Place Cécile Brunschvicg
+place;657316;6860522;70;Place Charles Digeon
+place;657389;6863274;51;Place du Centre
+place;657442;6860865;28;Place de la Prévoyance
+place;657465;6866289;57;Place Johan Barthold Jongkind
+place;657497;6865076;47;Place Pierre Brossolette
+place;657544;6863519;53;Place du 11 Novembre 1918
+place;657593;6857751;5;Place du Cadran
+place;660230;6857471;35;Place Curtarolo
+place;660580;6857710;55;Place des Canadiens
+place;660587;6857801;39;Place Uranie
+post;645474;6860125;5;Poste de Paris - Parc des Princes
+post;645624;6866832;61;Poste de Courbevoie - Aristide Briand
+post;645816;6861208;5;Poste de Paris - Auteuil
+post;646043;6859155;5;Poste d'Issy-les-Moulineaux - Forum Seine
+post;646302;6867310;23;Poste de Courbevoie - Bécon
+post;646367;6858375;44;Poste d'Issy-les-Moulineaux - Centre
+post;646490;6857084;21;Poste de Clamart - la Fourche
+post;646528;6865776;80;Poste de Neuilly-sur-Seine - Bineau
+post;646589;6864884;56;Poste de Neuilly-sur-Seine - Sablons
+post;646814;6862600;5;Poste de Paris - Muette
+post;646827;6861621;5;Poste de Paris - la Fontaine
+post;646904;6862114;53;Poste de Paris - Passy
+post;647005;6859292;5;Poste de Paris - le Spot
+post;647130;6858880;36;Poste d'Issy-les-Moulineaux - Corentin Celton
+post;647210;6866368;119;Poste de Levallois-Perret - Principale
+post;647334;6863356;5;Poste de Paris - Victor Hugo
+post;647448;6866809;5;Poste de Levallois-Perret - Front de Seine
+post;647514;6860981;5;Poste de Paris - Beaugrenelle
+post;647590;6859746;5;Poste de Paris - Desnouettes
+post;647666;6860381;5;Poste de Paris - Boucicaut
+post;647673;6864330;5;Poste de Paris - Grande Armée
+post;647715;6862996;5;Poste de Paris - Trocadéro
+post;647898;6865098;25;Poste de Paris - Gouvion Saint-Cyr
+post;647903;6861150;5;Poste de Paris - Lourmel
+post;647912;6858085;29;Poste de Vanves - Hôtel de Ville
+post;647913;6866154;35;Poste de Levallois-Perret - Wilson
+post;648073;6861576;5;Poste de Paris - Dupleix
+post;648212;6858612;5;Poste de Vanves - Plateau
+post;648262;6864669;5;Poste de Paris - Ternes
+post;648324;6865891;35;Poste de Levallois-Perret - Eiffel
+post;648408;6859876;5;Poste de Paris - Convention
+post;648435;6859075;5;Poste de Paris - Georges Brassens
+post;648440;6860762;5;Poste de Paris - Saint-Lambert
+post;648684;6858227;62;Poste de Malakoff - Centre Principale
+post;648700;6862291;5;Poste de Paris - Champ de Mars
+post;648725;6864000;5;Poste de Paris - Chambre de Commerce
+post;648858;6865030;62;Poste de Paris - Wagram
+post;648991;6859653;5;Poste de Paris - Vouillé
+post;648992;6867108;50;Poste de Clichy Principale
+post;648996;6860817;116;Poste de Paris - François Bonvin
+post;649114;6861949;69;Poste de Paris - École Militaire
+post;649132;6860379;5;Poste de Paris - Volontaires
+post;649228;6859053;5;Poste de Paris - Plaisance
+post;649270;6863628;5;Poste de Paris - Colisée
+post;649666;6863927;5;Poste de Paris - La Boétie
+post;649680;6865114;5;Poste de Paris - Debussy
+post;649698;6864573;5;Poste de Paris - Monceau
+post;649747;6858623;5;Poste de Paris - Brune
+post;649827;6860385;114;Poste de Paris - Bienvenüe
+post;649865;6866938;33;Poste de Clichy - Victor Hugo
+post;649887;6859615;5;Poste de Paris - Pernety
+post;649967;6857458;54;Poste de Montrouge - Verdier Principale
+post;650052;6862096;5;Poste de Paris - Rodin-Orsay
+post;650078;6865879;5;Poste de Paris - Brochant
+post;650118;6861056;119;Poste de Paris - Cherche-Midi
+post;650199;6865134;5;Poste de Paris - Batignolles
+post;650224;6859064;5;Poste de Paris - Alésia
+post;650381;6864103;5;Poste de Paris - Saint-Lazare
+post;650404;6860712;5;Poste de Paris - Littré
+post;650481;6857129;34;Poste de Montrouge - Vache Noire
+post;650520;6858281;5;Poste de Paris - Porte d'Orléans
+post;650542;6859686;5;Poste de Paris - Daguerre
+post;650542;6861936;5;Poste de Paris - Raspail
+post;650622;6865927;37;Poste de Paris - Guy Môquet
+post;650624;6863815;29;Poste de Paris - Madeleine
+post;650710;6862336;5;Poste de Paris - Caisse des Dépôts
+post;650794;6863418;5;Poste de Paris - Capucines
+post;650802;6865050;5;Poste de Paris - Place Clichy
+post;650881;6859305;5;Poste de Paris - Denfert-Rochereau
+post;651014;6860285;5;Poste de Paris - Observatoire
+post;651018;6861614;5;Poste de Paris - Saint-Germain-des-Prés
+post;651090;6857222;20;Poste de Gentilly - Chaperon Vert
+post;651170;6864991;5;Poste de Paris - Pigalle
+post;651214;6865964;5;Poste de Paris - Vauvenargues
+post;651276;6864306;5;Poste de Paris - Trinité
+post;651339;6866724;5;Poste de Paris-Bichat
+post;651346;6861245;5;Poste de Paris - Médicis
+post;651382;6863775;5;Poste de Paris - Haussmann
+post;651523;6865109;5;Poste de Paris - Abbesses
+post;651625;6861573;5;Poste de Paris - Odéon
+post;651700;6863519;5;Poste de Paris - Bourse
+post;651724;6858104;5;Poste de Paris - Montsouris
+post;651733;6865995;64;Poste de Paris - Montmartre
+post;651811;6862951;5;Poste de Paris - Louvre
+post;651843;6860340;5;Poste de Paris - Feuillantines
+post;651960;6866311;5;Poste de Paris - Duhesme
+post;651980;6858643;5;Poste de Paris - Butte aux Cailles
+post;651981;6864751;5;Poste de Paris - Turgot
+post;652022;6863229;5;Poste de Paris - Sentier
+post;652049;6864198;5;Poste de Paris - Montholon
+post;652066;6862362;5;Poste de Paris - Châtelet
+post;652191;6857373;38;Poste de Gentilly
+post;652284;6865519;5;Poste de Paris - Château Rouge
+post;652326;6860401;71;Poste de Paris - Mouffetard
+post;652374;6865172;12;Poste de Paris-la Goutte d'Or
+post;652385;6863570;5;Poste de Paris - Bonne Nouvelle
+post;652428;6866134;5;Poste de Paris - Boinod
+post;652479;6862072;5;Poste de Paris - Hôtel de Ville
+post;652496;6861048;5;Poste de Paris - Jussieu
+post;652503;6859722;5;Poste de Paris - Gobelins
+post;652608;6863157;5;Poste de Paris - Arts et Métiers
+post;652794;6858510;5;Poste de Paris - Moulin de la Pointe
+post;652809;6863794;58;Poste de Paris - Saint-Laurent
+post;652816;6857175;32;Poste du Kremlin-Bicêtre
+post;652816;6858929;80;Poste de Paris - Italie
+post;652971;6866662;5;Poste de Paris - Porte de la Chapelle
+post;653001;6862690;5;Poste de Paris - Archives
+post;653039;6865793;5;Poste de Paris - Marx Dormoy
+post;653097;6857843;5;Poste de Paris - Masséna
+post;653109;6863018;5;Poste de Paris - Temple
+post;653147;6864254;5;Poste de Paris - Magenta
+post;653152;6862099;5;Poste de Paris - le Marais
+post;653249;6865151;24;Poste de Paris - Philippe de Girard
+post;653260;6858397;5;Poste de Paris - Olympiades
+post;653422;6864705;5;Poste de Paris - Louis Blanc
+post;653469;6863505;60;Poste de Paris - Canal Saint-Martin
+post;653517;6861648;5;Poste de Paris - Bastille
+post;653592;6859126;5;Poste de Paris - Jeanne d'Arc
+post;653813;6866804;5;Poste de Paris - Porte d'Aubervilliers
+post;653831;6859490;5;Poste de Paris - Station F
+post;653891;6862698;5;Poste de Paris - Richard Lenoir
+post;653948;6863429;5;Poste de Paris - Goncourt
+post;654031;6866663;5;Poste de Paris - Macdonald
+post;654064;6863989;5;Poste de Paris - Sambre-et-Meuse
+post;654073;6865597;5;Poste de Paris - Orgues de Flandre
+post;654074;6860856;5;Poste de Paris - Gare de Lyon
+post;654075;6862159;5;Poste de Paris - Popincourt
+post;654091;6865064;5;Poste de Paris - Jaurès
+post;654129;6861279;5;Poste de Paris - Faubourg Saint-Antoine-Crozatier
+post;654147;6858530;5;Poste de Paris - Patay
+post;654160;6857744;49;Poste d'Ivry-sur-Seine - Petit Ivry
+post;654365;6863597;5;Poste de Paris - Belleville
+post;654382;6863063;5;Poste de Paris - Saint-Maur
+post;654387;6859052;5;Poste de Paris - Rive Gauche
+post;654434;6866050;5;Poste de Paris - Ourcq
+post;654440;6862328;5;Poste de Paris - Parmentier
+post;654582;6860955;47;Poste de Paris - Crozatier
+post;654624;6865001;5;Poste de Paris - Laumière
+post;654705;6861614;5;Poste de Paris - Faidherbe
+post;654764;6857261;70;Poste d'Ivry-sur-Seine Principale
+post;654792;6863257;5;Poste de Paris - Ménilmontant
+post;654871;6862123;5;Poste de Paris - Mercœur
+post;654884;6864046;30;Poste de Paris - Simon Bolivar
+post;655006;6867047;5;Poste d'Aubervilliers - Quatre Chemins
+post;655020;6860882;5;Poste de Paris - Reuilly
+post;655168;6861490;5;Poste de Paris - Sainte-Marguerite
+post;655285;6865559;5;Poste de Paris - Parc de la Villette
+post;655313;6865095;5;Poste de Paris - Buttes Chaumont
+post;655438;6859812;5;Poste de Paris - Brèche aux Loups
+post;655510;6860149;5;Poste de Paris - Daumesnil
+post;655531;6867131;5;Poste de Pantin - Quatre Chemins
+post;655539;6864365;5;Poste de Paris - Place des Fêtes
+post;655678;6863344;5;Poste de Paris - Pyrénées
+post;655803;6857685;43;Poste d'Ivry-sur-Seine - Port
+post;655824;6862921;5;Poste de Paris - Place Gambetta
+post;655847;6860093;5;Poste de Paris - Tahiti
+post;655946;6863821;5;Poste de Paris - Télégraphe
+post;656037;6860887;5;Poste de Paris - Picpus
+post;656076;6861520;5;Poste de Paris - Buzenval
+post;656189;6862248;5;Poste de Paris - Charonne
+post;656366;6864284;5;Poste de Paris - les Tourelles
+post;656391;6859975;5;Poste de Paris - Porte Dorée
+post;656428;6862909;5;Poste de Paris - Édith Piaf
+post;656459;6865884;35;Poste de Pantin Principale
+post;656597;6861954;5;Poste de Paris - Saint-Blaise
+post;656607;6865103;38;Poste du Pré-Saint-Gervais
+post;656612;6863401;5;Poste de Paris - Saint-Fargeau
+post;656730;6860842;5;Poste de Paris - Soult
+post;657057;6857942;22;Poste de Charenton-le-Pont
+post;657209;6864550;32;Poste des Lilas
+post;657296;6861596;26;Poste de Montreuil - Bas Montreuil
+post;657297;6860208;37;Poste de Saint-Mandé
+post;657333;6863169;5;Poste de Bagnolet Principale
+post;657439;6857323;5;Poste de Maisons-Alfort - École Vétérinaire
+post;657555;6857732;5;Poste de Saint-Maurice
+square;645037;6860389;273;Jardin Guilbaud
+square;645131;6862966;5;Jardin Shakespeare
+square;645148;6861004;255;Jardin des Serres d'Auteuil
+square;645306;6859810;157;Square Roger Coquoin
+square;645354;6860034;5;Jardin Octave Mirbeau
+square;645367;6860952;178;Square du Tchad
+square;645371;6861082;204;Square des Poètes
+square;645388;6859633;66;Square Pierre de Coubertin
+square;645610;6857602;41;Square Fragonard
+square;645621;6865750;85;Jardin du Temple de l'Amour
+square;645624;6861948;5;Pelouse Henri Sérandour
+square;645627;6865603;45;Square d'Eau Albienne
+square;645684;6861458;72;Square Alfred Capus
+square;645788;6861696;73;Square Tolstoï
+square;645877;6862171;5;Square de Passy
+square;645890;6861938;73;Square Henry Bataille
+square;645943;6866613;74;Square Nokovitch
+square;646018;6857048;30;Square Condorcet
+square;646100;6858076;52;Jardin Delphine Boulay
+square;646103;6862428;70;Square des Écrivains Combattants Morts Pour la France
+square;646106;6859053;68;Square Louis Blériot
+square;646139;6867008;29;Square Anatole France
+square;646174;6866202;48;Square François d'Humières et des Compagnons de la Libération
+square;646189;6858952;46;Square Alberto Santos-Dumont
+square;646205;6866826;36;Square du Cayla
+square;646232;6865642;88;Square Martial Massiani
+square;646247;6858845;30;Square Léon Zack
+square;646298;6866974;74;Jardin aux Papillons
+square;646308;6862868;5;Square Alexandre 1er de Yougoslavie
+square;646312;6858307;83;Square de Weiden
+square;646337;6866180;31;Square du Pont Bineau
+square;646343;6867131;62;Square Villebois-Mareuil
+square;646381;6858697;20;Square du Gouverneur Général Éboué
+square;646397;6862395;530;Jardin du Ranelagh
+square;646398;6866553;116;Square Alfred Sisley
+square;646418;6858721;31;Square de Macerata
+square;646422;6857644;43;Jardin Japonais d'Ichikawa
+square;646441;6867138;34;Square Volta
+square;646461;6865258;43;Square Jean Mermoz
+square;646464;6866420;60;Jardin Jacques Prévert
+square;646473;6861692;91;Jardin Christiane Desroches-Noblecourt
+square;646497;6865237;22;Square Amiral Fournier
+square;646512;6863244;101;Square Claude Debussy
+square;646558;6861517;5;Jardin de la Fondation d'Auteuil
+square;646575;6859960;259;Square Carlo Sarrabezolles
+square;646592;6858549;30;Square du Capitaine Alfred Dreyfus
+square;646611;6867267;109;Square de l'Étendard
+square;646623;6863439;109;Jardin du Général Anselin
+square;646624;6865131;42;Jardin Jeanne d'Arc
+square;646648;6863478;107;Square Robert Schuman
+square;646653;6865480;108;Sq Beloeil
+square;646686;6863307;234;Square Jan Doornik
+square;646762;6863463;5;Jardin Maurice Barlier
+square;646806;6866454;80;Square René Cassin
+square;646814;6863755;103;Jardin de la Place du Maréchal de Lattre de Tassigny
+square;646820;6861540;133;Square Henri Collet
+square;646825;6863007;94;Square Lamartine
+square;646839;6866037;66;Square Philippe de Vogüé
+square;646842;6860625;5;Jardin des Cévennes
+square;646845;6867148;83;Square Jean Mermoz
+square;646918;6860851;40;Jardin des Mères et Grands-Mères de la Place de Mai
+square;646927;6860040;164;Jardin Sous-Lieutenante Eugénie-Malika Djendi
+square;646962;6859021;145;Jardin de la Cour d'Honneur
+square;646989;6865411;80;Square Daniel Rops
+square;646994;6866580;90;Square Jean de Grissac
+square;647010;6863823;5;Pelouse Pierre Brossolette
+square;647015;6865286;63;Square Alfred de Musset
+square;647022;6867099;42;Jardin Adélaïde
+square;647041;6864158;75;Square Anna de Noailles
+square;647085;6863763;5;Pelouse Jean Seberg
+square;647106;6860330;151;Jardin Caroline Aigle
+square;647112;6858340;160;Square de l'Abbé Derry
+square;647125;6863840;5;Pelouse Marie-France Pisier
+square;647143;6860088;152;Square Jean Cocteau
+square;647149;6866436;55;Square Baudin
+square;647154;6865899;57;Square Jean-Pierre Gratzer
+square;647179;6857141;39;Square de Soweto
+square;647192;6860689;5;Square Paul Gilot
+square;647199;6863779;5;Pelouse Nina Berberova
+square;647227;6857060;64;Square Malleret-Joinville
+square;647241;6857148;88;Square Romain Rolland
+square;647277;6864305;333;Square Alexandre et René Parodi
+square;647299;6859919;5;Jardin du Grand Pavois
+square;647319;6863802;5;Pelouse Ingrid Bergman
+square;647335;6866520;84;Square Mathilde Girault
+square;647347;6864988;72;Square du Cardinal Petit-de-Julleville
+square;647355;6860144;5;Square Rosalind Franklin
+square;647405;6865062;92;Square Lucien Fontanarosa
+square;647436;6859641;5;Square Marin la Meslée
+square;647449;6860454;5;Jardin Marguerite Boucicaut
+square;647477;6864896;66;Square Marguerite Long
+square;647515;6859519;129;Jardin Élisabeth Boselli
+square;647528;6866686;71;Square des Justes
+square;647544;6865237;85;Square Jacques Audiberti
+square;647572;6860358;138;Square Duranton
+square;647592;6861454;5;Square Bela Bartok
+square;647597;6863914;5;Pelouse Isabelle Eberhardt
+square;647608;6861218;115;Square Pablo Casals
+square;647609;6866911;49;Square Léon Jamin
+square;647650;6862638;5;Square de Yorktown
+square;647653;6865458;37;Square Chaptal
+square;647667;6865522;60;Square Danton
+square;647673;6861719;5;Square de la Place des Martyrs Juifs du Vélodrome d'Hiver
+square;647755;6857973;34;Square Jean Monnet
+square;647799;6861729;5;Jardin des Enfants du Vél' d'Hiv'
+square;647834;6865468;108;Jardin Lily Laskine
+square;647848;6858119;74;Square François Mitterrand
+square;647872;6862597;533;Jardins du Trocadéro
+square;647873;6865405;89;Square Auguste Balagny
+square;647875;6866648;32;
+square;647876;6860678;154;Square Violet
+square;647938;6865360;74;Square de l'Amérique Latine
+square;647941;6859867;150;Square du Clos Feuquières
+square;647944;6865456;62;Square du Caporal Peugeot
+square;647966;6858099;75;Square du Carrefour de l'Insurrection
+square;647970;6866482;40;Square Camille Pelletan
+square;647973;6864952;92;Square Olave et Robert Baden-Powell
+square;648002;6860217;129;Square Marie Poussepin
+square;648030;6865742;59;Square Trébois
+square;648035;6858516;95;Square Étienne Jarrousse
+square;648099;6865735;47;Square Wilson
+square;648102;6866454;105;Square Marjolin
+square;648107;6858951;114;Square de la Porte de la Plaine
+square;648110;6860786;127;Square Yvette Chauviré
+square;648115;6859629;163;Jardin de l'Hôpital de Vaugirard
+square;648147;6858083;86;Square des Combattants d'Afrique du Nord et Territoires d'outre-mer
+square;648174;6865518;167;Square Sainte-Odile
+square;648178;6859080;145;Square du Cardinal Verdier
+square;648180;6857882;104;Square Normandie-Niémen
+square;648215;6857642;86;Square Eugène Féburier
+square;648216;6865333;112;Square Jérôme Bellat
+square;648217;6861590;120;Jardin Nicole de Hauteclocque
+square;648227;6863339;125;Square Thomas Jefferson
+square;648228;6858635;34;Square des Droits de l'Enfant
+square;648250;6866273;107;Square Édith de Villepin
+square;648282;6858364;56;Square Charles de Gaulle
+square;648286;6865812;71;Square Valentin
+square;648310;6858520;26;Square des Hautes Bruyères
+square;648323;6861472;96;Square Franck Bauer
+square;648359;6866628;36;Square de la Gare
+square;648390;6860466;196;Square Saint-Lambert
+square;648399;6858357;82;Square du 11 Novembre 1918
+square;648406;6863063;118;Square Brignole-Galliera
+square;648450;6858967;141;Square du Docteur Calmette
+square;648457;6857576;25;Square Jacqueline Fourré
+square;648469;6865221;78;Square Albert Besnard
+square;648469;6866823;78;Square Charles de Gaulle
+square;648474;6858264;189;Square Eugène Christophe
+square;648474;6860215;5;Square Gerbert-Blomet
+square;648479;6857938;30;Square Marc Lanvin
+square;648521;6858319;50;Square Marcel Paul
+square;648526;6858110;5;Square Gisèle Halimi
+square;648533;6867200;59;Square Salvador Allende
+square;648540;6859082;171;Square des Périchaux
+square;648570;6865728;137;Jardin André Ulmann
+square;648630;6858799;5;Square Brancion
+square;648665;6858114;40;Square de la Résistance
+square;648668;6860243;141;Square Adolphe et  Jean Chérioux
+square;648701;6857941;52;Square de Verdun
+square;648703;6866156;76;Square Louison Bobet
+square;648724;6858547;34;Square du Douanier Rousseau
+square;648769;6861159;56;Square Garibaldi
+square;648771;6857650;42;Square Jeanne Barret
+square;648795;6858299;93;Parc Pierre Larousse
+square;648814;6861123;58;Square Cambronne
+square;648837;6858562;121;Jardin Anna Marly
+square;648856;6864130;96;Jardin de l'Hôtel Salomon de Rothschild
+square;648875;6858701;125;Square Julia Bartet
+square;648882;6866623;114;Jardin Chance Milly
+square;648937;6859913;5;Square d'Alleray-la Quintinie
+square;648971;6857384;56;Square de la Marne
+square;648987;6858890;34;Jardin Monique Wittig
+square;648991;6862790;5;Jardins de l'Archipel des Berges de la Seine Niki de Saint-Phalle
+square;648993;6859779;106;Jardin d'Alleray
+square;649015;6859172;5;Jardin Castagnary-Bessin
+square;649017;6865977;131;Jardin Claire Motte
+square;649017;6867188;68;Jardins de l'Hôtel de Ville
+square;649019;6860454;87;Square de l'Oiseau Lunaire
+square;649046;6864204;61;Jardin Tereska Torrès-Levin
+square;649101;6860168;77;Square Necker
+square;649104;6858357;66;Square du Sentier du Tir
+square;649108;6858969;68;Square Paturle
+square;649123;6857215;144;Square Pierre Renaudel
+square;649176;6865427;99;Jardin de Tocqueville
+square;649195;6862928;346;Jardin d'Erevan
+square;649209;6859125;5;Square des Jonquilles
+square;649232;6862190;35;Jardin de l'Église Protestante Luthérienne Saint-Jean - Denis Bühler
+square;649235;6859852;74;Jardin d'Alleray-Procession
+square;649236;6859755;89;Square d'Alleray-Labrouste-Saint-Amand
+square;649262;6865781;148;Square Paul Paray
+square;649338;6858834;5;Square Marin
+square;649362;6859349;156;Square Henri et Achille Duchêne
+square;649371;6857394;91;Square Maurice Arnoux
+square;649399;6859936;5;Jardin Bargue-Platon
+square;649409;6864927;135;Jardin de la Lituanie
+square;649431;6862171;97;Square Santiago du Chili
+square;649440;6861825;154;Jardin de l'Intendant
+square;649449;6863245;76;Square de Berlin Willy Brandt
+square;649450;6864982;119;Jardin de la Mulâtresse Solitude
+square;649469;6863023;98;Jardin de la Nouvelle France
+square;649502;6863209;63;Square Jean Perrin
+square;649510;6859511;179;Square du Père Plumier
+square;649514;6863314;208;Carré du Rond-Point
+square;649557;6858073;92;le Jardin Toscan
+square;649581;6863300;93;Square de Berlin-Willy Brandt 
+square;649587;6859297;78;Jardin Cherifa
+square;649591;6863430;255;Carré Marigny
+square;649593;6859146;46;Square Valentine Schlegel
+square;649599;6859960;190;Jardin Pierre-Adrien Dalpayrat
+square;649602;6861434;85;Square Pierre de Gaulle
+square;649615;6859488;114;Jardin du Moulin de la Vierge - Carole Roussopoulos
+square;649616;6863124;395;Grand Carré du Battoir
+square;649635;6861361;88;Square de l'Abbé Esquerré
+square;649639;6861817;61;Jardin de l'Abondance
+square;649658;6859214;87;Jardin Maudy Piot-Jacomet
+square;649672;6857637;188;Parc Jean-Loup Metton
+square;649679;6859679;152;Square de l'Abbé Lemire
+square;649711;6862155;109;Square d'Ajaccio
+square;649727;6866777;58;Square du 19 Mars 1962
+square;649728;6863029;112;Jardin de Kyiv
+square;649790;6866852;36;Espace Coluche
+square;649816;6859799;126;Square du Cardinal Wyszynski
+square;649818;6857709;91;Square des États-Unis
+square;649833;6863303;299;Carré de l'Élysée
+square;649850;6859125;5;Square Frédéric Bazille
+square;649867;6865493;195;Square des Batignolles
+square;649872;6857060;45;Square la Fontaine
+square;649898;6859781;5;Jardin du Cloître
+square;649923;6863079;254;Jardin Charles Aznavour
+square;649926;6863101;265;Carré Ledoyen
+square;649950;6859802;64;Jardin des Colonnes - Ricardo Bofill
+square;649960;6867185;85;Square Henri Sellier
+square;649968;6857474;109;Jardin Pablo Picasso
+square;649980;6858423;77;Square Jean Moulin
+square;649991;6866552;46;Jardin Clémence-Annick Burgard
+square;650006;6860185;233;Jardin Atlantique
+square;650020;6866227;90;Square Ernest Goüin
+square;650030;6857245;25;Jardin Périer-Ginoux
+square;650042;6863210;186;Jardin des Ambassadeurs - Line Renaud
+square;650054;6857054;25;Jardin Floquet-Basch
+square;650060;6859313;58;Square Alberto Giacometti
+square;650062;6859534;111;Jardin Françoise Héritier
+square;650081;6857858;80;Square de l'Hôtel de Ville
+square;650087;6862326;55;Square Samuel Rousseau
+square;650095;6857753;113;Square Robert Schuman
+square;650131;6859237;97;Square du Chanoine Viollet
+square;650143;6861447;112;Jardin Catherine Labouré
+square;650152;6866359;226;Jardin Paul Didier
+square;650155;6864205;100;Square Marcel Pagnol
+square;650192;6866888;193;Jardin Hans et Sophie Scholl
+square;650205;6861390;96;Jardin du Potager
+square;650250;6861596;137;Jardin des Missions Étrangères
+square;650257;6861078;38;Jardin du Père Armand David
+square;650258;6859196;95;Square Jules Durand
+square;650263;6859838;54;Jardin du Moulin des Trois Cornets
+square;650286;6858866;130;Jardin Lionel Assouad
+square;650297;6857197;120;Square Robert Doisneau
+square;650303;6858159;219;Square du Serment de Koufra
+square;650319;6857792;63;Square Gabriel Péri
+square;650320;6857630;19;Jardin d'Angle Villa Leblanc
+square;650355;6863968;93;Square Louis XVI
+square;650359;6860300;51;Square Gaston Baty
+square;650420;6857830;31;Square Georges Bouzerait
+square;650424;6861578;91;Square des Missions Étrangères
+square;650481;6866214;60;Square Sainte-Croix
+square;650503;6865473;45;Square Ernest Chausson
+square;650528;6861460;119;Square Boucicaut
+square;650542;6859312;93;Square de l'Aspirant Dunand
+square;650558;6866434;123;Square Jean Leclaire
+square;650565;6867170;76;Espace de Loisirs et de Détente Marcel Paul
+square;650566;6857234;98;Square Jean Moulin
+square;650568;6859377;88;Square Ferdinand Brunot
+square;650626;6866251;146;Square des Épinettes
+square;650633;6857579;52;Square Charles de Gaulle
+square;650639;6860579;82;Square Ozanam
+square;650678;6865282;104;Square des Deux Nèthes
+square;650693;6861627;62;Square Roger Stéphane
+square;650703;6866776;121;Square Jacques Manavian
+square;650744;6857419;111;Jardin de la Vanne
+square;650856;6865002;40;Square Hector Berlioz
+square;650859;6857732;28;Square de l'Arpajonnais
+square;650861;6859619;79;Square Georges Lamarque
+square;650900;6858397;5;Square Mariama Bâ
+square;650905;6857370;55;Jardin du Petit Bois
+square;650907;6861825;46;Square Taras Chevtchenko
+square;650910;6860097;39;Square Yves Klein
+square;650932;6866841;102;Square Henri Huchard
+square;650933;6859562;76;Square Claude-Nicolas Ledoux
+square;650952;6859615;38;Square Jacques Antoine
+square;650978;6864289;92;Square d'Estienne d'Orves
+square;650994;6865949;118;Square Carpeaux
+square;651020;6859515;59;Square de l'Abbé Migne
+square;651038;6858967;5;Jardin d'Isoré
+square;651038;6862634;316;Jardin du Carrousel
+square;651050;6864819;17;Jardin Pauline García Viardot
+square;651128;6861786;32;Square Laurent Prache
+square;651144;6861371;5;Square Marcello Mastroianni
+square;651155;6861086;57;Jardin de la Roseraie
+square;651157;6861725;111;Square Félix Desruelles
+square;651273;6865955;32;Square Raymond Souplex
+square;651275;6861956;10;Jardin Visconti - Alice Saunier-Seïté
+square;651301;6862133;30;Square Honoré Champion
+square;651308;6859697;164;Jardin de l'Observatoire de Paris
+square;651310;6866529;59;Square Maria Vérone
+square;651328;6858709;93;Jardin de l'Aqueduc
+square;651330;6861826;17;Jardinet Auguste Scheurer-Kestner
+square;651331;6860383;178;Jardin des Grands Explorateurs
+square;651341;6862083;32;Square Gabriel Pierné
+square;651353;6864485;60;Square Alex Biscarre
+square;651374;6865363;54;Jardin Louise Weber dite la Goulue
+square;651384;6862387;97;Jardin de l'Infante
+square;651390;6858682;76;Jardin Marie-Thérèse Auffray
+square;651395;6861257;24;Square Francis Poulenc
+square;651401;6865560;77;Square Suzanne Buisson
+square;651407;6863309;57;Square Louvois
+square;651441;6857497;45;Square Henri Kleynhoff
+square;651469;6865674;40;Square Joël le Tac
+square;651479;6865479;38;Jardin Frédéric Dard
+square;651482;6862566;146;Jardin de l'Oratoire
+square;651490;6866729;95;Square Marcel Sembat
+square;651494;6866001;156;Square Léon Serpollet
+square;651497;6866840;131;Jardin René Binet
+square;651503;6865200;89;Square Jehan Rictus
+square;651574;6865590;16;Square Roland Dorgelès
+square;651588;6862132;87;Square du Vert Galant
+square;651626;6862408;92;Jardin Mémorial de la Saint-Barthélémy
+square;651688;6865553;58;Jardin Sauvage Saint-Vincent
+square;651695;6857252;46;Square Rue de la Paix
+square;651730;6865271;41;Jardin des Arènes de Montmartre
+square;651734;6859569;69;Square Henri Cadiou
+square;651735;6865478;47;Square Claude Charpentier
+square;651736;6865304;53;Square Nadar
+square;651778;6858618;70;Jardin Jules Michelet
+square;651836;6866447;62;Square Sainte-Hélène
+square;651864;6861392;115;Square de Cluny
+square;651870;6861312;43;Square Samuel Paty
+square;651882;6865240;212;Square Louise Michel
+square;651912;6862693;303;Jardin Nelson Mandela
+square;651919;6864883;116;Square d'Anvers - Jean-Claude Carrière
+square;651952;6861232;49;Square Michel Foucault
+square;651962;6857470;41;Jardin Solitude
+square;651974;6861492;71;Square André Lefèvre
+square;651998;6866866;97;Jardin Ginette Neveu
+square;652004;6861211;38;Square François Auguste Mariette
+square;652032;6861192;30;Square Yves Coppens
+square;652061;6860552;19;Square Oronce Fine
+square;652067;6864305;88;Square de Montholon
+square;652086;6866090;121;Square Maurice Kriegel-Valrimont dit Square de Clignancourt
+square;652095;6861609;43;Square Pierre-Gilles de Gennes
+square;652113;6857873;172;Square Jean-Claude Nicolas Forestier
+square;652120;6861541;90;Square René Viviani
+square;652126;6858282;111;Square Paul Grimault
+square;652158;6858179;115;Jardin Charles Trenet
+square;652164;6861661;82;Jardin de la Place Jean-Paul II
+square;652218;6862183;104;Square de la Tour Saint-Jacques
+square;652246;6859413;409;Square René le Gall
+square;652250;6857031;159;Espace Vert de la Reine Blanche
+square;652250;6861466;5;Square Restif de la Bretonne
+square;652253;6858930;110;Jardin Brassaï
+square;652266;6860997;70;Jardin Carré
+square;652271;6857553;39;Aire de Jeux Guilpin
+square;652297;6857402;134;Jardin de la Paix
+square;652305;6861368;28;Square Danielle Mitterrand
+square;652310;6861051;126;Square Paul Langevin
+square;652317;6863515;27;Square Jacques Bidault
+square;652326;6860572;44;Square Marius Constant
+square;652329;6861566;242;Square Jean XXIII
+square;652332;6860159;68;Square Miss.Tic
+square;652333;6857183;45;Square Ambroise Croizat
+square;652357;6863646;60;Jardin Yilmaz Güney
+square;652379;6857614;32;Aire de Jeux Frileuse
+square;652390;6857091;51;Square Gallois
+square;652414;6861762;5;Jardinet de la Rue des Ursins
+square;652442;6858837;43;Square Henri Rousselle
+square;652457;6864456;75;Square Aristide Cavaillé-Coll
+square;652465;6861943;76;Jardin des Combattants de la Nueve
+square;652468;6861532;105;Square de l'Île-de-France
+square;652503;6866198;82;Jardin Henri Sauvage
+square;652529;6857324;193;Espace Vert Victor Hugo
+square;652543;6861831;152;Jardin Federico García Lorca
+square;652549;6860754;157;Square des Arènes de Lutèce
+square;652550;6859167;5;Jardin Maurice Sicart
+square;652563;6860049;48;Square Théodore Monod
+square;652575;6858742;58;Jardin de la Montgolfière
+square;652584;6860779;52;Square Capitan
+square;652585;6865310;134;Square Léon
+square;652593;6860440;51;Square Robert Montagne
+square;652597;6863210;89;Square Émile Chautemps
+square;652611;6866324;120;Jardin Jane Vialle
+square;652613;6858102;5;Jardin de la Poterne des Peupliers
+square;652619;6864192;54;Jardin Saint-Lazare
+square;652685;6862600;76;Jardin Anne Frank
+square;652694;6859235;77;Jardin Françoise Giroud
+square;652711;6864141;134;Square Alban Satragne
+square;652714;6857968;75;Jardin du Monument aux Mères Françaises
+square;652723;6863062;35;Square du Général Morin
+square;652760;6859566;153;Jardin Yacine Kateb
+square;652783;6865315;54;Square Saint-Bernard - Saïd Bouziri
+square;652788;6865229;74;Square Alain Bashung
+square;652800;6857283;53;Square Jules Guesde
+square;652826;6858063;178;Jardin du Moulin de la Pointe - Paul Quilès
+square;652829;6858248;64;Jardin Paul Nizan
+square;652849;6857680;95;Jardin Laure Albin Guillot
+square;652864;6859129;74;Jardin des Deux Moulins
+square;652871;6861757;107;Jardin des Arts - Albert Schweitzer
+square;652878;6866518;75;Square du 21 Avril 1944
+square;652893;6862269;52;Square Charles-Victor Langlois
+square;652922;6857796;86;Square Robert Bajac
+square;652926;6864025;59;Square Saint-Laurent
+square;652929;6861701;5;Square Monica Vitti
+square;652941;6861712;88;Jardin Monica Vitti
+square;652970;6865153;56;Square de Jessaint
+square;652992;6857011;57;Square Roger Malassis
+square;652994;6861636;42;Square Marie Trintignant
+square;652997;6864528;122;Jardin Marielle Franco
+square;652999;6861736;60;Place Roger Priou-Valjean
+square;653013;6861286;89;Square Barye
+square;653015;6859758;44;Jardin Federica Montseny
+square;653027;6866033;35;Jardin Nusch Éluard
+square;653032;6857792;78;Square Hélène Boucher
+square;653044;6858831;119;Jardin de la Mémoire du Génocide des Tutsis au Rwanda
+square;653051;6857986;134;Jardin Joan Miró
+square;653051;6862115;62;Jardin des Rosiers-Joseph Migneret
+square;653065;6859969;5;Jardin José Aboulker
+square;653069;6865157;65;Square Louise de Marillac
+square;653104;6862904;133;Square du Temple-Élie Wiesel
+square;653120;6860980;502;Jardin Tino Rossi
+square;653128;6859276;163;Jardin de la Raffinerie Say
+square;653152;6866385;48;Square Raymond Queneau
+square;653160;6865960;46;Square Marc Seguin
+square;653165;6862428;51;Jardin de l'Hôtel Salé - Leonor Fini
+square;653173;6861446;71;Square Henri Galli
+square;653178;6862739;16;Jardinet Madeleine de Scudéry
+square;653184;6866042;110;Square de la Madone
+square;653192;6864092;199;Jardin Villemin - Mahsa Jîna Amini
+square;653193;6862182;26;Jardin Lazare Rachline
+square;653198;6859489;87;Square Gustave Mesureur
+square;653203;6857969;137;Jardin de la Rue Gandon
+square;653208;6862058;38;Jardin de l'Hôtel Lamoignon - Mark Ashton
+square;653208;6866015;58;Square de l'Évangile
+square;653210;6862352;34;Jardin Berthe Weill
+square;653234;6865363;67;Jardin Françoise-Hélène Jourda
+square;653244;6862191;64;Square Georges Cain
+square;653254;6857313;44;Square François Mitterrand
+square;653268;6860268;183;Square Marie Curie
+square;653277;6862226;74;Square Léopold Achille
+square;653315;6859906;5;Square Maurice Prost
+square;653321;6863914;92;Square des Récollets
+square;653321;6865678;99;Jardins Rosa Luxemburg
+square;653321;6866147;62;Square Paul Robin
+square;653327;6858302;91;Jardin Baudricourt
+square;653335;6858221;121;Jardin de la Dalle d'Ivry
+square;653380;6864313;57;Square Madeleine Tribolati
+square;653388;6866333;105;Jardin Rachmaninov
+square;653414;6858456;44;Jardin de la Dalle des Olympiades
+square;653440;6862321;35;Square Saint-Gilles Grand Veneur - Pauline Roland
+square;653447;6861918;135;Square Louis XIII
+square;653493;6864415;87;Square Eugène Varlin
+square;653510;6864398;73;Square Henri Christiné
+square;653530;6865485;437;Jardin d'Éole
+square;653539;6862116;37;Jardin Arnaud Beltrame
+square;653556;6863440;115;Square Frédérick Lemaître
+square;653557;6858808;78;Square Florence Blumenthal
+square;653585;6866851;184;Square Charles Hermite
+square;653586;6858301;64;Square Ulysse Trélat
+square;653603;6860763;70;Square Albert Tournaire
+square;653610;6863883;129;Jardin de l'Hôpital Saint-Louis
+square;653620;6861256;252;Jardin du Bassin de l'Arsenal
+square;653650;6863258;211;Square Dominique Bernard
+square;653662;6864352;48;Square Amadou Hampâté Bâ
+square;653690;6858551;77;Square des Chamaillards
+square;653749;6864128;60;Square Juliette Dodu
+square;653760;6859219;134;Square Héloïse et Abélard
+square;653844;6865378;143;Jardin Luc Hoffmann
+square;653851;6862096;138;Square Bréguet-Sabin
+square;653866;6866772;70;Jardin Anaïs Nin
+square;653890;6862783;144;Jardin May-Picqueray
+square;653911;6862298;238;Square Richard Lenoir
+square;654023;6859736;92;Square James Joyce
+square;654044;6859248;107;Jardin Françoise Mallet-Joris
+square;654065;6857462;151;Square des Alliés
+square;654066;6862459;169;Jardin Truillot
+square;654123;6858627;79;Jardin Berthe Morisot
+square;654154;6862214;47;Jardin Louise Talbot et Augustin Avrial
+square;654163;6863549;85;Square Jules Verne
+square;654165;6858103;5;Jardin Clara Zetkin
+square;654173;6862510;34;Square des Moines de Tibhirine
+square;654174;6866364;37;Square Curial
+square;654176;6857831;101;Jardin Dian Fossey
+square;654194;6866774;141;Square Claude Bernard
+square;654208;6864319;144;Jardin de la Butte Bergeyre
+square;654234;6865300;61;Square Édith Girard
+square;654274;6861959;52;Square Francis Lemarque
+square;654285;6858872;84;Square Cyprian Norwid
+square;654288;6866383;131;Jardin Curial
+square;654293;6861332;115;Square Trousseau
+square;654310;6864014;57;Square de Rébeval
+square;654327;6865223;74;Square Marcel Mouloudji
+square;654349;6866333;131;Jardin du Ver Têtu
+square;654362;6859290;93;Jardin Georges Duhamel
+square;654400;6866842;393;Forêt Linéaire
+square;654440;6860665;75;Square Philippe Farine
+square;654446;6862585;142;Square Maurice Gardette
+square;654474;6865617;63;Square Serge Reggiani
+square;654535;6861254;5;Square Léo Ferré
+square;654575;6861973;40;Square Olga Bancic
+square;654593;6863009;171;Square Georges Sarre
+square;654599;6861522;63;Jardin Louis Majorelle
+square;654622;6861580;63;Square Raoul Nordling
+square;654677;6859646;292;Jardin Yitzhak Rabin
+square;654684;6865187;66;Square Petit
+square;654696;6858810;5;Jardin Biopark
+square;654758;6863595;99;Jardin Gabriële Buffet
+square;654765;6862033;57;Square Jean Allemane
+square;654767;6863112;26;Jardin Jane Avril
+square;654783;6863332;53;Jardin des Rues Maronites-Pressoir
+square;654851;6866175;56;Square Dampierre Rouvet
+square;654853;6862351;154;Square de la Roquette
+square;654883;6860564;49;Square Frédéric Rossif
+square;654895;6861083;120;Jardin Martha Desrumaux
+square;654895;6862432;59;Square Marcel Rajman
+square;654916;6861937;38;Square Edmée Chandon
+square;654924;6861521;124;Jardin de la Folie Titon
+square;655000;6863647;69;Square Alexandre Luquet
+square;655036;6860683;155;Square Rachel Carson
+square;655040;6866988;5;Square de la Villette
+square;655056;6860298;36;Square Eugène Thomas
+square;655080;6863630;111;Jardin des Couronnes
+square;655088;6857143;89;Square Jules Coutant
+square;655088;6862109;56;Square de la Folie-Régnault
+square;655098;6866136;5;Jardin du Dragon
+square;655107;6863327;16;Square Idir
+square;655111;6861832;57;Jardin Pierre-Joseph Redouté
+square;655115;6863364;54;Square de l'Église Notre-Dame de la Croix
+square;655127;6863047;111;Jardin Toussaint Louverture
+square;655147;6860018;70;Square Jean Morin
+square;655155;6867210;76;Square Jean Ferrat
+square;655160;6865909;5;Jardin des Vents et des Dunes
+square;655161;6865841;5;Jardins Passagers
+square;655193;6861982;81;Square Colbert
+square;655199;6862803;64;Square Jacques Grynberg
+square;655226;6865835;5;Jardin des Miroirs
+square;655242;6866006;5;l'Artère-Jardin des Dessins
+square;655273;6863131;85;Square Élisa Borey
+square;655288;6866821;265;Square Forceval
+square;655299;6861717;95;Jardin Émile Gallé
+square;655304;6862916;48;Square des Mûriers
+square;655322;6861512;109;Jardin de l'Impasse des Jardiniers
+square;655326;6866046;5;Jardin de la Treille
+square;655367;6863175;132;Square du Sergent Aurélie Salel
+square;655367;6863630;37;Jardin des Petites Rigoles
+square;655382;6861122;57;Jardin de l'Impératrice Eugénie
+square;655387;6866331;5;Jardin des Îles
+square;655395;6866954;49;Square Anne Frank
+square;655405;6860275;47;Jardin de la Gare de Reuilly-Julien Lauprêtre
+square;655413;6866008;5;Jardin des Bambous
+square;655429;6866136;5;Jardin des Voltiges
+square;655440;6862822;452;Square Samuel de Champlain
+square;655448;6867060;33;Square Sainte-Marguerite
+square;655449;6857740;71;Espace Vert Westermeyer
+square;655461;6866090;5;Jardin des Frayeurs Enfantines
+square;655463;6865254;65;Square du Petit Bois
+square;655505;6864276;78;Square Monseigneur Maillet
+square;655514;6864448;88;Square Eugénie Cotton
+square;655519;6863490;63;Jardin du Carré de Baudouin
+square;655525;6866071;5;Jardin des Ombres
+square;655541;6866034;5;Jardin des Équilibres
+square;655555;6862992;87;Square du Docteur Jacques-Joseph Grancher
+square;655578;6861823;102;Jardin Damia
+square;655591;6864147;40;Jardin du Regard de la Lanterne
+square;655632;6864904;89;Jardin Hérold
+square;655640;6863682;21;Jardin Emmi Pickler
+square;655648;6858489;118;Jardin du Cardinal de Richelieu
+square;655652;6863992;55;Jardin Léon Zyguel
+square;655659;6866956;87;Square Lapérouse
+square;655667;6861097;95;Jardin de Marianne
+square;655720;6863883;88;Square René-Charles Pixerécourt
+square;655741;6863570;161;Square de Ménilmontant et des Saint-Simoniens
+square;655823;6865409;228;Square de la Marseillaise
+square;655829;6867099;68;Square Éphémere le Point Virgule
+square;655860;6863479;61;Jardin Pierre Seghers
+square;655913;6865509;5;Square Grenade
+square;655939;6862259;147;Jardin Naturel Pierre Emmanuel
+square;655951;6866092;36;Square Petit Auger
+square;655961;6864092;53;Square Belleville-Télégraphe
+square;655985;6861375;56;Square Emily Dickinson
+square;656004;6863011;163;Square Édouard Vaillant
+square;656018;6865197;32;Square Lucienne Noublanche
+square;656026;6862565;30;Jardin des Oiseaux
+square;656037;6862367;78;Square Henri Karcher
+square;656042;6860821;72;Jardin Mary Cassatt
+square;656052;6861966;50;Square de la Place de la Réunion
+square;656061;6861736;100;Jardin Casque d'Or
+square;656062;6857561;94;Square Anna Politovskaïa
+square;656069;6859723;95;Jardin Ilan Halimi
+square;656100;6862067;60;Jardin de Vitaly
+square;656188;6864481;49;Jardin Notre-Dame de Fatima
+square;656210;6865022;68;Square Edmond Pépin
+square;656218;6858655;32;Jardin des Tilleuls
+square;656237;6866090;174;Square Montgolfier
+square;656253;6862412;25;Jardin de l'Église Saint-Germain de Charonne
+square;656255;6861206;190;Square Sarah Bernhardt
+square;656261;6865284;53;Square Salvador Allende
+square;656302;6858010;33;Square du 11 Novembre 1918
+square;656306;6861094;92;Square Réjane
+square;656328;6865682;45;Square Vaucanson
+square;656368;6862459;82;Square Antoine Blondin
+square;656426;6862156;68;Square de la Salamandre
+square;656429;6862333;63;Square des Grès
+square;656433;6860069;183;Square Charles Péguy
+square;656444;6863691;115;Jardin Paule Minck
+square;656449;6862323;5;Square des Femmes Afghanes Luttant Pour leur Liberté
+square;656456;6859555;91;Square Van Vollenhoven
+square;656477;6864178;74;Square du Docteur Variot
+square;656479;6862607;162;Jardin de l'Hospice Debrousse
+square;656494;6866401;119;Square du 19 Mars 1962
+square;656509;6859625;76;Square des Combattants d'Indochine
+square;656566;6857940;55;Square de la Cerisaie
+square;656579;6864457;219;Jardin Serge Gainsbourg
+square;656610;6863304;39;Jardin de la Justice
+square;656663;6861866;21;Jardin des Orteaux
+square;656676;6861513;172;Jardin de la Gare de Charonne
+square;656682;6860291;91;Square Georges Méliès
+square;656688;6858204;37;Square de Conflans
+square;656697;6865002;99;Espace Henri Sellier
+square;656716;6860390;75;Square Émile Cohl
+square;656734;6862476;96;Jardin Nicole Maestracci
+square;656734;6863004;180;Square Séverine
+square;656751;6857964;29;Square Saint-Pierre
+square;656770;6857775;34;Square du 8 Mai 1945
+square;656772;6857898;40;Square Paul Éluard
+square;656772;6864481;64;Square Jean Moulin
+square;656814;6861453;58;Jardin Janis Joplin
+square;656820;6865076;50;Pointe Faidherbe
+square;656842;6862286;53;Square Louis Lumière
+square;656849;6863547;249;Square Emmanuel Fleury
+square;656862;6863822;209;Square Léon Frapié
+square;656936;6860825;102;Jardin Marguerite Huré
+square;656938;6857238;45;Square des Droits de l'Enfant
+square;656939;6863743;120;Jardin Frida Kahlo
+square;656984;6861218;59;Jardin Cristino Garcia
+square;657063;6866244;162;Place de la Pointe
+square;657072;6857831;120;Square Jules Noël
+square;657117;6865606;19;Square Mehul
+square;657127;6861130;88;Square de la Paix
+square;657143;6857757;80;Square Jean Mermoz
+square;657166;6864499;34;Square Georges Valbon
+square;657214;6860552;13;Square du 11 Novembre et du 8 Mai
+square;657218;6860900;67;Square des Anciens Combattants en Afrique du Nord
+square;657248;6857938;36;Square Marcel Montarnal
+square;657261;6862303;75;Square Jules Ferry
+square;657281;6861275;87;Mail Alexandra David-Néel
+square;657314;6861917;17;Jardin Jean le Bitoux
+square;657323;6864935;78;Square Georges Gay
+square;657341;6857179;5;Square Chabert
+square;657351;6858039;5;Square Lepic
+square;657452;6857821;26;Square Cuif
+square;657467;6864745;55;Square du Théâtre du Garde-Chasse
+square;657524;6863185;23;
+square;657533;6861405;50;Jardin Django Reinhardt
+square;657567;6861448;43;Jardin Alice Guy-Blaché
+square;657674;6858343;75;Square du Val d'Osne
+square;658112;6860416;16;Square Alfred Landucci
+square;658119;6858299;37;Square Denise Legrix
+square;658400;6860109;134;Square Carnot
+square;658407;6860287;32;Square André Malraux
+square;658410;6860318;33;Jardin Carnot
+square;658844;6860694;69;Square Jean Jaurès
+square;659938;6857447;206;Square Jean Biguet
+square;660586;6857643;39;Square du Québec
+station;645606;6858027;23;Gare d'Issy
+station;645933;6859089;24;Gare d'Issy-Val de Seine
+station;646602;6862953;34;Avenue Henri Martin
+station;646618;6857328;30;Gare de Clamart
+station;646862;6863674;22;Avenue Foch
+station;646934;6860938;21;Javel
+station;647436;6864521;5;Neuilly-Porte Maillot-Palais des Congrès
+station;647874;6862041;5;Champ de Mars - Tour Eiffel
+station;647977;6857812;59;Gare de Vanves-Malakoff
+station;648263;6864067;5;Charles de Gaulle-Étoile
+station;648525;6865274;26;Péreire-Levallois
+station;648542;6866541;28;Gare de Clichy-Levallois
+station;648721;6862737;29;Pont de l'Alma
+station;649724;6862665;98;Invalides
+station;650095;6860296;212;Gare Montparnasse
+station;650495;6864350;315;Gare Saint-Lazare
+station;650505;6862501;5;Musée d'Orsay
+station;650844;6863805;5;Auber
+station;651087;6859435;60;Denfert-Rochereau
+station;651344;6860186;34;Port-Royal
+station;651461;6858033;30;Cité Universitaire
+station;651577;6857550;22;Gare de Gentilly
+station;651586;6860946;5;Luxembourg
+station;652073;6862601;5;Châtelet-les Halles
+station;652722;6864737;233;Gare du Nord
+station;652858;6864767;5;Paris Nord
+station;653018;6864282;215;Gare de l'Est
+station;653468;6860367;284;Gare d'Austerlitz
+station;653468;6860367;284;Paris Austerlitz
+station;654095;6860652;274;Gare de Lyon
+station;654812;6859997;290;Gare de Paris-Bercy-Bourgogne-Pays d'Auvergne
+station;655281;6857316;28;Gare d'Ivry-sur-Seine
+station;655749;6861130;5;Nation
+station;656046;6866584;92;Gare de Pantin
+station;660644;6858019;281;Gare de Joinville-le-Pont
+town_hall;646446;6865227;51;Mairie de Neuilly-sur-Seine
+town_hall;646684;6858520;66;Mairie d'Issy-les-Moulineaux
+town_hall;646924;6862863;80;Mairie de Paris - 16e Arrondissement
+town_hall;647771;6866098;64;Mairie de Levallois-Perret
+town_hall;647831;6858157;30;Mairie de Vanves
+town_hall;648643;6860373;83;Mairie de Paris - 15e Arrondissement
+town_hall;648722;6858089;45;Mairie de Malakoff
+town_hall;649045;6867204;61;Mairie de Clichy
+town_hall;649953;6864378;82;Mairie de Paris - 8e Arrondissement
+town_hall;650140;6862137;130;Mairie de Paris - 7e Arrondissement
+town_hall;650285;6865172;107;Mairie de Paris - 17e Arrondissement
+town_hall;650590;6859434;61;Mairie de Paris - 14e Arrondissement
+town_hall;651003;6861382;67;Mairie de Paris - 6e Arrondissement
+town_hall;651678;6863803;118;Mairie de Paris - 9e Arrondissement
+town_hall;651882;6860862;92;Mairie de Paris - 5e Arrondissement
+town_hall;651931;6865983;71;Mairie de Paris - 18e Arrondissement
+town_hall;652126;6857479;40;Mairie de Gentilly
+town_hall;652493;6862012;179;Mairie de Paris
+town_hall;652692;6859360;82;Mairie de Paris - 13e Arrondissement
+town_hall;652771;6857108;36;Mairie du Kremlin-Bicêtre
+town_hall;652892;6863723;67;Mairie de Paris - 10e Arrondissement
+town_hall;653169;6862839;81;Mairie de Paris Centre
+town_hall;653176;6862840;5;Mairie de Paris - 1er Arrondissement
+town_hall;653176;6862840;5;Mairie de Paris - 2e Arrondissement
+town_hall;653176;6862840;5;Mairie de Paris - 4e Arrondissement
+town_hall;654456;6862256;66;Mairie de Paris - 11e Arrondissement
+town_hall;654672;6864948;55;Mairie de Paris - 19e Arrondissement
+town_hall;655021;6857053;44;Mairie d'Ivry-sur-Seine
+town_hall;655101;6860260;71;Mairie de Paris - 12e Arrondissement
+town_hall;655943;6862976;78;Mairie de Paris - 20e Arrondissement
+town_hall;656099;6866493;48;Mairie de Pantin
+town_hall;656208;6864931;36;Mairie du Pré-Saint-Gervais
+town_hall;657129;6857898;32;Mairie de Charenton-le-Pont
+town_hall;657159;6864529;27;Mairie des Lilas
+town_hall;657194;6863374;97;Mairie de Bagnolet
+town_hall;657370;6860511;43;Mairie de Saint-Mandé

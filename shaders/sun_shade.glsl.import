@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cn53ncn8tg38y"
+path="res://.godot/imported/sun_shade.glsl-4ce4b81906677ca48bc32955d6a9e702.res"
+
+[deps]
+
+source_file="res://shaders/sun_shade.glsl"
+dest_files=["res://.godot/imported/sun_shade.glsl-4ce4b81906677ca48bc32955d6a9e702.res"]
+
+[params]
+

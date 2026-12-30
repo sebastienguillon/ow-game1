@@ -1,0 +1,150 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="OW Game 1"
+config/description="Open-world sandbox prototype: procedural city, arcade vehicles, traffic and pedestrians."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/image="res://assets/ui/boot.png"
+
+[autoload]
+
+Controls="*res://scripts/autoload/controls.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[importer_defaults]
+
+wav={
+"compress/mode": 0,
+"edit/loop_begin": 0,
+"edit/loop_end": -1,
+"edit/loop_mode": 0,
+"edit/normalize": false,
+"edit/trim": false,
+"force/8_bit": false,
+"force/max_rate": false,
+"force/max_rate_hz": 44100,
+"force/mono": false
+}
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="vehicles"
+3d_physics/layer_3="player"
+3d_physics/layer_4="pedestrians"
+3d_physics/layer_5="debris"
+3d_physics/layer_6="edge"
+3d_physics/layer_7="loose"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+common/physics_jitter_fix=0.0
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=3072
+occlusion_culling/use_occlusion_culling=true
+
+[shader_globals]
+
+city_map={
+"type": "sampler2D",
+"value": ""
+}
+city_shade={
+"type": "sampler2D",
+"value": ""
+}
+city_sky_near={
+"type": "sampler3D",
+"value": ""
+}
+city_sky_far={
+"type": "sampler3D",
+"value": ""
+}
+city_sun_near={
+"type": "sampler3D",
+"value": ""
+}
+city_sun_far={
+"type": "sampler3D",
+"value": ""
+}
+city_sky_picture={
+"type": "sampler2D",
+"value": ""
+}
+city_light_center={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_sky_color={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_sun_color={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_sky_tint={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_sun_dir={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_ground={
+"type": "sampler2D",
+"value": ""
+}
+city_ground_far={
+"type": "sampler2D",
+"value": ""
+}
+city_ground_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_beyond={
+"type": "sampler2D",
+"value": ""
+}
+city_beyond_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_ground_clip={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_ground_tile={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+city_lamps={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
