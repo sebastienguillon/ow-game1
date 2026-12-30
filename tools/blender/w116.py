@@ -26,7 +26,10 @@ LEAN_F = Curve((.24, .16), (.285, .090), (.31, .045), (.34, .018), (.40, .004), 
 LEAN_B = Curve((.30, .30), (.33, .26), (.35, .20), (.371, .115), (.398, .060), (.441, .035), (.50, .030), (.60, .030), (.745, .030), (.757, .002), (.77, 0), (.84, .012), (.90, .020))
 
 # Heights: roof, bonnet and boot in the middle, bonnet and boot beside their side joints.
-ROOF = Curve((-1.42, 1.312), (-1.34, 1.325), (-1.281, 1.335), (-1.153, 1.343), (-.965, 1.363), (-.778, 1.378), (-.59, 1.389), (-.402, 1.392), (-.283, 1.390), (-.085, 1.385), (.114, 1.374), (.213, 1.364), (.312, 1.355), (.407, 1.342), (.60, 1.300))
+ROOF = Curve((-1.42, 1.316), (-1.33, 1.334), (-1.20, 1.354), (-1.05, 1.371), (-.85, 1.384), (-.60, 1.392), (-.35, 1.394), (-.10, 1.390), (.114, 1.380), (.213, 1.370), (.312, 1.3575), (.407, 1.342), (.60, 1.300))
+# Across, the roof is almost flat and turns down in a tight shoulder to the rail: how much lower it is there, .637 from the middle, and the share of that which is an even bow.
+DROP = Curve((-1.32, .059), (-1.20, .050), (-1.05, .046), (-.85, .044), (-.60, .0495), (-.30, .050), (0, .047), (.20, .043), (.30, .044))
+BOWED = Curve((-1.32, .58), (-1.20, .42), (-1.05, .34), (-.60, .33), (.30, .60))
 HOOD = Curve((.70, .950), (1.00, .940), (1.10, .934), (1.30, .925), (1.518, .909), (1.623, .898), (1.728, .888), (1.834, .876), (1.939, .862), (2.023, .850), (2.097, .836), (FRONT, .821))
 HOOD_SIDE = Curve((.70, .900), (1.00, .885), (1.09, .878), (1.21, .874), (1.415, .866), (1.775, .851), (1.983, .828), (2.091, .805), (2.131, .785), (2.155, .763), (FRONT, .745))
 RAISED = Curve((1.0, .20), (1.2, .22), (1.7, .24), (2.05, .33), (FRONT, .365)), Curve((1.0, .58), (1.2, .56), (1.7, .53), (2.05, .46), (FRONT, .405))
@@ -48,9 +51,9 @@ CORNERS = [(.440, .20), (.440, .2835), (.548, .2935), (.633, .313), (.685, .345)
 
 
 def pane(y, z):
-    """Half width in the plane of the side windows, which narrows towards both ends."""
+    """Half width in the plane of the side windows, which narrows towards both ends and curls in below the roof."""
     y = min(max(y, -1.75), .62)
-    return .7965 - (z - .935) * .385 - (.045 * ((y + .2) / .9) ** 2 if y > -.2 else .010 * ((y + .2) / 1.06) ** 2) - .030 * smooth(-1.26, -1.65, y)
+    return .7965 - (z - .935) * .385 - (.045 * ((y + .2) / .9) ** 2 if y > -.2 else .010 * ((y + .2) / 1.06) ** 2) - .030 * smooth(-1.26, -1.65, y) - .014 * smooth(1.285, 1.350, z)
 
 
 def forward(s):
@@ -150,7 +153,8 @@ def top(x, s):
     y = s + aft(s) * BOW_B(a)
     lid = BOOT(s) + (BOOT_SIDE(s) - BOOT(s)) * (a / .71) ** 2 - .16 * max(a - .72, 0)
     lid -= .010 * smooth(-2.000, -1.930, y - .52 * a * a)     # a shallow gutter before the foot of the rear window: level with it, the simplifier moves the opening's edge far out over the boot
-    roof = ROOF(y) - .05 * a * a - .235 * a ** 4
+    t = a / .637
+    roof = ROOF(y) - DROP(y) * (BOWED(y) * t * t + (1 - BOWED(y)) * t ** 8)
     if s < -1.0:
         return blend(blend(roof, window(a, y), .020, False), lid, .010, True)
     return roof
@@ -159,7 +163,7 @@ def top(x, s):
 def corner(s):
     front, back = smooth(.86, 1.02, s), smooth(-1.52, -1.70, s)
     pillar = smooth(-1.15, -1.30, s) * (1 - back)
-    return .022 + .012 * front + .012 * back + .012 * pillar, .018 + .008 * front + .006 * back + .010 * pillar
+    return .022 + .012 * front + .012 * back + .012 * pillar, .012 + .014 * front + .012 * back + .016 * pillar
 
 
 def warp(x, y, z):
@@ -364,7 +368,7 @@ def handle(skin, y, z):
 def sides(skin):
     out = [laid(skin, SIDE_R, smooth_line(p, 4), .0050, TIRE) for p in (FRONT_DOOR, MIDDLE, REAR_DOOR, [(.742, .3625), (0, .3625), (-1.006, .3660)])]
     out.append(laid(skin, SIDE_R, smooth_line(GAP, 3), .0095, TIRE, .0016))
-    prof = (0, -.018), (.03, .0060), (.26, .0125), (.40, .0095), (.72, .0110), (.95, .0060), (1, -.010)
+    prof = (.35, -.020), (.03, .0060), (.26, .0125), (.40, .0095), (.72, .0110), (.95, .0060), (1, -.010)
     out += [on_pane(RAIL_OUT, RAIL_IN, prof, RIM, 40, skin), on_pane(DRIP_OUT, DRIP_IN, ((0, -.010), (.05, .0050), (.40, .0085), (.90, .0050), (1, -.010)), RIM, 18, skin)]
     for line in (FRAME_F, FRAME_B):
         out.append(laid(skin, SIDE_R, rounded([(*p, .010) for p in line], .010, 2), .0112, RIM, .0022, True, .035, .0030))
@@ -739,7 +743,7 @@ def traffic(level):
              decal(hull, FROM_BACK, box_of(.292, .364, *TAIL_Z), PRESSED, .006), decal(hull, FROM_BACK, box_of(.365, .691, *TAIL_Z), TAIL, .006), decal(hull, FROM_BACK, box_of(.692, .785 if far else .800, *TAIL_Z), AMBER, .006), decal(hull, SIDE_R, box_of(-2.566 if far else -2.580, -2.465, *TAIL_Z), AMBER, .005)]
     if far:
         right += [decal(hull, SIDE_R, [(1.022, .331), (-1.078, .335), (-1.078, .360), (1.022, .357)], RIM, .006), decal(hull, SIDE_R, [(1.17, .568), (-1.17, .587), (-1.17, .601), (1.17, .582)], TIRE, .006),
-                  on_pane(RAIL_OUT, RAIL_IN, ((0, .006), (1, .006)), RIM, 14), box((.872, .506, .988), (.120, .070, .090), REFLECTOR)]
+                  on_pane(RAIL_OUT, RAIL_IN, ((0, .012), (1, .012)), RIM, 9), box((.872, .506, .988), (.120, .070, .090), REFLECTOR)]
     parts += both(right)
     # The grille as a block with a dark front.
     line = [(-.388, .47), (.388, .47), (.388, .765), (.300, .797), (0, .816), (-.300, .797), (-.388, .765)]
