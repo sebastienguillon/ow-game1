@@ -2042,7 +2042,7 @@ Of the 192 MB more video memory at Notre-Dame, 69 are the distant city and 31 th
 got stuck on a traffic island at the Porte de Bagnolet, at the very end of its way. `tests/ring_check.gd` casts rays along all 429 km of lanes and finds 28 places with a step of 12 to 25 cm.
 Traffic (`tests/flow.gd`, 32 places, most of them new): 5.3 m/s on average, 3.7% of the cars wait for more than 30 s and 0.7% for more than 60 s. The worst is Boulevard Macdonald, where a lane ends in the way of the cars that go straight on.
 657 of 17,014 junctions have such a lane, nearly all with traffic lights: that comes from `roads.py` and is older than the ring road (solved since, see the next section).
-This version has not been measured on Windows.
+The next section has a measurement on Windows.
 
 ### The edges of the ring road (29 December 2026)
 
@@ -2054,7 +2054,8 @@ Between the parapets there is only roadway: low walls, curbs and cobbles of the 
 jumping sideways.
 
 `tests/ring.gd` drives every lane and slip road as before, and the group `paris_map` looks for footpaths, trees and lamps in the road, and for gaps in the parapets: a dozen places of a metre or two are left, beside the mouths of tunnels.
-The cost in frame time has not been measured: the masts and parapets need a run of `bench.cmd` on the Windows PC.
+On the Windows PC (30 December 2026, 2560 × 1421, vsync off, two drives from `--at=-5607,-1481`) the ring road runs at 88 and 94 frames per second: 9.2 ms for the graphics card on average (p99 10.2 and 11.6), 6.9 and 7.9 ms for the slowest 1% of the ticks.
+What the masts and parapets alone cost was not measured.
 
 ### Where cars wait before a junction (28 December 2026)
 
@@ -2401,7 +2402,24 @@ down when it is hot. Apple M4 Max with Metal at 1600 × 900, `drive` from Notre-
 
 The first version kept a model of every landmark in memory that was made for 1.6 km, and drew it from all over the city: 5.8 million triangles, more with every building. Now the models get simpler from 400 m, 1.1 km and 3.2 km on (`SIMPLER` in `bake.py`),
 and only the last ones stay in memory (1.4 million triangles for all of them). In views over the roofs from the Louvre, Notre-Dame, the Sorbonne, Chaillot and the Étoile, 0.1 to 2.5% of the pixels changed visibly, mostly bars of windows.
-What is left is the detail within 400 m of the player. This version has not been measured on Windows.
+What is left is the detail within 400 m of the player.
+
+On the Windows PC (i7-3770 with RTX 2060 Super, 2560 × 1436, vsync off, 120 cars and 400 people, 12 seconds after a 9-second warm-up), the same old version and a2bee8304 in turns, three runs each. The new one also has six more cars and the drive at dawn.
+"Over the roofs" is a camera that stands still 120 m up and looks at the Panthéon and the city behind it (`--view=300,120,1300,32,-9,70`).
+
+| | Notre-Dame, before | now | Madeleine, before | now | Over the roofs, before | now |
+|---|---|---|---|---|---|---|
+| Frames per second | 96 to 103 | 95 to 98 | 102 to 106 | 102 to 104 | 79 to 83 | 77 to 79 |
+| Frame p99 (ms) | 14.8 to 18.2 | 15.5 to 17.2 | 16.6 to 17.7 | 16.4 to 17.8 | 18.1 to 20.7 | 18.2 to 19.2 |
+| GPU avg (ms) | 7.97 to 8.09 | 8.52 to 8.75 | 8.02 to 8.12 | 8.19 to 8.47 | 10.71 to 10.73 | 11.32 to 11.36 |
+| GPU p99 (ms) | 9.46 to 9.56 | 10.01 to 10.21 | 10.80 to 11.42 | 11.40 to 11.90 | 12.27 to 12.32 | 12.76 to 13.01 |
+| Tick p99 (ms) | 6.6 to 8.5 | 7.0 to 7.9 | 7.0 to 8.2 | 6.8 to 7.5 | 6.9 to 8.7 | 6.6 to 7.4 |
+| Draw calls | 766 to 775 | 866 to 905 | 503 to 535 | 524 to 556 | 925 to 951 | 1,231 to 1,245 |
+| Video memory (MB) | 2,003 | 2,232 | 1,948 | 2,149 | 1,950 | 2,129 to 2,136 |
+
+The graphics card needs 0.2 to 0.6 ms more per frame, a tick takes as long as before, and the game needs about 20 MB more memory. With vsync at 60 Hz, twice 12 seconds each at Notre-Dame, the Madeleine, the Champs-Élysées, the ring road at the Porte Dauphine and over the roofs:
+no frame was dropped in five of the ten runs, 2 of 722 in one, and 12 to 23 in the other four, mostly in bursts of 0.4 to 2 s that came at another time in the next run or not at all. Browsers, T3 Code and a virus scanner were running. An empty Godot window
+dropped frames in such bursts as well, and without vsync the longest frames of the old version (34 ms) were no shorter than those of the new one (32 ms), so the buildings are not the cause. Whether anything is left without those programs has not been measured.
 
 ## Making the invented city bigger
 
