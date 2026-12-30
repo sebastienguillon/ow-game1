@@ -14,7 +14,7 @@ The counts include all documented options, even those excluded from the current 
 | [Aston Martin V8](#aston-martin-v8) | V8 Vantage · Oscar India | `v8gt` | 6 | 4 |
 | [Audi 80 (B2)](#audi-80-b2) | 1983 model year · GL 1.6 four-door saloon, before the facelift | `audi80` | 17 | 10 |
 | [Bentley Mulsanne](#bentley-mulsanne) | 1981–1984 · first-generation SZ standard-wheelbase European four-door saloon · naturally aspirated | `mulsanne` | 21 | 20 |
-| [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | Future | 1 | 0 |
+| [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | `berliet770` | 1 | 1 |
 | [BMW 3 Series E21](#bmw-3-series-e21) | 320 two-door · 1980–83 | `e21` | 33 | 18 |
 | [Citroën 2CV](#citroën-2cv) | 2CV4 / 2CV6 · rolltop inspiration | `rolltop` | 34 | 27 |
 | [Citroën Belphégor](#citroën-belphégor) | 350–850 N · commercial cab | Future | 7 | 0 |
@@ -245,13 +245,13 @@ The European standard-wheelbase car measures 5,309 × 1,887 × 1,485 mm with a r
 
 ## Berliet 770 KB ladder truck
 
-**Future vehicle** · BSPP EPA 37, Metz ladder · Service livery
+**Preset `berliet770`** · BSPP EPA 37, Metz ladder · Service livery
 
 Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related vehicles. Precise markings remain uncertain.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rouge incendie | — | `#b82c27` | fleet livery | 1980 · 1 | Fleet only · Ladder and equipment `#b2b6b7` |
+| Rouge incendie | — | `#b82c27` | fleet livery | 1980 · 1 | **Default** · Ladder and equipment `#b2b6b7` |
 
 **Sources**
 

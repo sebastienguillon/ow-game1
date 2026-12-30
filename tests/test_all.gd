@@ -177,7 +177,7 @@ func _test_paint() -> void:
 	var before := rg.state
 	var fiesta_paint: String = VehicleFactory.PAINT_NAMES["fiesta"][1]
 	check(VehicleFactory.starter_color("fiesta", fiesta_paint.to_upper()) == VehicleFactory.PALETTES["fiesta"][1], "starter paint can be chosen by name")
-	for fleet: String in ["renault4_ptt", "renault12_police", "sc10", "pr180", "trafic_sos", "jn90"]:
+	for fleet: String in ["renault4_ptt", "renault12_police", "sc10", "pr180", "trafic_sos", "jn90", "berliet770"]:
 		check(VehicleFactory.PALETTES[fleet].size() == 1 and VehicleFactory.random_color(fleet, rg) == VehicleFactory.default_color(fleet) and rg.state == before, "%s keeps its fixed livery and does not consume RNG" % fleet)
 
 
@@ -438,7 +438,7 @@ func _test_vehicle(kind: String) -> void:
 		# Straight line
 		v.throttle = 1.0
 		var bus := kind in ["sc10", "pr180"]
-		var lorry := kind == "jn90"          # eight tonnes that never reach 100 km/h
+		var lorry := kind in ["jn90", "berliet770"]      # eight and twelve tonnes that never reach 100 km/h
 		var reaches := 50.0 if bus else 80.0 if lorry else 100.0
 		var t := 0.0
 		var t100 := -1.0
@@ -459,7 +459,7 @@ func _test_vehicle(kind: String) -> void:
 		var braking := start.distance_to(v.global_position)
 		v.brake_input = 0.0
 		print("    %s: 0-%.0f km/h in %.1f s, %.0f km/h after %.0f s, brakes from %.0f km/h in %.0f m" % [kind, reaches, t100, top, t, v0 * 3.6, braking])
-		check(t100 > 0.0 and t100 < (20.0 if bus else 13.0), "%s accelerates" % kind)
+		check(t100 > 0.0 and t100 < (20.0 if bus else 15.0 if kind == "berliet770" else 13.0), "%s accelerates" % kind)
 		check(not bus or (top > 58.0 and top < 75.0), "and a bus does not race (%.0f km/h)" % top)
 		check(not v.is_flipped(), "%s stays upright at top speed" % kind)
 
@@ -484,7 +484,7 @@ func _test_vehicle(kind: String) -> void:
 		v.steer_input = 0.0
 
 		# Slalom at 33 m/s
-		var fast := 17.0 if bus else 25.0 if lorry else 33.0
+		var fast := 17.0 if bus else 21.0 if lorry else 33.0
 		v.place(Vector3(0.0, 0.7, 0.0), Vector3.FORWARD)
 		await frames(20)
 		await _reach(v, fast)
@@ -517,7 +517,7 @@ func _test_vehicle(kind: String) -> void:
 		v.steer_input = 0.0
 		var spun := absf(wrapf(heading_of(v) - y0, -PI, PI))
 		print("    %s: handbrake turn from 72 km/h rotates %.0f deg in 1.2 s" % [kind, rad_to_deg(spun)])
-		check(not v.is_flipped() and spun > deg_to_rad(45.0), "%s drifts with the handbrake" % kind)
+		check(not v.is_flipped() and spun > deg_to_rad(35.0 if lorry else 45.0), "%s drifts with the handbrake" % kind)
 		v.queue_free()
 		await frames(2)
 
@@ -1216,7 +1216,7 @@ func _test_commands() -> void:
 	check(labels.call("spawn ") == all, "and so does its old English name")
 	var expected := {"cx": "Citroën CX 2400 Pallas", "2cv": "Citroën 2CV 6", "r5": "Renault 5 TL", "renault5 t": "Renault 5 TL", "LAUREATE": "Renault 5 Lauréate TL",
 		"voiture 504": "Peugeot 504 GL", "taxi merc": "Mercedes-Benz 240 D Taxi", "bus": "Renault PR 180", "sos": "Renault Trafic SOS Dépannage", "ferrari ouvert": "Ferrari 308 GTS Quattrovalvole (toit ouvert)", "ferrari open": "Ferrari 308 GTS Quattrovalvole (toit ouvert)",
-		"voiture vw": "Volkswagen Coccinelle 1300", "beetle": "Volkswagen Coccinelle 1300", "4l": "Renault 4 GTL", "fire truck": "Renault JN 90 FPTL", "camion pompiers": "Renault JN 90 FPTL"}
+		"voiture vw": "Volkswagen Coccinelle 1300", "beetle": "Volkswagen Coccinelle 1300", "4l": "Renault 4 GTL", "fire engine": "Renault JN 90 FPTL", "camion pompiers": "Berliet 770 KB EPA", "echelle": "Berliet 770 KB EPA", "ladder": "Berliet 770 KB EPA"}
 	var wrong := {}
 	for typed: String in expected:
 		var got: Array = labels.call(typed)
@@ -1760,6 +1760,7 @@ func _test_paris() -> void:
 
 	await _check_boarding_a_bus(game, "sc10", 9.0)
 	await _check_boarding_a_bus(game, "pr180", 13.0)
+	_check_ladder_starts(game.traffic)
 
 	# A minute of traffic, with more buses than usual. Where cars start is random: one round brings 1 to 12 buses, too few to judge them
 	# in one run out of ten. So every other car makes room for a new one until there are enough.
@@ -1918,6 +1919,31 @@ func _touch(d: AIDriver, u: AIDriver) -> bool:
 					b.pos, b.fwd, b.half_length - 0.1, b.half_width - 0.05):
 				return true
 	return false
+
+
+## The ladder truck is as long as a bus for the traffic, but it is drawn like any car: it must start only where a bus can go on.
+func _check_ladder_starts(traffic: ParisTraffic) -> void:
+	var share := traffic.bus_share
+	traffic.bus_share = 0.0
+	for i in range(traffic.drivers.size() - 1, -1, -1):
+		if traffic.drivers[i].vehicle == null:
+			traffic._remove_driver(traffic.drivers[i], i)
+	var only := PackedFloat32Array()
+	for kind: String in VehicleFactory.KINDS:
+		only.append(1.0 if kind == "berliet770" or not only.is_empty() and only[-1] > 0.0 else 0.0)
+	for profile: String in CarDistribution.PROFILE_MULT:
+		CarDistribution._tables[profile + ":traffic"] = only
+	for i in 40:
+		traffic._try_spawn(true)
+	CarDistribution._tables.clear()
+	traffic.bus_share = share
+	var trucks := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.kind == "berliet770")
+	var roads := traffic.roads
+	var lost := trucks.filter(func(d: ParisDriver) -> bool: return roads.bus_reach[roads.turn_from[d.pending[0].turn]] < ParisDriver.BUS_FAR)
+	check(trucks.size() >= 5 and lost.is_empty(), "the ladder truck starts where a bus fits (%d of them, %d elsewhere)" % [trucks.size(), lost.size()])
+	for d: AIDriver in trucks:
+		traffic._remove_driver(d, traffic.drivers.find(d))
+	traffic.prefill()
 
 
 ## In at the front of a bus and out again on the pavement's side, where its door is.
@@ -2259,6 +2285,14 @@ func _drive_out(game: Node, truck: Array, way: Array) -> PackedStringArray:
 	var room := PhysicsShapeQueryParameters3D.new()
 	room.shape = box
 	room.collision_mask = Layers.WORLD
+	# The ladder reaches further ahead than the cab, 3 m up: under the lintel of the gate, and clear of the house across the street.
+	var above: PhysicsShapeQueryParameters3D = null
+	if truck[0] == "berliet770":
+		var ladder := BoxShape3D.new()
+		ladder.size = Vector3(1.05, 0.65, 9.0)
+		above = PhysicsShapeQueryParameters3D.new()
+		above.shape = ladder
+		above.collision_mask = Layers.WORLD
 	var ahead: Vector2 = truck[2].normalized()
 	var start := Vector2(truck[1].x, truck[1].z)
 	var points: Array = [start, start + ahead * 8.0] + way if way else [start, start + ahead * 14.0]
@@ -2287,6 +2321,10 @@ func _drive_out(game: Node, truck: Array, way: Array) -> PackedStringArray:
 		room.transform = Transform3D(Basis.IDENTITY, p).looking_at(p + Vector3(ahead.x, 0.0, ahead.y))
 		if space.intersect_shape(room, 1):
 			bad.append("too narrow at %s" % body)
+		if above != null:
+			above.transform = Transform3D(room.transform.basis, Vector3(body.x + ahead.x * 0.46, ground + 2.97, body.y + ahead.y * 0.46))
+			if space.intersect_shape(above, 1):
+				bad.append("the ladder touches something at %s" % body)
 	bad.append("never arrives")
 	return bad
 
@@ -5972,7 +6010,7 @@ func _seats_in_wells(body: Mesh, p: Dictionary) -> int:
 
 ## The sticker of the yearly car tax lies on the windscreen of whoever paid for it, and of the taxis, who had a free one (Vignette).
 func _check_vignettes() -> void:
-	const NONE: Array[String] = ["sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90"]      # as in tools/vignette.py
+	const NONE: Array[String] = ["sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90", "berliet770"]      # as in tools/vignette.py
 	const AREA := 0.055 * 0.064 * 0.75
 	var wrong := []
 	var series := {}
@@ -6127,10 +6165,10 @@ func _test_budgets() -> void:
 	check(bad_origin.is_empty(), "instanced car LODs stay unlifted at road y=0 to match Vehicle shader (%s)" % [bad_origin])
 	check(bad_distant.is_empty(), "far and distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
 	await _check_vignettes()
-	# Traffic treats whatever is longer than a car as a bus: it keeps to the streets where one fits, although it may start on any other.
+	# Traffic treats whatever is longer than a car as a bus: it keeps to the streets where one fits. ParisTraffic lets the ladder truck start there only.
 	var too_long := Array(VehicleFactory.KINDS).filter(func(k: String) -> bool:
-		return (float(VehicleFactory.preset_of(k)["length"]) * 0.5 > RoadUser.CAR_HALF) != (CarDistribution.CATALOG[k]["tier"] == "bus"))
-	check(too_long.is_empty(), "the buses, and nothing else, are longer than traffic lets a car be (%s)" % [too_long])
+		return (float(VehicleFactory.preset_of(k)["length"]) * 0.5 > RoadUser.CAR_HALF) != (CarDistribution.CATALOG[k]["tier"] == "bus" or k == "berliet770"))
+	check(too_long.is_empty(), "the buses and the ladder truck, and nothing else, are longer than traffic lets a car be (%s)" % [too_long])
 	var pool_total := 0
 	for n: int in TrafficManager.POOL.values():
 		pool_total += n

@@ -50,7 +50,7 @@ SERIES = {
     # Taxis paid no tax.
     "peugeot504_taxi": "G", "peugeot505_taxi": "G", "w123_taxi": "G"}
 # Buses paid none either, the Lincoln wears American plates, and nobody says whether the State, the post and the fire brigade had stickers on theirs.
-NONE = ("sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90")
+NONE = ("sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90", "berliet770")
 
 LETTERS = "ABCDEFGHJKLMN"       # their cells in the picture, row by row; the next one is the back
 CELLS = 4                       # per row and per column

@@ -48,6 +48,7 @@ const CATALOG := {
 	"sg2":         {"tier": "utility",   "weight": 0.08},
 	"trafic_sos":  {"tier": "utility",   "weight": 0.0},     # never drawn: ParisParking.ONE_OF_A_KIND
 	"jn90":        {"tier": "rescue",    "weight": 0.05},
+	"berliet770":  {"tier": "rescue",    "weight": 0.02},
 	"w123":        {"tier": "executive", "weight": 0.37},
 	"e21":         {"tier": "executive", "weight": 0.25},
 	"saab99":      {"tier": "executive", "weight": 0.19},
@@ -98,7 +99,7 @@ const CONTEXT_MULT := {
 }
 
 ## Vehicles at work. Nobody starts the game with one of them.
-const AT_WORK := ["jn90", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
+const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
 
 ## Precomputed cumulative weight tables keyed by "<profile>:<context>" -> PackedFloat32Array.
 static var _tables := {}

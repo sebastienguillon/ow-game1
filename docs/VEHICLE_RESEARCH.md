@@ -135,6 +135,7 @@ Each of these has happened, most of them more than once. Check every line by loo
 - **Below the bumpers**, from as low as a camera behind the car goes (`low`, `hubr`, `rear`; black parts only show in a brightened picture): nothing may hang in the air or begin there. `blender --background --factory-startup --python tools/blender/loose.py -- <kind> --below=0.5` lists every part down there that touches no other, and in which direction the nearest one lies.
   Without `--below` it goes through the cabin as well, where much hangs free on purpose.
 - **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only.
+- **Behind the glass:** look through every side window and the windscreen from close by, from both corners, in a bright picture. The room's cutter folded over itself behind the ladder truck's leaning screen, and black ragged sheets of the solid cab were left standing inside the front windows. Blender said nothing.
 - **The driver:** `--driver` shows whether the head is below the roof and the hands are at the wheel. If not, move the seat, never the roof.
 - **Far versions:** `mid`, `far` and `tiny` from quarter, front, rear and side. No paint through lamps, grille or windows; handles, mirror and plate still there; nothing jumps.
 
