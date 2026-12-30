@@ -52,8 +52,11 @@ def loose(path):
         for i in f[1:]:
             pieces.join(i, f[0])
     piece = [pieces.find(i) for i in range(len(points))]
-    # Clusters: pieces that touch. Corners and the middles of edges are held against the triangles of all others.
+    # Clusters: pieces that touch. Those that go through each other come first: a flap that sticks in the floor of a bus has no corner near it.
+    # Then corners and the middles of edges are held against the triangles of all others.
     tree, clusters = BVHTree.FromPolygons(points, faces, epsilon=0), Groups(len(points))
+    for i, k in tree.overlap(tree):
+        clusters.join(piece[faces[i][0]], piece[faces[k][0]])
     for f in faces:
         me = piece[f[0]]
         for a, b in zip(f, f[1:] + f[:1]):
