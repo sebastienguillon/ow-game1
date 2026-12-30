@@ -487,7 +487,7 @@ does not sink below that. The engine is off up there and the wheels stand still,
 **Directory** (*Annuaire*). It is the electronic directory of the Minitel, and works like a command line. Type a few letters of a name ("cx", "r5", "504 taxi", "bus") and choose from the list with the arrow keys and Enter, or with a click. Accents, capitals and the order of the words don't matter;
 Tab completes the line, Page Down turns the page. A place stands there with its arrondissement and how far away it is as the crow flies. On foot, the vehicle turns up in front of you, or on the nearest lane if there is no room. At the wheel, you sit in the new one at once: it takes the place of the old one and goes on
 as fast, in the air too. The colour is one of its own, as common as in the traffic. `voiture cx` does the same as `cx` (and so does the old `spawn cx`).
-In Paris the name of a landmark or a street sets the GPS: "louvre" does the same as `gps louvre`. F on the map asks for places only.
+In Paris the name of a landmark, a famous building or a street sets the GPS: "louvre" does the same as `gps louvre`, "eglise 11e" lists the churches of the 11th. F on the map asks for places only.
 
 **Finding a street.** The streets have their names of 1984, as the plates in the game show them. Short forms work ("av foch", "pl d'italie", "fbg st denis"), the wrong kind of street does too ("avenue de rivoli"),
 and a street in several towns is listed once for each. The list says which arrondissements or which suburb a street lies in. The GPS leads to its middle, by the roads that cars may use: for a street without cars, to the nearest point on

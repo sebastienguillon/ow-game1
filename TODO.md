@@ -51,8 +51,8 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 - [ ] **A speedometer of its own for each car.** For later, after the round one: the turning drum of the CX, the small dial of the 2CV, the strip of the Lincoln in mph.
       The list to start from is in [docs/INTERFACE.md](docs/INTERFACE.md).
 
-- [ ] **The new monuments in the GPS search.** Most of the 549 famous places on the map since 2026-12-30 can't be found by name yet (command line `gps`, F on the map, `--gps=`). `ParisPlaces` searches `CityMap.PLACES` and `LOCAL_PLACES`, which know the older ones only.
-      Names and places stand in [docs/LANDMARKS.md](docs/LANDMARKS.md): a script could write them into a file that `ParisPlaces` reads, with French names (`ALSO` and `SHORT` for the others), and tests in `_check_places`. For later (the owner, 2026-12-30).
+- [x] **The new monuments in the GPS search.** All famous places of [docs/LANDMARKS.md](docs/LANDMARKS.md) can be found by name since 2026-12-30 (command line `gps`, F on the map, `--gps=`).
+      Their French names stand in `tools/monument_names.py`, which writes `scripts/ui/monuments.gd`.
 
 ## Gameplay
 

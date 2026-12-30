@@ -1361,7 +1361,7 @@ func _look_for_places(game: Node) -> void:
 		"without the command a place is found too, and the page says how far it is (%s)" % ui.page.read(CommandLine.TOP).strip_edges())
 	ui.line.text = "gps "
 	ui.line.text_changed.emit(ui.line.text)
-	check(ui.selected()["choice"] == "Rue de Rivoli (1er, 4e)" and ui.found.size() > ParisPlaces.first_street() - 2, "the last destination is on top of the landmarks")
+	check(ui.selected()["choice"] == "Rue de Rivoli (1er, 4e)" and ui.found.size() > ParisPlaces.ring() - 1, "the last destination is on top of the landmarks")
 	await _tap(KEY_ESCAPE)
 	# The map: F opens the line for places only. What is typed there must not reach the map, which has keys of its own (M, R, Home).
 	Settings.commands = false
@@ -6768,7 +6768,8 @@ func _check_map_names(map: ParisMap) -> void:
 	var places := CityMap.PLACES.merged(CityMap.LOCAL_PLACES)
 	var names := MapNames.new(places)
 	var unknown := {}
-	for c in "".join(names._names) + "".join(PackedStringArray(places.keys())):
+	var famous := "".join(PackedStringArray(Monuments.LIST.map(func(m: Array) -> String: return m[0])))
+	for c in "".join(names._names) + "".join(PackedStringArray(places.keys())) + famous:
 		if not (Paper.TEXT.has_char(c.unicode_at(0)) and Paper.BOLD.has_char(c.unicode_at(0)) and Enamel.PLACE.has_char(c.unicode_at(0))
 				and Enamel.PLATE.has_char(c.to_upper().unicode_at(0))):
 			unknown[c] = true
@@ -6778,8 +6779,9 @@ func _check_map_names(map: ParisMap) -> void:
 	for i in ParisPlaces.count():
 		listed += ParisPlaces.label(i)
 		# In the directory a name has two rows, and in the first one stands where the street is and how far.
-		var room := CommandLine.TO - CommandLine.FROM - 3 - (ParisPlaces.label(i).length() - ParisPlaces.name(i).length()) - 8
-		if CommandLine.in_two(ParisPlaces.name(i), room)[-1].length() > CommandLine.TO - CommandLine.FROM - 4:
+		var where := CommandLine.beside(ParisPlaces.name(i), ParisPlaces.label(i).trim_prefix(ParisPlaces.name(i)).trim_prefix(" (").trim_suffix(")").replace(", ", " "))
+		var rows := CommandLine.in_two(ParisPlaces.name(i), CommandLine.TO - CommandLine.FROM - 3 - 8 - where.length())
+		if rows[-1].length() > CommandLine.TO - CommandLine.FROM - 4 or not ParisPlaces.name(i).begins_with(rows[0] + ("" if rows.size() == 1 else " ")):
 			cut.append(ParisPlaces.label(i))
 	check(_not_on_minitel(listed).is_empty() and cut.is_empty(), "the directory has every character of %d places, and room for their names %s %s" % [ParisPlaces.count(), _not_on_minitel(listed), cut])
 	var stamped := PackedStringArray(places.keys()) + PackedStringArray(map._streets)
@@ -6876,14 +6878,17 @@ func _check_places(gps: GpsRouter) -> void:
 	var expected := {"louvre": "Louvre", "eiffel": "Tour Eiffel", "eiffel tower": "Tour Eiffel", "SACRE COEUR": "Sacré-Cœur", "gare du nord": "Gare du Nord", "etoile": "Arc de Triomphe",
 		"rivoli": "Rue de Rivoli (1er, 4e)", "rue de rivoli": "Rue de Rivoli (1er, 4e)", "12 rue de rivoli": "Rue de Rivoli (1er, 4e)", "bd st germain": "Boulevard Saint-Germain (5e, 6e, 7e)",
 		"champs elysees": "Avenue des Champs Élysées (8e)", "rue de l'opéra": "Avenue de l'Opéra (1er, 2e)", "faubourg st honore": "Rue du Faubourg Saint-Honoré (8e)",
-		"victor hugo 16e": "Avenue Victor Hugo (16e)", "victor hugo montrouge": "Rue Victor Hugo (Montrouge)", "clichy": "Clichy", "periph": "Boulevard Périphérique", "place d'italie": "Place d’Italie"}
+		"victor hugo 16e": "Avenue Victor Hugo (16e)", "victor hugo montrouge": "Rue Victor Hugo (Montrouge)", "clichy": "Clichy", "periph": "Boulevard Périphérique", "place d'italie": "Place d’Italie",
+		"notre dame": "Notre-Dame", "st sulpice": "Église Saint-Sulpice (6e)", "st germain pantin": "Église Saint-Germain (Pantin)", "pompidou": "Centre Pompidou (4e)", "picasso": "Hôtel Salé (3e)", "mairie 5": "Mairie du 5e (5e)",
+		"mairie du 11e": "Mairie du 11e (11e)", "moulin rouge": "Moulin-Rouge (18e)", "senat": "Palais du Luxembourg (6e)", "pompiers montmartre": "Caserne de Montmartre (18e)", "piaf": "Tombe d’Édith Piaf (20e)",
+		"danton": "Rue Danton (6e)", "sorbonne": "Sorbonne (5e)", "statue danton": "Statue de Danton (6e)", "gare montparnasse": "Gare Montparnasse (15e)", "pont neuf": "Pont Neuf (1er, 6e)", "lafayette": "Galeries Lafayette (9e)"}
 	var wrong := {}
 	for typed: String in expected:
 		var found := ParisPlaces.find(typed)
 		if found.is_empty() or ParisPlaces.label(found[0]) != expected[typed]:
 			wrong[typed] = Array(found).slice(0, 3).map(func(i: int) -> String: return ParisPlaces.label(i))
 	check(wrong.is_empty(), "a few letters find a place or a street %s" % wrong)
-	check(ParisPlaces.find("xyzzy").is_empty() and ParisPlaces.find("rue").size() == ParisPlaces.MOST and ParisPlaces.find("").size() == ParisPlaces.first_street() - 1, "nothing, very much and everything")
+	check(ParisPlaces.find("xyzzy").is_empty() and ParisPlaces.find("rue").size() == ParisPlaces.MOST and ParisPlaces.find("").size() == ParisPlaces.ring(), "nothing, very much and all names on the map")
 	var t0 := Time.get_ticks_usec()
 	for typed: String in ["r", "ru", "rue", "rue d", "rue de"]:
 		ParisPlaces.find(typed)
@@ -6891,17 +6896,26 @@ func _check_places(gps: GpsRouter) -> void:
 	check(ms < 40.0, "a letter takes %.1f ms" % ms)
 	var lost := []
 	var no_road := []
-	for i in range(ParisPlaces.first_street(), ParisPlaces.count(), 151):
+	var famous := range(ParisPlaces.ring() + 1, ParisPlaces.first_street())
+	var labels := {}
+	for i in ParisPlaces.count():
+		labels[ParisPlaces.label(i)] = true
+	check(famous.size() == Monuments.LIST.size() and famous.size() > 700 and labels.size() == ParisPlaces.count(), "%d famous buildings can be found, and no two places are called the same" % famous.size())
+	for i: int in famous:
+		var again := ParisPlaces.find(ParisPlaces.label(i), 1)
+		if again.is_empty() or again[0] != i:
+			lost.append(ParisPlaces.label(i))
+	for i: int in range(ParisPlaces.first_street(), ParisPlaces.count(), 151) + range(famous[0], famous[-1], 23):
 		var again := ParisPlaces.find(ParisPlaces.label(i))
 		if again.is_empty() or again[0] != i:
 			lost.append(ParisPlaces.label(i))
 		var to := ParisPlaces.at(i)
 		if not gps.set_destination(ParisMap.START, Vector2.LEFT, to, "", true) or gps.points[-1].distance_to(to) > 450.0:
 			no_road.append(ParisPlaces.label(i))
-	check(lost.is_empty(), "a completed line finds its own street first %s" % [lost])
-	check(no_road.is_empty(), "a road leads to every street %s" % [no_road])
+	check(lost.is_empty(), "a completed line finds its own place first %s" % [lost])
+	check(no_road.is_empty(), "a road leads to every one of them %s" % [no_road])
 	var here := Vector2(-3700.0, -2200.0)
-	var ring := ParisPlaces.at(ParisPlaces.first_street() - 1, here)
+	var ring := ParisPlaces.at(ParisPlaces.ring(), here)
 	check(City.paris.roads.on_ring(City.paris.roads.nearest(Vector3(ring.x, 0.0, ring.y))[0]) and ring.distance_to(here) < 2500.0, "the ring road is reached at its nearest point (%.0f m)" % ring.distance_to(here))
 
 
