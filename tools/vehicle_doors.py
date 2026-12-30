@@ -40,6 +40,7 @@ LINING = {"testarossa": -.668}
 # Doors with a ledge and an arm rest of their own, which reach further in than a door is thick: boxes that turn along (x, y, z from, then to).
 PARTS = {
     "testarossa": [(-.72, .46, -.53, -.595, .645, .16)],
+    "camargue": [(-.90, .61, -.19, -.66, .71, .29)],
     "targa": [(-.81, .39, -.37, -.683, .808, .43), (-.71, .45, -.37, -.595, .63, .43)],
     "targa_open": [(-.81, .39, -.37, -.683, .808, .43), (-.71, .45, -.37, -.595, .63, .43)],
     "porsche911_open": [(-.72, .30, -.25, -.600, .885, .56), (-.67, .53, -.22, -.573, .75, .43)]}

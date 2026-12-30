@@ -59,6 +59,7 @@ const CATALOG := {
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
+	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years
 	"w116":        {"tier": "luxury",    "weight": 0.03},
 	"mulsanne":    {"tier": "luxury",    "weight": 0.015},
 	"targa":       {"tier": "exotic",    "weight": 0.025},   # one car in two versions, with the roof on or off: always the same weight

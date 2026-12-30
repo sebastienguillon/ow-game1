@@ -64,7 +64,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault Supercinq](#renault-supercinq) | Three-door · October 1984 launch | Future | 11 | 0 |
 | [SOS Dépannage breakdown van](#sos-dépannage-breakdown-van) | Renault Trafic T1000, SOS Dépannage, Paris | `trafic_sos` | 1 | 1 |
 | [Renault Trafic I](#renault-trafic-i) | Phase 1 · utility van | `trafic` | 10 | 6 |
-| [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | Future | 5 | 0 |
+| [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | `camargue` | 9 | 6 |
 | [Rolls-Royce Corniche](#rolls-royce-corniche) | Fixed-head and drophead, original deliveries | `corniche` | 6 | 5 |
 | [Saab 99](#saab-99) | 99 GL · 1982–84 | `saab99` | 39 | 20 |
 | [SAVIEM SC 10](#saviem-sc-10) | RATP standard and restyled models | `sc10` | 2 | 1 |
@@ -2149,14 +2149,18 @@ French phase 1 utility vans, model years 1981–84. Topaze and Fjord appear with
 
 ## Rolls-Royce Camargue
 
-**Future vehicle** · 1984 · late-series Pininfarina two-door coupé · left-hand drive · Factory history, dated customer finishes and European comparison
+**Preset `camargue`** · 1984 · late-series Pininfarina two-door coupé · left-hand drive · Factory history, dated customer finishes and European comparison
 
-The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
+The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. Richmond Blue, Silver Chalice and Crown Gold are the first paints of cars from 1975 to 1979, which look the same from outside; Richmond Blue was sold in France. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Ocean Blue | `9510429` | `#718ba5` | metallic | 1982 (Belgium) · 5 | 1982 continental delivery. Availability for a 1984 order is unverified. |
-| Paprika Acrylic | `9510460` | `#9d5348` | metallic | 1981 order, 1982 delivery · 6 | Earlier late-series order. Availability for a 1984 order is unverified. |
+| Ocean Blue | `9510429` | `#718ba5` | metallic | 1982 (Belgium) · 5 | **Default** 10% |
+| Ebony | `9510458` | `#151517` | solid | 1983 (Monaco) · 4 | In game 11% |
+| Richmond Blue | — | `#1e2840` | unspecified | 1976 (France) · 12 | In game 10% |
+| Silver Chalice | `9510037` | `#b4b1aa` | metallic | 1979 (US delivery) · 13 | In game 22% |
+| Crown Gold | — | `#a68c5e` | metallic | 1975 order (Switzerland) · 14 | In game 9% |
+| Paprika Acrylic | `9510460` | `#9d5348` | metallic | 1981 order, 1982 delivery · 6 | In game 38% |
 | Tudor Red Acrylic with Stone Everflex | `9510453` | `#742e3a` | solid | 1984 (US delivery) · 3 | US customer scheme with a separate Stone Everflex roof. · roof `#a59c8b` |
 | Acrylic White with Tan Everflex | `9510235` | `#e9e6dc` | solid | 1984 (US delivery) · 8 | US customer scheme with a Tan Everflex roof and Double Tan fine lines. · roof `#a58a70` |
 | Acrylic Cobalt Blue with Blue Everflex | `9510459` | `#285287` | metallic | August 1984 (UK order) · 7 | UK order with a Blue Everflex roof. Registered in 1985. · roof `#344c63` |
@@ -2174,6 +2178,9 @@ The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. I
 9. [Rolls-Royce Owners' Club of Australia · post-war paint codes](<https://rrtechnical.info/miscellaneous/PaintCodes.pdf>)
 10. [Hans-Werner TA · late-series Camargue wheelbase](<https://www.hwta.de/de/24%2Cinnovative-generation/108%2Ccamargue.html>)
 11. [Car & Classic · late Camargue delivered in 1984, Swiss LHD example](<https://www.carandclassic.com/l/C1842489>)
+12. [RM Sotheby's · chassis JRX 20784, delivered through Franco-Britannic Autos, original Richmond Blue](<https://rmsothebys.com/auctions/jg21/lots/r0072-1976-rollsroyce-camargue>)
+13. [Bonhams through The Classic Valuer · 1979 car in Silver Chalice, factory records](<https://www.theclassicvaluer.com/vehicle-details/bonhams-2025-01-25-rolls-royce-camargue-84147c>)
+14. [Aguttes · chassis JRX 23260, ordered in May 1975 for Switzerland, original Crown Gold](<https://www.aguttes.com/en/lot/111255/14499581-1976-rolls-royce-camargue-commandee-neuve-par-sa-majeste>)
 
 [Back to index](#reference-vehicles-68)
 

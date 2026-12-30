@@ -274,6 +274,10 @@ const PALETTES := {
 		Color("eae9df"), Color("cec0a5"), Color("c63b2e"), Color("eee9dc"), Color("397897"),
 		Color("5598b5"),
 	],
+	"camargue": [
+		Color("718ba5"), Color("151517"), Color("1e2840"), Color("b4b1aa"), Color("a68c5e"),
+		Color("9d5348"),
+	],
 	"corniche": [
 		Color("365d87"), Color("445746"), Color("732e3d"), Color("254570"), Color("eceae1"),
 	],
@@ -610,6 +614,10 @@ const PAINT_NAMES := {
 		"Blanc", "Beige", "Rouge", "Blanc", "Bleu Océan",
 		"Bleu",
 	],
+	"camargue": [
+		"Ocean Blue", "Ebony", "Richmond Blue", "Silver Chalice", "Crown Gold",
+		"Paprika Acrylic",
+	],
 	"corniche": [
 		"Le Mans Blue", "Highland Green", "Claret", "Royal Blue", "Acrylic White",
 	],
@@ -720,6 +728,7 @@ const PAINT_SHARES := {
 	"renault9": [2.404, 7.654, 2.72, 12.365, 12.365, 2.404, 2.72, 2.72, 7.065, 2.72, 2.72, 5.769, 5.769, 7.065, 2.404, 7.654, 4.996, 5.769, 2.72],
 	"estafette": [8.578, 3.733, 19.597, 11.198, 8.578, 2.694, 3.733, 6.599, 2.694, 3.733, 7.918, 2.694, 6.599, 3.733, 7.918],
 	"trafic": [16.504, 8.977, 37.703, 16.504, 10.156, 10.156],
+	"camargue": [10.227, 10.847, 10.227, 21.694, 9.039, 37.965],
 	"corniche": [9.87, 20.937, 36.64, 9.87, 22.682],
 	"saab99": [4.889, 3.259, 4.889, 8.555, 8.555, 2.037, 3.259, 8.555, 9.173, 4.889, 5.988, 2.495, 3.259, 6.351, 2.037, 5.988, 2.495, 7.056, 2.037, 4.234],
 	"simca1100": [13.589, 5.226, 8.362, 5.226, 8.869, 8.869, 6.272, 15.521, 15.521, 12.543],

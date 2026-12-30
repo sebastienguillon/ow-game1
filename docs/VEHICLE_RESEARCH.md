@@ -134,6 +134,7 @@ Each of these has happened, most of them more than once. Check every line by loo
 - **What gets forgotten:** wipers (how many, which way they rest: ours drive on the right), jets, mirrors, filler cap, exhaust (open and dark inside), tow hooks, reversing and plate lamps, reflectors, side repeaters, gutters, vents, mud flaps, headrests or none, the underside.
 - **Below the bumpers**, from as low as a camera behind the car goes (`low`, `hubr`, `rear`; black parts only show in a brightened picture): nothing may hang in the air or begin there. `blender --background --factory-startup --python tools/blender/loose.py -- <kind> --below=0.5` lists every part down there that touches no other.
   Without `--below` it goes through the cabin as well, where much hangs free on purpose.
+- **Wheel wells**, in the sun, from the side and past the tyre (`hub`, `hubr`): black all around, without a pale strip behind the lip and without a piece of the bench in them. Where a bumper ends beside an arch, no scrap of paint may show between the two.
 - **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only.
 - **The driver:** `--driver` shows whether the head is below the roof and the hands are at the wheel. If not, move the seat, never the roof.
 - **Far versions:** `mid`, `far` and `tiny` from quarter, front, rear and side. No paint through lamps, grille or windows; handles, mirror and plate still there; nothing jumps.

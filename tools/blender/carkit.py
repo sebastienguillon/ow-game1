@@ -34,6 +34,7 @@ BEACON = 37  # the blue beacons of a fire engine: they flash while it is on call
 SATIN = 38  # satin black paint, darker than TRIM: the bonnet and the stripes of a Manta GT/E
 # 39 is the tax sticker on the windscreen. No model has it: the game adds it (scripts/vehicles/vignette.gd, tools/vignette.py)
 CREAM = 40  # pale leather, without the gloss of ENAMEL: the seats and the trim of a Countach
+WALNUT = 41  # polished walnut: the dashboard of a Rolls-Royce Camargue
 
 
 class Spec:
@@ -105,7 +106,7 @@ def mat(i):
                  FARE_A: ((.55, .55, .52), 0, .2), FARE_B: ((.75, .20, .01), 0, .2), FARE_C: ((.012, .03, .30), 0, .2), SIGN_INK: ((.42, .012, .012), 0, .3), GLASS: ((.02, .025, .025), 0, .02),
                  LIME: ((.15, .27, .04), 0, .12), FOREST: ((.020, .070, .036), 0, .12), ORANGE: ((.56, .085, .015), 0, .7), CLARET: ((.30, .012, .016), 0, .7),
                  PRESSED: ((.42, .43, .44), 1, .35), STEEL: ((.28, .285, .29), 1, .4),
-                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6)}
+                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6), WALNUT: ((.150, .058, .020), 0, .22)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -359,7 +360,7 @@ def beside_wheels(parts, path, inner, thick=.026):
     """Cuts the bench to the width between the wheel houses, or it stands in both wells."""
     low, high, top = min(p[0] for p in path), max(p[0] for p in path), max(p[1] for p in path) + thick
     for o in parts:
-        at_, material = [o.matrix_world @ v.co for v in o.data.vertices], next((m for m in (SEAT, VINYL) if o.data.materials[0] == mat(m)), None)
+        at_, material = [o.matrix_world @ v.co for v in o.data.vertices], next((m for m in (SEAT, VINYL, CREAM) if o.data.materials[0] == mat(m)), None)
         if material and max(p.x for p in at_) > inner - thick and min(p.y for p in at_) < high and max(p.y for p in at_) > low and min(p.z for p in at_) < top:
             cut(o, wheel_houses(path, inner, material, thick))
 
