@@ -60,7 +60,7 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | Where | Scripts |
 |---|---|
 | Churches | `churches.py` (its `PLACES` are in the game's x and z), `churches_west/east.py`, `chapels.py` (those that no line of sizes can describe), `churches_small/more/quarters/suburbs.py`, `temples.py` |
-| Palaces, ministries, mansions | `louvre.py`, `palaces.py`, `ministries.py`, `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
+| Palaces, ministries, mansions | `louvre.py`, `louvre_parts.py` (its two gates for cars, the street front and the gables of the square court), `palaces.py`, `ministries.py`, `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
 | Museums, stages, hospitals, schools | `museums.py`, `monuments_theatres.py`, `playhouses.py`, `hospitals.py`, `cite_universitaire.py`, `fire_stations.py` and `stations_*.py` |
 | Shops, cafes, industry | `stores.py`, `famous_cafes.py` (`TERRACES`: the tables in front, for `cafes.py`), `champs_elysees.py`, `warehouses.py`, `monuments_trades.py` |
 | The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984; `front_de_seine.py` |

@@ -338,7 +338,7 @@ and the holodeck fills the rest.
 - After every enlargement, look at the drawn plan of each part (`plan` in `sheet_i_j.bin`, or the map screen zoomed in): green that is grey, or an edge as straight as a sheet's, shows there
   and not from the street. A lawn beside a road without curbs in the survey counted as roadway (5 hectares by the Lac Daumesnil): `classify` leaves out what is wider than 50 m, and in the Bois de
   Boulogne `add_curbs` parts road and lawn. `MEADOWS` in `north_east.py` lists grass that the survey calls a drive. Islands around a monument that it has as roadway or as sidewalk are in `ISLES` and `BEDS` of `ground.py`. Service roads through a garden make asphalt of it: into `GONE` with them.
-- **Famous buildings**: 980 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
+- **Famous buildings**: 981 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
   the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake) and `street.py` (any building as one sees it from the street, its walls laid flat in metres), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
   before drawing a door or a chimney, and write the building into the list (`python tools/landmark_list.py --check`).
   - `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights first: both hold things of today (building sites, tents). The neighbors of a replaced house get
@@ -536,6 +536,12 @@ and the holodeck fills the rest.
   goes into the game. Facades are invented on purpose, and shop names are trades.
 - The Louvre is `louvre.py`: ground plans of the survey, cut into pieces with a height, a roof and a style of front each. Its walls reach down
   to the ground wherever that is (moat, light wells).
+  - Cars drive through it at two places, the guichets by the Pont du Carrousel and the Pavillon de Rohan (`louvre_parts.py`). Each is one composition with its arches centred on the roadways between the survey's curbs, and three tables in `ground.py` must agree with it: `PASSAGES` (what is open), `GATES` (the lanes) and the axes `GUICHETS` and `ROHAN`.
+    Until 2026-12-30 the arches came from the pieces of the plan, and piers and jogs of the walls stood in the lanes.
+  - The colonnade (`EAST`) is asked of the wall's place, not of the way it faces: short return walls that face east were taken for it and left out, which were the holes in Rue de Rivoli. The lab shows both sides of every triangle, so it never shows such a hole.
+  - Where the pyramid stands today, the scan looks through its glass into the hall below: until 2026-12-30 the Cour Napoléon had a pit of 9 m with the Seine at its bottom (now flat: `PYRAMID` in `PLANES`; `LEVELLED` took its heights from the pit's own rim). Smeared paving is a steep slope: look at the heights.
+    The survey calls the court a lane, so the two round gardens there are in `WITH_LANES`.
+  - What is drawn from the inside only, such as a vault, throws no shadow, and the sun shone through a slit of 10 cm between wall and roof right into the gates. `passage` draws the outside, too.
 - Sunlight would shine through houses, because their detailed walls have holes for windows and no floors: `ParisDetail._stop_the_sun`
   puts shadow-only walls behind them.
 - Materials are numbers in UV2 (`paris.gdshader`, `paris_parts.gdshaderinc`), the same in `bake.py`: keep them in step. A finish (`FINISH` in `bake.py`) with a roughness below 0.05 is polished steel: the shader makes it a mirror (the Géode). Leave such a ball out of the height picture (`pictures`): it mirrored its own outline, with teeth.
@@ -579,7 +585,7 @@ and the holodeck fills the rest.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in
   `run_command`. New vehicles are suggested by themselves, by `VehicleFactory.DISPLAY_NAMES`: two with the same name need a `REMARKS` entry, other words for one go into `ALSO`. The test group `commands` spawns every kind in Paris.
   `VehicleSpawner` finds the room for one.
-- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 792 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
+- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 793 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
   long text, and then asks each whole name whether it contains a word, instead of taking it apart (3 to 8 ms per letter on the NUC). Whatever has thousands of choices needs such a way of its own, not `Commands._rank`.
   Names in other languages go into `ALSO`, short forms into `SHORT`. The test `_check_places` lists what must be found first.
   `Monuments` is written by `tools/monument_names.py`, from a table of the French names of 1984 and the places in docs/LANDMARKS.md: a new landmark needs a line there. Whoever types "Danton" gets the street before the statue (`LESSER`).

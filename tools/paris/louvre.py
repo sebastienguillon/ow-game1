@@ -9,8 +9,10 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 
+import figures
 import sources
 from churches import SLATE, between, column, pediment, plane, round_top
+import ground as G
 from ground import FOOTWAYS, PASSAGES
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, Model, disc, wall
 
@@ -26,6 +28,9 @@ at = lambda *p: [(x - O[0], y - O[1]) for x, y in p]
 # walls, roof [(distance from the edge, height)...].
 PIECES = {
     "gallery": ("denon", at((651117.5, 6862434), (651323.6, 6862355), (651330, 6862373), (651126.9, 6862453.4), (651126.5, 6862455.2), (651120.1, 6862441)), 20.0, [(.6, 20.3), (3.6, 22.4), (5.6, 25.0), (6.1, 25.2)]),
+    # Around the old Cour du Sphinx under its glass roof, and over the stairs of the Victory of Samothrace.
+    "sphinx": ("denon", at(*[G.at_gate(((651325.0, 6862450.0), -20.5), *q) for q in ((-14, -63), (16.5, -63), (16.5, -24.5), (-14, -24.5))]), 22.8, [(.6, 23.1), (6.5, 23.4), (13.0, 26.2)]),
+    "stairs": ("denon", at(*[G.at_gate(((651325.0, 6862450.0), -20.5), *q) for q in ((16.5, -63), (39.5, -63), (39.5, -17), (16.5, -17))]), 22.8, [(.6, 23.2), (5.5, 25.0), (11.0, 28.0)]),
     "east_end": ("denon", at((651318.5, 6862340), (651380, 6862340), (651380, 6862416), (651345, 6862416)), 21.5, [(.6, 22.0), (3.5, 24.0), (8.5, 27.4)]),
     "states": ("denon", at((651214.5, 6862421.5), (651229.7, 6862459.5), (651255.7, 6862450.5), (651241.7, 6862413.5)), 25.0, [(.8, 26.5), (4.5, 30.0), (9.0, 32.2)]),
     "gates_east": ("denon", at((651090, 6862435), (651117.5, 6862434), (651120.1, 6862441), (651126.5, 6862455.2), (651126.5, 6862462), (651098, 6862472)), 24.6, [(.6, 25.2), (4.0, 29.2), (7.0, 30.2)]),
@@ -52,8 +57,7 @@ PAVILIONS = {
     "colbert": ((651370.8, 6862575.2), (.937, -.349), 8.2, 8.2, "richelieu", 31.8, 39.8, "small"),
     "mollien": ((651173.8, 6862494.6), (.937, -.349), 8.6, 8.6, "denon", 31.8, 39.8, "small"),
     "daru": ((651321.4, 6862438.8), (.937, -.349), 8.2, 8.2, "denon", 31.8, 39.8, "small"),
-    "library": ((651321.6, 6862656.4), (.894, -.447), 11.0, 9.6, "richelieu", 31.6, 44.2, "tall"),
-    "rohan": ((651224.8, 6862704.2), (.894, -.447), 7.6, 9.6, "marsan", 31.6, 38.0, "small")}
+    "library": ((651321.6, 6862656.4), (.894, -.447), 11.0, 9.6, "richelieu", 31.6, 44.2, "tall")}
 
 
 # --- One bay of a front ---------------------------------------------------------------------------
@@ -139,6 +143,9 @@ STYLES = {
     # The river side and the north side of the Cour Carree: tall pilasters on a plain ground floor.
     "tall_order": dict(pitch=5.3, floors=[(2.3, 4.1, "flat", "", 1, 1.9), (9.9, 5.6, "arch", "", 1, 1.9), (17.7, 3.0, "flat", "", 1, 1.6)],
         order=[(8.9, 22.6, 1.15, .4, 0)], ledges=[(.0, .8, .25), (7.9, .8, .5), (22.8, .5, .25), (24.7, 1.9, 1.0)], rail=26.6),
+    # The short sides of what stands out on the Rue de Rivoli. louvre_parts.on_the_street draws the rest of that front.
+    "saint_honore": dict(pitch=9.0, bare=6.0, floors=[(2.0, 4.6, "arch", "", 1, 1.75), (9.9, 4.9, "flat", "gable", 1, 1.75), (18.9, 2.9, "arch", "", 1, 1.5)],
+        order=[], ledges=[(.0, .8, .25), (7.9, .9, .5), (17.0, .4, .2), (22.9, .4, .2), (24.7, 1.9, 1.0)], rail=26.6),
     # Towards the Cour Napoleon and the Carrousel, 1857: rich, with columns between the windows.
     "empire": dict(pitch=5.1, floors=[(.5, 5.6, "arch", None, 1, 2.3), (11.2, 4.7, "arch", "both", 1, 1.95), (18.9, 2.9, "flat", "flat", 1, 1.7)],
         order=[(.4, 7.7, .8, .35, 0), (9.9, 17.0, .72, .42, 0), (18.2, 22.4, .6, .28, 0)], ledges=[(.0, .5, .2), (7.9, 1.0, .5), (17.2, .8, .55), (22.7, 1.5, .8)], rail=24.2, dormers=1),
@@ -149,10 +156,10 @@ STYLES = {
     "flore": dict(pitch=5.7, floors=[(1.0, 4.6, "arch", "", 1, 2.0), (7.9, 2.4, "flat", "flat", 1, 1.6), (12.2, 3.6, "flat", "both", 1, 1.7)],
         order=[(6.9, 17.2, .85, .4, 1)], ledges=[(.0, .5, .2), (6.0, .8, .5), (17.4, .5, .3), (18.4, 1.5, .8)], rail=None, dormers=1),
     # The Rue de Rivoli.
-    "rivoli": dict(pitch=5.3, floors=[(1.0, 4.8, "arch", "", 1, 2.1), (8.1, 3.9, "flat", "both", 1, 1.7), (14.9, 3.0, "flat", "flat", 1, 1.6)],
+    "rivoli": dict(stacks=True, pitch=5.3, floors=[(1.0, 4.8, "arch", "", 1, 2.1), (8.1, 3.9, "flat", "both", 1, 1.7), (14.9, 3.0, "flat", "flat", 1, 1.6)],
         order=[(.3, 6.4, .8, .28, 0), (7.6, 13.4, .62, .3, 1), (14.3, 18.8, .55, .24, 0)], ledges=[(.0, .5, .2), (6.5, .7, .5), (13.6, .6, .45), (19.0, 1.5, .8)], rail=None, dormers=1),
     # The same street further east, a little higher.
-    "rivoli_east": dict(pitch=5.3, floors=[(1.0, 5.6, "arch", "", 1, 2.1), (9.6, 4.6, "flat", "both", 1, 1.75), (17.6, 3.4, "flat", "flat", 1, 1.65)],
+    "rivoli_east": dict(stacks=True, pitch=5.3, floors=[(1.0, 5.6, "arch", "", 1, 2.1), (9.6, 4.6, "flat", "both", 1, 1.75), (17.6, 3.4, "flat", "flat", 1, 1.65)],
         order=[(.3, 7.6, .85, .28, 0), (9.0, 15.9, .65, .3, 1), (17.0, 22.6, .6, .24, 0)], ledges=[(.0, .5, .2), (7.8, .8, .5), (16.0, .7, .5), (23.0, 1.9, .9)], rail=None, dormers=1),
     # Over the gates by the river, and the hall beside them.
     "gates": dict(pitch=5.4, floors=[(1.2, 3.2, "arch", "", 1, 1.7), (6.2, 1.7, "flat", "", 1, 1.6), (10.3, 5.2, "arch", "both", 1, 1.9), (18.4, 2.6, "flat", "flat", 1, 1.6)],
@@ -171,8 +178,8 @@ def front(m, a, b, name, top, gates=(), low=-1.5, luck=0):
     ledges = [q for q in s["ledges"] if q[0] + q[1] <= top + .3]
     if not ledges or ledges[-1][0] < top - 3:
         ledges = ledges + [(top - 1.5, 1.5, .8)]                      # every wall ends in a cornice
-    n = int(round(l / s["pitch"])) if l > 3.2 else 0
-    if l > 2.6 and n == 0:
+    n = int(round(l / s["pitch"])) if l > s.get("bare", 3.2) else 0
+    if l > s.get("bare", 2.6) and n == 0:
         n = 1
     holes = []
     along = F.r[:2]
@@ -217,16 +224,23 @@ def front(m, a, b, name, top, gates=(), low=-1.5, luck=0):
     if s.get("dormers") and n > 1:
         for i in range(n):
             dormer(m, F, -l / 2 + (i + .5) * step, top + (.2 if s["rail"] is None else .6), i)
+            if s.get("stacks") and i % 3 == 1 and i < n - 1:
+                louvre_parts.stack(m, F, -l / 2 + (i + 1) * step, -3.3, .75, 1.9, top, top + 7.4)
 
 
 def dormer(m, F, x, y, i, z=-1.0):
-    """A stone window on the roof."""
-    m.relief(F, box(x - .85, y, x + .85, y + 2.5), z - 3.0, z, STONE)
-    hole = round_top(1.0, 1.6, x, y + .5, 3) if i % 2 else disc(x, y + 1.35, .55, 3)
-    m.relief(F, hole, z, z + .02, GLASS, sides=False)
-    m.relief(F, hole.buffer(.16).difference(hole), z, z + .1)
-    t = Polygon([(x - 1.1, y + 2.5), (x + 1.1, y + 2.5), (x, y + 3.3)])
-    m.relief(F, t, z - 3.0, z + .15, STONE)
+    """A stone window on the roof: tall and round, under a small arc or a gable by turns."""
+    hole = round_top(1.25, 2.3, x, y + .45, 4)
+    m.relief(F, box(x - 1.0, y, x + 1.0, y + 3.1).difference(hole), z - 2.6, z, STONE)
+    m.relief(F, hole, z - .3, z - .28, GLASS, sides=False)
+    m.relief(F, shapely.union_all([box(x - .05, y + .45, x + .05, y + 2.7), box(x - .62, y + 1.45, x + .62, y + 1.53)]), z - .26, z - .24, PAINT, sides=False)
+    for e in (-1, 1):
+        m.block(F, x + e * 1.12 - .17, x + e * 1.12 + .17, y, y + 2.9, z - .5, z + .16)
+        m.buds(F.at([x + e * 1.5, y + .35], z - .2), (.28, .16, .4))
+    m.ledge(F, x - 1.35, x + 1.35, y + 2.95, .3, z, .32)
+    a = np.linspace(-1, 1, 7)
+    t = Polygon([(x + 1.45 * q, y + 3.25 + .75 * (1 - q * q)) for q in a]) if i % 2 else Polygon([(x - 1.5, y + 3.25), (x + 1.5, y + 3.25), (x, y + 4.15)])
+    m.relief(F, t, z - 2.6, z + .25, STONE)
 
 
 def colonnade(m, a, b, top, low=-1.5):
@@ -307,9 +321,10 @@ def flat(m, shape, high, finish=LEAD):
             m.add(np.dstack([t, np.full(t.shape[:2], high)]), np.tile(UP, (len(t), 1)), finish)
 
 
-def roof(m, shape, steps, wall_top):
+def roof(m, shape, steps, wall_top, clip=None, glass=False):
     """steps: (distance from the edge, height). Cut along lines at the same distance from the edge; where the wing is
-    too narrow for the next one, its top is flat."""
+    too narrow for the next one, its top is flat. clip: where another roof goes on in its place."""
+    left = lambda g: g if clip is None else g.difference(clip)
     far, high = np.array([(0.0, wall_top), *steps]).T
     cuts = sorted({*far[1:], *np.arange(1.5, far[-1], 1.5)})
     cuts = [c for i, c in enumerate(cuts) if c in far or min(abs(c - far)) > .7]
@@ -320,11 +335,11 @@ def roof(m, shape, steps, wall_top):
         if calm.difference(shape).area < .01 * shape.length:
             break
     calm = calm.intersection(shape)
-    flat(m, shape.difference(calm), wall_top)
+    flat(m, left(shape.difference(calm)), wall_top)
     edge, last = calm.boundary, calm
     for c in cuts:
         inner = calm.buffer(-c, join_style="mitre", mitre_limit=2).simplify(.05)
-        for g in shapely.get_parts(last.difference(inner)):
+        for g in shapely.get_parts(left(last.difference(inner))):
             if g.geom_type != "Polygon" or g.area < .05:
                 continue
             t = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(g))).reshape(-1, 4, 2)[:, :3]
@@ -332,14 +347,14 @@ def roof(m, shape, steps, wall_top):
             p = np.dstack([t, z])
             n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
             n *= np.where(n[:, 2:] < 0, -1, 1) / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-            for steep, finish in ((True, SLATE), (False, LEAD)):
-                k = (n[:, 2] < .84) == steep
+            for steep, finish in ((True, GLASS if glass else SLATE), (False, LEAD)):
+                k = (n[:, 2] < (.95 if glass else .84)) == steep
                 if k.any():
                     m.add(p[k], n[k], finish)
         last = inner
         if inner.is_empty:
             return
-    flat(m, last, high[-1])
+    flat(m, left(last), high[-1])
 
 
 def pavilion(m, c, d, half, deep, foot, eave, top, kind):
@@ -360,7 +375,7 @@ def pavilion(m, c, d, half, deep, foot, eave, top, kind):
             x = (i - 1) * w * .92
             y = foot + (1.4 if eave - foot > 6 else 1.0)
             holes.append(opening(m, F, x, min(w * .42, 2.2), (y, min(eave - y - 2.6, 4.4), "arch", "" if rich else "flat", 1), i))
-        wall(m, F, 0, box(-l / 2 - .02, foot - 6, l / 2 + .02, eave), holes, .36)
+        wall(m, F, 0, box(-l / 2 - .02, foot - 1, l / 2 + .02, eave), holes, .36)
         for x in (-l / 2 + .7, -l / 6, l / 6, l / 2 - .7):
             if rich:
                 # Women of stone carry the cornice.
@@ -378,7 +393,8 @@ def pavilion(m, c, d, half, deep, foot, eave, top, kind):
         field = Polygon([(-g, eave), (g, eave), *[(g * q, eave + g * (.32 + .42 * (1 - q * q))) for q in a_[::-1]]]) if rich or kind == "small" else Polygon([(-g, eave), (g, eave), (g, eave + 2.6), (0, eave + 4.0), (-g, eave + 2.6)])
         m.relief(F, field, -2.2, .25)
         m.relief(F, field.difference(field.buffer(-.4, join_style="mitre")), .25, .65)
-        m.buds(F.at([[0, eave + g * .36], [-g * .45, eave + g * .26], [g * .45, eave + g * .26]], .35), (g * .17, g * .17, g * .2))
+        room = (lambda q: g * (.32 + .42 * (1 - (q / g) ** 2)) - .6) if rich or kind == "small" else (lambda q: 3.4 - 1.4 * abs(q) / g)
+        figures.pediment(m, F, g - .7, eave + .02, room, STONE, int(l * 3 + c[0]) % 11, .27, middle=("seated_gown",), version="tiny")
     # The roof bulges, or goes straight up.
     r = top - eave
     profile = {"great": [(0, 0), (.04, .22), (.12, .46), (.25, .69), (.42, .87), (.56, .95), (.56, 1.0)], "small": [(0, 0), (.07, .30), (.20, .62), (.38, .88), (.50, .96), (.50, 1.0)],
@@ -463,6 +479,9 @@ def passage(m, a, b, w, high):
     n = np.column_stack([-(s * c[:, :1]) / (w / 2) * (1.0), np.where(c[:, 1] > high - 1.5 - w / 2, -(c[:, 1] - (high - 1.5 - w / 2)) / (w / 2), 0)])
     n /= np.linalg.norm(n, axis=1)[:, None]
     m.quads(np.stack([p[:-1], p[1:], q[1:], q[:-1]], axis=1), np.stack([n[:-1], n[1:], n[1:], n[:-1]], axis=1), STONE)
+    # The same from outside, a little larger. Only what faces the sun throws a shadow: through a slit in the roof it shone right into the gate.
+    p, q = p - n * .06, q - n * .06
+    m.quads(np.stack([q[:-1], q[1:], p[1:], p[:-1]], axis=1), -np.stack([n[:-1], n[1:], n[1:], n[:-1]], axis=1), STONE)
 
 
 def arch(m, shape):
@@ -556,9 +575,10 @@ def style_of(name, mid, n, court):
     if court:
         return "plain"
     if name == "carree":
-        if n @ [.955, -.30] > .8 and mid[0] > 300:
+        if n @ [.955, -.30] > .8 and LineString(EAST).distance(Point(mid)) < 4:          # not the short sides of what stands out of the other fronts
             return "colonnade"
-        return "tall_order"
+        u, v = louvre_parts.where(mid)
+        return "saint_honore" if v > 60 and u < 61 else "tall_order"
     if name == "west_wing":
         return "empire"
     if name in ("gallery", "east_end"):
@@ -589,15 +609,16 @@ def build(at):
     at: gives the height of the ground at points."""
     plan = survey()
     wings, parts = pieces(plan)
-    whole = shapely.union_all(list(wings.values()), grid_size=.01)
+    full = parts
+    parts = {k: g.difference(louvre_parts.ZONE) for k, g in parts.items()}
+    whole = shapely.union_all(list(wings.values()), grid_size=.01).difference(louvre_parts.ZONE)
+    cut = louvre_parts.ZONE.boundary.buffer(.05)
     gates = []
-    for a, b, w in PASSAGES + FOOTWAYS:
-        on_foot = (a, b, w) in FOOTWAYS
+    for a, b, w in FOOTWAYS:
         a, b = np.array(a) - O, np.array(b) - O
         line = LineString([a - (b - a) * .2, b + (b - a) * .2]).intersection(whole)
         line = max(shapely.get_parts(line), key=lambda q: q.length)
-        high = 7.4 if on_foot else 8.6 if a[1] < 0 else 7.0
-        gates.append((np.array(line.coords[0]), np.array(line.coords[-1]), w - .3, high))
+        gates.append((np.array(line.coords[0]), np.array(line.coords[-1]), w - .3, 8.8 if (a[0] > 280 and a[1] > -40) else 7.4))          # the door on the Rue de Rivoli is taller
     m = Model()
     tree = {k: shapely.prepared.prep(g.buffer(.05)) for k, g in parts.items()}
     where = lambda q: next((k for k, g in tree.items() if g.contains(Point(q))), None)
@@ -613,6 +634,13 @@ def build(at):
                     continue
                 d = (b - a) / l
                 n = np.array([d[1], -d[0]])
+                if cut.contains(LineString([a, b])):
+                    # Against one of the gates: a bare wall.
+                    name = where((a + b) / 2 - n * 1.2) or "marsan"
+                    m.part = PARTS.index(PIECES[name][0])
+                    F, _ = between(a, b)
+                    m.relief(F, box(-l / 2, -1.5, l / 2, PIECES[name][2]), -.02, 0, sides=False)
+                    continue
                 t = np.linspace(0, l, max(int(l), 1) * 2 + 1)
                 names = [where(a + d * (q0 + q1) / 2 - n * 1.2) for q0, q1 in zip(t[:-1], t[1:])]
                 start = 0
@@ -627,16 +655,22 @@ def build(at):
                     if kind == "colonnade":
                         continue
                     mine = [(e, w, high) for ga, gb, w, high in gates for e in (ga, gb) if LineString([p, q]).distance(Point(e)) < 1.6 and abs((e - (p + q) / 2) @ d) < np.hypot(*(q - p)) / 2]
+                    u, v = louvre_parts.where((p + q) / 2)
+                    if name == "carree" and not court and np.hypot(*(q - p)) > 14 and (v > 60 or v < -60 and abs(u) > 55 and np.hypot(*(q - p)) < 25) and abs(n @ louvre_parts.CARREE.V) > .9:
+                        louvre_parts.on_the_street(m, p, q, PIECES[name][2], mine, lowest(at, p, q))
+                        continue
                     front(m, p, q, kind, PIECES[name][2], mine, lowest(at, p, q), len(m.p))
     m.part = PARTS.index("carree")
     colonnade(m, *(np.array(q) for q in EAST), PIECES["carree"][2], lowest(at, *(np.array(q) for q in EAST)))
+    louvre_parts.gables(m, PIECES["carree"][2])
     for a, b, w, high in gates:
-        m.part = PARTS.index("carree" if a[0] > 180 else "flore" if a[1] < 0 else "marsan")
+        m.part = PARTS.index("carree")
         passage(m, a, b, w, high)
     for name, g in parts.items():
         wing, _, top, steps = PIECES[name]
         m.part = PARTS.index(wing)
-        roof(m, g, steps, top)
+        # The roofs beside the Pavillon de Rohan go on into its own.
+        roof(m, full[name], steps, top, louvre_parts.ZONE) if name in ("marsan", "richelieu") else roof(m, g, steps, top, glass=name == "sphinx")
         # Where a higher piece meets a lower one, its wall shows.
         inner = g.boundary.difference(whole.boundary.buffer(.3))
         for q in shapely.get_parts(shapely.line_merge(inner) if inner.geom_type == "MultiLineString" else inner):
@@ -648,9 +682,9 @@ def build(at):
                         m.relief(F, box(-l / 2, 12, l / 2, top), -.01, 0, STONE, back=True, sides=False)
     for name, (c, d, half, deep, wing, eave, top, kind) in PAVILIONS.items():
         m.part = PARTS.index(wing)
-        foot = {"flore": 21.0, "marsan": 22.0, "clock": 25.0, "rohan": 22.0}.get(name, 25.6)
+        foot = {"flore": 21.0, "marsan": 22.0, "clock": 25.0}.get(name, 25.6)
         pavilion(m, c, d, half, deep, foot, eave, top, kind)
-    piers = []
+    piers = [louvre_parts.draw(m, PARTS.index)]
     for k in ARCADES:
         m.part = PARTS.index("denon" if plan[k].centroid.y < 0 else "richelieu")
         piers += arcade(m, plan[k])
@@ -659,11 +693,15 @@ def build(at):
     p, n, f, k = (np.concatenate(q) for q in (m.p, m.n, m.f, m.k))
     ok = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-7
     p, n, f, k = p[ok], n[ok], f[ok], k[ok]
-    ways = [LineString([a - (b - a) * .3, b + (b - a) * .3]).buffer(w / 2 + .05, cap_style="flat") for a, b, w, _ in gates]
+    ways = [LineString([a - (b - a) * .3, b + (b - a) * .3]).buffer(w / 2 + .05, cap_style="flat") for a, b, w in [q[:3] for q in gates] + [(np.array(a) - O, np.array(b) - O, w - .1) for a, b, w in PASSAGES]]
     ground = shapely.union_all([whole, *piers]).difference(shapely.union_all(ways))
     lift = lambda g: shapely.transform(g, lambda c: c + O)
     return p + [*O, GROUND], n, f, k, lift(ground), lift(gate)
 
+
+import louvre_parts          # at the end, because it uses what stands above
+
+USES = (louvre_parts,)
 
 if __name__ == "__main__":
     import time
