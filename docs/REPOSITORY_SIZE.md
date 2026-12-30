@@ -1,7 +1,7 @@
 # The size of the repository, and how its history was cut
 
 **Done on 2026-12-30.** This repository began that day with a single commit. The old one, with all commits before it and the pull requests #1 to #138, is [ow-game1-archive](https://github.com/sebastienguillon/ow-game1-archive): private, read-only, 11.5 GB.
-The aim was less space on the disks of three PCs, and a faster first clone.
+The aim was less space on the disks of three PCs, and a faster first clone. A clone is 244 MB now and takes 15 s on SGI73770. The folder `.git` went from 12 GB to 261 MB there, from 11.6 GB to 249 MB on the NUC and from 18 GB to 244 MB on the MacBook.
 
 ## What keeps it small
 
@@ -54,7 +54,8 @@ A full bake adds up to 1.2 GB. So what matters is how many bakes are still to co
 3. The new repository got the old name, and one commit with the files of `master` (`git commit-tree <tree>` without a parent, with the new address). Then the old one was archived: a repository has to be private before it becomes read-only.
 4. Every PC kept its folders and threads: `git fetch --prune`, then each worktree moved to the new `master`. Git changes only the files that differ. A worktree with unfinished work would have taken `git reset --soft` onto a commit with the files of its branch
    (`git commit-tree <branch>^{tree} -p <first commit>`): that touches no file on the disk.
-5. Only when the game's tests had passed: old branches, stashes and T3 Code's restore points (`refs/t3`) deleted, `git reflog expire --expire=now --all`, `git gc --prune=now`. The restore points have the old commits as parents, so nothing gets smaller as long as one is left.
+5. Only when the game's tests had passed: old branches, stashes and T3 Code's restore points (`refs/t3`) deleted, `git reflog expire --expire=now --all`, `git gc --prune=now`. The restore points have the old commits as parents, so nothing gets smaller as long as one is left. The last command takes 3 to 16 s.
+   Before that, compare with the branches that the archive really has (`git ls-remote`): `--not --remotes=origin` also counts remembered branches that GitHub deleted long ago.
 
 ## The map outside of git
 
@@ -65,8 +66,8 @@ On `master` since #135 (2026-12-30), and tried on all three computers: everywher
 
 | | From GitHub | From a working copy beside it |
 |---|---|---|
-| SGI73770 (Python 3.10; the virus scanner reads along) | 98 to 127 s | 72 to 95 s |
-| NUC (Python 3.13) | 59 s | not tried |
+| SGI73770 (Python 3.10; the virus scanner reads along) | 98 to 127 s | 10 to 95 s |
+| NUC (Python 3.13) | 59 s | 7 s |
 | MacBook (Python 3.9) | 24 s | 2.3 s |
 
 A start that finds nothing to do takes up to 0.4 s, publishing the whole map some 10 minutes, the 11 packs of #134 half a minute.
