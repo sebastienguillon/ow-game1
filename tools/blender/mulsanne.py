@@ -231,14 +231,18 @@ def flare(skin, path, foot, high):
         out = Vector((t.y, -t.x)).normalized()
         k = high * (.45 + .55 * smooth(.36, .60, p[1]))
         row = []
-        for u, h in ((0, -.050), (0, .55), (.0025, .88), (.008, 1.0), (.020, .97), (.031, .72), (.041, .34), (.050, .10), (.060, -.03)):
+        for u, h in ((0, -.050), (0, .10), (0, .55), (.0025, .88), (.008, 1.0), (.020, .97), (.031, .72), (.041, .34), (.050, .10), (.060, -.03)):
             hit = SIDE_R.shoot(skin, p + out * max(u, .016 + u * .05))
             if hit:
                 back = min(u - .016, 0)
                 row.append(hit[0] + Vector((h * k if h > -.05 else h, out.x * back, out.y * back)))
-        if len(row) == 9:
+        if len(row) == 10:
             rows.append(row)
     o = sheet(rows, PAINT, SIDE_R.d)
+    o.data.materials.append(mat(TIRE))
+    for i, f in enumerate(o.data.polygons):
+        if i % 9 == 0:     # the metal is folded in by a finger's breadth, and behind that it is black
+            f.material_index = 1
     finish(o, 60)
     return o
 
@@ -263,7 +267,7 @@ def shell(parts, panes):
     sides_ = [rounded(line, CAR.round_glass) for line in CAR.glass]
     cuts = [CAR.space(wider(ARCH_B))]
     for arch in (wider(ARCH_F), wider(ARCH_B)):
-        cuts += tub(arch, CAR.inner)
+        cuts += [prism([(arch[0][0], .05), *arch, (arch[-1][0], .05)], "x", s * CAR.inner, s * 1.2, TIRE) for s in SIDES]     # black rubber and not `tub`: its plastic shines pale in the sun
     for line in sides_:
         cuts += hole(line)
     cuts += [pocket(screen, FROM_FRONT, front, .20, TRIM, .09), pocket(skin, FROM_BACK, rear, .20, TRIM, .09)]

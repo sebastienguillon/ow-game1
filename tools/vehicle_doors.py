@@ -35,8 +35,12 @@ OUT = os.path.join(HERE, "..", "scripts", "vehicles", "door_shapes.gd")
 STEP = .003             # a pixel of the side view (m)
 FRAME = .030            # width of a window frame where no joint is drawn
 DEEP = .045             # how thick a door is around its window, and where the cabin has no wall
+# Where the inner side of a door lies (x), if it is upright and further in than others: the air for the radiators passes behind the skin of this one.
+LINING = {"testarossa": -.668}
 # Doors with a ledge and an arm rest of their own, which reach further in than a door is thick: boxes that turn along (x, y, z from, then to).
 PARTS = {
+    "testarossa": [(-.72, .46, -.53, -.595, .645, .16)],
+    "camargue": [(-.90, .61, -.19, -.66, .71, .29)],
     "targa": [(-.81, .39, -.37, -.683, .808, .43), (-.71, .45, -.37, -.595, .63, .43)],
     "targa_open": [(-.81, .39, -.37, -.683, .808, .43), (-.71, .45, -.37, -.595, .63, .43)],
     "porsche911_open": [(-.72, .30, -.25, -.600, .885, .56), (-.67, .53, -.22, -.573, .75, .43)]}
@@ -84,6 +88,10 @@ HAND = {
     # Its door takes along a panel of the plastic cladding.
     "rancho": turned([(-.4045, .381), (-.4045, 1.402), (.188, 1.405), (.287, 1.396), (.335, 1.384), (.3865, 1.352), (.506, 1.165), (.635, .991), (.669, .974), (.689, .928), (.695, .892), (.6925, .620), (.6915, .560),
                       (.6915, .480), (.6862, .381)]),
+    # The blades on its door are longer than a joint and hide its lower half from the search.
+    "testarossa": turned([(.850, .229), (.855, .363), (.856, .471), (.8535, .600), (.8505, .669), (.8385, .714), (.8205, .750), (.7995, .774), (.6825, .813), (.6705, .831), (.5595, .906), (.4155, .975),
+                          (.2385, 1.047), (.1035, 1.083), (-.0825, 1.098), (-.3195, 1.095), (-.3375, 1.089), (-.3525, 1.068), (-.3555, 1.056), (-.3465, 1.020), (-.2895, .822), (-.2925, .798), (-.2745, .762),
+                          (-.2690, .714), (-.2700, .600), (-.2700, .420), (-.2700, .229)]),
     "targa": turned([(.640, .776), (.650, .760), (.690, .716), (.716, .640), (.728, .560), (.729, .487), (.716, .390), (.702, .262), (-.232, .262), (-.290, .320), (-.352, .395), (-.401, .487), (-.434, .624),
                      (-.440, .740), (-.436, .796)]),
 }
@@ -355,8 +363,8 @@ def door(model):
     out = small & ((last - first)[:, 0] > .05)[which]
 
     # The skin, painted parts only, so that no handle counts.
-    skin = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, TRIM, TIRE, 5, 2)) & (side.faces[:, :, 0].max(1) < -.2)]
-    paint = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23)) & (side.faces[:, :, 0].max(1) < -.2)]
+    skin = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38, TRIM, TIRE, 5, 2)) & (side.faces[:, :, 0].max(1) < -.2)]
+    paint = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38)) & (side.faces[:, :, 0].max(1) < -.2)]
     middle = Point(shape.centroid.x, shape.centroid.y)
 
     def x_of(z, y):
@@ -379,7 +387,7 @@ def door(model):
     def wall_at(z, y):
         """How far behind the skin the inner wall of the cabin lies, or None."""
         at = x_of(z, y)
-        x = [v for v in skin_at(walls, z, y)[0] if .012 < v - at < .20]
+        x = [v for v in skin_at(walls, z, y)[0] if .012 < v - at < (.26 if model in LINING else .20)]
         return x[-1] - at if x else None
 
     glass = unary_union([q for q in (side.outline(p) for p in side.panes) if q.intersection(shape).area > .5 * q.area])
@@ -401,6 +409,8 @@ def door(model):
     for i, p in enumerate(points):
         if p[1] < belt - .02 and shape.contains(Point(p)):
             deep[i] = max(deep[i], (wall_at(*p) or 0) + .02)
+    if model in LINING:
+        deep = [LINING[model] - x if p[1] < belt - .02 else d for p, x, d in zip(points, grid, deep)]
     edge = [x_of(*(np.array(p) * .985 + np.array([middle.x, middle.y]) * .015)) for p in line]
 
     glass = glass.simplify(.006).intersection(shape.buffer(-.012))

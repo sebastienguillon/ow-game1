@@ -42,6 +42,8 @@ const POOL := {
 	"jn90": 1,
 	"manta": 1,
 	"countach": 1,
+	"testarossa": 1,
+	"camargue": 1,
 	"renault20": 1,
 	"renault30": 1,
 	"rancho": 1,

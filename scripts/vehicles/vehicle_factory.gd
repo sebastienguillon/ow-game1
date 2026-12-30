@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "berliet770"]
+	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -57,6 +57,7 @@ const DISPLAY_NAMES := {
 	"audi80": "Audi 80 GL",
 	"estafette": "Renault Estafette 800",
 	"corniche": "Rolls-Royce Corniche",
+	"camargue": "Rolls-Royce Camargue",
 	"trafic": "Renault Trafic T1000",
 	"ritmo": "Fiat Ritmo Abarth 130 TC",
 	"j9": "Peugeot J9",
@@ -74,6 +75,7 @@ const DISPLAY_NAMES := {
 	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
 	"countach": "Lamborghini Countach 5000 S",
+	"testarossa": "Ferrari Testarossa",
 	"renault20": "Renault 20 TS",
 	"renault30": "Renault 30 TX",
 }
@@ -267,6 +269,20 @@ const PRESETS := {
 		"sound": "v12", "loops": [1000, 1700, 2800, 4300, 6700],
 		"horn": "italian", "door": "coupe", "starter": "exotic", "gas": 0.8, "pitch": 1.0, "tone": 6400.0, "crackle": 0.85,
 	},
+	# Mid-engined flat twelve, much wider at the back than in front: heavier and calmer than the Countach, with 40% of the weight on the front wheels.
+	"testarossa": {
+		"model": "testarossa", "seat": Vector3(-0.36, 0.270, -0.09), "lamps": 0.535, "stray": 0.1,
+		"length": 4.45, "body_z": -0.12, "width": 1.93, "body_h": 0.67, "clearance": 0.12,
+		"cabin_front": -0.80, "cabin_rear": 0.86, "cabin_h": 0.34, "lining": 40,
+		"wheelbase": 2.55, "track": 1.518, "track_rear": 1.660, "wheel_r": 0.324,
+		"rest": 0.262, "sag": 0.062, "com_h": 0.285, "mass": 1620.0, "engine": 9350.0, "power": 252000.0, "top": 80.6,
+		"front": 0.40, "grip_f": 1.51, "grip_r": 1.46, "slip": 0.082, "hold": 0.87, "traction": 0.87, "handbrake": 0.5, "drive": "rwd",
+		"steer": 32.0, "wheel": 3.3, "level": 0.84, "damp": 0.56, "brake": 13.0, "swing": 0.90,
+		"idle": 1000.0, "redline": 6800.0, "gears": [23.3, 36.3, 47.9, 62.7, 83.6],
+		"sound": "v12", "loops": [1000, 1700, 2800, 4300, 6700],
+		"horn": "italian", "door": "coupe", "starter": "exotic", "gas": 0.8, "pitch": 0.96, "tone": 5800.0, "crackle": 0.7,
+	},
+
 	# Its estate as the Paris police drove it, black and white, with a blue lamp on the roof.
 	"renault12_police": {
 		"model": "renault12_police", "seat": Vector3(-0.335, 0.455, 0.15), "lamps": 0.548,
@@ -797,6 +813,19 @@ const PRESETS := {
 		"idle": 600.0, "redline": 4600.0, "gears": [19.0, 32.0, 56.0],
 		"sound": "hush8", "loops": [600, 1000, 1400, 2000, 3500],
 		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 0.97, "tone": 4000.0,
+	},
+	# Rolls-Royce Camargue: the Corniche's engine and springs below a lower, wider coupé of steel by Pininfarina, 200 kg heavier and a little more settled.
+	"camargue": {
+		"model": "camargue", "seat": Vector3(-0.375, 0.480, 0.12), "lamps": 0.63,
+		"length": 5.17, "body_z": 0.232, "width": 1.88, "body_h": 0.77, "clearance": 0.19,
+		"cabin_front": -0.62, "cabin_rear": 1.52, "cabin_h": 0.505, "lining": 40,
+		"wheelbase": 3.055, "track": 1.524, "track_rear": 1.514, "wheel_r": 0.342,
+		"rest": 0.34, "sag": 0.12, "com_h": 0.41, "mass": 2400.0, "engine": 9900.0, "power": 256000.0, "top": 53.6,
+		"front": 0.52, "grip_f": 1.1, "grip_r": 1.08, "slip": 0.15, "hold": 0.94, "traction": 0.85, "handbrake": 0.48, "drive": "rwd",
+		"steer": 38.0, "wheel": 1.8, "level": 0.36, "damp": 0.32, "brake": 9.2, "swing": 1.14,
+		"idle": 600.0, "redline": 4600.0, "gears": [19.0, 32.0, 56.6],
+		"sound": "hush8", "loops": [600, 1000, 1400, 2000, 3500],
+		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 0.98, "tone": 3800.0,
 	},
 	# Renault Trafic T1000 as built from 1982 to 1986: the Estafette's successor, with the 1.4 of the Renault 5 set across the nose and front-wheel drive.
 	"trafic": {
