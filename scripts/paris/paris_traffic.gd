@@ -234,6 +234,9 @@ func _try_spawn(at_start: bool) -> bool:
 			if _occupied(tail, 13.0) or (not at_start and camera != null and dist < 260.0 and camera.is_position_in_frustum(tail)):
 				continue
 		var kind := LONG_BUS if long else BUS if bus else VehicleFactory.random_kind(rng, at, "traffic")
+		# The ladder truck is a bus for the traffic, too: it starts only where one can go on, and not with its tail in the junction behind.
+		if not bus and float(VehicleFactory.PRESETS[kind]["length"]) * 0.5 > RoadUser.CAR_HALF and (roads.bus_reach[lane] < ParisDriver.BUS_FAR or along < 6.0 or _occupied(at, 16.0)):
+			continue
 		var ai := _new_driver(kind, VehicleFactory.random_color(kind, rng)) as ParisDriver
 		ai.start_on(self, lane, along)
 		_put_on_road(ai)

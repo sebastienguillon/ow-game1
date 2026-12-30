@@ -147,7 +147,8 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot-Matra Rancho | `--car=rancho` |
 | Talbot 1308 GT | `--car=talbot1308` |
 | Talbot Samba GLS | `--car=samba` |
-| Renault JN 90 FPTL, a fire engine (rare in the streets; two to four wait in each of the ten fire stations) | `--car=jn90` |
+| Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
+| Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
@@ -1476,6 +1477,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Simca 1100 GLS.** The five-door car of the late 1970s, with rectangular signals under round lamps and the slotted plate behind the rear side window, measured in nine photos of seven cars whose cameras were solved together. Rendered through those same cameras, the model was laid over the photos again and again: that showed what no outline does, in the joints, the seals, the lamp glass, the grille and the wheel caps. Its steep tailgate begins in the roof, and the fold beside it runs out into the shoulder. The ribs of the bumpers, the frosted lamps and the joints first left its version from 16 m on with 31,800 triangles; smoother ribs and longer steps brought that down to 18,600, and it looks better for it.
 - **Talbot Samba GLS.** The three-door car with 72 hp in the trim of the 1983 model year, with silver wheels, and not the 80 hp one with its stripes and spoiler. Measured in twelve photos of three cars whose cameras were solved together, to 3 to 8 mm. The groove along its flank is 13 mm deep with walls so flat that they were shaded as one soft hollow: each wall has the light of its own faces only (`crisp` in `samba.py`), and the crease is as sharp as on the car. The black window frames and the band under the rear window are painted on the pressing.
 - **Renault JN 90 FPTL.** A light fire engine of the early 1980s with a crew cab and a body by Maheu-Labrosse of Lyon, measured in photos and laid back over six of them: the outline agrees to about 2 cm. It has lockers on both sides, a ladder rack, a hose reel, and a pump with valves and gauges in the open tail. The real one stands 1° nose down, so it is modelled level and tilted at the end (`LEAN`). It is the first vehicle with a rear wheel of its own (`wheel_rear`: a deep disc with a second tyre behind it), and the first that never reaches 100 km/h. ([Picture](docs/screenshots/74-fire-engine.jpg).) Its beacons are the part `BEACON`: a mirror turns in each, so one sees them flash one after the other, and they light only while the horn is on. Traffic makes way for it: see "Making way for a siren".
+- **Berliet 770 KB EPA.** A turntable ladder of 30 m on a 12-tonne chassis with a crew cab ([picture](docs/screenshots/110-berliet-ladder.jpg)), measured in seven photos whose cameras were solved together. The press says that Paris got such a truck in 1980, with a ladder by Metz, but no photo of it was found.
+  So this one follows the truck of Orléans, whose ladder is by Magirus, in the plain red of the brigade with its arms on the doors. The ladder lies still: it does not rise or turn. It reaches 1.4 m ahead of the bumper, high enough for a car to stand below it, and nothing collides with that end.
+  The truck is longer than a car for the traffic (`RoadUser.CAR_HALF`), so it keeps to the streets where a bus fits, and starts only there. It is missing at Rousseau, where its ladder would reach the house across the narrow Rue du Jour.
 - **Opel Manta A GT/E.** The injected coupé of 1974 and 1975 with 105 hp in the black trim it left the works with: bonnet, front panel, tail panel and window frames, and a band between two thin lines that runs from the front wing around the tail. It is not one of the special editions, such as the Black Magic. Measured in fifteen photos of nine cars whose cameras were solved together, and laid back over eight of them. Its flank has no crease to follow, so it is drawn as eighteen cross-sections instead of lines along the car. The band crosses the edge between flank and boot lid: it is painted on the pressing from a drawing board that stands at 45° and sees both. Satin black paint got a part of its own in the shader (`SATIN`): rubber looked grey on the bonnet, and the black of the police car mirrored every cloud. Only 5,248 were built, so it is a rare sight in the street.
 - **Lamborghini Countach 5000 S.** The European car of 1984 with carburettors and without the wing on its tail ([picture](docs/screenshots/100-countach.jpg)), measured in nine photos whose cameras were solved together. The foot of its screen runs straight across and then back to the pillars, and the stations of the skin bend along it.
   Its doors swing up around their front upper corner by 52°, as measured on a car with both of them open (`scissor_doors` in its preset). It is so low that nobody could sit upright in it: the driver lies back with the arms stretched out (`recline` in its preset, `Puppet.lie_back`), and the backrests lean with them. The V12 has a sound of its own (`v12`), cut from a Murciélago whose engine grew out of this one.
@@ -1543,6 +1547,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
+| Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
@@ -1905,6 +1910,8 @@ and toroidal GPU clipmaps:
   `user://paris_plates_v1.bin`, 12.6 MB) instead of keeping the full `16384 × 12144` `names.png` `.ctex` in VRAM.
 - **Vehicle mesh cache & compression:** `VehicleFactory` compresses `mid`/`detail` vertex attributes, caches
   simplified arrays in `user://car_mid_cache_v1.bin`, and `Look` loads `.glb` scenes with `CACHE_MODE_IGNORE`.
+  Godot's simplifier takes the points of two panels that meet at less than 60° for one, so a flat side could get the normal of the bevel beside it: a pale wedge. `VehicleFactory._simplified` gives
+  such corners the normal that belongs there (2026-12-30). The triangles stay the same and it takes no more time; badly shaded area on the Berliet: 5.1 m² instead of 20.9, on the JN 90 1.9 instead of 3.0.
 
 Headless per-subsystem audit on the 106 km² Paris map (`tests/profile.gd -- --cars=120 --peds=400`):
 
@@ -2431,6 +2438,18 @@ In the whole game (`tests/flow.gd`, 120 cars, 150 s, from six places beside the 
 (`tests/profile.gd` with 120 cars, beside the ring road: half of all ticks 2.33 ms, before 2.30, three runs each that scatter by 0.3).
 
 What is left are mostly new cars set down right beside another one where two ways meet, out of the player's sight, and slip roads that end at a street where a waiting car is in somebody's way wherever it stands.
+
+### Walls across the street (30 December 2026)
+
+At the Porte de Bercy every car that had a body got stuck in the Rue du Général de Langle de Cary. The survey is a plan seen from above, and what belongs to a viaduct of the ring road lay on the street below it: a wall 1.1 m high and a strip of sidewalk across four lanes, with a single gap.
+Rays along every lane and turn of the city found the same at six more places: two at the Porte de Saint-Ouen, one at the Porte de Clignancourt, the railings of a bridge over each of the two canals, and nine of today's planters in the middle of the Rue André Bréchet.
+`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What is left has other causes and stands in [FIXES.md](FIXES.md).
+
+| The Rue du Général de Langle de Cary, 6 runs each (`tests/flow.gd --at=3440,2994`) | Before | Now |
+|---|---|---|
+| How far the player's car gets in 150 s | 32 to 63 m | 607 to 1,368 m |
+| Its longest stop | 77 to 98 s, always in front of the wall | 3 to 72 s, never there |
+| Cars that wait for more than 30 s | 3.3% | 0.9% |
 
 ### Nobody walks up walls any more (29 December 2026)
 
