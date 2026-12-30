@@ -705,3 +705,5 @@ The game is set in 1984, so none of these stands there. Only for the case that t
 ## Keeping this list
 
 When a place is made, add its line to its section, and run `python tools/landmark_list.py`: it counts anew (`--check` only compares). A place that needs work goes into a table there (see "How to read it").
+
+Then give it its French name of 1984 in the table of `tools/monument_names.py` and run that, or the GPS doesn't find it (`--check` says which one has no line).

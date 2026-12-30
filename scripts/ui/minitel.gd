@@ -158,6 +158,7 @@ static func code_of(c: String) -> int:
 ## `text` in rows of at most `width` characters. A word that is longer than a row is cut.
 static func in_rows(text: String, width: int) -> PackedStringArray:
 	var rows := PackedStringArray()
+	width = maxi(width, 1)
 	for part in text.split("\n"):
 		var row := ""
 		for word in part.split(" ", false):
