@@ -1459,6 +1459,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
+  Its mud flaps hang out of the arches and bear the names TALBOT and RANCHO. Until 2026-12-30 a corner of each rear one was pulled 75 cm forward, through the wheel, and its exhaust began in the air: `tools/blender/loose.py` now finds such parts.
 - **Mercedes-Benz 450 SEL 6.9.** The long saloon of 1979 with European lamps ([picture](docs/screenshots/104-450-sel-6-9.jpg)), measured in five sharp photos of one car. `w116.py` was laid over them: windows, doors, arches, lamps and bumpers lie within a centimetre.
   Its lamps, tail lamps and bumpers turn around the corners, so each has a path of its own seen from above, and the body is cut away behind it. The bright frame of the rear window follows the plane of the glass and not the skin, which wobbled under it.
   The aprons under both ends must be level and evenly round from above. As traced, their underside folded over itself, and the first cut deleted the body without a word about the cause.
@@ -1502,7 +1503,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,479 | 20,312 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,421 | 20,586 | 2,992 | 1,650 | 6.5 s | 179 km/h |
-| Talbot-Matra Rancho | 57,839 | 17,109 | 2,982 | 1,631 | 8.7 s | 142 km/h |
+| Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
