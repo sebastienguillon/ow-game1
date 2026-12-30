@@ -10,18 +10,22 @@ import math
 
 import numpy as np
 import shapely
+from shapely import affinity
 from shapely.geometry import Point, Polygon, box
 
 import figures
+import lettering as LT
 import louvre as LV
 import palaces as PA
 import towers as TW
 from churches import GOLD, SLATE, between, column, pediment, plane, round_top, tent
 from churches_west import order
 from louvre import BRONZE
-from notre_dame import DARK, GLASS, LEAD, STONE, UP, WOOD, Frame, wall
+from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, wall
 
 ROSE = 14                       # granite of Aswan
+USES = (LT,)
+NEON, GLOW = 42, 43             # as in fronts.py
 SCARLET = 18                    # the painted mill on boulevard de Clichy
 FRONT, BACK, RIGHT, LEFT = (Frame((0, 0, 0), d) for d in ((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0)))
 ALL = (FRONT, RIGHT, BACK, LEFT)
@@ -1091,87 +1095,182 @@ def sails(m, high, out, length, angle, finish):
             slat(.23 * length, length, y - .045, y + .045, .06, finish)
         for x in np.linspace(.23 * length, length, 11):
             slat(x - .046, x + .046, -.23, width + .12, .048, finish)
-        if finish == SCARLET:
-            pts = np.linspace(.18 * length, length, 16)[:, None] * d + [0, high]
-            m.buds(FRONT.at(pts, out + .14), (.081, .081, .081), STONE)
     limb(m, [(0, -out + 2.2, high), (0, -out - .24, high)], [.32, .39], TW.ALUMINIUM, 12)
-    m.relief(FRONT, Point(0, high).buffer(.29, 4), out + .22, out + .5, GOLD if finish == SCARLET else WOOD)
+    m.relief(FRONT, Point(0, high).buffer(.29, 4), out + .22, out + .5, WOOD)
+
+
+def rimmed(m, F, text, x, y, high, long, z, finish, rim=.045):
+    """Letters on a sign with a pale edge around them, spread over so many metres."""
+    plain, wider = (LT.length("jost", text, high, 1.0, g) for g in (0.0, 1.0))
+    g = LT.shape("jost", text, x, y, high, 1.0, (long - plain) / (wider - plain))
+    m.relief(F, g.buffer(rim, join_style="mitre"), z, z + .10, LV.PAINT, back=True)
+    m.relief(F, g, z + .10, z + .14, finish)
 
 
 def moulin_rouge(m, plans):
-    """The cabaret on Place Blanche. The hall, lobby and round corner tower share one survey polygon.
-    The lettering and starry marquee are invented, like the shop fronts on the boulevard."""
+    """The cabaret on Place Blanche, after dated photos: Fortepan 93445 (1979), "Moulin Rouge Paris 1980" and one of 31 March 1983 (Commons). Its terrace with the
+    mill stands over the entrance and the cinema Paramount Montmartre, and beside it a white house over the bowed canopy of the "Bal du Moulin Rouge".
+    What the posters show is drawn freely; the heights are those of the laser scan."""
     plan = surveyed_plan(plans)
-    base = plan.difference(box(11.9, -10, 23, -5.3))
+    house = box(11.9, -5.3, 19.25, 12)
+    base = plan.difference(box(11.9, -10, 23, -5.3)).difference(house)
     TW.floor(m, base, -2, 6.93, LV.PAINT)
     TW.floor(m, plan.intersection(box(-30, 7, 11.9, 32)), 6.93, 10.83, TW.ALUMINIUM)
+    TW.floor(m, plan.intersection(box(11.9, 12, 23, 32)), 6.93, 17.4, STONE)
     hall = plan.intersection(box(-30, 32, 60, 81))
-    TW.floor(m, hall, 6.93, 22.3, STONE)
-    TW.floor(m, hall, 22.3, 22.64, LEAD)
-    for x in (-7, 8, 24, 37):
-        tent(m, (x, 38), (x, 60), 5, 22.65, 24, LEAD)
-        m.relief(FRONT, Polygon([(x - 5, 22.6), (x + 5, 22.6), (x, 24)]), -60, -38, GLASS, back=True)
+    for u0, u1, top in ((-40, -2, 16.6), (-2, 38.5, 19.4), (38.5, 70, 26.4)):                             # its roofs, low to the west and high to the east
+        TW.floor(m, hall.intersection(box(u0, 32, u1, 81)), 6.93, top - .34, STONE)
+        TW.floor(m, hall.intersection(box(u0, 32, u1, 81)), top - .34, top, LEAD)
+    for x, top in ((-10, 16.6), (8, 19.4), (24, 19.4)):
+        tent(m, (x, 38), (x, 60), 5, top + .01, top + 1.4, LEAD)
+        m.relief(FRONT, Polygon([(x - 5, top - .04), (x + 5, top - .04), (x, top + 1.4)]), -60, -38, GLASS, back=True)
 
-    # The round bay to the east of the entrance.
-    corner = plan.intersection(box(11.9, -5.3, 23, 32))
-    TW.floor(m, corner, 6.93, 16.3, STONE)
-    at = (15.68, -5.3, 0)
-    m.lathe(at, [(3.53, -.8), (3.53, 16.2), (3.85, 16.6), (3.24, 16.9), (3.18, 18.1), (0, 18.25)], 18, LV.PAINT, True)
-    for h in (3.48, 7.12, 10.83, 14.54):
-        m.lathe(at, [(3.5, h), (3.7, h + .14), (3.7, h + .3), (3.49, h + .34)], 18, SCARLET, True)
-    for angle in range(-60, 61, 20):
-        t = math.radians(angle)
-        F = Frame(at, (math.sin(t), -math.cos(t), 0))
-        station_bays(m, F, -.6, .6, 1, .10, 3.06, 3.56)
-        for h in (4.39, 8.10, 11.81):
-            m.block(F, -.44, .44, h, h + 2.12, 3.42, 3.58, TW.SMOKE)
-            m.block(F, -.44, .44, h + 1.53, h + 1.61, 3.55, 3.62, STONE)
+    # The white house: four windows to a storey, the last storey behind a balcony between its party walls.
+    F = Frame((15.57, -5.3, 0), (0, -1, 0))
+    TW.floor(m, house, -2, 15.2, LV.PAINT)
+    TW.floor(m, box(12.25, -4.0, 18.9, 12), 15.2, 17.75, LV.PAINT)
+    TW.floor(m, box(12.25, -4.5, 18.9, 12), 17.75, 17.95, LEAD)
+    for u in (11.9, 18.9):
+        TW.floor(m, box(u, -5.3, u + .35, 12), 15.2, 18.6, LV.PAINT)
+    for y, out in ((7.05, .12), (12.55, .08), (14.95, .22), (15.1, .34)):
+        m.block(F, -3.67, 3.67, y, y + .15, 0, out, LV.PAINT)
+    for x in (-2.42, -.84, .83, 2.49):
+        for y in (7.6, 10.2, 12.85):
+            m.block(F, x - .62, x + .62, y - .14, y, 0, .12, LV.PAINT)
+            m.block(F, x - .64, x + .64, y + 1.65, y + 1.83, 0, .10, LV.PAINT)
+            m.block(F, x - .48, x + .48, y, y + 1.65, 0, .02, GLASS)
+            for u in (-.45, 0, .45):
+                m.block(F, x + u - .035, x + u + .035, y, y + 1.65, .02, .05, LV.PAINT)
+            m.block(F, x - .48, x + .48, y + 1.1, y + 1.16, .02, .05, LV.PAINT)
+            for k in (.02, .44):
+                m.block(F, x - .5, x + .5, y + k, y + k + .035, .10, .14, IRON)
+            for u in np.linspace(-.45, .45, 9):
+                m.block(F, x + u - .012, x + u + .012, y + .05, y + .45, .11, .13, IRON)
+    for x, w in ((-2.3, .5), (-.8, .5), (1.75, 1.25)):
+        m.block(F, x - w, x + w, 15.3, 17.35, -1.3, -1.28, GLASS)
+        for u in np.arange(-w, w + .01, .5):
+            m.block(F, x + u - .04, x + u + .04, 15.3, 17.35, -1.28, -1.25, LV.PAINT)
+        m.relief(RIGHT, Polygon([(-4.05, 17.6), (-4.7, 17.25), (-4.7, 17.0), (-4.05, 17.55)]), 15.57 + x - w - .1, 15.57 + x + w + .1, SCARLET, back=True)
+    for y in (15.32, 16.15):
+        m.block(F, -3.4, 3.4, y, y + .04, .16, .2, IRON)
+    for u in np.linspace(-3.35, 3.35, 48):
+        m.block(F, u - .012, u + .012, 15.3, 16.17, .17, .19, IRON)
 
-    # Dark mirrors, brass doors and red piers below a projecting canopy.
-    m.block(FRONT, -11.12, 10.39, -1.1, 6.89, 6.25, 6.91, SCARLET)
-    for x in np.arange(-8.8, 9.0, 2.2):
-        m.block(FRONT, x - .98, x + .98, -.28, 3.55, 6.87, 6.98, GOLD)
-        for s in (-1, 1):
-            u = x + s * .47
-            m.block(FRONT, u - .425, u + .425, .18, 2.78, 6.94, 7.02, GLASS)
-            m.block(FRONT, u - .425, u + .425, 2.90, 3.43, 6.94, 7.02, TW.SMOKE)
-            if abs(x) < 6:
-                m.block(FRONT, u - .4, u + .4, 1.06, 1.15, 7, 7.13, GOLD)
-        if abs(x) > 6:
-            # Little fans in the poster cases.
-            m.block(FRONT, x - .79, x + .79, .58, 2.62, 7, 7.09, DARK)
-            for i, t in enumerate(np.linspace(-1.22, 1.22, 11)):
-                a = np.array([x, 1.42])
-                d = np.array([np.sin(t), np.cos(t)])
-                point = a + .78 * d
-                side = np.array([-d[1], d[0]]) * .09
-                m.relief(FRONT, Polygon([a, point + side, point + .24 * d, point - side]), 7.1, 7.14, GOLD if i % 2 else SCARLET, sides=False)
-    m.block(FRONT, -10.69, 10.24, 3.55, 4.12, 6.52, 8.79, DARK)
-    m.block(FRONT, -10.83, 10.38, 4.11, 4.28, 6.52, 8.93, GOLD)
-    m.block(FRONT, -10.69, 10.24, 4.3, 6.49, 6.88, 7.1, DARK)
-    for h, z in ((3.83, 8.81), (4.45, 7.12), (6.32, 7.12)):
-        m.buds_along((-10.50, -z, h), (10.10, -z, h), .34, (.09, .09, .09), GOLD)
-    lettering(m, "BAL DE NUIT", 0, 4.79, 7.12, 1.19, STONE)
-    for x in (-8.38, 8.38):
-        a = np.arange(16) * math.pi / 8
-        star = Polygon(np.column_stack([np.sin(a), np.cos(a)]) * np.tile([.81, .29], 8)[:, None] + [x, 5.4])
-        m.relief(FRONT, star, 7.1, 7.21, SCARLET)
-        m.buds((x, -7.24, 5.4), (.21, .12, .21), GOLD)
+    # Below it the way in: a bowed board on a round ceiling with lamps, and the name of the revue of 1983 over the doors.
+    at, r = (15.68, -5.3), 3.5
+    disc = Point(at).buffer(r - .05, 12).intersection(box(11, -10, 20, -5.3))
+    TW.floor(m, disc, 5.55, 5.7, DARK)
+    TW.floor(m, disc, 7.1, 7.2, LEAD)
+    rows = [(r, 5.45), (r + .1, 5.45), (r + .1, 5.72), (r, 5.72), (r, 7.12), (r + .1, 7.12), (r + .1, 7.4), (r - .06, 7.4), (r - .06, 7.1)]
+    t = np.linspace(-math.pi, 0, 25)
+    ring = np.column_stack([np.cos(t), np.sin(t)])
+    for k, ((r0, z0), (r1, z1)) in enumerate(zip(rows[:-1], rows[1:])):
+        for a, b in zip(ring[:-1], ring[1:]):
+            plane(m, [(*(at + a * r0), z0), (*(at + b * r0), z0), (*(at + b * r1), z1), (*(at + a * r1), z1)], LV.PAINT if k == 3 else SCARLET)
+    LT.bent(m, LT.around(at, r + .03, -90), "playfair", "MOULIN ROUGE", 5.83, 1.12, .05, .06, SCARLET, fit=8.6)
+    m.buds([(*(at + d * q), 5.53) for q in (1.2, 2.2, 3.1) for d in ring[2:-1:3]], (.07, .07, .05), GLOW)
+    m.block(F, -3.4, 3.4, -.3, 5.5, .01, .04, DARK)
+    LT.word(m, F, "norican", "Femmes, femmes, femmes", 0, 4.35, .62, .05, .05, NEON, fit=5.6)
+    m.block(F, -3.0, 3.0, 3.5, 3.62, .04, .12, GOLD)
+    for x in (-2.25, -.75, .75, 2.25):
+        m.block(F, x - .68, x + .68, .05, 2.6, .04, .07, GLASS)
+        for u in (-.68, 0, .64):
+            m.block(F, x + u, x + u + .04, .05, 2.6, .07, .1, GOLD)
 
-    # A tapered drum, gold hoops and a conical cap above the terrace.
-    m.lathe((0, 0, 0), [(3.78, 6.8), (3.78, 7.6), (3.36, 7.8), (2.60, 14.6), (2.88, 14.8), (2.88, 15.1),
-                         (.44, 17.5), (.08, 17.9), (0, 18.4)], 24, SCARLET, True)
-    for z, r in ((7.57, 3.79), (10.04, 3.15), (13.77, 2.73), (15.0, 2.91)):
-        m.lathe((0, 0, z), [(r - .16, -.14), (r + .04, 0), (r + .04, .12), (r - .16, .15)], 24, GOLD)
-    for angle in range(0, 360, 45):
-        t = math.radians(angle)
-        F = Frame((0, 0, 0), (math.sin(t), -math.cos(t), 0))
-        m.relief(F, round_top(.93, 1.88, 0, 10.93), 2.67, 3.10, GOLD)
-        m.relief(F, round_top(.68, 1.61, 0, 11.07), 3.10, 3.13, GLASS, sides=False)
-        m.block(F, -.05, .05, 11.07, 12.69, 3.09, 3.16, GOLD)
-    m.buds((0, 0, 18.23), (.26, .26, .37), GOLD)
-    sails(m, 14.54, 4.36, 7.5, 35, SCARLET)
-    return plan
+    # Over the board a lantern: BAL in front of a red drum between two rings of red and white cloth.
+    c = (15.68, -7.75, 0)
+    m.lathe(c, [(.12, 7.2), (.12, 8.2)], 6, IRON)
+    m.lathe(c, [(0, 8.25), (.78, 8.25), (.78, 10.5), (0, 10.5)], 12, SCARLET, True)
+    for y, top in ((8.2, 8.6), (10.45, 10.85)):
+        for k in range(16):
+            G = Frame(c, (math.cos(math.pi / 8 * k), math.sin(math.pi / 8 * k), 0))
+            m.relief(G, Polygon([(-.19, top), (-.19, y + .12), (-.1, y), (.1, y), (.19, y + .12), (.19, top)]), .88, .93, LV.PAINT if k % 2 else SCARLET, back=True)
+    m.lathe(c, [(.97, 10.8), (.62, 11.15), (.1, 11.35), (.05, 11.7), (0, 11.7)], 16, TW.BROWN)
+    G = Frame((c[0], c[1], 0), (0, -1, 0))
+    bal = shapely.union_all([affinity.translate(LT.shape("playfair", c, 0, 8.66, 1.66, .8), x) for c, x in (("B", -.62), ("A", .02), ("L", .68))])
+    m.relief(G, bal.buffer(.05), .95, 1.0, LV.PAINT, back=True)
+    m.relief(G, bal, 1.0, 1.05, SCARLET)
+    LT.word(m, G, "playfair", "DU", 0, 7.5, .5, .5, .08, SCARLET)
+
+    # The terrace: a pale edge that reaches out, the name in letters on it, and a railing behind them.
+    m.block(FRONT, -11.12, 11.9, 6.45, 6.93, 6.5, 7.75, LV.PAINT)
+    m.block(FRONT, -11.12, 11.9, 6.40, 6.50, 6.5, 7.80, GOLD)
+    rimmed(m, FRONT, "MOULIN ROUGE", 3.15, 7.02, 1.0, 13.1, 7.55, SCARLET)
+    for y in (7.2, 7.5, 7.85):
+        m.block(FRONT, -11.0, 11.8, y, y + .035, 7.2, 7.235, LV.PAINT)
+    for u in np.arange(-11.0, 11.81, 1.52):
+        m.block(FRONT, u - .02, u + .02, 6.93, 7.88, 7.19, 7.245, LV.PAINT)
+
+    # Below the edge a roll of gilded ribs, then the board with its four posters, the cinema's sign and the doors in the dark.
+    roll = lambda r: Polygon([(-6.9, 6.45), (-6.9, 5.35 - r), *((-6.95 - (.7 + r) * math.sin(a), 6.45 - (1.1 + r) * math.cos(a)) for a in np.linspace(0, math.pi / 2, 6))])
+    m.relief(RIGHT, roll(0), -11.1, 11.0, DARK, back=True)
+    for u in np.arange(-11.0, 11.0, .3):
+        m.relief(RIGHT, roll(.05), u, u + .2, GOLD, back=True)
+    m.block(FRONT, 11.0, 11.9, -1.1, 6.45, 6.9, 7.2, LV.PAINT)
+    m.block(FRONT, -11.12, 11.0, -1.1, 5.35, 6.25, 6.92, DARK)
+    m.buds_along((-10.9, -7.0, 5.24), (10.9, -7.0, 5.24), .36, (.06, .06, .06), GLOW)
+    m.block(FRONT, -2.1, 9.95, 2.95, 5.15, 6.9, 7.12, TW.BROWN)
+    m.block(FRONT, -1.55, 9.4, 3.1, 5.0, 7.12, 7.16, LV.PAINT)
+    for k in range(4):
+        x = -1.55 + 2.7375 * k
+        if k:
+            m.block(FRONT, x - .012, x + .012, 3.1, 5.0, 7.16, 7.17, DARK)
+        fan = Point(x + .95, 3.8).buffer(.88, 12).intersection(box(x, 3.8, x + 2.2, 5))
+        m.relief(FRONT, fan, 7.16, 7.17, SCARLET, sides=False)
+        for a in np.radians(np.arange(12, 180, 26)):
+            d, e = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+            p = np.array([x + .95, 3.8])
+            m.relief(FRONT, Polygon([p + d * .2, p + d * .84 + e * .11, p + d * .84 - e * .11]), 7.17, 7.175, 30, sides=False)
+        for p in ([(-.1, 4.25), (.1, 4.25), (.16, 3.75), (.62, 3.2), (.1, 3.28), (-.45, 3.2), (-.16, 3.75)], [(-.1, 4.22), (-.5, 4.5), (-.46, 4.56), (0, 4.3)], [(.1, 4.22), (.55, 4.05), (.52, 3.98), (.05, 4.12)]):
+            m.relief(FRONT, Polygon([(x + .95 + u, y) for u, y in p]), 7.175, 7.18, DARK, sides=False)
+        m.relief(FRONT, Point(x + .95, 4.4).buffer(.115, 3).union(Polygon([(x + .85, 4.45), (x + .8, 4.8), (x + .95, 4.68), (x + 1.12, 4.82), (x + 1.05, 4.45)])), 7.175, 7.18, DARK, sides=False)
+        for text, u, y in (("Moulin", 1.92, 4.5), ("Rouge", 2.12, 4.02)):
+            LT.word(m, FRONT, "norican", text, x + u, y, .36, 7.16, .015, SCARLET)
+    m.block(FRONT, -9.3, -4.0, 5.0, 6.15, 6.9, 7.85, LV.PAINT)
+    for text, y in (("PARAMOUNT", 5.66), ("MONTMARTRE", 5.12)):
+        LT.word(m, FRONT, "playfair", text, -6.65, y, .38, 7.85, .02, SCARLET, fit=4.7, wide=1.25)
+    for x, color in ((-9.2, SCARLET), (-6.6, 22), (-4.0, 30)):                                           # what is on at the cinema: painted boards, no film's own
+        m.block(FRONT, x - 1.1, x + 1.1, 3.1, 4.75, 6.92, 7.0, TW.BROWN)
+        m.block(FRONT, x - 1.0, x + 1.0, 3.2, 4.65, 7.0, 7.02, LV.PAINT)
+        m.block(FRONT, x - .92, x + .3, 3.3, 4.55, 7.02, 7.03, color)
+        m.relief(FRONT, Point(x - .3, 4.05).buffer(.24, 4).union(box(x - .62, 3.3, x + .02, 3.8)), 7.03, 7.035, DARK, sides=False)
+        for y in (4.25, 3.95, 3.5):
+            m.block(FRONT, x + .4, x + .92, y, y + .12, 7.02, 7.03, DARK)
+    for x in np.arange(-10.0, 10.9, 1.78):
+        m.block(FRONT, x - .78, x + .78, .05, 2.62, 6.92, 6.95, GLASS)
+        for u in (-.78, -.02, .74):
+            m.block(FRONT, x + u, x + u + .04, .05, 2.62, 6.95, 6.98, GOLD)
+
+    # The mill: a tower with a ring of lattice windows, a collar, and a flat round cap that reaches far out. It looks a little to the east.
+    m.lathe((0, 0, 0), [(2.9, 6.8), (2.72, 13.0)], 28, SCARLET)
+    m.lathe((0, 0, 0), [(2.72, 12.95), (2.86, 13.05), (2.86, 14.6), (2.72, 14.75), (2.72, 15.05)], 28, SCARLET)
+    m.lathe((0, 0, 0), [(2.6, 15.15), (3.45, 14.9), (3.55, 14.95), (3.5, 15.05), (1.2, 16.8), (.1, 17.35), (0, 17.35)], 28, TW.BROWN)
+    for k in range(12):
+        t = math.radians(30 * k + 8)
+        G = Frame((0, 0, 0), (math.sin(t), -math.cos(t), 0))
+        arch = Polygon([(-.42, 10.8), (.42, 10.8), (.42, 11.85), (.2, 12.1), (0, 12.3), (-.2, 12.1), (-.42, 11.85)])
+        for shape, out in ((arch, 2.79), (Polygon([(-.34, 12.62), (0, 12.38), (.34, 12.62), (0, 12.86)]), 2.755)):
+            m.relief(G, shape, out - .1, out, GLASS, sides=False)
+            net = shapely.union_all([shapely.LineString([(s * (u - 1.2), 10.4), (s * (u + 1.2), 12.9)]).buffer(.018, cap_style="flat") for s in (1, -1) for u in np.arange(-1.6, 1.61, .29)])
+            m.relief(G, net.intersection(shape), out, out + .03, LV.PAINT, sides=False)
+            m.relief(G, shape.buffer(.07, join_style="mitre").difference(shape), out - .1, out + .05, SCARLET)
+
+    # Its sails: open ladders without cloth on a hub like a star, with a lamp at every rung.
+    t, high, long = math.radians(18), 15.35, 5.7
+    G = Frame((0, 0, 0), (math.sin(t), -math.cos(t), 0))
+    for k in range(4):
+        a = math.radians(24 + 90 * k)
+        d = np.array([math.cos(a), math.sin(a)])
+        e = np.array([-d[1], d[0]])
+        w = lambda x: .2 + .09 * x                                                                       # half as wide as it is there
+        side = [Polygon([(0, high) + d * x + e * s * (w(x) + v) for x, v in ((.6, -.04), (long, -.04), (long, .04), (.6, .04))]) for s in (-1, 1)]
+        rungs = [Polygon([(0, high) + d * (x + q) + e * v for q, v in ((-.03, -w(x) - .1), (.03, -w(x) - .1), (.03, w(x) + .1), (-.03, w(x) + .1))]) for x in np.linspace(1.1, long, 10)]
+        m.relief(G, shapely.union_all(side + rungs), 4.42, 4.5, SCARLET, back=True)
+        m.buds(G.at([(0, high) + d * x + e * s * w(x) for x in np.linspace(1.1, long, 14) for s in (-1, 1)], 4.54), (.05, .05, .05), GLOW)
+    star = Polygon([(np.array([math.cos(a), math.sin(a)]) * (.95 if k % 2 else .55) + (0, high)) for k, a in enumerate(np.radians(24 + 45 * np.arange(-1, 7)))])
+    m.relief(G, star, 4.36, 4.62, SCARLET, back=True)
+    limb(m, [G.at([(0, high)], 1.0)[0], G.at([(0, high)], 4.75)[0]], [.3, .3], SCARLET, 10)
+    return plan.difference(box(11.9, -10, 23, -5.3))
 
 
 def radet(m, plans):
