@@ -8,6 +8,7 @@ Sources, all under the French "Licence Ouverte" (free to use and sell, with cred
 - IGN, LiDAR HD: height of the ground and of everything on it, every 50 cm, from a laser scan
 - IGN, BD ORTHO: aerial photos, to look at only; nothing of them is in the game
 - Ville de Paris, PCRS: the survey of the streets: curbs, facades, trees, lamps
+- Île-de-France Mobilités: the lines of the metro and their stations, for rails.py
 - DGFiP, FANTOIR: the tax office's register of street names with their dates, for names_since.py
 Coordinates are Lambert 93 (EPSG:2154), in meters.
 """
@@ -29,6 +30,8 @@ CITY = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/pcrs-paris/a
 LAYERS = ("batiment", "troncon_de_route", "surface_hydrographique", "construction_surfacique",
     "construction_lineaire", "construction_ponctuelle", "zone_de_vegetation", "voie_nommee",
     "zone_d_activite_ou_d_interet", "terrain_de_sport", "cimetiere", "troncon_de_voie_ferree", "arrondissement_municipal", "commune")
+METRO = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/%s/exports/geojson"
+RAILS = {"idfm_lines.geojson": "traces-du-reseau-ferre-idf", "idfm_stations.geojson": "emplacement-des-gares-idf"}
 NAMES = "https://data.economie.gouv.fr/api/v2/catalog/datasets/fichier-fantoir-des-voies-et-lieux-dits/attachments/fichier_national_fantoir_situation_avril_2023_zip"
 DISTRICTS = tuple(range(1, 21))
 PAGE = 5000
@@ -105,6 +108,8 @@ def main():
     for d in DISTRICTS:
         name = "pcrs_%02d.zip" % d
         jobs[name] = lambda n=name, d=d: save(n, get(CITY % d))
+    for name, title in RAILS.items():
+        jobs[name] = lambda n=name, t=title: save(n, get(METRO % t))
     jobs["fantoir.zip"] = lambda: save("fantoir.zip", get(NAMES))
     jobs[FONT] = lambda: save(FONT, get("https://raw.githubusercontent.com/google/fonts/main/ofl/fjallaone/" + FONT))
     todo = {n: j for n, j in jobs.items() if not current(n)}

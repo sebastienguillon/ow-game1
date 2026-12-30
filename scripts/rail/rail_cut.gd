@@ -1,0 +1,309 @@
+class_name RailCut
+## Makes room for the trains in what the baked map has: digs the cuttings out down to the tracks, opens the mouths of the tunnels, and takes away what stands in the way.
+## The scan that the ground comes from had station roofs and slopes for the floor of the cuttings, and metro.py put a black board before every tunnel. All of it happens to
+## what a chunk's file holds, on the worker thread that reads it.
+
+const FLOOR := -0.16                      ## Of a cutting. All heights count from the top of the rails.
+const WALL := Color(0.235, 0.215, 0.185, 0.3)
+const VAULT := Color(0.16, 0.15, 0.135, 0.6)
+const STONE := Vector2(ParisLook.LIMESTONE, ParisDetail.SURFACE)
+const DARK := 0.03                        ## What is left of the daylight at the end of what one sees of a tunnel,
+const FADES := 17.0                       ## and after how many metres.
+const STEP := 2.0
+const JAMB := 0.45
+const PARAPET := 1.0
+const SPRING := 2.7                       ## Where the walls of a tunnel go over into its vault,
+const RISE := 1.45                        ## how much higher that is in the middle,
+const HALF := 3.75                        ## and half its width.
+const CEILING := 4.35                     ## Of the wide opening at Passy, which has the platforms in it.
+
+
+## A piece of ground to dig out: four corners in the plan (xz), at the end `a` the right and at the end `b` the left one first when seen from there.
+class Hole:
+	var corners: PackedVector2Array       ## a right, b right, b left, a left.
+	var bottom: Vector2                   ## The height of the floor at both ends.
+	var half: float
+	var beside: Vector2                   ## Half the width of what is dug out beyond each end, or -1 if nothing closes that end.
+	var box: Rect2
+
+
+## Of a line: the holes that its cuttings need.
+static func holes(line: RailLine) -> Array[Hole]:
+	var out: Array[Hole] = []
+	for n in line.dug.size():
+		var row := line.dug[n]
+		var first := out.size()
+		for piece in line.pieces(row.x, row.y):
+			var h := Hole.new()
+			h.half = row.z
+			for q: Vector2 in [Vector2(piece.x, -row.z), Vector2(piece.y, -row.z), Vector2(piece.y, row.z), Vector2(piece.x, row.z)]:
+				var p := line.at(q.x, q.y)
+				h.corners.append(Vector2(p.x, p.z))
+			h.bottom = Vector2(line.at(piece.x, 0.0).y + FLOOR, line.at(piece.y, 0.0).y + FLOOR)
+			h.beside = Vector2(-1.0, -1.0)
+			h.box = Rect2(h.corners[0], Vector2.ZERO)
+			for p in h.corners:
+				h.box = h.box.expand(p)
+			out.append(h)
+		if n > 0 and absf(line.dug[n - 1].y - row.x) < 0.01:
+			out[first].beside.x = line.dug[n - 1].z
+		if n + 1 < line.dug.size() and absf(line.dug[n + 1].x - row.y) < 0.01:
+			out[-1].beside.y = line.dug[n + 1].z
+	return out
+
+
+## Takes the ground out of the holes. Where it is cut, a wall goes down to the floor.
+static func dig(d: Dictionary, those: Array[Hole], shift: Vector3, walls: Array[MeshBuilder]) -> void:
+	var v: PackedVector3Array = d["v"]
+	var n: PackedVector3Array = d["n"]
+	var c: PackedColorArray = d["c"]
+	var u: PackedVector2Array = d["u"]
+	var index: PackedInt32Array = d["i"]
+	var ground: int = d["ground"]
+	var off := Vector2(shift.x, shift.z)
+	var all := those[0].box
+	for h in those:
+		all = all.merge(h.box)
+	all.position += off
+	var out := PackedInt32Array()
+	for i in range(0, ground * 3, 3):
+		var a := v[index[i]]
+		var b := v[index[i + 1]]
+		var e := v[index[i + 2]]
+		var lo := Vector2(minf(a.x, minf(b.x, e.x)), minf(a.z, minf(b.z, e.z)))
+		var hi := Vector2(maxf(a.x, maxf(b.x, e.x)), maxf(a.z, maxf(b.z, e.z)))
+		var cut := false
+		if hi.x > all.position.x and lo.x < all.end.x and hi.y > all.position.y and lo.y < all.end.y:
+			var pieces: Array[PackedVector3Array] = [PackedVector3Array([a, b, e])]
+			for h in those:
+				var box := h.box
+				if hi.x <= box.position.x + off.x or lo.x >= box.end.x + off.x or hi.y <= box.position.y + off.y or lo.y >= box.end.y + off.y:
+					continue
+				var next: Array[PackedVector3Array] = []
+				for p in pieces:
+					cut = _outside(p, h, shift, next, walls) or cut
+				pieces = next
+			if cut:
+				for p in pieces:
+					var first := v.size()
+					for q in p:
+						var w := _shares(q, a, b, e)
+						v.append(q)
+						n.append((n[index[i]] * w.x + n[index[i + 1]] * w.y + n[index[i + 2]] * w.z).normalized())
+						c.append(c[index[i]] * w.x + c[index[i + 1]] * w.y + c[index[i + 2]] * w.z)
+						u.append(u[index[i]])
+					for k in range(1, p.size() - 1):
+						if (p[k] - p[0]).cross(p[k + 1] - p[0]).length_squared() > 0.000004:
+							out.append_array([first, first + k, first + k + 1])
+		if not cut:
+			out.append_array([index[i], index[i + 1], index[i + 2]])
+	d["ground"] = out.size() / 3
+	out.append_array(index.slice(ground * 3))
+	d["i"] = out
+	d["v"] = v
+	d["n"] = n
+	d["c"] = c
+	d["u"] = u
+
+
+## What each corner of a triangle has to do with a point on it. It may stand upright.
+static func _shares(q: Vector3, a: Vector3, b: Vector3, e: Vector3) -> Vector3:
+	var across := (b - a).cross(e - a)
+	var all := across.length_squared()
+	if all < 0.0000001:
+		return Vector3(1.0, 0.0, 0.0)
+	var y := (q - a).cross(e - a).dot(across) / all
+	var z := (b - a).cross(q - a).dot(across) / all
+	return Vector3(1.0 - y - z, y, z)
+
+
+## Puts the parts of a polygon outside a hole into `out`. False if nothing of it lies inside: then it is put there whole.
+static func _outside(p: PackedVector3Array, h: Hole, shift: Vector3, out: Array[PackedVector3Array], walls: Array[MeshBuilder]) -> bool:
+	var parts: Array[PackedVector3Array] = []
+	var left := p
+	var cuts: Array[PackedVector3Array] = []
+	# First the two ends, then the sides: so the cuts along the sides are as long as the hole.
+	for k: int in [3, 1, 0, 2]:
+		var from := h.corners[k] + Vector2(shift.x, shift.z)
+		var to := h.corners[(k + 1) % 4] + Vector2(shift.x, shift.z)
+		var way := (to - from).normalized()
+		var side := Vector2(-way.y, way.x) * (1.0 if (h.corners[(k + 2) % 4] - h.corners[k]).dot(Vector2(-way.y, way.x)) > 0.0 else -1.0)
+		var within := PackedVector3Array()
+		var beyond := PackedVector3Array()
+		var edge := PackedVector3Array()
+		var last := left[-1]
+		var was := (Vector2(last.x, last.z) - from).dot(side)
+		for q in left:
+			var is_ := (Vector2(q.x, q.z) - from).dot(side)
+			if (was > 0.0) != (is_ > 0.0):
+				var m := last.lerp(q, was / (was - is_))
+				within.append(m)
+				beyond.append(m)
+				edge.append(m)
+			if is_ > 0.0:
+				within.append(q)
+			else:
+				beyond.append(q)
+			last = q
+			was = is_
+		if within.size() < 3:
+			out.append(p)
+			return false
+		if beyond.size() >= 3:
+			parts.append(beyond)
+			if edge.size() == 2:
+				cuts.append(PackedVector3Array([edge[0], edge[1], Vector3(k, side.x, side.y)]))
+		left = within
+	out.append_array(parts)
+	for e in cuts:
+		_close(e[0], e[1], int(e[2].x), Vector3(e[2].y, 0.0, e[2].z), h, shift, walls)
+	return true
+
+
+## A wall from a cut through the ground down to the floor of the hole.
+static func _close(p: Vector3, q: Vector3, side: int, inwards: Vector3, h: Hole, shift: Vector3, walls: Array[MeshBuilder]) -> void:
+	var a := (h.corners[0] + h.corners[3]) * 0.5 + Vector2(shift.x, shift.z)
+	var b := (h.corners[1] + h.corners[2]) * 0.5 + Vector2(shift.x, shift.z)
+	var way := (b - a) / maxf((b - a).length_squared(), 0.0001)
+	var pieces: Array[PackedVector3Array] = [PackedVector3Array([p, q])]
+	if side == 1 or side == 3:
+		var inner := h.beside.x if side == 3 else h.beside.y
+		if inner < 0.0:
+			return
+		# Beside a narrower hole there is a wall on its left and its right only.
+		var across := Vector2(way.y, -way.x).normalized()
+		var middle := a if side == 3 else b
+		var op := (Vector2(p.x, p.z) - middle).dot(across)
+		var oq := (Vector2(q.x, q.z) - middle).dot(across)
+		pieces.clear()
+		for s: float in [-1.0, 1.0]:
+			var kp := clampf((s * inner - op) / (oq - op) if absf(oq - op) > 0.001 else 0.0, 0.0, 1.0)
+			var out_p := op * s > inner
+			var out_q := oq * s > inner
+			if out_p or out_q:
+				pieces.append(PackedVector3Array([p if out_p else p.lerp(q, kp), q if out_q else p.lerp(q, kp)]))
+	for e in pieces:
+		if Vector2(e[1].x - e[0].x, e[1].z - e[0].z).length() < 0.01:
+			continue
+		var low: Array[Vector3] = []
+		for t in e:
+			var at := (Vector2(t.x, t.z) - a).dot(way)
+			low.append(Vector3(t.x, minf(lerpf(h.bottom.x, h.bottom.y, clampf(at, 0.0, 1.0)), t.y), t.z))
+		if maxf(e[0].y - low[0].y, e[1].y - low[1].y) > 0.02:
+			for mb in walls:
+				_quad(mb, low[0], low[1], e[1], e[0], inwards, WALL)
+
+
+## Drops the triangles above the ground that lie wholly in one of these: where a railing of the viaduct ran along the edge of a platform, and the black boards.
+## Each of `where`: line, from, to, the least and the greatest distance from its middle, from which height to which.
+static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Vector3) -> void:
+	var pieces: Array[PackedFloat32Array] = []
+	var all := AABB()
+	for w: Array in where:
+		var line := lines[w[0]]
+		for piece in line.pieces(w[1], w[2]):
+			var a := line.at(piece.x, 0.0) + shift
+			var b := line.at(piece.y, 0.0) + shift
+			var way := (b - a) / maxf((b - a).length_squared(), 0.0001)
+			var long := (b - a).length()
+			pieces.append(PackedFloat32Array([a.x, a.y, a.z, way.x, way.z, b.y - a.y, long, w[3], w[4], w[5], w[6]]))
+			var box := AABB(a, Vector3.ZERO).expand(b).grow(w[4] + 0.5)
+			all = box if all.size == Vector3.ZERO else all.merge(box)
+	var v: PackedVector3Array = d["v"]
+	var index: PackedInt32Array = d["i"]
+	var out := index.slice(0, int(d["ground"]) * 3)
+	for i in range(int(d["ground"]) * 3, index.size(), 3):
+		if all.has_point(v[index[i]]):
+			var side := _in_one(v[index[i]], pieces)
+			if side != 0 and _in_one(v[index[i + 1]], pieces) == side and _in_one(v[index[i + 2]], pieces) == side:
+				continue
+		out.append(index[i])
+		out.append(index[i + 1])
+		out.append(index[i + 2])
+	d["i"] = out
+
+
+## 0 if a point lies in none of them, or else on which side of the line it is: the deck reaches from one railing to the other.
+static func _in_one(q: Vector3, pieces: Array[PackedFloat32Array]) -> int:
+	for p in pieces:
+		var dx := q.x - p[0]
+		var dz := q.z - p[2]
+		var t := dx * p[3] + dz * p[4]
+		if t < -0.3 / p[6] or t > 1.0 + 0.3 / p[6]:
+			continue
+		var o := (dx * p[4] - dz * p[3]) * p[6]
+		var y := q.y - p[1] - p[5] * t
+		if absf(o) > p[7] and absf(o) < p[8] and y > p[9] and y < p[10]:
+			return -1 if o < 0.0 and p[7] >= 0.0 else 1
+	return 0
+
+
+## How much daylight there is at a place on the line: less and less in a tunnel.
+static func light(line: RailLine, s: float) -> float:
+	for m in line.mouths:
+		var deep := (s - m.x) * m.y
+		if deep > 0.0 and deep < m.z + 1.0:
+			return maxf(DARK, pow(1.0 - minf(deep / FADES, 1.0), 2.0))
+	return 1.0
+
+
+## The end of a cutting: the wall under the street with its opening, and the tunnel behind it as far as one sees in.
+static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
+	var wide := line.dug_at(m.x - m.y * 1.0)
+	var platforms := line.in_station(m.x - m.y * 6.0)
+	var outline := PackedVector2Array()
+	if platforms:
+		outline = PackedVector2Array([Vector2(-wide + 0.3, FLOOR), Vector2(-wide + 0.3, CEILING), Vector2(wide - 0.3, CEILING), Vector2(wide - 0.3, FLOOR)])
+	else:
+		outline.append(Vector2(-HALF, FLOOR))
+		for k in 13:
+			var angle := PI * (1.0 - k / 12.0)
+			outline.append(Vector2(HALF * cos(angle), SPRING + RISE * sin(angle)))
+		outline.append(Vector2(HALF, FLOOR))
+	var way := m.y
+	var place := func(deep: float, o: float, y: float) -> Vector3:
+		return line.at(m.x + deep * way, o) + Vector3.UP * y + shift
+	var out: Vector3 = (place.call(0.0, 0.0, 0.0) - place.call(1.0, 0.0, 0.0)).normalized()
+	# The front, strip by strip across, up to a parapet above the street.
+	var top := m.w + (0.18 if platforms else PARAPET)
+	var edge := wide + (JAMB if not platforms else 0.0)
+	var strips := PackedVector2Array([Vector2(-edge, FLOOR), Vector2(outline[0].x, FLOOR)])
+	strips.append_array(outline.slice(1, outline.size() - 1))
+	strips.append_array([Vector2(outline[-1].x, FLOOR), Vector2(edge, FLOOR)])
+	for k in strips.size() - 1:
+		var p := strips[k]
+		var q := strips[k + 1]
+		if q.x - p.x < 0.001:
+			continue
+		for mb: MeshBuilder in [seen, solid]:
+			_quad(mb, place.call(0.0, p.x, p.y), place.call(0.0, q.x, q.y), place.call(0.0, q.x, top), place.call(0.0, p.x, top), out, WALL)
+	for mb: MeshBuilder in [seen, solid]:
+		_quad(mb, place.call(0.0, -edge, top), place.call(0.0, edge, top), place.call(0.4, edge, top), place.call(0.4, -edge, top), Vector3.UP, WALL)
+		_quad(mb, place.call(0.4, -edge, top), place.call(0.4, edge, top), place.call(0.4, edge, top - 1.6), place.call(0.4, -edge, top - 1.6), -out, WALL)
+		for s: float in [-1.0, 1.0]:
+			var aside: Vector3 = (place.call(0.0, s, 0.0) - place.call(0.0, 0.0, 0.0)).normalized()
+			_quad(mb, place.call(0.0, s * edge, top), place.call(0.4, s * edge, top), place.call(0.4, s * edge, top - 1.6), place.call(0.0, s * edge, top - 1.6), aside, WALL)
+	# The tunnel.
+	var steps := ceili(m.z / STEP)
+	for i in steps:
+		var a := m.z * i / steps
+		var b := m.z * (i + 1) / steps
+		var tint := VAULT * light(line, m.x + (a + b) * 0.5 * way)
+		for k in outline.size() - 1:
+			var p := outline[k]
+			var q := outline[k + 1]
+			var middle := (p + q) * 0.5
+			var inwards: Vector3 = place.call(a, 0.0, 1.8) - place.call(a, middle.x, middle.y)
+			var flat := (place.call(a, q.x, q.y) - place.call(a, p.x, p.y)).cross(out) as Vector3
+			flat = flat.normalized() * signf(flat.dot(inwards))
+			_quad(seen, place.call(a, p.x, p.y), place.call(a, q.x, q.y), place.call(b, q.x, q.y), place.call(b, p.x, p.y), flat, tint)
+			if k == 0 or k == outline.size() - 2:
+				_quad(solid, place.call(a, p.x, p.y), place.call(a, q.x, q.y), place.call(b, q.x, q.y), place.call(b, p.x, p.y), flat, tint)
+		_quad(solid, place.call(a, outline[0].x, FLOOR), place.call(b, outline[0].x, FLOOR), place.call(b, outline[-1].x, FLOOR), place.call(a, outline[-1].x, FLOOR), Vector3.UP, tint)
+	for mb: MeshBuilder in [seen, solid]:
+		var l := outline[0].x
+		_quad(mb, place.call(m.z, l, FLOOR), place.call(m.z, -l, FLOOR), place.call(m.z, -l, CEILING), place.call(m.z, l, CEILING), out, VAULT * DARK * 0.3)
+
+
+static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, tint: Color) -> void:
+	mb.add_quad(a, b, c, d, n, tint, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, STONE)

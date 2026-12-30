@@ -64,6 +64,8 @@ SOURCES = {
     "crash_heavy.flac": VEHICLES + "CAR/VEHCar-CRASH_Heavy%20automobile%20crash_CS_USC.flac", "crash_short.flac": VEHICLES + "CAR/VEHCar-CRASH_Heavy%20short%20car%20crash_CS_USC.flac",
     "crash_fence.flac": VEHICLES + "CAR/VEHCar-CRASH_Car%20in%20and%20run%20into%20metal%20fence_CS_USC.flac", "crash_sign.flac": VEHICLES + "CAR/VEHCar-CRASH_Car%20crashes%20into%20metal%20sign_CS_USC.flac",
     "glass_smash.flac": ARCHIVE + "Red_Library_Crashes/R28-13-Glass%20Windows%20Smashed.flac", "glass_break.flac": ARCHIVE + "Red_Library_Crashes/R28-12-Glass%20Windows%20Break.flac",
+    # The metro (metro.py).
+    "santiago.mp3": FREESOUND + "271/271494_2487376-hq.mp3", "paris_doors.mp3": FREESOUND + "510/510932_3782735-hq.mp3", "paris_platform.mp3": FREESOUND + "656/656616_10443988-hq.mp3",
     "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}
