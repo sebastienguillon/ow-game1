@@ -610,7 +610,7 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 
 ## Trains (`scripts/rail/`)
 
-The first step of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
+The first two steps of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts, and riding it between the stations in the open air. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
 
 - **`RailLine` is a line with its timetable**, read from `assets/paris/rails.bin`, which `tools/paris/rails.py` works out (15 s, every bake ends with it; it needs `idfm_*.geojson` from `fetch.py` and the finished ground). A place on it is how many metres it lies along its middle, `off` metres to the left.
   In the open air it follows `metro.LINES` point for point, or the wheels leave the tracks. Whatever changes the ground beside the line or `metro.py` needs `rails.py` again. A new line is an entry in `LINES` there.
@@ -624,10 +624,25 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
   - `ParisMap.open` reads the rails before the roads: footpaths must keep out of the station Passy, which was a lawn.
   - Whoever climbs down into a cutting must get out again: at its open end the track leads onto the viaduct, where one drops through the deck to the street. The bed is laid in pieces of 4 m, and they must end where a cutting does (`_parted`): two cuttings had a gap of 1.5 m
     in their floor with nothing at all below it. The test `_cuttings` looks for such gaps and for steps on the way out.
-  - The decks of the viaducts and the platforms are not solid yet: nobody gets up there so far. Riding needs that first.
+  - The decks of the viaducts and the platforms are solid. Whatever looks for the street by a ray must not start above a viaduct.
+- **The stations** (`RailStation`; Passy has its own script) are drawn into the chunks the same way, after photos and the one plan of 1906 that they all follow, with stairs from the street: up to a hall below the viaduct (`HALL`), straight to each platform (`STEPS`), or down from a house (`HOUSE`).
+  `RailPen` draws in the line's own measure: x along it from the middle of the station, y from the top of the rails, z from the middle outwards, both sides at once. `add` is what one sees from afar and runs into, `add_fittings` the rest (lamps, benches, plates, posters), which lies in the chunk's detail.
+  - Where the stairs of a station end and how high the street lies there is in `rails.bin` (`beside`), so that worker threads need not ask the ground. `RailRoom` keeps footpaths, parked cars and street furniture out of all that: it changes the map when it is opened, and no number.
+  - What stands in a doorway or between two gates has pointed ends for the physics (`RailPen.pointed`). A body slides along a wall only if it meets it at more than 15°: a runner stuck to the end of a gate.
+  - At night a station is lit by its own lamps (`RailStation.lamps_near`, asked by `ParisMap.lamps_near`).
+  - The signs are cells of one picture (`tools/station_signs.py`, which also writes `station_signs.gd`; import the picture afterwards).
+- **Riding** (`TrainRide`). Trains have no bodies. Whoever is aboard is a place in a car's own axes (`at`) and moves there among a few rectangles, so no bend, tunnel or jump of the clock can throw them out. Whoever is not is pushed off the train's side (`_touch`), and on the tracks to where there is room.
+  Its tick comes after those of the player and the trains (`process_physics_priority`): an order that must stay, or the player hangs back by one tick, 30 cm at full speed.
+  - One gets in and out at the stations in the open air only. Those below ground are "fermée pour travaux" until they are built (`station_open`), and the train keeps its doors shut there. At both ends of the line the game goes on to the next open station by itself (`Game.skip_ahead`), so nobody is stuck in there.
+  - The last car is the first one turned round. When a train goes back, the cars change their numbers and three of them their axes (`_turn_round`).
+  - The camera's three views (C) are places in the car's axes, too (`CameraRig._in_train`). Beside a train its arm asks `clear_way`, because there is nothing it could run into.
+  - `RailTunnel` builds the tunnels around the ridden train only, closed all around, on worker threads. The city above goes on being drawn. The Seine's plane is hidden in there: the rails at Bercy lie lower.
+  - `Trains.skip` moves the clock of all trains at once. Whoever is aboard needs `catch_up` right after it.
 - **Sound** (`TrainSounds`): the three nearest trains have a voice each. The sound comes from the part of the train that is nearest, and out of the tunnel's mouth while that part is still inside. `Sound.file` before `Sound.prepare` silences the whole game (one missing entry, and nothing else is loaded):
   so `open` is called by the game once the cars have their sounds.
 - `tests/trains_check.gd` (group `trains`) pushes a car's box along both tracks through the finished chunks, looks for the track below its wheels, and watches 220 s of the rush hour. `tests/record_train.gd` records a train at a place, with its level every second.
+  `tests/ride_check.gd` (groups `stations` and `riding`) lets 48 people run up and down all stairs, pushes them against moving trains, runs about in a car without looking and stands on the tracks. It found a cutting too short for its stairs and a wrong way back from the last station, which no picture had shown.
+  To look at it: `tests/stations.gd` for a station, `tests/ride.gd` for a ride by the keys (`--watch=` takes pictures at moments of the way, in a minute).
 
 ## Sound
 
@@ -675,7 +690,7 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
 - The whine of the métro's gears (`tools/audio/metro.py`) is one loop, played faster or slower with the train. Its note goes in a straight line with the speed, so an arrival and a departure from one recording give it: follow the note, play both at an even speed, and keep only what stands out in both.
   The same recording had a hum at 700 and 1,200 Hz that did not move: the choppers of a younger train. Whatever keeps its pitch while the train brakes is no gear.
 - Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
-- Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
+- Everything in the world plays on the bus `Sound.WORLD`, except the trains (`Sound.TRAINS`): from inside a car the streets are muffled and its own sounds are not, and in a tunnel these get an echo (`Sound.in_train`). `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
 - Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
   **Never open a window on the owner's main monitor** (the owner's wish, 2026-12-30). SGI73770 has three: `--screen 0` is the left one, `--screen 1` the right one, and 2 the main one in the middle. `--position` counts from the left edge of all three, so it is easy to hit the middle by mistake.

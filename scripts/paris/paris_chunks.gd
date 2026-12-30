@@ -13,6 +13,7 @@ const TREE_SIZES := [Vector2(6.9, 2.05), Vector2(11.0, 3.6), Vector2(15.0, 4.3)]
 static func warm_up() -> void:
 	ParisDetail.make_modules()
 	ParisPosters.warm_up()
+	RailStation.warm_up()
 	Look.thing_mesh("tiny")
 
 

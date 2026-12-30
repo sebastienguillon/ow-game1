@@ -31,6 +31,9 @@ var lines: Array[RailLine]
 var clock := 0.0                          ## s. It never stops, and the trains go by it alone.
 var trains: Array[Train]
 var sounds: TrainSounds
+var ridden: Train                         ## The one the player is in (TrainRide). It stays in service, and is drawn in the tunnels too.
+var ridden_car := 0
+var tunnel: RailTunnel
 
 var _sets: Array[Array]                   ## The batches of each version, first those of the car with a cab, then those of the one without.
 var _shadow: Array[InstanceBatch]
@@ -109,6 +112,53 @@ func _ready() -> void:
 	sounds.trains = trains
 	sounds.name = "Sounds"
 	add_child(sounds)
+	tunnel = RailTunnel.new(self)
+	add_child(tunnel)
+
+
+## The player leaves the train they were in. In a tunnel nobody sees it any more.
+func let_go() -> void:
+	if ridden != null and ridden.piece < 0:
+		_hide(ridden)
+	ridden = null
+
+
+## All trains go on by so many seconds at once.
+func skip(seconds: float) -> void:
+	for train in trains:
+		if train.piece >= 0 or train == ridden:
+			_hide(train)
+	clock += seconds
+	for train in trains:
+		_look_up(train)
+		if train.piece >= 0 and train.in_service or train == ridden:
+			_draw(train)
+	for b in _all:
+		b.flush()
+	if ridden != null:
+		tunnel.build_now(ridden.line, ridden.s)
+
+
+## The train that comes next to a station in the open air, or stands there with its doors open: null if there is none, and then how many seconds from now it arrives.
+func next_at(line: RailLine, station: int, direction: int) -> Array:
+	var stop := line.stop(direction, station)
+	var whole := 2.0 * (line.ride + line.turn)
+	var piece := line.open_at(line.station_at[station])
+	var best: Train = null
+	var soon := INF
+	for train in trains:
+		if train.line != line:
+			continue
+		if not (train.in_service if train.piece == piece and train.direction == direction else _runs(train.slot, share(hour))):
+			continue
+		var t := fposmod(clock + train.slot * whole / SLOTS - direction * whole * 0.5, whole)
+		var left := stop.x - t
+		if left < -(line.stay - CLOSES - 1.0):
+			left += whole
+		if left < soon:
+			soon = left
+			best = train
+	return [best, soon]
 
 
 func _batch(mesh: Mesh, title: String) -> InstanceBatch:
@@ -119,6 +169,7 @@ func _batch(mesh: Mesh, title: String) -> InstanceBatch:
 
 
 func set_night(night: float) -> void:
+	night = maxf(night, tunnel.dark)      # the lamps of a train look brighter in there
 	if absf(night - _night) > 0.002:
 		_night = night
 		for m in _materials:
@@ -143,12 +194,17 @@ func step(delta: float) -> void:
 			every = 1 if train.distance < 500.0 else (2 if train.distance < 1000.0 else 4)
 			if train.distance > 2.0 * SHADOWS and (train.middle - from).dot(ahead) < -45.0:
 				every = 8
+		if train == ridden:
+			every = 1
 		if (_tick + i) % every == 0:
 			_look_up(train)
-			if train.piece >= 0 and train.in_service:
+			if train.piece >= 0 and train.in_service or train == ridden:
 				_draw(train)
 	for b in _all:
 		b.flush()
+	tunnel.step()
+	sounds.ridden = ridden
+	sounds.dark = tunnel.dark
 	sounds.step(delta)
 
 
@@ -157,7 +213,10 @@ func _look_up(train: Train) -> void:
 	var line := train.line
 	var whole := 2.0 * (line.ride + line.turn)
 	var t := fposmod(clock + train.slot * whole / SLOTS, whole)
-	train.direction = 0 if t < whole * 0.5 else 1
+	var direction := 0 if t < whole * 0.5 else 1
+	if direction != train.direction and train == ridden:
+		_hide(train)                      # it goes back on the other track: nothing may be seen on its way there
+	train.direction = direction
 	t -= train.direction * whole * 0.5
 	train.t = t if t < line.ride else t - whole * 0.5
 	var piece := -1
@@ -165,6 +224,9 @@ func _look_up(train: Train) -> void:
 		train.s = line.where(train.direction, train.t)
 		piece = line.open_at(train.s)
 	if piece == train.piece:
+		return
+	if train == ridden:
+		train.piece = piece
 		return
 	if train.in_service and train.piece >= 0:
 		_hide(train)
@@ -187,7 +249,7 @@ func _draw(train: Train) -> void:
 	var line := train.line
 	var way := 1.0 if train.direction == 0 else -1.0
 	var off := line.track(train.direction)
-	var room := line.open_air[train.piece]
+	var room := line.open_air[train.piece] if train != ridden else Vector2(-INF, INF)
 	train.speed = line.speed(train.direction, train.t)
 	train.middle = line.at(train.s, off)
 	train.distance = train.middle.distance_to(focus)
@@ -238,10 +300,29 @@ func _draw(train: Train) -> void:
 		p = q
 
 
+## Where a car stands: its front is at -z, as in its model, and the last car looks back. The same as _draw works out for a train close by.
+static func frame_of(train: Train, c: int) -> Transform3D:
+	var way := 1.0 if train.direction == 0 else -1.0
+	var off := train.line.track(train.direction)
+	var s := train.s + (2 - c) * PITCH * way
+	var p := train.line.at(s + BOGIE * way, off)
+	var q := train.line.at(s - BOGIE * way, off)
+	var f := (q - p if c == CARS - 1 else p - q).normalized()
+	var flat := sqrt(f.x * f.x + f.z * f.z)
+	var rx := -f.z / flat
+	var rz := f.x / flat
+	return Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), (p + q) * 0.5 + Vector3.UP * TREAD)
+
+
+## The side of a car that its doors open on, seen from inside: 1 for its right.
+static func door_side(train: Train, c: int) -> float:
+	return 1.0 if (train.line.side < 0.0) != (c == CARS - 1) else -1.0
+
+
 func _doors(train: Train) -> float:
 	var station := train.line.next_station(train.direction, train.t)
-	if station < 0:
-		return 0.0
+	if station < 0 or train.line.station_open[station] == 0:
+		return 0.0                        # those below ground are not built yet
 	var stop := train.line.stop(train.direction, station)
 	return smoothstep(0.0, 1.0, minf(train.t - stop.x - OPENS, stop.y - CLOSES + DOOR_TIME - train.t) / DOOR_TIME)
 

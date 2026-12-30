@@ -442,7 +442,13 @@ Processor time on the i7-3770, headless: 3 µs per tick for whoever plays someth
 ### Line 6 of the métro
 
 The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
-their doors open and vanish again. One can see and hear them, but not ride them yet.
+their doors open and vanish again. And one rides them, in real time:
+
+- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again at any station above ground. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
+  Whoever is in a hurry presses N (right on the cross of a gamepad): on a platform the next train comes at once, and aboard one is a few seconds before the next station.
+- **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
+  Those below ground come later. Until then they are closed ("fermée pour travaux"): the trains stop there and keep their doors shut. In the tunnels one looks out at their walls, and at both ends of the line the game goes on to the next station that is open.
+- **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
 
 - **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
 - **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
@@ -484,6 +490,7 @@ Start opens the pause menu (the stick or the cross moves there, A chooses, B goe
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
+| N | on a platform: the next train comes at once; in a train: on to the next station (see [Line 6](#line-6-of-the-métro)) | |
 | V | | fly, or drop the car again (see below) |
 | T | +1 hour | +1 hour |
 | M | pause and open the city map / GPS | pause and open the city map / GPS |
@@ -577,7 +584,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd), getting in and out (boarding_act.gd, puppet.gd), an embrace (embrace.gd, sweetheart.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests, and the holodeck at its edge; finds places and streets by name (paris_places.gd), and puts up hoardings with posters (paris_posters.gd); the drive against the clock at dawn (rendezvous.gd, its way in film_route.gd)
-  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), their sounds, and what the map lacks: the track bed, cuttings and tunnel mouths, the station Passy
+  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), riding them (train_ride.gd), their sounds, and what the map lacks: the track bed, cuttings, tunnels, and the stations (rail_station.gd, passy_station.gd; rail_pen.gd draws them)
   systems/                Camera rig, time of day, GPS router, saved settings, commands (commands.gd), the way to a car's door and through it (boarding.gd)
   ui/                     HUD with the street's plate, the direction sign of the GPS, the time and the speedometer (their look is in enamel.gd), minimap, full city map with the names of the streets (map_names.gd), the look of both as printed paper (paper.gd), the Minitel (minitel.gd) with the pages of its menus (minitel_menu.gd, pause_menu.gd, settings_menu.gd) and its directory (command_line.gd), the métro ticket of the loading screen (metro_ticket.gd)
   look.gd                 The look of the game: materials, models and light
@@ -594,7 +601,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by),
+                          record_train.gd (a métro passing by), stations.gd and ride.gd (pictures of the stations of line 6 and of a ride),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -2454,7 +2461,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- Riding the métro, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The métro below ground, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

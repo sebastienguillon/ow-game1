@@ -4,16 +4,18 @@ extends RefCounted
 ##
 ## The files in assets/sounds are made by the scripts in tools/audio. Everything in the world plays on
 ## the bus "World", which adds a trace of echo from the streets; "Master" carries the player's volume
-## and catches peaks.
+## and catches peaks. The trains have a bus of their own: whoever sits in one hears the streets through its walls.
 
 const FOLDER := "res://assets/sounds/"
 const WORLD := &"World"
+const TRAINS := &"Trains"
 const SPEED := 343.0            ## Of sound (m/s).
 
 
 static var _files := {}
 static var _counts := {}
 static var _picked := {}
+static var _aboard := Vector2.ZERO      ## See in_train.
 
 
 ## A missing one leaves whatever needs it silent. Usually Godot has not imported it yet: play.cmd and run_tests.cmd see to that.
@@ -71,7 +73,44 @@ static func prepare() -> void:
 		street.wet = 0.09
 		street.dry = 1.0
 		AudioServer.add_bus_effect(bus, street)
+		AudioServer.add_bus_effect(bus, AudioEffectLowPassFilter.new())
+		AudioServer.set_bus_effect_enabled(bus, 1, false)
+		AudioServer.add_bus()
+		bus += 1
+		AudioServer.set_bus_name(bus, TRAINS)
+		AudioServer.set_bus_send(bus, &"Master")
+		var tunnel := AudioEffectReverb.new()
+		tunnel.room_size = 0.62
+		tunnel.damping = 0.6
+		tunnel.spread = 0.7
+		tunnel.hipass = 0.15
+		tunnel.predelay_msec = 15.0
+		tunnel.predelay_feedback = 0.1
+		tunnel.wet = 0.0
+		tunnel.dry = 1.0
+		AudioServer.add_bus_effect(bus, tunnel)
+		AudioServer.add_bus_effect(bus, AudioEffectLowPassFilter.new())
+		for k in 2:
+			AudioServer.set_bus_effect_enabled(bus, k, false)
 	apply_volume()
+
+
+## What the player hears in a train: `shut` is 1 in one with its doors closed and 0 outside, `dark` is 1 in a tunnel. The streets get quiet and dull, the train itself a little.
+static func in_train(shut: float, dark: float) -> void:
+	if _aboard.is_equal_approx(Vector2(shut, dark)):
+		return
+	_aboard = Vector2(shut, dark)
+	var bus := AudioServer.get_bus_index(WORLD)
+	if bus < 0:
+		return
+	AudioServer.set_bus_volume_db(bus, -9.0 * shut - 45.0 * dark)
+	AudioServer.set_bus_effect_enabled(bus, 1, shut > 0.01)
+	(AudioServer.get_bus_effect(bus, 1) as AudioEffectLowPassFilter).cutoff_hz = 18000.0 * pow(900.0 / 18000.0, shut)
+	bus = AudioServer.get_bus_index(TRAINS)
+	AudioServer.set_bus_effect_enabled(bus, 0, dark > 0.01)
+	(AudioServer.get_bus_effect(bus, 0) as AudioEffectReverb).wet = 0.20 * dark
+	AudioServer.set_bus_effect_enabled(bus, 1, shut > 0.01)
+	(AudioServer.get_bus_effect(bus, 1) as AudioEffectLowPassFilter).cutoff_hz = 18000.0 * pow(3400.0 / 18000.0, shut)
 
 
 ## Sets the volume the player chose. Half way up sounds about half as loud.

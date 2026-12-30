@@ -16,16 +16,17 @@ const FOOT := -9.5                        ## The base reaches down into the grou
 const EAVES := Vector2(7.98, 4.42)        ## The roof: outer edge, ridge and inner edge (from the middle, height).
 const RIDGE := Vector2(5.55, 5.28)
 const LIP := Vector2(2.75, 4.66)
+const DOOR := 5                           ## The bay with the doors, one in each wall: the stairs of the street beside it are as high as the platforms there.
+const DOOR_HALF := 1.1
+const DOOR_TOP := 3.25
 const RAILING := 12.5                     ## The railing of the viaduct comes in pieces of up to 12 m, which don't end where the platforms do: so much of it is drawn anew.
-const KEEP_OFF := 8.0                     ## No footpath comes closer to the middle of the line.
+const KEEP_OFF := 8.0                     ## No footpath comes closer to the middle of the line (RailRoom).
 
 const STONE := Color(0.27, 0.25, 0.215, 0.35)
 const RED := Color(0.40, 0.34, 0.33, 0.2)
 const BUFF := Color(0.95, 1.0, 0.60, 0.7)
 const IRON := Color(0.17, 0.20, 0.21)
 const PALE := Color(0.42, 0.43, 0.41)
-const TILES := Color(0.50, 0.49, 0.44)
-const FLOOR := Color(0.24, 0.235, 0.23, 0.4)
 const KERB := Color(0.36, 0.35, 0.33, 0.8)
 const METAL := Color(0.155, 0.165, 0.18, 0.5)
 
@@ -61,32 +62,42 @@ static func add_bay(line: RailLine, i: int, shift: Vector3, seen: MeshBuilder, s
 	var lime := Vector2(ParisLook.LIMESTONE, ParisDetail.SURFACE)
 	var brick := Vector2(ParisLook.BRICK, ParisDetail.SURFACE)
 	var end := END if last else 0
+	var m := (a + b) * 0.5
 	for side: float in [-1.0, 1.0]:
 		var box := func(mb: MeshBuilder, near: float, far: float, low: float, high: float, tint: Color, finish: Vector2, faces: int, from := a, to := b) -> void:
 			_box(mb, line, shift, from, to, side, near, far, low, high, tint, finish, faces)
 		# The platform, with an edge of pale stone.
-		box.call(seen, EDGE + 0.35, INSIDE, LEVEL - 1.0, LEVEL, FLOOR, Vector2(ParisLook.ASPHALT, ParisDetail.SURFACE), TOP)
+		box.call(seen, EDGE + 0.35, INSIDE, LEVEL - 1.0, LEVEL, RailStation.FLOOR_TINT, RailStation.LIT, TOP)
 		box.call(seen, EDGE, EDGE + 0.35, -0.16, LEVEL, KERB, Vector2(ParisLook.GRANITE, ParisDetail.SURFACE), TOP | NEAR | end)
 		box.call(solid, EDGE, INSIDE, -0.16, LEVEL, KERB, lime, TOP | NEAR | end)
 		# Its wall: brick outside, tiles inside.
 		for mb: MeshBuilder in [seen, solid]:
-			box.call(mb, INSIDE, OUTSIDE, 0.1, 4.25, RED, brick, FAR | end)
-			box.call(mb, INSIDE, OUTSIDE, LEVEL, 4.25, TILES, paint, NEAR)
-		_diamonds(seen, line, shift, a, b, side, brick)
+			for part: Array in ([[a, b, 0.1, 4.25]] if i != DOOR else [[a, m - DOOR_HALF, 0.1, 4.25], [m + DOOR_HALF, b, 0.1, 4.25], [m - DOOR_HALF, m + DOOR_HALF, DOOR_TOP, 4.25], [m - DOOR_HALF, m + DOOR_HALF, 0.1, LEVEL]]):
+				box.call(mb, INSIDE, OUTSIDE, part[2], part[3], RED, brick, FAR | end, part[0], part[1])
+				if part[3] > LEVEL:
+					box.call(mb, INSIDE, OUTSIDE, maxf(part[2], LEVEL), part[3], RailStation.TILES, RailStation.TILED, NEAR, part[0], part[1])
+					box.call(seen, INSIDE - 0.012, INSIDE, LEVEL, LEVEL + 0.24, RailStation.PLINTH, RailStation.LIT, TOP | NEAR, part[0], part[1])
+			if i == DOOR:
+				# One walks in from the stairs in the street, which are as high as the platform here.
+				box.call(mb, INSIDE, OUTSIDE + 0.04, LEVEL - 0.1, LEVEL, RailStation.FLOOR_TINT, RailStation.LIT, TOP | FAR, m - DOOR_HALF, m + DOOR_HALF)
+				box.call(mb, INSIDE - 0.03, OUTSIDE + 0.05, LEVEL, DOOR_TOP, IRON, paint, NEAR | FAR | START | END, m - DOOR_HALF - 0.08, m - DOOR_HALF)
+				box.call(mb, INSIDE - 0.03, OUTSIDE + 0.05, LEVEL, DOOR_TOP, IRON, paint, NEAR | FAR | START | END, m + DOOR_HALF, m + DOOR_HALF + 0.08)
+				box.call(mb, INSIDE - 0.03, OUTSIDE + 0.05, DOOR_TOP, DOOR_TOP + 0.12, IRON, paint, NEAR | FAR | BELOW | TOP, m - DOOR_HALF - 0.08, m + DOOR_HALF + 0.08)
+		if i != DOOR:
+			_diamonds(seen, line, shift, a, b, side, brick)
 		box.call(seen, OUTSIDE - 0.02, OUTSIDE + 0.07, 0.12, 4.22, IRON, paint, NEAR | FAR | START | END, a - 0.05, a + 0.05)
 		box.call(seen, INSIDE, OUTSIDE + 0.12, 4.22, 4.42, PALE, paint, BELOW | FAR | end)
 		box.call(seen, INSIDE, OUTSIDE + 0.10, -0.42, 0.12, STONE, lime, TOP | BELOW | FAR | end)
-		box.call(seen, INSIDE - 0.06, INSIDE, LEVEL, LEVEL + 1.25, Color(0.06, 0.085, 0.075), paint, TOP | NEAR)
 		if on_stone:
 			for mb: MeshBuilder in [seen, solid]:
 				box.call(mb, INSIDE - 0.2, OUTSIDE, FOOT, -0.4, STONE, lime, FAR)
 			if i % 2 == 1:
-				_window(seen, line, shift, (a + b) * 0.5, side)
+				_window(seen, line, shift, m, side)
 		else:
 			# Girders below, on brackets that reach out from the viaduct.
 			box.call(seen, 4.1, OUTSIDE, -1.05, -0.2, IRON, paint, BELOW | end)
 			box.call(seen, OUTSIDE - 0.22, OUTSIDE + 0.03, -1.30, -0.4, IRON, paint, BELOW | NEAR | FAR | end)
-			for s: float in [a, (a + b) * 0.5]:
+			for s: float in [a, m]:
 				box.call(seen, 4.2, OUTSIDE - 0.1, -1.55, -1.05, IRON, paint, BELOW | START | END | FAR, s, s + 0.12)
 				box.call(seen, 4.2, 5.6, -1.95, -1.55, IRON, paint, BELOW | START | END | FAR, s, s + 0.12)
 		# The roof, on a column in every other bay.
@@ -95,8 +106,8 @@ static func add_bay(line: RailLine, i: int, shift: Vector3, seen: MeshBuilder, s
 		_slope(solid, line, shift, a, b, side, EAVES, RIDGE, METAL, lime, true)
 		_slope(solid, line, shift, a, b, side, RIDGE, LIP, METAL, lime, true)
 		var under := Vector2(0.0, -0.09)
-		_slope(seen, line, shift, a, b, side, EAVES + under, RIDGE + under, PALE * 0.8, paint, false)
-		_slope(seen, line, shift, a, b, side, RIDGE + under, LIP + under, PALE * 0.8, paint, false)
+		_slope(seen, line, shift, a, b, side, EAVES + under, RIDGE + under, RailStation.BOARDS, RailStation.LIT, false)
+		_slope(seen, line, shift, a, b, side, RIDGE + under, LIP + under, RailStation.BOARDS, RailStation.LIT, false)
 		box.call(seen, LIP.x, LIP.x + 0.05, LIP.y - 0.24, LIP.y + 0.02, PALE, paint, BELOW | NEAR | FAR | end)
 		box.call(seen, EAVES.x - 0.04, EAVES.x + 0.05, EAVES.y - 0.12, EAVES.y + 0.02, PALE, paint, BELOW | FAR | end)
 		if i % 2 == 0:
@@ -112,6 +123,19 @@ static func add_bay(line: RailLine, i: int, shift: Vector3, seen: MeshBuilder, s
 		for mb: MeshBuilder in [seen, solid]:
 			_quad(mb, _at(line, b, -OUTSIDE, FOOT, shift), _at(line, b, OUTSIDE, FOOT, shift), _at(line, b, OUTSIDE, -0.2, shift), _at(line, b, -OUTSIDE, -0.2, shift),
 				_ahead(line, b), STONE, lime)
+
+
+## Lamps, benches, plates and posters, as in the other stations. `mb` gets the shader station.gdshader.
+static func add_fittings(line: RailLine, i: int, shift: Vector3, mb: MeshBuilder) -> void:
+	var all := bays(line)
+	var p := RailPen.new(line, line.station_at[line.stations.find("Passy")], 1.0, shift)
+	var m := (all[i].x + all[i].y) * 0.5 - p.middle
+	for side: float in [-1.0, 1.0]:
+		RailStation.furnish(p, i + 1, all.size() + 1, m, side, 4.95, "Passy", mb, BAY, i != DOOR)
+		if i == DOOR:
+			p.sign_at(mb, "SORTIE", m, 3.62, side * (INSIDE - 0.02), 1.6, 0.384, Vector2(0.0, -side), 0.85, RailStation.SIGN)
+			p.sign_at(mb, "METROPOLITAIN", m, 3.92, side * (OUTSIDE + 0.03), 2.9, 0.263, Vector2(0.0, side), 0.6, RailStation.SIGN)
+			p.sign_at(mb, "Passy", m, 3.56, side * (OUTSIDE + 0.03), 1.9, 0.347, Vector2(0.0, side), 0.6, RailStation.SIGN)
 
 
 ## The parapet and the hand rail that metro.py gives the viaduct.
@@ -210,54 +234,3 @@ static func _gable(mb: MeshBuilder, line: RailLine, shift: Vector3, s: float, si
 
 static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, tint: Color, finish: Vector2) -> void:
 	mb.add_quad(a, b, c, d, n, tint, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, finish)
-
-
-## The footpaths of the lawn that was here end before the station. A link that led through it leads from one of its ends to the same end now, and nobody is sent into it any more.
-static func clear_paths(roads: ParisRoads, lines: Array[RailLine]) -> void:
-	for line in lines:
-		var from := extent(line)
-		if from == Vector2.ZERO:
-			continue
-		var to := line.station_at[line.stations.find("Passy")] + BASE + 1.0
-		var a := line.at(from.x - 1.0, 0.0)
-		var b := line.at(to, 0.0)
-		var along := Vector2(b.x - a.x, b.z - a.z)
-		var way := along.normalized()
-		var inside := func(p: Vector2) -> bool:
-			var d := p - Vector2(a.x, a.z)
-			return d.dot(way) > 0.0 and d.dot(way) < along.length() and absf(d.dot(way.orthogonal())) < KEEP_OFF
-		var gone := PackedInt32Array()
-		for l: int in roads.links_near((a + b) * 0.5, along.length() * 0.5 + 25.0):
-			var p := roads.walk[roads.links[l]]
-			var q := roads.walk[roads.links[l + 1]]
-			for k in 9:
-				if inside.call(p.lerp(q, k / 8.0)):
-					gone.append(l)
-					break
-		for l in gone:
-			_part(roads, roads.links[l], roads.links[l + 1])
-			_part(roads, roads.links[l + 1], roads.links[l])
-		# A piece with both ends in there goes to an end of another one: people begin their walk at any of them.
-		var outside := -1
-		for turn in 2:
-			for l in gone:
-				var keep := outside
-				for end: int in [roads.links[l], roads.links[l + 1]]:
-					if not inside.call(roads.walk[end]):
-						keep = end
-						outside = end
-				if keep >= 0:
-					roads.links[l] = keep
-					roads.links[l + 1] = keep
-
-
-## Whoever is at `node` no longer goes to `other`, but the way they came from.
-static func _part(roads: ParisRoads, node: int, other: int) -> void:
-	var instead := -1
-	for k in range(roads.ways_at[node], roads.ways_at[node + 1]):
-		if roads.ways_to[k] != other:
-			instead = k
-	for k in range(roads.ways_at[node], roads.ways_at[node + 1]):
-		if roads.ways_to[k] == other:
-			roads.ways_to[k] = roads.ways_to[instead] if instead >= 0 else node
-			roads.ways_arm[k] = roads.ways_arm[instead] if instead >= 0 else -1
