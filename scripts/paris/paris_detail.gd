@@ -106,6 +106,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 		var sc := 0.9 + 0.3 * fposmod(p.x * 7.3 + p.z, 1.0)
 		b._put_raw("pot", sc, 0.0, 0.0, p.x, 0.0, sc, 0.0, p.y, 0.0, 0.0, sc, p.z, 0.0, 0.0, 0.0, 0.5)
 	ParisPosters.build(k, d)
+	RailBed.add_detail(k, b.mb)
 	if not b.mb.is_empty():
 		d.blocks.append(b.mb.commit(null, ParisLook.material(), true))
 	if not shade.is_empty():

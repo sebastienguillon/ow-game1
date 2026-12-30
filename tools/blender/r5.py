@@ -612,7 +612,7 @@ def build(five):
     beside_wheels(parts, ARCH_B, .44)
     parts += [box((0, .470, .800), (1.26, .34, .17), CABIN, .045, 3), box((0, .600, .850), (.96, .20, .05), CABIN, .015, 1), box((-.311, .350, .862), (.40, .20, .08), TRIM, .025, 3),
               box((0, -.45, .292), (1.30, 1.80, .02), TRIM), box((0, -1.46, .400), (1.02, .30, .10), TRIM, .03, 1),
-              tube([(-.351, -1.29, .25), (-.351, -1.60, .290), (-.372, -1.70, .278)], .019, PLASTIC, 10),
+              badges.marked(1)(tube)([(-.351, -1.17, .308), (-.351, -1.29, .25), (-.351, -1.60, .290), (-.372, -1.70, .278)], .019, PLASTIC, 10),
               box((0, .235, 1.270), (.20, .030, .060), TRIM, .012, 2)]
     # The aerial stands at the front edge of the roof, right above the mirror, and leans back 35 degrees.
     foot, back = Vector((0, .222, 1.360)), Vector((0, -.574, .819))

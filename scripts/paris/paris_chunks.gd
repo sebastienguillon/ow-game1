@@ -25,6 +25,7 @@ static func build(key: Vector2i) -> CityChunk:
 	City.paris.edge.clear(key, d)
 	ParisPosters.stand_in(key, d)
 	RingRoof.stand_in(key, d)
+	RailBed.stand_in(key, d)
 	ch.base_mesh = static_mesh(d)
 	ch.mesh = flat_walls(d["walls"], d["homes"], false)
 	ch.court_mesh = flat_walls(d["walls"], d["homes"], true)

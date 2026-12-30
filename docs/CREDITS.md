@@ -22,6 +22,7 @@ used, changed and sold, but **the sources must be named wherever the game is pub
 - **IGN** (geoservices.ign.fr): BD TOPO (buildings, streets, railway tracks, water, borders of the arrondissements and towns) and LiDAR HD (heights of the ground and the roofs),
   downloaded in December 2026. For the zoo of Vincennes also the aerial photos of 16 April 1983 (data.geopf.fr): its paths, enclosures, rocks, houses and trees were measured in them.
   Its aerial photos of 1950 to 1980 and of 2000 to 2015 (data.geopf.fr) showed which buildings without a date are younger than 1984; they were only looked at.
+- **Île-de-France Mobilités** (data.iledefrance-mobilites.fr): the lines of the métro and their stations, downloaded on 30 December 2026. They say where the trains run between the pieces in the open air.
 - **Ville de Paris** (opendata.paris.fr): the street survey PCRS (curbs, facades, walls, steps, trees) of all 20 districts, state of
   30 November 2026, downloaded in December 2026.
 - **Direction générale des Finances publiques** (data.economie.gouv.fr): FANTOIR, the register of streets, state of April 2023. It tells which
@@ -60,6 +61,7 @@ the Musée Carnavalet’s view of [Le Radet](https://www.parismuseescollections.
 and the City’s accounts of the [cemetery and Pont Caulaincourt](https://www.paris.fr/lieux/cimetiere-de-montmartre-5061),
 [Square des Batignolles](https://www.paris.fr/pages/sept-choses-a-savoir-sur-le-square-des-batignolles-23593)
 and the [later redevelopment at Clichy-Batignolles](https://www.paris.fr/pages/clichy-batignolles-17e-2379/).
+The trains of line 6 (`tools/blender/mp73.py`) and its station Passy were drawn after photographs, most of them on Wikimedia Commons, and the published sizes of the MP 73. None of those pictures is part of the game.
 The [RATP history of line 2](https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-ligne-2) informed the elevated railway.
 The landmarks in the east (the column and the old station at the Bastille, the Gare de Lyon, the locks, the Rotonde de la Villette, the bridges of the Buttes-Chaumont,
 the churches) were drawn from the survey's plans and the heights of the laser scan.
@@ -156,6 +158,14 @@ The recordings of cars from Freesound, all CC0 (`https://freesound.org/s/<number
 | `horn_german`, `horn_italian` | Mercedes S 63 (505322), Alfa Romeo MiTo (457425) | marcelweiss, boedie |
 | `horn_van`, `horn_landau` | horns (885371, 719428) | ForBrighterWorld24, BaggoNotes |
 | `horn_firemen` | a fire engine passing in Paris (139324) | Mxsmanic |
+
+The métro, from Freesound as well, all CC0:
+
+| Used for | Recording | By |
+|---|---|---|
+| `metro_gears`, `metro_roll` | a train of Santiago's metro arrives and leaves (271494): built after those of Paris, on rubber tyres too | C0RP53 |
+| `metro_buzzer`, `metro_shut` | the doors of a métro in Paris close (510932) | wlabarron |
+| `metro_air` | a métro arrives at a platform in Paris (656616) | ValentinPetiteau |
 
 The horns are not cut but put together from the overtones measured in these recordings.
 

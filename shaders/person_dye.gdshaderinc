@@ -1,7 +1,7 @@
 // The light copies of the people carry their colours in the vertices. The alpha tells what dyes a vertex: FAR_ZONES in
 // tools/blender/person.py. Cloth and hair are grey there, around 0.5.
 
-// Full sun is so bright here that the film bleaches everything (see before_film in car.gdshader). With this much less of it, clothes
+// Full sun is so bright here that the film bleaches everything (see before_film in paint.gdshaderinc). With this much less of it, clothes
 // have the colours that Wardrobe gives them.
 const float FILM = 0.55;
 

@@ -373,7 +373,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards and elevated Métro are scenery. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards and métro line 2 are scenery, while trains run on [line 6](#line-6-of-the-métro). Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -438,6 +438,27 @@ piece of the ring road right before the exit to the Porte Dauphine to the Sacré
 The way follows the streets of the film as Wikipedia lists them, in French and in English alike, on the lanes of our map (`FilmRoute`).
 
 Processor time on the i7-3770, headless: 3 µs per tick for whoever plays something else, 11 µs during the drive, 26 µs while she walks. Looking for a way around parked cars takes 0.3 ms, once a second at most.
+
+### Line 6 of the métro
+
+The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
+their doors open and vanish again. One can see and hear them, but not ride them yet.
+
+- **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
+- **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
+- **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
+- **What one hears**: tyres on steel, the gears that whine higher the faster the train goes, compressed air, the buzzer and the doors.
+
+What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync off, 8:12 in the morning on the Boulevard de Grenelle, 120 cars and 400 people, two runs each in turns, browsers open): nothing that stands out from the spread between two runs.
+
+| Trains | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory |
+|---|---:|---:|---:|---:|---:|
+| Standing beside the viaduct, with | 9.56 / 9.84 ms | 16.2 / 17.3 ms | 7.74 / 7.86 ms | 5.03 / 4.96 ms | 1,975 MB |
+| without | 9.87 / 9.68 ms | 16.8 / 16.4 ms | 7.98 / 7.88 ms | 5.13 / 4.64 ms | 1,974 MB |
+| A drive from there, with | 9.88 / 10.17 ms | 17.0 / 17.2 ms | 8.12 / 8.56 ms | 4.57 / 4.68 ms | 1,982 / 1,979 MB |
+| without | 9.65 / 9.76 ms | 16.3 / 17.1 ms | 8.13 / 7.86 ms | 4.28 / 4.78 ms | 1,989 / 1,983 MB |
+
+By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
 
 ### The invented city
 
@@ -556,6 +577,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd), getting in and out (boarding_act.gd, puppet.gd), an embrace (embrace.gd, sweetheart.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests, and the holodeck at its edge; finds places and streets by name (paris_places.gd), and puts up hoardings with posters (paris_posters.gd); the drive against the clock at dawn (rendezvous.gd, its way in film_route.gd)
+  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), their sounds, and what the map lacks: the track bed, cuttings and tunnel mouths, the station Passy
   systems/                Camera rig, time of day, GPS router, saved settings, commands (commands.gd), the way to a car's door and through it (boarding.gd)
   ui/                     HUD with the street's plate, the direction sign of the GPS, the time and the speedometer (their look is in enamel.gd), minimap, full city map with the names of the streets (map_names.gd), the look of both as printed paper (paper.gd), the Minitel (minitel.gd) with the pages of its menus (minitel_menu.gd, pause_menu.gd, settings_menu.gd) and its directory (command_line.gd), the métro ticket of the loading screen (metro_ticket.gd)
   look.gd                 The look of the game: materials, models and light
@@ -572,6 +594,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
+                          record_train.gd (a métro passing by),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -643,6 +666,7 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   to you someone says a sentence in French. Blackbirds sing at dawn and at dusk, sparrows chirp by day, swifts race over the
   roofs in the evening, and at night all of them are silent. Leaves rustle in the wind, the river laps at the quays, fountains
   splash. Traffic too far away to be heard car by car is a rumble from where most of it drives.
+- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. The whine of its gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
 - **Bells ring in fourteen real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
@@ -1460,6 +1484,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
   Its mud flaps hang out of the arches and bear the names TALBOT and RANCHO. Until 2026-12-30 a corner of each rear one was pulled 75 cm forward, through the wheel, and its exhaust began in the air: `tools/blender/loose.py` now finds such parts.
+  It found 17 more cars whose exhaust began up to 5 cm below the floor. Their pipes now come out of it, and keep their shape from 16 m on.
 - **Mercedes-Benz 450 SEL 6.9.** The long saloon of 1979 with European lamps ([picture](docs/screenshots/104-450-sel-6-9.jpg)), measured in five sharp photos of one car. `w116.py` was laid over them: windows, doors, arches, lamps and bumpers lie within a centimetre.
   Its lamps, tail lamps and bumpers turn around the corners, so each has a path of its own seen from above, and the body is cut away behind it. The bright frame of the rear window follows the plane of the glass and not the skin, which wobbled under it.
   The aprons under both ends must be level and evenly round from above. As traced, their underside folded over itself, and the first cut deleted the body without a word about the cause.
@@ -1480,13 +1505,13 @@ Each is one skin through the lines of the real car, measured in photos solved to
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
 |---|---:|---:|---:|---:|---:|---:|
-| Alfa Romeo Alfasud Super 1.3 | 70,428 | 22,684 | 2,896 | 1,708 | 7.5 s | 156 km/h |
+| Alfa Romeo Alfasud Super 1.3 | 70,452 | 22,710 | 2,896 | 1,708 | 7.5 s | 156 km/h |
 | Audi 80 GL | 68,469 | 21,298 | 2,798 | 1,656 | 7.7 s | 156 km/h |
 | Fiat Ritmo Abarth 130 TC | 66,111 | 19,810 | 2,981 | 1,793 | 5.8 s | 187 km/h |
-| Mercedes-Benz 220 D | 72,191 | 22,832 | 2,912 | 1,720 | 11.2 s | 135 km/h |
+| Mercedes-Benz 220 D | 72,319 | 23,638 | 2,912 | 1,720 | 11.2 s | 135 km/h |
 | Volkswagen Coccinelle 1300 | 68,626 | 21,808 | 2,994 | 1,790 | 10.2 s | 126 km/h |
 | Volvo 245 DL | 68,807 | 23,196 | 2,986 | 1,770 | 7.6 s | 160 km/h |
-| Citroën Type H | 54,736 | 23,950 | 1,619 | 1,056 | 12.4 s | 114 km/h |
+| Citroën Type H | 54,784 | 23,974 | 1,619 | 1,056 | 12.4 s | 114 km/h |
 | Renault Estafette 800 | 70,019 | 22,000 | 2,072 | 1,181 | 12.3 s | 117 km/h |
 | Renault Trafic T1000 | 62,544 | 19,192 | 2,102 | 1,071 | 11.6 s | 118 km/h |
 | Renault Trafic SOS Dépannage | 60,229 | 18,804 | 2,186 | 1,121 | 11.6 s | 118 km/h |
@@ -1495,7 +1520,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Porsche 911 SC Targa | 69,910 | 22,766 | 2,972 | 1,760 | 5.3 s | 216 km/h |
 | Porsche 911 SC Targa without its roof | 72,232 | 23,538 | 2,974 | 1,782 | 5.3 s | 216 km/h |
 | Rolls-Royce Corniche | 71,967 | 22,679 | 2,951 | 1,739 | 7.0 s | 187 km/h |
-| Simca 1100 GLS | 64,542 | 18,646 | 2,945 | 1,615 | 8.6 s | 141 km/h |
+| Simca 1100 GLS | 64,558 | 19,244 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
@@ -1507,7 +1532,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
-| Opel Manta A GT/E | 60,945 | 19,779 | 2,977 | 1,683 | 6.9 s | 182 km/h |
+| Opel Manta A GT/E | 60,969 | 19,785 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 
 Five alternating pairs of `rush` runs on the NUC (1280 × 720, 14 s, nothing else running), master without and with the 14 vehicles, 120 cars around each time. The graphics chip sets the pace there, and the difference is smaller than the
 one between two runs of the same version. What does show is more draw calls, because the same 120 cars belong to more models with batches of their own, and 59 MB of video memory. It was not measured on the RTX 2060 Super.
@@ -2451,7 +2476,8 @@ Well beyond that, shift the world back around the player from time to time ("flo
 
 ## Ideas for next steps
 
-- A radio in the cars; street musicians, markets, the metro under its gratings
+- A radio in the cars; street musicians, markets
+- Riding the métro, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

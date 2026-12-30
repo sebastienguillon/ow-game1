@@ -55,6 +55,7 @@ func _run() -> void:
 		"paris_places": _test_paris_places, "paris_map": _test_paris_map,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
+		"trains": _test_trains,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -169,7 +170,7 @@ func _test_paint() -> void:
 	check(Look.car_material("trafic_sos").get_shader_parameter("livery") is Texture2D and Look.car_material("trafic_sos").get_shader_parameter("has_livery") == true
 			and Look.car_material("trafic").get_shader_parameter("has_livery") != true, "only the SOS van wears it")
 	# The car shader undoes the curve of the film, so it must know the camera's settings.
-	var shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
+	var shader := FileAccess.get_file_as_string("res://shaders/paint.gdshaderinc")
 	var toe := (1.0 / 0.18 - 1.0) * pow(0.18, Look.CONTRAST)
 	check(shader.contains("pow(%.4f * c / (1.0 - c), vec3(1.0 / %s))" % [toe, Look.CONTRAST]) and shader.contains("* c, 0.0) / %s;" % Look.EXPOSURE),
 		"the paint of the cars is worked out for the film's exposure (%s) and contrast (%s)" % [Look.EXPOSURE, Look.CONTRAST])
@@ -2503,6 +2504,11 @@ func _check_one_of_a_kind(game: Node) -> void:
 
 
 ## What the bake wrote, all over the map, without the game. This grows with the city, and most of it is reading the chunks: do that only once.
+## tests/trains_check.gd has all of it.
+func _test_trains() -> void:
+	await load("res://tests/trains_check.gd").run(self)
+
+
 func _test_paris_map() -> void:
 	check(ParisMap.is_current(), "the map is the one that belongs to this code (otherwise: python tools/map_files.py get)")
 	var map := ParisMap.open()

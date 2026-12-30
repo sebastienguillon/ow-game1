@@ -1,0 +1,176 @@
+class_name RailLine
+extends RefCounted
+## A line that trains run on, with its timetable: what tools/paris/rails.py has worked out, and how to look things up in it. Nothing here moves or is drawn.
+##
+## A place on the line is how many metres it lies along its middle, from its first station's side. Its direction 0 runs that way, 1 the other.
+
+const CELL := 8.0                         ## `_first` has an entry for each so many metres.
+
+var name := ""
+var points: PackedVector3Array            ## The middle between the two tracks, at the height of the rails.
+var along: PackedFloat32Array             ## How far along each point lies (m).
+var open_air: PackedVector2Array          ## From where to where one can see the trains, with the pieces of tunnel that one sees into.
+var mouths: Array[Vector4]                ## Where the tunnels begin: how far along, 1 if the tunnel lies towards the end of the line or else -1, how far one sees in, height of the street.
+var boards: PackedFloat32Array            ## Where metro.py has put a black board before each of them.
+var dug: PackedVector3Array               ## What is dug out of the ground: from, to, half its width.
+var stations: PackedStringArray
+var station_at: PackedFloat32Array        ## The middle of each station,
+var station_open: PackedInt32Array        ## and 1 if it is one in the open air.
+var side: float                           ## Where a train runs, seen in its direction: -1 on the right, 1 on the left.
+var apart: float                          ## From the middle to that of a track (m).
+var train_long: float
+var stay: float                           ## In each station (s).
+var turn: float                           ## At each end, before it goes back (s).
+var length: float
+var ride: float                           ## How long a train takes from the first arrival to the last departure (s).
+
+var _step: float
+var _where: Array[PackedFloat32Array]     ## For each direction, where the middle of the train is after each _step,
+var _speed: Array[PackedFloat32Array]     ## and how fast it is.
+var _stops: Array[PackedVector2Array]     ## Arrival and departure (s), in the order of `stations`.
+var _left: PackedVector2Array             ## The way to the left at each point (xz).
+var _first: PackedInt32Array
+
+
+static func read_all() -> Array[RailLine]:
+	var out: Array[RailLine] = []
+	var d := ParisMap.read("rails.bin")
+	for title: String in String(d.get("lines", "")).split(" ", false):
+		out.append(RailLine.new(title, d[title]))
+	return out
+
+
+func _init(title: String, d: Dictionary) -> void:
+	name = title
+	points = d["x"]
+	along = d["s"]
+	open_air = d["open"]
+	dug = d["dug"]
+	var m: PackedFloat32Array = d["mouths"]
+	for i in range(0, m.size(), 5):
+		mouths.append(Vector4(m[i], m[i + 1], m[i + 2], m[i + 3]))
+		boards.append(m[i + 4])
+	stations = String(d["stops"]).split("\n")
+	station_at = d["stop_at"]
+	station_open = d["stop_open"]
+	var shape: PackedFloat32Array = d["shape"]
+	side = shape[0]
+	apart = shape[1]
+	train_long = shape[2]
+	_step = shape[3]
+	stay = shape[4]
+	turn = shape[5]
+	_where = [d["there"], d["back"]]
+	_speed = [d["there_speed"], d["back_speed"]]
+	_stops = [d["there_stops"], d["back_stops"]]
+	length = along[-1]
+	ride = (_where[0].size() - 1) * _step
+	var n := points.size()
+	_left.resize(n)
+	for i in n:
+		var way := Vector2.ZERO
+		for k: int in [i - 1, i]:
+			if k >= 0 and k + 1 < n:
+				way += Vector2(points[k + 1].x - points[k].x, points[k + 1].z - points[k].z).normalized()
+		way = way.normalized()
+		_left[i] = Vector2(way.y, -way.x)
+	var at := 0
+	for c in ceili(length / CELL) + 1:
+		while at + 2 < n and along[at + 1] <= c * CELL:
+			at += 1
+		_first.append(at)
+
+
+## The point of a track `s` metres along: `off` metres to the left of the middle (seen in direction 0).
+func at(s: float, off: float) -> Vector3:
+	s = clampf(s, 0.0, length)
+	var i := _first[int(s / CELL)]
+	while i + 2 < along.size() and along[i + 1] < s:
+		i += 1
+	var k := (s - along[i]) / maxf(along[i + 1] - along[i], 0.001)
+	var p := points[i].lerp(points[i + 1], k)
+	var l := _left[i].lerp(_left[i + 1], k).normalized() * off
+	return Vector3(p.x + l.x, p.y, p.z + l.y)
+
+
+## From one point of the line to the next between two places, in pieces no longer than `longest`.
+func pieces(from: float, to: float, longest := INF) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in along.size() - 1:
+		var a := maxf(along[i], from)
+		var b := minf(along[i + 1], to)
+		if b - a < 0.01:
+			continue
+		var parts := 1 if longest == INF else ceili((b - a) / longest)
+		for k in parts:
+			out.append(Vector2(lerpf(a, b, float(k) / parts), lerpf(a, b, float(k + 1) / parts)))
+	return out
+
+
+## Half the width of the cutting at `s`, or 0 where there is none.
+func dug_at(s: float) -> float:
+	for d in dug:
+		if s >= d.x and s <= d.y:
+			return d.z
+	return 0.0
+
+
+## How far to the left of the middle the trains of a direction run.
+func track(direction: int) -> float:
+	return side * apart * (1.0 if direction == 0 else -1.0)
+
+
+## Where the middle of a train is `t` seconds after it has arrived at the first station of its direction.
+func where(direction: int, t: float) -> float:
+	var w := _where[direction]
+	var v := _speed[direction]
+	var x := clampf(t / _step, 0.0, w.size() - 1.001)
+	var i := int(x)
+	var f := x - i
+	# Smooth between two lines of the timetable: with its speed at both.
+	var way := (1.0 if direction == 0 else -1.0) * _step
+	var g := 1.0 - f
+	return w[i] * (1.0 + 2.0 * f) * g * g + w[i + 1] * (3.0 - 2.0 * f) * f * f + (v[i] * g - v[i + 1] * f) * f * g * way
+
+
+func speed(direction: int, t: float) -> float:
+	var v := _speed[direction]
+	var x := clampf(t / _step, 0.0, v.size() - 1.001)
+	return lerpf(v[int(x)], v[int(x) + 1], x - int(x))
+
+
+## The next station of a train, or the one it stands in. -1 after the last.
+func next_station(direction: int, t: float) -> int:
+	var stops := _stops[direction]
+	var n := stops.size()
+	var lo := 0
+	var hi := n
+	while lo < hi:
+		var m := (lo + hi) >> 1
+		if stops[m if direction == 0 else n - 1 - m].y < t:
+			lo = m + 1
+		else:
+			hi = m
+	return -1 if lo == n else (lo if direction == 0 else n - 1 - lo)
+
+
+## When a train arrives there and leaves again (s, as `t` above).
+func stop(direction: int, station: int) -> Vector2:
+	return _stops[direction][station]
+
+
+## Whether a place on the line lies in a station in the open air, or beside its ends.
+func in_station(s: float) -> bool:
+	for i in station_at.size():
+		if station_open[i] == 1 and absf(station_at[i] - s) < 39.5:
+			return true
+	return false
+
+
+## The piece in the open air that a train is in if its middle is at `s`, or -1. A train sticks out of a tunnel by half its length.
+func open_at(s: float) -> int:
+	var half := train_long * 0.5 + 2.0
+	for i in open_air.size():
+		if s > open_air[i].x - half and s < open_air[i].y + half:
+			return i
+	return -1
