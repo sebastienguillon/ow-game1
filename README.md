@@ -941,6 +941,8 @@ That is 0.02 ms for each car within 16 m of the player. It was not measured on t
 `targa_open.py` exports the same car with its roof taken off (`lifted` in `targa.py`), after photos of such cars from above and of their cabins. The roof stands behind the seats under its black cover and the windows
 are wound down; what one now looks into has pale doors with black arm rests, a lined hoop, gauges and switches on the console and the horse on the steering wheel. It drives and sounds the same, wears the same paints and
 is as common as the closed one; both together are as rare as the closed one was alone. Triangles, closed and open: near 72,046 and 72,293 (with four wheels), `far` 2,954 and 2,974, `tiny` 1,768 and 1,773.
+Since the headlamps rise they are 75,568 and 75,815, 2,970 and 2,990, 1,792 and 1,797. From 16 m on the closed one now has 24,420, 166 less than before: each mirror wore a horse 13 mm high that took 315 triangles there, and the tail lamps had rings that nobody sees from so far.
+Its number also left a lone X on the rear plate there.
 
 ### The Renault 4 GTL
 
@@ -1421,6 +1423,20 @@ The colour of a lamp is worked out per corner of its glass and handed over in th
 side by side filling a picture of 1920 × 1080 at night, on the slow graphics chip of a small PC (Intel UHD, 88 ms a frame), three shaders taking turns, 9 rounds each: 88.6 ms, against 88.2 ms with the old one and
 88.0 ms with a copy of the old one. Worked out per pixel it had been 0.8 ms more. A test looks for headlamps on all versions of every vehicle. It found that the Ferrari had none from 105 m on and drove in the dark there.
 
+### Headlamps that rise at night
+
+The Testarossa, both 308s and the Countach keep their headlamps under two lids in the bonnet ([picture](docs/screenshots/110-pop-up-headlamps.jpg)). When it gets dark and somebody is at the wheel they come up within a second, and only then the light falls on the road.
+They stay up for 4 s after the driver has left, because the next one may already be getting in, and go down by day. Of the two lamps on each side of the Testarossa and the Countach only the outer one is lit: the inner one is the main beam, which nobody uses in town.
+Before, these cars drove with the lamps in their noses. Those stay dark now.
+
+- **How they are built.** `tools/blender/popup.py` draws a housing as a photo shows it, raised, and turns it down into the bonnet. The lid is a piece of the bonnet itself, so all one sees of a closed lamp is its joint. Whatever turns has a mark of its own in the model (`POD`).
+- **How they move.** No part of a car is a node of its own. The shader of the cars turns the marked points around the hinge, which it is told once for each model. How far they are up travels in the number that already says whether the brake lamps are on.
+  Traffic on rails has no such number: its lamps rise with the dusk, all at once, and those of parked cars stay down. All versions of a car do it, up to those beyond 105 m and the one that casts the shadow.
+- **Measured.** In photos of cars with their lamps up, whose cameras were solved. With a single photo the Testarossa's hinge came out 2 to 4 cm off, and a second one settled it. Now the housings lie within about 1 cm of the photos, those of the 308 within a few millimetres.
+  The Testarossa's lamps rise behind a shelf that stays where it is. The 308's bring theirs up with them, painted, and the Countach's sit in a black plate.
+- **Costs.** Measured with 16 cars close by that fill a picture of 1280 × 720 at night, on the slow graphics chip of a small PC (Intel UHD), old and new taking turns, 6 rounds each. The shader takes 87.7 ms a frame instead of 87.1, for every kind of car.
+  Sixteen Testarossas cost the same as before (112.7 ms), sixteen closed 308s 1.4 ms more (106.6) and sixteen Countachs 1.5 ms more (97.2): less than 0.1 ms per car. Not measured on the RTX 2060 Super yet.
+
 ### The tax sticker of 1984
 
 Whoever drove a car in France paid a tax once a year and stuck the proof, the vignette, behind the windscreen ([picture](docs/screenshots/96-vignette.jpg)). That of 1984 is a violet hexagon of 55 × 64 mm with a dark green 84 and a brown back,
@@ -1503,7 +1519,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Its V12 has a sound of its own (`colombo`): two rows of six, each put together from recordings of engines in line, with the treble of a real V12. It has all the lines of such an engine (3, 6, 9, 12, 15, 18, 24 and 36 times the cycle).
   - One fault came to light that all cars had: since the tax sticker, the pane of an open door stayed behind in the opening. The sticker is a second material on the glass, and two values that Godot keeps per car had landed in the same slot. They have numbers of their own now (`instance_index`).
 - **Ferrari Testarossa.** The European car as Paris first saw it at the Lido on 2 October 1984 ([picture](docs/screenshots/107-ferrari-testarossa.jpg)): a single mirror high on the driver's pillar, wheels with one central nut, and a slim painted bumper at the rear.
-  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps stay closed for now, like those of the Countach and the 308.
+  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps [rise at night](#headlamps-that-rise-at-night), like those of the Countach and the 308.
   - The body is one skin and grows wider all the way to the rear wheels. The five blades along each side are parts of their own over a hollow that deepens towards the rear. Points of the skin right below a blade see no sky and came out as black spots between the blades: the hollow gets
     its light from a rule of its own, pale ahead and darker towards the opening, as in the photos.
   - Its door is more than 20 cm thick, because the air for the radiators passes behind its skin, and the blades hid the joint from the search for the door's outline. So the outline is drawn by hand, and the depth of the inner side stands in a table (`HAND` and `LINING` in `tools/vehicle_doors.py`).
@@ -1543,12 +1559,12 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
-| Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
+| Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
-| Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
+| Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |
 | Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |

@@ -21,8 +21,7 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 
 - [x] **Animated vehicle entry and exit.** Give vehicles working doors and matching character animations: walk to the door, open it,
       get in or out, close it.
-- [ ] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach. All three are built with their lamps closed: do all three or none.
-      In the [research folder](CLAUDE.md#research), *1991 Ferrari Testarossa USA - pop-up lamps raised only* and `popup` and `rmlamp` of the Countach show them open.
+- [x] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach.
 
 ## Pedestrians
 

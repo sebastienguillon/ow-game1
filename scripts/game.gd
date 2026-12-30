@@ -915,7 +915,9 @@ func _check_falls() -> void:
 
 
 func _update_headlights() -> void:
-	var want := vehicle != null and tod.night > 0.35
+	# Headlamps that rise shine once they are up.
+	var popup := Look.popup_of(VehicleFactory.preset_of(vehicle.preset)["model"]) if vehicle != null and vehicle.pops_up else []
+	var want := vehicle != null and tod.night > 0.35 and (popup.is_empty() or vehicle.rise > 0.95)
 	if _headlights == null:
 		if not want:
 			return
@@ -938,6 +940,10 @@ func _update_headlights() -> void:
 		_headlights.position.z = -vehicle.half_extents.z + float(VehicleFactory.preset_of(vehicle.preset).get("body_z", 0.0)) - 0.05
 		_headlights.position.y = 0.34 if vehicle.preset == "j7" else 0.0
 		var apart: float = VehicleFactory.preset_of(vehicle.preset)["lamps"]
+		if not popup.is_empty():
+			var lamp: Vector3 = vehicle.body_mesh.transform * (popup[2] as Vector3)
+			_headlights.position = Vector3(0.0, lamp.y, lamp.z - 0.05)
+			apart = absf(lamp.x)
 		(_headlights.get_child(0) as Node3D).position.x = -apart
 		(_headlights.get_child(1) as Node3D).position.x = apart
 

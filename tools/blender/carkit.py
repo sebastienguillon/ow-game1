@@ -35,12 +35,13 @@ SATIN = 38  # satin black paint, darker than TRIM: the bonnet and the stripes of
 # 39 is the tax sticker on the windscreen. No model has it: the game adds it (scripts/vehicles/vignette.gd, tools/vignette.py)
 CREAM = 40  # pale leather, without the gloss of ENAMEL: the seats and the trim of a Countach
 WALNUT = 41  # polished walnut: the dashboard of a Rolls-Royce Camargue
+POD = 32  # added to a mark in UV.y (badges.py): what turns with headlamps that rise at night (popup.py)
 
 
 class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
-    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True, bright=None, extra=None):
+    def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True, bright=None, extra=None, popup=None):
         self.name, self.axle, self.wheel_r, self.wheel_w = name, axle, wheel_r, wheel_w
         self.wheel_x = wheel_x if isinstance(wheel_x, tuple) else (wheel_x, wheel_x)  # how far out the wheels stand, in front and at the rear
         self.rim = rim              # radius of the rim, for the light version
@@ -51,6 +52,7 @@ class Spec:
         self.far_glass = far_glass  # False: far_only brings its own panes, laid on its simpler shell
         self.bright = bright        # optional: the least open sky at a point, for painted hollows that light themselves
         self.extra = extra          # optional: makes more objects for the file, under names of their own (the bellows of an articulated bus)
+        self.popup = popup          # optional, for lamps that rise: the height and the place along the car of their hinge (y, z), by how many degrees they turn, and where the middle of the dipped lamp is then
 
 
 class Curve:
@@ -747,9 +749,30 @@ def dimmed(o, light):
     return o
 
 
-def shade_open_sky(o, lift, rays=48, bright=None):
+def raised(popup):
+    """The turn that takes the lamps of a car from closed to open."""
+    at = Matrix.Translation((0, popup[0], popup[1]))
+    return at @ Matrix.Rotation(math.radians(popup[2]), 4, "X") @ at.inverted()
+
+
+def hinge(popup):
+    """Two empty objects that tell the game how the lamps turn (Look._load_car): "popup" stands on the hinge, turned as far as they do, and "popup_lamp" in the dipped lamp."""
+    out = []
+    for name, at, turn in (("popup", (0, *popup[:2]), math.radians(popup[2])), ("popup_lamp", popup[3], 0)):
+        o = bpy.data.objects.new(name, None)
+        o.location, o.rotation_euler = at, (turn, 0, 0)
+        bpy.context.scene.collection.objects.link(o)
+        out.append(o)
+    return out
+
+
+def shade_open_sky(o, lift, rays=48, bright=None, popup=None):
     """Stores how much sky each corner sees (0..1) in the vertex colour: soft contact shadows for free.
-    It looks from `lift` metres above the surface. bright: the least value at a point (see Spec). Points that `dimmed` has marked get less."""
+    It looks from `lift` metres above the surface. bright: the least value at a point (see Spec). Points that `dimmed` has marked get less.
+    Lamps that rise (`popup`) get the light of the pose in which they see more, up or closed (a closed lid is a piece of the bonnet), all the rest that of a car with its lamps closed."""
+    marks = o.data.attributes.get("badge")
+    pods = {i for p in o.data.polygons for i in p.vertices if marks.data[p.index].value >= POD} if popup and marks else set()
+    up = raised(popup) if pods else None
     bm = bmesh.new()
     bm.from_mesh(o.data)
     far = max(4, max(abs(v.co.y) for v in o.data.vertices) + .6)
@@ -757,6 +780,11 @@ def shade_open_sky(o, lift, rays=48, bright=None):
     bm.faces.new(floor)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     tree = BVHTree.FromBMesh(bm)
+    if pods:
+        bm.verts.ensure_lookup_table()
+        for i in pods:
+            bm.verts[i].co = up @ bm.verts[i].co
+        open_tree = BVHTree.FromBMesh(bm)
     bm.free()
     rng = np.random.default_rng(7)
     d = rng.normal(size=(rays, 3))
@@ -774,27 +802,32 @@ def shade_open_sky(o, lift, rays=48, bright=None):
             n = Vector(nor[li].vector)
             key = (vi, round(n.x, 1), round(n.y, 1), round(n.z, 1))
             if key not in cache:
-                start = me.vertices[vi].co + n * lift
-                # A sample inside a lamp or bumper cannot represent the whole
-                # panel. Fade out local contacts as the sample spacing grows,
-                # keeping the ground's contribution even on distant meshes.
-                broad = smooth(.055, .16, spans[vi])
-                got = tot = 0.0
-                for q in dirs:
-                    c = q.dot(n)
-                    q2 = q if c > 0 else -q
-                    c = abs(c)
-                    tot += c
-                    if broad and start.z + 1.2 * q2.z <= 0:
-                        continue
-                    if broad == 1 or tree.ray_cast(start, q2, 1.2)[0] is None:
-                        got += c
-                    else:
-                        got += c * broad
-                # Decimation can leave a zero-area corner with no normal.
-                cache[key] = got / tot if tot > 1e-6 else 1.0
+                poses = [(me.vertices[vi].co, n, tree)]
+                if vi in pods:
+                    poses.append((up @ me.vertices[vi].co, up.to_3x3() @ n, open_tree))
+                cache[key] = 0.0
+                for at, n, around in poses:
+                    start = at + n * lift
+                    # A sample inside a lamp or bumper cannot represent the whole
+                    # panel. Fade out local contacts as the sample spacing grows,
+                    # keeping the ground's contribution even on distant meshes.
+                    broad = smooth(.055, .16, spans[vi])
+                    got = tot = 0.0
+                    for q in dirs:
+                        c = q.dot(n)
+                        q2 = q if c > 0 else -q
+                        c = abs(c)
+                        tot += c
+                        if broad and start.z + 1.2 * q2.z <= 0:
+                            continue
+                        if broad == 1 or around.ray_cast(start, q2, 1.2)[0] is None:
+                            got += c
+                        else:
+                            got += c * broad
+                    # Decimation can leave a zero-area corner with no normal.
+                    cache[key] = max(cache[key], got / tot if tot > 1e-6 else 1.0)
                 if bright:
-                    cache[key] = max(cache[key], bright(me.vertices[vi].co))
+                    cache[key] = max(cache[key], bright(at))
                 if dim:
                     cache[key] = min(cache[key], 1 - dim.data[vi].value)
             vals[li, :3] = cache[key]
@@ -804,7 +837,7 @@ def shade_open_sky(o, lift, rays=48, bright=None):
 
 
 def tag(o):
-    """Writes the material id into UV.x and leaves one material on the mesh. In the game UV.y is 1 for emblems and 2 for lettering, 6 for flutes that are only drawn close by (badges.py), else 0."""
+    """Writes the material id into UV.x and leaves one material on the mesh. In the game UV.y is 1 for emblems and 2 for lettering, 6 for flutes that are only drawn close by (badges.py), else 0, and `POD` more for lamps that rise."""
     me = o.data
     ids = [int(m.name.split(".")[0][1:]) for m in me.materials]
     for uv in list(me.uv_layers):
@@ -988,11 +1021,11 @@ def run(spec, build):
         print("FAR", count(far), "TINY", count(tiny))
         more = spec.extra() if spec.extra else []
         for o in (car, wh, far, tiny, *more):
-            shade_open_sky(o, spec.lift, bright=spec.bright)
+            shade_open_sky(o, spec.lift, bright=spec.bright, popup=spec.popup)
         for o in (car, pane, wh, far, tiny, *more):
             tag(o)
         bpy.ops.object.select_all(action="DESELECT")
-        for o in (car, pane, wh, far, tiny, *more):
+        for o in (car, pane, wh, far, tiny, *more, *(hinge(spec.popup) if spec.popup else [])):
             o.hide_render = False
             o.select_set(True)
         os.makedirs(OUT, exist_ok=True)
