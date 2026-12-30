@@ -93,7 +93,7 @@ const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless th
 ## "scissor_doors" (optional): true if the doors lift, turning about their upper front corner.
 ## "lining" (optional): the material of the doors' inner side, a number from car.gdshaderinc, if it isn't dark.
 ## "recline" (optional): how far the driver lies back (rad), in a car too low to sit upright. The backrest of the model must lean as far (`lean` of `cockpit`).
-## "stray" (optional): how far the body of the version for 16 to 68 m may stray from the real one, if less than for the others (see _simplify_body).
+## "stray" (optional): how far the body of the version for 16 to 68 m may stray from the real one, if not as far as the others (see _simplify_body). Less for thin panels close to each other, more for a car whose pictures look right in spite of it (the CX: 0.181).
 ## "livery" (optional): a picture in assets/vehicles that lies on the paint (car.gdshader).
 ## "idle" to "gears" and "gas" (optional): see Drivetrain. "loops": the engine speeds of its sounds, as in tools/audio/engines.py.
 const PRESETS := {
@@ -307,7 +307,7 @@ const PRESETS := {
 	},
 	# Citroen CX 2400 Pallas with four gears: hydropneumatic springs that keep it level, front-wheel drive, most of its weight ahead, and very direct steering.
 	"cx": {
-		"model": "cx", "seat": Vector3(-0.365, 0.45, -0.12), "lamps": 0.54,
+		"model": "cx", "seat": Vector3(-0.365, 0.45, -0.12), "lamps": 0.54, "stray": 0.19,
 		"length": 4.62, "body_z": -0.11, "width": 1.722, "body_h": 0.70, "clearance": 0.18,
 		"cabin_front": -0.62, "cabin_rear": 1.62, "cabin_h": 0.475,
 		"wheelbase": 2.845, "track": 1.474, "track_rear": 1.36, "wheel_r": 0.322,

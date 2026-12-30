@@ -937,7 +937,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
   the Lincoln one step coarser and the paint broke through its lamps. A new emblem function needs `@emblem`; a test checks that every car has its badges and keeps the emblem.
 - If the `mid` version of a new car has notches that its neighbours don't have, count its triangles: the game halves them until the error passes 0.165. The Renault 4 F4 fell to 7,000 where
   other cars stop at 11,000 to 14,000, because its error lay just under the limit. A few thousand triangles less in the body (stations, columns) made it stop a step earlier. Any rebuild can tip a car that lies close to the limit: at 0.17 a narrower
-  bench was enough for the van of the PTT (0.169), which then had corners in its roof. The next below is the CX with 0.161.
+  bench was enough for the van of the PTT (0.169), which then had corners in its roof.
+  The CX lay at 0.161: a few triangles more for its exhaust took it to 32,000, one step too fine. It has a limit of its own now (`stray`, 0.19), and marks hold the lips of its arches (`kept` of `Family`).
+- An exhaust must come out of the floor and not begin below it: until 2026-12-30 it hung in the air on 18 cars, and from low behind one saw its cut end. `tools/blender/loose.py` finds such parts. Mark the pipe as an emblem is marked
+  (`badges.marked(1)(tube)`): counted with the body, it is squashed to a flat wedge from 16 m on.
 - The error doesn't tell when two thin sheets come through each other. The 2CV has cloth 13 mm above the metal of its roof, and fenders 1 cm thick: at 0.141 the paint stood in patches in the cloth, and the lamps had black flaps. Such a car gets a limit of its own
   (`stray` in its preset). Marks (`kept`) didn't help there: depending on which parts had them, the error went to 0.167 or down to 0.138.
 - **Look at `far` and `tiny` from close by as well** (`Look.car_mesh`), from two corners: `tiny` casts the shadow of the near car, too. The 2CV's had lost its bonnet and most of its fenders until 2026-12-28.

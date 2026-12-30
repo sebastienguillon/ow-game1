@@ -385,7 +385,7 @@ def tail(skin):
     out += number_plate(Vector((0, -2.878, .431)), True, PLATE, INK, (.305, .135), CHROME)
     out.append(box((0, -2.62, .345), (1.6, .10, .06), TRIM))
     for x in (.56, .62):
-        out.append(tube([(x, -2.2, .285), (x, -2.80, .270)], .024, RIM, 10))
+        out.append(tube([(x, -2.06, .378), (x, -2.2, .285), (x, -2.80, .270)], .024, RIM, 10))
     return out
 
 
