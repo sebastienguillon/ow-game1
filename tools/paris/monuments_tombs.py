@@ -905,6 +905,22 @@ def baudelaire(m):
     return slab_poly(1.55, .85, (.3, 0))
 
 
+def larousse(m):
+    """Perraud: the man of the dictionary in bronze on a tall pillar, which bears the disc of his motto, "Je sème à tout vent"."""
+    moulded(m, slab(1.45, .78), [(0, -.6), (0, .12)], STONE)
+    m.relief(LEFT.moved(z=.6), Polygon([(-1.3, .12), (.28, .12), (.28, 1.02), (.05, 1.12), (-.95, .82), (-1.3, .55)]), -1.2, 0, STONE, back=True)
+    moulded(m, slab(.42, .5, o=(-.72, 0)), [(.1, .12), (.1, .9), (.02, 1.0), (-.09, 2.75), (-.03, 2.8)], STONE)
+    F = turned(0, (-.36, 0))
+    m.relief(F, Point(0, 1.95).buffer(.27, 8).difference(Point(0, 1.95).buffer(.235, 8)).union(Polygon([(-.23, 1.78), (-.2, 1.73), (.23, 2.12), (.2, 2.17)])), 0, .06, STONE)
+    for e in (-1, 1):                                                                # the scrolls of the capital
+        m.relief(F, Point(e * .34, 2.7).buffer(.1, 6), -.05, .08, STONE)
+    moulded(m, slab(.42, .5, o=(-.72, 0)), [(0, 2.8), (.06, 2.86), (.06, 2.98), (0, 3.0), (-.1, 3.0), (-.1, 3.1)], STONE)
+    PD.bust(m, turned(0, (-.72, 0)), 0, 3.38, 0, .82, "saint", VERDIGRIS)
+    moulded(m, slab(.24, .32, o=(-.72, 0)), [(0, 3.1), (0, 3.2)], VERDIGRIS)
+    words(m, F.moved(z=.055), ("PIERRE", "LAROUSSE"), 1.52, .085, finish=GRANITE)
+    return slab(1.45, .78)
+
+
 def urville(m):
     """Constant-Dufeux, 1844: the sailor who brought the Venus of Milo to France and died in the first railway accident. A round cone, painted red."""
     moulded(m, circle(1.35, 8), [(0, -.5), (0, .3)], STONE)
@@ -1146,6 +1162,7 @@ GARDENS = {
         (650538.5, 6860006.5, 60, genie, {}),
         (650716.4, 6859914.9, 151, baudelaire, {}),
         (650394.0, 6860073.0, 270, urville, {}),
+        (650588.4, 6860155.4, -117, larousse, {}),
     ],
     "moulin_charite": [(650432.6, 6859966.7, 0, mill, {})],
 }
@@ -1168,7 +1185,7 @@ LOW = {
     "tomb_proust": (94.37,),
     "camps": (86.86, 81.93, 82.40, 82.71, 82.96, 83.30,),
     "tombs_montmartre": (65.6, 65.42, 65.97, 63.84, 62.93, 65.92, 56.49, 65.71,),
-    "tombs_montparnasse": (59.08, 56.85, 60.10,),
+    "tombs_montparnasse": (59.08, 56.85, 60.10, 54.90,),
     "moulin_charite": (62.34,),
 }
 
