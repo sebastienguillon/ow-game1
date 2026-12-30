@@ -5,6 +5,7 @@
     python tools/paris/landmark_check.py feet [NAME...]        walls that end above the ground
     python tools/paris/landmark_check.py floating [NAME...]    pieces that touch the ground nowhere, and small monuments that stand too high or too low
     python tools/paris/landmark_check.py inside [NAME...]      models that one can look into: a side without a wall shows the inside of the wall behind it
+    python tools/paris/landmark_check.py heights [NAME...]     models that are higher or lower than the laser scan has them, or stand beside their place
 
 Without a sheet or a name it goes through all of them: 2 to 8 minutes on six cores, 1 to 2 GB each (N=3 in the environment for fewer). Not beside a bake.
 
@@ -15,6 +16,9 @@ How to read the lists. Not every line is a fault:
 - floating: what hangs on an ordinary house (awnings, the statues on its roof), and the lamps of a bridge. Everything else is wrong: until 2026-12-30 the guns before the Invalides hung 2 m up in the air, and Pasteur 1.4 m.
   "off by": the fourth number in PLACES is not the height of the ground there. On a slope, or on a terrace of its own, that can be right.
 - inside: a few m² in the corners of a large roof are nothing. closing.py mends the usual cases by itself. Bridges and the zoo are left out, unless one names them: they are open where nobody gets to.
+- heights: takes 10 s for all. The scan is of today: what was built, torn down or covered by trees since 1984 is listed too, and it misses the tips of steeples and shows light wells that a model roofs over. "too high" and "too low" say what the
+  model is, "better by" where it would fit better (m to the east and to the north). On 2026-12-30 it found a church 3 m beside its place, a tower 27 m too low and a town hall with a storey too many. Look at the script's own notes first: some models leave out a storey
+  on purpose, because it was added later (the town hall of Saint-Mandé, the Théâtre des Champs-Élysées).
 """
 import functools
 import math
@@ -29,6 +33,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 import bake
+import sources
 import walks
 
 WORKERS = int(os.environ.get("N", 6))
@@ -275,7 +280,51 @@ def inside(name):
     return [(worst[0], "%7.1f m2 %-26s seen from %3d degrees (from the east to the north), at %s, %.1f m high" % (worst[0], name, worst[1], game(*worst[2][:2]), worst[2][2] - lo[2]))]
 
 
-CHECKS = {"houses": houses, "holes": holes, "feet": feet, "floating": floating, "inside": inside}
+def heights(name):
+    """Draws the model from above in squares of 1 m and compares its top with the scan of the surface, half a metre to each side."""
+    f, t, n, area = triangles_of(name)
+    plan = shapely.union_all([g for g, _, _ in f["floors"]]) if f["floors"] else shapely.Polygon()
+    if not len(t) or plan.area < 40:
+        return []
+    x0, y0, x1, y1 = (int(v) for v in np.add(np.round(plan.bounds), (-6, -6, 6, 6)))
+    t = t[np.abs(n[:, 2]) > .05]
+    count = np.clip(np.ceil(np.maximum(np.linalg.norm((t[:, 1] - t[:, 0])[:, :2], axis=1), np.linalg.norm((t[:, 2] - t[:, 0])[:, :2], axis=1)) / .7), 1, 200).astype(int)
+    top = np.full((x1 - x0, y1 - y0), -np.inf)
+    for k in np.unique(count):
+        u, v = (q.ravel() / k for q in np.meshgrid(np.arange(k + 1), np.arange(k + 1)))
+        u, v = u[u + v < 1 + 1e-9], v[u + v < 1 + 1e-9]
+        every = t[count == k]
+        for q in np.array_split(every, max(1, len(every) * len(u) // 2000000)):
+            p = (q[:, None, 0] + u[None, :, None] * (q[:, None, 1] - q[:, None, 0]) + v[None, :, None] * (q[:, None, 2] - q[:, None, 0])).reshape(-1, 3)
+            i, j = np.floor(p[:, 0]).astype(int) - x0, np.floor(p[:, 1]).astype(int) - y0
+            ok = (i >= 0) & (j >= 0) & (i < x1 - x0) & (j < y1 - y0)
+            np.maximum.at(top, (i[ok], j[ok]), p[ok, 2])
+    scan = sources.heights("MNT", (x0, y0, x1, y1)) + np.nan_to_num(sources.heights("MNH", (x0, y0, x1, y1)))
+    low, high = (kind(edge(scan[::-1].T, 3).reshape(x1 - x0, 2, y1 - y0, 2), axis=(1, 3)) for kind, edge in ((np.min, ndimage.minimum_filter), (np.max, ndimage.maximum_filter)))
+    x, y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5, indexing="ij")
+    mine = shapely.contains_xy(plan.buffer(-1.2), x, y) & np.isfinite(top) & np.isfinite(low)
+    if mine.sum() < 25:
+        return []
+
+    def off(dx, dy):
+        """How far each square is above (or below) what the scan has, if the model stood dx, dy further."""
+        i, j = np.nonzero(mine)
+        i_, j_ = np.clip(i + dx, 0, x1 - x0 - 1), np.clip(j + dy, 0, y1 - y0 - 1)
+        return top[i, j] - np.clip(top[i, j], low[i_, j_] - .3, high[i_, j_] + .3)
+    here = off(0, 0)
+    miss = lambda d: np.minimum(np.abs(d), 4).mean()
+    far = np.abs(here) > 1.2
+    ways = {(dx, dy): miss(off(dx, dy)) for dx in range(-4, 5) for dy in range(-4, 5)}
+    best = min(ways, key=ways.get)
+    moved = max(map(abs, best)) >= 2 and ways[best] < .7 * miss(here) and miss(here) > .3
+    if far.mean() < .15 and not moved:
+        return []
+    c = plan.centroid
+    return [(far.mean(), "%4.0f%% of %6d m2 off by more than 1.2 m, half of all by %5.1f, too high %3.0f%%, too low %3.0f%%  %-28s at %s%s" % (
+        far.mean() * 100, mine.sum(), np.median(here), (here > 1.2).mean() * 100, (here < -1.2).mean() * 100, name, game(c.x, c.y), "  better by %+d, %+d" % best if moved else ""))]
+
+
+CHECKS = {"houses": houses, "holes": holes, "feet": feet, "floating": floating, "inside": inside, "heights": heights}
 
 
 def main():
