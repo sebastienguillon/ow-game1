@@ -1522,7 +1522,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 30 TX | 70,421 | 20,586 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
-| Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
+| Bentley Mulsanne | 70,168 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
 | Opel Manta A GT/E | 60,945 | 19,779 | 2,977 | 1,683 | 6.9 s | 182 km/h |

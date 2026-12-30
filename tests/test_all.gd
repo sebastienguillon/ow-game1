@@ -5959,7 +5959,7 @@ func _seats_in_wells(body: Mesh, p: Dictionary) -> int:
 			var at := hub + Vector3(0.0, sin(i * PI / 18.0), cos(i * PI / 18.0)) * r
 			for w in 4 if r >= hub.y else 2:      # at a slant, the tire hides whatever lies further in
 				var hit := car.intersect_segment(at + ways[w], at - ways[w])
-				if not hit.is_empty() and int(uv[idx[int(hit["face_index"]) * 3]].x + 0.5) in [9, 14]:      # SEAT and VINYL in carkit.py
+				if not hit.is_empty() and int(uv[idx[int(hit["face_index"]) * 3]].x + 0.5) in [9, 14, 40]:      # SEAT, VINYL and CREAM in carkit.py
 					found += 1
 	return found
 
