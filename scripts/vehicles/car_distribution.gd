@@ -59,6 +59,7 @@ const CATALOG := {
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
+	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years
 	"w116":        {"tier": "luxury",    "weight": 0.03},
 	"mulsanne":    {"tier": "luxury",    "weight": 0.015},
 	"targa":       {"tier": "exotic",    "weight": 0.025},   # one car in two versions, with the roof on or off: always the same weight
@@ -68,6 +69,7 @@ const CATALOG := {
 	"porsche911_open": {"tier": "exotic", "weight": 0.025},
 	"f275":        {"tier": "exotic",    "weight": 0.01},     # some 450 built, twenty years before
 	"countach":    {"tier": "exotic",    "weight": 0.02},     # the importer in Paris sold 15 of them in three years
+	"testarossa":  {"tier": "exotic",    "weight": 0.02},     # shown at the Lido on 2 October 1984: some 110 were built that year
 	"sc10":        {"tier": "bus",       "weight": 1.00},
 	"pr180":       {"tier": "bus",       "weight": 0.50},
 	"peugeot504_taxi": {"tier": "taxi",  "weight": 0.24},

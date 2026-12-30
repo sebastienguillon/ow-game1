@@ -116,6 +116,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Ferrari 308 GTS Quattrovalvole | `--car=targa` |
 | Ferrari 308 GTS Quattrovalvole without its roof | `--car=targa_open` |
 | Lamborghini Countach 5000 S | `--car=countach` |
+| Ferrari Testarossa | `--car=testarossa` |
 | Citroën BX 14 RE | `--car=bx` |
 | Fiat 500 L | `--car=cinquecento` |
 | Aston Martin V8 Vantage | `--car=v8gt` |
@@ -135,6 +136,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Mercedes-Benz 220 D (W115) | `--car=w115` |
 | Mercedes-Benz 450 SEL 6.9 | `--car=w116` |
 | Bentley Mulsanne | `--car=mulsanne` |
+| Rolls-Royce Camargue | `--car=camargue` |
 | Ferrari 275 GTB | `--car=f275` |
 | Renault PR 180, an articulated bus of the RATP (never parked) | `--car=pr180` |
 | Porsche 911 SC Targa | `--car=porsche911` |
@@ -1500,6 +1502,20 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The glass over the headlamps is clear (mark 7 in `badges.py`). With the tint of the windows the lamps behind it looked switched off.
   - Its V12 has a sound of its own (`colombo`): two rows of six, each put together from recordings of engines in line, with the treble of a real V12. It has all the lines of such an engine (3, 6, 9, 12, 15, 18, 24 and 36 times the cycle).
   - One fault came to light that all cars had: since the tax sticker, the pane of an open door stayed behind in the opening. The sticker is a second material on the glass, and two values that Godot keeps per car had landed in the same slot. They have numbers of their own now (`instance_index`).
+- **Ferrari Testarossa.** The European car as Paris first saw it at the Lido on 2 October 1984 ([picture](docs/screenshots/107-ferrari-testarossa.jpg)): a single mirror high on the driver's pillar, wheels with one central nut, and a slim painted bumper at the rear.
+  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps stay closed for now, like those of the Countach and the 308.
+  - The body is one skin and grows wider all the way to the rear wheels. The five blades along each side are parts of their own over a hollow that deepens towards the rear. Points of the skin right below a blade see no sky and came out as black spots between the blades: the hollow gets
+    its light from a rule of its own, pale ahead and darker towards the opening, as in the photos.
+  - Its door is more than 20 cm thick, because the air for the radiators passes behind its skin, and the blades hid the joint from the search for the door's outline. So the outline is drawn by hand, and the depth of the inner side stands in a table (`HAND` and `LINING` in `tools/vehicle_doors.py`).
+  - From 16 m on the simplifier went a step too far and took away the mirror and the exhausts. The car has a limit of its own (`stray` in its preset).
+  - Its flat twelve borrows the sound of the Countach's V12 (`v12`), a little lower. Its pistons fire at the same even intervals as those of a V12.
+  - All photos agree on a roof 1.16 m high, 3 cm more than Ferrari's figure. The model keeps the height of the photos.
+- **Rolls-Royce Camargue.** Pininfarina's coupé as it was sold in Europe in 1984 ([picture](docs/screenshots/108-rolls-royce-camargue.jpg)), with a painted roof, slim bumpers, wipers for the headlamps and the wheel on the left. About 530 were built in eleven years, so one meets it half as often as the
+  Corniche. Measured in thirteen photos whose cameras were solved together: an American car of 1984 from all sides, a black one from Monaco, a blue and a yellow one.
+  - Its flank has no line to hold on to, and the bodywork looks plain from afar. What makes it a Camargue are the edges: a crease from each corner of the radiator shell to the windscreen, two sharp ridges along the boot, and a lid that hangs 9 mm over the panel below it.
+  - The polished walnut of its dashboard and doors is a material of its own (`WALNUT`). In the dark red that serves for the wood of the Mulsanne it glowed in the sun.
+  - Among its paints are the first ones of four cars whose papers survive: Richmond Blue, sold in France, Silver Chalice, Crown Gold and Ebony.
+  - It shares the hushed V8 with the Corniche and the Mulsanne (`hush8`).
 - **Rolls-Royce Corniche.** The convertible of 1977 to 1984 with its hood up, measured from 72 landmarks in fourteen photos whose cameras were solved together. The hood's rear corner was 3 to 5 cm too full until its far outline was checked too: the near seam fitted in every photo and said nothing about the width. The grille's 22 blades stand splayed, each with a bright and a dark side, so that dark shows between them from the quarter. The wheel has only 1,668 triangles on purpose: with a few hundred more the game takes a coarser version of it from 16 m on, an octagon.
 - **Talbot 1308 GT.** A GT of 1979 with the first nose, when the bonnet already said TALBOT and the tailgate still SIMCA. Measured in seven photos of five cars, whose cameras were solved together. The posts between the side windows are what one notices first: a satin plate between two thin black lines in the middle, and only a narrow groove before the last window. The thick pale bumpers are skins with a drawn-in foot, cut at a slant behind the wheels. Its nine slots per wheel are pressed through raised pads.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
@@ -1520,6 +1536,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Saviem SG2 | 68,922 | 22,012 | 2,163 | 1,214 | 12.4 s | 115 km/h |
 | Porsche 911 SC Targa | 69,910 | 22,766 | 2,972 | 1,760 | 5.3 s | 216 km/h |
 | Porsche 911 SC Targa without its roof | 72,232 | 23,538 | 2,974 | 1,782 | 5.3 s | 216 km/h |
+| Rolls-Royce Camargue | 76,882 | 24,820 | 2,721 | 1,543 | 7.2 s | 188 km/h |
 | Rolls-Royce Corniche | 71,967 | 22,445 | 2,951 | 1,739 | 7.0 s | 187 km/h |
 | Simca 1100 GLS | 64,582 | 19,250 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
@@ -1530,8 +1547,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
-| Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
-| Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
+| Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
+| Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
+| Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 

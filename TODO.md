@@ -21,11 +21,8 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 
 - [x] **Animated vehicle entry and exit.** Give vehicles working doors and matching character animations: walk to the door, open it,
       get in or out, close it.
-- [ ] **The Ferrari Testarossa** (put off by the owner on 2026-12-30, the last of seven cars asked for together). Its research is done and nothing is built yet. It is the European car as shown in Paris in October 1984:
-      Type F110 coupé, one mirror high on the driver's pillar, wheels with a single central nut. Photos, notes and the two cars delivered in Paris (56697 and 61337) are in the [research folder](CLAUDE.md#research), the paints in
-      [docs/vehicle_colors.txt](docs/vehicle_colors.txt), still without a preset. Steps: [docs/VEHICLE_RESEARCH.md](docs/VEHICLE_RESEARCH.md).
-      Start from `countach.py` for the low wide body with the engine behind the seats, and from its preset. The engine is a flat twelve: try the sound `v12` first. No more common on the street than the Countach (`exotic`), tax sticker of series F.
-      Open: whether its headlamps rise at night. Those of the Countach and the 308 GTS don't yet, so do all three or none.
+- [ ] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach. All three are built with their lamps closed: do all three or none.
+      In the [research folder](CLAUDE.md#research), *1991 Ferrari Testarossa USA - pop-up lamps raised only* and `popup` and `rmlamp` of the Countach show them open.
 
 ## Pedestrians
 

@@ -10,6 +10,7 @@ var where := {}                ## Junction -> how often somebody drove onto it a
 var pairs: Array[String] = []  ## The first of the pairs, and where.
 var _last := {}                ## Driver -> the way through the junction that was counted last.
 var _met := {}
+var _began := false
 
 
 ## Call it in every tick.
@@ -22,6 +23,8 @@ func watch(traffic: ParisTraffic, tick: int) -> void:
 		if not w.entered or _last.get(d.id) == w.turn:
 			continue
 		_last[d.id] = w.turn
+		if not _began:
+			continue      # It was on the junction before anybody looked: the light it entered at may have changed since.
 		var n := w.key.x
 		# Between junctions without room to wait drivers heed only the first light, and who makes way for a siren goes on at red.
 		if r.node_lights[n] != ParisRoads.LIGHTS or w.inner or w.back > 0.0 or d._in_its_way:
@@ -30,6 +33,7 @@ func watch(traffic: ParisTraffic, tick: int) -> void:
 		if r.light(n, r.arm_phase[w.arm_in], traffic.time) == ParisRoads.RED and r.light(n, r.arm_phase[w.arm_in], traffic.time - LATE) == ParisRoads.RED:
 			at_red += 1
 			where[n] = where.get(n, 0) + 1
+	_began = true
 	if tick % 10 == 0:
 		_look_for_clashes(traffic)
 
