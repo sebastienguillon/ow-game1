@@ -373,7 +373,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards and elevated Métro are scenery. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards and métro line 2 are scenery, while trains run on [line 6](#line-6-of-the-métro). Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -438,6 +438,27 @@ piece of the ring road right before the exit to the Porte Dauphine to the Sacré
 The way follows the streets of the film as Wikipedia lists them, in French and in English alike, on the lanes of our map (`FilmRoute`).
 
 Processor time on the i7-3770, headless: 3 µs per tick for whoever plays something else, 11 µs during the drive, 26 µs while she walks. Looking for a way around parked cars takes 0.3 ms, once a second at most.
+
+### Line 6 of the métro
+
+The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
+their doors open and vanish again. One can see and hear them, but not ride them yet.
+
+- **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
+- **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
+- **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
+- **What one hears**: tyres on steel, the gears that whine higher the faster the train goes, compressed air, the buzzer and the doors.
+
+What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync off, 8:12 in the morning on the Boulevard de Grenelle, 120 cars and 400 people, two runs each in turns, browsers open): nothing that stands out from the spread between two runs.
+
+| Trains | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory |
+|---|---:|---:|---:|---:|---:|
+| Standing beside the viaduct, with | 9.56 / 9.84 ms | 16.2 / 17.3 ms | 7.74 / 7.86 ms | 5.03 / 4.96 ms | 1,975 MB |
+| without | 9.87 / 9.68 ms | 16.8 / 16.4 ms | 7.98 / 7.88 ms | 5.13 / 4.64 ms | 1,974 MB |
+| A drive from there, with | 9.88 / 10.17 ms | 17.0 / 17.2 ms | 8.12 / 8.56 ms | 4.57 / 4.68 ms | 1,982 / 1,979 MB |
+| without | 9.65 / 9.76 ms | 16.3 / 17.1 ms | 8.13 / 7.86 ms | 4.28 / 4.78 ms | 1,989 / 1,983 MB |
+
+By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
 
 ### The invented city
 
@@ -556,6 +577,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd), getting in and out (boarding_act.gd, puppet.gd), an embrace (embrace.gd, sweetheart.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests, and the holodeck at its edge; finds places and streets by name (paris_places.gd), and puts up hoardings with posters (paris_posters.gd); the drive against the clock at dawn (rendezvous.gd, its way in film_route.gd)
+  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), their sounds, and what the map lacks: the track bed, cuttings and tunnel mouths, the station Passy
   systems/                Camera rig, time of day, GPS router, saved settings, commands (commands.gd), the way to a car's door and through it (boarding.gd)
   ui/                     HUD with the street's plate, the direction sign of the GPS, the time and the speedometer (their look is in enamel.gd), minimap, full city map with the names of the streets (map_names.gd), the look of both as printed paper (paper.gd), the Minitel (minitel.gd) with the pages of its menus (minitel_menu.gd, pause_menu.gd, settings_menu.gd) and its directory (command_line.gd), the métro ticket of the loading screen (metro_ticket.gd)
   look.gd                 The look of the game: materials, models and light
@@ -572,6 +594,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
+                          record_train.gd (a métro passing by),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -643,6 +666,7 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   to you someone says a sentence in French. Blackbirds sing at dawn and at dusk, sparrows chirp by day, swifts race over the
   roofs in the evening, and at night all of them are silent. Leaves rustle in the wind, the river laps at the quays, fountains
   splash. Traffic too far away to be heard car by car is a rumble from where most of it drives.
+- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. The whine of its gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
 - **Bells ring in fourteen real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
@@ -2410,7 +2434,8 @@ Well beyond that, shift the world back around the player from time to time ("flo
 
 ## Ideas for next steps
 
-- A radio in the cars; street musicians, markets, the metro under its gratings
+- A radio in the cars; street musicians, markets
+- Riding the métro, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

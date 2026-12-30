@@ -42,6 +42,7 @@ var around := Vector2i.ZERO               ## Squares of the city beyond it, see 
 var street: Texture2D                     ## Smooth height of the streets and lamp light, 1 m/px 3 x 3 toroidal clipmap (GPU only).
 var street_far: ImageTexture              ## Citywide 4 m/px overview beyond the 3 x 3 clipmap (GPU only).
 var roads: ParisRoads
+var rails: Array[RailLine] = []           ## The lines that trains run on.
 var edge: ParisEdge                       ## What lies beyond the map.
 var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
 var guests := PackedFloat32Array()        ## Of the cafes, see CafeGuests.
@@ -83,6 +84,9 @@ static func open() -> ParisMap:
 	var m := ParisMap.new()
 	if not is_current():
 		push_warning("The map of Paris may not belong to this version of the code. To fetch the right one: python tools/map_files.py get")
+	# Before the roads: their footpaths keep out of the stations.
+	m.rails = RailLine.read_all()
+	RailBed.lay(m.rails)
 	# Load and index roads on a worker thread in parallel with loading/caching the terrain textures.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(), true, "Paris roads")
 	var d := read("map.bin")
@@ -421,7 +425,10 @@ static func read(file: String) -> Dictionary:
 
 ## All about a chunk.
 static func read_chunk(key: Vector2i) -> Dictionary:
-	return read("chunk_%d_%d.bin" % [key.x, key.y])
+	var d := read("chunk_%d_%d.bin" % [key.x, key.y])
+	if d.has("trees"):
+		RailBed.tidy(key, d)
+	return d
 
 
 ## Keeps only the fields ParisDetail needs so a nearby chunk avoids a second disk read and inflate. Thread-safe.

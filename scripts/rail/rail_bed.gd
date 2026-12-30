@@ -1,0 +1,288 @@
+class_name RailBed
+## What lies on the viaducts below the trains, and on the floor of their cuttings: ballast, sleepers, the steel treads that the tyres run on, and the bars at the sides that guide them.
+## The baked map has only the decks and the old rails (tools/paris/metro.py). Like the roof over the ring road (RingRoof), all this goes into the chunks when they are read, on
+## worker threads. It also keeps the trees out of the stations: the survey has them where they stand, but crowns of the usual width reach through walls and platforms.
+## RailCut digs the cuttings and opens the tunnels, PassyStation draws the one station that metro.py has not.
+
+const HALF := 4.02                        ## The ballast lies between the parapets (m from the middle of the line).
+const TOP := -0.10                        ## Its height; all heights count from the top of the rails.
+const TREAD := 0.99                       ## From the middle of a track to that of a tread,
+const TREAD_HALF := 0.14
+const TREAD_TOP := Trains.TREAD
+const BAR := 1.25                         ## and to the face of the bar that a guide wheel leans on.
+const BAR_WIDE := 0.10
+const BAR_FOOT := 0.13
+const BAR_TOP := 0.31
+const SLEEPERS := 0.75                    ## From one to the next (m).
+const FEET := 2.25                        ## From one foot of a bar to the next.
+const STATION := 8.1                      ## So far from the middle of the line no tree may reach in a station (m),
+const DECK := 4.8                         ## and elsewhere.
+const BELOW := 1.4                        ## What stays so far below the rails passes under the deck.
+const NARROWEST := 0.55                   ## A crown with less than this part of its width looks silly: then the tree goes.
+
+const STONES := Color(0.62, 0.55, 0.49, 1.0)
+const STEEL := Color(0.30, 0.295, 0.28, 1.0)
+const RUST := Color(0.060, 0.042, 0.034, 1.0)
+const WOOD := Color(0.050, 0.038, 0.030, 1.0)
+
+static var _lines: Array[RailLine] = []
+static var _pieces := {}                  ## Of each chunk: line, from, to, line... (m along it).
+static var _near := {}                    ## The same with those beside the chunk, for the trees.
+static var _holes := {}                   ## What to dig out of it (RailCut.Hole).
+static var _clear := {}                   ## What to take away, see RailCut.clear.
+static var _mouths := {}                  ## Line and mouth.
+static var _bays := {}                    ## Line and bay of the station Passy.
+
+
+static func lines() -> Array[RailLine]:
+	return _lines
+
+
+## Before the first chunk is read.
+static func lay(lines: Array[RailLine]) -> void:
+	_lines = lines
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays]:
+		table.clear()
+	for n in lines.size():
+		var line := lines[n]
+		for room in line.open_air:
+			for piece in _parted(line, line.pieces(room.x, room.y, 4.0)):
+				_add(_pieces, City.chunk_of(line.at((piece.x + piece.y) * 0.5, 0.0)), n, piece.x, piece.y)
+				if RailCut.light(line, (piece.x + piece.y) * 0.5) == 1.0:
+					for key: Vector2i in _around(line, piece.x, piece.y, 14.0):
+						_add(_near, key, n, piece.x, piece.y)
+		for h in RailCut.holes(line):
+			for x in range(floori(h.box.position.x / City.CHUNK), floori(h.box.end.x / City.CHUNK) + 1):
+				for z in range(floori(h.box.position.y / City.CHUNK), floori(h.box.end.y / City.CHUNK) + 1):
+					if not _holes.has(Vector2i(x, z)):
+						_holes[Vector2i(x, z)] = [] as Array[RailCut.Hole]
+					_holes[Vector2i(x, z)].append(h)
+		for i in line.stations.size():
+			if line.station_open[i] == 1:
+				var s := line.station_at[i]
+				# The railing of the viaduct, before the edges of the platforms.
+				_take_away([n, s - 38.2, s + 38.2 + (PassyStation.RAILING if line.stations[i] == "Passy" else 0.0), 3.85, 4.45, -1.4, 1.25])
+		for board in line.boards:
+			_take_away([n, board - 0.1, board + 0.1, -1.0, 3.75, -0.25, 4.0])
+		for m in line.mouths:
+			_list(_mouths, City.chunk_of(line.at(m.x, 0.0)), [n, m])
+		if PassyStation.extent(line) != Vector2.ZERO:
+			var bays := PassyStation.bays(line)
+			for i in bays.size():
+				_list(_bays, City.chunk_of(line.at((bays[i].x + bays[i].y) * 0.5, 0.0)), [n, i])
+
+
+## Pieces that end where a cutting does. Its floor would begin up to 2 m too late otherwise, with nothing at all below one's feet.
+static func _parted(line: RailLine, pieces: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for piece in pieces:
+		var from := piece.x
+		for row in line.dug:
+			for edge: float in [row.x, row.y]:
+				if edge > from + 0.005 and edge < piece.y - 0.005:
+					out.append(Vector2(from, edge))
+					from = edge
+		out.append(Vector2(from, piece.y))
+	return out
+
+
+static func _around(line: RailLine, a: float, b: float, reach: float) -> Array:
+	var keys := {}
+	for x: float in [-reach, reach]:
+		for z: float in [-reach, reach]:
+			for end: float in [a, b]:
+				keys[City.chunk_of(line.at(end, 0.0) + Vector3(x, 0.0, z))] = true
+	return keys.keys()
+
+
+static func _take_away(what: Array) -> void:
+	var keys := {}
+	for piece in _lines[what[0]].pieces(what[1], what[2]):
+		for key: Vector2i in _around(_lines[what[0]], piece.x, piece.y, what[4]):
+			keys[key] = true
+	for key: Vector2i in keys:
+		_list(_clear, key, what)
+
+
+static func _list(to: Dictionary, key: Vector2i, what: Array) -> void:
+	if not to.has(key):
+		to[key] = []
+	to[key].append(what)
+
+
+static func _add(to: Dictionary, key: Vector2i, n: int, a: float, b: float) -> void:
+	var row: PackedFloat32Array = to.get(key, PackedFloat32Array())
+	row.append_array([n, a, b])
+	to[key] = row
+
+
+## Puts what belongs to this chunk into what its file holds.
+static func stand_in(key: Vector2i, d: Dictionary) -> void:
+	var row: PackedFloat32Array = _pieces.get(key, PackedFloat32Array())
+	var mb := MeshBuilder.new()
+	var solid := MeshBuilder.new()
+	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	if _holes.has(key):
+		RailCut.dig(d, _holes[key], shift, [mb, solid])
+	if _clear.has(key):
+		RailCut.clear(d, _clear[key], _lines, shift)
+	for m: Array in _mouths.get(key, []):
+		RailCut.add_mouth(_lines[m[0]], m[1], shift, mb, solid)
+	for bay: Array in _bays.get(key, []):
+		PassyStation.add_bay(_lines[bay[0]], bay[1], shift, mb, solid)
+	for i in range(0, row.size(), 3):
+		var line := _lines[int(row[i])]
+		var a := row[i + 1]
+		var b := row[i + 2]
+		var light := RailCut.light(line, (a + b) * 0.5)
+		var wide := line.dug_at((a + b) * 0.5)
+		var half := maxf(HALF, wide) if light == 1.0 else RailCut.HALF
+		_strip(mb, line, shift, a, b, -half, half, TOP, TOP, STONES * light, Vector2(ParisLook.GRAVEL, ParisDetail.SURFACE))
+		if wide > 0.0:
+			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
+		for track: float in [-line.apart, line.apart]:
+			for side: float in [-1.0, 1.0]:
+				var c := track + side * TREAD
+				_beam(mb, line, shift, a, b, c - TREAD_HALF, c + TREAD_HALF, TOP, TREAD_TOP, STEEL * light, Vector2(0.32, ParisDetail.PAINTED))
+				var from := track + side * BAR
+				var to := from + side * BAR_WIDE
+				_beam(mb, line, shift, a, b, minf(from, to), maxf(from, to), BAR_FOOT, BAR_TOP, RUST * light, Vector2(0.5, ParisDetail.PAINTED))
+	if not mb.is_empty():
+		mb.add_to_chunk(d)
+	if not solid.is_empty():
+		solid.add_to_hits(d["hit"])
+
+
+## What one sees from close by only: sleepers, and the feet of the bars.
+static func add_detail(key: Vector2i, mb: MeshBuilder) -> void:
+	if not _pieces.has(key):
+		return
+	var row: PackedFloat32Array = _pieces[key]
+	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	var wood := Vector2(0.9, ParisDetail.PAINTED)
+	for i in range(0, row.size(), 3):
+		var line := _lines[int(row[i])]
+		if RailCut.light(line, (row[i + 1] + row[i + 2]) * 0.5) < 0.1:
+			continue
+		for track: float in [-line.apart, line.apart]:
+			for k in range(ceili(row[i + 1] / SLEEPERS), ceili(row[i + 2] / SLEEPERS)):
+				var s := k * SLEEPERS
+				_beam(mb, line, shift, s - 0.11, s + 0.11, track - 1.2, track + 1.2, TOP, TOP + 0.045, WOOD, wood, true)
+			for k in range(ceili(row[i + 1] / FEET), ceili(row[i + 2] / FEET)):
+				for side: float in [-1.0, 1.0]:
+					var c := track + side * (BAR + BAR_WIDE * 0.5)
+					_beam(mb, line, shift, k * FEET - 0.07, k * FEET + 0.07, c - 0.045, c + 0.045, TOP, BAR_FOOT, WOOD, wood, true)
+
+
+static func _strip(mb: MeshBuilder, line: RailLine, shift: Vector3, a: float, b: float, l: float, r: float, zl: float, zr: float, tint: Color, finish: Vector2) -> void:
+	var p := [line.at(a, l), line.at(b, l), line.at(b, r), line.at(a, r)]
+	var up := Vector3.UP
+	if zl != zr:
+		up = (p[1] - p[0]).cross(Vector3.UP).normalized() * signf(zl - zr) * (1.0 if r >= l else -1.0)
+	mb.add_quad(p[0] + shift + Vector3.UP * zl, p[1] + shift + Vector3.UP * zl, p[2] + shift + Vector3.UP * zr, p[3] + shift + Vector3.UP * zr, up, tint,
+		Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, finish)
+
+
+## A bar along the line, from l to r beside its middle: its top and both sides, and its ends too if they show.
+static func _beam(mb: MeshBuilder, line: RailLine, shift: Vector3, a: float, b: float, l: float, r: float, foot: float, top: float, tint: Color, finish: Vector2, ends := false) -> void:
+	var la := line.at(a, l) + shift
+	var lb := line.at(b, l) + shift
+	var ra := line.at(a, r) + shift
+	var rb := line.at(b, r) + shift
+	var up := Vector3.UP * top
+	var low := Vector3.UP * foot
+	var aside := (la - ra).normalized()
+	var ahead := (lb - la).normalized()
+	_quad(mb, la + up, lb + up, rb + up, ra + up, Vector3.UP, tint, finish)
+	_quad(mb, la + low, lb + low, lb + up, la + up, aside, tint, finish)
+	_quad(mb, ra + low, rb + low, rb + up, ra + up, -aside, tint, finish)
+	if ends:
+		_quad(mb, la + low, ra + low, ra + up, la + up, -ahead, tint, finish)
+		_quad(mb, lb + low, rb + low, rb + up, lb + up, ahead, tint, finish)
+
+
+static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, tint: Color, finish: Vector2) -> void:
+	mb.add_quad(a, b, c, d, n, tint, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, finish)
+
+
+## Takes the trees and what else stands in the way out of what a chunk's file holds, and puts the railing of the terrace at Passy in.
+static func tidy(key: Vector2i, d: Dictionary) -> void:
+	var origin := Vector3(key.x, 0.0, key.y) * City.CHUNK
+	d["trees"] = clear_trees(d["trees"], origin)
+	if _holes.has(key):
+		var things: PackedFloat32Array = d["things"]
+		var out := PackedFloat32Array()
+		for i in range(0, things.size(), ParisDetail.THING):
+			var p := Vector3(things[i + 1], things[i + 2], things[i + 3]) + origin
+			var free := true
+			for h: RailCut.Hole in _holes[key]:
+				free = free and not (h.box.has_point(Vector2(p.x, p.z)) and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), h.corners) and p.y > h.bottom.x - 1.5)
+			if free:
+				out.append_array(things.slice(i, i + ParisDetail.THING))
+		d["things"] = out
+	for m: Array in _mouths.get(key, []):
+		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):
+			var row: PackedFloat32Array = PassyStation.railing(_lines[m[0]], m[1], -origin)
+			var rails: PackedFloat32Array = d["rails"]
+			rails.append_array(row)
+			d["rails"] = rails
+
+
+## The pieces of `near` as numbers to reckon with: where each begins (3), its way (3), 1 / its length squared, and how much room it needs to each side.
+static func _spans(near: PackedFloat32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in range(0, near.size(), 3):
+		var line := _lines[int(near[k])]
+		var a := line.at(near[k + 1], 0.0)
+		var way := line.at(near[k + 2], 0.0) - a
+		out.append(a.x)
+		out.append(a.y)
+		out.append(a.z)
+		out.append(way.x)
+		out.append(way.y)
+		out.append(way.z)
+		out.append(1.0 / maxf(way.x * way.x + way.z * way.z, 0.0001))
+		out.append(STATION if line.in_station((near[k + 1] + near[k + 2]) * 0.5) else DECK)
+	return out
+
+
+## Narrows the crowns that reach into the viaducts, or takes the tree away. `rows`: ParisChunks.TREE numbers for each, from `origin`. With `keep`, trees that go
+## are only made too small to see: others count them.
+static func clear_trees(rows: PackedFloat32Array, origin: Vector3, keep := false) -> PackedFloat32Array:
+	var gone := PackedInt32Array()
+	var known := {}
+	for i in range(0, rows.size(), ParisChunks.TREE):
+		var p := Vector3(rows[i], rows[i + 1], rows[i + 2]) + origin
+		var key := City.chunk_of(p)
+		if not _near.has(key):
+			continue
+		if not known.has(key):
+			known[key] = _spans(_near[key])
+		var spans: PackedFloat32Array = known[key]
+		var room := INF
+		for k in range(0, spans.size(), 8):
+			var dx := p.x - spans[k]
+			var dz := p.z - spans[k + 2]
+			var way := Vector2(spans[k + 3], spans[k + 5])
+			var f := clampf((dx * way.x + dz * way.y) * spans[k + 6], 0.0, 1.0)
+			if p.y + rows[i + 3] > spans[k + 1] + spans[k + 4] * f - BELOW:
+				room = minf(room, Vector2(dx - way.x * f, dz - way.y * f).length() - spans[k + 7])
+		if room < rows[i + 4]:
+			if room >= rows[i + 4] * NARROWEST:
+				rows[i + 4] = room
+			else:
+				gone.append(i)
+	if gone.is_empty():
+		return rows
+	if keep:
+		for i in gone:
+			rows[i + 3] = 0.01
+			rows[i + 4] = 0.01
+		return rows
+	var out := PackedFloat32Array()
+	var from := 0
+	for i in gone:
+		out.append_array(rows.slice(from, i))
+		from = i + ParisChunks.TREE
+	out.append_array(rows.slice(from))
+	return out
