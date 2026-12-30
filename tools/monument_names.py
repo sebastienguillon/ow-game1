@@ -468,6 +468,7 @@ concorde_towns: -
 concorde_columns: -
 golden_figures: -
 fayette_washington: Monument à La Fayette et Washington | statue
+fayette_louvre: Statue de La Fayette | cour napoleon louvre
 rochambeau: Statue de Rochambeau
 writers: -
 louis13: Statue de Louis XIII | vosges 13

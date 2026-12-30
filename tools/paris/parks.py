@@ -171,6 +171,8 @@ PARKS = {                                 # the names of ground.GARDENS
         lawn=[[(650604, 6862858), (650652, 6862882), (650644, 6862898), (650604, 6862899)]]),
     "carrousel_north": Park(walk=0, way=4.5, rail=0, ways=[[(651036, 6862764), (650983, 6862660)], [(651082, 6862743), (651046, 6862645)]]),
     "carrousel_south": Park(walk=0, way=4.5, rail=0, ways=[[(650976, 6862655), (650928, 6862560)], [(651012, 6862638), (650984, 6862540)]]),
+    **{name: Park(walk=0, way=2.6, rail=1.0, own=True, ways=[[(x + r * math.cos(a), y + r * math.sin(a)) for r in (15, out + 1)] for a in np.radians([24.5, 114.5, 204.5, 294.5])],
+        gravel=[ring(x, y, 18, 32)], lawn=[ring(x, y, 15, 32)], beds=[ring(x, y, 13.8, 32), ring(x, y, 5, 16)]) for name, x, y, out in (("napoleon_west", 651237.9, 6862548.6, 28.5), ("napoleon_east", 651312.2, 6862520.1, 30.5))},
     "palais_royal": Park(walk=0, rail=0, gravel=[[(651330, 6862845), (651445, 6862845), (651510, 6863015), (651350, 6863015)]],
         lawn=[[(651396, 6862897), (651409, 6862892), (651421, 6862943), (651408, 6862948)]], beds=[[(651396, 6862897), (651409, 6862892), (651421, 6862943), (651408, 6862948), (651396, 6862897)]]),
     "halles": Park(walk=0, way=6.0, rail=0, ways=[[(651826, 6862728), (651980, 6862667), (652030, 6862655)], [(651945, 6862764), (651908, 6862636)], [(652002, 6862760), (651980, 6862600)], [(651760, 6862812), (651840, 6862775), (651905, 6862755)],
@@ -549,7 +551,7 @@ def lay_out(faces, kinds, r):
                 v["fence"] = v["fence"].difference(shapely.union_all(near).buffer(.8))
     r["parks"] = laid
     r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
-        if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n not in ("viviani", "zoo"))]      # Viviani's is from 1995, the zoo has its own
+        if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n not in ("viviani", "zoo", "napoleon_west", "napoleon_east"))]      # Viviani's is from 1995, those by the pyramid from 1988, the zoo has its own
     if "Square Louis XIII" in laid:
         r["pools"] += [Point(c).buffer(3.6, quad_segs=8) for c in BASINS]
     if "Square Louise Michel" in laid:
@@ -604,6 +606,12 @@ def pitches():
     return shapely.union_all([Polygon(g.exterior).buffer(1.0) for g, tint in G.woods.grounds() if tint in (G.woods.CLAY, G.woods.TRACK)])
 
 
+def napoleon_trees():
+    """Those around the two gardens of the Cour Napoleon, which made way for the pyramid: x, y, how tall."""
+    return np.array([(x + r * math.cos(a), y + r * math.sin(a), 11.0 + (i * 7 % 5) * .7) for x, y, r in ((651237.9, 6862548.6, 23.6), (651312.2, 6862520.1, 24.8))
+        for i, a in enumerate(np.radians([24.5 + 90 * k + d for k in range(4) for d in (17, 36, 55, 73)]))])
+
+
 def trees(r, levels, log):
     """Every tree: x, y, height of its foot (the export gives it the ground's), how tall it is, half width of the crown, kind."""
     area = r["area"]
@@ -639,7 +647,7 @@ def trees(r, levels, log):
     young = shapely.contains_xy(zoo.WHOLE, *q.T) & ((tall < 13) | shapely.contains_xy(zoo.taken(), *q.T))
     q, tall = q[~young], tall[~young]
     survey = survey[~young[:len(survey)]]
-    old = np.concatenate([former.trees(), zoo.trees()])
+    old = np.concatenate([former.trees(), zoo.trees(), napoleon_trees()])
     old = old[shapely.contains_xy(shapely.box(*area), *old[:, :2].T)]
     q, tall = np.concatenate([q, old[:, :2]]), np.concatenate([tall, old[:, 2]])
     pools = shapely.union_all(r["pools"]).buffer(1.0)

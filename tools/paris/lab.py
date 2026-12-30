@@ -312,6 +312,8 @@ def model(name):
     K.ND.Model.people = K.figures.who(module)
     if module is K.ND:
         x, y, angle, ground = *K.ND.ORIGIN, math.degrees(math.atan2(*K.ND.AXIS[::-1])), K.ND.GROUND
+    elif module is K.LV:
+        x, y, angle, ground = *module.O, 0, module.GROUND
     else:
         x, y, angle, ground = module.PLACES[name][:4]
     if module is K.CH:
@@ -322,6 +324,10 @@ def model(name):
     if module is K.ND:
         p, n, f, _ = module.build()
         there, gone = module.outline(), []
+    elif module is K.LV:
+        ground_at = K.Everywhere()
+        p, n, f, _, there, _ = module.build(lambda q: ground_at.at(np.zeros(len(q), int), q[:, 0], q[:, 1]))
+        gone = [i for i, (g, _) in enumerate(homes) if g.intersection(there.buffer(1)).area > .4 * g.area]
     else:
         p, n, f, there, gone = module.build(name, homes) if module is K.CH else module.build(name, homes, survey)
     a = np.radians(angle)

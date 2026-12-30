@@ -26,7 +26,7 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Large churches | 98 | 98 | 0 | – | – | – | – |
 | Smaller churches and chapels | 70 | 141 | 0 | – | – | – | – |
 | Protestant churches, synagogues and others | 21 | 21 | 0 | – | – | – | – |
-| Monuments, statues and fountains | 105 | 157 | 0 | – | – | – | – |
+| Monuments, statues and fountains | 106 | 158 | 0 | – | – | – | – |
 | Bridges | 14 | 67 | 0 | – | – | – | – |
 | Palaces, museums, schools, hospitals | 105 | 169 | 0 | – | – | – | – |
 | Town halls | 25 | 33 | 0 | – | – | – | – |
@@ -34,7 +34,7 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Department stores, hotels, banks, cafes | 18 | 34 | 0 | – | – | – | – |
 | Buildings of the 20th century | 46 | 118 | 0 | – | – | – | – |
 | Stations, sport, industry, markets | 29 | 44 | 0 | – | – | – | – |
-| **All** | 549 | 913 | 0 | – | – | – | – |
+| **All** | 550 | 914 | 0 | – | – | – | – |
 <!-- /totals -->
 
 ## What is invented
@@ -53,6 +53,8 @@ Photographs from the street were found for nearly everything that one sees from 
 - **Statues**: who is who in the groups of the Arc de Triomphe, the Opéra and the war memorials: the figures come from a set of some 60 (`sculptures.py`) and only the gesture is right. Most busts of the parks, the exact spots of the tombs of Montmartre and of many small tombs, the inner court of the
   Mémorial de la Déportation, the street wall of the Mémorial de la Shoah.
 - **Cité universitaire**: the backs, and the fronts of the houses of Tunisia and Lebanon. The two halls at the foot of the Fondation Avicenne.
+- **The Louvre**: the way La Fayette looks in the Cour Napoléon (he stood there until the works for the pyramid) and the paths and beds of its two round gardens, read from aerial photos of 1965 to 1980. The arches for people on foot at the two gates stand open day and night. The front on Rue de Rivoli east of the
+  Pavillon de Marengo follows an engraving of 1756 and photos of today.
 - **Hôpital Lariboisière**: the fronts of the wing behind the wards, the sheds and the wall on Boulevard de la Chapelle. They made way for the new hospital of the 2020s, and only aerial photos from 1950 to 2005 show where they stood.
 
 ## Names on the buildings
@@ -377,6 +379,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Hittorff's fountains, the eight towns and the columns of the Place de la Concorde `concorde_fountains` (-1802, -1241), `concorde_towns` (-1802, -1241), `concorde_columns` (-1802, -1241)
 - The gilded figures of the Palais de Chaillot `golden_figures` (-4228, -917)
 - La Fayette and Washington, Place des États-Unis `fayette_washington` (-3860, -1576)
+- La Fayette, Cour Napoléon of the Louvre `fayette_louvre` (-797, -762)
 - Rochambeau, Place Rochambeau `rochambeau` (-3594, -1349)
 - The writers of the Parc Monceau `writers` (-2750, -2800)
 - Louis XIII on horseback, Place des Vosges `louis13` (1447, -119)
