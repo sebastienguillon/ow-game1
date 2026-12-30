@@ -2432,6 +2432,18 @@ In the whole game (`tests/flow.gd`, 120 cars, 150 s, from six places beside the 
 
 What is left are mostly new cars set down right beside another one where two ways meet, out of the player's sight, and slip roads that end at a street where a waiting car is in somebody's way wherever it stands.
 
+### Walls across the street (30 December 2026)
+
+At the Porte de Bercy every car that had a body got stuck in the Rue du Général de Langle de Cary. The survey is a plan seen from above, and what belongs to a viaduct of the ring road lay on the street below it: a wall 1.1 m high and a strip of sidewalk across four lanes, with a single gap.
+Rays along every lane and turn of the city found the same at six more places: two at the Porte de Saint-Ouen, one at the Porte de Clignancourt, the railings of a bridge over each of the two canals, and nine of today's planters in the middle of the Rue André Bréchet.
+`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What is left has other causes and stands in [FIXES.md](FIXES.md).
+
+| The Rue du Général de Langle de Cary, 6 runs each (`tests/flow.gd --at=3440,2994`) | Before | Now |
+|---|---|---|
+| How far the player's car gets in 150 s | 32 to 63 m | 607 to 1,368 m |
+| Its longest stop | 77 to 98 s, always in front of the wall | 3 to 72 s, never there |
+| Cars that wait for more than 30 s | 3.3% | 0.9% |
+
 ### Nobody walks up walls any more (29 December 2026)
 
 The footpaths come from the survey's plan, which doesn't know every wall. Measured on the finished ground, about 2,000 of 1.39 million pieces of path led over one: people walked up as much as 7 m, down to a railway or up the side of a footbridge.

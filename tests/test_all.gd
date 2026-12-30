@@ -2521,6 +2521,7 @@ func _test_paris_map() -> void:
 	_check_groups(map.roads)
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
+	_check_across(map)
 	_check_paris_lights(map)
 	_check_circles(map)
 	_check_rond_point(map)
@@ -4084,6 +4085,63 @@ func _check_curbs_in_lanes(map: ParisMap) -> void:
 			k += 1
 	var share := found.size() / m * 1000.0
 	check(share < 1.5, "a lane crosses a curb %.1f times in a kilometre (%d in %.0f km%s)" % [share, found.size(), m / 1000.0, "" if share < 1.5 else ": " + ", ".join(found.slice(0, 8))])
+
+
+## Under the viaducts of the ring road and beside some bridges the survey had walls and strips of sidewalk right across the street, where cars got stuck (tools/paris/across.py took them away).
+## A car's nose and its roof line go along every lane and turn there, on three tracks and both ways.
+func _check_across(map: ParisMap) -> void:
+	const PLACES: Dictionary[String, Vector3] = {"the Rue du Général de Langle de Cary": Vector3(3424.0, 0.0, 2994.0), "the Porte de Saint-Ouen, to the south": Vector3(-1096.0, 0.0, -5158.0),
+		"the Porte de Saint-Ouen, to the north": Vector3(-1128.0, 0.0, -5166.0), "the Porte de Clignancourt": Vector3(-717.0, 0.0, -5142.0), "the Canal Saint-Denis": Vector3(2811.0, 0.0, -4574.0),
+		"the Canal de l'Ourcq": Vector3(4713.0, 0.0, -4507.0), "the Rue André Bréchet, to the east": Vector3(-1490.0, 0.0, -4952.0), "the Rue André Bréchet, to the west": Vector3(-1540.0, 0.0, -4952.0)}
+	const AROUND := 30.0
+	const TRACK := 0.8
+	var r := map.roads
+	var wrong := {}
+	var rays := 0
+	for place in PLACES:
+		var middle := PLACES[place]
+		middle.y = map.ground_height(middle.x, middle.z)
+		var space := PhysicsServer3D.space_create()
+		var chunks: Array[CityChunk] = []
+		var first := City.chunk_of(middle - Vector3(AROUND, 0.0, AROUND))
+		var last := City.chunk_of(middle + Vector3(AROUND, 0.0, AROUND))
+		for i in range(first.x, last.x + 1):
+			for j in range(first.y, last.y + 1):
+				var ch := CityChunk.new()
+				ch.key = Vector2i(i, j)
+				ch.origin = Vector3(i, 0.0, j) * City.CHUNK
+				ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
+				ch.set_solid(true, space)
+				chunks.append(ch)
+		var ways: Array[PackedVector3Array] = []
+		for l in r.lanes_near(middle, AROUND):
+			if r.lane_fast[l] == 0:
+				ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
+			for t: int in r.turns[l]:
+				if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
+					ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+		var state := PhysicsServer3D.space_get_direct_state(space)
+		var before := rays
+		for way in ways:
+			for i in way.size() - 1:
+				var side := (way[i + 1] - way[i]).cross(Vector3.UP).normalized() * TRACK
+				if Vector2(way[i].x - middle.x, way[i].z - middle.z).length() > AROUND:
+					continue
+				for off: Vector3 in [-side + Vector3.UP * 0.3, Vector3.UP * 0.3, side + Vector3.UP * 0.3, Vector3.UP * 1.2]:
+					rays += 1
+					var a := way[i] + off
+					var b := way[i + 1] + off
+					var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Layers.WORLD))
+					if hit.is_empty():                      # walls are solid from one side only
+						hit = state.intersect_ray(PhysicsRayQueryParameters3D.create(b, a, Layers.WORLD))
+					if not hit.is_empty():
+						wrong[place] = hit["position"].round()
+		if rays - before < 100:
+			wrong[place] = "hardly a lane there"
+		for ch in chunks:
+			ch.set_solid(false, space)
+		PhysicsServer3D.free_rid(space)
+	check(wrong.is_empty(), "nothing stands across the street at %d places where something did (%d rays, wrong: %s)" % [PLACES.size(), rays, wrong])
 
 
 ## A parked car in a lane or a turn holds up a whole street.

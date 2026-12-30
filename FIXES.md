@@ -7,9 +7,12 @@
     A booth on a street that crosses above the ring road is right where it is: compare the heights, or some twenty good ones go too.
   - Give the test `_look_at_booths` the same rule, so that they don't come back with the next bake. The booth of the film (`FILM`) must stay where it is.
 
-- **A car gets stuck in the Rue du Général de Langle de Cary**, by the Porte de Bercy at (3424, 2990) in the game's coordinates (found on 2026-12-30, not yet looked into). The demo's car, started with `--at=3440,2994`, stood there for about 90 s in
-  every run, and cars of the traffic get stuck at (3427, 2990) and (3424, 3003) too, as soon as they are near enough to have a body. On rails they pass. So something solid probably stands in the lane or in the turn at that light (turn 53721 of that day).
-  `tests/flow.gd --at=3440,2994` names the places in its last lines.
+- **Lanes that lead through a house or a wall** (found on 2026-12-30 with rays along every lane, not looked into). A car on rails passes, one with a body stops there. In the game's x and z:
+  - through a house, or a passage below one that isn't open: (182, -2108), (683, -3838), (1055, -4419), (2452, -3930), (2588, -3462), (3624, -2441), (4468, -114);
+  - through a wall of the ground: (-6586, 791), (-5593, 2119), (-5037, -5217), (-5035, -2845), (350, 4781), (362, 4757), (4607, -2528), (4990, -1373). `tools/paris/across.py` lists these at its end (it misses the second), and has the tools to open them, if the street really leads on there.
+
+- **Steps in ordinary streets** (found on 2026-12-30, not looked into), up to 1.4 m high, in the lanes themselves: (477, 4682) at the end of a bridge's deck, (8527, 4025), (746, 4346), (1061, -5043), (3902, 3967), (4994, -1020), (4040, 3752), (5087, -1046), (-2600, 2925), (3796, 3901), (1938, -5175).
+  `evenly.py` should have taken them out: look in the log of the bake for "a step left in a street".
 
 - **A piece of viaduct that leads nowhere stands in the Salpêtrière** (found on 2026-12-30): 200 m of it beside the Boulevard de l'Hôpital, from (1117, 1747) to (1206, 1570), without stairs, trains or a line at either end. It is a track of line 5, which runs below the ground there. `metro.py` takes every track inside the box of
   a `Line`, and the box of line 6 from Nationale to Bercy reaches that far, so it got a deck at the height of line 6.
