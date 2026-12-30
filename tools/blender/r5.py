@@ -375,9 +375,10 @@ def tail(parts, skin, five):
         out = Vector((0, nor.y, nor.z)).normalized()
         tilt = -math.atan2(out.z, -out.y)
         turn = lambda dx, d: q + Vector((dx * s, 0, 0)) + out * d
+        part = badges.marked(1)(box)     # the clear half counts as an emblem, or it goes dark from 16 m on
         parts += [box(turn(0, .003), (.150, .012, .094), TRIM, .005, 1, rot=(tilt, 0, 0)), box(turn(-.043, .020), (.058, .040, .086), TRIM, .007, 2, rot=(tilt, 0, 0)),
-                  box(turn(.029, .017), (.084, .034, .084), PLATE, .007, 2, rot=(tilt, 0, 0))]
-        parts += [box(turn(x, .0345), (.0050, .002, .072), REFLECTOR, 0, 1, rot=(tilt, 0, 0)) for x in (.003, .016, .029, .042, .055)]
+                  part(turn(.029, .017), (.084, .034, .084), PLATE, .007, 2, rot=(tilt, 0, 0))]
+        parts += [part(turn(x, .0345), (.0050, .002, .072), REFLECTOR, 0, 1, rot=(tilt, 0, 0)) for x in (.003, .016, .029, .042, .055)]
     q, nor, _ = FROM_BACK.shoot(skin, (0, .650))
     parts += [turned([(-.004, .021), (.004, .020), (.005, .014), (.016, .013), (.018, .010), (.018, 0)], 18, CHROME, q, nor), box(q + nor * .018, (.003, .003, .014), TRIM)]
     if five:

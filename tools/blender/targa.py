@@ -404,7 +404,7 @@ def face(parts, skin):
     # Three long slots under the mouth.
     for a, c, z in ((-.418, -.180, .3175), (-.117, .117, .3165), (.180, .418, .3175)):
         parts.append(patch("slot", skin, FROM_FRONT, rounded(box_of(a, c, z - .0095, z + .0095), .009), TRIM, .0015, .04))
-    parts += number_plate(Vector((0, 2.052, .246)), False, TRIM, PLATE, (.400, .084), RIM, PLATE_TEXT)
+    parts += straps(parts, (0, 2.052, .246)) + number_plate(Vector((0, 2.052, .246)), False, TRIM, PLATE, (.400, .084), RIM, PLATE_TEXT)
     # The yellow shield at the tip of the nose, with a small painted hood over it.
     place = badges.spot(skin, FROM_TOP, (0, 2.090))
     parts += badges.ferrari_shield(place, .066, wide=.53)
