@@ -678,6 +678,8 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
 - Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
 - Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
+  **Never open a window on the owner's main monitor** (the owner's wish, 2026-12-30). SGI73770 has three: `--screen 0` is the left one, `--screen 1` the right one, and 2 the main one in the middle. `--position` counts from the left edge of all three, so it is easy to hit the middle by mistake.
+  The owner may be working meanwhile: a temporary `override.cfg` with `[display]` and `window/size/no_focus=true` keeps the window from taking the keyboard, and `--demo` from capturing the mouse (`--bench=fly` and `rush` do capture it).
 
 ## Test and measure
 
@@ -696,6 +698,8 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
 - `bench.cmd` measures frame times in a real window. Options: `--bench=drive|rush|crowd`, `--vsync`, `--secs=N`
   (all of them are listed in `tests/bench.gd`). Run it alone, never next to the tests or another benchmark.
   Browsers running alongside add hitches of up to 130 ms. To compare two versions, alternate them, several runs each.
+  Frames that are dropped in one run and not in the next mostly come from other programs: an empty Godot project with vsync has them too, so run one as a control. Give both versions the same user folder: Godot keeps the driver's cache of shaders in memory, and it grows with every version one has run
+  (`user://vulkan`, 152 MB on the development PC against 24 MB when new).
 - `tests/profile.gd` (headless) times the parts of a tick and the individual functions.
 - Screenshots: `play.cmd -- --shots=C:/some/folder --shot-times=3,6 --hour=18` saves them and quits. With `--facts` each gets the strip and the `.json` of a debug screenshot.
 - **Debug screenshots** (F12, `DebugShot` and `SceneFacts`) are how the owner shows a fault. They lie in the folder `OW Game 1` of the user's Pictures, the newest is the one meant. The small cross marks the middle, "Centre +" says what stands there
