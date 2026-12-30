@@ -187,22 +187,66 @@ def chains(m, points, high=.8, r=.13, finish=STONE, chain=IRON, sag=.28, closed=
         limb(m, np.column_stack([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, high * .84 - sag * 4 * t * (1 - t)]), np.full(9, .02), chain, 4)
 
 
-def bust(m, F, x, y, z, high, name="coat_stand", finish=BRONZE, flip=False):
-    """Head and shoulders of one of the statues; high: from the chest to the top of the head."""
+def sliced(p, n, way, far):
+    """The triangles on the near side of a plane (way @ q < far), cut along it, and a lid over the cut."""
+    way = np.array(way, float) / np.linalg.norm(way)
+    d = p @ way - far
+    ins = d <= 0
+    many = ins.sum(axis=1)
+    out_p, out_n, edges = [p[many == 3]], [n[many == 3]], []
+    for k in (1, 2):
+        q = many == k
+        first = (ins[q] if k == 1 else ~ins[q]).argmax(axis=1)                               # the corner that is alone on its side
+        roll = (first[:, None] + np.arange(3)) % 3
+        P, N, D = (np.take_along_axis(a[q], roll if a.ndim == 2 else roll[..., None], axis=1) for a in (p, n, d))
+        t = (D[:, :1] / (D[:, :1] - D[:, 1:]))[..., None]
+        C, M = P[:, :1] + (P[:, 1:] - P[:, :1]) * t, N[:, :1] + (N[:, 1:] - N[:, :1]) * t
+        if k == 1:
+            out_p.append(np.concatenate([P[:, :1], C], axis=1))
+            out_n.append(np.concatenate([N[:, :1], M], axis=1))
+        else:
+            for out, X, Y in ((out_p, P, C), (out_n, N, M)):
+                out += [np.stack([Y[:, 0], X[:, 1], X[:, 2]], axis=1), np.stack([Y[:, 0], X[:, 2], Y[:, 1]], axis=1)]
+        edges.append(C)
+    e = np.concatenate(edges)
+    u = np.cross(way, (0, 1.0, 0) if abs(way[1]) < .9 else (0, 0, 1.0))
+    u /= np.linalg.norm(u)
+    v = np.cross(way, u)
+    line = np.round(np.stack([e @ u, e @ v], axis=-1), 4)
+    line = line[np.abs(line[:, 0] - line[:, 1]).max(axis=1) > 0]
+    if len(line):
+        faces = shapely.get_parts(shapely.polygonize([shapely.union_all(shapely.linestrings(line))]))
+        lid, whole = shapely.union_all([Polygon(f.exterior) for f in faces]), shapely.convex_hull(shapely.multipoints(line.reshape(-1, 2)))
+        lid = lid if lid.area > .55 * whole.area else whole                                  # the cloth of some hangs open
+        for g in shapely.get_parts(lid):
+            t = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(g))).reshape(-1, 4, 2)[:, :3]
+            q = t[..., :1] * u + t[..., 1:] * v + way * far
+            turn = np.einsum("ij,j->i", np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), way) < 0
+            q[turn] = q[turn][:, ::-1]
+            out_p.append(q)
+            out_n.append(np.broadcast_to(way, q.shape))
+    return np.concatenate(out_p), np.concatenate(out_n)
+
+
+def bust(m, F, x, y, z, high, name="coat_stand", finish=BRONZE, flip=False, foot=True):
+    """Head and shoulders of one of the statues, cut off as sculptors do: narrower towards the foot. high: from the chest to the top of the head. foot=False: they grow out of something."""
     p, n = figures.shape(name)
-    p = p.copy()
     head = p[..., 1].max()
     cut = head - .47
-    ok = p[..., 1].min(axis=1) > cut
+    p = p - [0, cut, 0]
+    ok = p[..., 1].max(axis=1) > -.05
     p, n = p[ok], n[ok]
-    near = (np.abs(p[..., 0]).max(axis=1) < .25) & (p[..., 2].max(axis=1) < .24)
-    p, n = p[near], n[near]
+    p, n = sliced(p, n, (0, 0, 1), .22)
+    for e in (-1, 1):
+        lean, wide = (.62, .145) if foot else (0, .20)
+        p, n = sliced(p, n, (e, -lean, 0), wide / np.hypot(1, lean))
+    p, n = sliced(p, n, (0, -1, 0), 0)
     s = high / .47
     e = -1 if flip else 1
     put = lambda a: a[..., :1] * e * F.r + a[..., 1:2] * UP + a[..., 2:3] * F.n
-    q = (p - [0, cut, 0]) * s
-    m.add(F.at([x, y], z) + put(q), put(n), finish)
-    m.lathe(F.at([x, y], z + .02 * s), [(.10 * s, -.24 * s), (.13 * s, -.2 * s), (.07 * s, -.12 * s), (.09 * s, -.02 * s), (.22 * s, .02 * s), (.2 * s, .05 * s), (0, .06 * s)], 12, finish, wide=(1, 1))
+    m.add(F.at([x, y], z) + put(p * s), put(n), finish)
+    if foot:
+        m.lathe(F.at([x, y], z + .02 * s), [(.10 * s, -.24 * s), (.13 * s, -.2 * s), (.06 * s, -.12 * s), (.07 * s, -.05 * s), (.115 * s, -.02 * s), (.115 * s, -.005 * s), (0, 0)], 12, finish, wide=(1, 1))
 
 
 def vase(m, at, high, finish=STONE, flowers=None):
@@ -323,12 +367,12 @@ def sphinx(m, F, x, y, z, long, finish=STONE, water=None):
     """A lying lion with the head of a woman. x, y, z: under its middle. water: like lion_head."""
     s = long / 2.4
     p = lambda *q: np.array([F.at([x + a * s, y + b * s], z + c * s) for a, b, c in q])
-    limb(m, p((0, .40, -1.05), (0, .46, -.6), (0, .46, 0), (0, .55, .40), (0, .80, .55)), np.array([.26, .34, .32, .33, .20]) * s, finish, 12)
+    limb(m, p((0, .40, -1.05), (0, .46, -.6), (0, .46, 0), (0, .55, .36), (0, .84, .50)), np.array([.26, .34, .32, .35, .27]) * s, finish, 12)
     for e in (-1, 1):
         limb(m, p((e * .22, .34, .35), (e * .22, .13, .55), (e * .22, .12, .95), (e * .22, .10, 1.18)), np.array([.17, .13, .12, .13]) * s, finish, 8)
         limb(m, p((e * .24, .42, -.95), (e * .32, .40, -.55), (e * .34, .14, -.35), (e * .34, .10, .02)), np.array([.20, .27, .13, .10]) * s, finish, 9)
     limb(m, p((0, .35, -1.15), (.25, .12, -1.25), (.42, .08, -.9), (.44, .10, -.5)), np.array([.07, .06, .05, .08]) * s, finish, 6)
-    bust(m, F, x, y + .72 * s, z + .52 * s, .74 * s, "caryatid", finish)
+    bust(m, F, x, y + .68 * s, z + .50 * s, .78 * s, "gown_rest", finish, foot=False)
     for e in (-1, 1):                                                                                 # the cloth beside her face
         limb(m, p((e * .10, 1.40, .50), (e * .19, 1.18, .50), (e * .20, .88, .62)), np.array([.09, .10, .07]) * s, finish, 7)
     if water:

@@ -292,7 +292,7 @@ FLATS = immeuble([4.6, 8.6, 12.4, 15.8], 19.4, 3.0, 1.15, rails=(), ground=dict(
 def lavirotte(m, plans, site):
     """29 Avenue Rapp, 1901, prize for the best front of the year: two storeys of carved stone, and above them glazed stoneware by Bigot in browns and greens under a great arch."""
     whole = whole_of(plans, .25)
-    block(m, whole, site, lambda p, n, l: None if n[0] > .8 and p[0] > -1 else FLATS, 19.3, mansard(19.3, 4.6, 1.9, .9, 5.0), court=dict(FLATS, finish=CREAM))
+    block(m, whole, site, lambda p, n, l: None if n[0] > .8 and p[0] > -1 else FLATS, 19.3, mansard(19.3, 5.6, 2.0, 1.6, 5.0), court=dict(FLATS, finish=CREAM))
     F, l = between((0, -7.0), (0, 7.0))
     B, X = Board(m, F), (-5.2, -1.75, 1.75, 5.2)
     W = lambda y0, y1: box(-l / 2, y0, l / 2, y1)

@@ -24,13 +24,13 @@ HOME, HOTEL, OFFICE, SCHOOL, WORKS = (False, .36, .3), (False, .42, .9), (False,
 STORE, STAGE, STATION, SQUARE = (True, .06, 1.0), (True, .25, .95), (True, .85, .9), (True, .16, .1)
 WAY = {
     # By script.
-    "tower_blocks": HOME, "high_rises": HOME, "pioneers": HOME, "cite_universitaire": HOME, "former": WORKS, "warehouses": WORKS, "outskirts": WORKS, "hospitals": (False, .22, .3), "latin": (True, .05, .05),
+    "tower_blocks": HOME, "front_de_seine": HOME, "high_rises": HOME, "pioneers": HOME, "cite_universitaire": HOME, "former": WORKS, "warehouses": WORKS, "outskirts": WORKS, "hospitals": (False, .22, .3), "latin": (True, .05, .05),
     "famous_cafes": (False, .3, 1.0), "champs_elysees": (False, .2, 1.0), "monuments_trades": STORE, "stores": STORE, "playhouses": STAGE, "monuments_theatres": STAGE, "monuments_squares": SQUARE,
     "monuments_modern": OFFICE, "monuments_ring_south": HOME, "chapels_small": DARK_, "fire_stations": (False, .5, .8), "stations_brick": (False, .5, .8), "stations_stone": (False, .5, .8), "stations_modern": (False, .5, .8),
     "stations_yard": (False, .5, .8), "stations_south": (False, .5, .8), "stations_court": (False, .5, .8), "stations_royal": (False, .5, .8), "stations_brigade": (False, .5, .8), "zoo_rocks": DARK_, "metro_roofs": DARK_,
     # By name: these go first.
     "montparnasse": (False, .14, .8), "gare_du_nord": STATION, "gare_de_l_est": STATION, "gare_saint_lazare": STATION, "gare_de_lyon": STATION, "austerlitz": STATION, "montparnasse_station": (False, .6, .9),
-    "montparnasse_wings": HOME, "orsay": (True, 0.0, 0.0), "radio": (True, .3, .5), "unesco": OFFICE, "seine": HOTEL, "fabien": OFFICE, "mairie_19": (True, .0, .0),
+    "montparnasse_wings": HOME, "orsay": (True, 0.0, 0.0), "radio": (True, .3, .5), "unesco": OFFICE, "hotel_nikko": HOTEL, "seine_chimney": DARK_, "fabien": OFFICE, "mairie_19": (True, .0, .0),
     "hilton": HOTEL, "sheraton": HOTEL, "sofitel": HOTEL, "plm": HOTEL, "mercuriales": OFFICE, "palaissports": (False, 0.0, .8), "expo": (False, 0.0, .4), "expiatoire": (True, 0.0, 0.0),
     "grand_hotel": (True, .4, 1.0), "lutetia": (True, .4, 1.0), "george5": (True, .4, 1.0), "plaza": (True, .4, 1.0), "ritz": (True, .4, 1.0), "temple": (False, 0.0, .3), "saint_quentin": (False, .0, .3), "blutefin": DARK_,
     **{"opera_" + k: (False, .24, .9) for k in ("north_east", "east", "south_east", "south", "south_west")}, "refuge": HOME, "laroche": (False, .3, .3), "cite_entree": SCHOOL, "smokestack_north": DARK_, "smokestack_south": DARK_,

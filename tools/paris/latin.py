@@ -172,8 +172,8 @@ def droit(m, plans, site):
     whole, hollow = curved(m, whole, (-26.0, -30.5), (-5.65, -9.5), None)
     side = dict(pitch=4.6, rows=[dict(y=1.0, high=3.4, wide=2.2, top="arch", fill="fine", crown="key"), dict(y=6.6, high=5.0, wide=2.0, top="arch", fill="fine", crown="round"), dict(y=13.4, high=2.2, wide=1.5)], order=[(6.0, 12.6, .9, .3, "round")], rough=[(.3, 5.4, .55)],
         ledges=[(5.5, .45, .35), (12.7, .5, .5), (17.4, .8, .8)], dormers=dict(kind="round", y=.5, wide=1.3, high=1.8, z=-.5, every=2))
-    block(m, whole, site, lambda p, n, l: dict(BEHIND) if hollow(p) else side if p[0] < -44 else SQUARE, 18.2, hip(18.2, 21.4, 5), court=lambda p, n, l: COURT)
-    chimneys(m, [(-22, -12, (.7, -.7), 2.6), (-40, -26, (0, 1), 2.6), (-60, 2, (1, 0), 2.6), (-90, -30, (1, 0), 2.6)], 19.6, 24.4)
+    block(m, whole, site, lambda p, n, l: dict(BEHIND) if hollow(p) else side if p[0] < -44 else SQUARE, 18.2, hip(18.2, 21.4, 5), [(box(-200, -27.5, -57, 60), 17.6, FLAT, lambda p, n, l: dict(side, dormers=(), ledges=[*side["ledges"][:2], (16.8, .8, .8)]))], court=lambda p, n, l: COURT)
+    chimneys(m, [(-22, -12, (.7, -.7), 2.6), (-40, -26, (0, 1), 2.6), (-90, -32, (1, 0), 2.6)], 19.6, 24.4)
     return whole
 
 

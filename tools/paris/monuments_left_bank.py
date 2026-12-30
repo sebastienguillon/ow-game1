@@ -1,5 +1,5 @@
-"""Monuments of the Left Bank for bake.py: the stations of Austerlitz and Montparnasse, the house of UNESCO, the mosque, the arena of Lutetia and the towers of the
-Front de Seine; and, across the river, the Palais de Tokyo.
+"""Monuments of the Left Bank for bake.py: the stations of Austerlitz and Montparnasse, the house of UNESCO, the mosque, the arena of Lutetia
+and, across the river, the Palais de Tokyo.
 
 Ground plans and heights are those of the register and the laser scan. Montparnasse stands as it was opened in 1969, before the great arch of 1990 in front of it.
 Local coordinates (m): u and v as said for each building, z up from the ground.
@@ -10,21 +10,19 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
-import lettering as LT
 import louvre as LV
 import monuments as MO
 import palaces as PA
 import towers as TW
 from churches import SLATE, between, column, opening, pediment, plane, round_top, tent
 from churches_west import TRAVERTINE, order
-from louvre import CLAY, PAINT, balustrade
+from louvre import PAINT, balustrade
 from monuments import SCARLET, lettering, station_clock, steps
-from monuments_east import BRICK
 from monuments_south import AZURE, CONCRETE, TURF, bars
 from monuments_west import PANE, blank, colonnade, dressed, offices, shell, slots, tall_roof
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, wall
 from palaces import FLAT, VERDIGRIS
-from towers import ALUMINIUM, BROWN, SMOKE
+from towers import ALUMINIUM, SMOKE
 
 LV.STYLES.update({
     # The Gare d'Austerlitz, 1867.
@@ -477,34 +475,6 @@ def lutece(m, plans):
     return shapely.union_all([ring(wide, 0, .7), ring(south, 1.2, 18.0), ring(north, 9.0, 18.0), ring(span(76, 108, 9), 0, .7)])
 
 
-# --- The Front de Seine ------------------------------------------------------------------------------------------------------------------------------------------------
-
-# Each tower in its own dress: the colours of wall and rib, the height of a floor, the distance between the ribs, how far they stand out, the height of the wall under a window.
-TOWERS = {
-    "0000000000165278": (PAINT, PAINT, 3.0, 2.4, .5, .5), "0000000000165279": (BRICK, BROWN, 3.0, 1.6, .35, 1.2), "0000000000165280": (PAINT, ALUMINIUM, 3.0, 3.6, .9, 1.0),
-    "0000000000165289": (ALUMINIUM, ALUMINIUM, 3.2, 1.2, .25, .9), "0000000000165290": (BROWN, BROWN, 3.2, 1.8, .4, 1.1), "0000000000165292": (PAINT, PAINT, 3.0, 4.0, 1.1, .4),
-    "0000000000165937": (CLAY, CLAY, 3.05, 1.9, .45, 1.0), "0000000000165938": (PAINT, SMOKE, 3.0, 2.8, .3, 1.2), "0000000000165948": (TRAVERTINE, PAINT, 3.0, 1.5, .5, .9),
-    "0000000000165952": (PAINT, BROWN, 3.0, 2.2, .7, .8), "0000000241923044": (PAINT, PAINT, 2.95, 3.3, .8, 1.0), "0000000241923248": (ALUMINIUM, PAINT, 3.4, 1.7, .3, 1.4)}
-
-
-def seine(m, plans):
-    """Lopez and Pottier, 1970 to 1985: a dozen towers of 98 m on a slab above the streets. u to the east, v to the north. z from the streets."""
-    parts = []
-    for k, g in plans.items():
-        wall_, rib, storey, pitch, out, sill = TOWERS[k]
-
-        def draw(a, b, low, top, n, wall_=wall_, rib=rib, storey=storey, pitch=pitch, out=out, sill=sill):
-            offices(m, a, b, -1.0, top, storey=storey, pitch=pitch, sill=sill, wall_=wall_, fins=rib, fin=out, base=6.5)
-        g = g.buffer(.02)
-        parts.append((g, 95.0, FLAT, draw))
-        core = g.buffer(-5.0)
-        if not core.is_empty:
-            TW.floor(m, core, 95.0, 98.5, wall_)
-    shell(m, parts)
-    LT.on_roof(m, plans["0000000000165279"], 95.6, "archivo", "NIKKO", 2.6, (180, 0), PAINT, inset=1.2, gap=.3)                    # the hotel of 1976
-    return shapely.union_all(list(plans.values()))
-
-
 PLACES = {
     "austerlitz": (653450.0, 6860415.0, 120.0, 34.2, ("0000000253242734", "0000000253242730", "0000000253242732", "0000000241932999")),
     "montparnasse_station": (650100.0, 6860310.0, 139.8, 52.6, ("0000000253232511", "0000000000168797")),
@@ -513,7 +483,6 @@ PLACES = {
     "tokyo": (648434.0, 6862915.0, 0.0, 34.0, ("0000000000160616", "0000000000160626")),
     "mosquee": (652668.0, 6860419.0, 11.3, 38.0, ("0000000241932714",)),
     "lutece": (652510.0, 6860756.0, 0.0, 45.0, ()),
-    "seine": (647420.0, 6861230.0, 0.0, 31.5, tuple(TOWERS)),
 }
 
 
