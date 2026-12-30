@@ -440,7 +440,7 @@ def rear(parts, skin):
     parts += badges.label(place, .150, .0225, "SIMCA", RIM, TIRE, .0140, .118, rim=RIM, lift=.0035, bold=.05)
     place = badges.Place(p(.374, .8130, .0010), n)
     parts += badges.label(place, .150, .0205, "1100 GLS", TRIM, RIM, .0115, .110, rim=RIM, lift=.0035, bold=.02)
-    parts.append(tube([(-.40, -1.55, .300), (-.45, -1.75, .355), (-.48, -1.86, .365), (-.505, -1.965, .345)], .0190, PLASTIC, 8))
+    parts.append(badges.marked(1)(tube)([(-.39, -1.38, .345), (-.40, -1.55, .300), (-.45, -1.75, .355), (-.48, -1.86, .365), (-.505, -1.965, .345)], .0190, PLASTIC, 8))
 
 
 def flap_of(skin):

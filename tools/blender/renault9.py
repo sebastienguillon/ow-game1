@@ -208,7 +208,7 @@ def rear(parts, skin):
     at = back(0, .806, 0)
     parts.append(turned([(-.004, .017), (.004, .017), (.008, .013), (.010, 0)], 20, CHROME, at, (0, -1, 0)))
     parts += badges.label(badges.spot(skin, FROM_BACK, (-.545, .797), True), .165, .021, "RENAULT 9 GTL", PLATE, TRIM, .0115, .148)
-    parts += [tube([(-.34, -1.80, .28), (-.36, -1.98, .285), (-.36, -2.06, .268)], .019, PLASTIC, 12)]
+    parts += [badges.marked(1)(tube)([(-.34, -1.48, .285), (-.34, -1.80, .28), (-.36, -1.98, .285), (-.36, -2.06, .268)], .019, PLASTIC, 12)]
 
 
 def front_beam(p, i, n):
