@@ -1,6 +1,6 @@
 """Large roundabouts with several lanes (a change to assets/paris/roads.bin, map.bin and the chunks there): the Place de l'Étoile and those in CIRCLES.
 
-  python circles.py       (30 s; bake.py does it at the end of every bake, after side_lanes.py and before stops.py, groups.py, lights.py and buses.py, which have to follow)
+  python circles.py       (30 s; bake.py does it at the end of every bake, after side_lanes.py and before stops.py, merges.py, groups.py, lights.py and buses.py, which have to follow)
 
 roads.py lays out and paints up to four lanes around such a place. But its streets lead into the outer lane only and out of it, so each of the others went around in a circle that nothing
 is connected with, and was left out as an island. A single lane was left for twelve avenues. It also looks for curbs no more than 14 m away, and parked cars in the middle of a wider

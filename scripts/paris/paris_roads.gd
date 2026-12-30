@@ -65,6 +65,7 @@ var ways_arm := PackedInt32Array()              ## Crosswalk arm index or -1 for
 var lane_inner := PackedByteArray()             ## 1 for a piece of street between two junctions on which cars would lock each other up if they waited there (tools/paris/groups.py)...
 var arm_inner := PackedByteArray()              ## ...1 for the arms at its ends...
 var turn_beside := {}                           ## ...and turn -> the turns of the other junctions there that get in its way.
+var meets := {}                                 ## Way on a fast road (a lane, or the number of lanes + a turn) -> Array of Meet: where others run into it (tools/paris/merges.py).
 var _in_step := {}                              ## Turn -> in_step()
 var _clear_of := {}                             ## Two turns -> clear_of()
 var _lane_cells := {}                           ## Vector2i -> the lanes with their middle in that square of LANE_CELL
@@ -72,6 +73,15 @@ var _middle := PackedVector3Array()             ## Of every lane...
 var _span := PackedFloat32Array()               ## ...and how far it reaches from there.
 var _max_span := 0.0
 var _link_grid: SpatialGrid                     ## Flat CSR spatial grid of footpath links (index into `links`).
+
+
+## Where a way becomes one with another, or comes too close to it to drive side by side.
+class Meet:
+	var other := 0            ## The other way.
+	var at := 0.0             ## So far along this way it begins (m)...
+	var there := 0.0          ## ...so far along the other one...
+	var till := 0.0           ## ...and so far along this way it ends.
+	var first := 0            ## 1: who comes along this way goes first, if in doubt. -1: the other. 0: it is all the same.
 
 
 static func open() -> ParisRoads:
@@ -127,6 +137,18 @@ static func open() -> ParisRoads:
 	for i in one.size():
 		r._beside(one[i], other[i])
 		r._beside(other[i], one[i])
+	var merges := ParisMap.read("merges.bin")
+	var way: PackedInt32Array = merges["way"]
+	for i in way.size():
+		var m := Meet.new()
+		m.other = merges["other"][i]
+		m.at = merges["at"][i]
+		m.there = merges["there"][i]
+		m.till = merges["till"][i]
+		m.first = merges["first"][i]
+		if not r.meets.has(way[i]):
+			r.meets[way[i]] = []
+		(r.meets[way[i]] as Array).append(m)
 	var buses := ParisMap.read("buses.bin")
 	r.bus_reach = buses["reach"]
 	r.bus_spaces = buses["free"]

@@ -1,19 +1,15 @@
 # Fixes
 
-- **Slip roads of the ring road: cars that join it drive into those already there** (found on 2026-12-30, the largest cause of cars in each other known to be left). Two lanes run into each other side by side. Why the
-  drivers don't make room for each other is still to be found out. Seen at three places of the interchange at the Porte de Bercy, all within 300 m, in the game's coordinates (x, z):
-  - (3234, 3035), two slip roads from the Quai de Bercy meet (turns 53142 and 53054);
-  - (3235, 3101), two lanes of the ring road turn off side by side (turns 52951 and 52952);
-  - (3059, 3188), a slip road joins the ring road (turns 52363 and 52362).
-
-  The numbers are those of `roads.bin` of that day and change with every bake: go by the places. `tests/flow.gd` counts the pairs and tells where the first five were. Look for more such places first, there are 365 slip roads and motorways.
-
 - **Telephone booths on the ring road** (noticed on 2026-12-30, by the owner too). 33 of the 3,905 stand beside a lane of the ring road, a slip road or a motorway, at its height and with no street within 14 m. 21 of them are within 6 m of the middle of
   a lane, on the hard shoulder or right behind it, where nobody can walk. One is in the covered piece before the Porte Dauphine, beside the Ferrari of the drive at dawn: (-5533, -1587). Others to look at (x, z): (-6212, -531), (-5133, -2185), (141, -5155), (2787, -5105),
   (5022, -680), (3056, 2881), (-4038, 2933).
   - `tools/paris/phones.py` never asks `lane_fast` in `roads.bin`, so to all appearances the strip beside a fast road counts as a sidewalk like any other. Leave out every place whose nearest lane at the same height is a fast one, and run the script again (8 minutes, only `phones.bin` changes).
     A booth on a street that crosses above the ring road is right where it is: compare the heights, or some twenty good ones go too.
   - Give the test `_look_at_booths` the same rule, so that they don't come back with the next bake. The booth of the film (`FILM`) must stay where it is.
+
+- **A car gets stuck in the Rue du Général de Langle de Cary**, by the Porte de Bercy at (3424, 2990) in the game's coordinates (found on 2026-12-30, not yet looked into). The demo's car, started with `--at=3440,2994`, stood there for about 90 s in
+  every run, and cars of the traffic get stuck at (3427, 2990) and (3424, 3003) too, as soon as they are near enough to have a body. On rails they pass. So something solid probably stands in the lane or in the turn at that light (turn 53721 of that day).
+  `tests/flow.gd --at=3440,2994` names the places in its last lines.
 
 - **Straighten the white lines on the roads** (the owner's note of 2026-12-28).
 

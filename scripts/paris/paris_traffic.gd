@@ -12,6 +12,7 @@ var roads: ParisRoads
 var parking: ParisParking
 var bus_share := BUSES                  ## Tests ask for more of them.
 var long_share := LONG                  ## ...and of the articulated ones.
+var coming := {}                        ## Way with a ParisRoads.Meet -> Array of [driver, ParisDriver.Stretch]: who is on it, or will be soon.
 var _near := PackedInt32Array()         ## The lanes around _near_at, where new cars start...
 var _reach := PackedFloat32Array()      ## ...and their total length up to and including each.
 var _near_at := Vector3(INF, 0.0, 0.0)
@@ -236,6 +237,11 @@ func _try_spawn(at_start: bool) -> bool:
 		var ai := _new_driver(kind, VehicleFactory.random_color(kind, rng)) as ParisDriver
 		ai.start_on(self, lane, along)
 		_put_on_road(ai)
+		if roads.lane_fast[lane] > 0:
+			# Somebody may come from behind at 70 km/h, 12 m away: whoever still had to get going there was hit.
+			ai.speed = ai._speed_limit_ahead()
+			ai.speed = minf(ai.speed, sqrt(2.0 * AIDriver.BRAKE_DECEL * maxf(gap_ahead_driver(ai) - AIDriver.STOP_GAP, 0.0)))
+			ai.target_speed = ai.speed
 		# Before a red light no faster than it can stop there.
 		var arm := roads.lane_to[lane]
 		var n := roads.arm_node[arm]
