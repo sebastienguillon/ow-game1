@@ -180,13 +180,19 @@ func _entry(f: Dictionary, mixed: bool) -> PackedStringArray:
 		var number := ParisPlaces.number_of(called)
 		var where := called.trim_prefix(ParisPlaces.name(number)).trim_prefix(" (").trim_suffix(")").replace(", ", " ")
 		called = ParisPlaces.name(number)
-		right = where + "%8s" % _distance(number)
+		right = beside(called, where) + "%8s" % _distance(number)
 	else:
 		called = Commands.label_of(called)
 		right = "véhicule" if mixed else ""
 	var rows := in_two(called, TO - FROM - 3 - right.length())
 	rows.append(right)
 	return rows
+
+
+## Where a place is, short enough to leave room for the first word of its name and for the distance: a boulevard in Issy-les-Moulineaux needs that.
+static func beside(called: String, where: String) -> String:
+	var room := TO - FROM - 3 - 8 - called.get_slice(" ", 0).length()
+	return where if where.length() <= room else where.left(room - 1) + "…"
 
 
 ## A name in one row of at most `room` characters, or in two if it needs them. The second one has the whole width.
@@ -199,7 +205,7 @@ static func in_two(text: String, room: int) -> PackedStringArray:
 
 ## As the crow flies. The ring road is wherever one gets onto it, and to look for that place takes too long for a list.
 func _distance(number: int) -> String:
-	if number == ParisPlaces.first_street() - 1:
+	if number == ParisPlaces.ring():
 		return ""
 	var m := ParisPlaces.at(number).distance_to(_from)
 	return "%d m" % (roundi(m / 10.0) * 10) if m < 995.0 else ("%.1f km" % (m / 1000.0)).replace(".", ",")
