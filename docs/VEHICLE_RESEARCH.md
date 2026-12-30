@@ -97,6 +97,7 @@ Lessons that cost most time:
 - Photos that all look at a corner from 45° can't tell the car's width from its length. Add one from the side and one from straight behind.
 - Let the cameras solve how high the body stands on its wheels (`ride`). Old springs sag, and every car sags differently.
 - What a side photo shows as the outline lies at the side of the car on the roof, and in its middle on the bonnet.
+- Side photos don't tell how the roof falls away towards its edges. Compare its outline on the far side in both quarter photos, and from the front and behind. The roof of the 450 SEL 6.9 lay 2 to 4 cm too low there, while its middle was right: the rail over the doors stood in the air, and the joint below it ran 10 cm across the roof in a hook.
 - A photo that was cropped has its middle elsewhere: `loose`.
 - A number plate gives the scale only if one knows its country: 520 × 110 mm in France, but 300 × 80 mm in front on a Swiss car. Taken for a wider one, it pulled the nose of the Rancho 5 cm back.
 - Photos taken with a telephone from close by leave the length of the nose and the tail open. A profile taken with a long lens, such as those of the press, settles both ends, even of another trim with the same body.
@@ -127,7 +128,7 @@ Each of these has happened, most of them more than once. Check every line by loo
   `AMBER`, `TAIL`, `HEAD` and `LAMP` light up: never for a badge, a stripe or a reflector.
 - **Grille:** number of bars, dark between them from the quarter too, the emblem's place and size. Bright bars are `RIM`: `CHROME` turns black there.
 - **Bumpers:** height, thickness, how far they reach around the corners; rubber only where it is on the car; the number plate where it was on a French car.
-- **Joints:** doors, bonnet, boot and filler cap, on both sides. None floats, sinks or looks dashed.
+- **Joints:** doors, bonnet, boot and filler cap, on both sides. None floats, sinks or looks dashed. Look at the edge of the roof from above and behind, on both sides: a line drawn higher than that edge lands on the roof.
 - **Wheels:** the shape of the openings, the size of the cap, the depth in the arch, closed on the inner side, no more than 2,800 triangles.
 - **Badges:** the real ones of this trim, at the measured place, not mirrored on the left side, readable on pale paint, not across a joint, and whole: under a lip the tops of the letters sink in.
 - **What gets forgotten:** wipers (how many, which way they rest: ours drive on the right), jets, mirrors, filler cap, exhaust (open and dark inside), tow hooks, reversing and plate lamps, reflectors, side repeaters, gutters, vents, mud flaps, headrests or none, the underside.
