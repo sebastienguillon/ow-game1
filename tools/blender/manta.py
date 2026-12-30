@@ -467,7 +467,7 @@ def plate(centre, back):
 
 def bumpers(parts):
     parts += [bumper(True), bumper(False)]
-    parts += plate(Vector((0, 1.985, .3560)), False) + plate(Vector((0, panel(0, .70, 0).y - .0120, .7050)), True)
+    parts += straps(parts, (0, 1.985, .3560)) + plate(Vector((0, 1.985, .3560)), False) + plate(Vector((0, panel(0, .70, 0).y - .0120, .7050)), True)
     # Amber signals under the front bumper, in black trays.
     right = []
     for u0, u1, v0, v1, d0, d1, m in ((.470, .646, .3850, .4370, -.030, .0060, TIRE), (.476, .640, .3910, .4330, 0, .0150, AMBER)):

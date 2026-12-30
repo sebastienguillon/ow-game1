@@ -406,7 +406,7 @@ def bumpers(parts, ends=(True, False)):
             parts.append(box((k * .297, y - s * .012, z), (.044, .070, .134), TRIM, .012, 3))
             q, nor, _ = frame.shoot(skin, (k * .560, z + .004))
             parts.append(turned([(-.002, .010), (.003, .009), (.005, 0)], 12, RIM, q, nor))
-        parts += [box((k * .297, 1.62 if front else -1.78, z), (.040, .16, .040), TRIM) for k in SIDES]
+        parts += [box((k * .297, 1.62 if front else -1.74, z), (.040, .16 if front else .24, .040), TRIM) for k in SIDES]
     parts += number_plate(Vector((0, 1.722, .352)), False, TRIM, PLATE, (.470, .092), label="4728 KB 75")
     if False in ends:   # the exhaust pipe on the left
         parts.append(tube([(-.39, -1.27, .382), (-.40, -1.40, .300), (-.47, -1.62, .318), (-.49, -1.80, .310)], .017, PLASTIC, 10))
