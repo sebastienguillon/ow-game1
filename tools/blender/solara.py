@@ -405,8 +405,9 @@ def bumpers(parts):
     parts += number_plate(Vector((0, 2.052, .338)), False, TRIM, PLATE, (.480, .100), label=PLATE_TEXT)
     parts += [box((x, 2.000, .338), (.030, .100, .060), TRIM, .004, 1) for x in (-.16, .16)]
     # Exhaust on the left, and a towing eye at either end.
-    parts += [tube([(-.380, -1.80, .285), (-.380, -2.02, .318), (-.384, -2.110, .345), (-.388, -2.178, .327)], .021, TRIM, 14), turned([(0, .0185), (.002, 0)], 14, CABIN, (-.388, -2.179, .327), (0, -1, -.26))]
-    for x, y in ((.53, 1.80), (-.53, -1.93)):
+    parts += [badges.marked(1)(tube)([(-.380, -1.80, .285), (-.380, -2.02, .318), (-.384, -2.110, .345), (-.388, -2.178, .327)], .021, TRIM, 14), turned([(0, .0185), (.002, 0)], 14, CABIN, (-.388, -2.179, .327), (0, -1, -.26))]
+    for x, y, floor in ((.53, 1.80, .330), (-.53, -1.93, .360)):
+        parts.append(box((x, y, (floor + .294) / 2), (.010, .026, floor - .280), TRIM))
         parts.append(tube([(x, y + .023 * math.cos(t), .268 + .023 * math.sin(t)) for t in np.linspace(0, math.tau, 12, False)], .0055, TRIM, 5, True))
 
 

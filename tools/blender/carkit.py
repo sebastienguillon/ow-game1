@@ -577,6 +577,28 @@ def number_plate(center, back, paper, ink, size=(.44, .115), edge=TRIM, label="7
     return parts + [lettering(label, center + Vector((0, .0068 * s, 0)), back, ink, min(.095, size[0] * (1.435 / len(label))))]
 
 
+def straps(parts, at, back=False, xs=(-.13, .13), drop=0.0, reach=.14, size=(.026, .022)):
+    """What holds a number plate that stands clear of the car: two flat straps from its rear side to what the photos leave it before, the apron or the bumper. Give it the parts without
+    the plate. at: the middle of the plate; drop: how far below that the straps lie. Where nothing stands behind within `reach`, they rise from its upper edge to the bumper above."""
+    points, faces = [], []
+    for o in filter(None, parts):
+        base = len(points)
+        points += [o.matrix_world @ v.co for v in o.data.vertices]
+        faces += [tuple(base + i for i in f.vertices) for f in o.data.polygons]
+    tree, s, out = BVHTree.FromPolygons(points, faces), -1 if back else 1, []
+    for x in xs:
+        start = Vector(at) + Vector((x, -.007 * s, -drop))
+        hit = tree.ray_cast(start, Vector((0, -s, 0)), reach)[0]
+        if hit:
+            out.append(box((start + hit) / 2, (size[0], abs(start.y - hit.y) + .010, size[1]), TIRE))
+            continue
+        hit = tree.ray_cast(start, Vector((0, 0, 1)), reach)[0]
+        if not hit:
+            raise RuntimeError(f"nothing to hold the plate at {tuple(at)}")
+        out.append(box((start + hit) / 2, (size[0], .005, hit.z - start.z + .010), TIRE))
+    return out
+
+
 def lettering(label, center, back, ink, height):
     t = bpy.data.curves.new("t", "FONT")
     t.body, t.size, t.align_x, t.align_y, t.resolution_u = label, height, "CENTER", "CENTER", 1

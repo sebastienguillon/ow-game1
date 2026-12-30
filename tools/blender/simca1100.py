@@ -304,7 +304,7 @@ def bumpers(parts):
     right = [rubber_block(.409, 1.866, [(.362, .020, -.012), (.374, .0265, .010), (.430, .0285, .019), (.490, .0285, .019), (.524, .0265, .010), (.540, .021, -.016)], 1),
              rubber_block(.512, -2.010, [(.405, .022, -.004), (.418, .029, .018), (.470, .0345, .030), (.520, .0385, .032), (.556, .026, .024), (.574, .020, .004)], -1)]
     parts += both(right)
-    parts += number_plate(Vector((0, 1.882, .358)), False, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
+    parts += straps(parts, (0, 1.882, .358)) + number_plate(Vector((0, 1.882, .358)), False, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
     # The lamp of the rear plate sits on the shelf of the bumper, a bright dome that lights upwards.
     parts.append(turned([(-.004, .050), (.004, .049), (.008, .040), (.020, .036), (.030, .024), (.034, 0)], 20, CHROME, (0, -2.000, .524), (0, -.25, 1)))
 

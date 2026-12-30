@@ -210,7 +210,7 @@ def rear_bar(parts):
         fine += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in (0, .25, .5, .75)]
     parts.append(tube(fine + [path[-1]], .0165, ENAMEL, 10))
     for s in SIDES:
-        parts += [box((s * .300, -1.858, .432), (.040, .050, .116), ENAMEL, .014, 3, rot=(.10, 0, 0)), box((s * .300, -1.76, .400), (.034, .20, .034), TRIM, .006, 1)]
+        parts += [box((s * .300, -1.858, .432), (.040, .050, .116), ENAMEL, .014, 3, rot=(.10, 0, 0)), box((s * .300, -1.74, .424), (.034, .24, .066), TRIM, .006, 1)]
 
 
 def interior(parts):

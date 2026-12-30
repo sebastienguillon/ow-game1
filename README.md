@@ -1485,6 +1485,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
   Its mud flaps hang out of the arches and bear the names TALBOT and RANCHO. Until 2026-12-30 a corner of each rear one was pulled 75 cm forward, through the wheel, and its exhaust began in the air: `tools/blender/loose.py` now finds such parts.
   It found 17 more cars whose exhaust began up to 5 cm below the floor. Their pipes now come out of it, and keep their shape from 16 m on.
+  It also found what else stood 1 to 6 cm clear of its car, on 17 models: front number plates, the bumpers of the Type H and the Renault 4 vans, the Fiat 500's tubes, lamps, towing eyes. The plates hang on two straps now (`straps` in `carkit.py`).
 - **Mercedes-Benz 450 SEL 6.9.** The long saloon of 1979 with European lamps ([picture](docs/screenshots/104-450-sel-6-9.jpg)), measured in five sharp photos of one car. `w116.py` was laid over them: windows, doors, arches, lamps and bumpers lie within a centimetre.
   Its lamps, tail lamps and bumpers turn around the corners, so each has a path of its own seen from above, and the body is cut away behind it. The bright frame of the rear window follows the plane of the glass and not the skin, which wobbled under it.
   The aprons under both ends must be level and evenly round from above. As traced, their underside folded over itself, and the first cut deleted the body without a word about the cause.
@@ -1505,10 +1506,10 @@ Each is one skin through the lines of the real car, measured in photos solved to
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
 |---|---:|---:|---:|---:|---:|---:|
-| Alfa Romeo Alfasud Super 1.3 | 70,452 | 22,710 | 2,896 | 1,708 | 7.5 s | 156 km/h |
+| Alfa Romeo Alfasud Super 1.3 | 70,476 | 22,696 | 2,896 | 1,708 | 7.5 s | 156 km/h |
 | Audi 80 GL | 68,469 | 21,298 | 2,798 | 1,656 | 7.7 s | 156 km/h |
 | Fiat Ritmo Abarth 130 TC | 66,111 | 19,810 | 2,981 | 1,793 | 5.8 s | 187 km/h |
-| Mercedes-Benz 220 D | 72,319 | 23,638 | 2,912 | 1,720 | 11.2 s | 135 km/h |
+| Mercedes-Benz 220 D | 72,319 | 23,626 | 2,912 | 1,720 | 11.2 s | 135 km/h |
 | Volkswagen Coccinelle 1300 | 68,626 | 21,808 | 2,994 | 1,790 | 10.2 s | 126 km/h |
 | Volvo 245 DL | 68,807 | 23,196 | 2,986 | 1,770 | 7.6 s | 160 km/h |
 | Citroën Type H | 54,784 | 23,974 | 1,619 | 1,056 | 12.4 s | 114 km/h |
@@ -1519,20 +1520,20 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Saviem SG2 | 68,922 | 22,012 | 2,163 | 1,214 | 12.4 s | 115 km/h |
 | Porsche 911 SC Targa | 69,910 | 22,766 | 2,972 | 1,760 | 5.3 s | 216 km/h |
 | Porsche 911 SC Targa without its roof | 72,232 | 23,538 | 2,974 | 1,782 | 5.3 s | 216 km/h |
-| Rolls-Royce Corniche | 71,967 | 22,679 | 2,951 | 1,739 | 7.0 s | 187 km/h |
-| Simca 1100 GLS | 64,558 | 19,244 | 2,945 | 1,615 | 8.6 s | 141 km/h |
+| Rolls-Royce Corniche | 71,967 | 22,445 | 2,951 | 1,739 | 7.0 s | 187 km/h |
+| Simca 1100 GLS | 64,582 | 19,250 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
-| Renault JN 90 FPTL | 55,697 | 24,899 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
+| Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
-| Renault 20 TS | 65,479 | 20,312 | 2,976 | 1,631 | 7.6 s | 164 km/h |
-| Renault 30 TX | 70,421 | 20,586 | 2,992 | 1,650 | 6.5 s | 179 km/h |
+| Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
+| Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
-| Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
-| Opel Manta A GT/E | 60,969 | 19,785 | 2,977 | 1,683 | 6.9 s | 182 km/h |
+| Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
+| Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 
 Five alternating pairs of `rush` runs on the NUC (1280 × 720, 14 s, nothing else running), master without and with the 14 vehicles, 120 cars around each time. The graphics chip sets the pace there, and the difference is smaller than the
 one between two runs of the same version. What does show is more draw calls, because the same 120 cars belong to more models with batches of their own, and 59 MB of video memory. It was not measured on the RTX 2060 Super.

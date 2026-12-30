@@ -1012,7 +1012,7 @@ def bumpers(parts):
     # Mud flaps behind the front wheels.
     right.append(box((.835, .815, .235), (.190, .007, .190), TIRE, .002, 1))
     parts += both(right)
-    parts += [box((0, .02, .325), (1.78, 1.64, .030), TRIM, 0), box((0, -1.255, .400), (1.36, .98, .030), TRIM, 0), box((0, 2.02, .400), (.80, .30, .06), TRIM, .010, 1)]
+    parts += [box((0, .02, .325), (1.78, 1.64, .030), TRIM, 0), box((0, -1.255, .400), (1.36, .98, .030), TRIM, 0), box((0, 1.86, .400), (.80, .62, .06), TRIM, .010, 1)]
     # The spare wheel stands behind the door on the left, and its tyre reaches below the sill.
     parts.append(turned([(-.075, 0), (-.075, .28), (-.062, .325), (-.030, .342), (.030, .342), (.062, .325), (.075, .28), (.075, 0)], 28, TIRE, SPARE, (1, 0, 0)))
     pipe = [(-.420, -1.30, .470), (-.420, -1.44, .290), (-.420, -1.55, .235), (-.420, -1.72, .230), (-.420, -1.835, .222)]
