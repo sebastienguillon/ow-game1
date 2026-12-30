@@ -34,6 +34,7 @@ var traffic: TrafficManager
 var peds: PedestrianManager
 var guests: CafeGuests                 ## Only in Paris.
 var zoo: ZooAnimals                    ## The same.
+var trains: Trains                     ## The same.
 var player: Player
 var rig: CameraRig
 var hud: Hud
@@ -162,6 +163,9 @@ func _ready() -> void:
 		zoo = ZooAnimals.new()
 		zoo.name = "ZooAnimals"
 		add_child(zoo)
+		trains = Trains.new()
+		trains.name = "Trains"
+		add_child(trains)
 	rig = CameraRig.new()
 	rig.name = "CameraRig"
 	add_child(rig)
@@ -179,6 +183,8 @@ func _ready() -> void:
 	add_child(sounds)
 	if booths != null:
 		booths.sounds = sounds
+	if trains != null:
+		trains.sounds.open(rig.camera)
 	city_sounds = CitySounds.new()
 	city_sounds.name = "CitySounds"
 	city_sounds.camera = rig.camera
@@ -493,6 +499,9 @@ func _set_focus(p: Vector3) -> void:
 		guests.hour = tod.hour
 		zoo.focus = p
 		zoo.hour = tod.hour
+		trains.focus = p
+		trains.hour = tod.hour
+		trains.set_night(tod.night)
 	if around != null:
 		around.focus = p
 		holodeck.focus = p
@@ -541,6 +550,8 @@ func _physics_process(_delta: float) -> void:
 		sounds.horn = vehicle != null and Input.is_action_pressed("horn")
 	sounds.ear_velocity = vehicle.linear_velocity if vehicle != null else player.velocity
 	city_sounds.ear_velocity = sounds.ear_velocity
+	if trains != null:
+		trains.sounds.ear_velocity = sounds.ear_velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
 		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting())
