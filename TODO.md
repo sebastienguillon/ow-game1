@@ -58,3 +58,9 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
       The first piece is there since 2026-12-30: a drive against the clock at dawn, along the way of "C'était un rendez-vous" (README.md, "The rendezvous at dawn").
 - [x] **The two cars of "C'était un rendez-vous".** The Ferrari 275 GTB that one hears in the film and the Mercedes-Benz 450 SEL 6.9 that was driven wait at the start (`FilmRoute.CARS`), since 2026-12-30.
 - [ ] **Ducks on the ponds.** (The owner's note of 2026-12-28.)
+
+## Performance
+
+- [ ] **Dropped frames with nothing else running on the PC** (put off by the owner on 2026-12-30, until the PC is free for long enough). Close the browsers, T3 Code's other threads and whatever else runs, then repeat the ten runs with vsync from README.md ("970 famous buildings"):
+      twice 12 seconds each at Notre-Dame, the Madeleine, the Champs-Élysées, the ring road and over the roofs, with the empty Godot window as a control. That takes about ten minutes. With other programs running, four of the ten runs dropped 12 to 23 of some 720 frames,
+      mostly in bursts. If bursts are left without them, the cause is in the game. Left or right monitor only (CLAUDE.md, "Sound", the last point).
