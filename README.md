@@ -1536,7 +1536,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Saviem SG2 | 68,922 | 22,012 | 2,163 | 1,214 | 12.4 s | 115 km/h |
 | Porsche 911 SC Targa | 69,910 | 22,766 | 2,972 | 1,760 | 5.3 s | 216 km/h |
 | Porsche 911 SC Targa without its roof | 72,232 | 23,538 | 2,974 | 1,782 | 5.3 s | 216 km/h |
-| Rolls-Royce Camargue | 69,396 | 24,820 | 2,721 | 1,543 | 7.2 s | 188 km/h |
+| Rolls-Royce Camargue | 76,882 | 24,820 | 2,721 | 1,543 | 7.2 s | 188 km/h |
 | Rolls-Royce Corniche | 71,967 | 22,445 | 2,951 | 1,739 | 7.0 s | 187 km/h |
 | Simca 1100 GLS | 64,582 | 19,250 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
@@ -1547,9 +1547,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
-| Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
+| Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
-| Bentley Mulsanne | 70,168 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
+| Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 
