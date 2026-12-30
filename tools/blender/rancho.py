@@ -217,10 +217,23 @@ REACH_F, REACH_B = .812, .8325
 
 
 def flaps():
-    """A black sheet behind every wheel."""
+    """The rubber sheets behind the wheels. Each hangs down out of its arch, before the front end of the sill or of the bumper, and leans back towards its foot. The maker's name
+    stands on those behind, the car's on those in front."""
     out = []
-    for x, y, z, h in ((.722, .902, .222, .200), (.692, -1.672, .240, .235)):
-        out.append(box((x, y, z), (.158, .007, h), TIRE, 0, rot=(.10, 0, 0)))
+    # What it is made of from top to foot: height, inner and outer edge. y, z0, lean: where along the car it hangs straight down as far as the height z0, and how far it leans back per metre below that.
+    for y, z0, lean, text, long, rows in ((.966, .470, .16, "RANCHO", .066, [(.500, .630, .800), (.330, .630, .800), (.150, .652, .800), (.105, .668, .794), (.086, .688, .782)]),
+                                          (-1.597, .430, .13, "TALBOT", .062, [(.560, .602, .782), (.430, .602, .782), (.300, .606, .782), (.135, .630, .782), (.090, .646, .776), (.071, .666, .764)])):
+        back = lambda z: y - lean * max(0, z0 - z)
+        n = len(rows)
+        points = [p for z, a, b in rows for p in ((a, back(z) + .0035, z), (b, back(z) + .0035, z), (b, back(z) - .0035, z), (a, back(z) - .0035, z))]
+        faces = [[i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k] for i in range(n - 1) for k in range(4)] + [[0, 1, 2, 3], [n * 4 - 4 + k for k in range(4)]]
+        for s in (1, -1):
+            o = make("flap", [(s * x, v, z) for x, v, z in points], faces, TIRE)
+            solid(o)
+            finish(o, 30)
+            z = rows[-3][0] - .012
+            place = badges.Place((s * (rows[-3][2] - .048), back(z) - .0035, z), (0, -1, -lean))
+            out += [o, badges.word(place, text, .0125, PLATE, long, 0, .0012, .05, fine=1)]
     return out
 
 
@@ -321,9 +334,14 @@ def bumpers(parts):
     guard = [(.522, 1.842, .520), (.519, 1.860, .575), (.506, 1.884, .635), (.478, 1.901, .676), (.436, 1.910, .692), (.376, 1.915, .696), (.190, 1.920, .697), (0, 1.922, .697)]
     parts.append(tube(guard + [(-x, y, z) for x, y, z in guard[-2::-1]], .0135, TRIM, 8))
     parts += number_plate(Vector((0, 1.947, .384)), False, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
-    # Behind: the reflectors under the bumper and the exhaust.
-    parts += both([box((.465, -2.182, .408), (.086, .020, .028), RED, .003, 1)])
-    parts.append(tube([(-.36, -1.55, .290), (-.40, -1.80, .305), (-.42, -1.98, .305), (-.43, -2.060, .285)], .0190, PLASTIC, 8))
+    # Behind: the reflectors under the bumper. Like the exhaust they are marked as emblems are, or the version for 16 to 68 m loses one of them and squashes the pipe into a wedge.
+    kept = badges.marked(1)
+    parts += both([kept(box)((.465, -2.182, .408), (.086, .020, .028), RED, .003, 1)])
+    # The exhaust comes out of the floor before the axle, runs along below it and bends down behind the bumper, open at its end.
+    a, b = Vector((-.434, -2.088, .318)), Vector((-.440, -2.146, .258))
+    out = (b - a).normalized()
+    parts += [kept(tube)([(-.400, -1.240, .345), (-.402, -1.400, .306), (-.408, -1.560, .312), (-.420, -1.800, .345), (-.428, -1.980, .352), (-.431, -2.050, .340), a, b - out * .030], .0205, STEEL, 10),
+              kept(turned)([(-.034, .0208), (0, .0208), (0, .0180)], 10, STEEL, b, out), kept(turned)([(0, .0182), (-.028, .0180), (-.028, 0)], 10, TIRE, b, out)]
 
 
 # --- Nose --------------------------------------------------------------------------------------
@@ -488,7 +506,7 @@ def sides(skin):
     # A small amber repeater on the front wing.
     at, nor, _ = SIDE_R.shoot(skin, (.928, .790))
     out += [box(at + nor * .003, (.010, .046, .024), TIRE, .003, 1), box(at + nor * .010, (.012, .040, .018), AMBER, .004, 1)]
-    return out + panels() + arch(skin, OUT_F, IN_F, REACH_F) + arch(skin, OUT_B, IN_B, REACH_B) + flaps()
+    return out + panels() + arch(skin, OUT_F, IN_F, REACH_F) + arch(skin, OUT_B, IN_B, REACH_B)
 
 
 def filler(skin):
@@ -589,8 +607,8 @@ def wheel():
     t = .0925
     tire = [(.070, .188), (.083, .203), (t, .226), (t, .252), (.087, .272), (.075, .287), (.057, .2955), (.042, RADIUS), (.038, .292), (.014, .292), (.011, RADIUS)]
     parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[::-1]])], 24),
-             spin([(.0640, 0, None), (.0625, .0270, TIRE), (.0560, .0335, TIRE), (.0440, .0345, TIRE), (.0440, .0400, STEEL), (.0500, .0440, RIM), (.0510, .0700, RIM), (.0440, .0800, RIM), (.0380, .0900, RIM), (.0360, .1020, RIM)], 25), vents(.0360, .1020, .1440, 5, .42, RIM, .74),
-             spin([(.0360, .1440, None), (.0330, .1540, RIM), (.0400, .1610, RIM), (.0560, .1660, RIM), (.0600, .1770, RIM), (.0740, .1840, RIM), (.0740, .1940, RIM), (.0670, .1970, RIM), (-.0700, .1960, TRIM), (-.0700, 0, TRIM)], 25)]
+             spin([(.0640, 0, None), (.0625, .0270, TIRE), (.0560, .0335, TIRE), (.0440, .0345, TIRE), (.0440, .0400, STEEL), (.0500, .0440, RIM), (.0510, .0700, RIM), (.0440, .0800, RIM), (.0380, .0900, RIM), (.0360, .1020, RIM), (.0352, .1055, RIM)], 25), vents(.0360, .1020, .1440, 5, .42, RIM, .74),
+             spin([(.0352, .1406, None), (.0352, .1440, RIM), (.0330, .1540, RIM), (.0400, .1610, RIM), (.0560, .1660, RIM), (.0600, .1770, RIM), (.0740, .1840, RIM), (.0740, .1940, RIM), (.0670, .1970, RIM), (-.0700, .1960, TRIM), (-.0700, 0, TRIM)], 25)]
     for q in np.linspace(math.pi / 4, math.pi / 4 + math.tau, 4, False):
         parts.append(turned([(-.002, .0100), (.012, .0092), (.013, 0)], 6, STEEL, (.0505, .0550 * math.cos(q), .0550 * math.sin(q)), (1, 0, 0)))
     for o in parts:
@@ -599,9 +617,10 @@ def wheel():
 
 
 def interior(parts):
+    before = len(parts)
     cabin(parts, SEAT_AT, [math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6], .290, .918, .635)
-    # The floor of the shared cabin ends before the wheels.
-    for o in parts:
+    # The floor of the shared cabin ends before the wheels. Only what the line above has added: this pulled a corner of each mud flap 75 cm forward, right through the wheel.
+    for o in parts[before:]:
         for v in o.data.vertices:
             q = o.matrix_world @ v.co
             if q.y < -.915 and q.z < .335 and abs(q.x) < .640 and len(o.data.polygons) < 12:
@@ -660,6 +679,7 @@ def build():
     roof(parts, skin)
     rear(parts, skin)
     bumpers(parts)
+    parts += flaps()
     interior(parts)
     parts += mirrors(skin)
     parts = [o for o in parts if o]
