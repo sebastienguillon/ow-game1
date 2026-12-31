@@ -205,6 +205,7 @@ func _ready() -> void:
 	city_sounds.traffic = traffic
 	city_sounds.peds = peds
 	city_sounds.guests = guests
+	city_sounds.passengers = passengers
 	add_child(city_sounds)
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
@@ -518,6 +519,8 @@ func _set_focus(p: Vector3) -> void:
 		zoo.focus = p
 		zoo.hour = tod.hour
 		trains.focus = p
+		trains.tunnel.on_foot = vehicle == null
+		lamps.visible = trains.tunnel.dark < 1.0
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
 		for water in _river:
@@ -974,7 +977,7 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and ride.aboard()):
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside)):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 

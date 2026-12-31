@@ -32,6 +32,7 @@ const COMES_OUT := 14.0                   ## So long before a train arrives, tho
 const EVERY := 3                          ## They look where they go in every third tick only, and walk straight on in between.
 const FAR := 26.0                         ## From here on in every ninth, and they mind nobody.
 const STREET := 6.0                       ## The next footpath may be this far from the door of Passy (m).
+const CORRIDOR := 25.0                    ## Nobody walks through corridors further from the player than this (m): they begin and end where nobody sees it.
 
 enum { AWAY, GOES, WAITS, GETS_IN, ABOARD, MOVES, GETS_OUT, LINGERS }
 
@@ -51,6 +52,7 @@ class Someone:
 	var n := 0                            ## In `view`.
 	var state := AWAY
 	var side: Platform
+	var up: Up                            ## The way they take between platform and street.
 	var pos := Vector3.ZERO
 	var yaw := 0.0
 	var goal_yaw := 0.0
@@ -90,16 +92,22 @@ class Sitter:
 	var person: Person
 
 
+## The way from the street to the near end of a platform.
+class Up:
+	var points := PackedVector3Array()
+	var street := 0                       ## So many of them lie before the foot of the stairs.
+	var node := -1                        ## It begins at this point of ParisRoads.walk,
+	var fades := false                    ## or nowhere: people come and go along its first half, where nobody sees it.
+
+
 ## A platform.
 class Platform:
 	var line: RailLine
 	var station := 0
 	var direction := 0
 	var middle := Vector3.ZERO
-	var way_up := PackedVector3Array()    ## From the street to the near end of the platform.
-	var street := 0                       ## So many points of it lie before the foot of the stairs.
-	var node := -1                        ## The way begins at this point of ParisRoads.walk,
-	var fades := false                    ## or nowhere: people come and go along its first half, where nobody sees it.
+	var below := false                    ## Under the ground (UnderStation).
+	var ups: Array[Up] = []               ## The ways from the street: more than one where there are several stairs in it.
 	var doors: Array[Transform3D] = []    ## Of the train that stands there, all of its cars in turn: the edge of the platform before each door, looking at the train.
 	var benches: Array[Transform3D] = []  ## Where the hips are, looking at the track.
 	var taken := {}                       ## Bench -> Sitter.
@@ -514,11 +522,11 @@ func turn_round() -> void:
 func look_around() -> void:
 	var from := player.global_position if trains.ridden == null else trains.ridden.middle
 	for i in range(sides.size() - 1, -1, -1):
-		if sides[i].middle.distance_to(from) > STATION + 25.0:
+		if sides[i].middle.distance_to(from) > STATION + 25.0 or sides[i].below and not _is_built(sides[i].line, sides[i].station) and not _is_watched(sides[i]):
 			_close(sides[i])
 	for line in trains.lines:
 		for k in line.stations.size():
-			if line.station_open[k] == 0 or line.at(line.station_at[k], 0.0).distance_to(from) > STATION:
+			if line.station_open[k] == 0 or line.at(line.station_at[k], 0.0).distance_to(from) > STATION or line.station_open[k] == 2 and not _is_built(line, k):
 				continue
 			for direction in 2:
 				var there := false
@@ -538,17 +546,10 @@ func _open(line: RailLine, station: int, direction: int) -> Platform:
 	side.station = station
 	side.direction = direction
 	side.middle = line.at(line.station_at[station], line.track(direction) * 3.0)
+	side.below = line.station_open[station] == 2
 	var z := signf(line.track(direction))
-	side.way_up = RailStation.street(line, station, z)
-	side.street = side.way_up.size()
-	side.way_up.append_array(RailStation.way_up(line, station, z))
-	for k in side.street + 1:
-		var y := City.ground_height(side.way_up[k].x, side.way_up[k].z)
-		if k < side.street or absf(y - side.way_up[k].y) < 0.8:
-			side.way_up[k].y = y
-	if RailStation.has(line, station):
-		side.node = City.paris.roads.walk_node(side.way_up[0], 3.0) if RailStation.STREET[line.stations[station]][0] else -1
-		side.fades = side.node < 0
+	for k in UnderStation.layout(line, station).doors.size() if side.below else 1:
+		side.ups.append(_way(line, station, z, k))
 	var train := Trains.Train.new()
 	train.line = line
 	train.direction = direction
@@ -560,14 +561,63 @@ func _open(line: RailLine, station: int, direction: int) -> Platform:
 		var facing := Basis(Vector3.UP, atan2(-towards.x, -towards.z))
 		for d in TrainRide.DOORS:
 			side.doors.append(Transform3D(facing, f * Vector3(out * TrainRide.OUT, TrainRide.PLATFORM, d)))
-	if RailStation.has(line, station):
-		var p := RailStation.pen(line, station, Vector3.ZERO)
-		for q in RailStation.seats():
+	if side.below or RailStation.has(line, station):
+		var p := UnderStation.pen(line, station, Vector3.ZERO) if side.below else RailStation.pen(line, station, Vector3.ZERO)
+		for q in UnderStation.seats() if side.below else RailStation.seats():
 			if signf(q.y) == z:
 				var at := p.at(q.x, RailStation.LEVEL, q.y)
 				var look := p.at(q.x, RailStation.LEVEL, 0.0) - at
 				side.benches.append(Transform3D(Basis(Vector3.UP, atan2(-look.x, -look.z)), at))
 	return side
+
+
+## The way up to the street, by one of its stairs.
+func _way(line: RailLine, station: int, z: float, stairs: int) -> Up:
+	var out := Up.new()
+	var below := line.station_open[station] == 2
+	out.points = UnderStation.street(line, station, stairs) if below else RailStation.street(line, station, z)
+	out.street = out.points.size()
+	out.points.append_array(UnderStation.way_up(line, station, z, stairs) if below else RailStation.way_up(line, station, z))
+	for k in out.street + 1:
+		var y := City.ground_height(out.points[k].x, out.points[k].z)
+		if k < out.street or absf(y - out.points[k].y) < 0.8:
+			out.points[k].y = y
+	if below:
+		out.node = City.paris.roads.walk_node(out.points[0], 0.5) if out.street > 0 else -1
+		out.fades = out.node < 0
+	elif RailStation.has(line, station):
+		out.node = City.paris.roads.walk_node(out.points[0], 3.0) if RailStation.STREET[line.stations[station]][0] else -1
+		out.fades = out.node < 0
+	return out
+
+
+## Whether a station below the ground is there at the moment: RailTunnel has it built around the player only.
+func _is_built(line: RailLine, station: int) -> bool:
+	var t := trains.tunnel
+	return t.line == line and (t.under != null and t.under.station == station or t.below.x < line.station_at[station] and t.below.y > line.station_at[station])
+
+
+## Whether the player sees somebody who is on their way between this platform and the street.
+func _is_watched(side: Platform) -> bool:
+	for s in _all:
+		if s.side == side and (s.state == GOES or s.state == GETS_OUT or s.state == LINGERS) and _is_seen(s.pos):
+			return true
+	return false
+
+
+## Where somebody appears who comes from the street: there, or as far along the corridors as nobody can see it.
+func _begin(side: Platform, up: Up) -> int:
+	var k := _rng.randi() % (up.street / 2 + 1) if up.fades else 0
+	if side.below:
+		while k < up.points.size() - 2 and _is_far(up.points[k], up.points[k + 1]):
+			k += 1
+	return k
+
+
+## Whether the player is far away from a piece of a corridor and sees nobody at its end.
+func _is_far(a: Vector3, b: Vector3) -> bool:
+	var from := player.global_position
+	return Geometry3D.get_closest_point_to_segment(from, a, b).distance_to(from) > CORRIDOR and not _is_seen(b)
 
 
 func _close(side: Platform) -> void:
@@ -642,6 +692,7 @@ func _new(look := -1) -> Someone:
 			s.state = WAITS
 			view.dress(s.n, look if look >= 0 else _somebody())
 			s.side = null
+			s.up = null
 			s.train = null
 			s.place = -1
 			s.seat = -1
@@ -686,8 +737,8 @@ func _drop(s: Someone) -> void:
 ## A free place to wait at. More of them near the stairs than at the far end.
 func _spot(side: Platform) -> Vector3:
 	var best := Vector3.ZERO
-	var low := 2.5 if side.line.dug_at(side.line.station_at[side.station]) > 0.0 else 1.9
-	var foot := side.way_up[-1]
+	var low := 2.5 if side.below or side.line.dug_at(side.line.station_at[side.station]) > 0.0 else 1.9
+	var foot := side.ups[0].points[-1]
 	for again in 8:
 		var a := side.doors[_rng.randi() % side.doors.size()]
 		var b := side.doors[_rng.randi() % side.doors.size()]
@@ -722,17 +773,19 @@ func _wait_there(side: Platform) -> void:
 
 ## Somebody comes from the street, if nobody sees them appear there.
 func _comes_up(side: Platform) -> bool:
-	var first := _rng.randi() % (side.street / 2 + 1) if side.fades else 0
-	var from := side.way_up[first]
+	var up := side.ups[_rng.randi() % side.ups.size()]
+	var first := _begin(side, up)
+	var from := up.points[first]
 	if _is_seen(from):
 		return false
 	var s := _new()
 	if s == null:
 		return true
 	s.side = side
+	s.up = up
 	s.pos = from
 	s.state = GOES
-	s.path = side.way_up.slice(first)
+	s.path = up.points.slice(first)
 	s.path.append(_spot(side))
 	s.leg = 1
 	s.off = _rng.randf_range(-0.3, 0.3)
@@ -847,8 +900,9 @@ func _get_out(s: Someone, side: Platform) -> void:
 	s.leg = 1
 	s.outside = s.path.size()
 	s.path.append(door * Vector3(_rng.randf_range(-0.4, 0.4), 0.0, 0.8 + _rng.randf()))
-	for k in range(side.way_up.size() - 1, (_rng.randi() % (side.street / 2 + 1) if side.fades else 0) - 1, -1):
-		s.path.append(side.way_up[k])
+	s.up = side.ups[_rng.randi() % side.ups.size()]
+	for k in range(s.up.points.size() - 1, (_rng.randi() % (s.up.street / 2 + 1) if s.up.fades else 0) - 1, -1):
+		s.path.append(s.up.points[k])
 	s.off = _rng.randf_range(-0.3, 0.3)
 	s.pos = s.path[0]
 	s.yaw = s.turn + f.basis.get_euler().y
@@ -894,7 +948,7 @@ static func _next_open(side: Platform, count_: int) -> int:
 		i += 1 if side.direction == 0 else -1
 		if i < 0 or i >= side.line.stations.size():
 			return -1
-		if side.line.station_open[i] == 1:
+		if side.line.station_open[i] != 0:
 			count_ -= 1
 	return i
 
@@ -1015,6 +1069,9 @@ func _walk(s: Someone, delta: float, from: Vector3) -> void:
 		if s.leg >= s.path.size():
 			_arrive(s)
 			return
+		if s.state == GETS_OUT and s.side.below and s.leg > s.outside + 1 and _is_done(s):
+			_drop(s)
+			return
 	else:
 		step /= left
 		var y := move_toward(s.pos.y, lerpf(last.y, to.y, clampf((along + go) / maxf(long, 0.01), 0.0, 1.0)), 3.0 * delta)
@@ -1024,6 +1081,16 @@ func _walk(s: Someone, delta: float, from: Vector3) -> void:
 		s.heads = atan2(-step.x, -step.z)
 		s.yaw = lerp_angle(s.yaw, s.heads, 0.125)
 	_show(s, s.pace)
+
+
+## Whoever leaves is gone as soon as the rest of the way lies where nobody looks.
+func _is_done(s: Someone) -> bool:
+	if _is_seen(s.pos):
+		return false
+	for k in range(s.leg, s.path.size()):
+		if not _is_far(s.path[k - 1], s.path[k]):
+			return false
+	return true
 
 
 ## How far to the right somebody has to go around the player, or whoever stands in the way.
@@ -1066,9 +1133,9 @@ func _arrive(s: Someone) -> void:
 			if s.pos.distance_to(peds.focus) < peds.despawn_distance - 20.0:
 				var look := view.look_of(s.n)
 				var other := -1
-				if s.side.node >= 0:
-					other = (peds as ParisPeds).enter(s.side.node, s.pos, look, s.yaw)
-				elif not s.side.fades:
+				if s.up.node >= 0:
+					other = (peds as ParisPeds).enter(s.up.node, s.pos, look, s.yaw)
+				elif not s.up.fades:
 					other = peds.join(s.pos, look, s.yaw, s.pos, STREET)
 				if other < 0 and _is_seen(s.pos):
 					_walks(s, false)
@@ -1111,8 +1178,9 @@ func _make_room_aboard(s: Someone, delta: float, from: Vector3) -> void:
 func _give_skeletons() -> void:
 	_near.clear()
 	var from := camera.global_position if camera != null and camera.is_inside_tree() else player.global_position
+	var low := from.y - 7.5 if not trains.tunnel.inside and trains.ridden == null else -INF      # nobody sees the platforms from the street above
 	for s in _all:
-		if s.state != AWAY and s.pos.distance_squared_to(from) < 24.0 * 24.0:
+		if s.state != AWAY and s.pos.distance_squared_to(from) < 24.0 * 24.0 and s.pos.y > low:
 			_near.append(s.n)
 	view.choose_near_from(_near, _state, _pos, _stride, from)
 	for s in _all:

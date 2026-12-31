@@ -23,6 +23,7 @@ const SPARE := 6.0                        ## So much further away a car keeps it
 const OPENS := 0.7                        ## After it stands (s),
 const CLOSES := 3.2                       ## and before it leaves.
 const DOOR_TIME := 1.3
+const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
 const FIRST_NUMBER := 601                 ## On the front of the train in the first slot.
 
 var focus := Vector3.ZERO
@@ -54,7 +55,7 @@ class Train:
 	var s := 0.0                          ## Where its middle is along the line,
 	var middle := Vector3.ZERO            ## and in the city.
 	var speed := 0.0
-	var piece := -1                       ## The open air it runs through, or -1.
+	var piece := -1                       ## The open air it runs through, BELOW, or -1 where nobody sees it.
 	var in_service := false
 	var distance := INF
 	var open := 0.0                       ## How far its doors are open, 0 to 1.
@@ -114,6 +115,7 @@ func _ready() -> void:
 	for train in trains:
 		_look_up(train)
 	sounds = TrainSounds.new()
+	sounds.of = self
 	sounds.trains = trains
 	sounds.name = "Sounds"
 	add_child(sounds)
@@ -134,21 +136,22 @@ func skip(seconds: float) -> void:
 		if train.piece >= 0 or train == ridden:
 			_hide(train)
 	clock += seconds
+	if ridden != null:
+		_look_up(ridden)
+		tunnel.build_now(ridden.line, ridden.s)      # before the others look whether they are in it
 	for train in trains:
 		_look_up(train)
 		if train.piece >= 0 and train.in_service or train == ridden:
 			_draw(train)
 	for b in _all:
 		b.flush()
-	if ridden != null:
-		tunnel.build_now(ridden.line, ridden.s)
 
 
-## The train that comes next to a station in the open air, or stands there with its doors open: null if there is none, and then how many seconds from now it arrives.
+## The train that comes next to a station, or stands there with its doors open: null if there is none, and then how many seconds from now it arrives.
 func next_at(line: RailLine, station: int, direction: int) -> Array:
 	var stop := line.stop(direction, station)
 	var whole := 2.0 * (line.ride + line.turn)
-	var piece := line.open_at(line.station_at[station])
+	var piece := piece_at(line, line.station_at[station])
 	var best: Train = null
 	var soon := INF
 	for train in trains:
@@ -233,20 +236,43 @@ func _look_up(train: Train) -> void:
 	var piece := -1
 	if train.t >= 0.0:
 		train.s = line.where(train.direction, train.t)
-		piece = line.open_at(train.s)
+		piece = piece_at(line, train.s)
 	if piece == train.piece:
 		return
-	if train == ridden:
-		train.piece = piece
-		return
-	if train.in_service and train.piece >= 0:
+	var there := train.piece >= 0
+	if train != ridden and there and train.in_service and piece < 0:
 		_hide(train)
 	train.piece = piece
-	if piece >= 0:
+	if piece >= 0 and not there and train != ridden:
 		train.in_service = _runs(train.slot, share(hour))
 		train.distance = 0.0
 		train.full = Passengers.level(hour)
 		train.trip += 1
+
+
+## The piece in the open air that a train is in whose middle is there, BELOW, or -1.
+func piece_at(line: RailLine, s: float) -> int:
+	var piece := line.open_at(s)
+	if piece < 0 and tunnel != null and tunnel.line == line and s > tunnel.below.x - 0.5 * line.train_long and s < tunnel.below.y + 0.5 * line.train_long:
+		return BELOW
+	return piece
+
+
+## From where to where a train may be seen: a stretch in the open air, with the tunnel around the player if that goes on from it.
+func room_of(train: Train) -> Vector2:
+	var line := train.line
+	if train == ridden:
+		return Vector2(-INF, INF)
+	var there := tunnel != null and tunnel.line == line and tunnel.below.y > tunnel.below.x
+	var out := tunnel.below if train.piece == BELOW else line.open_air[train.piece]
+	if there:
+		for again in 2:
+			if tunnel.below.x < out.y + 1.0 and tunnel.below.y > out.x - 1.0:
+				out = Vector2(minf(out.x, tunnel.below.x), maxf(out.y, tunnel.below.y))
+			for piece in line.open_air:
+				if piece.x < out.y + 1.0 and piece.y > out.x - 1.0:
+					out = Vector2(minf(out.x, piece.x), maxf(out.y, piece.y))
+	return out
 
 
 static func _runs(slot: int, much: float) -> bool:
@@ -262,7 +288,7 @@ func _draw(train: Train) -> void:
 	var line := train.line
 	var way := 1.0 if train.direction == 0 else -1.0
 	var off := line.track(train.direction)
-	var room := line.open_air[train.piece] if train != ridden else Vector2(-INF, INF)
+	var room := room_of(train)
 	train.speed = line.speed(train.direction, train.t)
 	train.middle = line.at(train.s, off)
 	train.distance = train.middle.distance_to(focus)
@@ -338,7 +364,7 @@ static func door_side(train: Train, c: int) -> float:
 func _doors(train: Train) -> float:
 	var station := train.line.next_station(train.direction, train.t)
 	if station < 0 or train.line.station_open[station] == 0:
-		return 0.0                        # those below ground are not built yet
+		return 0.0                        # it is shut
 	var stop := train.line.stop(train.direction, station)
 	return smoothstep(0.0, 1.0, minf(train.t - stop.x - OPENS, stop.y - CLOSES + DOOR_TIME - train.t) / DOOR_TIME)
 

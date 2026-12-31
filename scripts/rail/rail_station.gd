@@ -837,7 +837,7 @@ static func _fit_hall(p: RailPen, turned: bool, title: String, mb: MeshBuilder) 
 static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out: Array) -> void:
 	for line in lines:
 		for i in line.stations.size():
-			if line.station_open[i] == 0:
+			if line.station_open[i] != 1:
 				continue
 			var middle := line.at(line.station_at[i], 0.0)
 			if Vector2(middle.x - from.x, middle.z - from.z).length() > reach + 65.0 or from.y < middle.y + FLOOR - 1.0 or from.y > middle.y + 9.0:
@@ -860,7 +860,7 @@ static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float
 static func room(line: RailLine, s: float) -> Vector2:
 	for i in line.stations.size():
 		var x := s - line.station_at[i]
-		if absf(x) > 75.0 or line.station_open[i] == 0:
+		if absf(x) > 75.0 or line.station_open[i] != 1:
 			continue
 		if not has(line, i):
 			return Vector2(8.4, 1.4) if absf(x) < 40.5 else RailBed.DECK

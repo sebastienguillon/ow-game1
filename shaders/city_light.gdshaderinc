@@ -79,8 +79,8 @@ float city_covered(vec3 p) {
 	return m.r > 0.0 || m.g > 0.2 ? smoothstep(-2.5, -3.5, p.y) * smoothstep(0.2, 0.9, c * 0.25) : 0.0;
 }
 
-// The lamps in there burn day and night.
-const vec3 CITY_TUNNEL = vec3(0.30, 0.205, 0.115);
+// The lamps in there burn day and night: the brown light of a road tunnel, or that of the tubes in a station below ground (RailTunnel).
+global uniform vec3 city_tunnel;
 
 // At night, lamps and windows brighten the streets a little, less and less with the height.
 vec3 city_glow(float y) {
@@ -229,7 +229,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 	float cl_c = cl_p.y < -2.5 && city_ground_area.z > 0.0 ? city_covered(cl_p) : 0.0; \
 	cl_sky *= 1.0 - cl_c; \
 	cl_sun *= 1.0 - cl_c; \
-	vec3 cl_i = city_irradiance(cl_p, cl_sky, cl_sun, cl_n) + CITY_TUNNEL * cl_c * (0.8 + 0.2 * cl_n.y); \
+	vec3 cl_i = city_irradiance(cl_p, cl_sky, cl_sun, cl_n) + city_tunnel * cl_c * (0.8 + 0.2 * cl_n.y); \
 	if (city_lamps.w > 0.0) { \
 		cl_i += city_lamp_light(cl_p, cl_n) * (1.0 - cl_c); \
 	} \
@@ -251,7 +251,7 @@ vec3 city_mirror(vec3 p, vec3 n, vec3 d, float bend) {
 		AO_LIGHT_AFFECT = 1.0; \
 	} \
 	IRRADIANCE = vec4(cl_i, 1.0); \
-	RADIANCE = vec4(mix(cl_r, CITY_TUNNEL * 0.6, cl_c), 1.0);
+	RADIANCE = vec4(mix(cl_r, city_tunnel * 0.6, cl_c), 1.0);
 
 #define CITY_LIGHT { \
 	CITY_LIGHT_START \

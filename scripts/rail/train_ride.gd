@@ -1,6 +1,6 @@
 class_name TrainRide
 extends Node
-## Riding a train: the player walks in where the doors stand open, walks about or sits down, looks out, and gets off at any station in the open air.
+## Riding a train: the player walks in where the doors stand open, walks about or sits down, looks out, and gets off at any station that is open.
 ##
 ## No train has a body for the physics. Aboard, the player is a place in a car's own axes (`at`: x to its right, y above the rails, z towards its rear), and moves there among a few rectangles:
 ## walls, benches, poles. That costs next to nothing, and no bend, bump or tunnel can throw them out. Whoever is not aboard is kept out of the trains the same way: pushed back onto the platform,
@@ -293,7 +293,7 @@ func catch_up() -> void:
 
 ## Whether the player's car runs under the open sky, clear of the tunnels.
 func in_the_open() -> bool:
-	if train.piece < 0:
+	if train.piece < 0 or train.piece == Trains.BELOW:
 		return false
 	var s := place_of(train, car)
 	for m in train.line.mouths:
@@ -321,18 +321,18 @@ func next_stop() -> Dictionary:
 		for k in n:
 			var i := k if d == 0 else n - 1 - k
 			var arrives := line.stop(d, i).x
-			if line.station_open[i] == 1 and (turned == 1 or arrives > train.t + 5.0):
+			if line.station_open[i] != 0 and (turned == 1 or arrives > train.t + 5.0):
 				return {"station": i, "direction": d, "at": arrives, "wait": arrives - train.t + (line.ride + line.turn if turned == 1 else 0.0)}
 	return {}
 
 
-## After every stop: what comes next. The stations below ground are not built yet.
+## After every stop: what comes next.
 func _tell() -> void:
 	var i := train.line.next_station(train.direction, train.t)
 	if i < 0 or i == _told or train.t < 0.0:
 		return
 	_told = i
-	game.hud.tell("Prochaine station : %s%s" % [train.line.stations[i], "" if train.line.station_open[i] == 1 else " (fermée pour travaux)"])
+	game.hud.tell("Prochaine station : %s%s" % [train.line.stations[i], "" if train.line.station_open[i] != 0 else " (fermée pour travaux)"])
 
 
 ## What the keys do right now, or "".

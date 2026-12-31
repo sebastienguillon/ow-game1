@@ -5,7 +5,7 @@
 So far line 6 of the metro. A line is one path from end to end, in the middle between its two tracks, with the height of the rails:
 - in the open air the one that metro.py draws the viaducts along, point for point, or the wheels would leave the rails;
 - in the tunnels the line of Île-de-France Mobilités (a point every 25 to 60 m, drawn for maps), led over into the other and rounded. Nobody publishes the
-  heights there: for now the tunnels lie DEEP below the street.
+  heights there: the tunnels lie DEEP below the street, so that a hall fits between them and the stairs in the sidewalk, and their stations are level.
 For each direction there is a timetable: where the middle of a train is after so many seconds, with the stops. The game only looks it up, so a train costs the same
 wherever it is, and every train of a line does the same as the one before it.
 
@@ -13,9 +13,12 @@ Where a line leaves the open air there is a mouth: `front` looks for the place w
 with a black end, in which the trains vanish. It also digs out the floor of the cuttings (`dug`): the scan has the roofs of the station at Saint-Jacques for the ground there, up
 to 2.2 m above the rails, and slopes before every mouth.
 
+`doors` are the stairs in the sidewalks (metro_entrances.py) around each station below the ground, measured on the finished map: scripts/rail/under_station.gd goes on from there.
+
 To add a line, add it to LINES. A railway would keep left (`side`), and may end at the edge of the map.
 """
 import json
+import math
 import os
 import time
 
@@ -24,20 +27,25 @@ import shapely
 from shapely.geometry import LineString, Point
 
 import metro
+import metro_entrances as ME
+import packed
 import sources
 from walks import Ground
 
 STEP = .5                   # The timetable has a line for each so many seconds.
 FILL = 5.0                  # From point to point in the tunnels (m).
 OVER = 120.0                # So much room has one path to go over into the other (m).
-DEEP = 6.5                  # How far the rails lie below the street in a tunnel (m),
+DEEP = 8.4                  # How far the rails lie below the street in a tunnel (m): the stairs in the sidewalk go down 3.3 m, and the tunnel below their hall needs 5,
 BEYOND = 60.0                # The path goes on so far behind the last station (m).
 STEEP = .04                 # and the steepest slope on the way there.
+LEVEL = 45.0                # In a station below the ground they are level so far from its middle (m),
+BENDS = 5.0                 # and go over into a slope along so many metres.
 DEPTH = 22.0                # How far one sees into a tunnel (m).
 ROOM = 4.2                  # From the rails to the street above a mouth, at least (m).
 HALF, WIDE = 4.3, 7.9       # What is dug out of a cutting: from its middle to the side, and where there are platforms (m).
 BESIDE = (30, 90)           # Around each end of a station in the open air the game wants to know how high the street lies: from here to there, from its middle (m),
 ASIDE = (-6, 0, 6)          # and so far to the left of the line.
+REACH = 190.0               # Stairs further away than this belong to another line's station of the same name (m).
 ALONG = 48.7                # The wide part of a cutting reaches so far from the middle of the platforms: their stairs end there, below the house (m).
 
 
@@ -45,17 +53,18 @@ class Way:
     """name: as the open data calls it. track: metro.LINES with its pieces in the open air. side: where a train runs, seen in its direction (-1: on the right),
     apart: from the middle of the line to that of a track (m). long: a train, over its couplings (m). fast: its top speed (m/s). pull, brake: m/s². lean: the most
     it takes in a bend (m/s²). stay: the time in a station. turn: the time at an end of the line until it leaves again (s).
+    moved: stations below the ground that lie so far further along than the open data says (m), clear of a mouth.
     ours: stations in the open air that the game draws and not metro.py: the middle of the platforms (x and z in the game), so far before the first piece of `track` that the rails
     lie level (m), and half the width of what is dug out."""
 
-    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, ours=()):
+    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), ours=()):
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
-        self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.ours = fast, pull, brake, lean, stay, turn, dict(ours)
+        self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(ours)
 
 
 LINES = {
     # The MP 73: 75 m, on rubber tyres. Its line begins at the Étoile. There and back it takes 70 minutes.
-    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], ours={"Passy": (-4394.86, -364.67, 48.0, 7.7)}),
+    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], moved={"Pasteur": 23.0}, ours={"Passy": (-4394.86, -364.67, 48.0, 7.7)}),
 }
 NAMES = {"La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile"}
 
@@ -125,6 +134,7 @@ def path_of(way, ground):
         more = flat[end] + d / np.hypot(*d) * BEYOND
         flat = np.vstack([more, flat] if end == 0 else [flat, more])
     line = LineString(flat)
+    stations = [(name, *line.interpolate(line.project(Point(x, y)) + way.moved[name]).coords[0]) if name in way.moved else (name, x, y) for name, x, y in stations]
     pieces = []
     for part in way.track:
         if part.tracks is None:
@@ -155,12 +165,22 @@ def path_of(way, ground):
         z = np.interp(lead, lead[~np.isnan(z)], z[~np.isnan(z)]) - DEEP
         soft = np.exp(-(np.subtract.outer(lead, lead) / 60) ** 2 / 2)
         z = soft @ z / soft.sum(axis=1)
+        # From place to place it may rise and fall by STEEP for each metre between them, but not for those in a station.
+        here = LineString(q)
+        halts = [here.project(Point(x, y)) for _, x, y in stations if here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
+        slopes = lambda at: at - sum(np.clip(at - p + LEVEL, 0, 2 * LEVEL) for p in halts)
+        free = slopes(lead)
+        z = (z[None] + STEEP * np.abs(free[:, None] - free[None])).min(axis=1)
         if before:
-            z = np.clip(z, before[2][-1, 2] - STEEP * lead, before[2][-1, 2] + STEEP * lead)
+            z = np.clip(z, before[2][-1, 2] - STEEP * (free - free[0]), before[2][-1, 2] + STEEP * (free - free[0]))
         if after:
             level = max((q[2] for q in way.ours.values()), default=0) if not before else 0
-            far = np.maximum(lead[-1] - lead - level, 0)
+            far = np.maximum(free[-1] - free - level, 0)
             z = np.clip(z, after[2][0, 2] - STEEP * far, after[2][0, 2] + STEEP * far)
+        soft = np.exp(-(np.subtract.outer(lead, lead) / BENDS) ** 2 / 2)
+        soft[[0, -1]] = 0
+        soft[0, 0] = soft[-1, -1] = 1
+        z = soft @ z / soft.sum(axis=1)
         out.append(np.column_stack([q, z])[1 if before else 0:-1 if after else None])
         if after:
             out.append(after[2])
@@ -223,6 +243,37 @@ def beside(c, s, stops, ground):
     return np.ravel(out)
 
 
+def doors(c, s, stops, OUT):
+    """The stairs in the sidewalks around the stations below the ground: DOOR numbers for each, from the finished map. The number of the station, the middle of the first step (x, z in the game), the way
+    down (x, z), the height of the corridor's floor, that of its ceiling, half its width, how far from the first step it ends at a wall, and half the width of the gate in that."""
+    out, chunks = [], {}
+    far = lambda i, x, z: math.hypot(np.interp(stops[i][0], s, c[:, 0]) - 652000 - x, 6861800 - np.interp(stops[i][0], s, c[:, 1]) - z)
+    for e in ME.everyone():
+        x, z = e.o[0] - 652000, 6861800 - e.o[1]
+        i = min(range(len(stops)), key=lambda i: far(i, x, z))
+        if stops[i][2] or far(i, x, z) > REACH:
+            continue
+        down, right = np.array([e.d[0], -e.d[1]]), np.array([e.r[0], -e.r[1]])
+        faces = []
+        for key in {(math.floor((x + a) / 200), math.floor((z + b) / 200)) for a in (-13, 13) for b in (-13, 13)}:
+            if key not in chunks:
+                path = os.path.join(OUT, "chunk_%d_%d.bin" % key)
+                chunks[key] = np.zeros((0, 3, 3))
+                if os.path.exists(path):
+                    chunks[key] = packed.read(path)["hit"].reshape(-1, 3, 3).astype(float) + [key[0] * 200, 0, key[1] * 200]
+            faces.append(chunks[key])
+        p = np.concatenate(faces).reshape(-1, 3)
+        u, v = (p[:, [0, 2]] - [x, z]) @ down, (p[:, [0, 2]] - [x, z]) @ right
+        p, u, v = (a[(u > e.long) & (u < 18) & (np.abs(v) < e.inner + .02)] for a in (p, u, v))
+        if not len(p):
+            print("  WARNING: no corridor below the stairs of %s at %.0f, %.0f" % (e.station, x, z))
+            continue
+        end = u.max()
+        wall = p[u > end - .01, 1]
+        out.append([i, x, z, *down, wall.min(), wall.max(), np.abs(v).max(), end, min(np.abs(v).max() - .12, 1.35)])
+    return np.array(sorted(out, key=lambda q: q[0]))
+
+
 def bends(c, s, step=1.0):
     """How tight the line is every `step` metres: 1 / radius, seen over 20 m, because its points are as far apart."""
     at = np.arange(0, s[-1] + step, step)
@@ -279,15 +330,17 @@ def make(OUT, write, log=print):
         sources.look_at(None)
         there = timetable(way, c, s, stops)
         back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
+        entrances = doors(c, s, stops, OUT)
         everything[name] = {"x": ("vector3", np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
-            "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)),
+            "doors": ("float", np.ravel(entrances)), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)),
             "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, way.turn]),
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
             % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1]) / 60, (back[2][-1, 1]) / 60, there[1].max() * 3.6, climb.max() * 100))
+        log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({q[0] for q in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
     write("rails.bin", everything)
 

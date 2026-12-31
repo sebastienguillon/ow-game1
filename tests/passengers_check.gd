@@ -318,6 +318,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 	var roads := City.paris.roads
 	var wrong := []
 	var joined := 0
+	var ways := 0
 	var longest := 0.0
 	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
 	w.peds.clear()
@@ -327,54 +328,68 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 		for direction in 2:
 			var side := people._open(line, i, direction)
 			side.soon = 10.0              # nobody sits down on a bench
-			var title := "%s %d" % [line.stations[i], direction]
-			var last := side.way_up[0]
-			for k in side.street + 1:
-				var p := side.way_up[k]
-				if absf(p.y - last.y) > 0.9:
-					wrong.append("%s: a step of %.1f m" % [title, p.y - last.y])
-				last = p
-				if side.node >= 0 and k == 0:
-					continue              # the end of a crosswalk lies at the curb
-				for l in roads.lanes_near(p, 12.0):
-					for n in range(roads.lane_at[l], roads.lane_at[l + 1] - 1):
-						if Geometry3D.get_closest_point_to_segment(p, roads.lane_points[n], roads.lane_points[n + 1]).distance_to(p) < 2.0:
-							wrong.append("%s: point %d lies in a lane" % [title, k])
-							break
-			if side.node < 0 and not side.fades and line.stations[i] != "Passy":
-				wrong.append("%s ends nowhere" % title)
-			# One gets out, and another comes.
-			var train := Trains.Train.new()
-			train.line = line
-			train.direction = direction
-			train.s = line.station_at[i]
-			train.open = 1.0
-			var out := people._new()
-			out.train = train
-			out.car = 1
-			out.at = Passengers.stand_of(6, Trains.door_side(train, 1))
-			people._get_out(out, side)
-			people._comes_up(side)
-			var up: Passengers.Someone = null
-			for x in people._all:
-				up = x if x.state == Passengers.GOES else up
-			var alive := w.peds.alive
-			var ticks := 0
-			while ticks < 150 * 60 and (out.state == Passengers.GETS_OUT or up.state == Passengers.GOES):
-				ticks += 1
-				people._tick += 1
+			var all := side.ups
+			for up_: Passengers.Up in all:
+				ways += 1
+				side.ups = [up_]
+				var title := "%s %d by stairs %d" % [line.stations[i], direction, all.find(up_)]
+				var last := up_.points[0]
+				for k in up_.street + 1:
+					var p := up_.points[k]
+					if absf(p.y - last.y) > 0.9:
+						wrong.append("%s: a step of %.1f m" % [title, p.y - last.y])
+					last = p
+					if up_.node >= 0 and k == 0:
+						continue              # the end of a crosswalk lies at the curb
+					for l in roads.lanes_near(p, 12.0):
+						for n in range(roads.lane_at[l], roads.lane_at[l + 1] - 1):
+							if Geometry3D.get_closest_point_to_segment(p, roads.lane_points[n], roads.lane_points[n + 1]).distance_to(p) < 2.0:
+								wrong.append("%s: point %d lies in a lane" % [title, k])
+								break
+				if up_.node < 0 and not up_.fades and line.stations[i] != "Passy":
+					wrong.append("%s ends nowhere" % title)
+				# One gets out, and another comes.
+				var train := Trains.Train.new()
+				train.line = line
+				train.direction = direction
+				train.s = line.station_at[i]
+				train.open = 1.0
+				var out := people._new()
+				out.train = train
+				out.car = 1
+				out.at = Passengers.stand_of(6, Trains.door_side(train, 1))
+				people._get_out(out, side)
+				# Whoever leaves a station below ground is dropped where nobody sees it: here somebody looks.
+				var from := w.player.global_position
+				people._comes_up(side)
+				var up: Passengers.Someone = null
+				for x in people._all:
+					up = x if x.state == Passengers.GOES else up
+				if side.below:
+					up.path = up_.points.duplicate()
+					up.path.append(people._spot(side))
+					up.pos = up.path[0]
+					up.leg = 1
+				var alive := w.peds.alive
+				var ticks := 0
+				while ticks < 220 * 60 and (out.state == Passengers.GETS_OUT or up.state == Passengers.GOES):
+					ticks += 1
+					people._tick += 1
+					for x: Passengers.Someone in [out, up]:
+						if x.state in [Passengers.GETS_OUT, Passengers.GOES]:
+							w.peds.focus = x.pos
+							if side.below:
+								w.player.global_position = x.pos + Vector3(0.0, 0.0, 6.0)
+							people._go_on(x, DT, w.player.global_position)
+				w.player.global_position = from
+				longest = maxf(longest, ticks * DT)
+				if up.state != Passengers.WAITS or absf(up.pos.y - side.middle.y - RailStation.LEVEL) > 0.5:
+					wrong.append("%s: nobody gets to the platform (%d)" % [title, up.state])
+				if out.state != Passengers.AWAY or w.peds.alive != alive + (0 if up_.fades else 1):
+					wrong.append("%s: nobody gets to the street (%d, %d more there)" % [title, out.state, w.peds.alive - alive])
+				joined += w.peds.alive - alive
 				for x: Passengers.Someone in [out, up]:
-					if x.state in [Passengers.GETS_OUT, Passengers.GOES]:
-						w.peds.focus = x.pos
-						people._go_on(x, DT, w.player.global_position)
-			longest = maxf(longest, ticks * DT)
-			if up.state != Passengers.WAITS or absf(up.pos.y - side.middle.y - RailStation.LEVEL) > 0.5:
-				wrong.append("%s: nobody gets up to the platform (%d)" % [title, up.state])
-			if out.state != Passengers.AWAY or w.peds.alive != alive + (0 if side.fades else 1):
-				wrong.append("%s: nobody gets down to the street (%d, %d more there)" % [title, out.state, w.peds.alive - alive])
-			joined += w.peds.alive - alive
-			for x: Passengers.Someone in [out, up]:
-				if x.state != Passengers.AWAY:
-					people._drop(x)
+					if x.state != Passengers.AWAY:
+						people._drop(x)
 	w.peds.clear()
-	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of 24 ways the crowd takes them over (wrong: %s)" % [longest, joined, wrong])
+	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
