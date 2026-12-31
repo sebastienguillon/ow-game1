@@ -1,12 +1,5 @@
 # Fixes
 
-- **Telephone booths on the ring road** (noticed on 2026-12-30, by the owner too). 33 of the 3,905 stand beside a lane of the ring road, a slip road or a motorway, at its height and with no street within 14 m. 21 of them are within 6 m of the middle of
-  a lane, on the hard shoulder or right behind it, where nobody can walk. One is in the covered piece before the Porte Dauphine, beside the Ferrari of the drive at dawn: (-5533, -1587). Others to look at (x, z): (-6212, -531), (-5133, -2185), (141, -5155), (2787, -5105),
-  (5022, -680), (3056, 2881), (-4038, 2933).
-  - `tools/paris/phones.py` never asks `lane_fast` in `roads.bin`, so to all appearances the strip beside a fast road counts as a sidewalk like any other. Leave out every place whose nearest lane at the same height is a fast one, and run the script again (8 minutes, only `phones.bin` changes).
-    A booth on a street that crosses above the ring road is right where it is: compare the heights, or some twenty good ones go too.
-  - Give the test `_look_at_booths` the same rule, so that they don't come back with the next bake. The booth of the film (`FILM`) must stay where it is.
-
 - **Turns that clip the corner of a sidewalk** (measured on 2026-12-31, with a car's three tracks along every ordinary lane and turn). At 32 places one side climbs a step of more than 22 cm (up to 39), most of them on turns. The highest, in the game's x and z:
   (-4888, -5024) 39 cm, (-3243, -4225), (712, -3382), (-4876, -2589), (4716, -4503), (-1515, 3795), (5059, 936), (4616, -2769), (1016, 4284). Lead the turn around the corner (`COSTS` or `MOVED` in `tools/paris/clear_lanes.py`), or cut the corner back with a piece of roadway (`PLACES` in `across.py`).
 

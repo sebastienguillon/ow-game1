@@ -8,7 +8,8 @@ the question here. What is known goes into KNOWN: booths in films, in photos of 
 at metro stations, railway stations, post offices, town halls, hospitals, markets and squares, whose places come from BD TOPO (phone_places.txt).
 Then the gaps along the streets are filled until nobody has far to walk.
 
-Every one of them is put on a sidewalk 40 to 95 cm from the curb, square to it, clear of footpaths, trees, lamps, crossings, gates and parked cars. All of that is read from the finished map,
+Every one of them is put on a sidewalk 40 to 95 cm from the curb, square to it, clear of footpaths, trees, lamps, crossings, gates and parked cars, and never beside the ring road, its slip roads or
+a motorway (beside_fast). What chance decides about a booth comes from its own place, so a change to the map moves the booths there and not a third of all. All of that is read from the finished map,
 so run this again after every bake and after every change to roads.bin.
 """
 import concurrent.futures
@@ -69,6 +70,8 @@ TREE, WALL, LANE, CROSSING = 1.3, 1.25, 2.1, 3.0          # and how far it stays
 STEEP = .11                   # the most that the ground may rise from corner to corner (m)
 SAME = .10                    # so close the height to stand on must be: otherwise there is a wall beside the booth, or a bridge above it
 SUNK = .03                    # so deep the sidewalk may lie over the foot of a booth at its highest corner
+LEVEL = 2.5                   # a road further above or below than this passes over or under the place, and not beside it (m)
+AROUND = 40.0                 # so far away one looks for the nearest road
 
 
 # --- The places -----------------------------------------------------------------------------------
@@ -385,6 +388,33 @@ def find(key):
     return np.column_stack([p[:, 0], y, p[:, 1], way, curb[z, x], *more])[ok]
 
 
+def beside_fast(p):
+    """Which of these places (x, y, z) have the ring road, a slip road or a motorway as the nearest road at their height. What the survey calls a sidewalk there is the hard shoulder,
+    or a strip behind the parapet: nobody gets there on foot. On a street that passes above or below such a road a booth is fine."""
+    r = read(os.path.join(OUT, "roads.bin"))
+    points, at = r["lane_points"].reshape(-1, 3), r["lane_at"]
+    lane = np.repeat(np.arange(len(at) - 1), np.diff(at))
+    on = np.flatnonzero(lane[:-1] == lane[1:])
+    fast = np.frombuffer(bytes(r["lane_fast"]), np.uint8)[lane[on]] > 0
+
+    def nearest(p, own):
+        a, way = points[own], points[own + 1] - points[own]
+        flat = p[:, [0, 2]]
+        i, j = shapely.STRtree(shapely.linestrings(np.stack([a, a + way], axis=1)[..., [0, 2]])).query(shapely.points(flat), predicate="dwithin", distance=AROUND)
+        a, way = a[j], way[j]
+        t = np.clip(((flat[i] - a[:, [0, 2]]) * way[:, [0, 2]]).sum(axis=1) / np.maximum((way[:, [0, 2]] ** 2).sum(axis=1), 1e-9), 0, 1)
+        q = a + way * t[:, None]
+        level = np.abs(q[:, 1] - p[i, 1]) < LEVEL
+        gap = np.full(len(p), np.inf)
+        np.minimum.at(gap, i[level], np.hypot(*(flat[i] - q[:, [0, 2]])[level].T))
+        return gap
+    gap = nearest(p, on[fast])
+    some = np.flatnonzero(gap < np.inf)
+    out = np.zeros(len(p), bool)
+    out[some] = gap[some] < nearest(p[some], on[~fast])
+    return out
+
+
 # --- Which of them --------------------------------------------------------------------------------
 
 APART = 45.0                  # between two places, at least (m)
@@ -394,9 +424,21 @@ FAR_CALLS = {"station": .9, "post": .5}          # how many of them have the gre
 REACH = {"metro": 70.0, "station": 110.0, "post": 70.0, "town_hall": 90.0, "hospital": 110.0, "market": 80.0, "place": 60.0, "square": 60.0, "esplanade": 80.0, "parvis": 60.0}
 
 
+def chance(x, z):
+    """Three numbers from 0 to 1 for each place, which depend on nothing but the place."""
+    n = (np.round(np.atleast_1d(x) * 4).astype(np.int64) + 100000 << 20 | np.round(np.atleast_1d(z) * 4).astype(np.int64) + 100000).astype(np.uint64)
+    out = []
+    for k in (1984, 1985, 1986):          # splitmix64
+        v = n * np.uint64(3) + np.uint64(k * 0x9E3779B97F4A7C15 % 2 ** 64)
+        v = (v ^ v >> np.uint64(30)) * np.uint64(0xBF58476D1CE4E5B9)
+        v = (v ^ v >> np.uint64(27)) * np.uint64(0x94D049BB133111EB)
+        out.append((v ^ v >> np.uint64(31)) / 2.0 ** 64)
+    return np.stack(out, axis=1)
+
+
 def choose(c, log):
     """c: the rows of find(). Returns x, y, z, yaw and telephone of every booth."""
-    rng = np.random.default_rng(1984)
+    luck = chance(c[:, 0], c[:, 2])          # whether a place is taken, which way the door leads, which telephone
     tree = cKDTree(c[:, [0, 2]])
     out, spots, count = [], [], {}
     taken = np.zeros(len(c), bool)
@@ -405,10 +447,10 @@ def choose(c, log):
         """Puts a row there. The door of a single one leads along the street or away from it, those of a row away from it."""
         x, y, z, wx, wz = c[i, :5]
         left, right = c[i, 6:8].astype(int)
-        turn = rng.random()
+        turn = luck[i, 1]
         front = (-wx, -wz) if many > 1 or turn > .8 else (-wz, wx) if turn < .4 else (wz, -wx)
         if kind is None:
-            kind = GREY if rng.random() < FAR_CALLS.get(why, .25) else BLUE
+            kind = GREY if luck[i, 2] < FAR_CALLS.get(why, .25) else BLUE
         right = min(right, many - 1)
         for k in range(-min(left, many - 1 - right), right + 1):
             q = x - wz * NEXT * k, z + wx * NEXT * k
@@ -444,7 +486,7 @@ def choose(c, log):
     missed = 0
     for what, x, z, size, name in sites:
         reach = REACH[what] + size * .5
-        many = MOST if what == "station" else 2 if what == "post" or what in ("place", "esplanade") and size > 110 or rng.random() < {"metro": .35, "town_hall": .5, "hospital": .5, "market": .5}.get(what, 0.0) else 1
+        many = MOST if what == "station" else 2 if what == "post" or what in ("place", "esplanade") and size > 110 or chance(x, z)[0, 0] < {"metro": .35, "town_hall": .5, "hospital": .5, "market": .5}.get(what, 0.0) else 1
         i = near(x, z, reach, size * .35, many)
         if i is not None:
             stand(i, what, many)
@@ -461,7 +503,7 @@ def choose(c, log):
     roads = read(os.path.join(OUT, "roads.bin"))
     p = roads["lane_points"].reshape(-1, 3)[:, [0, 2]]
     busy = np.array([len(q) for q in cKDTree(p[::2]).query_ball_point(c[:, [0, 2]], 22.0)])           # wide streets and corners first
-    score = rng.random(len(c)) + np.minimum(busy / 30.0, 1.0)
+    score = luck[:, 0] + np.minimum(busy / 30.0, 1.0)
     placed = np.array(spots)
     grid = {}
     cell = lambda q: (int(q[0] // 125), int(q[1] // 125))
@@ -485,6 +527,9 @@ def make(out, write, log=print):
     keys = sorted(whole().chunks)
     with concurrent.futures.ProcessPoolExecutor(int(os.environ.get("BAKE_SHEETS", 3))) as pool:
         rows = np.concatenate(list(pool.map(find, keys, chunksize=60)))
+    fast = beside_fast(rows[:, :3])
+    log("  %d of %d places left out: they lie beside the ring road, a slip road or a motorway" % (fast.sum(), len(rows)))
+    rows = rows[~fast]
     booths = choose(rows, log)
     # By chunk, so that the game finds them.
     k = np.floor(booths[:, [0, 2]] / CHUNK).astype(int)
