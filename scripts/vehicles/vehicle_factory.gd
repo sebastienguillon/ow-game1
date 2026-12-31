@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -75,6 +75,7 @@ const DISPLAY_NAMES := {
 	"renault14": "Renault 14 TL",
 	"samba": "Talbot Samba GLS",
 	"visa": "Citroën Visa Club",
+	"peugeot104": "Peugeot 104 ZS",
 	"ami8": "Citroën Ami 8",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
@@ -273,6 +274,19 @@ const PRESETS := {
 		"idle": 850.0, "redline": 6000.0, "gears": [8.8, 16.0, 24.4, 34.9],
 		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
 		"horn": "small", "door": "light", "starter": "rolltop", "pitch": 0.95, "tone": 4500.0,
+	},
+	# Peugeot 104 ZS of 1978: the short coupé, 1,124 cc and 66 hp in 780 kg on a wheelbase of 2.23 m. Nimble, with four gears. 155 km/h, 12.5 s to 100.
+	"peugeot104": {
+		"model": "peugeot104", "seat": Vector3(-0.325, 0.435, 0.19), "lamps": 0.478,
+		"length": 3.33, "body_z": -0.032, "width": 1.52, "body_h": 0.69, "clearance": 0.2,
+		"cabin_front": -0.35, "cabin_rear": 1.25, "cabin_h": 0.47,
+		"wheelbase": 2.23, "track": 1.29, "track_rear": 1.24, "wheel_r": 0.281,
+		"rest": 0.32, "sag": 0.1, "com_h": 0.316, "mass": 780.0, "engine": 4800.0, "power": 55500.0, "top": 43.9,
+		"front": 0.62, "grip_f": 1.17, "grip_r": 1.11, "slip": 0.11, "hold": 0.92, "traction": 0.83, "handbrake": 0.4, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.95, "level": 0.46, "damp": 0.42, "brake": 9.7, "swing": 0.93,
+		"idle": 900.0, "redline": 6400.0, "gears": [12.1, 21.1, 32.6, 47.0],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0, "crackle": 0.1,
 	},
 	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
 	"ami8": {

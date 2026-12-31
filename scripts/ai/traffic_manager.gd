@@ -38,7 +38,7 @@ const POOL := {
 	"simca1100": 1,
 	"talbot1308": 1, "talbot1510": 1,
 	"horizon": 1,
-	"samba": 1, "renault14": 1, "visa": 1, "ami8": 1,
+	"samba": 1, "renault14": 1, "visa": 1, "peugeot104": 1, "ami8": 1,
 	"jn90": 1,
 	"manta": 1,
 	"countach": 1,

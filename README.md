@@ -151,6 +151,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot Samba GLS | `--car=samba` |
 | Citroën Visa Club | `--car=visa` |
 | Citroën Ami 8 | `--car=ami8` |
+| Peugeot 104 ZS | `--car=peugeot104` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
@@ -1611,6 +1612,10 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The bonnet dips between the lamps and its front edge runs across the face as a wave, while the wings stay high. An end panel whose points lie along that edge has no folds (`drape` in `coachwork.py`); the usual one had a crease beside each lamp.
   - The boot lid lies 3 cm deeper than the wings beside it, and the rear window stands above it as a pane of its own that does not open.
   - The filler cap is on the right behind the rear door, and there is one mirror, on the driver's side.
+- **Peugeot 104 ZS.** The short coupé as delivered in Paris in 1978 ([picture](docs/screenshots/116-peugeot-104-zs.jpg)), measured in six photos of the same car and of its sisters. The Talbot Samba stands on the same floor and has the same family of engines, so it borrows its sounds, but not one of its panels.
+  - Between two creases along the flank lies a shallow hollow, which runs out over both wheel arches. It only shows in the light, because each of its walls has normals of its own.
+  - The black panel behind the side window is painted on the pressing itself, and the bright drip rail runs past it and ends in the air.
+  - One mirror, on the driver's side; the wiper of the hatch rests to the right.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
@@ -1640,6 +1645,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Citroën Ami 8 | 59,864 | 18,358 | 2,588 | 1,480 | 12.1 s | 121 km/h |
+| Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |

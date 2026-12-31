@@ -875,6 +875,18 @@ paint|Noir||222426|U|1981|2||
 paint|Bleu clair||65adca|U|1981|2||
 paint|Blanc||e8e8e2|U|1981|2||
 
+vehicle|Peugeot 104 ZS|peugeot104|1976–1979 · 104 Coupé, three-door ZS 1124|French club trim table and Paris order
+photo|1978 Peugeot 104 Coupé ZS Paris delivery - front three-quarter and short wheelbase.jpg|Aguttes identifies the 1978 Paris Sud order as Beige Opal. The body was repainted during restoration.
+notes|The five club rows are the combinations of the first ZS; which of them were carried over from year to year is not known. The red side stripe of a 1979 car is left out. The four-door saloon and the wider ZS 2 have paints of their own.
+source|Aguttes · 1978 Paris Sud order in Beige Opal|https://www.aguttes.com/lot/laventure-peugeot-citroen-ds-la-vente-officielle-2175cbf4-aaaf-4b36-98a2-61b26f250921/1978-peugeot-104-zs-3a21bcfe-57e0-46a0-b69f-9e97d2788f1b
+source|Club 104 Peugeot · C12 engine, equipment, body paints and seat combinations|https://club104peugeot.blog4ever.com/peugeot-104-zs-1124cm3-1976-1979
+paint|Beige Opal||c3ae8f|M|1978, France|1||
+paint|Vert Mousse|1356|718362|M|1976 launch table|2||
+paint|Brun Onyx|1359|503838|M|1976 launch table|2||
+paint|Gris Clair|1321|b9c2c8|M|1976 launch table|2||
+paint|Rouge Persan|1346|9b302f|S|1976 launch table|2||
+paint|Mandarine|1405|e77130|S|1976 launch table|2||
+
 vehicle|Peugeot 205|hatch205|205 GL · five doors, 1983–84|Model references
 photo|1983 Peugeot 205 GL - front left three quarter.jpg|The photograph shows a light blue car. Other GL and GR examples are white, beige, silver or charcoal.
 notes|Early 205 model-level paint records, without a complete GL/GR trim matrix. Rouge Vallelunga also appeared on the 1984 GTI. Later trim-specific paint names are excluded.
