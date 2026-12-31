@@ -39,6 +39,7 @@ var rush_car: Node3D
 var rush_way := Vector3.RIGHT
 var descent := PackedVector3Array()    ## What is left of the way down,
 var stuck := 0                         ## and for how many ticks they have been on this piece of it.
+var arrived := ""                      ## Said at the end: writing it down at that moment can stop the game, if the disk is busy.
 var measuring := false
 var slow_log: Array = []               ## [ms, where the time went]; the worst are printed.
 var pipelines := 0                     ## Pipelines (shader variants) the driver has built so far.
@@ -235,7 +236,7 @@ func _run_down() -> void:
 		stuck = 0
 	if descent.is_empty():
 		player.guide = Vector3.INF
-		print("on the platform at %.1f s, inside: %s" % [elapsed, game.trains.tunnel.inside])
+		arrived = "on the platform at %.1f s, inside: %s" % [elapsed, game.trains.tunnel.inside]
 		return
 	stuck += 1
 	if stuck == 1200:
@@ -332,6 +333,8 @@ func _report() -> void:
 		if startup_ms[i] > budget:
 			slow_start += 1
 	print("=== %s @ %s, %d frames, %.0f fps ===" % [args.get("bench", "drive"), root.size, frame_ms.size(), frame_ms.size() / (total * 0.001)])
+	if not arrived.is_empty():
+		print(arrived)
 	if args.has("vsync"):
 		var period := 1000.0 / DisplayServer.screen_get_refresh_rate()
 		var dropped := 0
