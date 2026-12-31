@@ -1406,7 +1406,8 @@ func _test_commands() -> void:
 	var next: Vehicle = game.spawn_vehicle("bx")
 	check(next.linear_velocity.length() > 7.0, "and goes on as fast as before")
 	next.fly(true)
-	var glider: Vehicle = game.spawn_vehicle("sc10")
+	# A smaller car, which surely fits there. The bus found no room between the cars around in one run out of four, and started on another street, on its wheels.
+	var glider: Vehicle = game.spawn_vehicle("visa")
 	check(glider.flight != null and next.flight == null, "in the air too")
 	await frames(10)
 	game.queue_free()
