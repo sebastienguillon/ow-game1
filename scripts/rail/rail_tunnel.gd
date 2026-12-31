@@ -17,6 +17,7 @@ const FAR := RailStation.INSIDE
 const COMES := 34.0                       ## Whoever is so close to the stairs of a station has it built (m),
 const AT_ONCE := 7.0                      ## and here at the latest it must be there.
 const LEAVES := 30.0                      ## It stays so much longer.
+const FROM_TRAIN := 110.0                 ## Whoever rides has its hall and its corridors this far before and behind the middle of a station: one looks into them from the train.
 const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
 const WALLS := Color(0.27, 0.245, 0.205)
 const STEEL := Color(0.30, 0.295, 0.28)
@@ -35,7 +36,7 @@ var line: RailLine                        ## The one whose tunnel is there,
 var s := 0.0                              ## where along it the player is,
 var below := Vector2.ZERO                 ## and from where to where it goes without a gap.
 var inside := false                       ## The player is on foot down here,
-var under: UnderStation.Layout            ## and near this station.
+var under: UnderStation.Layout            ## Near this station, on foot or in a train.
 var _pieces: Array[Piece]
 var _caps: Array[MeshInstance3D]
 var _cap_at: Array[Vector2]               ## Line and place of each.
@@ -176,7 +177,7 @@ func step() -> void:
 	if train != null:
 		line = train.line
 		s = train.s
-		under = null
+		under = _passed(line, s)
 		inside = false
 		dark = darkness(line, TrainRide.place_of(train, trains.ridden_car))
 	elif not _find(trains.focus):
@@ -297,6 +298,12 @@ func _nearest(l: RailLine, at: float) -> UnderStation.Layout:
 	return best
 
 
+## The station that a train at `at` stands in, or comes to, or leaves.
+func _passed(l: RailLine, at: float) -> UnderStation.Layout:
+	var layout := _nearest(l, at)
+	return layout if layout != null and absf(l.station_at[layout.station] - at) < FROM_TRAIN else null
+
+
 ## The light that falls on people and trains: brown in a tunnel, white in a station.
 func _tint() -> void:
 	var white := 1.0
@@ -332,7 +339,10 @@ func _off(p: Piece) -> float:
 	if p.line != line:
 		return INF
 	if p.ways != null:
-		return 0.0 if p.ways == under else INF
+		if p.ways != under:
+			return INF
+		# From a train one sees the tunnel ahead first.
+		return absf(p.from - s) if trains.ridden != null else 0.0
 	return maxf(maxf(p.from - s, s - p.to), 0.0)
 
 
@@ -379,7 +389,7 @@ func _find_ends() -> void:
 func build_now(on: RailLine, at: float) -> void:
 	line = on
 	s = at
-	under = _nearest(on, at) if trains.ridden == null else null
+	under = _nearest(on, at) if trains.ridden == null else _passed(on, at)
 	for p in _pieces:
 		if _off(p) <= REACH and p.node == null:
 			_finish(p)

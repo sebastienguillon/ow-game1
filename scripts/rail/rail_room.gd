@@ -5,6 +5,10 @@ const BENCH := 0.45                       ## Half as deep as what stands on the 
 const CELL := 40.0
 const WALK := 8.2                         ## So far from the middle of the trench people pass the station Bel-Air.
 const ON_WAY := 4.2                       ## A parked car keeps so far from the points of a way, which lie up to 6 m apart.
+const OPEN_END := 6.0                     ## Where the tracks come up out of a cutting nobody crosses them for so long either (m).
+const CORNER := 4.0                       ## So far over the end of a cutting a path of the street may reach, and is pushed back (m).
+const BEHIND := 2.5                       ## to so far behind its end: a telephone booth stands closer to one.
+const LINK := 60.0                        ## Half as long as almost all footpaths are at most.
 
 
 ## A piece of ground: the middle of both ends, and half its width. With `whole`, footpaths can't go around it but end there.
@@ -29,7 +33,7 @@ class Box:
 		return on > -more and on < long + more and absf(d.dot(way.orthogonal())) < half + more
 
 
-## Of all stations. Each of the stairs in the middle of a boulevard is one, too.
+## Of all stations. Each of the stairs in the middle of a boulevard is one, too, and so is each cutting: the survey has footpaths along the tracks there, on both sides of them.
 static func boxes(lines: Array[RailLine]) -> Array[Box]:
 	var out: Array[Box] = []
 	for line in lines:
@@ -46,6 +50,13 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 				if int(part.x) == RailTrench.DECK or int(part.x) == RailTrench.RIM and part.y > 0.0 and (part.w < RailTrench.FROM + 0.01 or part.z > RailTrench.wing(1.0) - 0.01):
 					var s := line.station_at[i]
 					out.append(Box.new(line.at(s + part.z, 0.0), line.at(s + part.w, 0.0), RailTrench.FAR + 0.2, true))
+		for row in line.dug:
+			if Array(RailTrench.stations(line)).any(func(i: int) -> bool: return line.station_at[i] > row.x and line.station_at[i] < row.y):
+				continue                  # it has its own, above
+			var from := row.x - (OPEN_END if _is_open_end(line, row.x, -1.0) else 0.0)
+			var to := row.y + (OPEN_END if _is_open_end(line, row.y, 1.0) else 0.0)
+			for piece in line.pieces(from, to, 24.0):
+				out.append(Box.new(line.at(piece.x, 0.0), line.at(piece.y, 0.0), row.z + 0.3, true))
 		var passy := PassyStation.extent(line)
 		if passy != Vector2.ZERO:
 			out.append(Box.new(line.at(passy.x - 1.0, 0.0), line.at(line.station_at[line.stations.find("Passy")] + PassyStation.BASE + 1.0, 0.0), PassyStation.KEEP_OFF, true))
@@ -55,12 +66,18 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 	return out
 
 
+## Whether the tracks come out into the open where a cutting ends at `s` (`way`: 1 or -1), and don't go into a tunnel or on in a wider or narrower cutting.
+static func _is_open_end(line: RailLine, s: float, way: float) -> bool:
+	return line.dug_at(s + way * 0.5) == 0.0 and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
+
+
 ## When the map is opened.
 static func clear(roads: ParisRoads, lines: Array[RailLine]) -> void:
 	var those := boxes(lines)
 	for line in lines:
 		for i in RailTrench.stations(line):
 			_push_aside(roads, line, i)
+		_push_out(roads, line)
 	_end_paths(roads, those.filter(func(box: Box) -> bool: return box.whole))
 	# Parked cars: neither there, nor on the way that people take from the stairs to the street.
 	var cells := {}                       # squares of 40 m, and what lies around them
@@ -142,13 +159,51 @@ static func _push_aside(roads: ParisRoads, line: RailLine, station: int) -> void
 				roads.walk[end] = Vector2(q.x, q.z)
 
 
+## Paths of the street that lead over the last corner of a cutting, where it goes into a tunnel or gets narrower. They stood in the air there, because more ground is dug out than the map knows.
+static func _push_out(roads: ParisRoads, line: RailLine) -> void:
+	for row in line.dug:
+		for way: float in [-1.0, 1.0]:
+			var end := row.y if way > 0.0 else row.x
+			var next := line.dug_at(end + way * 0.5)
+			if next >= row.z or _is_open_end(line, end, way):
+				continue
+			var links := roads.links_near(line.at(end, 0.0), LINK)
+			var pushed := {}
+			for l in links:
+				for k in 2:
+					var node := roads.links[l + k]
+					var here := _place(roads, line, node, end)
+					var there := _place(roads, line, roads.links[l + 1 - k], end)
+					var over := (end - here.x) * way
+					if over <= 0.0 or over > CORNER or (there.x - end) * way <= 0.0:
+						continue
+					var off := absf(lerpf(here.y, there.y, over / absf(there.x - here.x)))
+					if off > next and off < row.z:
+						pushed[node] = here.y
+						if (there.x - end) * way < BEHIND:
+							pushed[roads.links[l + 1 - k]] = there.y
+			# Whoever comes from beside the cutting must not cut the corner either.
+			for l in links:
+				for k in 2:
+					var here := _place(roads, line, roads.links[l + 1 - k], end)
+					if pushed.has(roads.links[l + k]) and absf(here.y) >= row.z and absf(here.y) < row.z + 2.0 and (end - here.x) * way > 0.0 and (end - here.x) * way < CORNER:
+						pushed[roads.links[l + 1 - k]] = here.y
+			for node: int in pushed:
+				var p := line.at(end + way * BEHIND, pushed[node])
+				roads.walk[node] = Vector2(p.x, p.z)
+
+
+static func _place(roads: ParisRoads, line: RailLine, node: int, near: float) -> Vector2:
+	return line.beside(Vector3(roads.walk[node].x, 0.0, roads.walk[node].y), near)
+
+
 ## Footpaths end before the closed boxes. A link that led through one leads from one of its ends to the same end now, and nobody is sent into it any more. All of them at once: what ends before one box may lie in the next.
 static func _end_paths(roads: ParisRoads, those: Array[Box]) -> void:
 	var gone := {}
 	var ends := PackedInt32Array()        # of paths around them, all of them outside
 	for box in those:
 		var middle := box.from + box.way * box.long * 0.5
-		for l: int in roads.links_near(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + 25.0):
+		for l: int in roads.links_near(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + LINK):
 			var p := roads.walk[roads.links[l]]
 			var q := roads.walk[roads.links[l + 1]]
 			for k in 9:
