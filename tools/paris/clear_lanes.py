@@ -1,6 +1,6 @@
 """Keeps the lanes of ordinary streets clear of whatever stands on the finished map (a change to roads.bin in assets/paris/, and to a chunk with a wall nobody sees).
 
-  python clear_lanes.py   (40 s; bake.py does it at the end of every bake, after across.py and before walks.py, stops.py, merges.py, groups.py, lights.py, buses.py, street_list.py and
+  python clear_lanes.py   (40 s; bake.py does it at the end of every bake, after straight.py and before walks.py, stops.py, merges.py, groups.py, lights.py, buses.py, street_list.py and
                           map_names.py, which have to follow)
 
 roads.py lays the lanes out by the plan of the survey. What is built later it doesn't know: the parapets of viaducts and bridges, whose ends reach into the street, and the houses, which the
@@ -56,6 +56,7 @@ MOVED = {
     "Rue du Père Talvas, the tip of an island": [((-5691.8, -5564.4), -1.7, 10.0, 1.0)],
     "Avenue des Canadiens, a drop beside a lane": [((8064.5, 4210.2), -0.5, 45.0, 32.0)],
     "Place de la Porte de Montreuil, the corner of the deck": [((5029.7, 130.3), 0.5, 14.0, 3.0)],
+    "Avenue du Tremblay, the gap between the two decks of the road below": [((8719.6, 3235.5), -0.35, 12.0, 2.0)],
 }
 # Lanes that lead against something without a way around, or into the open, by a place on them.
 GONE = {
@@ -209,16 +210,6 @@ class Lanes:
         a, b = np.array(self.net.a), np.array(self.net.b)
         return [*np.flatnonzero(~fast), *(np.flatnonzero(~(fast[a] | fast[b])) + self.n)]
 
-    def clashed(self, *two):
-        """Whether two turns were as close before one of them moved. Then roads.py has judged them, which lets cars side by side pass that circles.py keeps apart."""
-        now = [self.net.turns[t] for t in two]
-        for t in two:
-            self.net.turns[t] = self.before.get(t + self.n, self.net.turns[t])
-        was = self.net.clash(*two)
-        for t, q in zip(two, now):
-            self.net.turns[t] = q
-        return was
-
     def shifted(self, way, s, off):
         """A way moved to the right by `off` at the places `s`, evenly in between."""
         long = along(way)
@@ -346,6 +337,34 @@ class Lanes:
                 share = np.cos(np.clip(far / min(SWING, long[-1]), 0, 1) * np.pi / 2) ** 2
                 self.put(self.n + t, p + d * share[:, None])
 
+    def changed(self):
+        """The ways that lie elsewhere now."""
+        return [w for w in self.before if len(self.before[w]) != len(self.way(w)) or abs(self.before[w] - self.way(w)).max() > .005]
+
+    def agree(self, changed):
+        """Who crosses whose way now, and who is parked in it. Returns how many parking spaces had to go."""
+        net = self.net
+        node = lambda t: net.arm[net.end[net.a[t]]]
+        at_node = {}
+        for t in range(len(net.turns)):
+            at_node.setdefault(node(t), []).append(t)
+        for t in (w - self.n for w in changed if w >= self.n):
+            for u in at_node[node(t)]:
+                if u != t and net.a[u] != net.a[t] and net.clash(t, u) != (u in net.against[t]):
+                    for one, other in ((t, u), (u, t)):
+                        (net.against[one].remove if other in net.against[one] else net.against[one].append)(other)
+        tree, full = cKDTree(net.spaces[:, [0, 2]]), set()
+        for w in changed:
+            q, was = self.way(w), self.before[w]
+            near = sorted({k for some in tree.query_ball_point(q[:, [0, 2]], 6) for k in some if abs(net.spaces[k, 1] - q[:, 1].mean()) < 4})
+            if near:
+                p = shapely.points(net.spaces[near][:, [0, 2]])
+                is_, was = (shapely.distance(p, shapely.LineString(x[:, [0, 2]])) for x in (q, was))
+                full |= {near[k] for k in np.flatnonzero((is_ < PARKED) & (was >= PARKED))}
+        keep = np.setdiff1d(np.arange(len(net.spaces)), list(full))
+        net.spaces, net.ways = net.spaces[keep], net.ways[keep]
+        return len(full)
+
 
 def later(net, l, s):
     """Lets a lane begin `s` metres further on."""
@@ -432,14 +451,15 @@ def make(out, write, log=print):
     net = Network(read(os.path.join(out, "roads.bin")))
     lanes = Lanes(net, out)
     for name, some in MOVED.items():
-        for place, far, over, all_ in some:
-            l, s, t = lanes.at(place)
-            if abs(t) < .5:                                         # else it was moved before
+        # Moved once, one lane can lie where the other one was, so all of them count: until 2026-12-31 it went on into the other one if this ran again.
+        found = [lanes.at(place) for place, *_ in some]
+        if all(abs(t) < min(.5, abs(far) / 2) for (_, _, t), (_, far, *_) in zip(found, some)):
+            for (l, s, _), (_, far, over, all_) in zip(found, some):
                 long = along(net.lanes[l])[-1]
                 at = np.linspace(0, long, int(long / .5) + 2)
                 lanes.follow(l, lanes.shifted(net.lanes[l], at, far * np.cos(np.clip((abs(at - s) - all_) / (over - all_), 0, 1) * np.pi / 2) ** 2))
-            elif abs(t + far) > .5:
-                log("  %s: NO LANE at %.1f, %.1f" % (name, *place))
+        elif min(abs(t + far) for (_, _, t), (_, far, *_) in zip(found, some)) > .5:
+            log("  %s: NO LANE at %.1f, %.1f" % (name, *some[0][0]))
     found = beside(out, {w: lanes.way(w) for w in lanes.ordinary() if len(lanes.way(w)) > 1}, TOUCHED)
     gone, begin = houses(net, found)
     gone += [l for places in GONE.values() for l, _, t in map(lanes.at, places) if abs(t) < .5 and l not in gone]
@@ -478,28 +498,10 @@ def make(out, write, log=print):
                     close[w] = now, x, z
     stuck = ["%.0f, %.0f (%.2f)" % (x, z, now) for now, x, z in close.values() if now < STUCK]
     ramps = across.settle(net, out)
-    changed = [w for w in lanes.before if len(lanes.before[w]) != len(lanes.way(w)) or abs(lanes.before[w] - lanes.way(w)).max() > .005]
-    # Who crosses whose way now, and who is parked in it.
-    node = lambda t: net.arm[net.end[net.a[t]]]
-    at_node = {}
-    for t in range(len(net.turns)):
-        at_node.setdefault(node(t), []).append(t)
-    for t in (w - lanes.n for w in changed if w >= lanes.n):
-        for u in at_node[node(t)]:
-            if u != t and net.a[u] != net.a[t] and u not in net.against[t] and net.clash(t, u) and not lanes.clashed(t, u):
-                net.against[t].append(u), net.against[u].append(t)
+    changed = lanes.changed()
+    full = lanes.agree(changed)
     if changed:
-        tree, full = cKDTree(net.spaces[:, [0, 2]]), set()
-        for w in changed:
-            q, was = lanes.way(w), lanes.before[w]
-            near = sorted({k for some in tree.query_ball_point(q[:, [0, 2]], 6) for k in some if abs(net.spaces[k, 1] - q[:, 1].mean()) < 4})
-            if near:
-                p = shapely.points(net.spaces[near][:, [0, 2]])
-                is_, was = (shapely.distance(p, shapely.LineString(x[:, [0, 2]])) for x in (q, was))
-                full |= {near[k] for k in np.flatnonzero((is_ < PARKED) & (was >= PARKED))}
-        keep = np.setdiff1d(np.arange(len(net.spaces)), list(full))
-        net.spaces, net.ways = net.spaces[keep], net.ways[keep]
-        log("  %d lanes and turns led around something that stood in or beside them, %d parking spaces taken away" % (len(moved), len(full)))
+        log("  %d lanes and turns led around something that stood in or beside them, %d parking spaces taken away" % (len(moved), full))
     if gone or begin:
         places = ["%.0f, %.0f" % (*net.lanes[l][0][[0, 2]],) for l in gone]
         away = without(net, gone, cut)

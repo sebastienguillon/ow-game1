@@ -180,7 +180,7 @@ def shared(street, p, d, side, reach, lines, streets):
 
 
 def settle(street):
-    """Smooth curbs along the street, and how its width is shared out."""
+    """Smooth curbs along the street, and how its width is shared out. An island or a bay still pushes all lanes aside: straight.py takes that out on the finished map."""
     l, r = street.left, street.right
     w = l + r
     inner = slice(len(w) // 5, len(w) - len(w) // 5) if len(w) > 6 else slice(None)

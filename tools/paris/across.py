@@ -1,6 +1,6 @@
 """Takes away walls and curbs that stand right across a street, and lays ramps where it jumps (a change to the chunks, the heights to stand on and roads.bin in assets/paris/).
 
-  python across.py        (a minute, and 20 s on a finished map; bake.py does it at the end of every bake, after circles.py and before clear_lanes.py, walks.py, stops.py, merges.py, groups.py,
+  python across.py        (a minute, and 20 s on a finished map; bake.py does it at the end of every bake, after circles.py and before straight.py, clear_lanes.py, walks.py, stops.py, merges.py, groups.py,
                           lights.py and buses.py, which have to follow)
 
 The survey is a plan, seen from above. Where the ring road crosses a street on a viaduct, it draws the parapets of the viaduct and the gap between its two decks, and the bake took them for
@@ -132,6 +132,7 @@ RAMPS = {
     "Rue Henry de la Vaulx": [(ROAD, ((-6299.1, 2125.6), (-6299.1, 2134.2), (-6291.0, 2135.6), (-6291.0, 2126.7)))],
     "Quai Louis Blériot, a bridge": [(ROAD, ((-5228.4, 767.3), (-5222.6, 771.1), (-5219.4, 766.3), (-5225.2, 762.5)))],
     "Quai Louis Blériot, its other end": [(ROAD, ((-5239.2, 784.1), (-5233.8, 787.7), (-5237.0, 792.7), (-5242.4, 789.1)))],
+    "Avenue de Gravelle": [(ROAD, ((7986.3, 4138.9), (7990.3, 4136.7), (7991.5, 4137.9), (7988.2, 4139.9)))],         # over the gap between the two decks of the road below: only the height to stand on had a slit there
     "Avenue du Général Lemonnier": [
         (ROAD, ((-1128.7, -749.2), (-1139.2, -749.6), (-1144.0, -735.0), (-1133.5, -733.8))),
         (WALK, ((-1125.2, -747.8), (-1128.6, -749.2), (-1133.4, -733.8), (-1131.8, -733.6)))],
@@ -377,8 +378,7 @@ def opened(name, pieces, files, log, ramps=False):
         x, z = left + i * w + (a + .5) / 2, north + j * h + (b + .5) / 2
         s = shapely.intersects_xy(shape, x, z)
         if ramps:                                                                                   # not what lies above it
-            was = g[np.clip(b, 0, h * 2), np.clip(a, 0, w * 2)] * .01
-            s &= (was < crest + HIGH) & (was > street - HIGH)
+            s &= g[np.clip(b, 0, h * 2), np.clip(a, 0, w * 2)] * .01 < crest + HIGH
         g[b[s], a[s]] = np.round(height(np.column_stack([x[s], z[s]])) * 100)
         sheet["ground"], stand.sheets[i, j] = g.tobytes(), g
         files.changed.add("ground_%d_%d.bin" % (i, j))

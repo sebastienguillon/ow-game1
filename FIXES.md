@@ -10,7 +10,13 @@
 - **A vehicle that was just asked for can be pushed aside** (seen once on 2026-12-31, and not again in some 70 more rounds). The test "every vehicle finds its place in Rue Pierre Sarrazin" (group `commands`) found the van of the PTT 0.9 m from where it was put, on its wheels, 25 ticks later.
   Not proven, but likely: a car of the traffic drove into it. `VehicleSpawner.before_player` only looks for what stands in the place, not for who is about to be there (`on_lane` keeps 4 m more clear). If it comes back, let the test name the cars around it and their speed first.
 
-- **Straighten the white lines on the roads** (the owner's note of 2026-12-28).
+- **The islands of today's bus lanes stand in the boulevards** (found on 2026-12-31): strips of granite some 40 cm wide and 10 to 30 m long, for example in the Boulevard des Invalides (-2301, 480) and the Avenue du Général Leclerc (-934, 2098). Nobody had them in 1984, when a bus lane was a painted line.
+  Parked cars stand halfway on some of them, and a few lanes lead over larger islands. Take them out in `ground.py` with the next full bake on the Mac (a rule for thin islands within a roadway would do), then `straight.py` finds more room by itself.
+
+- **Two cars stand in each other in Rue des Écoles** (108, 449), in one run of three (found on 2026-12-31, before and after the white lines were straightened): one comes along the street, the other one out of the side street, and both go on into the same lane, which has room for one car before the next light.
+  The game knows that these two ways cross, and nobody drives past a red light there. `tests/flow.gd --at=106,107` shows it.
+
+- **A hole beside a lane of the Avenue du Tremblay** (8721, 3235), 3 m deep: the gap between the two decks of the road below. The lane was moved away from it (`MOVED` in `clear_lanes.py`), but one can drive into it. A deck or a parapet belongs there.
 
 ## Wishes for later
 
