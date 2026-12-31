@@ -8,7 +8,7 @@ extends SceneTree
 ## Views: front rear side left; quarter quarterl (from behind) nose nosel (from ahead); above aboveb top; face faceq lampq prof badge (the nose); tail deck low br bq (the tail);
 ##   flank door wing pillar pillarf sail roofb (parts of the side and the roof); hub hubr (wheels); inside.
 ## After a dash, in any order: night; mid (16 to 68 m), far (68 to 105 m), tiny (beyond, and the shadow of the near car); noshadow (what stays then on a pane is a reflection
-##   or the model); red, navy, white, yellow (otherwise the car's own paint); brake; lit (somebody is at the wheel); up, half (headlamps that rise).
+##   or the model); red, navy, white, yellow or a colour such as 397897 (otherwise the car's own paint); brake; lit (somebody is at the wheel); up, half (headlamps that rise).
 ## --models takes a model from there instead of assets/vehicles, without importing it. --extra has views of your own: {"grille": [[right, up, back], distance, [right, up, back], angle]}:
 ##   which way the camera lies, how far (m), what it looks at (m from the middle of the car on the road; the nose is at negative "back"), and its angle (degrees).
 
@@ -113,7 +113,7 @@ func _pictures(kind: String) -> void:
 		var how := views[k].split("-")
 		var paint := own
 		for word in how:
-			paint = PAINTS.get(word, paint)
+			paint = PAINTS.get(word, Color(word) if word.length() == 6 and word.is_valid_html_color() else paint)
 		var version := "mid" if "mid" in how else "far" if "far" in how else "tiny" if "tiny" in how else ""
 		car.visible = version == ""
 		light.visible = version != ""

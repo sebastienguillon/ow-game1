@@ -106,6 +106,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault 5 TL (three doors) | `--car=renault5` |
 | Renault 9 GTL | `--car=renault9` |
 | Renault 11 GTL | `--car=renault11` |
+| Renault 14 TL | `--car=renault14` |
 | Renault 20 TS | `--car=renault20` |
 | Renault 30 TX | `--car=renault30` |
 | Talbot Horizon GL | `--car=horizon` |
@@ -123,7 +124,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Peugeot 205 GL | `--car=hatch205` |
 | Peugeot 504 GL | `--car=peugeot504` |
 | Saviem SG2 van | `--car=sg2` |
-| Taxis of Paris (never parked): Peugeot 504 GLD, Peugeot 505 GRD, Mercedes-Benz 240 D | `--car=peugeot504_taxi`, `--car=peugeot505_taxi`, `--car=w123_taxi` |
+| Taxis of Paris (never parked): Peugeot 504 GLD, Peugeot 505 GRD, Mercedes-Benz 240 D, Talbot 1510 GL | `--car=peugeot504_taxi`, `--car=peugeot505_taxi`, `--car=w123_taxi`, `--car=talbot1510_taxi` |
 | Peugeot J9 van | `--car=j9` |
 | Fiat Ritmo Abarth 130 TC | `--car=ritmo` |
 | Renault Trafic T1000 van | `--car=trafic` |
@@ -146,6 +147,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Simca 1100 GLS | `--car=simca1100` |
 | Talbot-Matra Rancho | `--car=rancho` |
 | Talbot 1308 GT | `--car=talbot1308` |
+| Talbot 1510 GLS | `--car=talbot1510` |
 | Talbot Samba GLS | `--car=samba` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
@@ -1059,14 +1061,14 @@ It was not measured on the RTX 2060 Super.
 ### The taxis
 
 A Parisian taxi of 1984 was an ordinary saloon in any colour, mostly with a diesel. `tools/blender/taxi.py` holds what made it a taxi, and the scripts of the Peugeot 504, the 505 and the Mercedes W123 build
-their car a second time with it: the box on a bar across the roof with TAXI in red, three small lamps for the fares below it (A white, B orange, C blue), the number of the permit on the right front wing and a
+their car a second time with it (since 31 December 2026 the script of the Talbot 1510 too): the box on a bar across the roof with TAXI in red, three small lamps for the fares below it (A white, B orange, C blue), the number of the permit on the right front wing and a
 taximeter on the dashboard. The sign follows [a photo of a white 504 at the Gare du Nord in 1978](https://commons.wikimedia.org/wiki/File:Taxi-Paris-1978-3.jpg) and the
 [Renault 11 taxi of a film shot in Paris in 1984](https://www.motorious.com/articles/highlights/both-halves-of-james-bonds-1984-renault-11-txe-for-sale), and the lamps
 [a description of the old signs](http://panhard-racing-team.fr/?page_id=16709). That fare B began at 22:00 and ended at 6:30, and where the number stood on the wing, are not confirmed.
 
 - **The box is lit while the taxi is free.** Six in ten have a passenger on the back seat: then the box is dark, and lamp A is lit by day or lamp B at night. This works at any distance, because it travels with the
   colour of the car (`Vehicle.HIRED`), so there is no extra node or batch for the sign.
-- **They are slower.** 9.4, 8.8 and 9.7 s to 100 km/h and at most 142, 151 and 145 km/h in the game (in reality about 20, 18 and 22 s, drawn together like those of all cars), against 7.5 to 7.8 s for the petrol versions.
+- **They are slower.** 9.4, 8.8 and 9.7 s to 100 km/h and at most 142, 151 and 145 km/h in the game (in reality about 20, 18 and 22 s, drawn together like those of all cars), against 7.5 to 7.8 s for the petrol versions. The Talbot has a petrol engine, because there was no other for it: 8.2 s and 155 km/h.
 - **They knock.** The clatter between 1 and 5 kHz rises and falls with every firing twice as much as in the petrol 504 when they idle (0.18 against 0.09 of its mean), as it does in the recording of the 190 D, and more than twice as much when they pull at 2,200 rpm (0.33 against 0.14).
   At rest they are 1.5 dB louder. The recorded start of that Mercedes is their starter.
 
@@ -1075,6 +1077,7 @@ taximeter on the dashboard. The sign follows [a photo of a white 504 at the Gare
 | Peugeot 504 GLD | 23,276 | 2,987 | 1,636 |
 | Peugeot 505 GRD | 22,318 | 2,715 | 1,602 |
 | Mercedes-Benz 240 D | 23,634 | 2,950 | 1,727 |
+| Talbot 1510 GL | 17,954 | 2,653 | 1,631 |
 
 Sign, permit and taximeter add 2,500 to 3,000 triangles to the full model (near 65,764, 61,787 and 66,098) and no draw call of their own. What the three new kinds cost in frame time and video memory has not been measured yet:
 the game was in use on the development PC. Of 120 cars about six are taxis, in place of ordinary ones.
@@ -1566,6 +1569,13 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - It shares the hushed V8 with the Corniche and the Mulsanne (`hush8`).
 - **Rolls-Royce Corniche.** The convertible of 1977 to 1984 with its hood up, measured from 72 landmarks in fourteen photos whose cameras were solved together. The hood's rear corner was 3 to 5 cm too full until its far outline was checked too: the near seam fitted in every photo and said nothing about the width. The grille's 22 blades stand splayed, each with a bright and a dark side, so that dark shows between them from the quarter. The wheel has only 1,668 triangles on purpose: with a few hundred more the game takes a coarser version of it from 16 m on, an octagon.
 - **Talbot 1308 GT.** A GT of 1979 with the first nose, when the bonnet already said TALBOT and the tailgate still SIMCA. Measured in seven photos of five cars, whose cameras were solved together. The posts between the side windows are what one notices first: a satin plate between two thin black lines in the middle, and only a narrow groove before the last window. The thick pale bumpers are skins with a drawn-in foot, cut at a slant behind the wheels. Its nine slots per wheel are pressed through raised pads.
+- **Talbot 1510 GLS, also as a taxi.** The 1308 with its second face, as it was sold from the autumn of 1979 to 1982 ([picture](docs/screenshots/110-talbot-1510.jpg)): lamps, grille and indicators in one band, and long tail lamps that stand proud of the tail. From the bonnet to the rear window it is the same pressing, so both cars share the shell in `talbot1308.py`.
+  The GLS is one of 1981, with the T of the maker in its grille and black bumpers. The taxi is a plain GL of 1980 with steel wheels. The face, the bumpers and the tail were measured in seven photos whose cameras were solved together.
+- **Renault 14 TL.** The car of 1981 ([picture](docs/screenshots/109-renault-14.jpg)), after the indicators had moved around the corners and the bumpers had turned black. Measured in seven photos whose cameras were solved together; wheelbase and widths come from the papers that Renault handed in for motor sport.
+  Its two sides really differ: the wheelbase is 3 cm longer on the left (2.53 m) than on the right, because the bars of the rear springs lie one behind the other. The model has the mean of both.
+  - The number at the front is painted on the bumper, as on the car in the photos.
+  - The doors are drawn in towards the sill. From 16 m on the simplifier laid straight faces across that hollow, and the joint between the doors vanished under the paint. The rows of points along the doors are as good as straight now, and the joints count as emblems, which are simplified apart.
+  - The version for shadows has long straight faces as well, and lay outside the hollow: in low sun the car threw patches of shade onto its own doors. It is 1.5% narrower than the car now.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
@@ -1588,6 +1598,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Rolls-Royce Corniche | 71,967 | 22,445 | 2,951 | 1,739 | 7.0 s | 187 km/h |
 | Simca 1100 GLS | 64,582 | 19,250 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
+| Talbot 1510 GLS | 61,273 | 16,550 | 2,607 | 1,605 | 7.5 s | 161 km/h |
+| Talbot 1510 GL Taxi | 64,394 | 17,954 | 2,653 | 1,631 | 8.2 s | 155 km/h |
+| Renault 14 TL | 62,023 | 18,688 | 2,932 | 1,764 | 8.2 s | 142 km/h |
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |

@@ -21,6 +21,7 @@ const CATALOG := {
 	"samba":       {"tier": "economy",   "weight": 0.24},     # new in 1982, a good seller for two years
 	"golf1":       {"tier": "compact",   "weight": 0.57},
 	"renault9":    {"tier": "compact",   "weight": 0.60},
+	"renault14":   {"tier": "compact",   "weight": 0.45},     # a million built until 1983, never much loved
 	"renault11":   {"tier": "compact",   "weight": 0.48},
 	"peugeot305":  {"tier": "compact",   "weight": 0.56},
 	"horizon":     {"tier": "compact",   "weight": 0.42},
@@ -32,6 +33,7 @@ const CATALOG := {
 	"cx":          {"tier": "family",    "weight": 0.38},
 	"solara":      {"tier": "family",    "weight": 0.32},
 	"talbot1308":  {"tier": "family",    "weight": 0.36},
+	"talbot1510":  {"tier": "family",    "weight": 0.22},     # built for less than three years
 	"bx":          {"tier": "family",    "weight": 0.38},
 	"renault12":   {"tier": "family",    "weight": 0.46},
 	"audi80":      {"tier": "family",    "weight": 0.25},
@@ -76,6 +78,7 @@ const CATALOG := {
 	"peugeot504_taxi": {"tier": "taxi",  "weight": 0.24},
 	"peugeot505_taxi": {"tier": "taxi",  "weight": 0.28},
 	"w123_taxi":   {"tier": "taxi",      "weight": 0.14},
+	"talbot1510_taxi": {"tier": "taxi",  "weight": 0.10},
 }
 
 ## Multipliers per neighborhood wealth/character profile (see ParisDistricts.INFO and City.Zone).
@@ -101,7 +104,7 @@ const CONTEXT_MULT := {
 }
 
 ## Vehicles at work. Nobody starts the game with one of them.
-const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
+const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi"]
 
 ## Precomputed cumulative weight tables keyed by "<profile>:<context>" -> PackedFloat32Array.
 static var _tables := {}
