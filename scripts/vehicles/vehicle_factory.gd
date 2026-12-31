@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -75,6 +75,7 @@ const DISPLAY_NAMES := {
 	"renault14": "Renault 14 TL",
 	"samba": "Talbot Samba GLS",
 	"visa": "Citroën Visa Club",
+	"ami8": "Citroën Ami 8",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
@@ -272,6 +273,19 @@ const PRESETS := {
 		"idle": 850.0, "redline": 6000.0, "gears": [8.8, 16.0, 24.4, 34.9],
 		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
 		"horn": "small", "door": "light", "starter": "rolltop", "pitch": 0.95, "tone": 4500.0,
+	},
+	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
+	"ami8": {
+		"model": "ami8", "seat": Vector3(-0.31, 0.5, 0.12), "lamps": 0.505,
+		"length": 3.96, "body_z": 0.02, "width": 1.51, "body_h": 0.73, "clearance": 0.2,
+		"cabin_front": -0.55, "cabin_rear": 1.55, "cabin_h": 0.52,
+		"wheelbase": 2.4, "track": 1.26, "track_rear": 1.22, "wheel_r": 0.3,
+		"rest": 0.36, "sag": 0.14, "com_h": 0.36, "mass": 735.0, "engine": 3450.0, "power": 37000.0, "top": 34.2,
+		"front": 0.59, "grip_f": 1.04, "grip_r": 1.02, "slip": 0.158, "hold": 0.95, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 1.95, "level": 0.13, "damp": 0.29, "brake": 8.3, "swing": 1.02,
+		"idle": 850.0, "redline": 5900.0, "gears": [8.2, 16.0, 24.5, 34.9],
+		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
+		"horn": "rolltop", "door": "rolltop", "starter": "rolltop", "pitch": 0.97, "tone": 4700.0,
 	},
 	# Opel Manta A GT/E of 1974: a light four with petrol injection, 105 hp at the rear wheels, and black stripes.
 	"manta": {

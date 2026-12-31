@@ -207,6 +207,22 @@ paint|Bleu Pétrel|AC643|397182|S|1974–1976|1||
 paint|Bleu Thasos|AC631|92b7c3|S|1970–1971|1||
 paint|Gris Cormoran|AC057|8c9291|S|1983–1984|2|Introduced after the 1970s rolltop period.|
 
+vehicle|Citroën Ami 8|ami8|1969–1978 · Ami 8 saloon, as built from 1974 on|Model references
+photo|Citroën Ami 8 berline - right profile.jpg|The photographed saloons are cream, pale yellow, white and light grey.
+notes|Citroën's own table for the Ami 8 and the Ami Super of 1974, body and roof rows only. Paints of the 2CV of the same years are not in it and stay out. The colours of the Break's roof, of service vehicles and of the chassis are excluded.
+source|Citroën, 1974 Ami 8 and Ami Super paint table, p. 4|https://www.nuancierds.fr/divers7/P-1974.pdf#page=4
+source|Techno-Science, paints of the Citroën type A with their years|https://www.techno-science.net/fr/definitions/nuancier-des-citroen-type-a
+paint|Blanc Meije|AC088|e9e6d9|S|1974|1||
+paint|Beige Vanneau|AC083|c3b190|S|1974|1||
+paint|Ivoire Borély|AC084|e6daba|S|1974|1||
+paint|Beige Tholonet|AC085|b5a489|M|1974|1||
+paint|Rouge de Rio|AC424|b92d29|S|1974|1||
+paint|Vert Argenté|AC527|90bca8|M|1974|1||
+paint|Bleu Lagune|AC639|269ca9|S|1974|1||
+paint|Bleu Delta|AC640|799bac|M|1974|1||
+paint|Orange Ténéré|AC329|d77124|S|1975–1976|2||
+paint|Jaune Cédrat|AC331|e5db3a|S|1975–1976|2||
+
 vehicle|Citroën Belphégor||350–850 N · commercial cab|Model references
 photo|1969 Citroen Belphegor fire service van - front left.jpg|The photograph shows a red fire-service conversion.
 notes|The 350–850 N colour register supports these civilian cab colours. The red fire-engine livery is separate and the fire-service paint code is unconfirmed. EDF, PTT and road-service colours are excluded.

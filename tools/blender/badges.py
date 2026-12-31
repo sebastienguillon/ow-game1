@@ -318,12 +318,12 @@ def lion(place, h, body=TRIM, edge=CHROME, z=.005, rim=.016):
 
 
 @emblem
-def chevrons(place, w, tall=.55, gap=.37, metal=CHROME, z=.008):
-    """Citroen: two chevrons, each arm a blade falling away from the ridge in the middle. tall, gap: height of one and distance of both, in widths."""
+def chevrons(place, w, tall=.55, gap=.37, metal=CHROME, z=.008, blade=.46):
+    """Citroen: two chevrons, each arm a blade falling away from the ridge in the middle. tall, gap: height of one and distance of both, in widths. blade: how broad an arm is, in heights."""
     out, high = [], tall + gap
     for k in (0, 1):
         top = w * (high / 2 - k * gap)
-        a, b = (0, top), (0, top - w * tall * .46)
+        a, b = (0, top), (0, top - w * tall * blade)
         vs, fs = [], []
         for s in (1, -1):
             c, d, n = (s * w * .5, top - w * tall), (s * w * .435, top - w * tall), len(vs)

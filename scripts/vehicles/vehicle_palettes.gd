@@ -39,6 +39,10 @@ const PALETTES := {
 		Color("377749"), Color("3b6499"), Color("87b1c9"), Color("269ca9"), Color("7ca2bf"),
 		Color("397182"), Color("92b7c3"),
 	],
+	"ami8": [
+		Color("e9e6d9"), Color("c3b190"), Color("e6daba"), Color("b5a489"), Color("b92d29"),
+		Color("90bca8"), Color("269ca9"), Color("799bac"), Color("d77124"), Color("e5db3a"),
+	],
 	"bx": [
 		Color("e5db3a"), Color("e9e6d9"), Color("c6b38c"), Color("269ca9"), Color("bd2928"),
 		Color("377749"), Color("242527"), Color("b5a28a"), Color("9baeb9"), Color("b9bdc0"),
@@ -414,6 +418,10 @@ const PAINT_NAMES := {
 		"Vert Tuileries", "Bleu Azurite", "Bleu Camargue", "Bleu Lagune", "Bleu Myosotis",
 		"Bleu Pétrel", "Bleu Thasos",
 	],
+	"ami8": [
+		"Blanc Meije", "Beige Vanneau", "Ivoire Borély", "Beige Tholonet", "Rouge de Rio",
+		"Vert Argenté", "Bleu Lagune", "Bleu Delta", "Orange Ténéré", "Jaune Cédrat",
+	],
 	"bx": [
 		"Jaune Cédrat", "Blanc Meije", "Beige Colorado", "Bleu Lagune", "Rouge Vallelunga",
 		"Vert Tuileries", "Noir verni", "Beige Sloughi", "Bleu Argenté", "Gris Perlé",
@@ -759,6 +767,7 @@ const PAINT_SHARES := {
 	"mulsanne": [3.612, 4.692, 7.189, 6.636, 1.955, 8.211, 2.258, 8.211, 7.189, 3.612, 6.636, 1.955, 2.258, 9.384, 2.258, 1.955, 1.955, 3.612, 8.211, 8.211],
 	"e21": [3.335, 10.84, 5.777, 2.407, 12.382, 5.003, 2.407, 3.335, 3.335, 2.407, 5.777, 5.777, 5.777, 5.777, 4.169, 12.382, 5.777, 3.335],
 	"rolltop": [6.284, 1.395, 1.395, 1.395, 1.395, 1.395, 6.284, 1.395, 3.947, 3.947, 3.947, 4.351, 4.351, 7.178, 7.178, 7.178, 7.178, 4.102, 4.102, 4.102, 4.102, 2.233, 2.233, 2.233, 2.233, 2.233, 2.233],
+	"ami8": [15.299, 3.397, 3.397, 3.397, 24.713, 14.122, 6.657, 6.657, 10.591, 11.768],
 	"bx": [8.896, 11.565, 3.145, 4.109, 13.21, 10.675, 5.338, 3.145, 6.163, 6.163, 6.163, 4.109, 13.21, 4.109],
 	"cx": [9.756, 1.876, 1.876, 1.876, 1.876, 2.685, 2.685, 2.685, 2.685, 2.685, 2.166, 2.166, 2.166, 4.503, 4.503, 4.503, 4.503, 4.503, 11.144, 11.144, 4.503, 4.503, 4.503, 4.503],
 	"gs": [18.056, 3.472, 3.472, 3.472, 3.472, 29.167, 16.667, 5.556, 5.556, 5.556, 5.556],

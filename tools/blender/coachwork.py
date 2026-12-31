@@ -168,6 +168,7 @@ class Coach:
         # "flat" where it is almost level there: rows of the end panel through its columns would be slivers that glitter.
         # "level" is both of the last two: for a long flat edge that hardly dips at all.
         self.valley = False
+        self.drape = 0        # With a `valley`: so many rows of the end panel run along the edge of the top, instead of one row of long triangles up to it. For a nose that dips far between its lamps (the Ami 8)
         self.hollow = False   # True where the top sinks between its edges, as a rear window that curves inwards does: the room then stays below it
 
     def flank(self, y):
@@ -333,7 +334,18 @@ class Coach:
                     if len(q) > 2:
                         faces.append(q)
             if low < m - 1:
-                faces += between(verts, grid[-1], rim)
+                last = grid[-1]
+                for k in range(1, self.drape + 1 if not level else 1):
+                    row, t = [rim[0]], k / (self.drape + 1)
+                    for i in rim[1:-1]:
+                        i -= j * n
+                        p = Vector((half[i].x, half[i].y)) if i < m else Vector((-half[n - i].x, half[n - i].y))
+                        row.append(len(verts))
+                        verts.append(self.warp(p.x * (t + (1 - t) * min(1, half[low].x / half[low + 1].x)), y, half[low].y + (p.y - half[low].y) * t))
+                    row.append(rim[-1])
+                    faces += between(verts, last, row) if k == 1 else [f for a, b, c, d in zip(last, last[1:], row[1:], row) if len(f := list(dict.fromkeys([a, b, c, d]))) > 2]
+                    last = row
+                faces += between(verts, last, rim) if last is grid[-1] else [f for a, b, c, d in zip(last, last[1:], rim[1:], rim) if len(f := list(dict.fromkeys([a, b, c, d]))) > 2]
             base = [grid[0][c] for c in range(2 * cols + 1)]
             faces += [[j * n, base[c], base[c + 1]] for c in range(2 * cols)]
         o = make("shell", verts, faces, PAINT)
