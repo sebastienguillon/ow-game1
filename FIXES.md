@@ -21,8 +21,21 @@
      Done on 2026-12-31: all fifteen stations below ground are open, and Bel-Air in its trench. They cost about 1 ms per frame while one is in them (measured the same day, in the README). The stairs of Picpus come from `ADDED` in `rails.py`: move that line to `metro_entrances.txt` with the next full bake.
      Simpler than it was: Kléber has two tracks instead of four, the Étoile two tracks with a platform each instead of a single one between two platforms, and Nation two platforms at the sides instead of an island.
      Behind both ends of the line the trains roll into a loop whose place is made up (`loops` in `rails.py`): nobody has published where those of 1984 ran.
-  4. The other lines with the same tools, then the connections between them. In 1984 there were 15 lines with 194 km, of which 176 km and some 260 stations lie on the map. Lines 2 and 5 have viaducts in `metro.py` already: they only need an entry in `rails.LINES` and their own trains
-     (MF 67). What is known about 1984, with the sources, is in the research folder, `Metro/`.
+  4. **The rest of the network: the next work in the queue** (the owner, 2026-12-31). 14 more lines with 308 stops on the map. In this order, each piece a pull request of its own:
+     1. **All 15 lines worked out together: done on 2026-12-31** (`tools/paris/network.py`). 336 stations and 76 places where one line passes below another; no tunnel touches another, and 14 stations lie deeper than 20 m, most of them as in reality (Abbesses 32 m, Lamarck-Caulaincourt, Place des Fêtes, Buttes-Chaumont).
+        Nothing of it is in the game yet: `rails.py` takes the lines from there, one after the other. Lines that part (7 and 13) and those that go round one way (10 and 7bis) are pieces from fork to fork there, and `WAYS` says how a train runs over them.
+        Invented for want of a source: who passes below whom, and the loops at the ends.
+        For line 1: at Bastille its platforms lie in the open air above the end of the canal's basin (`AIR`), and Saint-Mandé lies outside the map, though the last station, Château de Vincennes, is on it again.
+     2. **Stations by rule.** Line 6 has a plan by hand for each (`UnderStation.PLAN`). For 300 more, something must find the way from the stairs in the street to the platforms by itself, clear of cellars, streets and other lines. By hand only where a station is famous or the rule fails.
+        Some 35 of them have no stairs in `metro_entrances.txt` within 190 m: those need an entrance first (Cluny was shut in 1984, trains only passed through).
+     3. **Line 2**, with the MF 67 as its train (seven lines ran it): 25 stations, four of them on the viaduct from Barbès to Jaurès, which `metro.py` has. A connection to line 6 at the Étoile and at the Nation is the first one can ride for real.
+     4. Line 5, over the Viaduc d'Austerlitz and through the station's hall. Then the other lines of the MF 67: 3, 3bis, 7bis, 9 and 12.
+     5. The MF 77 and its lines: 7, 8 and 13.
+     6. The MP 59 with lines 1 and 4, and its older sister MP 55 with line 11.
+     7. Line 10 with its articulated trains (MA 51).
+     8. What is left of the connections: corridors between the stations of different lines, piece by piece as both sides are there.
+     What is known about 1984, with the sources, is in the research folder, `Metro/` (`Notes.md`, and `Trains of the other lines.md` for who ran where). The RER is not among them: it belongs to the railway below.
+     - **To measure**: frame times on the Windows PC since the corridors stay there while one rides (#26). Not worth a run of its own: the change costs a worker 30 ms a piece and the main thread 1.4 ms at most (on the Mac). Measure it together with the first new line, because that one must be measured anyway: a ride through Nation, and the walk down at Denfert.
 - **The railway, with its main stations and trains** (the owner's wish, 2026-12-30). Build Montparnasse, Saint-Lazare, the Nord, the Est, Austerlitz and the Gare de Lyon whole, with halls, platforms and signs, and let trains run that vanish beyond the edge of the map.
   - What is there: fronts and roofs of the stations (docs/LANDMARKS.md), the tracks and yards from the survey (`bake.station_tracks`), bridges over and under them (`overpasses.py`), and the tools of the métro: `RailLine` takes a line that keeps left and ends at the edge of the map (`side` in `rails.py`).
   - What is new: tracks that part and join, so a timetable for a whole station and not for one line; trains of 1984 with locomotives and carriages (BB 16500 and 25500 with their stainless steel suburban trains, Corail, the first orange TGV from the Gare de Lyon since 1981); how a train goes into the holodeck at the edge.
