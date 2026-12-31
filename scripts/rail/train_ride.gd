@@ -1,6 +1,6 @@
 class_name TrainRide
 extends Node
-## Riding a train: the player walks in where the doors stand open, walks about or sits down, looks out, and gets off at any station in the open air.
+## Riding a train: the player walks in where the doors stand open, walks about or sits down, looks out, and gets off at any station that is open.
 ##
 ## No train has a body for the physics. Aboard, the player is a place in a car's own axes (`at`: x to its right, y above the rails, z towards its rear), and moves there among a few rectangles:
 ## walls, benches, poles. That costs next to nothing, and no bend, bump or tunnel can throw them out. Whoever is not aboard is kept out of the trains the same way: pushed back onto the platform,
@@ -21,6 +21,7 @@ const PANES: Array[float] = [-3.75, 0.0, 3.75]        ## The middles of the benc
 const BENCH := Rect2(0.235, -0.79, 0.95, 1.58)
 const SEATS: Array[float] = [0.41, 0.83]  ## From the middle of the car.
 const REST := 0.70                        ## From the middle between two benches to their backs. How far before it somebody sits depends on how stout they are: Passengers.back_of().
+const ENDED := -2                         ## Instead of a station: they were told that this was the last.
 const SEAT_UP := 0.02                     ## The bench is a little lower than the chairs that people sit on elsewhere.
 const BODY := 0.20                        ## Half as wide as somebody who squeezes past.
 const OUT := 1.50                         ## Beyond this they stand on the platform.
@@ -122,7 +123,7 @@ func _ride(delta: float) -> void:
 	_since += delta
 	_tell()
 	if train.t < 0.0:
-		game.skip_ahead()                 # the last station: nobody waits while the train turns round
+		game.skip_ahead()                 # in the loop behind the last station: nobody waits in there
 	if seat != Vector3.INF:
 		_sit(delta, yaw)
 		return
@@ -293,7 +294,7 @@ func catch_up() -> void:
 
 ## Whether the player's car runs under the open sky, clear of the tunnels.
 func in_the_open() -> bool:
-	if train.piece < 0:
+	if train.piece < 0 or train.piece == Trains.BELOW:
 		return false
 	var s := place_of(train, car)
 	for m in train.line.mouths:
@@ -321,18 +322,24 @@ func next_stop() -> Dictionary:
 		for k in n:
 			var i := k if d == 0 else n - 1 - k
 			var arrives := line.stop(d, i).x
-			if line.station_open[i] == 1 and (turned == 1 or arrives > train.t + 5.0):
+			if line.station_open[i] != 0 and (turned == 1 or arrives > train.t + 5.0):
 				return {"station": i, "direction": d, "at": arrives, "wait": arrives - train.t + (line.ride + line.turn if turned == 1 else 0.0)}
 	return {}
 
 
-## After every stop: what comes next. The stations below ground are not built yet.
+## After every stop: what comes next.
 func _tell() -> void:
-	var i := train.line.next_station(train.direction, train.t)
-	if i < 0 or i == _told or train.t < 0.0:
+	var line := train.line
+	var i := line.next_station(train.direction, train.t)
+	if i < 0 or train.t < 0.0 or _told == ENDED:
 		return
-	_told = i
-	game.hud.tell("Prochaine station : %s%s" % [train.line.stations[i], "" if train.line.station_open[i] == 1 else " (fermée pour travaux)"])
+	var last := line.is_last(train.direction, i)
+	if last and train.t > line.stop(train.direction, i).x:
+		_told = ENDED
+		game.hud.tell("Terminus. Tous les voyageurs sont invités à descendre.")
+	elif i != _told:
+		_told = i
+		game.hud.tell("Prochaine station : %s%s" % [line.stations[i], " (fermée pour travaux)" if line.station_open[i] == 0 else (", terminus" if last else "")])
 
 
 ## What the keys do right now, or "".
@@ -362,6 +369,8 @@ func _hint_on_platform() -> String:
 	if platform.x < 0:
 		return ""
 	var line := platform_line
+	if line.is_last(platform.y, platform.x):
+		return "Terminus : les trains repartent de l’autre quai"
 	var to := "Direction %s" % line.stations[line.stations.size() - 1 if platform.y == 0 else 0]
 	var next := trains.next_at(line, platform.x, platform.y)
 	if next[0] == null:

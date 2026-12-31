@@ -1,5 +1,5 @@
-// The tunnels and the stations below ground, as one sees them from a train (RailTunnel). They have a light of their own, day and night: bulbs along the walls, tubes in the stations, and what falls
-// out of the windows of the train. UV: metres along the line, metres to the left of its middle. UV2: the part, metres above the rails. COLOR.a: how bright the bulbs are here.
+// The tunnels (RailTunnel; for the stations below ground see under.gdshader). They have a light of their own, day and night: bulbs along the walls, and what falls out of the windows of the train.
+// UV: metres along the line, metres to the left of its middle. UV2: the part, metres above the rails. COLOR.a: how bright the bulbs are here.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
@@ -10,13 +10,10 @@ const int WALL = 0;             // sooty masonry
 const int STEEL = 1;
 const int STONES = 2;
 const int BULB = 3;
-const int TILES = 4;            // in the stations
-const int FLOOR = 5;
-const int PLAIN = 6;            // of a station, lit by its tubes
 const float APART = 14.0;       // from one bulb to the next (RailTunnel.BULBS)
 const float PITCH = 14.79;      // from one car to the next (Trains.PITCH)
 const vec3 BULBS = vec3(1.0, 0.74, 0.40);
-const vec3 TUBES = vec3(1.0, 0.96, 0.82);
+const vec3 TUBES = vec3(1.0, 0.96, 0.82);     // in the train
 
 float noise(vec2 p) {
 	vec2 i = floor(p);
@@ -46,20 +43,8 @@ void fragment() {
 		c *= 0.72 + 0.5 * noise(vec2(s * 2.3, y * 0.22 + 7.0));
 	} else if (part == STONES) {
 		c *= 0.45 + 1.1 * noise(vec2(s, o) * 17.0) * clamp(1.0 - fwidth(s) * 6.0, 0.0, 1.0) + 0.25;
-	} else if (part == TILES) {
-		// White tiles with a bevel, as in every old station.
-		vec2 q = vec2(s / 0.15, y / 0.075);
-		q.x += 0.5 * mod(floor(q.y), 2.0);
-		vec2 e = abs(fract(q) - 0.5);
-		vec2 w = fwidth(q);
-		float near = clamp(1.4 - max(w.x, w.y) * 1.5, 0.0, 1.0);
-		float joint = max(smoothstep(0.46 - w.x, 0.49, e.x), smoothstep(0.43 - w.y, 0.48, e.y));
-		c *= 1.0 - 0.45 * joint * near;
-		c *= 1.0 + (0.10 * (fract(q.y) - 0.5) + 0.07 * (noise(floor(q) * 3.1) - 0.5)) * near;
 	}
-	if (part == TILES || part == PLAIN || part == FLOOR) {
-		light = TUBES * (part == FLOOR ? 0.62 : 0.70);
-	} else if (part == BULB) {
+	if (part == BULB) {
 		c = vec3(1.0);
 		light = BULBS * 2.6 * COLOR.a + vec3(0.02);
 	} else {

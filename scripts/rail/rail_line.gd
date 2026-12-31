@@ -6,6 +6,8 @@ extends RefCounted
 
 const CELL := 8.0                         ## `_first` has an entry for each so many metres.
 const BESIDE := Vector2i(30, 90)          ## What rails.py measured around the ends of the stations: from here to there (m from the middle),
+const RIMS: Array[float] = [-8.1, -6.0, -5.0, 5.0, 6.0, 8.1]          ## and beside the trenches: so far to the left of the line.
+const DEEP := 3.3                         ## From the street down to the foot of the stairs (metro_entrances.py).
 const ASIDE := 6.0                        ## on the right of the line, along it, and on the left.
 
 var name := ""
@@ -15,24 +17,44 @@ var open_air: PackedVector2Array          ## From where to where one can see the
 var mouths: Array[Vector4]                ## Where the tunnels begin: how far along, 1 if the tunnel lies towards the end of the line or else -1, how far one sees in, height of the street.
 var boards: PackedFloat32Array            ## Where metro.py has put a black board before each of them.
 var dug: PackedVector3Array               ## What is dug out of the ground: from, to, half its width.
+var trenches: PackedVector2Array          ## Where one of these cuttings has no other sign on the map: from, to (RailTrench).
 var stations: PackedStringArray
 var station_at: PackedFloat32Array        ## The middle of each station,
-var station_open: PackedInt32Array        ## and 1 if it is one in the open air.
+var station_open: PackedInt32Array        ## and 1 if it is one in the open air, 2 if it lies below ground and one gets in (UnderStation), 0 if it is shut.
+var doors: Array[Door]                    ## The stairs in the sidewalks around the stations below ground.
+var stairs: Array[RailStairs] = []        ## Those in the sidewalk that the baked map lacks.
 var side: float                           ## Where a train runs, seen in its direction: -1 on the right, 1 on the left.
 var apart: float                          ## From the middle to that of a track (m).
 var train_long: float
 var stay: float                           ## In each station (s).
-var turn: float                           ## At each end, before it goes back (s).
+var turn: float                           ## So long it stands in the loop behind each end of the line (s), where nobody sees it. The way there and back is part of `ride`.
 var length: float
-var ride: float                           ## How long a train takes from the first arrival to the last departure (s).
+var ride: float                           ## How long a train takes from one loop to the other (s).
 
 var _beside: PackedFloat32Array           ## See street_beside.
+var _rims: Array[PackedFloat32Array]      ## See street_over: a row for every metre of a trench.
 var _step: float
 var _where: Array[PackedFloat32Array]     ## For each direction, where the middle of the train is after each _step,
 var _speed: Array[PackedFloat32Array]     ## and how fast it is.
 var _stops: Array[PackedVector2Array]     ## Arrival and departure (s), in the order of `stations`.
 var _left: PackedVector2Array             ## The way to the left at each point (xz).
 var _first: PackedInt32Array
+
+
+## Stairs in the sidewalk that lead down to a gate (metro_entrances.py).
+class Door:
+	var station := 0
+	var top := Vector3.ZERO               ## The middle of the first step.
+	var down := Vector3.ZERO              ## The way down, level.
+	var floor := 0.0                      ## The height of the corridor at their foot,
+	var ceiling := 0.0
+	var half := 0.0                       ## half its width,
+	var end := 0.0                        ## and how far from the first step it ends at a wall (m),
+	var gate := 0.0                       ## with an opening that is half as wide as this.
+
+	## The middle of the opening, on the floor.
+	func foot() -> Vector3:
+		return Vector3(top.x + down.x * end, floor, top.z + down.z * end)
 
 
 static func read_all() -> Array[RailLine]:
@@ -54,6 +76,31 @@ func _init(title: String, d: Dictionary) -> void:
 		mouths.append(Vector4(m[i], m[i + 1], m[i + 2], m[i + 3]))
 		boards.append(m[i + 4])
 	_beside = d.get("beside", PackedFloat32Array())
+	var rims: PackedFloat32Array = d.get("trench", PackedFloat32Array())
+	var from := 0
+	while from < rims.size():
+		var count := int(rims[from + 1])
+		trenches.append(Vector2(rims[from], rims[from] + count - 1.0))
+		_rims.append(rims.slice(from + 2, from + 2 + count * RIMS.size()))
+		from += 2 + count * RIMS.size()
+	for m_ in mouths:
+		# They end at a mouth, between two metres.
+		for i in trenches.size():
+			if absf(trenches[i].y - m_.x) < 1.01 and m_.y > 0.0:
+				trenches[i].y = m_.x
+	var rows: PackedFloat32Array = d.get("doors", PackedFloat32Array())
+	for i in range(0, rows.size(), 10):
+		var door := Door.new()
+		door.station = int(rows[i])
+		door.floor = rows[i + 5]
+		door.top = Vector3(rows[i + 1], door.floor + DEEP, rows[i + 2])
+		door.down = Vector3(rows[i + 3], 0.0, rows[i + 4])
+		door.ceiling = rows[i + 6]
+		door.half = rows[i + 7]
+		door.end = rows[i + 8]
+		door.gate = rows[i + 9]
+		doors.append(door)
+	stairs = RailStairs.read(d)
 	stations = String(d["stops"]).split("\n")
 	station_at = d["stop_at"]
 	station_open = d["stop_open"]
@@ -124,10 +171,38 @@ func dug_at(s: float) -> float:
 func street_beside(station: int, way: float, side: int, x: float) -> float:
 	var n := 0
 	for i in station:
-		n += station_open[i]
+		n += int(station_open[i] == 1)
 	var row := (n * 6 + (3 if way > 0.0 else 0) + side + 1) * (BESIDE.y - BESIDE.x + 1)
 	var k := clampf(x - BESIDE.x, 0.0, BESIDE.y - BESIDE.x - 0.001)
 	return lerpf(_beside[row + int(k)], _beside[row + int(k) + 1], k - int(k))
+
+
+## How high the street lies beside a trench (in the game), `off` metres to the left of the line.
+func street_over(s: float, off: float) -> float:
+	var n := 0
+	while n + 1 < trenches.size() and s > trenches[n].y:
+		n += 1
+	var row := _rims[n]
+	var wide := RIMS.size()
+	var k := clampf(s - trenches[n].x, 0.0, row.size() / wide - 1.001)
+	var i := 0
+	while i + 2 < wide and off > RIMS[i + 1]:
+		i += 1
+	var f := clampf((off - RIMS[i]) / (RIMS[i + 1] - RIMS[i]), 0.0, 1.0)
+	var at_ := int(k) * wide + i
+	return lerpf(lerpf(row[at_], row[at_ + 1], f), lerpf(row[at_ + wide], row[at_ + wide + 1], f), k - int(k))
+
+
+## How far along the line the place next to p is, starting from a place that is not further away than some 60 m, and how far to the left of the middle p lies.
+func beside(p: Vector3, s: float) -> Vector2:
+	var off := 0.0
+	for k in 4:
+		var m := at(s, 0.0)
+		var way := at(s + 1.0, 0.0) - at(s - 1.0, 0.0)
+		way = Vector3(way.x, 0.0, way.z).normalized()
+		off = (p - m).dot(Vector3(way.z, 0.0, -way.x))
+		s = clampf(s + (p - m).dot(way), 0.0, length)
+	return Vector2(s, off)
 
 
 ## How far to the left of the middle the trains of a direction run.
@@ -169,6 +244,11 @@ func next_station(direction: int, t: float) -> int:
 	return -1 if lo == n else (lo if direction == 0 else n - 1 - lo)
 
 
+## Whether a station is the last one of a direction: everybody gets out there, and the train goes around a loop to the other platform.
+func is_last(direction: int, station: int) -> bool:
+	return station == (stations.size() - 1 if direction == 0 else 0)
+
+
 ## When a train arrives there and leaves again (s, as `t` above).
 func stop(direction: int, station: int) -> Vector2:
 	return _stops[direction][station]
@@ -178,6 +258,13 @@ func stop(direction: int, station: int) -> Vector2:
 func in_station(s: float, reach := 39.5) -> bool:
 	for i in station_at.size():
 		if station_open[i] == 1 and absf(station_at[i] - s) < reach:
+			return true
+	return false
+
+
+func in_trench(s: float) -> bool:
+	for t in trenches:
+		if s > t.x and s < t.y:
 			return true
 	return false
 

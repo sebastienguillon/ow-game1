@@ -27,6 +27,7 @@ const START_HOUR := 6.0                 ## The sun is just coming up.
 const SEA_LEVEL := -1.2
 const LIFE_BELOW := 60.0                ## From higher up, the streets below are as busy as from here (m).
 const HINT_TIME := 8.0                  ## How long the keys for flying are shown (s).
+const LAMPS := ["Phares automatiques", "Phares allumés", "Phares éteints"]      ## Vehicle.Lamps
 const LEVER := 5.0                      ## In the air, a key that is held moves the speed by so many notches per second.
 const HEADLIGHTS := Color(1.0, 0.85, 0.42)   ## Yellow, as in all of France until 1993 (YELLOW in car.gdshaderinc).
 
@@ -84,6 +85,7 @@ var _arr_at := Vector3(INF, 0.0, 0.0)
 var _arr_cached := 0
 var _place_at := Vector3(INF, 0.0, 0.0)
 var _place_arr := -1
+var _station := ""                     ## Whose name is there instead of a street's, below the ground.
 var _near_veh_t := -1.0
 var _near_veh_ok := false
 
@@ -207,6 +209,7 @@ func _ready() -> void:
 	city_sounds.traffic = traffic
 	city_sounds.peds = peds
 	city_sounds.guests = guests
+	city_sounds.passengers = passengers
 	add_child(city_sounds)
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
@@ -401,7 +404,7 @@ func _help_text() -> String:
 		"%s%s%s%s  marcher / conduire      Souris  regarder" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")],
 		"%s  courir      %s  sauter / frein à main" % [k.call("sprint"), k.call("jump")],
 		"%s  monter / descendre de voiture (de n’importe laquelle : approchez-vous)" % k.call("interact"),
-		"%s  klaxon      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
+		"%s  klaxon      %s  phares      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("lamps"), k.call("reset_vehicle"), k.call("time_forward")],
 		"%s  distance de la caméra      %s  vue de derrière la voiture" % [k.call("camera_distance"), k.call("center_camera")],
 		"Métro : %s  station suivante ou prochain train      %s  s’asseoir      %s  changer de vue" % [k.call("skip_ahead"), k.call("interact"), k.call("camera_distance")],
 		"%s  plan / GPS      %s  pause / réglages / quitter" % [k.call("toggle_map"), k.call("pause")],
@@ -521,6 +524,8 @@ func _set_focus(p: Vector3) -> void:
 		zoo.focus = p
 		zoo.hour = tod.hour
 		trains.focus = p
+		trains.tunnel.on_foot = vehicle == null
+		lamps.visible = trains.tunnel.dark < 1.0
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
 		for water in _river:
@@ -625,6 +630,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_back_to_street(vehicle)      # from the air or a roof: below it may be a house
 		else:
 			vehicle.reset_upright()
+	elif event.is_action_pressed("lamps") and vehicle != null and not demo:
+		vehicle.turn_lamp_switch()
+		hud.tell(LAMPS[vehicle.lamp_switch])
 	elif event.is_action_pressed("fly"):
 		_toggle_flight()
 	elif event.is_action_pressed("skip_ahead"):
@@ -989,7 +997,7 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and ride.aboard()):
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside)):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 
@@ -997,7 +1005,7 @@ func _check_falls() -> void:
 func _update_headlights() -> void:
 	# Headlamps that rise shine once they are up.
 	var popup := Look.popup_of(VehicleFactory.preset_of(vehicle.preset)["model"]) if vehicle != null and vehicle.pops_up else []
-	var want := vehicle != null and tod.night > 0.35 and (popup.is_empty() or vehicle.rise > 0.95)
+	var want := vehicle != null and vehicle.lamps_lit() and (popup.is_empty() or vehicle.rise > 0.95)
 	if _headlights == null:
 		if not want:
 			return
@@ -1069,7 +1077,13 @@ func _update_hud(delta := 0.0) -> void:
 	mm.center = tpos
 	mm.view_yaw = rig.yaw
 	var arr := _arrondissement if _arr_cached > 0 else 0      # none in the suburbs
-	if City.paris != null and (tpos.distance_squared_to(_place_at) > 2.25 or arr != _place_arr):
+	if trains != null and trains.tunnel.is_below():
+		var station := trains.tunnel.station_here()
+		if _place_at.x != INF or station != _station:
+			_place_at = Vector3(INF, 0.0, 0.0)
+			_station = station
+			hud.show_place("Métro " + station if not station.is_empty() else "", 0)
+	elif City.paris != null and (tpos.distance_squared_to(_place_at) > 2.25 or arr != _place_arr):
 		_place_at = tpos
 		_place_arr = arr
 		if City.paris.holds(tpos.x, tpos.z):
@@ -1130,7 +1144,7 @@ func _apply_gps_arg(spec: String) -> void:
 
 
 func _update_arrondissement(delta: float) -> void:
-	if City.paris == null:
+	if City.paris == null or trains != null and trains.tunnel.is_below():      # announced once they are up again
 		return
 	var target: Node3D = vehicle if vehicle != null else player
 	var tpos := target.global_position

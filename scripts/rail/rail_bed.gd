@@ -33,7 +33,11 @@ static var _clear := {}                   ## What to take away, see RailCut.clea
 static var _mouths := {}                  ## Line and mouth.
 static var _bays := {}                    ## Line and bay of the station Passy.
 static var _parts := {}                   ## Line, station and piece of the others.
+static var _gates := {}                   ## The stairs in its sidewalks that lead to a station below ground (RailLine.Door).
 static var _rooms := {}                   ## Where nothing may stand on the sidewalk: RailRoom.Box.
+static var _trench := {}                  ## Line, station and part of an open trench (RailTrench).
+static var _stairs := {}                  ## Stairs in the sidewalk that the baked map lacks (RailStairs).
+static var _homes := {}                   ## Where houses of the baked map must go: RailRoom.Box.
 
 
 static func lines() -> Array[RailLine]:
@@ -43,7 +47,7 @@ static func lines() -> Array[RailLine]:
 ## Before the first chunk is read.
 static func lay(lines: Array[RailLine]) -> void:
 	_lines = lines
-	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _rooms]:
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes]:
 		table.clear()
 	for n in lines.size():
 		var line := lines[n]
@@ -59,6 +63,14 @@ static func lay(lines: Array[RailLine]) -> void:
 					if not _holes.has(Vector2i(x, z)):
 						_holes[Vector2i(x, z)] = [] as Array[RailCut.Hole]
 					_holes[Vector2i(x, z)].append(h)
+		for layout: UnderStation.Layout in UnderStation.all(line):
+			for d in layout.doors:
+				var keys := {}
+				for more: float in [0.0, 2.0]:
+					for side: float in [-1.0, 1.0]:
+						keys[City.chunk_of(d.foot() + d.down * more + Vector3(d.down.z, 0.0, -d.down.x) * d.half * side)] = true
+				for key: Vector2i in keys:
+					_list(_gates, key, d)
 		for i in line.stations.size():
 			if line.station_open[i] == 1:
 				var s := line.station_at[i]
@@ -71,6 +83,17 @@ static func lay(lines: Array[RailLine]) -> void:
 				var pen := RailStation.pen(line, i, Vector3.ZERO)
 				for k in parts.size():
 					_list(_parts, City.chunk_of(pen.at((parts[k].x + parts[k].y) * 0.5, 0.0, 0.0)), [n, i, k])
+		for one in line.stairs:
+			_list(_stairs, one.chunk(), one)
+		for i in RailTrench.stations(line):
+			var pen := RailTrench.pen(line, i, Vector3.ZERO)
+			for part in RailTrench.parts(line, i):
+				_list(_trench, City.chunk_of(pen.at((part.z + part.w) * 0.5, 0.0, 0.0)), [n, i, part])
+			var from := pen.at(RailTrench.FROM - 1.5, 0.0, 0.0)
+			var to := pen.at(RailTrench.TO, 0.0, 0.0)
+			var box := RailRoom.Box.new(from, to, RailTrench.REACH + 0.5, true)
+			for key: Vector2i in {City.chunk_of(from): true, City.chunk_of(to): true}:
+				_list(_homes, key, box)
 		for board in line.boards:
 			_take_away([n, board - 0.1, board + 0.1, -1.0, 3.75, -0.25, 4.0])
 		for m in line.mouths:
@@ -87,6 +110,14 @@ static func lay(lines: Array[RailLine]) -> void:
 				there[City.chunk_of(Vector3(p.x, 0.0, p.y))] = true
 		for key: Vector2i in there:
 			_list(_rooms, key, box)
+
+
+## Whether a place on the street, with so much room around it, lies clear of the stations and their stairs.
+static func is_clear(p: Vector3, room: float) -> bool:
+	for box: RailRoom.Box in _rooms.get(City.chunk_of(p), []):
+		if box.has(p.x, p.z, room):
+			return false
+	return true
 
 
 ## Pieces that end where a cutting does. Its floor would begin up to 2 m too late otherwise, with nothing at all below one's feet.
@@ -139,6 +170,10 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 	var mb := MeshBuilder.new()
 	var solid := MeshBuilder.new()
 	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	for one: RailStairs in _stairs.get(key, []):
+		one.stand_in(d, shift)
+	if _gates.has(key):
+		UnderStation.open_gates(d, _gates[key], shift)
 	if _holes.has(key):
 		RailCut.dig(d, _holes[key], shift, [mb, solid])
 	if _clear.has(key):
@@ -149,6 +184,8 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		PassyStation.add_bay(_lines[bay[0]], bay[1], shift, mb, solid)
 	for part: Array in _parts.get(key, []):
 		RailStation.add(_lines[part[0]], part[1], part[2], shift, mb, solid)
+	for part: Array in _trench.get(key, []):
+		RailTrench.add(_lines[part[0]], part[1], part[2], shift, mb, solid)
 	for i in range(0, row.size(), 3):
 		var line := _lines[int(row[i])]
 		var a := row[i + 1]
@@ -156,6 +193,8 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		var light := RailCut.light(line, (a + b) * 0.5)
 		var wide := line.dug_at((a + b) * 0.5)
 		var half := maxf(HALF, wide) if light == 1.0 else RailCut.HALF
+		if wide > RailCut.HALF + 2.0 and line.in_trench((a + b) * 0.5):
+			half = RailTrench.BED              # the street beside it can lie lower than the rails
 		_strip(mb, line, shift, a, b, -half, half, TOP, TOP, STONES * light, Vector2(ParisLook.GRAVEL, ParisDetail.SURFACE))
 		if wide > 0.0:
 			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
@@ -180,7 +219,7 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 
 ## What one sees of the stations from close by only, or null.
 static func fittings(key: Vector2i) -> ArrayMesh:
-	if not _parts.has(key) and not _bays.has(key):
+	if not _parts.has(key) and not _bays.has(key) and not _trench.has(key):
 		return null
 	var mb := MeshBuilder.new()
 	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
@@ -188,6 +227,8 @@ static func fittings(key: Vector2i) -> ArrayMesh:
 		RailStation.add_fittings(_lines[part[0]], part[1], part[2], shift, mb)
 	for bay: Array in _bays.get(key, []):
 		PassyStation.add_fittings(_lines[bay[0]], bay[1], shift, mb)
+	for part: Array in _trench.get(key, []):
+		RailTrench.add_fittings(_lines[part[0]], part[1], part[2], shift, mb)
 	return null if mb.is_empty() else mb.commit(null, RailStation.material())
 
 
@@ -258,8 +299,21 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			if free:
 				out.append_array(things.slice(i, i + ParisDetail.THING))
 		d["things"] = out
+	if _gates.has(key):
+		d["things"] = UnderStation.without_gates(d["things"], origin, _gates[key])
 	if _rooms.has(key):
 		d["things"] = RailRoom.without_things(d["things"], origin, _rooms[key])
+	for one: RailStairs in _stairs.get(key, []):
+		var things: PackedFloat32Array = d["things"]
+		things.append_array(UnderStation.without_gates(one.things(origin), origin, _gates.get(key, [])))
+		d["things"] = things
+	if _homes.has(key):
+		RailRoom.without_house(d, origin, _homes[key])
+	for part: Array in _trench.get(key, []):
+		if int(part[2].x) == RailTrench.RIM or int(part[2].x) == RailTrench.DECK:
+			var rails: PackedFloat32Array = d["rails"]
+			rails.append_array(RailTrench.railing(_lines[part[0]], part[1], part[2], -origin))
+			d["rails"] = rails
 	for m: Array in _mouths.get(key, []):
 		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):
 			var row: PackedFloat32Array = PassyStation.railing(_lines[m[0]], m[1], -origin)

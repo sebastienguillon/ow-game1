@@ -423,6 +423,7 @@ the others the large grey one with four slots for coins, for all of France.
 - **Where they stood.** No open list of the booths of 1984 exists. The one of "Le Père Noël est une ordure" (1982) stands where the film shows it, measured to 10 cm. Eleven more come from films, dated pictures and photos of the PTT, and stand in the nearest free place, 3 to 36 m from there.
   The others stand where the PTT put them first: at the entrances of the metro, stations, post offices, town halls, hospitals, markets and squares. Their places come from BD TOPO, without those opened since 1984. The gaps along the streets are filled until the next booth is 120 to 155 m away in Paris, and 250 m in the suburbs.
 - **How they stand.** On the sidewalk, 40 to 95 cm from the curb, clear of footpaths, trees, lamps, crossings and parked cars, alone or up to four in a row. `tools/paris/phones.py` works that out from the finished map.
+  None stands beside the ring road, its slip roads or a motorway, where nobody can walk: 46 did until 31 December 2026, one of them next to the cars of the drive at dawn, and two more stood in the wall of the station Passy.
 - **Run over.** A car faster than about 25 km/h takes a booth off its foot. A small one loses a quarter of its speed, the bus hardly any. The panes burst, the cabin tumbles along, and its light goes out. A slow car is stopped. Once you are 330 m away the booth stands again.
 
 Processor time on a Pentium Gold 7505: 0.09 ms every 12 m to sort those around the player (1.0 ms at most), 0.004 ms per tick and 0.002 ms per frame. They take some ten draw calls, a booth near the player has 1,200 triangles and one farther than 70 m has 152.
@@ -447,17 +448,19 @@ Processor time on the i7-3770, headless: 3 µs per tick for whoever plays someth
 
 ### Line 6 of the métro
 
-The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
-their doors open and vanish again. And one rides them, in real time:
+The blue trains of 1984 run along the whole of line 6, 14 km with 28 stations, from the Étoile to the Nation: below the ground, and on the viaducts from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)).
+From the street one sees them come out of their tunnels, stop at the stations with their doors open and vanish again. And one rides them, in real time, from any station to any other:
 
-- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again at any station above ground. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
+- **Riding.** Take the stairs of a station, walk in where the doors stand open, and out again wherever they open. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
   Whoever is in a hurry presses N (right on the cross of a gamepad): on a platform the next train comes at once, and aboard one is a few seconds before the next station.
 - **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
-  Those below ground come later. Until then they are closed ("fermée pour travaux"): the trains stop there and keep their doors shut. In the tunnels one looks out at their walls, and at both ends of the line the game goes on to the next station that is open.
+  Below the ground: Charles de Gaulle-Étoile, Kléber, Boissière, Trocadéro, Pasteur, Montparnasse-Bienvenüe, Edgar Quinet, Raspail, Denfert-Rochereau, Place d'Italie, Bercy, Dugommier, Daumesnil, Picpus and Nation ([Raspail](docs/screenshots/112-metro-raspail.jpg)). One goes down the stairs in the street ([at Picpus](docs/screenshots/114-metro-picpus.jpg)), through the gates and along the corridors to the platforms, which look as they did in 1984:
+  the white vaults of the first years, the orange tiles of the seventies (Trocadéro, Pasteur, Montparnasse, Raspail), the tiled benches in brown, blue and red (Denfert, Place d'Italie, Daumesnil). Where the corridors run and how large the halls are is made up, because no plan of that time is free to use. Bel-Air is in the open air again ([picture](docs/screenshots/113-metro-bel-air.jpg)), in its trench in the middle of Boulevard de Picpus, behind its wall of yellow brick with red lozenges, with two covered passages to the street and a footbridge (the wall and the railing are drawn after photos; how the passages looked is made up, their size is not: the roofs show in the photos from the air).
+  Below ground the plate above the map shows the station and not the street above it.
 - **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
 - **The people who take it** ([on the platform](docs/screenshots/110-metro-platform.jpg), [in the car](docs/screenshots/111-metro-passengers.jpg)) come up the stairs, wait on the platform or on its benches, let the others out first, get in, and sit down where a seat is free. They get up before their station, go down the stairs and
   on along the street. In the rush hours the cars are full and up to twelve people wait for each train, in the evening there are a few. They make room for the player, who is only offered seats that nobody has.
-- **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
+- **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. There everybody gets out ("Terminus. Tous les voyageurs sont invités à descendre"), and the empty train rolls away around the bend, to come in again on the other platform. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
 - **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
 - **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
 - **What one hears**: tyres on steel, the gears that whine higher the faster the train goes, compressed air, the buzzer and the doors.
@@ -472,6 +475,23 @@ What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync
 | without | 9.65 / 9.76 ms | 16.3 / 17.1 ms | 8.13 / 7.86 ms | 4.28 / 4.78 ms | 1,989 / 1,983 MB |
 
 By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
+
+The stations below the ground cost about 1 ms per frame while one is in them, and nothing that can be measured in the street above. Only the nearest one exists, and only while the player is near its stairs. The city above goes on being drawn meanwhile.
+Measured on 2026-12-31 on the development PC with the RTX 2060 Super (2560 × 1440, 8:12 in the morning, 120 cars and 400 people, browsers closed, two runs each in turns with vsync off, one with vsync; `bench.cmd --bench=metro`, `ride`, `stairs` and `descent`, with `--station=`):
+
+| Stations below the ground | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory | Dropped at 60 Hz |
+|---|---:|---:|---:|---:|---:|---:|
+| Platform of Montparnasse | 11.2 / 12.0 ms | 16.0 / 19.9 ms | 9.1 / 9.1 ms | 4.6 / 5.0 ms | 2,038 MB | 3 of 1,200 |
+| for comparison: Dupleix, on the viaduct | 10.6 / 10.8 ms | 15.5 / 16.3 ms | 8.5 / 8.6 ms | 4.7 / 4.9 ms | 2,049 MB | |
+| A ride from Pasteur through the tunnel | 11.7 / 12.0 ms | 18.9 / 19.1 ms | 8.9 / 8.9 ms | 5.5 / 5.6 ms | 2,028 MB | 2 of 2,699 |
+| for comparison: a ride on the viaduct | 10.9 / 11.0 ms | 17.0 / 17.5 ms | 8.6 / 8.6 ms | 4.9 / 5.0 ms | 2,056 MB | |
+| In the street before the stairs of Raspail | 10.7 / 10.7 ms | 15.8 / 16.4 ms | 9.2 / 9.2 ms | 4.6 / 4.7 ms | 2,047 MB | |
+| the same without the station below | 10.5 / 10.8 ms | 15.5 / 16.9 ms | 9.0 / 9.0 ms | 4.3 / 4.7 ms | 2,046 MB | |
+| A run down to the platform of Raspail, while the station is built | 12.0 / 12.3 ms | 17.9 / 18.1 ms | 8.9 / 8.9 ms | 5.5 / 5.7 ms | 2,051 MB | 2 of 2,520 |
+| the same at Montparnasse | 9.6 / 9.7 ms | 15.5 / 16.0 ms | 7.1 / 7.0 ms | 5.0 / 5.2 ms | 2,029 MB | 6 of 2,160 |
+
+Nearly all frames over 25 ms came with a short burst of some other program, and not at the same place in the next run. One smaller one does repeat: 23 ms at Raspail, just before the platform. The first attempts, while the PC was in use, were up to four times as slow and are left out. In one of them the game stood still for 3.2 s on arriving at the platform of Montparnasse. It didn't in the eight other runs there.
+The likely cause, not proven: at that very moment the benchmark wrote a line into its log, while a file manager and the virus scanner kept the disk busy. It writes that line at the end now.
 
 The passengers cost about 1 ms of the main thread per frame, half of it for the skeletons of those close by and half for drawing them, and nobody pays for them away from the line. Measured on 2026-12-31 (2560 × 1440, vsync off, 8:12 in the morning, 120 cars and 400 people, `bench.cmd --bench=metro` and `--bench=ride`, each without and with
 `--without=passengers`). The PC was in use meanwhile: these are the two quieter of four rounds, and in the others every number was up to half as high again, with passengers or without.
@@ -507,6 +527,7 @@ In the air the left stick points the nose as well (forward is down), and the tri
 | F | walk to the door of the nearest vehicle and get in (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
 | H | | horn (on a gamepad: click the left stick); in the fire engine it switches the two-tone horn and the beacons on, and off again. While they are on, traffic makes way |
+| E | | headlamps: automatic, on, off (see below; on a gamepad: left on the cross) |
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
@@ -527,6 +548,9 @@ In the air the left stick points the nose as well (forward is down), and the tri
 **Getting in and out.** After F the player walks to the driver's door by themselves, opens it, gets in and shuts it. Any step of your own on the way calls it off. If a wall blocks that door, they take the
 other one and slide over. In traffic the driver stops, is pulled out and walks away. You can drive off as soon as the player sits, and walk off as soon as both feet are on the ground: the door falls shut behind you.
 Buses have their door at the front on the right. From a car that rolls faster than 11 km/h the player jumps, and where no door can open they get in or out at once.
+
+**Headlamps.** They come on by themselves when it gets dark. E is their switch, and the first press always changes what you see: by day it switches them on, at night off. The second press does the opposite, and the third one makes them automatic again. Side lamps, tail lamps and the lamp of the number plate go along,
+brake lamps and a taxi's sign don't. Lamps under a lid (Testarossa, 308, Countach) rise by day too, and go down at night. The switch stays with the car: get out and in again, and it is as you left it. Parked cars are always dark.
 
 **Flying.** In the air the car flies like a plane: it goes where its nose points. W (Z on an AZERTY keyboard, or the up arrow) points the nose down, S (or the down arrow) pulls it up, up to 70° either way, and it stays where you let it go.
 Close to level it levels itself. Left and right bank it into a turn. The mouse wheel sets the speed, from 0 to 300 km/h in 13 clicks: at 0 the car hovers, and left and right turn it on the spot. Shift and Ctrl do the same as long as you hold them.
@@ -1452,6 +1476,8 @@ By day the bulb shows as a tint of the lamp, strong from in front and gone at 60
 The colour of a lamp is worked out per corner of its glass and handed over in the value that carries the paint of other parts, so the part of the shader that runs for each pixel only got shorter. Measured with six cars
 side by side filling a picture of 1920 × 1080 at night, on the slow graphics chip of a small PC (Intel UHD, 88 ms a frame), three shaders taking turns, 9 rounds each: 88.6 ms, against 88.2 ms with the old one and
 88.0 ms with a copy of the old one. Worked out per pixel it had been 0.8 ms more. A test looks for headlamps on all versions of every vehicle. It found that the Ferrari had none from 105 m on and drove in the dark there.
+
+The switch of the player's car (E) travels in the number that already says whether the brake lamps are on, so it costs nothing. Sixteen cars that fill a picture of 1280 × 720 at night, on the same chip, both shaders taking turns, 7 rounds each: 72.4 ms with the old one, 72.6 and 72.4 ms with the new one.
 
 ### Headlamps that rise at night
 
@@ -2505,13 +2531,30 @@ What is left are mostly new cars set down right beside another one where two way
 
 At the Porte de Bercy every car that had a body got stuck in the Rue du Général de Langle de Cary. The survey is a plan seen from above, and what belongs to a viaduct of the ring road lay on the street below it: a wall 1.1 m high and a strip of sidewalk across four lanes, with a single gap.
 Rays along every lane and turn of the city found the same at six more places: two at the Porte de Saint-Ouen, one at the Porte de Clignancourt, the railings of a bridge over each of the two canals, and nine of today's planters in the middle of the Rue André Bréchet.
-`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What is left has other causes and stands in [FIXES.md](FIXES.md).
+`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What was left had other causes: see the next section.
 
 | The Rue du Général de Langle de Cary, 6 runs each (`tests/flow.gd --at=3440,2994`) | Before | Now |
 |---|---|---|
 | How far the player's car gets in 150 s | 32 to 63 m | 607 to 1,368 m |
 | Its longest stop | 77 to 98 s, always in front of the wall | 3 to 72 s, never there |
 | Cars that wait for more than 30 s | 3.3% | 0.9% |
+
+### Lanes clear of walls and houses, streets without steps (31 December 2026)
+
+Rays along every lane and turn of the ordinary streets, at the height of a bumper and down to the ground, found two more kinds of faults. `roads.py` lays out the lanes by the survey's plan, so some led into the end of a parapet, a pier or a house that the register lets the street pass under.
+And at the ends of many a bridge, or where the scan had a hole, the ground of the street itself jumped by up to 1.4 m. Cars on rails passed all of this, a car with a body got stuck or was thrown up.
+
+`tools/paris/clear_lanes.py` leads 84 lanes and turns around what stands there, lets 8 begin behind a house, a wall or a step, and leaves out 6 that lead nowhere. `tools/paris/across.py` lays 43 ramps that run evenly from the street on one side to the street on the other.
+
+| 3,940 km of lanes and turns, on the three tracks of a car | Before | Now |
+|---|---|---|
+| Places where something stands in the way | 69 | 1 (a wall 0.8 m beside the middle of a turn) |
+| Places with a step of more than 22 cm | 84, up to 1.4 m | 32, up to 39 cm |
+
+The traffic beside three of these places (`tests/flow.gd`): in Courbevoie (-5045, -5225) and in the Avenue Cartellier (4990, -1035) as many cars wait for more than 30 s as before (3 runs each). In the Rue Élisée Reclus (480, 4700) their share rose from 1.3 to 2.2% (medians of 9 runs each).
+A hole 1 m deep lay before a crowded junction there, and the old map with nothing but that hole filled shows the same rise (2.3%). So the lanes that were moved have no part in it: probably the hole had held cars back that now get to the junction.
+
+What is left are turns that clip the corner of a sidewalk; they stand in [FIXES.md](FIXES.md). The test `_check_clear_lanes` looks at 86 of these places: with the map of the day before it fails at 60 of them.
 
 ### Nobody walks up walls any more (29 December 2026)
 
@@ -2577,7 +2620,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The métro below ground, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

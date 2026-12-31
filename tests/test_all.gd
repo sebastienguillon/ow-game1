@@ -56,7 +56,7 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers,
+		"passengers": _test_passengers, "under": _test_under,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -389,6 +389,14 @@ func _check_popups(v: Vehicle) -> void:
 	v.occupied = true
 	v.settle_lamps()
 	check(v.rise == 1.0, "a car that comes from the rails at night has them up at once")
+	# The switch raises them by day and lowers them at night.
+	var switched: Array[float] = []
+	for turn: Array in [[1.0, Vehicle.Lamps.OFF], [0.0, Vehicle.Lamps.ON], [0.0, Vehicle.Lamps.AUTO]]:
+		Look.set_night(turn[0])
+		v.lamp_switch = turn[1]
+		await frames(roundi(Vehicle.RISE_TIME * 70.0))
+		switched.append(v.rise)
+	check(switched == [0.0, 1.0, 0.0], "switched off they go down at night, switched on they rise by day (%s)" % [switched])
 	v.occupied = false
 	v.settle_lamps()
 	Look.set_night(night)
@@ -1191,6 +1199,7 @@ func _test_game() -> void:
 		n += 1
 	Input.action_release("brake")
 	await _check_camera(game)
+	await _check_lamp_switch(game)
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
@@ -1733,6 +1742,54 @@ func _check_flight(game: Node) -> void:
 
 
 ## The view from the car, with the car standing still.
+## E turns the switch of the lamps. The first turn always changes what one sees, by day and at night.
+func _check_lamp_switch(game: Node) -> void:
+	var v: Vehicle = game.vehicle
+	var hour: float = game.tod.hour
+	var text := {"Phares automatiques": "auto", "Phares allumés": "on", "Phares éteints": "off"}
+	var turns := {}
+	for at: float in [12.0, 23.0]:
+		game.tod.hour = at
+		game.tod.apply()
+		await frames(3)
+		var seen := []
+		for i in 4:
+			if i > 0:
+				await _tap(KEY_E)
+				await frames(2)
+			var shines: bool = game._headlights != null and game._headlights.visible
+			seen.append("%s%s" % ["" if i == 0 else String(text.get(game.hud.prompt_label.text, "?")) + " ", "lit" if shines else "dark"])
+		turns[at] = seen
+	check(turns[12.0] == ["dark", "on lit", "off dark", "auto dark"], "by day E switches the lamps on, off, and back to automatic (%s)" % [turns[12.0]])
+	check(turns[23.0] == ["lit", "off dark", "on lit", "auto lit"], "at night it switches them off first (%s)" % [turns[23.0]])
+	await _tap(KEY_E)
+	game._toggle_vehicle()
+	await frames(5)
+	await _tap(KEY_E)
+	var parked: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w
+	game._enter_vehicle(v)
+	await frames(5)
+	check(parked == 0.0 and v.lamp_switch == Vehicle.Lamps.OFF and not game._headlights.visible, "the switch stays as it was while the player is out of the car, and E does nothing on foot")
+	v.lamp_switch = Vehicle.Lamps.AUTO
+	game.tod.hour = hour
+	game.tod.apply()
+	var lent: Vehicle = game.traffic.borrow_vehicle("fiesta", Color.WHITE)
+	lent.lamp_switch = Vehicle.Lamps.OFF
+	game.traffic.return_vehicle(lent)
+	var driven: AIDriver = null
+	for ai: AIDriver in game.traffic.drivers:
+		if ai.vehicle != null and ai.vehicle != v:
+			driven = ai
+			break
+	if driven != null:
+		var theirs := driven.vehicle
+		driven.leave_wheel()
+		theirs.lamp_switch = Vehicle.Lamps.OFF
+		driven.take_wheel(theirs)
+		check(theirs.lamp_switch == Vehicle.Lamps.AUTO, "drivers of the traffic never drive in the dark")
+	check(driven != null and lent.lamp_switch == Vehicle.Lamps.AUTO, "and a car that comes back from the pool is as good as new")
+
+
 func _check_camera(game: Node) -> void:
 	var v: Vehicle = game.vehicle
 	var rig: CameraRig = game.rig
@@ -1924,14 +1981,7 @@ func _test_paris() -> void:
 		var jointed: int = game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null).size()
 		if jointed >= 3 and game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.over > 0.0).size() >= 8:
 			break
-		# The other buses would fill the few streets where one with a joint gets through: until there are enough of those, they make room as well.
-		game.traffic.long_share = 1.0 if jointed < 3 else 0.5
-		for i in range(game.traffic.drivers.size() - 1, -1, -2):
-			var d: AIDriver = game.traffic.drivers[i]
-			if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed < 3):
-				game.traffic._remove_driver(d, i)
-		game.traffic.prefill()
-	game.traffic.long_share = 0.5
+		_bring_buses(game.traffic, jointed < 3)
 	var buses := {}
 	var long := {}
 	var adrift := 0
@@ -1980,7 +2030,7 @@ func _test_paris() -> void:
 	check(buses.size() >= 8 and astray <= 3, "buses are on their way (%d), where they fit (%d times elsewhere)" % [buses.size(), astray])
 	check(touching.size() <= 2, "they touch hardly anything (%s)" % [touching])
 	check(long.size() >= 3 and adrift == 0, "the rear part of an articulated bus stays on its joint and on the road (%d buses, %d times elsewhere)" % [long.size(), adrift])
-	_check_patches(game.traffic)
+	await _check_patches(game.traffic)
 	check(held > 0 and let_go == 0, "and keep a junction until their tail is out (%d times, %d too early)" % [held, let_go])
 	game.traffic.bus_share = ParisTraffic.BUSES
 	game.traffic.long_share = ParisTraffic.LONG
@@ -2044,9 +2094,27 @@ func _check_siren_in_paris(game: Node) -> void:
 	await frames(30)
 
 
+## Half the cars make room for new ones. The other buses would fill the few streets where one with a joint gets through: as long as there are too few of those (`jointed`), they make room as well.
+func _bring_buses(traffic: ParisTraffic, jointed: bool) -> void:
+	traffic.long_share = 1.0 if jointed else 0.5
+	for i in range(traffic.drivers.size() - 1, -1, -2):
+		var d: AIDriver = traffic.drivers[i]
+		if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed):
+			traffic._remove_driver(d, i)
+	traffic.prefill()
+	traffic.long_share = 0.5
+
+
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
-	var on_rails := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+	# There are only a few of them. Now and then all are so close to the player that they have bodies, or all have left, and other buses fill the streets where one would fit: then wait, and bring new ones.
+	var on_rails := []
+	for i in 12:
+		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+		if not on_rails.is_empty():
+			break
+		_bring_buses(traffic, true)
+		await frames(60)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
 		return
@@ -2770,6 +2838,11 @@ func _test_passengers() -> void:
 	await load("res://tests/passengers_check.gd").run(self)
 
 
+## The stations below the ground: tests/under_check.gd.
+func _test_under() -> void:
+	await load("res://tests/under_check.gd").run(self)
+
+
 func _test_paris_map() -> void:
 	check(ParisMap.is_current(), "the map is the one that belongs to this code (otherwise: python tools/map_files.py get)")
 	var map := ParisMap.open()
@@ -2783,6 +2856,7 @@ func _test_paris_map() -> void:
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
 	_check_across(map)
+	_check_clear_lanes(map)
 	_check_paris_lights(map)
 	_check_circles(map)
 	_check_rond_point(map)
@@ -2794,7 +2868,7 @@ func _test_paris_map() -> void:
 	var reach := {"masts": 0, "in": []}
 	var barred := {}
 	var marks := {"planks": 0, "wrong": []}
-	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "walked": [], "things": [], "walls": []}
+	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "fast": [], "walked": [], "things": [], "walls": []}
 	PhoneBooths.open()
 	for k: Vector2i in map._keys:
 		var data := ParisMap.read_chunk(k)
@@ -2955,6 +3029,18 @@ func _look_at_booths(map: ParisMap, k: Vector2i, data: Dictionary, near: Diction
 			if gap < 1.9:
 				found["lanes"].append([q.round(), snappedf(gap, 0.01)])
 				break
+		# As beside_fast() in phones.py: nobody gets to the edge of the ring road, a slip road or a motorway on foot. A street above or below such a road is another matter.
+		var beside: Array[float] = [INF, INF]
+		var lanes := map.roads.lanes_near(p, 25.0)
+		if Array(lanes).any(func(l: int) -> bool: return map.roads.lane_fast[l] > 0):
+			for l in lanes:
+				var kind := int(map.roads.lane_fast[l] > 0)
+				for i in range(map.roads.lane_at[l], map.roads.lane_at[l + 1] - 1):
+					var on := Geometry3D.get_closest_point_to_segment(p, map.roads.lane_points[i], map.roads.lane_points[i + 1])
+					if absf(on.y - p.y) < 2.5:
+						beside[kind] = minf(beside[kind], Vector2(on.x, on.z).distance_to(q))
+			if beside[1] < minf(beside[0] - 1.0, 25.0):
+				found["fast"].append([q.round(), snappedf(beside[1], 0.1)])
 		if _on_path(map, near, q, 0.9):
 			found["walked"].append(q.round())
 		for t in range(0, trees.size(), ParisChunks.TREE):
@@ -2978,6 +3064,7 @@ func _check_booths(map: ParisMap, found: Dictionary) -> void:
 	check(n > 3000 and n < InstanceBatch.DENSE_LIMIT and found["seen"] == n, "%d telephone booths, all of them on the map (%d)" % [n, found["seen"]])
 	check(found["off"].is_empty(), "their feet stand on the ground (wrong: %s)" % str(found["off"]).left(200))
 	check(found["lanes"].is_empty(), "nobody drives into one (wrong: %s)" % str(found["lanes"]).left(200))
+	check(found["fast"].is_empty(), "none stands beside the ring road, a slip road or a motorway, where nobody can walk (%d wrong: %s)" % [found["fast"].size(), str(found["fast"]).left(200)])
 	check(found["walked"].is_empty(), "nobody walks into one (wrong: %s)" % str(found["walked"]).left(200))
 	check(found["things"].is_empty(), "no tree, lamp or bench stands in one (wrong: %s)" % str(found["things"]).left(200))
 	check(found["bare"] > 300 and found["walls"].is_empty(), "and none is in a house (%d looked at, wrong: %s)" % [found["bare"], str(found["walls"]).left(200)])
@@ -2991,6 +3078,14 @@ func _check_booths(map: ParisMap, found: Dictionary) -> void:
 		for b in PhoneBooths.around(s, 1.3) if PhoneBooths._cells.has(PhoneBooths._cell(s.x, s.z)) else PackedInt32Array():
 			parked += 1
 	check(parked == 0, "and no car is parked in one (%d)" % parked)
+	var walled := []
+	for box in RailRoom.boxes(RailBed.lines()):
+		var middle := box.from + box.way * box.long * 0.5
+		for b in PhoneBooths.around(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + box.half + 1.0):
+			var p := PhoneBooths.place_of(b)
+			if box.has(p.x, p.z, PhoneModel.HALF):
+				walled.append(p.round())
+	check(walled.is_empty(), "none stands in a métro station or on its stairs (wrong: %s)" % str(walled))
 	# Measured in "Le Père Noël est une ordure": between avenue Montaigne and its side lane, 3.7 m along from the corner of the hoarding and 10.55 m out from it.
 	var film := PhoneBooths.around(Vector3(PhoneBooths.FILM.x, 0.0, PhoneBooths.FILM.y), 0.05)
 	check(film.size() == 1, "the booth of the film stands on avenue Montaigne")
@@ -4420,27 +4515,10 @@ func _check_across(map: ParisMap) -> void:
 		var middle := PLACES[place]
 		middle.y = map.ground_height(middle.x, middle.z)
 		var space := PhysicsServer3D.space_create()
-		var chunks: Array[CityChunk] = []
-		var first := City.chunk_of(middle - Vector3(AROUND, 0.0, AROUND))
-		var last := City.chunk_of(middle + Vector3(AROUND, 0.0, AROUND))
-		for i in range(first.x, last.x + 1):
-			for j in range(first.y, last.y + 1):
-				var ch := CityChunk.new()
-				ch.key = Vector2i(i, j)
-				ch.origin = Vector3(i, 0.0, j) * City.CHUNK
-				ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
-				ch.set_solid(true, space)
-				chunks.append(ch)
-		var ways: Array[PackedVector3Array] = []
-		for l in r.lanes_near(middle, AROUND):
-			if r.lane_fast[l] == 0:
-				ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
-			for t: int in r.turns[l]:
-				if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
-					ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+		var chunks := _solid_around(map, middle, AROUND, space)
 		var state := PhysicsServer3D.space_get_direct_state(space)
 		var before := rays
-		for way in ways:
+		for way in _ways_around(r, middle, AROUND):
 			for i in way.size() - 1:
 				var side := (way[i + 1] - way[i]).cross(Vector3.UP).normalized() * TRACK
 				if Vector2(way[i].x - middle.x, way[i].z - middle.z).length() > AROUND:
@@ -4460,6 +4538,96 @@ func _check_across(map: ParisMap) -> void:
 			ch.set_solid(false, space)
 		PhysicsServer3D.free_rid(space)
 	check(wrong.is_empty(), "nothing stands across the street at %d places where something did (%d rays, wrong: %s)" % [PLACES.size(), rays, wrong])
+
+
+## The chunks around a place as something solid in a space of their own.
+func _solid_around(map: ParisMap, middle: Vector3, reach: float, space: RID) -> Array[CityChunk]:
+	var chunks: Array[CityChunk] = []
+	var first := City.chunk_of(middle - Vector3(reach, 0.0, reach))
+	var last := City.chunk_of(middle + Vector3(reach, 0.0, reach))
+	for i in range(first.x, last.x + 1):
+		for j in range(first.y, last.y + 1):
+			if not map._keys.has(Vector2i(i, j)):
+				continue
+			var ch := CityChunk.new()
+			ch.key = Vector2i(i, j)
+			ch.origin = Vector3(i, 0.0, j) * City.CHUNK
+			ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
+			ch.set_solid(true, space)
+			chunks.append(ch)
+	return chunks
+
+
+## All lanes and turns of ordinary streets near a place, and some a little further away: a turn is only known through the lane it begins at.
+func _ways_around(r: ParisRoads, middle: Vector3, reach: float) -> Array[PackedVector3Array]:
+	var ways: Array[PackedVector3Array] = []
+	for l in r.lanes_near(middle, reach + 25.0):
+		if r.lane_fast[l] == 0:
+			ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
+		for t: int in r.turns[l]:
+			if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
+				ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+	return ways
+
+
+## Lanes led through houses, parapets and piers (tools/paris/clear_lanes.py leads them around those now), and the ground jumped by up to 1.4 m in the middle of a street, mostly at the end of a
+## bridge (RAMPS in across.py). A car goes along every way there: nothing in front of it, and no step below its wheels.
+func _check_clear_lanes(map: ParisMap) -> void:
+	const PLACES: Array[Vector3] = [
+		Vector3(-8527, 2, -866), Vector3(-7325, 11, 652), Vector3(-6584, 12, 791), Vector3(-6295, 6, 2130), Vector3(-6209, 23, -484), Vector3(-5627, 7, 2045), Vector3(-5593, 3, 2122),
+		Vector3(-5566, 4, 2117), Vector3(-5472, 10, 2056), Vector3(-5445, 3, 1492), Vector3(-5282, 19, -1864), Vector3(-5240, 1, 788), Vector3(-5225, 1, 766), Vector3(-5043, 0, -5209),
+		Vector3(-4843, 11, -2588), Vector3(-4748, 9, -2847), Vector3(-4700, 10, -2848), Vector3(-4345, 0, -258), Vector3(-4139, 7, -3529), Vector3(-3983, 6, -3681),
+		Vector3(-3915, 30, 3011), Vector3(-3401, 33, 3183), Vector3(-3336, 9, 1422), Vector3(-3300, 32, 3220), Vector3(-2599, 34, 2928), Vector3(-2594, 3, -4664),
+		Vector3(-2570, 8, 1022), Vector3(-1644, 45, 3794), Vector3(-1608, 16, -4951), Vector3(-1519, 26, -3081), Vector3(-1459, 45, 3859), Vector3(-1351, 10, -5116),
+		Vector3(-1221, 49, 3890), Vector3(-1135, 6, -742), Vector3(-860, 31, -4302), Vector3(-406, 43, 4472), Vector3(-174, 35, 4262), Vector3(-109, 16, -5207), Vector3(-99, 17, 3525),
+		Vector3(-89, 16, -5218), Vector3(-60, 16, -5208), Vector3(-20, 5, -230), Vector3(242, 12, 1950), Vector3(392, 17, 4253), Vector3(440, 8, -401), Vector3(452, 28, 4687),
+		Vector3(465, 28, 4687), Vector3(473, 28, 4679), Vector3(481, 29, 4679), Vector3(500, 14, -5184), Vector3(537, 13, 4107), Vector3(628, 7, -601), Vector3(666, 7, -659),
+		Vector3(746, 23, 4345), Vector3(933, 32, 4297), Vector3(1939, 17, -5173), Vector3(2717, 34, -1793), Vector3(2757, 7, 2482), Vector3(2811, 8, 3358), Vector3(3789, 4, 3897),
+		Vector3(3813, 4, 3909), Vector3(3896, 4, 3951), Vector3(3901, 10, 3971), Vector3(3924, 11, 3666), Vector3(3926, 5, 3684), Vector3(4041, 12, 3752), Vector3(4107, 61, -2782),
+		Vector3(4116, 63, -2748), Vector3(4198, 18, 3562), Vector3(4566, 6, 4485), Vector3(4622, 4, 4487), Vector3(4624, 4, 4460), Vector3(4813, 6, 4050), Vector3(4826, 56, -1162),
+		Vector3(4857, 57, -1217), Vector3(4883, 53, -1093), Vector3(4920, 59, -1306), Vector3(4939, 50, -1040), Vector3(4993, 46, -1110), Vector3(4994, 47, -1022),
+		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210)
+	]
+	const AROUND := 9.0
+	const TRACK := 0.7
+	const STEP := 0.24
+	var bad := {}
+	var rays := 0
+	for middle in PLACES:
+		var space := PhysicsServer3D.space_create()
+		var chunks := _solid_around(map, middle, AROUND, space)
+		var state := PhysicsServer3D.space_get_direct_state(space)
+		var before := rays
+		for way in _ways_around(map.roads, middle, AROUND):
+			for i in way.size() - 1:
+				var a := way[i]
+				var b := way[i + 1]
+				if a.distance_to(b) < 0.05 or Geometry3D.get_closest_point_to_segment(middle, a, b).distance_to(middle) > AROUND:
+					continue
+				var side := (b - a).cross(Vector3.UP).normalized() * TRACK
+				var pieces := maxi(1, ceili(a.distance_to(b) / 0.4))
+				for k in range(-1, 2):
+					var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(a + side * k + Vector3.UP * 0.45, b + side * k + Vector3.UP * 0.45, Layers.WORLD))
+					if not hit.is_empty():
+						bad[middle] = "a wall at %s" % hit["position"].snappedf(0.1)
+					var last := NAN
+					for n in pieces + 1:
+						var p := a.lerp(b, float(n) / pieces) + side * k
+						if p.distance_to(middle) > AROUND + 1.0:
+							last = NAN
+							continue
+						hit = state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.6, Layers.WORLD))
+						rays += 1
+						var y: float = NAN if hit.is_empty() else hit["position"].y
+						if absf(y - last - (b.y - a.y) / pieces) > STEP:
+							bad[middle] = "a step of %.2f m at %s" % [y - last, p.snappedf(0.1)]
+						last = y
+		if rays - before < 50:
+			bad[middle] = "hardly a lane there"
+		for ch in chunks:
+			ch.set_solid(false, space)
+		PhysicsServer3D.free_rid(space)
+	check(bad.is_empty(), "no lane leads through a wall or over a step at %d places where one did (%d rays, wrong: %s)" % [PLACES.size(), rays, bad])
 
 
 ## A parked car in a lane or a turn holds up a whole street.
@@ -7031,8 +7199,29 @@ func _test_distribution() -> void:
 	var look_after: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
 	check(is_equal_approx(look_after.w, 0.0), "exited parked vehicle turns lights off again (a=%.2f)" % look_after.w)
 	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
-	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
+	check(car_shader.contains("lights_on = driven * (chosen < 0.5 ? night : 2.0 - chosen)"),
 		"car.gdshader gates headlamp/taillamp emission on lights_on")
+	# The shader reads the switch out of the same number, whatever else is in there.
+	var read := []
+	v.occupied = true
+	for way: int in [Vehicle.Lamps.AUTO, Vehicle.Lamps.ON, Vehicle.Lamps.OFF]:
+		v.lamp_switch = way as Vehicle.Lamps
+		for more: float in [0.0, Vehicle.HIRED, Vehicle.ON_CALL, Vehicle.LIFTED * Vehicle.RISE_STEPS]:
+			for brakes: bool in [false, true]:
+				v.braking = brakes
+				v.refresh_lights()
+				var a: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w + more
+				a -= floorf(a * 0.125 + 0.001) * 8.0
+				a -= 4.0 if a >= 3.5 else 0.0
+				a -= 2.0 if a >= 1.5 else 0.0
+				if roundi(fposmod(a * 2.0, 1.0) * 8.0) != way or (a >= 0.75) != brakes or a < 0.25:
+					read.append([way, more, brakes])
+	check(read.is_empty(), "the shader can tell how the player has switched the lamps, with a passenger, beacons and lamps that rise too (%s)" % [read])
+	v.lamp_switch = Vehicle.Lamps.OFF
+	v.occupied = false
+	v.braking = false
+	v.refresh_lights()
+	check((v.body_mesh.get_instance_shader_parameter("look") as Vector4).w == 0.0, "parked it hears nothing of the switch")
 	var number := RegEx.create_from_string("RISE_AT = vec2\\(([\\d.]+), ([\\d.]+)\\)").search(car_shader)
 	check(car_shader.contains("RISE_STEPS = %d.0;" % Vehicle.RISE_STEPS) and number != null
 			and number.get_string(1).to_float() < Vehicle.LAMPS_UP and number.get_string(2).to_float() > Vehicle.LAMPS_UP,

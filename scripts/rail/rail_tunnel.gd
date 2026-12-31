@@ -1,7 +1,9 @@
 class_name RailTunnel
 extends Node3D
-## The tunnels as one sees them from a train. Nobody else gets in there, so they exist only around the train the player is in, and are built piece by piece ahead of it on worker threads.
-## The stations below ground are vaults of white tiles; one can't get off there yet.
+## What lies below the ground: the tunnels, the stations in them, and the ways down there from the street (UnderStation). All of it exists around the player only, in a train or on foot, and is
+## built piece by piece on worker threads. One walks on it too: each piece brings its floor and its walls for the physics.
+##
+## `below` says from where to where the tunnel is there now. Other trains than the player's run in it (Trains.BELOW), and at both ends of it hangs a black board that they come out of.
 ##
 ## The city goes on being drawn above, but the tunnel is closed all around: nothing of it is seen from in here. The first metres behind each mouth belong to the city's own mesh (RailCut.add_mouth). Where
 ## they end hangs a black board, so that nobody looks into nothing from outside, and that is taken away while the train of the player passes.
@@ -12,29 +14,40 @@ const STEP := 2.0
 const BULBS := 14.0                       ## From one to the next, the same as in tunnel.gdshader.
 const NEAR_MOUTH := 30.0                  ## So far behind a mouth the bulbs have their full light: nobody sees them from outside.
 const FAR := RailStation.INSIDE
-const SPRING := 3.46                      ## Of a station's vault: here its walls end,
-const CROWN := 5.55                       ## and this is its middle.
+const COMES := 34.0                       ## Whoever is so close to the stairs of a station has it built (m),
+const AT_ONCE := 7.0                      ## and here at the latest it must be there.
+const LEAVES := 30.0                      ## It stays so much longer.
+const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
 const WALLS := Color(0.27, 0.245, 0.205)
 const STEEL := Color(0.30, 0.295, 0.28)
 const RUST := Color(0.10, 0.07, 0.055)
 const BALLAST := Color(0.17, 0.15, 0.13)
 const CABLE := Color(0.045, 0.045, 0.045)
-const TILES := Color(0.66, 0.655, 0.60)
-const FLOOR := Color(0.13, 0.128, 0.122)
-const EDGE := Color(0.50, 0.49, 0.45)
+const BROWN := Vector3(0.30, 0.205, 0.115)      ## The light on whoever is in a tunnel,
+const WHITE := Vector3(0.62, 0.60, 0.53)        ## or in a station.
 
-enum { WALL, STEEL_PART, STONES, BULB, TILE, GROUND, PLAIN }      ## Parts of tunnel.gdshader.
+enum { WALL, STEEL_PART, STONES, BULB }      ## Parts of tunnel.gdshader.
 
 var trains: Trains
 var dark := 0.0                           ## 1 deep in a tunnel, 0 in the open.
+var on_foot := true                       ## The player is, and not in a car.
+var line: RailLine                        ## The one whose tunnel is there,
+var s := 0.0                              ## where along it the player is,
+var below := Vector2.ZERO                 ## and from where to where it goes without a gap.
+var inside := false                       ## The player is on foot down here,
+var under: UnderStation.Layout            ## and near this station.
 var _pieces: Array[Piece]
 var _caps: Array[MeshInstance3D]
 var _cap_at: Array[Vector2]               ## Line and place of each.
 var _material: ShaderMaterial
+var _skin: ShaderMaterial
 var _signs: ShaderMaterial
+var _boards: Array[MeshInstance3D]       ## At both ends of `below`.
 var _was := 0.0
 var _is := 0.0
 var _clock := 0
+var _on_line := false                     ## On the platforms or the tracks, not in the corridors.
+var _tubes := -1.0                        ## How white the light is, see _tint.
 
 
 class Piece:
@@ -42,9 +55,13 @@ class Piece:
 	var from := 0.0
 	var to := 0.0
 	var station := -1
+	var ways: UnderStation.Layout         ## Its corridors and its hall, and not a piece of the tunnel.
 	var task := -1
 	var mesh: ArrayMesh
+	var skin: ArrayMesh                   ## The same for under.gdshader.
 	var things: ArrayMesh
+	var hits: PackedVector3Array
+	var origin := Vector3.ZERO
 	var node: Node3D
 
 
@@ -70,6 +87,14 @@ func _init(of: Trains) -> void:
 				from = line.open_air[k].y
 		for m in line.mouths:
 			_cap_at.append(Vector2(n, m.x + m.y * m.z))
+		for layout: UnderStation.Layout in UnderStation.all(line):
+			var p := Piece.new()
+			p.line = line
+			p.station = layout.station
+			p.ways = layout
+			p.from = line.station_at[layout.station]
+			p.to = p.from
+			_pieces.append(p)
 
 
 ## From one end of a tunnel to the other, with the stations as pieces of their own.
@@ -102,6 +127,8 @@ func _add(line: RailLine, from: float, to: float, station: int) -> void:
 func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/tunnel.gdshader")
+	_skin = ShaderMaterial.new()
+	_skin.shader = load("res://shaders/under.gdshader")
 	RailStation.warm_up()
 	_signs = RailStation.material().duplicate()
 	_signs.set_shader_parameter("night", 1.0)
@@ -121,6 +148,18 @@ func _ready() -> void:
 		cap.visibility_range_end = 900.0
 		add_child(cap)
 		_caps.append(cap)
+	for k in 2:
+		var board := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2.0 * FAR + 0.4, UnderStation.CROWN + 0.6)
+		quad.center_offset = Vector3(0.0, quad.size.y * 0.5 - 0.3, 0.0)
+		quad.material = black
+		board.mesh = quad
+		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		board.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		board.visible = false
+		add_child(board)
+		_boards.append(board)
 
 
 func _exit_tree() -> void:
@@ -132,37 +171,177 @@ func _exit_tree() -> void:
 
 ## After the trains have moved.
 func step() -> void:
+	_clock += 1
 	var train := trains.ridden
-	if train == null:
-		if _clock > 0:
-			_clock = 0
+	if train != null:
+		line = train.line
+		s = train.s
+		under = null
+		inside = false
+		dark = darkness(line, TrainRide.place_of(train, trains.ridden_car))
+	elif not _find(trains.focus):
+		if line != null:
+			line = null
+			under = null
 			dark = 0.0
-			_put_away(null, 0.0)
+			below = Vector2.ZERO
+			_put_away()
 			for cap in _caps:
 				cap.visible = true
+			for board in _boards:
+				board.visible = false
 		return
-	dark = darkness(train.line, TrainRide.place_of(train, trains.ridden_car))
-	_was = _is if absf(train.s - _is) < 5.0 else train.s
-	_is = train.s
-	_clock += 1
+	_was = _is if absf(s - _is) < 5.0 else s
+	_is = s
+	_tint()
 	if _clock % 10 == 1:
-		_put_away(train.line, train.s)
+		_put_away()
 		for i in _caps.size():
-			_caps[i].visible = trains.lines[int(_cap_at[i].x)] != train.line or absf(_cap_at[i].y - train.s) > 60.0
+			_caps[i].visible = trains.lines[int(_cap_at[i].x)] != line or absf(_cap_at[i].y - s) > 60.0
 	for p in _pieces:
 		if p.task >= 0 and WorkerThreadPool.is_task_completed(p.task):
 			WorkerThreadPool.wait_for_task_completion(p.task)
 			p.task = -1
 			_show(p)
 			break                         # one per tick
+	if _clock % 10 == 1:
+		_find_ends()
+
+
+## Whether the player is below the ground, on foot or in a train: what the street above is called doesn't matter there.
+func is_below() -> bool:
+	return inside or line != null and trains.ridden != null and not line.is_open(s)
+
+
+## The station they are in, or "" between two.
+func station_here() -> String:
+	if inside and not _on_line and under != null:
+		return line.stations[under.station]
+	if line != null:
+		for i in line.station_at.size():
+			if absf(line.station_at[i] - s) < RailStation.LONG + 0.3:
+				return line.stations[i]
+	return ""
+
+
+## Where the player on foot is: `inside`, or near the stairs of a station that is open (then `line` is set too). False if there is nothing of ours anywhere near.
+func _find(p: Vector3) -> bool:
+	var was := inside
+	inside = false
+	if not on_foot:
+		return false
+	# On the platforms and the tracks: on from where they were.
+	if was and _on_line:
+		var at := line.beside(p, s)
+		if _is_in(line, at, p):
+			var jumped := absf(at.x - s) > 5.0
+			inside = true
+			s = at.x
+			dark = darkness(line, s)
+			if under == null or absf(line.station_at[under.station] - s) > 200.0:
+				under = _nearest(line, s)
+			if jumped:
+				_be_there()
+			return true
+	_on_line = false
+	for l in trains.lines:
+		for layout: UnderStation.Layout in UnderStation.all(l):
+			var far := COMES + (LEAVES if layout == under else 0.0)
+			if not layout.box.grow(far).has_point(p):
+				continue
+			var at := l.beside(p, l.station_at[layout.station]) if absf(p.x - layout.middle.x) < 60.0 and absf(p.z - layout.middle.z) < 60.0 else Vector2(INF, 0.0)
+			if at.x != INF and _is_in(l, at, p):
+				_on_line = true
+				inside = true
+				dark = darkness(l, at.x)
+			elif layout.holds(p):
+				inside = true
+				at = Vector2(l.station_at[layout.station], 0.0)
+				dark = 1.0
+				for d in layout.doors:
+					var off := p - d.foot()
+					var on_stairs := off.dot(d.down) < 0.0 and off.length() < 4.0 and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
+					dark = minf(dark, 0.0 if on_stairs else off.length() / DAWN)
+			var near := INF
+			for d in layout.doors:
+				near = minf(near, Vector2(d.top.x - p.x, d.top.z - p.z).length())
+			if not inside and near > far:
+				continue
+			line = l
+			under = layout
+			s = at.x if _on_line else l.station_at[layout.station]
+			if not inside:
+				dark = 0.0
+			if inside or near < AT_ONCE and p.y < layout.doors[0].top.y + 1.0:
+				_be_there()
+			return true
+	return false
+
+
+## Whether a place lies in the tube of the line, where that is a tunnel.
+static func _is_in(l: RailLine, at: Vector2, p: Vector3) -> bool:
+	var y := p.y - l.at(at.x, 0.0).y
+	if y < -1.0 or y > 3.2 or absf(at.y) > FAR + 0.2:           # the corridors pass above
+		return false
+	for i in l.station_at.size():
+		if absf(at.x - l.station_at[i]) < RailStation.LONG + 0.3:
+			return l.station_open[i] == 2
+	return absf(at.y) < RailCut.HALF + 0.2 and darkness(l, at.x) > 0.0
+
+
+func _nearest(l: RailLine, at: float) -> UnderStation.Layout:
+	var best: UnderStation.Layout = null
+	for layout: UnderStation.Layout in UnderStation.all(l):
+		if best == null or absf(l.station_at[layout.station] - at) < absf(l.station_at[best.station] - at):
+			best = layout
+	return best
+
+
+## The light that falls on people and trains: brown in a tunnel, white in a station.
+func _tint() -> void:
+	var white := 1.0
+	if trains.ridden != null or _on_line:
+		white = 0.0
+		for i in line.station_at.size():
+			if line.station_open[i] != 1:
+				white = maxf(white, 1.0 - smoothstep(RailStation.LONG - 4.0, RailStation.LONG + 14.0, absf(line.station_at[i] - s)))
+	if absf(white - _tubes) > 0.004:
+		_tubes = white
+		RenderingServer.global_shader_parameter_set("city_tunnel", BROWN.lerp(WHITE, white))
+
+
+## The piece that somebody stands on may not be missing.
+func _be_there() -> void:
+	for p in _pieces:
+		if p.line == line and p.node == null and (p.ways == under if p.ways != null else _on_line and s > p.from - 6.0 and s < p.to + 6.0):
+			_finish(p)
+			_find_ends()
+
+
+func _finish(p: Piece) -> void:
+	if p.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(p.task)
+		p.task = -1
+	else:
+		_build(p)
+	_show(p)
+
+
+## How far away a piece is from the player, along the line.
+func _off(p: Piece) -> float:
+	if p.line != line:
+		return INF
+	if p.ways != null:
+		return 0.0 if p.ways == under else INF
+	return maxf(maxf(p.from - s, s - p.to), 0.0)
 
 
 ## Drops the pieces that are too far away, and has the others built, the nearest first.
-func _put_away(line: RailLine, s: float) -> void:
+func _put_away() -> void:
 	var best: Piece = null
 	var near := REACH
 	for p in _pieces:
-		var off := maxf(maxf(p.from - s, s - p.to), 0.0) if p.line == line else INF
+		var off := _off(p)
 		if off > REACH + 20.0:
 			if p.node != null:
 				p.node.queue_free()
@@ -174,17 +353,37 @@ func _put_away(line: RailLine, s: float) -> void:
 		best.task = WorkerThreadPool.add_task(_build.bind(best), false, "tunnel")
 
 
-## All pieces around a place at once, for a train that has jumped there.
-func build_now(line: RailLine, s: float) -> void:
+## Finds out how far the tunnel goes now, and hangs a board before each end of it that lies in the dark.
+func _find_ends() -> void:
+	below = Vector2(s, s)
+	var there := false
+	for again in 2:
+		# The pieces follow each other along the line: up from here, and down again.
+		for k in _pieces.size():
+			var p := _pieces[k if again == 0 else _pieces.size() - 1 - k]
+			if p.line != line or p.ways != null or p.node == null:
+				continue
+			if p.from < below.y + 0.1 and p.to > below.x - 0.1:
+				below = Vector2(minf(below.x, p.from), maxf(below.y, p.to))
+				there = true
+	for k in 2:
+		var at := below.x if k == 0 else below.y
+		_boards[k].visible = there and line.open_at(at) < 0 and at > 0.5 and at < line.length - 0.5
+		if _boards[k].visible:
+			_boards[k].global_position = line.at(at, 0.0)
+			var way := line.at(at + 1.0, 0.0) - line.at(at - 1.0, 0.0)
+			_boards[k].rotation = Vector3(0.0, atan2(way.x, way.z), 0.0)
+
+
+## All pieces around a place at once, for somebody who has jumped there.
+func build_now(on: RailLine, at: float) -> void:
+	line = on
+	s = at
+	under = _nearest(on, at) if trains.ridden == null else null
 	for p in _pieces:
-		if p.line != line or maxf(p.from - s, s - p.to) > REACH or p.node != null:
-			continue
-		if p.task >= 0:
-			WorkerThreadPool.wait_for_task_completion(p.task)
-			p.task = -1
-		else:
-			_build(p)
-		_show(p)
+		if _off(p) <= REACH and p.node == null:
+			_finish(p)
+	_find_ends()
 
 
 static func _base(p: Piece) -> float:
@@ -194,29 +393,47 @@ static func _base(p: Piece) -> float:
 func _show(p: Piece) -> void:
 	p.node = Node3D.new()
 	add_child(p.node)
-	p.node.position = p.line.at(p.from, 0.0)
-	for k in 2:
-		var mesh := p.mesh if k == 0 else p.things
+	p.node.position = p.origin
+	for mesh: ArrayMesh in [p.mesh, p.skin, p.things]:
 		if mesh == null:
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.material_override = _material if k == 0 else _signs
-		if k == 0:
+		mi.material_override = _material if mesh == p.mesh else (_skin if mesh == p.skin else _signs)
+		if mesh == p.mesh:
 			mi.set_instance_shader_parameter("base", _base(p))
 		# No sun gets in, whatever the city above looks like from below.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if k == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if mesh != p.things else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.node.add_child(mi)
+	if not p.hits.is_empty():
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(p.hits)
+		var holds := CollisionShape3D.new()
+		holds.shape = shape
+		var body := StaticBody3D.new()
+		body.collision_layer = Layers.WORLD
+		body.collision_mask = 0
+		body.add_child(holds)
+		p.node.add_child(body)
+	p.hits = PackedVector3Array()
 	p.mesh = null
+	p.skin = null
 	p.things = null
 
 
 func _process(_delta: float) -> void:
-	var train := trains.ridden
-	if train == null:
+	if line == null:
 		return
-	var s := lerpf(_was, _is, Engine.get_physics_interpolation_fraction())
-	_material.set_shader_parameter("train", Vector3(s, train.line.track(train.direction), 1.0))
+	var train := trains.ridden
+	if train != null:
+		_material.set_shader_parameter("train", Vector3(lerpf(_was, _is, Engine.get_physics_interpolation_fraction()), line.track(train.direction), 1.0))
+		return
+	# The windows of the train that is nearest to whoever stands there.
+	for other in trains.trains:
+		if other.piece == Trains.BELOW and other.in_service and (train == null or other.distance < train.distance):
+			train = other
+	if train != null:
+		_material.set_shader_parameter("train", Vector3(train.s, line.track(train.direction), 1.0))
 
 
 ## How far a place on the line is in a tunnel: 0 in the open, 1 from where the mouths end.
@@ -234,9 +451,13 @@ static func darkness(line: RailLine, s: float) -> float:
 # --- Built on a worker thread --------------------------------------------------------------------
 
 func _build(p: Piece) -> void:
+	if p.ways != null or p.station >= 0:
+		_build_station(p)
+		return
 	var skin := Sheath.new()
 	skin.base = _base(p)
 	var origin := p.line.at(p.from, 0.0)
+	p.origin = origin
 	var steps := PackedFloat32Array()
 	var n := maxi(ceili((p.to - p.from) / STEP), 1)
 	for k in n + 1:
@@ -246,23 +467,29 @@ func _build(p: Piece) -> void:
 		var angle := PI * (1.0 - k / 12.0)
 		outline.append(Vector2(RailCut.HALF * cos(angle), RailCut.SPRING + RailCut.RISE * sin(angle)))
 	outline.append(Vector2(RailCut.HALF, RailBed.TOP))
-	if p.station < 0:
-		for k in outline.size() - 1:
-			_run(skin, p.line, origin, steps, outline[k], outline[k + 1], WALLS, WALL)
-		for side: float in [-1.0, 1.0]:
-			for y: float in [1.55, 1.70, 1.85, 3.05]:
-				_bar(skin, p.line, origin, steps, side * (RailCut.HALF - 0.09), side * (RailCut.HALF - 0.03), y, y + 0.05, CABLE, STEEL_PART)
-		for k in range(ceili(p.from / BULBS), floori(p.to / BULBS) + 1):
-			var side := 1.0 if posmod(k, 2) == 1 else -1.0
-			_bar(skin, p.line, origin, PackedFloat32Array([k * BULBS - 0.16, k * BULBS + 0.16]), side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), 2.50, 2.62, Color.WHITE, BULB)
-		for m in p.line.mouths:
-			for end: float in [p.from, p.to]:
-				if absf(m.x + m.y * m.z - end) < 0.1:
-					# The first metres are wider where platforms reach into them.
-					_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
-	else:
-		_station(skin, p, origin, steps, outline)
-	_run(skin, p.line, origin, steps, Vector2(RailStation.EDGE if p.station >= 0 else RailCut.HALF, RailBed.TOP), Vector2(-RailStation.EDGE if p.station >= 0 else -RailCut.HALF, RailBed.TOP), BALLAST, STONES)
+	# Somebody may walk in there.
+	for a in range(0, n, 4):
+		var b := mini(a + 4, n)
+		for k in outline.size():
+			var q := outline[k]
+			var r := outline[(k + 1) % outline.size()]
+			var c := [p.line.at(steps[a], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], r.x) - origin + Vector3.UP * r.y,
+				p.line.at(steps[a], r.x) - origin + Vector3.UP * r.y]
+			UnderSkin.solid(p.hits, c[0], c[1], c[2], c[3], (p.line.at((steps[a] + steps[b]) * 0.5, 0.0) - origin + Vector3.UP * 1.8) - (c[0] + c[2]) * 0.5)
+	for k in outline.size() - 1:
+		_run(skin, p.line, origin, steps, outline[k], outline[k + 1], WALLS, WALL)
+	for side: float in [-1.0, 1.0]:
+		for y: float in [1.55, 1.70, 1.85, 3.05]:
+			_bar(skin, p.line, origin, steps, side * (RailCut.HALF - 0.09), side * (RailCut.HALF - 0.03), y, y + 0.05, CABLE, STEEL_PART)
+	for k in range(ceili(p.from / BULBS), floori(p.to / BULBS) + 1):
+		var side := 1.0 if posmod(k, 2) == 1 else -1.0
+		_bar(skin, p.line, origin, PackedFloat32Array([k * BULBS - 0.16, k * BULBS + 0.16]), side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), 2.50, 2.62, Color.WHITE, BULB)
+	for m in p.line.mouths:
+		for end: float in [p.from, p.to]:
+			if absf(m.x + m.y * m.z - end) < 0.1:
+				# The first metres are wider where platforms reach into them.
+				_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
+	_run(skin, p.line, origin, steps, Vector2(RailCut.HALF, RailBed.TOP), Vector2(-RailCut.HALF, RailBed.TOP), BALLAST, STONES)
 	for track: float in [-p.line.apart, p.line.apart]:
 		for side: float in [-1.0, 1.0]:
 			var m := track + side * RailBed.TREAD
@@ -277,40 +504,20 @@ func _build(p: Piece) -> void:
 	arrays[Mesh.ARRAY_INDEX] = skin.i
 	p.mesh = ArrayMesh.new()
 	p.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if p.station >= 0:
-		p.things = _furnish(p, origin)
 
 
-static func vault_at(z: float) -> float:
-	return SPRING + (CROWN - SPRING) * sqrt(maxf(1.0 - z * z / (FAR * FAR), 0.0))
-
-
-func _station(skin: Sheath, p: Piece, origin: Vector3, steps: PackedFloat32Array, tube: PackedVector2Array) -> void:
-	var level := RailStation.LEVEL
-	var vault := PackedVector2Array([Vector2(-FAR, level + 0.32), Vector2(-FAR, SPRING)])
-	for k in range(1, 16):
-		var z := -FAR * cos(PI * k / 16.0)
-		vault.append(Vector2(z, vault_at(z)))
-	vault.append_array([Vector2(FAR, SPRING), Vector2(FAR, level + 0.32)])
-	var arc := 0.0
-	for k in vault.size() - 1:
-		# The rows of tiles go on around the vault, so their height is measured along it.
-		_run(skin, p.line, origin, steps, vault[k], vault[k + 1], TILES, TILE, Vector2(arc, arc + vault[k].distance_to(vault[k + 1])))
-		arc += vault[k].distance_to(vault[k + 1])
-	for side: float in [-1.0, 1.0]:
-		var wall := PackedVector2Array([Vector2(FAR * side, level + 0.32), Vector2(FAR * side, level), Vector2((RailStation.EDGE + 0.42) * side, level), Vector2(RailStation.EDGE * side, level),
-				Vector2(RailStation.EDGE * side, RailBed.TOP)])
-		var tints: Array[Color] = [RailStation.PLINTH, FLOOR, EDGE, FLOOR]
-		for k in 4:
-			var a := wall[k]
-			var b := wall[k + 1]
-			_run(skin, p.line, origin, steps, a if side > 0.0 else b, b if side > 0.0 else a, tints[k], GROUND if k == 1 else PLAIN)
-	# The walls at both ends, around the tunnel, and the platforms' own ends in its opening.
-	for end: float in [p.from, p.to]:
-		var way := 1.0 if end == p.from else -1.0
-		_front(skin, p.line, origin, end, way, tube, level, vault_at, TILES * 0.85, TILE)
-		for side: float in [-1.0, 1.0]:
-			_wall(skin, p.line, origin, end, -way, side * RailStation.EDGE, side * RailCut.HALF, Vector2.ONE * RailBed.TOP, Vector2.ONE * level, FLOOR, PLAIN)
+func _build_station(p: Piece) -> void:
+	var skin := UnderSkin.new()
+	var things := MeshBuilder.new()
+	if p.ways != null:
+		p.origin = p.ways.middle
+		UnderStation.draw_ways(p.ways, p.origin, skin, things)
+	else:
+		p.origin = p.line.at(p.from, 0.0)
+		UnderStation.draw_platforms(p.line, p.station, p.origin, skin, things)
+	p.skin = skin.commit()
+	p.things = things.commit()
+	p.hits = skin.hits
 
 
 ## A wall across the line with the opening of the tunnel in it.
@@ -339,15 +546,6 @@ func _wall(skin: Sheath, line: RailLine, origin: Vector3, s: float, way: float, 
 		_point(skin, line, origin, s, q, tint, part, _bright(line, s), q.y)
 	for q: int in ([0, 1, 2, 0, 2, 3] if (way < 0.0) == (a < b) else [0, 2, 1, 0, 3, 2]):
 		skin.i.append(first + q)
-
-
-func _furnish(p: Piece, origin: Vector3) -> ArrayMesh:
-	var pen := RailPen.new(p.line, p.line.station_at[p.station], 1.0, -origin)
-	var mb := MeshBuilder.new()
-	for i in RailStation.BAYS:
-		for side: float in [-1.0, 1.0]:
-			RailStation.furnish(pen, i, RailStation.BAYS, -RailStation.LONG + (i + 0.5) * RailStation.BAY, side, 5.06, p.line.stations[p.station], mb)
-	return mb.commit()
 
 
 ## A strip along the line between two points of its cross-section. Whoever stands inside sees its front if the points go around them from the right over the top to the left.

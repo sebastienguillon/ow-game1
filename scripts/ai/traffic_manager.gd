@@ -583,6 +583,7 @@ func _release_vehicle(v: Vehicle) -> void:
 	cars.erase(v)
 	_forget_obstacle(v)
 	v.reset_inputs()
+	v.lamp_switch = Vehicle.Lamps.AUTO
 	_shelve(v)
 
 
