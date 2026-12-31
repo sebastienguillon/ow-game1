@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## On-screen info. What tells the player something while they play looks like a thing from the street (Enamel): the street's plate,
-## the direction sign of the GPS, the speedometer. The time, the car's name and a new arrondissement are plain text, so that they hide little.
+## the direction sign of the GPS, the speedometer. The time, the car's name, a new arrondissement and what a key does are plain text, so that they hide little.
 
 const VEHICLE_FADE_IN := 0.22
 const VEHICLE_HOLD := 2.6
@@ -67,33 +67,32 @@ func _ready() -> void:
 	_pin(dial, root, Control.PRESET_BOTTOM_RIGHT, dial.custom_minimum_size, Vector2(-EDGE, -EDGE) + DIAL_ROOM)
 	clock = Label.new()
 	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock.label_settings = _outlined(28)
+	clock.label_settings = outlined(28)
 	clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_pin(clock, root, Control.PRESET_TOP_RIGHT, Vector2(140.0, 36.0), Vector2(-EDGE, EDGE - 6.0))
 	countdown = Label.new()
 	countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	countdown.label_settings = _outlined(28)
+	countdown.label_settings = outlined(28)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	countdown.visible = false
 	_pin(countdown, root, Control.PRESET_TOP_RIGHT, Vector2(140.0, 36.0), Vector2(-EDGE, EDGE + 30.0))
 
 	vehicle_label = _label(root, Control.PRESET_BOTTOM_RIGHT)
-	vehicle_label.label_settings = _outlined(22)
+	vehicle_label.label_settings = outlined(22)
 	vehicle_label.offset_bottom = _vehicle_base_bottom
 	vehicle_label.visible = false
 	prompt_label = _label(root, Control.PRESET_CENTER_BOTTOM)
-	prompt_label.label_settings = Enamel.letters(Enamel.SIGN, 21, Enamel.BLACK)
-	prompt_label.add_theme_stylebox_override("normal", Enamel.box(Enamel.SHEET_METAL, Enamel.BLACK, 2, Vector2(14.0, 4.0), 5))
+	prompt_label.label_settings = outlined(22)
 	prompt_label.offset_bottom = -90.0
 	prompt_label.visible = false
 	stats_label = _label(root, Control.PRESET_TOP_LEFT)
-	stats_label.label_settings = _outlined(16)
+	stats_label.label_settings = outlined(16)
 	help_label = _label(root, Control.PRESET_TOP_LEFT)
-	help_label.label_settings = _outlined(19)
+	help_label.label_settings = outlined(19)
 	help_label.offset_top = 60.0
 
 	district_label = _label(root, Control.PRESET_CENTER_TOP)
-	district_label.label_settings = _outlined(26)
+	district_label.label_settings = outlined(26)
 	district_label.offset_top = EDGE
 	district_label.visible = false
 
@@ -113,7 +112,8 @@ func _pin(what: Control, root: Control, corner: Control.LayoutPreset, its_size: 
 	what.offset_bottom = from.y + its_size.y
 
 
-static func _outlined(font_size: int) -> LabelSettings:
+## Plain text over the picture: white with a dark edge, so that it can be read on anything.
+static func outlined(font_size: int) -> LabelSettings:
 	var ls := Enamel.letters(Paper.TEXT, font_size, Color.WHITE)
 	ls.outline_size = maxi(4, font_size / 4)
 	ls.outline_color = Color(0.0, 0.0, 0.0, 0.88)
@@ -180,17 +180,17 @@ func hide_countdown() -> void:
 ## What a key does right now, or "".
 func show_prompt(text: String) -> void:
 	_prompt = text
-	_show_board()
+	_show_text()
 
 
 ## A message for some seconds, instead of the prompt.
 func tell(text: String) -> void:
 	_notice = text
 	_notice_left = NOTICE
-	_show_board()
+	_show_text()
 
 
-func _show_board() -> void:
+func _show_text() -> void:
 	var text := _notice if _notice_left > 0.0 else _prompt
 	if text != prompt_label.text:
 		prompt_label.text = text
@@ -245,7 +245,6 @@ func set_night(to: float) -> void:
 	minimap.modulate = Color.WHITE.lerp(Paper.DASHBOARD, night)
 	var lamps := Color.WHITE.lerp(Enamel.NIGHT, night)
 	plate.modulate = lamps
-	prompt_label.modulate = lamps
 	direction.self_modulate = lamps      # `modulate` fades it
 	dial.set_night(night)
 
@@ -267,7 +266,7 @@ func _process(delta: float) -> void:
 	direction.step(delta)
 	if _notice_left > 0.0:
 		_notice_left -= delta
-		_show_board()
+		_show_text()
 
 
 func _step_vehicle_banner(delta: float) -> void:

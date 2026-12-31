@@ -1,7 +1,7 @@
 class_name Enamel
 extends RefCounted
 ## What stands in the street and tells the player something while they play: plates, direction signs, panels.
-## Paper is for the map. StreetPlate, DirectionSign and Speedometer draw themselves, the rest are labels in these boxes.
+## Paper is for the map. StreetPlate, DirectionSign and Speedometer draw themselves.
 
 const PLATE: Font = preload("res://assets/fonts/FjallaOne-Regular.ttf")      ## As on the plates of the city's houses (street_things.py).
 const SIGN: Font = preload("res://assets/fonts/BarlowSemiCondensed-SemiBold.ttf")
