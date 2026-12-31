@@ -456,8 +456,11 @@ func _process(_delta: float) -> void:
 
 ## The people nearest to the camera all have a skeleton (_give_skeletons), so it is enough to look at those.
 func clear_lens(eye: Vector3) -> void:
-	var of_player := player.visual.get_global_transform_interpolated().origin
-	var limit := EYE if Vector2(eye.x - of_player.x, eye.z - of_player.z).length() < 0.5 else LENS
+	var limit := LENS
+	if player.is_inside_tree():                                  # not in a car
+		var of_player := player.visual.get_global_transform_interpolated().origin
+		if Vector2(eye.x - of_player.x, eye.z - of_player.z).length() < 0.5:
+			limit = EYE
 	for i in range(_unseen.size() - 1, -1, -1):
 		if not _is_at(_unseen[i], eye, limit + 0.1, 1.75):
 			_unseen[i].show_body(true)
