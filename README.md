@@ -399,7 +399,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 10,500 cafés have a terrace where the sidewalk leaves enough room for people to pass.
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
-- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 981 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
+- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 982 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
   - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.

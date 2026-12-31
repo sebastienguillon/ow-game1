@@ -32,9 +32,9 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Town halls | 25 | 33 | 0 | – | – | – | – |
 | Theatres and cinemas | 18 | 31 | 0 | – | – | – | – |
 | Department stores, hotels, banks, cafes | 18 | 34 | 0 | – | – | – | – |
-| Buildings of the 20th century | 46 | 125 | 0 | – | – | – | – |
+| Buildings of the 20th century | 47 | 126 | 0 | – | – | – | – |
 | Stations, sport, industry, markets | 29 | 44 | 0 | – | – | – | – |
-| **All** | 553 | 924 | 0 | – | – | – | – |
+| **All** | 554 | 925 | 0 | – | – | – | – |
 <!-- /totals -->
 
 ## What is invented
@@ -48,6 +48,8 @@ Photographs from the street were found for nearly everything that one sees from 
   the crescent of Malakoff and the low blocks of Grenelle (`tower_blocks.py`). On the Front de Seine (`front_de_seine.py`) it is not known what stood in the place of the Tour Cristal (1990): the slab simply goes on there. Which name belongs to which of its towers is known of few only.
   What stood in 1984 where six newer towers stand today (`LATER` there) is a guess: low halls.
 - **Ministries and state banks**: several fronts, and everything behind them. See "Left out" about the sites that the survey hides.
+- **The ministry's offices on the Quai Branly** (`barracks.py`, `branly.py`): where each house stands, how high it is, its roof and the windows towards the south and the west are measured in the photo of 1983 from the Eiffel Tower (Fortepan 50004) and in the IGN's aerial photos of 1950 to 1980.
+  Invented are the colours, the fronts towards the river and in the east, the doors, the railing with its gates, and what the narrow courts are laid out with.
 - **Halls and shops**: details of the Grand Rex and the Folies Bergère, the Coupole's front of 1984, the backs and roofs of the houses beside the Moulin Rouge, the Drugstore, the rotunda of the Musée Guimet, the glass houses of the Palais-Royal's galleries, the fronts of the arcades Colbert, Panoramas and Jouffroy towards their
   streets, the front of the Sofitel at the Porte de Sèvres (torn down in 2013), the warehouse on the Quai d'Austerlitz, the sides of the Marché Beauvau.
 - **Colours of 1984**: the Bataclan wears its bright ones, though it was painted over for a while. The Piscine Molitor is as it was before its years of ruin, without the storeys of 2014.
@@ -615,6 +617,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Les Mercuriales, Bagnolet `mercuriales` (5100, -1410)
 - Italie 2 and the towers around Place d'Italie `galaxie` (720, 2860)
 - Préfecture, Boulevard Morland `morland` (1251, 554)
+- The ministry's offices on the Quai Branly, where the museum is today `barracks` (-3540, -740)
 - Hôtel PLM Saint-Jacques `plm` (-446, 2527)
 - Hôtels Hilton, Sheraton, Sofitel `hilton` (-3893, -167), `sheraton` (-1850, 1750), `sofitel` (-5030, 2410)
 - Palais des Sports and Parc des Expositions `palaissports` (-4391, 2373), `expo` (-4300, 2435)
@@ -669,10 +672,9 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 ## Left out
 
 - **Protected sites**: the survey blurs the Hôtel de Matignon, the Ministry of the Interior, the Banque de France, the Préfecture de police, the Prison de la Santé and the Fort Neuf de Vincennes on purpose. What is there comes from public photographs of the street fronts only.
-  The Fort Neuf and the Fort de Vanves are the register's plain buildings. Please leave it at that.
+  The Fort Neuf and the Fort de Vanves are the register's plain buildings. The Palais de l'Alma (-3355, -817) is blurred too, and a lawn lies there. Please leave it at that.
 - **Ordinary houses that hold something**: the Scots Kirk and St Michael's, the Coptic chapel in the 18e. They stay ordinary houses.
 - **No photograph found**: the chapel of Notre-Dame d'Espérance before 1997. One picture is enough to build it.
-- **Barracks on the Quai Branly** (-3533, -748): offices of a ministry, two and three storeys under tiled hip roofs, stood in a grid where the museum is today. A view from the Eiffel Tower of 1983 shows them. Not built yet.
 - **Later than 1984**: Lyautey (1985), and what the table below names.
 - **Beyond the map**: the village church of Ivry, Saint-Jean-Baptiste du Plateau, the war memorials of Montreuil, Aubervilliers, Ivry, Courbevoie and Puteaux.
 - **Later churches**: Sainte-Croix d'Ivry-Port (2005), Notre-Dame-d'Espérance (1997), Notre-Dame-Réconciliatrice, the Chinese Baptist church.

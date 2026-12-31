@@ -18,6 +18,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import polygonize, split
 
+import branly
 import former
 import north_east
 import south
@@ -309,7 +310,7 @@ PLANES = [(PYRAMID, lambda x, y: np.full(np.shape(x), 33.95)), (INSURGES, lambda
     # The court of the hospital Saint-Joseph is the roof of a basement: the ground scan has nothing but its light wells there, 7 m further down.
     (Polygon(here((-2536.2, 2677.3), (-2531.4, 2679.5), (-2465.4, 2744.8), (-2467.6, 2749.9), (-2491.4, 2772.7), (-2495.8, 2773.1), (-2563.7, 2703.7))), lambda x, y: np.full(x.shape, 63.3)),
     (Polygon(here((-955.5, 3947.5), (-971.5, 3981), (-962, 3986), (-950, 3993), (-938, 3993), (-928, 3986), (-919, 3970), (-919, 3960), (-930, 3950), (-945, 3947))), lambda x, y: np.full(x.shape, 81.3)),
-    (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS]
+    (branly.WHOLE, branly.height), (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS]
 # The metro of line 6 comes out of the ground between walls, which metro.py draws.
 LEVELLED += [LineString(here(a, b)).buffer(6.5, cap_style="flat") for a, b in (((-2573, 1020), (-2504, 1154)), ((-545, 2440), (-245, 2567.5)), ((1035, 2468.6), (1124, 2424.5)), ((2251, 1731), (2340, 1658.5)))]
 # A landing of today between two walls at the end of the Pont National: one saw the river through it, under the deck.
@@ -543,7 +544,7 @@ def houses(area, survey):
     tree = STRtree(lines)
     raw = []
     for g, p in sources.layer("batiment"):
-        if p["cleabs"] in LATER or former.gone(shapely.force_2d(shapely.geometry.shape(g)), p) or zoo.WHOLE.contains(shapely.geometry.shape(g).centroid):
+        if p["cleabs"] in LATER or former.gone(shapely.force_2d(shapely.geometry.shape(g)), p) or any(w.contains(shapely.geometry.shape(g).centroid) for w in (zoo.WHOLE, branly.WHOLE)):
             continue
         for poly in g["coordinates"]:
             rings = [np.round(np.array([q[:2] for q in r], float), 2) for r in poly]
@@ -787,7 +788,7 @@ CLOSED |= {tuple(here(*pair)) for pair in (
     # Rue du Chevaleret under Rue de Tolbiac, and the new bridge of Rue des Grands Moulins.
     ((2148, 2738), (2161, 2763)), ((2276, 2980), (2251, 2994)))}
 CLOSED |= set(west.CLOSED)
-GONE = {"TRONROUT%016d" % n for n in north_east.GONE | north_east.EMPTY | south.GONE | south.EMPTY}
+GONE = {"TRONROUT%016d" % n for n in north_east.GONE | north_east.EMPTY | south.GONE | south.EMPTY} | branly.LATER
 # The slip roads of the ring road, and the drives between the halls of the Parc des expositions.
 SLIPS = shapely.box(647500, 6858400, 648700, 6858900).union(shapely.box(654850, 6858400, 655700, 6859020)).union(west.OPEN).union(north_east.OPEN).union(south.OPEN).union(woods.OPEN)
 FAIR = Polygon(here((-4480, 2560), (-4283, 2430), (-4200, 2425), (-3962, 2600), (-3962, 2950), (-3995, 2985), (-4128, 3095), (-4185, 3150), (-4330, 3130), (-4480, 3130)))
@@ -1911,13 +1912,13 @@ GARDENS = {
     "breteuil_narrow": [(649492, 6861362), (649526, 6861362), (649512, 6861200), (649482, 6861200)],
     "breteuil_south": [(649485, 6861186), (649507.5, 6861184), (649501, 6861086.7), (649477.7, 6861088)],
     **ISLES, **BEDS,
-    "zoo": zoo.OUTLINE, **west.GARDENS, **south.GARDENS, **woods.GARDENS, **woods.SPORT,          # the zoo before the wood it lies in
+    "branly": branly.OUTLINE, "zoo": zoo.OUTLINE, **west.GARDENS, **south.GARDENS, **woods.GARDENS, **woods.SPORT,          # the zoo before the wood it lies in
     "foch_north": [(647534, 6863899), (647560, 6863903), (647750, 6863930), (647900, 6863949), (648030, 6863967), (648075, 6863968), (648040, 6863983), (648005, 6863993), (647900, 6863983), (647750, 6863957), (647560, 6863921), (647542, 6863912), (647533, 6863904)],
     "foch_south": [(647538, 6863853), (647560, 6863856), (647750, 6863885), (647900, 6863907), (648010, 6863924), (648060, 6863932), (648035, 6863905), (648018, 6863893), (647900, 6863873), (647720, 6863846), (647560, 6863820), (647543, 6863822)]}
 OUTLINED = ("tuileries", "napoleon_west", "napoleon_east", "carrousel_north", "carrousel_south", "halles", "oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east",
-    "laurent_prache", "desruelles", "invalides_front", "breteuil_south", *ISLES, "foch_north", "foch_south", "republique_west", "republique_east", *west.GARDENS, *south.GARDENS, *woods.GARDENS, *woods.SPORT, "zoo")       # exactly so, the survey has no line there
+    "laurent_prache", "desruelles", "invalides_front", "breteuil_south", *ISLES, "foch_north", "foch_south", "republique_west", "republique_east", *west.GARDENS, *south.GARDENS, *woods.GARDENS, *woods.SPORT, "zoo", "branly")       # exactly so, the survey has no line there
 WITH_LANES = ("napoleon_west", "napoleon_east", "invalides_front", HILLS, "Parc Georges Brassens", "Parc de la Hauteur", "Jardin de l'Abondance", "heliport", "Parc Suzanne Lenglen", "cite_air", "Square Forceval", "Parc Montsouris", *woods.GARDENS, *woods.SPORT)   # their paths make lanes of them in the survey
-LAID_OUT_ANEW = ("halles", "zoo")                                            # and nothing that the survey has in it counts
+LAID_OUT_ANEW = ("halles", "zoo", "branly")                                         # and nothing that the survey has in it counts
 # Between the Luxembourg garden and the Senate.
 CUTS = [[(651113, 6861202), (651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651322, 6861080)], [(651405, 6861085), (651414, 6861085), (651414, 6861226)]]
 # Separate the upper sidewalk of Quai d'Orléans from the low bank it joins at its ends.

@@ -119,6 +119,7 @@ const LIST := [
 	["Cimetière de Montmartre", -1085, -3658, "18e", "tombes"],
 	["Cimetière du Montparnasse", -1450, 1802, "14e", "tombes"],
 	["Cirque d’Hiver", 1597, -975, "11e", "bouglione"],
+	["Cité administrative du Quai Branly", -3540, -740, "7e", "ministere commerce exterieur baraquements"],
 	["Cité de Refuge", 2231, 3110, "13e", "armee du salut le corbusier"],
 	["Cité Michelet", 2170, -4560, "19e", "tours"],
 	["Citroën, Champs-Élysées", -2782, -1765, "8e", "garage magasin"],

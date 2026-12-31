@@ -13,6 +13,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon
 
+import branly
 import former
 import ground as G
 import north_east
@@ -32,7 +33,7 @@ class Park:
     railings, 0 without; ways: more paths; gravel, lawn: open places, and lawns in them; beds: lines of flowers; paved:
     what is sidewalk, court: what is a courtyard; line: where the park ends, if that is further from the street;
     tracks: width of the register's gravel roads in it, if they count; avenues: with all its roads that are closed to cars;
-    yard: a ground for sports, all asphalt but its lawns, courts and tracks; own: with no path of the register, which has those of today;
+    yard: a ground for sports or the courts of offices, all paved but its lawns, courts and tracks; own: with no path of the register, which has those of today;
     gates: openings in its railings, where no line of `ways` leads through."""
 
     def __init__(self, walk=3.0, way=3.2, rail=1.5, ways=(), gravel=(), lawn=(), beds=(), court=(), paved=(), line=(), tracks=0, avenues=False, yard=False, own=False, gates=Polygon()):
@@ -229,6 +230,7 @@ PARKS = {                                 # the names of ground.GARDENS
             [(654940, 6860490), (655150, 6860510), (655160, 6860320), (654950, 6860360)]],       # and the goods yard of Reuilly
         lawn=[*(list(LineString(l).buffer(13).exterior.coords) for l in ([(648919, 6861600), (648941, 6861578)], [(648896, 6861577), (648919, 6861555)])), tilted(649057, 6861607, 52, 52, -45)])}
 PARKS["zoo"] = Park(walk=0, way=2.8, rail=2.2, gravel=zoo.gravel(), ways=zoo.WAYS, own=True, gates=zoo.gates())
+PARKS["branly"] = Park(walk=0, rail=1.9, own=True, yard=True, lawn=branly.LAWNS, gates=branly.gates())          # the courts of a ministry: setts with lawns in them
 # The two squares are a single piece of ground in the survey: whichever is drawn last must look the same.
 PARKS["Square Capitan"] = PARKS["Square des Arènes de Lutèce"]
 SMALL = Park(walk=0, way=2.8, rail=1.2)              # all those of the register that are not in the list
@@ -475,7 +477,7 @@ def lay_out(faces, kinds, r):
         gravel = T.flat(shapely.difference(inside, lawn, grid_size=G.SNAP))
         if park.yard:
             lawn = T.flat(shapely.intersection(inside, shapely.union_all([Polygon(g) for g in park.lawn]), grid_size=G.SNAP))
-            gravel = Polygon()
+            gravel, court = Polygon(), T.flat(shapely.difference(inside, lawn, grid_size=G.SNAP))
         if name in (*G.woods.GARDENS, *G.woods.SPORT):             # tennis courts, running tracks and the like
             sports = [(g, tint) for g, tint in G.woods.grounds() if g.intersects(whole)]
             r["tinted"] += sports
@@ -600,6 +602,9 @@ SITES = [[(652226, 6861640), (652258, 6861600), (652262, 6861588), (652244, 6861
     [(652366, 6861545), (652408, 6861530), (652404, 6861518), (652362, 6861530)], [(652310, 6861566), (652345, 6861552), (652340, 6861540), (652306, 6861552)]]
 
 
+REPLANTED = former.AREA.union(branly.WHOLE)               # no tree of today: these places have trees of their own
+
+
 @functools.cache
 def pitches():
     """Some courts and pitches of 1984 were given up since, and trees and shrubs grow there."""
@@ -620,7 +625,7 @@ def trees(r, levels, log):
     survey = np.array([q[0][:2] for q, _ in r["survey"].get("Arbre", [])], float).reshape(-1, 2)              # none in the middle of a wood
     survey = survey[(survey[:, 0] > area[0]) & (survey[:, 0] < area[2]) & (survey[:, 1] > area[1]) & (survey[:, 1] < area[3])]
     kind = looked_up(kind_at, area, survey)
-    survey = survey[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE)) & ~shapely.contains_xy(former.AREA, *survey.T)]
+    survey = survey[~np.isin(kind, (G.HOUSE, G.WATER, G.STREET, G.BRIDGE)) & ~shapely.contains_xy(REPLANTED, *survey.T)]
     twice = cKDTree(survey).query_pairs(1.0, output_type="ndarray")          # the survey has some trees twice
     survey = np.delete(survey, np.unique(twice[:, 1]), axis=0)
     # A street tree is as tall as the scan sees it, away from the houses. Those planted since stand in for older ones.
@@ -638,7 +643,7 @@ def trees(r, levels, log):
     # Every tree of a wood would be too many. The big ones stand for those around them.
     deep = G.paint(np.array([Polygon(g) for g in G.woods.GARDENS.values()], dtype=object), range(len(G.woods.GARDENS)), area) >= 0
     found = np.concatenate([crowns(h, area, open_ & ~deep), crowns(h, area, open_ & deep, 4.5, .42)])
-    sites = shapely.union_all([Polygon(s).buffer(0) for s in SITES]).union(former.AREA)
+    sites = shapely.union_all([Polygon(s).buffer(0) for s in SITES]).union(REPLANTED)
     found = found[~shapely.contains_xy(sites, found[:, 0], found[:, 1])]
     found = found[cKDTree(survey).query(found[:, :2])[0] > np.maximum(3.0, found[:, 2] * .2)]
     q = np.concatenate([survey, found[:, :2]])
@@ -647,7 +652,7 @@ def trees(r, levels, log):
     young = shapely.contains_xy(zoo.WHOLE, *q.T) & ((tall < 13) | shapely.contains_xy(zoo.taken(), *q.T))
     q, tall = q[~young], tall[~young]
     survey = survey[~young[:len(survey)]]
-    old = np.concatenate([former.trees(), zoo.trees(), napoleon_trees()])
+    old = np.concatenate([former.trees(), zoo.trees(), napoleon_trees(), branly.trees()])
     old = old[shapely.contains_xy(shapely.box(*area), *old[:, :2].T)]
     q, tall = np.concatenate([q, old[:, :2]]), np.concatenate([tall, old[:, 2]])
     pools = shapely.union_all(r["pools"]).buffer(1.0)

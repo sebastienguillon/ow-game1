@@ -326,6 +326,8 @@ and the holodeck fills the rest.
   the navy's grounds at the Porte de Sèvres and the station of Auteuil. `north_yards.py` lists those of the north, hall by hall and track by track: the Batignolles, la Chapelle, Levallois (the works of the 2CV),
   Aubervilliers, Charenton and the open ground of la Villette. Add a lost quarter there, not in `former.py`.
   Its `plan` must read the whole quarter (`everywhere`), whatever window `sources.look_at` is set to: a sheet that saw only a part forgot the houses that still stand and drew sheds over them.
+- **A plot that was built over since** (the ministry's offices on the Quai Branly, where the museum is today): `branly.py` holds the plot, its heights, lawns, trees and gates, `barracks.py` the houses. Nothing there comes from today's survey or scan:
+  `houses` in `ground.py` drops what stands inside `WHOLE`, a line in `PLANES` gives the ground its heights, `GARDENS` with `OUTLINED` and `LAID_OUT_ANEW` makes one piece of ground of it, `Park(own=True, yard=True, lawn=…)` lays it out, and `REPLANTED` in `parks.py` drops today's trees. The next such plot needs the same lines.
 - `stairs.py` draws every outdoor stairway from the step edges of the street survey (`MarcheEscalier`). In parks, where the survey ends at
   the gates, and in its gaps it follows the register's lines of kind "Escalier". The ground is never as even as the steps: it is cut out under them (`cut`),
   and small walls close the sides. One walks on a ramp through the middle of the steps: no staircase for the physics.
@@ -338,7 +340,7 @@ and the holodeck fills the rest.
 - After every enlargement, look at the drawn plan of each part (`plan` in `sheet_i_j.bin`, or the map screen zoomed in): green that is grey, or an edge as straight as a sheet's, shows there
   and not from the street. A lawn beside a road without curbs in the survey counted as roadway (5 hectares by the Lac Daumesnil): `classify` leaves out what is wider than 50 m, and in the Bois de
   Boulogne `add_curbs` parts road and lawn. `MEADOWS` in `north_east.py` lists grass that the survey calls a drive. Islands around a monument that it has as roadway or as sidewalk are in `ISLES` and `BEDS` of `ground.py`. Service roads through a garden make asphalt of it: into `GONE` with them.
-- **Famous buildings**: 981 models in 70 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
+- **Famous buildings**: 982 models in 71 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
   the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake) and `street.py` (any building as one sees it from the street, its walls laid flat in metres), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
   before drawing a door or a chimney, and write the building into the list (`python tools/landmark_list.py --check`).
   - `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights first: both hold things of today (building sites, tents). The neighbors of a replaced house get
@@ -386,6 +388,8 @@ and the holodeck fills the rest.
   - Houses that the scan doesn't know (`buildings.py`): a court or a building site within the outline made slabs of them. They take the register's height, or that of their neighbours.
 - Cafes are found by `cafes.py` (rules at the top); `CafeGuests` seats the people. Its `bays_of` repeats `ParisFacades.read`, because a
   terrace must stand before the right shop front: change both together. The test `_check_cafes` notices.
+  Since 2026-12-31 each draws its name and color from its own place. From one sequence for all, two terraces less on the Quai Branly gave 2,000 chunks other cafes, and the whole map would have had to be published again.
+  The map gets the new names with the next export of a sheet, once. Whenever a bake changes files far away from what you changed, look which fields differ (`packed.read`) before `put`.
 - Coordinates: Lambert 93 in the tools; in the game x = X - 652000 (east), z = 6861800 - Y (south), y = altitude - 28.
 - Look for faults of the survey after each bake, because its lines are drawn for maps, not for walking around: walls across lanes and
   bridges (`open_streets`; `roads.py` warns), treetops taken for bridges (`Levels.bare_deck`), the river bank taken for
@@ -592,7 +596,7 @@ and the holodeck fills the rest.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in
   `run_command`. New vehicles are suggested by themselves, by `VehicleFactory.DISPLAY_NAMES`: two with the same name need a `REMARKS` entry, other words for one go into `ALSO`. The test group `commands` spawns every kind in Paris.
   `VehicleSpawner` finds the room for one.
-- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 793 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
+- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 794 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
   long text, and then asks each whole name whether it contains a word, instead of taking it apart (3 to 8 ms per letter on the NUC). Whatever has thousands of choices needs such a way of its own, not `Commands._rank`.
   Names in other languages go into `ALSO`, short forms into `SHORT`. The test `_check_places` lists what must be found first.
   `Monuments` is written by `tools/monument_names.py`, from a table of the French names of 1984 and the places in docs/LANDMARKS.md: a new landmark needs a line there. Whoever types "Danton" gets the street before the statue (`LESSER`).
