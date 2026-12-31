@@ -35,6 +35,8 @@ var peds: PedestrianManager
 var guests: CafeGuests                 ## Only in Paris.
 var zoo: ZooAnimals                    ## The same.
 var trains: Trains                     ## The same.
+var ride: TrainRide                    ## The same: gets the player into them and out.
+var passengers: Passengers             ## The same: everybody else who takes them.
 var player: Player
 var rig: CameraRig
 var hud: Hud
@@ -185,6 +187,18 @@ func _ready() -> void:
 		booths.sounds = sounds
 	if trains != null:
 		trains.sounds.open(rig.camera)
+		ride = TrainRide.new()
+		ride.name = "TrainRide"
+		ride.game = self
+		ride.trains = trains
+		ride.rig = rig
+		add_child(ride)
+		rig.beside = ride
+		passengers = Passengers.new(trains, peds, guests)
+		passengers.ride = ride
+		passengers.camera = rig.camera
+		ride.passengers = passengers
+		add_child(passengers)
 	city_sounds = CitySounds.new()
 	city_sounds.name = "CitySounds"
 	city_sounds.camera = rig.camera
@@ -207,6 +221,9 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	city_sounds.player = player
+	if ride != null:
+		ride.player = player
+		passengers.player = player
 	boarding = Boarding.new()
 	boarding.name = "Boarding"
 	boarding.game = self
@@ -383,6 +400,7 @@ func _help_text() -> String:
 		"%s  monter / descendre de voiture (de n’importe laquelle : approchez-vous)" % k.call("interact"),
 		"%s  klaxon      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
 		"%s  distance de la caméra      %s  vue de derrière la voiture" % [k.call("camera_distance"), k.call("center_camera")],
+		"Métro : %s  station suivante ou prochain train      %s  s’asseoir      %s  changer de vue" % [k.call("skip_ahead"), k.call("interact"), k.call("camera_distance")],
 		"%s  plan / GPS      %s  pause / réglages / quitter" % [k.call("toggle_map"), k.call("pause")],
 		"F1  cette aide      F3  statistiques      F11  plein écran",
 	] + extras)
@@ -502,6 +520,8 @@ func _set_focus(p: Vector3) -> void:
 		trains.focus = p
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
+		for water in _river:
+			water.layers = 0 if trains.tunnel.dark >= 1.0 else 1      # the rails at Bercy lie lower than the Seine
 	if around != null:
 		around.focus = p
 		holodeck.focus = p
@@ -554,7 +574,7 @@ func _physics_process(_delta: float) -> void:
 		trains.sounds.ear_velocity = sounds.ear_velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
-		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting())
+		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting()) or (ride != null and ride.aboard())
 		player.set_physics_process(not busy and not chunks.is_coming_at(player.global_position))      # else they would fall
 
 
@@ -587,7 +607,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
-		if rendezvous == null or not (rendezvous.acting() or rendezvous.take_in_arms()):
+		if ride != null and ride.use():
+			pass
+		elif rendezvous == null or not (rendezvous.acting() or rendezvous.take_in_arms()):
 			_toggle_vehicle()
 	elif event.is_action_pressed("reset_vehicle") and vehicle != null:
 		var at := vehicle.global_position
@@ -597,6 +619,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			vehicle.reset_upright()
 	elif event.is_action_pressed("fly"):
 		_toggle_flight()
+	elif event.is_action_pressed("skip_ahead"):
+		skip_ahead()
 	elif event.is_action_pressed("time_forward"):
 		tod.hour = fposmod(tod.hour + 1.0, 24.0)
 		tod.apply()
@@ -776,16 +800,27 @@ func _toggle_flight() -> void:
 func teleport(at: Vector2) -> void:
 	if demo or _jumping:
 		return
-	_jumping = true
 	boarding.finish_now()
 	if rendezvous != null:
 		rendezvous.finish_now()
+	if ride != null:
+		ride.finish_now()
 	pause_menu.close()
 	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
 	var lane := City.nearest_lane(to)
 	to = lane["pos"] if vehicle != null else City.nearest_sidewalk(to)
 	ticket.take()
 	_stamp_ticket(tod.hour, to, at)
+	await _jump(to, func() -> void:
+		if vehicle != null:
+			vehicle.place(to + Vector3.UP * (vehicle.ride_height + 0.1), lane["dir"])
+		else:
+			player.teleport(to))
+
+
+## Loads the city around `to` behind the ticket, and calls `arrive` once it is there.
+func _jump(to: Vector3, arrive: Callable) -> void:
+	_jumping = true
 	get_tree().paused = true
 	ticket.next(0.05)
 	traffic.clear()
@@ -800,10 +835,7 @@ func teleport(at: Vector2) -> void:
 		City.paris.sync_street(to)
 	if around != null:
 		around.sync_now(to)
-	if vehicle != null:
-		vehicle.place(to + Vector3.UP * (vehicle.ride_height + 0.1), lane["dir"])
-	else:
-		player.teleport(to)
+	arrive.call()
 	ticket.next(1.0)
 	if rendezvous != null:
 		rendezvous.look_after_cars(true)
@@ -814,6 +846,8 @@ func teleport(at: Vector2) -> void:
 		guests.look_around(100000)
 		_pending_arr = ParisDistricts.at(to)      # say so at once
 		_pending_arr_time = 1.0
+	if passengers != null:
+		passengers.settle()
 	if not await ticket.let_see(0):
 		return
 	get_tree().paused = false
@@ -826,19 +860,50 @@ func teleport(at: Vector2) -> void:
 	_jumping = false
 
 
+## In a train: on to the next station where one can get off. On a platform: until the next train comes in.
+func skip_ahead() -> void:
+	if ride == null or demo or _jumping:
+		return
+	if ride.aboard():
+		var next := ride.next_stop()
+		var line := ride.train.line
+		var station: int = next["station"]
+		ticket.take()
+		_stamp_ticket(tod.hour, line.at(line.station_at[station], 0.0), Vector2.INF, line.stations[station])
+		var wait: float = next["wait"] - 4.0      # it still rolls
+		await _jump(line.at(line.where(next["direction"], next["at"] - 4.0), line.track(next["direction"])), func() -> void:
+			trains.skip(wait)
+			ride.catch_up()
+			passengers.skipped())
+	elif ride.platform.x >= 0:
+		var next := trains.next_at(ride.platform_line, ride.platform.x, ride.platform.y)
+		if next[0] == null or next[1] < 8.0:
+			return
+		_jumping = true
+		ticket.take()
+		_stamp_ticket(tod.hour, player.global_position, Vector2.INF, ride.platform_line.stations[ride.platform.x])
+		ticket.next(1.0)
+		trains.skip(next[1] - 6.0)
+		passengers.skipped()
+		if not await ticket.let_see(0):
+			return
+		ticket.leave()
+		_jumping = false
+
+
 ## Time, destination, and where that is. `chosen`: the place on the map, if it is a jump.
-func _stamp_ticket(hour: float, to: Vector3, chosen := Vector2.INF) -> void:
-	var place := ""
+func _stamp_ticket(hour: float, to: Vector3, chosen := Vector2.INF, title := "") -> void:
+	var place := title
 	var where := PackedStringArray()
 	if City.paris != null:
 		var number := ParisDistricts.at(to)
 		var near := 80.0 if chosen != Vector2.INF else 150.0
-		for places: Dictionary in [CityMap.PLACES, CityMap.LOCAL_PLACES]:
-			for title: String in places:
-				var off := (chosen if chosen != Vector2.INF else Vector2(to.x, to.z)).distance_to(places[title])
+		for places: Dictionary in ([CityMap.PLACES, CityMap.LOCAL_PLACES] if title.is_empty() else []):
+			for one: String in places:
+				var off := (chosen if chosen != Vector2.INF else Vector2(to.x, to.z)).distance_to(places[one])
 				if off < near:
 					near = off
-					place = title
+					place = one
 		if place.is_empty():
 			place = City.paris.street_name(to)
 		if place.is_empty():
@@ -867,7 +932,7 @@ func run_command(command: String, choice: String) -> void:
 ## A new vehicle of any kind: before the player on foot, or in place of the one they drive, which goes on as fast as before.
 ## Null if there is no room for it.
 func spawn_vehicle(kind: String) -> Vehicle:
-	if demo or _jumping:
+	if demo or _jumping or (ride != null and ride.aboard()):
 		return null
 	boarding.finish_now()
 	var old := vehicle
@@ -909,7 +974,7 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0:
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and ride.aboard()):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 
@@ -964,13 +1029,13 @@ func _update_hud(delta := 0.0) -> void:
 		_on_dial = null
 		if _elapsed - _near_veh_t >= 0.066 or _near_veh_t < 0.0:
 			_near_veh_t = _elapsed
-			_near_veh_ok = nearest_vehicle(ENTER_RANGE) != null
+			_near_veh_ok = not (ride != null and ride.aboard()) and nearest_vehicle(ENTER_RANGE) != null
 		if rendezvous != null and rendezvous.acting():
 			hud.show_prompt("")
 		elif rendezvous != null and rendezvous.can_embrace():
 			hud.show_prompt("%s : la prendre dans vos bras" % Controls.key_name("interact"))
 		else:
-			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else "")
+			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else (ride.hint() if ride != null else ""))
 	var mm := hud.minimap
 	var target: Node3D = vehicle if vehicle != null else player
 	var tpos := target.global_position

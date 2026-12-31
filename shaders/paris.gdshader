@@ -31,7 +31,7 @@ const int MARKING = 9;          // white paint on the road
 const int LAMP = 11;            // the glass of a street lamp
 const int SIGNAL = 12;          // a lens of a traffic light; UV2.x = which, own.r = the one that shines / 2
 const int ENAMEL = 13;          // a street name plate; own.rg = its number
-const int TILED = 14;           // in the entrances of the métro: UV2.x 0 white tiles, 1 plain, 2 the ceiling; COLOR.a = how much of the lamps' light gets there
+const int TILED = 14;           // in the entrances of the métro: UV2.x 0 white tiles, 1 plain, 2 the ceiling; COLOR.a = how much of the lamps' light gets there. 3 and 4: tiles and plain in a station above the streets
 const int CARPET = 10;          // the roofs of the city, far away
 
 uniform float flood = 0.0;      // floodlights at the foot of a landmark
@@ -130,9 +130,9 @@ void fragment() {
 			s.spec = 0.5;
 		} else if (style == TILED) {
 			float down = city_ground_at(wpos.xz) - wpos.y;
-			float lit = UV2.x > 1.5 ? 0.5 : 0.55 * clamp((down - 0.7) / 2.6, 0.0, 1.0);
+			float lit = UV2.x > 2.5 ? mix(0.06, 0.62, night) : UV2.x > 1.5 ? 0.5 : 0.55 * clamp((down - 0.7) / 2.6, 0.0, 1.0);
 			s.rough = 0.85;
-			if (UV2.x < 0.5) {
+			if (UV2.x < 0.5 || abs(UV2.x - 3.0) < 0.5) {
 				vec2 q = vec2(dot(wpos, t), wpos.y) / vec2(0.150, 0.076);
 				q.x += 0.5 * mod(floor(q.y), 2.0);
 				vec2 e = min(fract(q), 1.0 - fract(q)) * vec2(0.150, 0.076);

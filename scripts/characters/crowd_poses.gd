@@ -16,9 +16,11 @@ var _poses := 0
 
 
 func _init(source: MeshInstance3D, skeleton: Skeleton3D, turn: Transform3D) -> void:
-	_arrays = source.mesh.surface_get_arrays(0)
 	_skeleton = skeleton
 	_turn = turn
+	if source == null:
+		return
+	_arrays = source.mesh.surface_get_arrays(0)
 	var skin := source.skin
 	for k in skin.get_bind_count():
 		var bone := skin.get_bind_bone(k)
@@ -26,17 +28,64 @@ func _init(source: MeshInstance3D, skeleton: Skeleton3D, turn: Transform3D) -> v
 		_binds.append(skin.get_bind_pose(k))
 
 
+## The same person once more, for other poses.
+func again(turn: Transform3D) -> CrowdPoses:
+	var out := CrowdPoses.new(null, _skeleton, turn)
+	out._arrays = _arrays
+	out._bones = _bones
+	out._binds = _binds
+	return out
+
+
 ## Adds the pose in which the skeleton is now.
 func add() -> void:
 	_poses += 1
-	if _rd == null:
-		return
 	for k in _bones.size():
 		var t := _turn * _skeleton.get_bone_global_pose(_bones[k]) * _binds[k]
 		_matrices.append(t.basis.x)
 		_matrices.append(t.basis.y)
 		_matrices.append(t.basis.z)
 		_matrices.append(t.origin)
+
+
+## The mesh in one of the poses, worked out here, for meshes that are put together from people who don't move (Passengers): points, normals, colours and triangles, of which it takes those in `index`.
+## It needs neither the scene nor the graphics card, so a worker thread can do it.
+func bend(pose: int, index: PackedInt32Array) -> Array:
+	var from_v: PackedVector3Array = _arrays[Mesh.ARRAY_VERTEX]
+	var from_n: PackedVector3Array = _arrays[Mesh.ARRAY_NORMAL]
+	var from_c: PackedColorArray = _arrays[Mesh.ARRAY_COLOR]
+	var bones := PackedInt32Array(_arrays[Mesh.ARRAY_BONES])
+	var weights := PackedFloat32Array(_arrays[Mesh.ARRAY_WEIGHTS])
+	var per := bones.size() / from_v.size()
+	var matrices := _matrices
+	var first := pose * _bones.size() * 4
+	var place := PackedInt32Array()        # of each point in the new mesh
+	place.resize(from_v.size())
+	place.fill(-1)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var triangles := PackedInt32Array()
+	triangles.resize(index.size())
+	for i in index.size():
+		var k := index[i]
+		if place[k] < 0:
+			place[k] = v.size()
+			var p := from_v[k]
+			var q := from_n[k]
+			var to := Vector3.ZERO
+			var up := Vector3.ZERO
+			for j in range(k * per, (k + 1) * per):
+				var w := weights[j]
+				if w > 0.0:
+					var m := first + bones[j] * 4
+					to += (matrices[m] * p.x + matrices[m + 1] * p.y + matrices[m + 2] * p.z + matrices[m + 3]) * w
+					up += (matrices[m] * q.x + matrices[m + 1] * q.y + matrices[m + 2] * q.z) * w
+			v.append(to)
+			n.append(up.normalized())
+			c.append(from_c[k])
+		triangles[i] = place[k]
+	return [v, n, c, triangles]
 
 
 ## The table of all poses added.

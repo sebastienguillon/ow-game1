@@ -30,12 +30,7 @@ func _start() -> void:
 	root.add_child(game)
 	AudioServer.set_bus_volume_db(0, 0.0)
 	AudioServer.add_bus_effect(0, all)
-	AudioServer.add_bus()
-	AudioServer.set_bus_name(AudioServer.bus_count - 1, &"Trains")
-	AudioServer.set_bus_send(AudioServer.bus_count - 1, Sound.WORLD)
-	AudioServer.add_bus_effect(AudioServer.bus_count - 1, alone)
-	for q in game.trains.sounds.get_children():
-		q.bus = &"Trains"
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(Sound.TRAINS), alone)
 	physics_frame.connect(_tick)
 
 

@@ -266,6 +266,9 @@ static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuil
 	var out: Vector3 = (place.call(0.0, 0.0, 0.0) - place.call(1.0, 0.0, 0.0)).normalized()
 	# The front, strip by strip across, up to a parapet above the street.
 	var top := m.w + (0.18 if platforms else PARAPET)
+	var station := RailStation.house_at(line, m)
+	if station >= 0:
+		top = RailStation.house_floor(line, station) - 0.1
 	var edge := wide + (JAMB if not platforms else 0.0)
 	var strips := PackedVector2Array([Vector2(-edge, FLOOR), Vector2(outline[0].x, FLOOR)])
 	strips.append_array(outline.slice(1, outline.size() - 1))
@@ -300,9 +303,9 @@ static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuil
 			if k == 0 or k == outline.size() - 2:
 				_quad(solid, place.call(a, p.x, p.y), place.call(a, q.x, q.y), place.call(b, q.x, q.y), place.call(b, p.x, p.y), flat, tint)
 		_quad(solid, place.call(a, outline[0].x, FLOOR), place.call(b, outline[0].x, FLOOR), place.call(b, outline[-1].x, FLOOR), place.call(a, outline[-1].x, FLOOR), Vector3.UP, tint)
-	for mb: MeshBuilder in [seen, solid]:
-		var l := outline[0].x
-		_quad(mb, place.call(m.z, l, FLOOR), place.call(m.z, -l, FLOOR), place.call(m.z, -l, CEILING), place.call(m.z, l, CEILING), out, VAULT * DARK * 0.3)
+	# Nobody walks further than that. What one sees there is RailTunnel's: it makes way for the train that the player is in.
+	var l := outline[0].x
+	_quad(solid, place.call(m.z, l, FLOOR), place.call(m.z, -l, FLOOR), place.call(m.z, -l, CEILING), place.call(m.z, l, CEILING), out, VAULT)
 
 
 static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, tint: Color) -> void:

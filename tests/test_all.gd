@@ -4,7 +4,7 @@ extends SceneTree
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
 ## Several run one after the other: --only=traffic,crowd.
 ## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, paris_places, paris_map,
-## sounds, city_sounds, budgets, distribution, gps, handling, doors.
+## sounds, city_sounds, budgets, distribution, gps, handling, doors, rendezvous, trains, stations, riding.
 
 const OPEN_CARS := {"targa": "targa_open", "porsche911": "porsche911_open"}      ## Cars that come in a second version without their roof.
 var failures := 0
@@ -55,7 +55,8 @@ func _run() -> void:
 		"paris_places": _test_paris_places, "paris_map": _test_paris_map,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
-		"trains": _test_trains,
+		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
+		"passengers": _test_passengers,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2039,6 +2040,7 @@ func _test_paris_places() -> void:
 	await _check_whole_way(game)
 	await _check_poster(game)
 	await _check_run_over(game)
+	await _check_metro(game)
 	game.queue_free()
 	await frames(2)
 
@@ -2063,6 +2065,64 @@ func _check_poster(game: Node) -> void:
 		check(missed.is_empty(), "the hoarding at %s is solid all along (missed: %s)" % [h["name"], str(missed).left(120)])
 		for poster: Array in h["posters"]:
 			check(_pictures_in(game.chunks.chunks[City.chunk_of(line[1])]).has(poster[2]), "and its poster is there")
+
+
+## Line 6 in the whole game: in through a door by the keys, on to the next station by the key for that, out again, and a jump across the city out of a train.
+func _check_metro(game: Node) -> void:
+	var trains: Trains = game.trains
+	var ride: TrainRide = game.ride
+	var line := trains.lines[0]
+	var station := line.stations.find("Dupleix")
+	var s := line.station_at[station]
+	var side := signf(line.track(0))
+	var stand := line.at(s + 1.9, side * 5.0)
+	game.tod.hour = 8.0
+	await _visit(game, Vector2(stand.x, stand.z))
+	game.player.teleport(stand + Vector3.UP * (RailStation.LEVEL + 0.02))
+	await frames(20)
+	check(ride.hint().begins_with("Direction Nation"), "on the platform at Dupleix one reads: %s" % ride.hint())
+	trains.skip(trains.next_at(line, station, 0)[1] + 3.0)
+	await frames(3)
+	var way := line.at(s + 1.9, 0.0) - stand
+	game.rig.yaw = atan2(-way.x, -way.z)
+	Input.action_press("move_forward")
+	for i in 90:
+		await physics_frame
+		if ride.aboard() and absf(ride.at.x) < 0.4:
+			break
+	Input.action_release("move_forward")
+	check(ride.aboard() and ride.train.line.next_station(0, ride.train.t) == station, "and walks into the train")
+	if not ride.aboard():
+		return
+	await frames(10)
+	check(game.spawn_vehicle("fiesta") == null and ride.aboard(), "no car can be had in there")
+	await game.skip_ahead()
+	var next := line.next_station(ride.train.direction, ride.train.t)
+	var wait := line.stop(0, next).x - ride.train.t
+	check(ride.aboard() and line.stations[next] == "La Motte-Picquet-Grenelle" and wait > 1.0 and wait < 5.0 and game.chunks.chunks.has(City.chunk_of(game.player.global_position)),
+		"the key for it takes the train to %s, %.1f s before it stops" % [line.stations[next], wait])
+	var off := 0.0
+	while ride.train.open < 0.95:
+		await physics_frame
+		off = maxf(off, ride.frame.origin.distance_to(game.player.global_position))
+	check(off < 8.0, "the player stays in it (%.1f m from the middle of the car)" % off)
+	ride.at = Vector3(0.0, TrainRide.FLOOR, TrainRide.DOORS[1] + 0.3)
+	way = ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
+	game.rig.yaw = atan2(-way.x, -way.z)
+	Input.action_press("move_forward")
+	await frames(60)
+	Input.action_release("move_forward")
+	await frames(5)
+	check(not ride.aboard() and game.player.grounded and ride.hint().begins_with("Direction Nation") and ride.platform.x == next, "one gets off there onto the platform")
+	# A jump out of a train that runs.
+	var train := trains.trains[0]
+	trains.skip(line.stop(0, station).y + 12.0 - trains.clock)
+	ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, 2.9))
+	await frames(5)
+	var was: bool = ride.aboard()
+	await game.teleport(Vector2(-60.0, 40.0))
+	check(was and not ride.aboard() and trains.ridden == null and game.player.is_physics_processing() and absf(game.player.global_position.y - City.ground_height(game.player.global_position.x, game.player.global_position.z)) < 0.5,
+		"a jump takes one out of a train and onto the street")
 
 
 ## A telephone booth stops who drives slowly. Who drives fast takes it along and goes on, and it stands again once nobody can see it.
@@ -2545,6 +2605,16 @@ func _check_one_of_a_kind(game: Node) -> void:
 ## tests/trains_check.gd has all of it.
 func _test_trains() -> void:
 	await load("res://tests/trains_check.gd").run(self)
+
+
+## tests/ride_check.gd has all of it.
+func _test_riding(stations: bool) -> void:
+	await load("res://tests/ride_check.gd").run(self, stations)
+
+
+## The same for tests/passengers_check.gd.
+func _test_passengers() -> void:
+	await load("res://tests/passengers_check.gd").run(self)
 
 
 func _test_paris_map() -> void:
