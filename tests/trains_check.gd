@@ -11,7 +11,7 @@ static func run(t: SceneTree) -> void:
 	for line in map.rails:
 		_timetable(t, line)
 		await _way(t, line)
-		await _cuttings(t, line)
+		await _cuttings(t, line, map)
 	_paths(t, map)
 	_hours(t)
 	await _trains(t)
@@ -149,7 +149,7 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 
 
 ## Whoever climbs down into a cutting has a floor below their feet everywhere, and at its open end a way out along the track without a step too high.
-static func _cuttings(t: SceneTree, line: RailLine) -> void:
+static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 	var keys := {}
 	for row in line.dug:
 		for s in range(int(row.x) - 60, int(row.y) + 60, 10):
@@ -207,8 +207,49 @@ static func _cuttings(t: SceneTree, line: RailLine) -> void:
 		if highest > 0.3:
 			shut.append("%.0f (%.2f m)" % [m.x, highest])
 	t.check(line.mouths.size() > 4 and shut.is_empty(), "one walks out of each of the %d cuttings along the track %s" % [line.mouths.size(), shut])
+	_walkers(t, line, map, space)
 	body.queue_free()
 	await t.frames(1)
+
+
+## Nobody walks beside the tracks in a cutting or where they come up out of it, and whoever passes it above has ground below their feet. The survey has footpaths on the floor of three of them.
+static func _walkers(t: SceneTree, line: RailLine, map: ParisMap, space: PhysicsDirectSpaceState3D) -> void:
+	var on_tracks := []
+	var in_air := []
+	var looked := 0
+	var seen := {}
+	for row in line.dug:
+		var s := row.x
+		while s < row.y + 40.0:
+			var middle := line.at(minf(s, row.y), 0.0)
+			map.follow(middle)
+			for l: int in map.roads.links_near(middle, 160.0):
+				var p := map.roads.walk[map.roads.links[l]]
+				var q := map.roads.walk[map.roads.links[l + 1]]
+				if p == q or seen.has(l) or Geometry2D.get_closest_point_to_segment(Vector2(middle.x, middle.z), p, q).distance_to(Vector2(middle.x, middle.z)) > 45.0:
+					continue
+				seen[l] = true
+				var steps := ceili(p.distance_to(q) / 0.5)
+				for k in steps + 1:
+					var c := p.lerp(q, float(k) / steps)
+					var on := line.beside(Vector3(c.x, 0.0, c.y), s)
+					if absf(on.y) > 11.0 or on.x < row.x - 6.0 or on.x > row.y + 6.0:
+						continue
+					looked += 1
+					var y := City.ground_height(c.x, c.y)
+					var up := y - line.at(on.x, 0.0).y
+					var what := "%d at %.1f %+.1f, %.1f above the rails" % [l, on.x, on.y, up]
+					if absf(on.y) < 4.4 and up > -2.9 and up < 4.0:
+						on_tracks.append(what)
+						break
+					# Slightly beside it, because a ray right along the seam of two triangles finds neither.
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c.x + 0.013, y + 1.2, c.y + 0.017), Vector3(c.x + 0.013, y - 12.0, c.y + 0.017)))
+					if hit.is_empty() or absf(hit.position.y - y) > 0.6:
+						in_air.append(what + (", nothing below" if hit.is_empty() else ", the ground %.1f" % (hit.position.y - y)))
+						break
+			s += 40.0
+	t.check(looked > 2000 and on_tracks.is_empty(), "nobody walks beside the tracks in a cutting (%d places looked at, %d footpaths: %s)" % [looked, on_tracks.size(), on_tracks.slice(0, 8)])
+	t.check(in_air.is_empty(), "and nobody in the air over its edge (%d: %s)" % [in_air.size(), in_air.slice(0, 8)])
 
 
 ## 1 for each corner within 9 m of the middle of the line. Its pieces are asked in a grid of 10 m.

@@ -12,6 +12,7 @@ class Walker:
 	var next := 0
 	var since := 0.0
 	var limit := 20.0                      # so long they may take to the next point (s)
+	var rig: CameraRig                    # some have a camera behind them that turns about
 	var given_up := false
 
 
@@ -40,12 +41,14 @@ static func run(t: SceneTree) -> void:
 	await _ways(t, line, street.get_meta("things"))
 	await _climb(t, line)
 	await _wander(t, line)
+	await _views(t, line)
 	# Now as in the game: it is there around the player only.
 	for p in tunnel._pieces:
 		if p.node != null:
 			p.node.free()
 			p.node = null
 	await _knows(t, line, trains)
+	await _from_train(t, line, trains)
 	street.queue_free()
 	trains.queue_free()
 	await t.frames(3)
@@ -555,11 +558,25 @@ static func _wander(t: SceneTree, line: RailLine) -> void:
 			w.points = PackedVector3Array([at])
 			of[w] = l
 			all.append(w)
+			if all.size() % 4 == 0:
+				w.rig = CameraRig.new()
+				t.world.add_child(w.rig)
+				w.rig.follow(w.player, false)
+				w.rig.snap()
 	var out := []
+	var views := 0
+	var through := []
+	var space: PhysicsDirectSpaceState3D = t.world.get_world_3d().direct_space_state
 	for tick in 60 * 14:
 		for w in all:
 			if w.given_up:
 				continue
+			if w.rig != null:
+				if tick % 4 == 0 and tick > 30:
+					views += 1
+					if not _sees_from_inside(space, w.rig, w.player.get_global_transform_interpolated().origin + Vector3.UP * 1.55):
+						through.append("%s: from %s at somebody at %s" % [w.title, w.rig.camera.global_position.snapped(Vector3.ONE * 0.1), w.player.global_position.snapped(Vector3.ONE * 0.1)])
+				w.rig._look(0.035 * sin(tick * 0.011 + all.size()), 0.006 * sin(tick * 0.023))
 			w.since -= DT
 			var p := w.player.global_position
 			if w.since < 0.0:
@@ -582,7 +599,87 @@ static func _wander(t: SceneTree, line: RailLine) -> void:
 		await t.physics_frame
 	for w in all:
 		w.player.queue_free()
+		if w.rig != null:
+			w.rig.queue_free()
+	t.check(views > 5000 and through.is_empty(), "nor does the camera behind them (%d views, %d from outside: %s)" % [views, through.size(), through.slice(0, 8)])
 	t.check(out.is_empty(), "nobody gets out through a wall or falls through a floor (%d people) %s" % [all.size(), out.slice(0, 12)])
+
+
+## One step after the other: from the head to the place beside it, and from there to the camera. A wall in between is seen from its back.
+static func _sees_from_inside(space: PhysicsDirectSpaceState3D, rig: CameraRig, head: Vector3) -> bool:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(head, rig.arm.global_position, Layers.WORLD)).is_empty() \
+			and space.intersect_ray(PhysicsRayQueryParameters3D.create(rig.arm.global_position, rig.camera.global_position, Layers.WORLD)).is_empty()
+
+
+## Whoever stands close to a wall below the ground still sees the station from inside, whichever way they look. Until 2026-12-31 a wall at the player's right shoulder let the camera through, and it hung above
+## the corridors of Denfert-Rochereau, with their backs and the city's in view.
+static func _views(t: SceneTree, line: RailLine) -> void:
+	var spots := PackedVector3Array()
+	var named := []
+	# The three places of the debug screenshots first.
+	for p: Vector3 in [Vector3(-1048.41, 31.05, 2315.52), Vector3(-1048.19, 31.05, 2314.23), Vector3(-1048.24, 31.11, 2334.10)]:
+		spots.append(p)
+		named.append("Denfert-Rochereau, screenshot")
+	for l: UnderStation.Layout in UnderStation.all(line):
+		for w in l.ways:
+			for k in w.path.size() - 1:
+				var a := w.path[k]
+				var b := w.path[k + 1]
+				if a.distance_to(b) < 1.5:
+					continue
+				var side := Vector3(b.z - a.z, 0.0, a.x - b.x).normalized() * (w.half - 0.34)
+				for sign_: float in [-1.0, 1.0]:
+					spots.append(a.lerp(b, 0.5) + side * sign_)
+					named.append(l.title)
+		for r: UnderStation.Room in l.rooms.values():
+			for x: float in [-1.0, 1.0]:
+				for z: float in [-1.0, 1.0]:
+					var at := r.at((r.half.x - 0.34) * x, 0.0, (r.half.y - 0.34) * z)
+					spots.append(at)
+					named.append(l.title)
+	const ROUND := 8
+	var space: PhysicsDirectSpaceState3D = t.world.get_world_3d().direct_space_state
+	var rigs: Array[CameraRig] = []
+	var stands: Array[Node3D] = []
+	for i in 40:
+		var stand := Node3D.new()
+		t.world.add_child(stand)
+		stands.append(stand)
+		for k in ROUND:
+			var rig := CameraRig.new()
+			t.world.add_child(rig)
+			rigs.append(rig)
+	var out := []
+	var looked := 0
+	var close := 0
+	for from in range(0, spots.size(), stands.size()):
+		var n := mini(stands.size(), spots.size() - from)
+		for i in n:
+			stands[i].global_position = spots[from + i]
+			stands[i].reset_physics_interpolation()
+			for k in ROUND:
+				var rig := rigs[i * ROUND + k]
+				rig.follow(stands[i], false)
+				rig.snap()
+				rig.yaw = TAU * k / ROUND + 0.1
+				rig.pitch = -0.4 if k % 2 == 0 else 0.05
+				rig._dist = 4.3
+				rig._aside = 1.0
+		await t.frames(24)
+		for i in n:
+			var head := spots[from + i] + Vector3.UP * 1.55
+			for k in ROUND:
+				var rig := rigs[i * ROUND + k]
+				var eye := rig.camera.global_position
+				looked += 1
+				close += int(rig.arm.get_hit_length() < 0.8)
+				if not _sees_from_inside(space, rig, head):
+					out.append("%s at %s, yaw %.0f: camera at %s" % [named[from + i], spots[from + i].snapped(Vector3.ONE * 0.1), rad_to_deg(rig.yaw), eye.snapped(Vector3.ONE * 0.1)])
+	for rig in rigs:
+		rig.queue_free()
+	for stand in stands:
+		stand.queue_free()
+	t.check(looked > 1000 and out.is_empty(), "the camera stays inside, however close to a wall one stands (%d views, %d of them from close by; %d from outside: %s)" % [looked, close, out.size(), out.slice(0, 10)])
 
 
 ## Along every way, metre by metre: the game knows when one is below, has all of it built in time, and lets the daylight go slowly.
@@ -633,3 +730,61 @@ static func _knows(t: SceneTree, line: RailLine, trains: Trains) -> void:
 		await t.physics_frame
 	t.check(wrong.is_empty(), "the game knows at every step that one is below ground %s" % [wrong.slice(0, 10)])
 	t.check(jump < 0.15, "and the light changes slowly (%.2f in 0.4 m at most, %s; the slowest step took %.0f ms)" % [jump, at, slow * 0.001])
+
+
+## From a train, too, one looks through the arches on the platforms into the corridors behind them, as soon as it comes in and as long as it stands there. Until 2026-12-31 they were put away when the player
+## stepped in, and behind the exits of the Nation one saw the trains on the tracks of other tunnels.
+static func _from_train(t: SceneTree, line: RailLine, trains: Trains) -> void:
+	var tunnel := trains.tunnel
+	var bare := []
+	var slow := [0, 0]                    # the longest that a worker took (ms), and a step on the main thread (us)
+	var there := func(station: int) -> bool:
+		return tunnel._pieces.any(func(p: RailTunnel.Piece) -> bool: return p.ways != null and p.station == station and p.node != null and not p.node.is_queued_for_deletion())
+	# So long the workers may take: nothing here waits for a real train.
+	var settle := func() -> void:
+		var began := Time.get_ticks_msec()
+		for p in tunnel._pieces:
+			while p.task >= 0 and not WorkerThreadPool.is_task_completed(p.task):
+				OS.delay_usec(300)
+		slow[0] = maxi(slow[0], Time.get_ticks_msec() - began)
+	var train := Trains.Train.new()
+	train.line = line
+	for l: UnderStation.Layout in UnderStation.all(line):
+		var middle := line.station_at[l.station]
+		var p := UnderStation.pen(line, l.station, Vector3.ZERO)
+		# Somebody gets in here,
+		trains.ridden = null
+		trains.focus = p.at(0.0, UnderStation.LEVEL, 5.2)
+		for k in 12:
+			tunnel.step()
+		train.s = middle
+		trains.ridden = train
+		for k in 25:
+			tunnel.step()
+			if not there.call(l.station):
+				bare.append("%s: gone after getting in" % l.title)
+				break
+		# and somebody else comes from the station before.
+		trains.ridden = null
+		trains.focus = Vector3(0.0, 60.0, -3000.0)
+		for k in 12:
+			tunnel.step()
+		trains.ridden = train
+		var s := maxf(middle - 260.0, 0.0)
+		while s < middle:
+			train.s = s
+			var began := Time.get_ticks_usec()
+			tunnel.step()
+			slow[1] = maxi(slow[1], Time.get_ticks_usec() - began)
+			settle.call()
+			s += 0.4
+			if s > middle - UnderStation.LONG - 20.0 and not there.call(l.station):
+				bare.append("%s: not there from %.0f m away" % [l.title, middle - s])
+				break
+		await t.physics_frame
+	trains.ridden = null
+	trains.focus = Vector3(0.0, 60.0, -3000.0)
+	for k in 12:
+		tunnel.step()
+	t.check(tunnel._pieces.all(func(p: RailTunnel.Piece) -> bool: return p.node == null or p.node.is_queued_for_deletion()), "and all of it goes when the player is far away")
+	t.check(bare.is_empty(), "from the train one sees the corridors of every station behind its exits (a worker took up to %d ms for a piece, a step up to %.1f ms) %s" % [slow[0], slow[1] * 0.001, bare])
