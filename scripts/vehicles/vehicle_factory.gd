@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -74,6 +74,7 @@ const DISPLAY_NAMES := {
 	"horizon": "Talbot Horizon GL",
 	"renault14": "Renault 14 TL",
 	"renault16": "Renault 16 TL",
+	"simca1301": "Simca 1301 GL",
 	"samba": "Talbot Samba GLS",
 	"visa": "Citroën Visa Club",
 	"peugeot104": "Peugeot 104 ZS",
@@ -262,6 +263,19 @@ const PRESETS := {
 		"idle": 800.0, "redline": 5900.0, "gears": [11.9, 20.2, 30.8, 45.0],
 		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
 		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.93, "tone": 4300.0,
+	},
+	# Simca 1301 GL of 1969: the plain family saloon of the late 1960s, 62 hp from 1.3 litres in front, a rigid axle behind. 135 km/h, about 20 s to 100.
+	"simca1301": {
+		"model": "simca1301", "seat": Vector3(-0.35, 0.48, 0.15), "lamps": 0.587,
+		"length": 4.46, "body_z": 0.128, "width": 1.58, "body_h": 0.7, "clearance": 0.19,
+		"cabin_front": -0.58, "cabin_rear": 1.36, "cabin_h": 0.52,
+		"wheelbase": 2.52, "track": 1.322, "track_rear": 1.3, "wheel_r": 0.293,
+		"rest": 0.33, "sag": 0.115, "com_h": 0.375, "mass": 1010.0, "engine": 3850.0, "power": 61000.0, "top": 39.4,
+		"front": 0.515, "grip_f": 1.03, "grip_r": 1.0, "slip": 0.135, "hold": 0.9, "traction": 0.8, "handbrake": 0.45, "drive": "rwd",
+		"steer": 37.0, "wheel": 2.2, "level": 0.3, "damp": 0.32, "brake": 8.9, "swing": 1.02,
+		"idle": 800.0, "redline": 5600.0, "gears": [10.9, 18.9, 28.6, 42.0],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 0.95, "tone": 4200.0,
 	},
 	# Talbot Samba GLS of 1983: a Peugeot 104 in a new coat, short, light and keen, with 72 hp and five gears.
 	"samba": {

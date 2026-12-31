@@ -1717,6 +1717,21 @@ paint|Vert Tania|80510|839749|S|1969|1|The model in the game is a GLS of the lat
 paint|Vert Velasquez|DL24332|446641|S|1967–1981|1||
 paint|Police pie||e5e3d9|L|1968–1978|3|Reserved for the service livery.|Black doors / bonnet / tailgate:232426
 
+vehicle|Simca 1301|simca1301|1301 GL, four doors, 1969|Model references
+photo|1968 Simca 1301 GL Ardèche delivery - front three-quarter with slim side trim.jpg|The photographed car was delivered in the Ardèche in March 1968 and keeps its original Blanc Fontenoy, with red cloth inside.
+notes|Paints with evidence for a 1301 of 1967 to 1969: a car in its first paint, an owner's account, the maker's advertisement of the GL and a paint chart of 1968 that names the models. The swatches are those of the same paints on the Simca 1100, whose cars left the same works in Poissy. Paints that the chart gives to the 1501 and not to the 1301 are left out.
+source|autoEncyclopédie, Simca 1100 paint references (same paints, same works)|https://www.autoencyclopedie.com/coloris-simca-1100
+source|GT Vintage, 1301 GL delivered in March 1968 in Blanc Fontenoy|https://www.gt-vintage.com/vehicules/simca-1301-gl-de-1968/
+source|Simca World, advertisement of the 1967 GL and a 1969 GL in Brun Victoria|https://www.simcaworld.net/simca/s1300-1301/s1300.html
+source|Unique Cars and Parts, Simca paint chart of 1968 with the models|https://www.uniquecarsandparts.com.au/colour_swatch_simca_sunbeam_1968A
+paint|Blanc Fontenoy|23638|e7e4d8|S|1968|2||
+paint|Bleu Estoril|3114|518cb4|M|1967|3||
+paint|Brun Victoria|DL24381|634335|S|1969|3||
+paint|Gris Mayfair|3031|55585d|M|1968|4|The chart gives it to the 1501, not to the 1301|
+paint|Gris Murphy|3030|b2b6b7|M|1968|4||
+paint|Rouge Borromées|2459|943c34|M|1968|4|The chart gives it to the 1501, not to the 1301|
+paint|Vert Velasquez|2123|446641|S|1968|4||
+
 vehicle|Talbot 1308 GT|talbot1308|1308 GT · 1979|Model references
 photo|1979 Chrysler Simca 1308 GT - left side.jpg|The photograph shows a brown hatchback. Other references show gold, red, beige and blue.
 notes|Chrysler-Simca hatchback. Club Simca France lists the colours for the 1307/1308/1309 family. Standox provides period codes and finishes. Individual GT trim combinations remain unconfirmed. The game's car is a GT of 1979 with the first nose and the Talbot badge. A year marks one documented use and not the end of a paint, so all paints of the family up to 1979 stay in.

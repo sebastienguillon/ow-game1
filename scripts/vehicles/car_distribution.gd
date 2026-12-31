@@ -40,6 +40,7 @@ const CATALOG := {
 	"bx":          {"tier": "family",    "weight": 0.38},
 	"renault12":   {"tier": "family",    "weight": 0.46},
 	"renault16":   {"tier": "family",    "weight": 0.38},     # 1.85 million built until January 1980, and many families kept theirs
+	"simca1301":   {"tier": "family",    "weight": 0.09},     # built until 1976, and by now most of them have rusted away
 	"audi80":      {"tier": "family",    "weight": 0.25},
 	"renault20":   {"tier": "family",    "weight": 0.36},     # over 600,000 built, and the Renault 25 has only just arrived
 	"rancho":      {"tier": "family",    "weight": 0.08},     # 57,792 built, half of them for France, and none older than seven years

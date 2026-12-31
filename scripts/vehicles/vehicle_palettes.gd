@@ -335,6 +335,9 @@ const PALETTES := {
 		Color("e7e4d8"), Color("c9b48d"), Color("518cb4"), Color("634335"), Color("55585d"),
 		Color("b2b6b7"), Color("242527"), Color("943c34"), Color("b43132"), Color("446641"),
 	],
+	"simca1301": [
+		Color("e7e4d8"), Color("518cb4"), Color("634335"), Color("b2b6b7"), Color("446641"),
+	],
 	"talbot1308": [
 		Color("8b5340"), Color("eae6d8"), Color("729e91"), Color("81904c"), Color("bd2928"),
 		Color("76533e"), Color("d97632"), Color("c9a147"), Color("6c93af"), Color("467a9b"),
@@ -727,6 +730,9 @@ const PAINT_NAMES := {
 		"Blanc Fontenoy", "Beige Anthéor", "Bleu Estoril", "Brun Victoria", "Gris Mayfair",
 		"Gris Murphy", "Noir Onyx", "Rouge Borromées", "Rouge Turner", "Vert Velasquez",
 	],
+	"simca1301": [
+		"Blanc Fontenoy", "Bleu Estoril", "Brun Victoria", "Gris Murphy", "Vert Velasquez",
+	],
 	"talbot1308": [
 		"Brun Maracas", "Blanc Ibiza", "Vert Aquatique", "Vert Prairial", "Rouge Vallelunga",
 		"Brun Lascaux", "Orange Pendjari", "Jaune Curry", "Bleu Narval", "Bleu Pacifique",
@@ -841,6 +847,7 @@ const PAINT_SHARES := {
 	"corniche": [9.87, 20.937, 36.64, 9.87, 22.682],
 	"saab99": [4.889, 3.259, 4.889, 8.555, 8.555, 2.037, 3.259, 8.555, 9.173, 4.889, 5.988, 2.495, 3.259, 6.351, 2.037, 5.988, 2.495, 7.056, 2.037, 4.234],
 	"simca1100": [13.589, 5.226, 8.362, 5.226, 8.869, 8.869, 6.272, 15.521, 15.521, 12.543],
+	"simca1301": [26.0, 16.0, 10.0, 24.0, 24.0],
 	"talbot1308": [2.371, 10.679, 6.971, 6.971, 17.251, 2.371, 7.393, 8.215, 4.647, 4.647, 2.371, 4.107, 5.691, 5.691, 5.691, 4.929],
 	"talbot1510": [10.253, 2.788, 2.788, 6.692, 11.711, 3.155, 4.732, 3.864, 3.864, 2.277, 2.277, 6.692, 2.277, 11.711, 3.155, 3.155, 3.155, 3.864, 3.864, 3.864, 3.864],
 	"talbot1510_taxi": [10.253, 2.788, 2.788, 6.692, 11.711, 3.155, 4.732, 3.864, 3.864, 2.277, 2.277, 6.692, 2.277, 11.711, 3.155, 3.155, 3.155, 3.864, 3.864, 3.864, 3.864],

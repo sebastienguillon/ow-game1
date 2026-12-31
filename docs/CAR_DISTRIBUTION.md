@@ -33,7 +33,7 @@ Use these base-weight bands when classifying existing and newly added cars:
 |---|---|---:|---|
 | `economy` | Mass-market small cars and superminis | `0.55 – 1.05` (`0.20` for one long out of production, like the Fiat 500) | Renault 5 TL, Citroën 2CV 6, Ford Fiesta 1.1 L, Peugeot 205, Talbot Samba GLS, Citroën Visa Club, Citroën Ami 8, Peugeot 104 ZS |
 | `compact` | Everyday hatchbacks and small saloons | `0.42 – 0.60` (`0.35` for one no longer built, like the Simca 1100) | VW Golf I CL, Renault 9 GTL, Renault 11 GTL, Renault 14 TL, Peugeot 305, Talbot Horizon GL, Simca 1100 GLS |
-| `family` | Mid-size French & European saloons | `0.50 – 1.00` | Peugeot 504 GL, Peugeot 505 GR, Citroën GS 1220 Club, Talbot Solara, Talbot 1308 GT, Talbot 1510 GLS, Renault 12 TL, Renault 18, Citroën CX, Renault 16 TL |
+| `family` | Mid-size French & European saloons | `0.50 – 1.00` | Peugeot 504 GL, Peugeot 505 GR, Citroën GS 1220 Club, Talbot Solara, Talbot 1308 GT, Talbot 1510 GLS, Renault 12 TL, Renault 18, Citroën CX, Renault 16 TL, Simca 1301 GL |
 | `utility` | Delivery vans, commercial & tradesman vehicles | `0.40 – 0.70` (`0.10 – 0.15` for a fleet like the post or the police) | Peugeot J7, Citroën H Van, Renault Estafette, Renault 4 F4, police cars |
 | `executive` | Upscale German, Swedish, and French luxury saloons | `0.25 – 0.50` | Mercedes-Benz 230 E (W123), Saab 99 GL, BMW 320 (E21), BMW 5 Series, Peugeot 604, Renault 25 |
 | `sports` | Period sports coupés, GTs, and hot hatches | `0.15 – 0.35` (`0.06` for one built in small numbers, like the Manta GT/E) | Renault 17 TS, Opel Manta A GT/E, Alpine A310, VW Golf GTI, Alfa Romeo GTV, Porsche 924/944 |
@@ -87,42 +87,43 @@ Each of the 20 arrondissements in `ParisDistricts.INFO` maps to one of three wea
 
 ---
 
-## 4. Current Fleet Shares (71 Models)
+## 4. Current Fleet Shares (72 Models)
 
 Effective traffic shares across the three Paris neighborhood profiles:
 
 | Preset | Make & Model | Tier | Base | `affluent` | `historic` | `popular` |
 |---|---|---|---:|---:|---:|---:|
 | `renault4` | Renault 4 GTL | `economy` | 0.79 | 2.9% | 4.6% | 6.1% |
-| `rolltop` | Citroën 2CV 6 | `economy` | 0.73 | 2.7% | 4.3% | 5.7% |
+| `rolltop` | Citroën 2CV 6 | `economy` | 0.73 | 2.7% | 4.2% | 5.6% |
 | `ami8` | Citroën Ami 8 | `economy` | 0.24 | 0.9% | 1.4% | 1.9% |
 | `renault5` | Renault 5 TL | `economy` | 0.67 | 2.5% | 3.9% | 5.2% |
-| `laureate` | Renault 5 Lauréate TL | `economy` | 0.33 | 1.2% | 1.9% | 2.6% |
-| `fiesta` | Ford Fiesta 1.1 L | `economy` | 0.34 | 1.3% | 2.0% | 2.6% |
+| `laureate` | Renault 5 Lauréate TL | `economy` | 0.33 | 1.2% | 1.9% | 2.5% |
+| `fiesta` | Ford Fiesta 1.1 L | `economy` | 0.34 | 1.2% | 2.0% | 2.6% |
 | `hatch205` | Peugeot 205 GL | `economy` | 0.40 | 1.5% | 2.3% | 3.1% |
 | `cinquecento` | Fiat 500 L | `economy` | 0.10 | 0.4% | 0.6% | 0.8% |
-| `beetle` | Volkswagen Coccinelle 1300 | `economy` | 0.20 | 0.7% | 1.2% | 1.6% |
+| `beetle` | Volkswagen Coccinelle 1300 | `economy` | 0.20 | 0.7% | 1.2% | 1.5% |
 | `samba` | Talbot Samba GLS | `economy` | 0.24 | 0.9% | 1.4% | 1.9% |
-| `peugeot104` | Peugeot 104 ZS | `economy` | 0.2 | 0.7% | 1.2% | 1.6% |
+| `peugeot104` | Peugeot 104 ZS | `economy` | 0.2 | 0.7% | 1.2% | 1.5% |
 | `visa` | Citroën Visa Club | `economy` | 0.36 | 1.3% | 2.1% | 2.8% |
-| `golf1` | Volkswagen Golf I CL | `compact` | 0.57 | 2.8% | 3.5% | 3.8% |
-| `renault9` | Renault 9 GTL | `compact` | 0.60 | 2.9% | 3.7% | 4.0% |
+| `golf1` | Volkswagen Golf I CL | `compact` | 0.57 | 2.7% | 3.5% | 3.8% |
+| `renault9` | Renault 9 GTL | `compact` | 0.60 | 2.9% | 3.7% | 3.9% |
 | `renault11` | Renault 11 GTL | `compact` | 0.48 | 2.3% | 2.9% | 3.2% |
-| `renault14` | Renault 14 TL | `compact` | 0.45 | 2.2% | 2.8% | 3.0% |
+| `renault14` | Renault 14 TL | `compact` | 0.45 | 2.2% | 2.7% | 3.0% |
 | `peugeot305` | Peugeot 305 GL | `compact` | 0.56 | 2.7% | 3.4% | 3.7% |
 | `horizon` | Talbot Horizon GL | `compact` | 0.42 | 2.0% | 2.6% | 2.8% |
-| `alfasud` | Alfa Romeo Alfasud Super 1.3 | `compact` | 0.22 | 1.1% | 1.4% | 1.5% |
-| `simca1100` | Simca 1100 GLS | `compact` | 0.35 | 1.7% | 2.2% | 2.3% |
-| `gs` | Citroën GS 1220 Club | `family` | 0.53 | 3.2% | 3.3% | 2.6% |
+| `alfasud` | Alfa Romeo Alfasud Super 1.3 | `compact` | 0.22 | 1.1% | 1.3% | 1.4% |
+| `simca1100` | Simca 1100 GLS | `compact` | 0.35 | 1.7% | 2.1% | 2.3% |
+| `gs` | Citroën GS 1220 Club | `family` | 0.53 | 3.1% | 3.2% | 2.6% |
 | `peugeot504` | Peugeot 504 GL | `family` | 0.57 | 3.4% | 3.5% | 2.8% |
-| `peugeot505` | Peugeot 505 GR | `family` | 0.45 | 2.7% | 2.8% | 2.2% |
-| `cx` | Citroën CX 2400 Pallas | `family` | 0.38 | 2.3% | 2.3% | 1.9% |
+| `peugeot505` | Peugeot 505 GR | `family` | 0.45 | 2.7% | 2.7% | 2.2% |
+| `cx` | Citroën CX 2400 Pallas | `family` | 0.38 | 2.3% | 2.3% | 1.8% |
 | `solara` | Talbot Solara 1.6 GLS | `family` | 0.32 | 1.9% | 2.0% | 1.6% |
 | `talbot1308` | Talbot 1308 GT | `family` | 0.36 | 2.1% | 2.2% | 1.8% |
-| `talbot1510` | Talbot 1510 GLS | `family` | 0.22 | 1.3% | 1.4% | 1.1% |
-| `bx` | Citroën BX 14 RE | `family` | 0.38 | 2.3% | 2.3% | 1.9% |
+| `talbot1510` | Talbot 1510 GLS | `family` | 0.22 | 1.3% | 1.3% | 1.1% |
+| `bx` | Citroën BX 14 RE | `family` | 0.38 | 2.3% | 2.3% | 1.8% |
 | `renault12` | Renault 12 TL | `family` | 0.46 | 2.7% | 2.8% | 2.2% |
-| `renault16` | Renault 16 TL | `family` | 0.38 | 2.3% | 2.3% | 1.9% |
+| `renault16` | Renault 16 TL | `family` | 0.38 | 2.3% | 2.3% | 1.8% |
+| `simca1301` | Simca 1301 GL | `family` | 0.09 | 0.5% | 0.5% | 0.4% |
 | `audi80` | Audi 80 GL | `family` | 0.25 | 1.5% | 1.5% | 1.2% |
 | `renault20` | Renault 20 TS | `family` | 0.36 | 2.1% | 2.2% | 1.8% |
 | `rancho` | Talbot-Matra Rancho | `family` | 0.08 | 0.5% | 0.5% | 0.4% |
@@ -157,7 +158,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `porsche911_open` | Porsche 911 SC Targa without its roof | `exotic` | 0.025 | 0.6% | 0.1% | 0.01% |
 | `countach` | Lamborghini Countach 5000 S | `exotic` | 0.02 | 0.5% | 0.1% | 0.01% |
 | `testarossa` | Ferrari Testarossa | `exotic` | 0.02 | 0.5% | 0.1% | 0.01% |
-| `f275` | Ferrari 275 GTB | `exotic` | 0.01 | 0.3% | 0.04% | 0.01% |
+| `f275` | Ferrari 275 GTB | `exotic` | 0.01 | 0.3% | 0.03% | 0.01% |
 | `peugeot504_taxi` | Peugeot 504 GLD Taxi | `taxi` | 0.24 | 1.8% | 1.6% | 0.9% |
 | `peugeot505_taxi` | Peugeot 505 GRD Taxi | `taxi` | 0.28 | 2.1% | 1.9% | 1.0% |
 | `w123_taxi` | Mercedes-Benz 240 D Taxi | `taxi` | 0.14 | 1.0% | 0.9% | 0.5% |
@@ -165,7 +166,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `jn90` | Renault JN 90 FPTL | `rescue` | 0.05 | 0.3% | 0.3% | 0.3% |
 | `berliet770` | Berliet 770 KB EPA | `rescue` | 0.02 | 0.1% | 0.1% | 0.1% |
 
-Combined `executive + sports + luxury + exotic` share: **~28.2%** in affluent arrondissements, **~9.7%** in historic central quarters, and **~3.6%** in popular districts.
+Combined `executive + sports + luxury + exotic` share: **~28.0%** in affluent arrondissements, **~9.6%** in historic central quarters, and **~3.6%** in popular districts.
 
 **The Lincoln** (the owner's decision, 27 December 2026): now that the map is Paris, an American car must be a great rarity and belong to the wealthy districts. Of the 82,500 cars
 parked in the whole map 67 were Lincolns after that, all in the six affluent arrondissements (before: 1,478, everywhere). One that drives may leave them.

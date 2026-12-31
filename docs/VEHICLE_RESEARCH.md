@@ -90,6 +90,7 @@ Work in `Vehicles/<name>/Measuring/`. Each script explains itself at its top.
 3. **Solve:** `solve.py <kind>` (a few seconds). Read the errors. Once the model is finished, copy `cameras.json` to `cameras of the model.json`, which nothing writes over. More than 6 pixels at 3,000 pixels of width is a wrong point or a wrong camera. If all photos agree but one, its camera is wrong and not the car.
 4. **Compare with the facts.** Do length, width and height come out as published? Both small Renaults stood 4 cm too low, and only the height of the roof showed it.
 5. **Measure the rest** with `measure.py`: a point seen in several photos, the line of an edge across the car, or the place where a pixel meets the finished skin.
+   `flat.py` lays photos flat on a plane of the car with a grid in metres (the flank, the leaning side windows, the bonnet): joints, windows and mouldings can be read off in one go, and all photos compared side by side. What stands out from that plane is shifted.
 6. **Lay the model over the photos** while you build it: `overlay.py <kind> out.jpg side front@600,900,2400,2200 --model=…`. Outline, windows, lamps, joints and arches should lie within 1 cm.
 
 Lessons that cost most time:
