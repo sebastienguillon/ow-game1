@@ -277,7 +277,7 @@ def opened(name, pieces, files, log):
 
 
 def through(net, height, name, gate, lanes, log):
-    """Lays the turns of a junction through an even row of places across the street, and moves lanes aside."""
+    """Lays the turns of a junction through an even row of places across the street, and moves lanes aside. Returns whether there was anything to do."""
     gate = np.array(gate, float)
     line, middle = shapely.LineString(gate), gate.mean(axis=0)
     street = height(*middle)
@@ -285,6 +285,10 @@ def through(net, height, name, gate, lanes, log):
     close = lambda ways: [k for k, q in enumerate(ways) if abs(q[0, 0] - middle[0]) < 60 and abs(q[0, 2] - middle[1]) < 60]
     turns = [t for t in close(net.turns) for q in [net.turns[t]] if np.hypot(*(q[len(q) // 2][[0, 2]] - middle)) < reach and abs(q[:, 1] - street).max() < HIGH and shapely.LineString(q[:, [0, 2]]).intersects(line.buffer(.6))]
     to = sorted({net.b[t] for t in turns}, key=lambda l: (net.lanes[l][0][[0, 2]] - gate[0]) @ (gate[1] - gate[0]))
+    # Ask the turns, not the wall: a bake of other sheets makes the lanes anew, but leaves the chunks here as they are, without their wall.
+    row = {t: gate[0] + (gate[1] - gate[0]) * to.index(net.b[t]) / (len(to) - 1) for t in turns}
+    if turns and max(shapely.distance(shapely.LineString(net.turns[t][:, [0, 2]]), shapely.Point(m)) for t, m in row.items()) < .1:
+        return False
     for place, far, along in lanes:
         l = min(close(net.lanes), key=lambda l: 1e9 if abs(net.lanes[l][:, 1] - street).min() > HIGH else shapely.distance(shapely.LineString(net.lanes[l][:, [0, 2]]), shapely.Point(place)))
         q = net.lanes[l][:, [0, 2]]
@@ -301,7 +305,7 @@ def through(net, height, name, gate, lanes, log):
         a, b = net.lanes[net.a[t]][:, [0, 2]], net.lanes[net.b[t]][:, [0, 2]]
         p, q = a[-1], b[0]
         d, e = (a[-1] - a[-2]) / np.hypot(*(a[-1] - a[-2])), (b[1] - b[0]) / np.hypot(*(b[1] - b[0]))
-        m = gate[0] + (gate[1] - gate[0]) * to.index(net.b[t]) / (len(to) - 1)
+        m = row[t]
         f = (m - p) / np.hypot(*(m - p)) + (q - m) / np.hypot(*(q - m))
         f /= np.hypot(*f)
         w = np.concatenate([curve(p, d, m, f), curve(m, f, q, e)[1:]])
@@ -314,6 +318,7 @@ def through(net, height, name, gate, lanes, log):
         net.turns[t] = ways[k][3]
         net.against[t] = sorted([u for u in net.against[t] if u not in turns] + [turns[i] for i in fresh.against[k]])
     log("  %s: %d turns through the street that is open now" % (name, len(turns)))
+    return True
 
 
 def warn(r, files, log):
@@ -361,11 +366,8 @@ def make(out, write, log=print):
     files = Files(out)
     done = [name for name, pieces in PLACES.items() if opened(name, pieces, files, log)]
     roads = read(os.path.join(out, "roads.bin"))
-    if any(name in GATES for name in done):
-        net = Network(roads)
-        for name in done:
-            if name in GATES:
-                through(net, files.stand, name, log=log, **GATES[name])
+    net = Network(roads)
+    if any([through(net, files.stand, name, log=log, **how) for name, how in GATES.items()]):
         roads = net.packed()
         write("roads.bin", roads)
     files.write(write)
