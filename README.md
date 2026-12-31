@@ -2493,13 +2493,30 @@ What is left are mostly new cars set down right beside another one where two way
 
 At the Porte de Bercy every car that had a body got stuck in the Rue du Général de Langle de Cary. The survey is a plan seen from above, and what belongs to a viaduct of the ring road lay on the street below it: a wall 1.1 m high and a strip of sidewalk across four lanes, with a single gap.
 Rays along every lane and turn of the city found the same at six more places: two at the Porte de Saint-Ouen, one at the Porte de Clignancourt, the railings of a bridge over each of the two canals, and nine of today's planters in the middle of the Rue André Bréchet.
-`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What is left has other causes and stands in [FIXES.md](FIXES.md).
+`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What was left had other causes: see the next section.
 
 | The Rue du Général de Langle de Cary, 6 runs each (`tests/flow.gd --at=3440,2994`) | Before | Now |
 |---|---|---|
 | How far the player's car gets in 150 s | 32 to 63 m | 607 to 1,368 m |
 | Its longest stop | 77 to 98 s, always in front of the wall | 3 to 72 s, never there |
 | Cars that wait for more than 30 s | 3.3% | 0.9% |
+
+### Lanes clear of walls and houses, streets without steps (31 December 2026)
+
+Rays along every lane and turn of the ordinary streets, at the height of a bumper and down to the ground, found two more kinds of faults. `roads.py` lays out the lanes by the survey's plan, so some led into the end of a parapet, a pier or a house that the register lets the street pass under.
+And at the ends of many a bridge, or where the scan had a hole, the ground of the street itself jumped by up to 1.4 m. Cars on rails passed all of this, a car with a body got stuck or was thrown up.
+
+`tools/paris/clear_lanes.py` leads 84 lanes and turns around what stands there, lets 8 begin behind a house, a wall or a step, and leaves out 6 that lead nowhere. `tools/paris/across.py` lays 43 ramps that run evenly from the street on one side to the street on the other.
+
+| 3,940 km of lanes and turns, on the three tracks of a car | Before | Now |
+|---|---|---|
+| Places where something stands in the way | 69 | 1 (a wall 0.8 m beside the middle of a turn) |
+| Places with a step of more than 22 cm | 84, up to 1.4 m | 32, up to 39 cm |
+
+The traffic beside three of these places (`tests/flow.gd`): in Courbevoie (-5045, -5225) and in the Avenue Cartellier (4990, -1035) as many cars wait for more than 30 s as before (3 runs each). In the Rue Élisée Reclus (480, 4700) their share rose from 1.3 to 2.2% (medians of 9 runs each).
+A hole 1 m deep lay before a crowded junction there, and the old map with nothing but that hole filled shows the same rise (2.3%). So the lanes that were moved have no part in it: probably the hole had held cars back that now get to the junction.
+
+What is left are turns that clip the corner of a sidewalk; they stand in [FIXES.md](FIXES.md). The test `_check_clear_lanes` looks at 86 of these places: with the map of the day before it fails at 60 of them.
 
 ### Nobody walks up walls any more (29 December 2026)
 

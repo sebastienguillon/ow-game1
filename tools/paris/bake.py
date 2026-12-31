@@ -20,7 +20,7 @@ chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.
 to stand on (in memory near the player), map.bin is for the whole map, overview.bin has the pictures of all sheets in small (overview.py),
 streets.bin where the GPS finds each street (street_list.py), labels.bin where its name stands on the big map (map_names.py), phones.bin where the telephone booths stand (phones.py),
 stops.bin says where cars wait before a junction (stops.py; before that, side_lanes.py finds a way on for lanes that roads.py had to leave out, circles.py gives large roundabouts
-their lanes, across.py takes away what stands across a street and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
+their lanes, across.py takes away what stands across a street and lays ramps where it jumps, clear_lanes.py leads lanes around what stands in them, and walks.py footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
 merges.bin where cars on the ring road fall in one behind the other (merges.py),
 buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains run and when (rails.py), and each landmark_N.bin holds one famous building.
 
@@ -51,6 +51,7 @@ import churches as CH
 import churches_east as CE
 import churches_west as CW
 import circles
+import clear_lanes
 import closing
 import night
 import crossings as X
@@ -1739,6 +1740,8 @@ def assemble(log):
     circles.make(OUT, write, log)
     written()
     across.make(OUT, write, log)
+    written()
+    clear_lanes.make(OUT, write, log)
     written()
     walks.make(OUT, write, log)
     written()
