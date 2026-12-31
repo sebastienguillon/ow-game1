@@ -54,7 +54,7 @@ Photographs from the street were found for nearly everything that one sees from 
 - **Statues**: who is who in the groups of the Arc de Triomphe, the Opéra and the war memorials: the figures come from a set of some 60 (`sculptures.py`) and only the gesture is right. Most busts of the parks, the exact spots of the tombs of Montmartre and of many small tombs, the inner court of the
   Mémorial de la Déportation, the street wall of the Mémorial de la Shoah.
 - **Cité universitaire**: the backs, and the fronts of the houses of Tunisia and Lebanon. The two halls at the foot of the Fondation Avicenne.
-- **The Louvre**: the way La Fayette looks in the Cour Napoléon (he stood there until the works for the pyramid) and the paths and beds of its two round gardens, read from aerial photos of 1965 to 1980. The arches for people on foot at the two gates stand open day and night. The front on Rue de Rivoli east of the
+- **The Louvre**: the way La Fayette looks in the Cour Napoléon (he stood there until the works for the pyramid) and the paths and beds of its two round gardens, read from aerial photos of 1965 to 1980. The arches for people on foot at the two gates stand open day and night. The doors beside the four ways into the Cour Carrée and their vaults: photos show them, but no measured drawing, so their inside is plain and what lies behind the side doors is dark. The front on Rue de Rivoli east of the
   Pavillon de Marengo follows an engraving of 1756 and photos of today.
 - **Hôpital Lariboisière**: the fronts of the wing behind the wards, the sheds and the wall on Boulevard de la Chapelle. They made way for the new hospital of the 2020s, and only aerial photos from 1950 to 2005 show where they stood.
 

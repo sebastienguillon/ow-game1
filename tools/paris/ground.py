@@ -224,8 +224,8 @@ GAPS += north_east.GAPS + south.GAPS + woods.GAPS
 GATEWAYS += GAPS
 
 
-# And those for people only, into the Cour Carree.
-FOOTWAYS = [((651440, 6862373), (651452, 6862410), 4.6), ((651500, 6862546), (651490, 6862515), 4.6), ((651556, 6862432), (651520, 6862445), 4.6), ((651383, 6862493), (651421, 6862480), 4.6)]
+# And those for people only, into the Cour Carree, on the axes of its doors (`passages` in louvre_doors.py).
+FOOTWAYS = [((651440.0, 6862373.0), (651453.4, 6862411.7), 4.2), ((651500.7, 6862547.0), (651489.1, 6862513.8), 4.2), ((651555.1, 6862432.8), (651521.8, 6862444.6), 4.2), ((651386.5, 6862492.2), (651420.3, 6862480.5), 4.2)]
 # Cobbled like a lane: the Louvre's courts, and what lies beside the road through them.
 COBBLED = [Polygon([(651187, 6862497), (651372, 6862430), (651405, 6862530), (651390, 6862556), (651240, 6862622), (651212, 6862630), (651165, 6862600)]),
     Polygon([(651394, 6862426), (651506, 6862385), (651548, 6862499), (651434, 6862540)])]
@@ -235,7 +235,7 @@ COBBLED_ANEW = [Polygon([(649466, 6862225), (649498, 6862247), (649545, 6862255)
 COBBLED += COBBLED_ANEW
 # The stone bridge over the moat to the door in the middle of the colonnade, which the scan leaves out: from, to, width, and the heights at both ends
 # where the scan does not have them.
-RAMPS = [((651566.5, 6862428.3), (651516.5, 6862445.6), 8.8), ((651554.0, 6862432.6), (651548.5, 6862434.5), 25.0),
+RAMPS = [((651565.1, 6862429.4), (651516.0, 6862446.4), 8.8), ((651554.2, 6862433.7), (651549.7, 6862435.3), 21.8), ((651552.4, 6862433.8), (651549.6, 6862434.8), 27.0),
     # Over the tracks behind Gare de l'Est, the ground scan falls to the rails. Carry the roads between
     # their level approaches, with room on both sides for the sidewalks and the terrain smoothing.
     ((653076.6, 6864704.1), (653209.4, 6864793.2), 44.0),     # Rue de l'Aqueduc
@@ -358,7 +358,15 @@ RETAINING.append(LineString(here((-1655.5, -2665), (-1650, -2681), (-1640, -2700
 # Streets that rise beside a cutting: the scan is right there, though most of the ground around is lower (terrain.Levels.strange). A line and how far to both sides:
 # Cours la Reine, Boulevard de l'Yser, Quai de la Rapée, Boulevard Ney, and the place cut into the hill before the Monument aux Morts.
 SURE = [(LineString(here(a, b)), w) for a, b, w in (((-1989, -1139), (-1885, -1089), 5.5), ((-4262, -3426), (-4171, -3513), 4.0), ((1696, 1172), (1775, 1251), 5.0), ((690, -4889.6), (612, -4889), 11.0), ((3352, -678.3), (3388, -694.2), 9.0), *west.SURE)] + south.SURE
+# The bridge over the moat before the colonnade, with its landing: metres along it (towards Rue de l'Amiral de Coligny) and to its left, measured in the photo.
+# The survey has scraps of its parapets only, and the ground ran down beside it like a ramp.
+MOAT_BRIDGE = [LineString([(651560 + .9455 * u + .3256 * v, 6862433 - .3256 * u + .9455 * v) for u, v in line]) for line in (
+    ((-8.9, 11.2), (-7.6, 10.7), (-6.6, 9.8), (-5.6, 8.8), (-5.6, 2.8), (2.4, 2.8), (3.9, 4.0), (5.0, 5.4), (6.7, 6.9), (8.9, 8.1), (11.8, 8.8), (13.2, 8.9)),
+    ((-9.0, -14.7), (-7.7, -14.2), (-6.6, -13.2), (-5.8, -12.2), (-5.8, -6.3), (1.8, -6.3), (3.4, -7.5), (5.2, -9.8), (7.0, -11.0), (8.9, -11.8), (11.8, -12.4), (13.2, -12.5)))]
+RETAINING += MOAT_BRIDGE
+COBBLED.append(Polygon([*MOAT_BRIDGE[0].coords, *MOAT_BRIDGE[1].coords[::-1]]))
 RETAINED = shapely.union_all([line.buffer(.4, cap_style="flat", join_style="mitre") for line in RETAINING])
+SCRUBBED += [shapely.ops.substring(l, 0, -1.2).buffer(2.2, cap_style="flat", join_style="mitre") for l in MOAT_BRIDGE]      # the scraps, but not the wall on the street
 SCRUBBED.append(LineString([(649529, 6865592), (649653, 6865733)]).buffer(10))  # Pont Mère Teresa
 # The register's roadway on Place Marcel-Aymé reaches over the wall to the lower part.
 SCRUBBED.append(Polygon([(652000 + x, 6861800 - z) for x, z in ((-426.3, -3588.3), (-426.95, -3582), (-427.9, -3574), (-428.2, -3563.5), (-429.6, -3559.7), (-432.5, -3560.5), (-434, -3563.5), (-431.2, -3590))]).difference(RETAINED))

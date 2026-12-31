@@ -2000,6 +2000,7 @@ func _test_paris_places() -> void:
 	await _check_monuments(game)
 	await _check_under_bridges(game)
 	await _check_passage(game)
+	await _check_louvre_passages(game)
 	await _check_arches(game)
 	await _check_below_the_street(game)
 	await _check_palaces(game)
@@ -3412,6 +3413,63 @@ func _check_under_bridges(game: Node) -> void:
 			elif not space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.4, p + Vector3.UP * 2.6, Layers.WORLD)).is_empty():
 				bad.append("no room at %s" % p)
 	check(groups.size() >= 5 and bad.is_empty(), "the quays lead under %d bridges (%d places looked at%s)" % [groups.size(), places, "" if bad.is_empty() else ", %d wrong: %s" % [bad.size(), "; ".join(bad.slice(0, 5))]])
+
+
+## The four vaulted ways into the square court of the Louvre: one can walk straight through, and nowhere between a front and its vault is there a gap to look out of (until 2026-12-30 the vaults
+## began up to 2 m behind the walls). Seen from inside, as the player does: a wall that faces the other way counts as none.
+func _check_louvre_passages(game: Node) -> void:
+	# From the outer to the inner side of the walls, as `passages` in tools/paris/louvre_doors.py has them.
+	const WAYS := {"river": [-558.03, -578.68, -548.59, -605.94], "street": [-501.26, -741.30, -508.87, -719.60], "east": [-450.53, -634.83, -472.48, -642.55], "west": [-607.83, -690.23, -585.39, -682.45]}
+	const HALF := 1.95                                         # half of WIDE there
+	const RISE := 2.05                                         # from the eye, 9 m up, to where the vault begins (SPRING)
+	await _visit(game, Vector2(-520.0, -660.0))
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	for key: String in WAYS:
+		var w: Array = WAYS[key]
+		var a := Vector3(w[0], 9.0, w[1])
+		var b := Vector3(w[2], 9.0, w[3])
+		var along := (b - a).normalized()
+		var side := along.cross(Vector3.UP)
+		# Nothing of a famous building is solid but the walls of its plan, so the physics knows no vault: ask the triangles that are drawn.
+		var drawn: Array = []
+		for n: int in game.around.landmarks_on(a, b):
+			var d := ParisMap.read("landmark_%d.bin" % n)
+			var v: PackedVector3Array = d["v"]
+			var of: PackedInt32Array = d["i"]
+			var faces := PackedVector3Array()
+			faces.resize(of.size())
+			for i in of.size():
+				faces[i] = v[of[i]]
+			var mesh := TriangleMesh.new()
+			if mesh.create_from_faces(faces):
+				drawn.append([mesh, d["origin"][0]])
+		check(not drawn.is_empty(), "the Louvre is drawn at its passage in the %s" % key)
+		var gaps := 0
+		var first := ""
+		for i in range(0, int(a.distance_to(b) / 0.2) + 1):
+			var from := a + along * i * 0.2
+			for k in 9:
+				var turn := PI * (k + 0.1) / 8.2               # not right along the seam at the top
+				var way := side * cos(turn) + Vector3.UP * sin(turn)
+				# How far it is to the wall, or to the round vault above it. A gap mostly has another wall some way behind.
+				var far := HALF / maxf(absf(cos(turn)), 0.01)
+				if far * sin(turn) > RISE:
+					far = RISE * sin(turn) + sqrt(HALF * HALF - pow(RISE * cos(turn), 2.0))
+				var hit := false
+				for one: Array in drawn:
+					var found: Dictionary = one[0].intersect_ray(from - one[1], way)
+					hit = hit or not found.is_empty() and (found["position"] as Vector3).distance_to(from - one[1]) < far + 0.3
+				if not hit:
+					gaps += 1
+					if first.is_empty():
+						first = "%s, %d° up" % [from, rad_to_deg(turn)]
+		check(gaps == 0, "the Louvre's passage in the %s has walls and a vault from end to end (%d gaps%s)" % [key, gaps, "" if first.is_empty() else ", the first at " + first])
+		var shut := 0
+		for x: float in [-1.4, 0.0, 1.4]:
+			for y: float in [-1.0, 0.0, 1.5]:
+				var off := side * x + Vector3.UP * y
+				shut += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(a - along * 4.0 + off, b + along * 4.0 + off, Layers.WORLD)).is_empty())
+		check(shut == 0, "and nothing stands in it (%d of 9 rays stopped)" % shut)
 
 
 ## The Quai de la Gare leads through the left end of the Pont National, between two walls and under a flat ceiling (tools/paris/passages.py), and cars drive there both ways.
