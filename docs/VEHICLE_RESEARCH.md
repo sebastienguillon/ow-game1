@@ -130,6 +130,9 @@ Each of these has happened, most of them more than once. Check every line by loo
 - **Black parts** that shine light grey (upward faces need `TIRE`, not `TRIM`), painted hollows that came out black (`bright`), black panels that are painted on the real car.
 - **Lamps:** outline, size, slope, depth; the bowl at least 1 cm behind the glass; flutes pale and fine, never black and white stripes; colours of each field in the right share. Look from 0.5 m, 1.4 m and 4 m, by day and at night. Headlamps are yellow in the game, by themselves.
   `AMBER`, `TAIL`, `HEAD` and `LAMP` light up: never for a badge, a stripe or a reflector.
+  A glass that has to stand proud of its bowl, or a thick black seal around it, means that the metal around it is wrong. The Ami 8's bowl fitted from straight ahead, but the corner of its nose lay 7 cm too far back: trace the rim of a lamp in quarter photos from both
+  sides and solve it as a line in space. From the side one should see as much of the glass as in the photo. Black tiles beside a glass are the baked shade, asked from a place inside the glass: `bright`.
+- **Folds:** count the crossings of the bare skin. A bend (`warp`) that starts too abruptly makes stations run backwards. Nobody sees that close by, but from 16 m on the simplifier tears a black crack there (the Ami 8's bonnet: 245 crossings, 14 with a bend that starts 12 cm earlier).
 - **Grille:** number of bars, dark between them from the quarter too, the emblem's place and size. Bright bars are `RIM`: `CHROME` turns black there.
 - **Bumpers:** height, thickness, how far they reach around the corners; rubber only where it is on the car; the number plate where it was on a French car.
 - **Joints:** doors, bonnet, boot and filler cap, on both sides. None floats, sinks or looks dashed. Look at the edge of the roof from above and behind, on both sides: a line drawn higher than that edge lands on the roof.

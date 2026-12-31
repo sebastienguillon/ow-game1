@@ -1693,7 +1693,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
-| Citroën Ami 8 | 59,864 | 18,358 | 2,588 | 1,480 | 12.1 s | 121 km/h |
+| Citroën Ami 8 | 60,624 | 18,678 | 2,685 | 1,528 | 12.1 s | 121 km/h |
 | Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
 | Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
