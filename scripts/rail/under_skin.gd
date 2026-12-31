@@ -29,6 +29,7 @@ var hits := PackedVector3Array()
 var lamps := PackedVector3Array()         ## Of the room that is being drawn,
 var strong := 2.2                         ## how strong they are,
 var least := 0.20                         ## and what comes back from its walls.
+var risers := STEP_TINT * 0.62            ## The colour of what is upright in stairs.
 
 
 ## The light at a place that looks along `normal`.
@@ -177,7 +178,7 @@ func corridor(path: PackedVector3Array, half: float, first: Vector3, last: Vecto
 			patch(a + o0 + low, b + o1 + low, b + o1 + Vector3.UP * PLINTH, a + o0 + Vector3.UP * PLINTH, left * -side, PLINTH_TINT, PLAIN, u)
 			wall(a + o0 + low, b + o1 + low, b + o1 + Vector3.UP * PLINTH, a + o0 + Vector3.UP * PLINTH, left * -side)
 		if absf(b.y - a.y) > 0.25 * long:
-			flight(a, b, across[k], long)
+			flight(a, b, across[k], across[k + 1], long)
 		else:
 			both(a + across[k], b + across[k + 1], b - across[k + 1], a - across[k], Vector3.UP, FLOOR_TINT, ASPHALT, _plan(a + across[k], b + across[k + 1], b - across[k + 1], a - across[k]))
 		far += long
@@ -187,35 +188,38 @@ static func _plan(a: Vector3, b: Vector3, e: Vector3, d: Vector3) -> PackedVecto
 	return PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(e.x, e.z), Vector2(d.x, d.z)])
 
 
-## Stairs from a to b, up or down, `across` to each side. A ramp through the middle of the steps is what one walks on.
-func flight(a: Vector3, b: Vector3, across: Vector3, long: float) -> void:
+## Stairs from a to b, up or down, `first` and `last` to the left of the middle there. A ramp through the middle of the steps is what one walks on.
+func flight(a: Vector3, b: Vector3, first: Vector3, last: Vector3, long: float) -> void:
 	var count := maxi(roundi(absf(b.y - a.y) / RISER), 1)
 	var down := b.y < a.y
 	var way := Vector3(b.x - a.x, 0.0, b.z - a.z) / long
 	var tread := long / count
-	var wide := across.length() * 2.0
+	var wide := first.length() * 2.0
 	for k in count:
 		var y0 := lerpf(a.y, b.y, float(k) / count)
 		var y1 := lerpf(a.y, b.y, float(k + 1) / count)
 		var p := Vector3(a.x, y1, a.z) + way * tread * k
 		var q := p + way * tread
+		var u := first.lerp(last, float(k) / count)
+		var w := first.lerp(last, float(k + 1) / count)
 		var edge := PackedVector2Array([Vector2(0.0, tread), Vector2(0.0, 0.0), Vector2(wide, 0.0), Vector2(wide, tread)])
 		if not down:
 			edge = PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.0, tread), Vector2(wide, tread), Vector2(wide, 0.0)])
-		patch(p + across, q + across, q - across, p - across, Vector3.UP, STEP_TINT, STEP, edge, 0.0, 2.2)
+		patch(p + u, q + w, q - w, p - u, Vector3.UP, STEP_TINT, STEP, edge, 0.0, 2.2)
 		var lower := Vector3.UP * (y0 - y1)
-		patch(p + across, p - across, p - across + lower, p + across + lower, way if down else -way, STEP_TINT * 0.62, PLAIN, edge, 0.0, 2.2)
+		patch(p + u, p - u, p - u + lower, p + u + lower, way if down else -way, risers, PLAIN, edge, 0.0, 2.2)
 	var half := Vector3.UP * RISER * (-0.5 if down else 0.5)
-	wall(a + across + half, b + across + half, b - across + half, a - across + half, Vector3.UP)
+	wall(a + first + half, b + last + half, b - last + half, a - first + half, Vector3.UP)
 	# It goes on a little behind the last step, so that nobody stumbles.
 	var more := way * 0.35
-	wall(b + across, b + across + more, b - across + more, b - across, Vector3.UP)
+	wall(b + last, b + last + more, b - last + more, b - last, Vector3.UP)
 
 
 ## An upright wall from p along `way`, `long` metres of it, as high as `top` says at each place, seen from where `hint` looks. Each of `holes`: its middle along the wall, half its width there, how
-## high its floor lies above that of the wall, and half the width of the corridor behind it, whose vault it follows, or 0 and how high it is.
-func pierced(p: Vector3, way: Vector3, long: float, top: Callable, hint: Vector3, holes: Array, tint: Color, part: int, plinth := true) -> void:
+## high its floor lies above that of the wall, and half the width of the corridor behind it, whose vault it follows, or 0 and how high it is. `bends`: where else `top` has a corner.
+func pierced(p: Vector3, way: Vector3, long: float, top: Callable, hint: Vector3, holes: Array, tint: Color, part: int, plinth := true, bends := PackedFloat32Array()) -> void:
 	var cuts := PackedFloat32Array([0.0, long])
+	cuts.append_array(bends)
 	for k in range(1, ceili(long / CELL)):
 		cuts.append(long * k / ceili(long / CELL))
 	for h: Array in holes:
@@ -243,6 +247,7 @@ func pierced(p: Vector3, way: Vector3, long: float, top: Callable, hint: Vector3
 		if solid and plinth:
 			_upright(p, way, a, b, Vector2(-0.02, -0.02), Vector2(PLINTH, PLINTH), hint, PLINTH_TINT, PLAIN)
 			foot = Vector2(PLINTH, PLINTH)
+		foot = foot.min(high)
 		if high.x - foot.x > 0.002 or high.y - foot.y > 0.002:
 			_upright(p, way, a, b, foot, high, hint, tint, part)
 

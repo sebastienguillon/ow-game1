@@ -91,9 +91,9 @@ void fragment() {
 			t = tiles(UV, vec2(0.075, 0.150), 0.0, 0.0);
 			c *= 0.90 + 0.18 * t.w;
 		} else {
-			// Tiles of two lengths, some of them darker, none quite like its neighbour.
-			t = tiles(UV, vec2(0.300, 0.075), 0.37, 0.004);
-			c *= mix(0.72, 1.18, t.w * t.w * 0.5 + 0.5 * one(floor(UV / vec2(0.3, 0.075)) * 3.7));
+			// Laid level and in line, in two shades and some between them.
+			t = tiles(UV, vec2(0.240, 0.075), 0.0, 0.010);
+			c *= mix(vec3(0.62, 0.50, 0.42), vec3(1.16, 1.22, 1.30), step(0.42, t.w) * 0.72 + 0.28 * fract(t.w * 7.3));
 		}
 		ROUGHNESS = 0.16;
 		SPECULAR = 0.5;

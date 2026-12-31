@@ -563,7 +563,7 @@ func _open(line: RailLine, station: int, direction: int) -> Platform:
 			side.doors.append(Transform3D(facing, f * Vector3(out * TrainRide.OUT, TrainRide.PLATFORM, d)))
 	if side.below or RailStation.has(line, station):
 		var p := UnderStation.pen(line, station, Vector3.ZERO) if side.below else RailStation.pen(line, station, Vector3.ZERO)
-		for q in UnderStation.seats() if side.below else RailStation.seats():
+		for q in UnderStation.seats(line, station) if side.below else RailStation.seats():
 			if signf(q.y) == z:
 				var at := p.at(q.x, RailStation.LEVEL, q.y)
 				var look := p.at(q.x, RailStation.LEVEL, 0.0) - at

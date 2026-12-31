@@ -53,18 +53,19 @@ class Way:
     """name: as the open data calls it. track: metro.LINES with its pieces in the open air. side: where a train runs, seen in its direction (-1: on the right),
     apart: from the middle of the line to that of a track (m). long: a train, over its couplings (m). fast: its top speed (m/s). pull, brake: m/s². lean: the most
     it takes in a bend (m/s²). stay: the time in a station. turn: the time at an end of the line until it leaves again (s).
-    moved: stations below the ground that lie so far further along than the open data says (m), clear of a mouth.
+    moved: stations below the ground that lie so far further along than the open data says (m), clear of a mouth. deep: those that lie so far below the street (m), if DEEP leaves no room between
+    their vault and the foot of the stairs.
     ours: stations in the open air that the game draws and not metro.py: the middle of the platforms (x and z in the game), so far before the first piece of `track` that the rails
     lie level (m), and half the width of what is dug out."""
 
-    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), ours=()):
+    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), ours=()):
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
-        self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(ours)
+        self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
 
 
 LINES = {
     # The MP 73: 75 m, on rubber tyres. Its line begins at the Étoile. There and back it takes 70 minutes.
-    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], moved={"Pasteur": 23.0}, ours={"Passy": (-4394.86, -364.67, 48.0, 7.7)}),
+    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], moved={"Pasteur": 78.0}, deep={"Pasteur": 11.6}, ours={"Passy": (-4394.86, -364.67, 48.0, 7.7)}),
 }
 NAMES = {"La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile"}
 
@@ -168,8 +169,11 @@ def path_of(way, ground):
         # From place to place it may rise and fall by STEEP for each metre between them, but not for those in a station.
         here = LineString(q)
         halts = [here.project(Point(x, y)) for _, x, y in stations if here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
+        low = [(here.project(Point(x, y)), way.deep[name]) for name, x, y in stations if name in way.deep and here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
         slopes = lambda at: at - sum(np.clip(at - p + LEVEL, 0, 2 * LEVEL) for p in halts)
         free = slopes(lead)
+        for p, deep in low:
+            z = np.minimum(z, np.interp(p, lead, z) + DEEP - deep + STEEP * np.abs(free - np.interp(p, lead, free)))
         z = (z[None] + STEEP * np.abs(free[:, None] - free[None])).min(axis=1)
         if before:
             z = np.clip(z, before[2][-1, 2] - STEEP * (free - free[0]), before[2][-1, 2] + STEEP * (free - free[0]))

@@ -447,10 +447,12 @@ Processor time on the i7-3770, headless: 3 µs per tick for whoever plays someth
 The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
 their doors open and vanish again. And one rides them, in real time:
 
-- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again at any station above ground. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
+- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again wherever they open. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
   Whoever is in a hurry presses N (right on the cross of a gamepad): on a platform the next train comes at once, and aboard one is a few seconds before the next station.
 - **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
-  Those below ground come one by one. Edgar Quinet is the first: down the stairs in the boulevard, through the gates, along the corridors to its white vault with the red seats. The others are closed until then ("fermée pour travaux"): the trains stop there and keep their doors shut. In the tunnels one looks out at their walls, and at both ends of the line the game goes on to the next station that is open.
+  Below the ground: Charles de Gaulle-Étoile, Kléber, Boissière, Trocadéro, Pasteur, Montparnasse-Bienvenüe, Edgar Quinet, Raspail, Denfert-Rochereau, Place d'Italie, Bercy, Dugommier, Daumesnil and Nation. One goes down the stairs in the street, through the gates and along the corridors to the platforms, which look as they did in 1984:
+  the white vaults of the first years, the orange tiles of the seventies (Trocadéro, Pasteur, Montparnasse, Raspail), the tiled benches in brown, blue and red (Denfert, Place d'Italie, Daumesnil). Where the corridors run and how large the halls are is made up, because no plan of that time is free to use. Only Picpus and Bel-Air are closed still ("fermée pour travaux"): the trains stop there and keep their doors shut.
+  Below ground the plate above the map shows the station and not the street above it.
 - **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
 - **The people who take it** ([on the platform](docs/screenshots/110-metro-platform.jpg), [in the car](docs/screenshots/111-metro-passengers.jpg)) come up the stairs, wait on the platform or on its benches, let the others out first, get in, and sit down where a seat is free. They get up before their station, go down the stairs and
   on along the street. In the rush hours the cars are full and up to twelve people wait for each train, in the evening there are a few. They make room for the player, who is only offered seats that nobody has.
@@ -469,6 +471,8 @@ What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync
 | without | 9.65 / 9.76 ms | 16.3 / 17.1 ms | 8.13 / 7.86 ms | 4.28 / 4.78 ms | 1,989 / 1,983 MB |
 
 By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
+
+What the stations below the ground cost is still to be measured on the Windows PC with the RTX 2060 Super. Only the nearest one exists, and only while the player is near its stairs.
 
 The passengers cost about 1 ms of the main thread per frame, half of it for the skeletons of those close by and half for drawing them, and nobody pays for them away from the line. Measured on 2026-12-31 (2560 × 1440, vsync off, 8:12 in the morning, 120 cars and 400 people, `bench.cmd --bench=metro` and `--bench=ride`, each without and with
 `--without=passengers`). The PC was in use meanwhile: these are the two quieter of four rounds, and in the others every number was up to half as high again, with passengers or without.

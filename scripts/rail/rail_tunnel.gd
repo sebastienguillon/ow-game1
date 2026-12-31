@@ -18,8 +18,6 @@ const COMES := 34.0                       ## Whoever is so close to the stairs o
 const AT_ONCE := 7.0                      ## and here at the latest it must be there.
 const LEAVES := 30.0                      ## It stays so much longer.
 const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
-const SPRING := 3.46                      ## Of a station's vault: here its walls end,
-const CROWN := 5.55                       ## and this is its middle.
 const WALLS := Color(0.27, 0.245, 0.205)
 const STEEL := Color(0.30, 0.295, 0.28)
 const RUST := Color(0.10, 0.07, 0.055)
@@ -27,11 +25,8 @@ const BALLAST := Color(0.17, 0.15, 0.13)
 const CABLE := Color(0.045, 0.045, 0.045)
 const BROWN := Vector3(0.30, 0.205, 0.115)      ## The light on whoever is in a tunnel,
 const WHITE := Vector3(0.62, 0.60, 0.53)        ## or in a station.
-const TILES := Color(0.66, 0.655, 0.60)
-const FLOOR := Color(0.13, 0.128, 0.122)
-const EDGE := Color(0.50, 0.49, 0.45)
 
-enum { WALL, STEEL_PART, STONES, BULB, TILE, GROUND, PLAIN }      ## Parts of tunnel.gdshader.
+enum { WALL, STEEL_PART, STONES, BULB }      ## Parts of tunnel.gdshader.
 
 var trains: Trains
 var dark := 0.0                           ## 1 deep in a tunnel, 0 in the open.
@@ -156,7 +151,7 @@ func _ready() -> void:
 	for k in 2:
 		var board := MeshInstance3D.new()
 		var quad := QuadMesh.new()
-		quad.size = Vector2(2.0 * FAR + 0.4, CROWN + 0.6)
+		quad.size = Vector2(2.0 * FAR + 0.4, UnderStation.CROWN + 0.6)
 		quad.center_offset = Vector3(0.0, quad.size.y * 0.5 - 0.3, 0.0)
 		quad.material = black
 		board.mesh = quad
@@ -213,6 +208,22 @@ func step() -> void:
 		_find_ends()
 
 
+## Whether the player is below the ground, on foot or in a train: what the street above is called doesn't matter there.
+func is_below() -> bool:
+	return inside or line != null and trains.ridden != null and not line.is_open(s)
+
+
+## The station they are in, or "" between two.
+func station_here() -> String:
+	if inside and not _on_line and under != null:
+		return line.stations[under.station]
+	if line != null:
+		for i in line.station_at.size():
+			if absf(line.station_at[i] - s) < RailStation.LONG + 0.3:
+				return line.stations[i]
+	return ""
+
+
 ## Where the player on foot is: `inside`, or near the stairs of a station that is open (then `line` is set too). False if there is nothing of ours anywhere near.
 func _find(p: Vector3) -> bool:
 	var was := inside
@@ -223,11 +234,14 @@ func _find(p: Vector3) -> bool:
 	if was and _on_line:
 		var at := line.beside(p, s)
 		if _is_in(line, at, p):
+			var jumped := absf(at.x - s) > 5.0
 			inside = true
 			s = at.x
 			dark = darkness(line, s)
 			if under == null or absf(line.station_at[under.station] - s) > 200.0:
 				under = _nearest(line, s)
+			if jumped:
+				_be_there()
 			return true
 	_on_line = false
 	for l in trains.lines:
@@ -245,7 +259,9 @@ func _find(p: Vector3) -> bool:
 				at = Vector2(l.station_at[layout.station], 0.0)
 				dark = 1.0
 				for d in layout.doors:
-					dark = minf(dark, clampf((p - d.foot()).dot(d.down) / DAWN, 0.0, 1.0) if d.foot().distance_to(p) < DAWN * 1.3 else 1.0)
+					var off := p - d.foot()
+					var on_stairs := off.dot(d.down) < 0.0 and off.length() < 4.0 and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
+					dark = minf(dark, 0.0 if on_stairs else off.length() / DAWN)
 			var near := INF
 			for d in layout.doors:
 				near = minf(near, Vector2(d.top.x - p.x, d.top.z - p.z).length())
@@ -435,7 +451,7 @@ static func darkness(line: RailLine, s: float) -> float:
 # --- Built on a worker thread --------------------------------------------------------------------
 
 func _build(p: Piece) -> void:
-	if p.ways != null or p.station >= 0 and p.line.station_open[p.station] == 2:
+	if p.ways != null or p.station >= 0:
 		_build_station(p)
 		return
 	var skin := Sheath.new()
@@ -451,32 +467,29 @@ func _build(p: Piece) -> void:
 		var angle := PI * (1.0 - k / 12.0)
 		outline.append(Vector2(RailCut.HALF * cos(angle), RailCut.SPRING + RailCut.RISE * sin(angle)))
 	outline.append(Vector2(RailCut.HALF, RailBed.TOP))
-	if p.station < 0:
-		# Somebody may walk in there.
-		for a in range(0, n, 4):
-			var b := mini(a + 4, n)
-			for k in outline.size():
-				var q := outline[k]
-				var r := outline[(k + 1) % outline.size()]
-				var c := [p.line.at(steps[a], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], r.x) - origin + Vector3.UP * r.y,
-					p.line.at(steps[a], r.x) - origin + Vector3.UP * r.y]
-				UnderSkin.solid(p.hits, c[0], c[1], c[2], c[3], (p.line.at((steps[a] + steps[b]) * 0.5, 0.0) - origin + Vector3.UP * 1.8) - (c[0] + c[2]) * 0.5)
-		for k in outline.size() - 1:
-			_run(skin, p.line, origin, steps, outline[k], outline[k + 1], WALLS, WALL)
-		for side: float in [-1.0, 1.0]:
-			for y: float in [1.55, 1.70, 1.85, 3.05]:
-				_bar(skin, p.line, origin, steps, side * (RailCut.HALF - 0.09), side * (RailCut.HALF - 0.03), y, y + 0.05, CABLE, STEEL_PART)
-		for k in range(ceili(p.from / BULBS), floori(p.to / BULBS) + 1):
-			var side := 1.0 if posmod(k, 2) == 1 else -1.0
-			_bar(skin, p.line, origin, PackedFloat32Array([k * BULBS - 0.16, k * BULBS + 0.16]), side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), 2.50, 2.62, Color.WHITE, BULB)
-		for m in p.line.mouths:
-			for end: float in [p.from, p.to]:
-				if absf(m.x + m.y * m.z - end) < 0.1:
-					# The first metres are wider where platforms reach into them.
-					_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
-	else:
-		_station(skin, p, origin, steps, outline)
-	_run(skin, p.line, origin, steps, Vector2(RailStation.EDGE if p.station >= 0 else RailCut.HALF, RailBed.TOP), Vector2(-RailStation.EDGE if p.station >= 0 else -RailCut.HALF, RailBed.TOP), BALLAST, STONES)
+	# Somebody may walk in there.
+	for a in range(0, n, 4):
+		var b := mini(a + 4, n)
+		for k in outline.size():
+			var q := outline[k]
+			var r := outline[(k + 1) % outline.size()]
+			var c := [p.line.at(steps[a], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], q.x) - origin + Vector3.UP * q.y, p.line.at(steps[b], r.x) - origin + Vector3.UP * r.y,
+				p.line.at(steps[a], r.x) - origin + Vector3.UP * r.y]
+			UnderSkin.solid(p.hits, c[0], c[1], c[2], c[3], (p.line.at((steps[a] + steps[b]) * 0.5, 0.0) - origin + Vector3.UP * 1.8) - (c[0] + c[2]) * 0.5)
+	for k in outline.size() - 1:
+		_run(skin, p.line, origin, steps, outline[k], outline[k + 1], WALLS, WALL)
+	for side: float in [-1.0, 1.0]:
+		for y: float in [1.55, 1.70, 1.85, 3.05]:
+			_bar(skin, p.line, origin, steps, side * (RailCut.HALF - 0.09), side * (RailCut.HALF - 0.03), y, y + 0.05, CABLE, STEEL_PART)
+	for k in range(ceili(p.from / BULBS), floori(p.to / BULBS) + 1):
+		var side := 1.0 if posmod(k, 2) == 1 else -1.0
+		_bar(skin, p.line, origin, PackedFloat32Array([k * BULBS - 0.16, k * BULBS + 0.16]), side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), 2.50, 2.62, Color.WHITE, BULB)
+	for m in p.line.mouths:
+		for end: float in [p.from, p.to]:
+			if absf(m.x + m.y * m.z - end) < 0.1:
+				# The first metres are wider where platforms reach into them.
+				_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
+	_run(skin, p.line, origin, steps, Vector2(RailCut.HALF, RailBed.TOP), Vector2(-RailCut.HALF, RailBed.TOP), BALLAST, STONES)
 	for track: float in [-p.line.apart, p.line.apart]:
 		for side: float in [-1.0, 1.0]:
 			var m := track + side * RailBed.TREAD
@@ -491,8 +504,6 @@ func _build(p: Piece) -> void:
 	arrays[Mesh.ARRAY_INDEX] = skin.i
 	p.mesh = ArrayMesh.new()
 	p.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if p.station >= 0:
-		p.things = _furnish(p, origin)
 
 
 func _build_station(p: Piece) -> void:
@@ -507,38 +518,6 @@ func _build_station(p: Piece) -> void:
 	p.skin = skin.commit()
 	p.things = things.commit()
 	p.hits = skin.hits
-
-
-static func vault_at(z: float) -> float:
-	return SPRING + (CROWN - SPRING) * sqrt(maxf(1.0 - z * z / (FAR * FAR), 0.0))
-
-
-func _station(skin: Sheath, p: Piece, origin: Vector3, steps: PackedFloat32Array, tube: PackedVector2Array) -> void:
-	var level := RailStation.LEVEL
-	var vault := PackedVector2Array([Vector2(-FAR, level + 0.32), Vector2(-FAR, SPRING)])
-	for k in range(1, 16):
-		var z := -FAR * cos(PI * k / 16.0)
-		vault.append(Vector2(z, vault_at(z)))
-	vault.append_array([Vector2(FAR, SPRING), Vector2(FAR, level + 0.32)])
-	var arc := 0.0
-	for k in vault.size() - 1:
-		# The rows of tiles go on around the vault, so their height is measured along it.
-		_run(skin, p.line, origin, steps, vault[k], vault[k + 1], TILES, TILE, Vector2(arc, arc + vault[k].distance_to(vault[k + 1])))
-		arc += vault[k].distance_to(vault[k + 1])
-	for side: float in [-1.0, 1.0]:
-		var wall := PackedVector2Array([Vector2(FAR * side, level + 0.32), Vector2(FAR * side, level), Vector2((RailStation.EDGE + 0.42) * side, level), Vector2(RailStation.EDGE * side, level),
-				Vector2(RailStation.EDGE * side, RailBed.TOP)])
-		var tints: Array[Color] = [RailStation.PLINTH, FLOOR, EDGE, FLOOR]
-		for k in 4:
-			var a := wall[k]
-			var b := wall[k + 1]
-			_run(skin, p.line, origin, steps, a if side > 0.0 else b, b if side > 0.0 else a, tints[k], GROUND if k == 1 else PLAIN)
-	# The walls at both ends, around the tunnel, and the platforms' own ends in its opening.
-	for end: float in [p.from, p.to]:
-		var way := 1.0 if end == p.from else -1.0
-		_front(skin, p.line, origin, end, way, tube, level, vault_at, TILES * 0.85, TILE)
-		for side: float in [-1.0, 1.0]:
-			_wall(skin, p.line, origin, end, -way, side * RailStation.EDGE, side * RailCut.HALF, Vector2.ONE * RailBed.TOP, Vector2.ONE * level, FLOOR, PLAIN)
 
 
 ## A wall across the line with the opening of the tunnel in it.
@@ -567,15 +546,6 @@ func _wall(skin: Sheath, line: RailLine, origin: Vector3, s: float, way: float, 
 		_point(skin, line, origin, s, q, tint, part, _bright(line, s), q.y)
 	for q: int in ([0, 1, 2, 0, 2, 3] if (way < 0.0) == (a < b) else [0, 2, 1, 0, 3, 2]):
 		skin.i.append(first + q)
-
-
-func _furnish(p: Piece, origin: Vector3) -> ArrayMesh:
-	var pen := RailPen.new(p.line, p.line.station_at[p.station], 1.0, -origin)
-	var mb := MeshBuilder.new()
-	for i in RailStation.BAYS:
-		for side: float in [-1.0, 1.0]:
-			RailStation.furnish(pen, i, RailStation.BAYS, -RailStation.LONG + (i + 0.5) * RailStation.BAY, side, 5.06, p.line.stations[p.station], mb)
-	return mb.commit()
 
 
 ## A strip along the line between two points of its cross-section. Whoever stands inside sees its front if the points go around them from the right over the top to the left.
