@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue"]
+	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -72,6 +72,7 @@ const DISPLAY_NAMES := {
 	"horizon": "Talbot Horizon GL",
 	"samba": "Talbot Samba GLS",
 	"jn90": "Renault JN 90 FPTL",
+	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
 	"countach": "Lamborghini Countach 5000 S",
 	"testarossa": "Ferrari Testarossa",
@@ -948,6 +949,20 @@ const PRESETS := {
 		"sound": "bus", "loops": [560, 950, 1400, 1900, 2500],
 		"horn": "van", "siren": "firemen", "door": "van", "starter": "bus", "pitch": 1.04, "tone": 5600.0,
 	},
+	# Berliet 770 KB with a turntable ladder of 30 m (EPA), as the brigade of Paris had it from 1980: 12 tonnes, a slow diesel with four cylinders, a crew cab, rear-wheel drive on twin tyres. The ladder reaches 1.4 m ahead of the bumper, high enough for cars to stand below it.
+	"berliet770": {
+		"model": "berliet770", "seat": Vector3(-0.56, 1.38, -2.445), "lamps": 0.845,
+		"length": 7.73, "body_z": 0.36, "width": 2.50, "body_h": 0.86, "clearance": 0.38,
+		"cabin_front": -3.10, "cabin_rear": 4.10, "cabin_h": 1.38,
+		"wheelbase": 4.50, "track": 1.97, "track_rear": 1.996, "wheel_r": 0.472,
+		"rest": 0.50, "sag": 0.14, "com_h": 0.86, "mass": 12000.0, "engine": 37000.0, "power": 270000.0, "top": 24.6,
+		"front": 0.42, "grip_f": 1.06, "grip_r": 1.07, "slip": 0.115, "hold": 0.95, "traction": 0.62, "handbrake": 0.5, "drive": "rwd",
+		"steer": 40.0, "wheel": 1.05, "level": 0.42, "damp": 0.43, "brake": 6.9, "swing": 1.04, "painted_hubs": true,
+		"lean": 0.05, "door_at": Vector2(-1.0, -2.75),
+		"idle": 540.0, "redline": 2700.0, "gears": [3.4, 6.2, 10.2, 15.6, 24.8],
+		"sound": "bus", "loops": [560, 950, 1400, 1900, 2500],
+		"horn": "van", "siren": "firemen", "door": "van", "starter": "bus", "pitch": 0.92, "tone": 5000.0,
+	},
 }
 
 ## Generated from the researched pre-1985 paint catalogue; see docs/vehicle_colors.txt.
@@ -1265,7 +1280,8 @@ const CLOSE := 6   # UV.y of what is only drawn up to 16 m (tools/blender/badges
 const POD := 32    # added to the marks of what turns with headlamps that rise (tools/blender/popup.py)
 const INSIDE_PARTS: Array[int] = [6, 9]  # CABIN and SEAT
 const MID_CACHE_PATH := "user://car_mid_cache_v1.bin"
-const MID_CACHE_VERSION := 3
+const MID_CACHE_VERSION := 6
+const FACES := 0.966      ## Cosine of 15°: a corner of a simplified triangle that points further away than that may have the normal of the panel beside it.
 const STRAY := 0.165      ## How far a simplified body may stray (see _simplify_indices). A car made of thin panels close to each other needs less ("stray" in its preset).
 const MID_FLAGS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 
@@ -1439,6 +1455,78 @@ static func _simplify_indices(arrays: Array, target_tris: int, max_error: float)
 	return best
 
 
+## The arrays of a mesh simplified like that, compacted. Where two panels meet at less than 60°, Godot's simplifier takes the points of both for one, and one panel gets the normal of
+## the other: pale wedges lay across the flat sides of the Berliet, where every bevel does that. So a corner that points elsewhere than its triangle gets the normal that belongs there:
+## that of another point at the same place, or that of the triangle itself, if it comes from a flat face. Round bodies keep their soft shading, and all triangles stay as they are.
+static func _simplified(arrays: Array, target_tris: int, max_error: float) -> Array:
+	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var idx := _simplify_indices(arrays, target_tris, max_error)
+	if idx.size() == all.size():
+		return _compact_arrays(arrays, idx)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL].duplicate()
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV].duplicate()
+	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR].duplicate()
+	var count := v.size()
+	var doubtful := PackedInt32Array()
+	var there := {}                    # place -> all points there
+	for k in range(0, idx.size(), 3):
+		var face := (v[idx[k + 2]] - v[idx[k]]).cross(v[idx[k + 1]] - v[idx[k]]).normalized()
+		for j in range(k, k + 3):
+			if face.dot(n[idx[j]]) < FACES:
+				doubtful.append(j)
+				there[v[idx[j]]] = PackedInt32Array()
+	for i in count:
+		if there.has(v[i]):
+			there[v[i]].append(i)
+	var left := PackedInt32Array()     # corners that no other point helps
+	var asked := PackedByteArray()     # 1: a point of such a corner, 2: one that belongs to a face that is shaded flat
+	asked.resize(count)
+	for j in doubtful:
+		var k := j - j % 3
+		var face := (v[idx[k + 2]] - v[idx[k]]).cross(v[idx[k + 1]] - v[idx[k]]).normalized()
+		var most := face.dot(n[idx[j]]) + 0.03
+		var part := uv[idx[j]]
+		for i: int in there[v[idx[j]]]:
+			if face.dot(n[i]) > most and uv[i] == part:
+				most = face.dot(n[i])
+				idx[j] = i
+		if most < FACES and face != Vector3.ZERO:
+			left.append(j)
+			asked[idx[j]] = 1
+	for k in range(0, all.size(), 3):
+		if asked[all[k]] == 1 or asked[all[k + 1]] == 1 or asked[all[k + 2]] == 1:
+			var normal := n[all[k]]
+			if normal.dot(n[all[k + 1]]) > 0.9999 and normal.dot(n[all[k + 2]]) > 0.9999 and normal.dot((v[all[k + 2]] - v[all[k]]).cross(v[all[k + 1]] - v[all[k]]).normalized()) > 0.9999:
+				for j in 3:
+					asked[all[k + j]] = 2
+	var added := {}                    # point -> those made of it
+	for j in left:
+		var old := idx[j]
+		if asked[old] != 2:
+			continue
+		var k := j - j % 3
+		var face := (v[idx[k + 2]] - v[idx[k]]).cross(v[idx[k + 1]] - v[idx[k]]).normalized()
+		var made: PackedInt32Array = added.get_or_add(old, PackedInt32Array())
+		for i in made:
+			if face.dot(n[i]) > 0.999:
+				idx[j] = i
+		if idx[j] == old:
+			made.append(v.size())
+			idx[j] = v.size()
+			v.append(v[old])
+			n.append(face)
+			uv.append(uv[old])
+			c.append(c[old])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_TEX_UV] = uv
+	out[Mesh.ARRAY_COLOR] = c
+	return _compact_arrays(out, idx)
+
+
 ## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
 ## So are those that rise, with their lids and housings (POD).
 ## So are the emblems (UV.y = 1), which are small pieces that would be dropped. Lettering (UV.y = 2) is left out: from 16 m on
@@ -1470,7 +1558,7 @@ static func _simplify_body(arrays: Array, stray: float) -> Array:
 		alone.resize(Mesh.ARRAY_MAX)
 		for a in 5:
 			alone[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX][a]] = part[a]
-		part = _compact_arrays(alone, _simplify_indices(alone, limits[g][0], limits[g][1]))
+		part = _simplified(alone, limits[g][0], limits[g][1])
 		var base: int = out[0].size()
 		for a in 4:
 			out[a].append_array(part[a])
@@ -1514,8 +1602,8 @@ static func _compact_arrays(arrays: Array, idx: PackedInt32Array) -> Array:
 ## `joint`: the stiff bellows of an articulated bus (or empty), which only bend close by. `rear`: the wheel at the back, if it differs (or empty).
 static func _build_mid_arrays(ba: Array, wa: Array, ga: Array, p: Dictionary, joint: Array, rear: Array) -> Array:
 	var body_c := _simplify_body(ba, p.get("stray", STRAY))
-	var wheel_c := _compact_arrays(wa, _simplify_indices(wa, 420, 0.05))
-	var rear_c := wheel_c if rear.is_empty() else _compact_arrays(rear, _simplify_indices(rear, 420, 0.05))
+	var wheel_c := _simplified(wa, 420, 0.05)
+	var rear_c := wheel_c if rear.is_empty() else _simplified(rear, 420, 0.05)
 	var verts: PackedVector3Array = body_c[0]
 	var norms: PackedVector3Array = body_c[1]
 	var uvs: PackedVector2Array = body_c[2]

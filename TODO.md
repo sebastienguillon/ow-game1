@@ -22,6 +22,10 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 - [x] **Animated vehicle entry and exit.** Give vehicles working doors and matching character animations: walk to the door, open it,
       get in or out, close it.
 - [x] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach.
+- [ ] **A ladder that rises and turns** on the Berliet 770 KB (a possible enhancement, the owner's decision of 2026-12-31: not yet). Today it lies still over the cab.
+      It would need: jacks that come out and hold the truck still, a turntable that turns, a ladder that rises and runs out in its four sections, keys for it, and a way to climb it onto a roof.
+      Where to begin: `turntable`, `ladder` and `lattice` in `tools/blender/berliet770.py` are part of the body now and would become objects of their own, like the rear part of the articulated bus (`RearView`).
+      Nothing collides with the ladder yet: once it moves, it must not pass through houses. If a photo of the Paris truck turns up first, its ladder by Metz comes before this.
 
 ## Pedestrians
 
