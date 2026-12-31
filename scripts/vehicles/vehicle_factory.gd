@@ -1169,6 +1169,7 @@ static func _hull(kind: String, p: Dictionary) -> ConvexPolygonShape3D:
 static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	var model: String = p["model"]
 	v.body_mesh = _part(v, "Body", Look.car_mesh(model, "body"))
+	v.pops_up = not Look.popup_of(model).is_empty()
 	v.body_mesh.position.y = -v.ride_height
 	v.body_mesh.visibility_range_end = MID_RANGE
 	var glass := _part(v.body_mesh, "Glass", Look.car_mesh(model, "glass"))
@@ -1182,7 +1183,8 @@ static func _add_model(v: Vehicle, p: Dictionary) -> void:
 	v.far_mesh.visibility_range_begin = DETAIL_RANGE
 	# The lightest version casts the shadow.
 	var shad := Look.car_mesh(model, "tiny" if Look.has_car_mesh(model, "tiny") else "far")
-	_part(v.body_mesh, "Shadow", shad).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	v.shadow_mesh = _part(v.body_mesh, "Shadow", shad)
+	v.shadow_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_part(v, "Ground", _ground_mesh(v.preset))
 	for i in Vehicle.WHEELS:
 		var axle := Node3D.new()
@@ -1275,9 +1277,10 @@ static func _part(parent: Node3D, title: String, mesh: Mesh) -> MeshInstance3D:
 
 const LAMP_PARTS: Array[int] = [3, 4, 10, 12, 13, 25, 26, 27, 28]  # HEAD, TAIL, REFLECTOR, AMBER and LAMP in carkit.py, and the sign of a taxi
 const CLOSE := 6   # UV.y of what is only drawn up to 16 m (tools/blender/badges.py): 1 to 5 mark emblems, lettering and corners
+const POD := 32    # added to the marks of what turns with headlamps that rise (tools/blender/popup.py)
 const INSIDE_PARTS: Array[int] = [6, 9]  # CABIN and SEAT
 const MID_CACHE_PATH := "user://car_mid_cache_v1.bin"
-const MID_CACHE_VERSION := 5
+const MID_CACHE_VERSION := 6
 const FACES := 0.966      ## Cosine of 15°: a corner of a simplified triangle that points further away than that may have the normal of the panel beside it.
 const STRAY := 0.165      ## How far a simplified body may stray (see _simplify_indices). A car made of thin panels close to each other needs less ("stray" in its preset).
 const MID_FLAGS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
@@ -1525,25 +1528,29 @@ static func _simplified(arrays: Array, target_tris: int, max_error: float) -> Ar
 
 
 ## A car is recognised by its lamps, so they are simplified by themselves: in one go with the body, its skin swallowed them.
+## So are those that rise, with their lids and housings (POD).
 ## So are the emblems (UV.y = 1), which are small pieces that would be dropped. Lettering (UV.y = 2) is left out: from 16 m on
 ## it is a pixel or two high. So are fine flutes (UV.y = CLOSE) that lie over a smooth sheet of the same lamp. What is inside may be coarser.
 ## `stray`: the greatest error of the body. Returns its arrays, compacted.
 static func _simplify_body(arrays: Array, stray: float) -> Array:
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var groups: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for k in range(0, all.size(), 3):
 		var id := int(uv[all[k]].x + 0.5)
 		var badge := int(uv[all[k]].y + 0.5)
+		var pod := badge >= POD
+		if pod:
+			badge -= POD
 		if badge == 2 or badge == CLOSE:
 			continue
-		var g := 3 if badge == 1 else 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
+		var g := 4 if pod else 3 if badge == 1 else 1 if id in LAMP_PARTS else 2 if id in INSIDE_PARTS else 0
 		groups[g].append(all[k])
 		groups[g].append(all[k + 1])
 		groups[g].append(all[k + 2])
-	var limits := [[5000, stray], [0, 0.045], [0, 0.4], [0, 0.01]]  # least triangles and greatest error of body, lamps, cabin, emblems
+	var limits := [[5000, stray], [0, 0.045], [0, 0.4], [0, 0.01], [0, 0.02]]  # least triangles and greatest error of body, lamps, cabin, emblems, and headlamps that rise
 	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	for g in 4:
+	for g in groups.size():
 		if groups[g].is_empty():
 			continue
 		var part := _compact_arrays(arrays, groups[g])  # a group of its own is quicker to simplify

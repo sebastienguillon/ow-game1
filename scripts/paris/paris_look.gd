@@ -114,3 +114,4 @@ static func set_names_texture(tex: Texture2D) -> void:
 static func set_night(night: float) -> void:
 	for m in _all:
 		m.set_shader_parameter("night", night)
+	RailStation.set_night(night)

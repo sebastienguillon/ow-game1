@@ -633,7 +633,7 @@ no line in a menu, no mark on the map, no hint. The hours only decide when the t
 
 ## Trains (`scripts/rail/`)
 
-The first step of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
+The first two steps of the métro and the railway (the owner's wishes, 2026-12-30): the MP 73 of line 6 on its viaducts, and riding it between the stations in the open air. What comes next, in the agreed order, is in [FIXES.md](FIXES.md), "Wishes for later". The parts are made to serve other lines and the railway too.
 
 - **`RailLine` is a line with its timetable**, read from `assets/paris/rails.bin`, which `tools/paris/rails.py` works out (15 s, every bake ends with it; it needs `idfm_*.geojson` from `fetch.py` and the finished ground). A place on it is how many metres it lies along its middle, `off` metres to the left.
   In the open air it follows `metro.LINES` point for point, or the wheels leave the tracks. Whatever changes the ground beside the line or `metro.py` needs `rails.py` again. A new line is an entry in `LINES` there.
@@ -647,10 +647,33 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
   - `ParisMap.open` reads the rails before the roads: footpaths must keep out of the station Passy, which was a lawn.
   - Whoever climbs down into a cutting must get out again: at its open end the track leads onto the viaduct, where one drops through the deck to the street. The bed is laid in pieces of 4 m, and they must end where a cutting does (`_parted`): two cuttings had a gap of 1.5 m
     in their floor with nothing at all below it. The test `_cuttings` looks for such gaps and for steps on the way out.
-  - The decks of the viaducts and the platforms are not solid yet: nobody gets up there so far. Riding needs that first.
+  - The decks of the viaducts and the platforms are solid. Whatever looks for the street by a ray must not start above a viaduct.
+- **The stations** (`RailStation`; Passy has its own script) are drawn into the chunks the same way, after photos and the one plan of 1906 that they all follow, with stairs from the street: up to a hall below the viaduct (`HALL`), straight to each platform (`STEPS`), or down from a house (`HOUSE`).
+  `RailPen` draws in the line's own measure: x along it from the middle of the station, y from the top of the rails, z from the middle outwards, both sides at once. `add` is what one sees from afar and runs into, `add_fittings` the rest (lamps, benches, plates, posters), which lies in the chunk's detail.
+  - Where the stairs of a station end and how high the street lies there is in `rails.bin` (`beside`), so that worker threads need not ask the ground. `RailRoom` keeps footpaths, parked cars and street furniture out of all that: it changes the map when it is opened, and no number.
+  - What stands in a doorway or between two gates has pointed ends for the physics (`RailPen.pointed`). A body slides along a wall only if it meets it at more than 15°: a runner stuck to the end of a gate.
+  - At night a station is lit by its own lamps (`RailStation.lamps_near`, asked by `ParisMap.lamps_near`).
+  - The signs are cells of one picture (`tools/station_signs.py`, which also writes `station_signs.gd`; import the picture afterwards).
+- **Riding** (`TrainRide`). Trains have no bodies. Whoever is aboard is a place in a car's own axes (`at`) and moves there among a few rectangles, so no bend, tunnel or jump of the clock can throw them out. Whoever is not is pushed off the train's side (`_touch`), and on the tracks to where there is room.
+  Its tick comes after those of the player and the trains (`process_physics_priority`): an order that must stay, or the player hangs back by one tick, 30 cm at full speed.
+  - One gets in and out at the stations in the open air only. Those below ground are "fermée pour travaux" until they are built (`station_open`), and the train keeps its doors shut there. At both ends of the line the game goes on to the next open station by itself (`Game.skip_ahead`), so nobody is stuck in there.
+  - The last car is the first one turned round. When a train goes back, the cars change their numbers and three of them their axes (`_turn_round`).
+  - The camera's three views (C) are places in the car's axes, too (`CameraRig._in_train`). Beside a train its arm asks `clear_way`, because there is nothing it could run into.
+  - `RailTunnel` builds the tunnels around the ridden train only, closed all around, on worker threads. The city above goes on being drawn. The Seine's plane is hidden in there: the rails at Bercy lie lower.
+  - `Trains.skip` moves the clock of all trains at once. Whoever is aboard needs `catch_up` right after it.
+- **The people who take it** (`Passengers`) exist around the player only. In the cars that pass by, all of them are one mesh per car (`Load`, nine for all trains, put together on a worker at the start). In the car that the player is in or stands beside, the same people
+  are there one by one: those who sit with the meshes and skeletons of the cafe guests, those who stand with a `CrowdView.twin` of the crowd. Both ask `seat_of`, `stand_of` and `_stance`: whoever changes one way of drawing them must change the other, or they jump as one comes near.
+  - They have no bodies, and step aside for the player. After `Trains.skip` call `skipped()`, after a jump of the player `settle()`: both put everybody where they would be by now.
+  - The stairs end in the middle of the boulevards, where there are no footpaths. `RailStation.STREET` has the way on from there, drawn by hand: at five stations to the end of a crosswalk, where the crowd takes them over (`ParisPeds.enter`), elsewhere on below the viaduct, where they come and go
+    unseen. Never send anybody across a roadway: drivers look out for people on crosswalks only. The group `passengers` tells when a lane, a crosswalk or the ground there has moved, and `stations` lets somebody run along all of it.
+  - How far before the back of a bench somebody sits follows from how stout they are (`back_of`). With one number for all, jackets came through the backs.
+  - They look where they go in every third tick only (`EVERY`) and walk straight on in between. Skeletons cost most: there are 14 at most (`IN_ALL`), and the crowd in the street does without as many (`CrowdView.allow`).
+  - Each of them is a place in a list that is used again. `_new` has to reset everything: the last step of whoever had the place before was left over once, and people sank through the platform while they waited their turn at the door. No picture showed it, only somebody who should have got in and never did.
 - **Sound** (`TrainSounds`): the three nearest trains have a voice each. The sound comes from the part of the train that is nearest, and out of the tunnel's mouth while that part is still inside. `Sound.file` before `Sound.prepare` silences the whole game (one missing entry, and nothing else is loaded):
   so `open` is called by the game once the cars have their sounds.
 - `tests/trains_check.gd` (group `trains`) pushes a car's box along both tracks through the finished chunks, looks for the track below its wheels, and watches 220 s of the rush hour. `tests/record_train.gd` records a train at a place, with its level every second.
+  `tests/passengers_check.gd` (group `passengers`) watches a rush hour at Dupleix, a full car over three stations, and somebody getting to the street and back on all 24 ways. `tests/ride_check.gd` (groups `stations` and `riding`) lets 48 people run up and down all stairs, pushes them against moving trains, runs about in a car without looking and stands on the tracks. It found a cutting too short for its stairs and a wrong way back from the last station, which no picture had shown.
+  To look at it: `tests/stations.gd` for a station, `tests/ride.gd` for a ride by the keys (`--watch=` takes pictures at moments of the way, in a minute).
 
 ## Sound
 
@@ -698,7 +721,7 @@ The first step of the métro and the railway (the owner's wishes, 2026-12-30): t
 - The whine of the métro's gears (`tools/audio/metro.py`) is one loop, played faster or slower with the train. Its note goes in a straight line with the speed, so an arrival and a departure from one recording give it: follow the note, play both at an even speed, and keep only what stands out in both.
   The same recording had a hum at 700 and 1,200 Hz that did not move: the choppers of a younger train. Whatever keeps its pitch while the train brakes is no gear.
 - Crashes come from changes of speed that the car's own forces don't explain (`Vehicle.knock`), not from contact reports.
-- Everything in the world plays on the bus `Sound.WORLD`. `Sound.prepare` loads all files at the start: loading one during
+- Everything in the world plays on the bus `Sound.WORLD`, except the trains (`Sound.TRAINS`): from inside a car the streets are muffled and its own sounds are not, and in a tunnel these get an echo (`Sound.in_train`). `Sound.prepare` loads all files at the start: loading one during
   play costs a frame.
 - Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
   **Never open a window on the owner's main monitor** (the owner's wish, 2026-12-30). SGI73770 has three: `--screen 0` is the left one, `--screen 1` the right one, and 2 the main one in the middle. `--position` counts from the left edge of all three, so it is easy to hit the middle by mistake.
@@ -1039,6 +1062,10 @@ low-poly compact, sports and van models) was removed the same day: commit `22f6e
 - Never use `bold` for big letters with a hole (the A of TAXI): the font keeps its crossbar as an outline of its own, which shrinks away. Draw them by hand (`glyph` in `taxi.py`).
 - **Headlamps are yellow, all of them** (`YELLOW` in `car.gdshaderinc`), as in France until 1993. The shader knows them by the parts `HEAD` and `LAMP` ahead of the middle of the car; behind it the same parts are the white lamp of the number plate
   (`_check_headlamps`: `tiny` needs them as well, or the car drives in the dark from 105 m on). So build white sidelights and reversing lamps from another part. Whatever shines in a colour must be dimmer far away than close by: the film bleaches it, and only close up a glow around it shows the colour.
+- **Headlamps that rise** (Testarossa, 308, Countach) are built with `PopUp` of `tools/blender/popup.py`: draw lamps, housing and lid raised, as in the photo, and `stow` turns them down. What turns has 32 more in its `UV.y` (`POD` in `carkit.py` and `VehicleFactory`; 40 is a main beam, which stays dark),
+  and the shader turns it around the hinge that `Spec(popup=…)` puts into the `.glb`. `Vehicle.rise` says how far they are up, in steps of `LIFTED` on top of the state of the lamps; cars on rails have no such number and follow the dark (`RISE_AT`, which must enclose `Vehicle.LAMPS_UP`). `_check_popups` tests all versions. A new car with such lamps needs nothing in the game but its name in that test.
+  Lessons: one photo leaves the hinge open by 2 to 4 cm, two agree on it. Lid and body must be cut from the same uncut skin, or the closed lid shows; press down what would come through it (`under`). A lid is dark in the light of the sky it has when closed or when open, whichever is worse, unless it gets
+  the better of both (`shade_open_sky(popup=)`). Pods are simplified as a group of their own, or the error allowed for the body would bend a lid out of its opening. The lamps in the nose of such a car are driving lamps and stay dark.
 - `AMBER`, `TAIL`, `HEAD` and `LAMP` are lamps, not colours: they light up. Never use them for a badge, a stripe or a hub (the Lauréate's red coachline glowed with the brakes). Red paint is `RED`.
   Clear fluted glass (the pale border of a headlamp, the white field of a tail lamp) is `PRESSED`, with flutes of 2 to 3 mm: `ENAMEL` looks like cream plastic there, and strips of
   white and mirror like a zebra. The bowl behind it is one smooth sheet of `LAMP`. Plain steel wheels are `STEEL`, darker than `RIM`.

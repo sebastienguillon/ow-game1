@@ -63,7 +63,7 @@ func _arrive(i: int) -> void:
 			score = s
 			best = to
 			arm = w_arm
-	if unsafe and arm < 0 and _rng.randf() < 0.6:
+	if arm < 0 and (unsafe and _rng.randf() < 0.6 or best == here):
 		_stand(i, _rng.randf_range(0.7, 1.5))      # at the curb, and then look again
 		return
 	_came[i] = here
@@ -76,6 +76,27 @@ func _arrive(i: int) -> void:
 			_on_crosswalks[_crosswalk[i]] = []
 		(_on_crosswalks[_crosswalk[i]] as Array).append(i)
 	_head_for_goal(i)
+
+
+## Somebody with that look goes on from `node`, a point of ParisRoads.walk where they have just got to. Returns their number, or -1.
+func enter(node: int, p: Vector3, look: int, yaw: float) -> int:
+	var i := _room()
+	if i < 0:
+		return -1
+	_came[i] = node
+	_goal[i] = node
+	_arm[i] = -1
+	_place_person(i, p)
+	_view.dress(i, look)
+	step[i] = Vector3(-sin(yaw), 0.0, -cos(yaw))
+	_show_new(i)
+	_yaw[i] = yaw
+	_face(i)
+	_arrive(i)
+	_write(i, walk_speed[i] if _pause[i] <= 0.0 else 0.0, 0.0)
+	_view.snap(i)
+	_view.welcome(i)
+	return i
 
 
 ## True when someone on that crosswalk is where a car near `p` will pass, or walks there.
