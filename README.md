@@ -444,14 +444,14 @@ Processor time on the i7-3770, headless: 3 µs per tick for whoever plays someth
 
 ### Line 6 of the métro
 
-The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
-their doors open and vanish again. And one rides them, in real time:
+The blue trains of 1984 run along the whole of line 6, 14 km with 28 stations, from the Étoile to the Nation: below the ground, and on the viaducts from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)).
+From the street one sees them come out of their tunnels, stop at the stations with their doors open and vanish again. And one rides them, in real time, from any station to any other:
 
-- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again wherever they open. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
+- **Riding.** Take the stairs of a station, walk in where the doors stand open, and out again wherever they open. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
   Whoever is in a hurry presses N (right on the cross of a gamepad): on a platform the next train comes at once, and aboard one is a few seconds before the next station.
 - **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
-  Below the ground: Charles de Gaulle-Étoile, Kléber, Boissière, Trocadéro, Pasteur, Montparnasse-Bienvenüe, Edgar Quinet, Raspail, Denfert-Rochereau, Place d'Italie, Bercy, Dugommier, Daumesnil, Picpus and Nation. One goes down the stairs in the street, through the gates and along the corridors to the platforms, which look as they did in 1984:
-  the white vaults of the first years, the orange tiles of the seventies (Trocadéro, Pasteur, Montparnasse, Raspail), the tiled benches in brown, blue and red (Denfert, Place d'Italie, Daumesnil). Where the corridors run and how large the halls are is made up, because no plan of that time is free to use. Bel-Air is in the open air again, in its trench in the middle of Boulevard de Picpus, with two covered passages of brick to the street and a footbridge (how they looked is made up, their size is not: the roofs show in the photos from the air).
+  Below the ground: Charles de Gaulle-Étoile, Kléber, Boissière, Trocadéro, Pasteur, Montparnasse-Bienvenüe, Edgar Quinet, Raspail, Denfert-Rochereau, Place d'Italie, Bercy, Dugommier, Daumesnil, Picpus and Nation ([Raspail](docs/screenshots/112-metro-raspail.jpg)). One goes down the stairs in the street ([at Picpus](docs/screenshots/114-metro-picpus.jpg)), through the gates and along the corridors to the platforms, which look as they did in 1984:
+  the white vaults of the first years, the orange tiles of the seventies (Trocadéro, Pasteur, Montparnasse, Raspail), the tiled benches in brown, blue and red (Denfert, Place d'Italie, Daumesnil). Where the corridors run and how large the halls are is made up, because no plan of that time is free to use. Bel-Air is in the open air again ([picture](docs/screenshots/113-metro-bel-air.jpg)), in its trench in the middle of Boulevard de Picpus, with two covered passages of brick to the street and a footbridge (how they looked is made up, their size is not: the roofs show in the photos from the air).
   Below ground the plate above the map shows the station and not the street above it.
 - **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
 - **The people who take it** ([on the platform](docs/screenshots/110-metro-platform.jpg), [in the car](docs/screenshots/111-metro-passengers.jpg)) come up the stairs, wait on the platform or on its benches, let the others out first, get in, and sit down where a seat is free. They get up before their station, go down the stairs and
@@ -2555,7 +2555,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The métro below ground, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

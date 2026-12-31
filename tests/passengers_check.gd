@@ -227,6 +227,26 @@ static func _full_car(t: SceneTree, w: Crew) -> void:
 			laps += 1 if seats.has(q.seat) else 0
 			seats[q.seat] = true
 	t.check(laps == 0, "nobody sits on somebody's lap")
+	# Nobody's head fills the picture.
+	var stood := people.camera.global_position
+	people.camera.global_position = Trains.frame_of(train, 2) * Vector3(0.0, 1.6, 1.4)
+	people._give_skeletons()
+	var there: Array[Person] = []
+	for p: Person in people.view.near():
+		there.append(p)
+	for q in people._sitters:
+		if q.person != null:
+			there.append(q.person)
+	var blocked := 0
+	var gone := 0
+	for p in there:
+		people.clear_lens(p.global_position + Vector3(0.3, 1.5, 0.3))
+		blocked += 1 if p._body.visible else 0
+	people.clear_lens(Vector3(0.0, 90.0, 0.0))
+	for p in there:
+		gone += 0 if p._body.visible else 1
+	t.check(there.size() > 3 and blocked == 0 and gone == 0, "whoever stands right before the camera is not drawn, and is there again afterwards (%d people, %d in the way, %d stay away)" % [there.size(), blocked, gone])
+	people.camera.global_position = stood
 	# One seat after the other, as the player would try them.
 	var free := 0
 	var wrong := 0

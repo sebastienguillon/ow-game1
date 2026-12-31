@@ -132,6 +132,11 @@ func _ready() -> void:
 	_anim.seek(randf() * 1.5, true)
 
 
+## Draws them or not, whoever they belong to and whatever that one does with `visible`.
+func show_body(on: bool) -> void:
+	_body.visible = on
+
+
 func dress(look: int) -> void:
 	dye(_body, look)
 

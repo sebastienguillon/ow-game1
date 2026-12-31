@@ -34,6 +34,8 @@ const COMES_OUT := 14.0                   ## So long before a train arrives, tho
 const EVERY := 3                          ## They look where they go in every third tick only, and walk straight on in between.
 const FAR := 26.0                         ## From here on in every ninth, and they mind nobody.
 const STREET := 6.0                       ## The next footpath may be this far from the door of Passy (m).
+const LENS := 0.75                        ## Whoever is closer than this to the camera is not drawn, or a head fills the picture over the player's shoulder (m),
+const EYE := 0.3                          ## and than this if it looks out of the player's own eyes.
 const CORRIDOR := 25.0                    ## Nobody walks through corridors further from the player than this (m): they begin and end where nobody sees it.
 
 enum { AWAY, GOES, WAITS, GETS_IN, ABOARD, MOVES, GETS_OUT, LINGERS }
@@ -146,6 +148,7 @@ var _sit: Array[InstanceBatch] = []
 var _ready_loads := 0
 var _task := -1
 var _tick := 0
+var _unseen: Array[Person] = []           ## See LENS.
 var _next_id := 0
 var _rng := RandomNumberGenerator.new()
 var _state := PackedByteArray()           ## For CrowdView: who may have a skeleton,
@@ -164,6 +167,7 @@ func _init(of: Trains, crowd: PedestrianManager, seated: CafeGuests) -> void:
 	guests = seated
 	name = "Passengers"
 	process_physics_priority = 11         # after the player's ride
+	process_priority = 1                  # and after the camera
 
 
 func _ready() -> void:
@@ -444,6 +448,39 @@ func _hide_load(train: Trains.Train, id: int) -> void:
 
 
 # --- In every tick -------------------------------------------------------------------------------
+
+func _process(_delta: float) -> void:
+	if camera != null and camera.is_inside_tree() and player != null:
+		clear_lens(camera.global_position)
+
+
+## The people nearest to the camera all have a skeleton (_give_skeletons), so it is enough to look at those.
+func clear_lens(eye: Vector3) -> void:
+	var of_player := player.visual.get_global_transform_interpolated().origin
+	var limit := EYE if Vector2(eye.x - of_player.x, eye.z - of_player.z).length() < 0.5 else LENS
+	for i in range(_unseen.size() - 1, -1, -1):
+		if not _is_at(_unseen[i], eye, limit + 0.1, 1.75):
+			_unseen[i].show_body(true)
+			_unseen.remove_at(i)
+	for p: Person in view.near():
+		_hide_at(p, eye, limit, 1.75)
+	for q in _sitters:
+		if q.person != null:
+			_hide_at(q.person, eye, limit, 1.35)
+
+
+func _hide_at(p: Person, eye: Vector3, limit: float, tall: float) -> void:
+	if _is_at(p, eye, limit, tall) and not p in _unseen:
+		p.show_body(false)
+		_unseen.append(p)
+
+
+static func _is_at(p: Person, eye: Vector3, limit: float, tall: float) -> bool:
+	if not p.is_visible_in_tree():
+		return false
+	var off := eye - p.get_global_transform_interpolated().origin
+	return Vector3(off.x, maxf(off.y - tall, 0.0), off.z).length_squared() < limit * limit
+
 
 func _physics_process(delta: float) -> void:
 	step(delta)
