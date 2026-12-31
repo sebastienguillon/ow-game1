@@ -329,6 +329,71 @@ func _check_headlamps(v: Vehicle) -> void:
 		check(behind.size.length() < 0.3 or beside, "and behind it only the lamp of its number plate shines white (%.2f m)" % behind.size.length())
 
 
+## Headlamps that rise at night: every version of the car has them, they come up high enough to shine ahead, and they follow the
+## dark and the driver.
+func _check_popups(v: Vehicle) -> void:
+	var model: String = VehicleFactory.preset_of(v.preset)["model"]
+	var popup := Look.popup_of(model)
+	var hinge: Vector3 = popup[0]
+	var angle: float = popup[1]
+	var meshes := {"mid": VehicleFactory.mid_mesh(v.preset)}
+	for part in ["body", "far", "tiny"]:
+		meshes[part] = Look.car_mesh(model, part)
+	for part: String in meshes:
+		var arrays := (meshes[part] as Mesh).surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var lit := [0, 0]
+		var ahead := 0
+		var low := INF
+		var top_shut := -INF
+		var top_open := -INF
+		for i in points.size():
+			if uv[i].y < 31.5:
+				continue
+			var at := points[i] - hinge
+			var turned := hinge + at.rotated(Vector3.RIGHT, angle)
+			top_shut = maxf(top_shut, points[i].y)
+			top_open = maxf(top_open, turned.y)
+			if (roundi(uv[i].x) == 3 or roundi(uv[i].x) == 13) and uv[i].y < 39.5:
+				lit[int(turned.x > 0.0)] += 1
+				ahead += int(normals[i].rotated(Vector3.RIGHT, angle).z < -0.5)
+				low = minf(low, turned.y)
+		var all: int = lit[0] + lit[1]
+		check(lit[0] > 0 and lit[1] > 0 and ahead > all * 0.4, "the headlamps of the %s of %s look ahead once they are up (%d of %d points)" % [part, v.preset, ahead, all])
+		check(low > 0.5 and top_open > top_shut + 0.08, "they stand %.2f m above the road, and their lids rise by %.2f m" % [low, top_open - top_shut])
+	var lamp: Vector3 = popup[2]
+	check(lamp.y > 0.55 and lamp.z < -1.5, "the light of the player's car comes from there (%.2f m up)" % lamp.y)
+	# They rise when it is dark and somebody drives, and go down some time after the driver has left.
+	var night := Look.night_now()
+	var states: Array[float] = []
+	Look.set_night(0.0)
+	v.occupied = true
+	await frames(90)
+	states.append(v.rise)
+	Look.set_night(1.0)
+	await frames(roundi(Vehicle.RISE_TIME * 30.0))
+	var half := v.rise
+	await frames(roundi(Vehicle.RISE_TIME * 40.0))
+	states.append(v.rise)
+	var look := (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w
+	check(is_equal_approx(look, 0.5 + Vehicle.LIFTED * Vehicle.RISE_STEPS)
+			and v.shadow_mesh.get_instance_shader_parameter("look") == v.body_mesh.get_instance_shader_parameter("look"), "the shader hears how far they are up, that of the shadow too (%.1f)" % look)
+	v.occupied = false
+	await frames(roundi(Vehicle.LINGER * 30.0))
+	states.append(v.rise)
+	await frames(roundi(Vehicle.LINGER * 30.0 + Vehicle.RISE_TIME * 70.0))
+	states.append(v.rise)
+	check(states == [0.0, 1.0, 1.0, 0.0] and half > 0.3 and half < 0.7, "headlamps: down by day, up at night, still up for whoever gets in next, down when parked (%s, on their way %.2f)" % [states, half])
+	v.occupied = true
+	v.settle_lamps()
+	check(v.rise == 1.0, "a car that comes from the rails at night has them up at once")
+	v.occupied = false
+	v.settle_lamps()
+	Look.set_night(night)
+
+
 ## The driver looks out over the dashboard. Where the cabin was not hollowed out as far as the foot of the screen, the body itself
 ## stood behind the lower half of the glass, which looked like a huge dashboard.
 func _check_windscreen(v: Vehicle) -> void:
@@ -411,6 +476,9 @@ func _test_vehicle(kind: String) -> void:
 		_check_room(v)
 		_check_headlamps(v)
 		_check_windscreen(v)
+		check(v.pops_up == (kind in ["testarossa", "targa", "targa_open", "countach"]), "headlamps that rise: %s" % v.pops_up)
+		if v.pops_up:
+			await _check_popups(v)
 		if kind.ends_with("_taxi"):
 			await _check_taxi(v)
 		if VehicleFactory.preset_of(kind).has("siren"):
@@ -6819,6 +6887,10 @@ func _test_distribution() -> void:
 	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
 	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
 		"car.gdshader gates headlamp/taillamp emission on lights_on")
+	var number := RegEx.create_from_string("RISE_AT = vec2\\(([\\d.]+), ([\\d.]+)\\)").search(car_shader)
+	check(car_shader.contains("RISE_STEPS = %d.0;" % Vehicle.RISE_STEPS) and number != null
+			and number.get_string(1).to_float() < Vehicle.LAMPS_UP and number.get_string(2).to_float() > Vehicle.LAMPS_UP,
+		"the shader raises the headlamps in as many steps as Vehicle, and those of traffic on rails at the same hour")
 	var beam: Color = load("res://scripts/game.gd").HEADLIGHTS
 	check(car_shader.contains("paint = YELLOW * ") and beam.b < 0.6 * beam.r,
 		"headlamps are yellow, as in all of France until 1993, and so is the light of the player's car")

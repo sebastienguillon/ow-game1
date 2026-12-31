@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import badges
 from coachwork import *
 from grand_touring import cockpit, loft
+from popup import PopUp, sheet_of
 
 AXLE, TRACK, RADIUS, TIRE_W, LIP = 1.17, .73, .316, .215, .21
 SEAT_AT = (.351, -.080, .252)
@@ -201,6 +202,8 @@ def attic():
 def shell(parts, panes, lifted):
     hull = COACH.hull()
     skin = Skin(hull)
+    whole = hull.copy()
+    whole.data = hull.data.copy()
     # Black sills, and the lift-out panel between the header and the hoop.
     blacken(hull, lambda c, n, z: z < SILL + .002 and -.82 < c.y < .84)
     blacken(hull, lambda c, n, z: (c.z > 1.052 or c.z > 1.03 and n.z > .45) and -.472 < c.y < .125, TIRE)
@@ -219,6 +222,7 @@ def shell(parts, panes, lifted):
     pipes = rounded([(.283, .20, .001), (.289, .335, .010), (.316, .406, .030), (.446, .406, .030), (.473, .345, .010), (.480, .20, .001)], .02)
     cuts += both([prism(pipes, "y", -2.2, -1.72, CABIN)])
     lids(parts, cuts, skin)
+    cuts += both([lamps(parts, whole, skin)])
     # The hollow between mouth and spoiler looks down, but is painted.
     carve(hull, cuts, under=-.9)
     # It is dark where the duct turns into the engine bay.
@@ -294,11 +298,9 @@ def flank(right, skin, lifted):
 
 def lids(parts, cuts, skin):
     """Bonnet, lamp covers and engine lid with their louvres."""
-    cover = rounded([(.4655, 1.482, .006), (.6835, 1.482, .006), (.671, 1.989, .020), (.4545, 1.993, .020)], .014)
-    slits = [[(.4615, 1.768), (.4565, 1.970)], [(.6765, 1.768), (.6725, 1.965)]]
-    parts += both([ribbon(skin, FROM_TOP, cover, .0060, TIRE, .002, True, .02), *[ribbon(skin, FROM_TOP, line, .011, TIRE, .0024, step=.03) for line in slits],
+    parts += both([ribbon(skin, FROM_TOP, [(.4614, 1.768), (.4650, 1.482), (.6835, 1.482), (.6781, 1.768)], .0060, TIRE, .002, False, .02),
                    ribbon(skin, FROM_TOP, [(.425, .945), (.410, 1.950), (.405, 1.974), (.391, 1.986), (.36, 1.990), (0, 1.997)], .0050, TIRE, .002, False, .022)])
-    lamp = lambda y: ((.465 - .012 * (y - 1.482) / .30, .6835 - .008 * (y - 1.482) / .30))
+    lamp = lambda y: ((.4650 - .0037 * (y - 1.482) / .2905, .6835 - .0055 * (y - 1.482) / .2905))       # as wide as the opening for the lamps ahead of them
     engine = lambda y: (.214, float(np.interp(-y, [.70, .946, 1.386], [.432, .453, .500])))
     vents = [(lambda y: (-VENTS[0][0], VENTS[0][0]), *VENTS[0][1:], 0)]
     for k in SIDES:
@@ -327,6 +329,67 @@ def lids(parts, cuts, skin):
     raised = sheet(rows, PAINT, (0, 0, -1))
     finish(raised, 30)
     parts.append(raised)
+
+
+# --- The lamps that rise ---------------------------------------------------------------------------
+# Measured in a photo of a car with its lamps up, taken from its front corner, and compared with two of a second one. All of it as it stands there, raised.
+HINGE = (1.733, .643, 52.4)
+LID = [(.4613, 1.7725), (.4545, 1.9905), (.6715, 1.9870), (.6780, 1.7725)]        # the opening, from above: rear inner, front inner, front outer and rear outer corner
+FACE = (.4650, .6680, 1.9130)                              # the plate around the lamp: from, to, and its place along the car at the height of the lamp's middle
+LEANING = math.radians(5)
+EYE = (.5675, .7185)
+APRON = 1.9800                                             # a painted plate goes on before the lamp and fills the opening
+UP = []
+
+
+def lamps(parts, whole, skin):
+    """Lids, housings and lamps. Returns the solid that makes room for them."""
+    up = PopUp(*HINGE, skin)
+    UP[:] = [up]
+    a, b, c, d = LID
+    round_ = lambda t, reach, r=.022: r - math.sqrt(max(r * r - max(r - min(t, 1 - t) * reach, 0) ** 2, 0))       # how far a rounded corner stands back
+    cut_ = up.well(rounded([(*a, .001), (*b, .022), (*c, .022), (*d, .001)], .02, 5))
+    k = [0, .012, .035, .07, .115, .25, .42, .58, .75, .885, .93, .965, .988, 1]
+    gap = .0046
+    line = lambda p, q, e, corner=0: [(p[0] + gap + (q[0] - p[0] - 2 * gap) * t, p[1] + e + (q[1] - p[1]) * t - corner * round_(t, q[0] - p[0])) for t in k]
+    # Flush with the bonnet, and rolled down in front.
+    fold = Curve((0, 0), (.84, 0), (.90, -.0008), (.95, -.0026), (1, -.0062))
+    right = up.lid(whole, line(a, d, .0040), line(b, c, -.0018, 1), 6, lambda x, y, t: fold(t), (.88, .92, .96), lambda t: .010 if t < .97 else .003)
+    x0, x1, y0 = FACE
+    x, z = EYE
+    r, tall = .012, math.tan(LEANING)
+    turn = lambda x, a0, a1: [(x + r * math.cos(t), y0 - r + r * math.sin(t)) for t in np.linspace(a0, a1, 5)]
+    ground = lambda x_, y: up.on(x_, y).z
+    # Behind, the cheeks end in the air: one looks below the lid from there, against a dark wall.
+    foot = lambda x_, y: .560 if y > 1.784 else up.above(x_, y) - .006 - .030 * smooth(1.744, 1.784, y)
+    lean = dict(lean=LEANING, middle=z)
+    house = [up.cheek([*turn(x0 + r, math.pi / 2, math.pi), (x0, 1.7835), (x0, 1.742)], foot, step=.02, **lean), up.cheek([(x1, 1.742), (x1, 1.7835), *turn(x1 - r, 0, math.pi / 2)], foot, step=.02, **lean)]
+    rear = [Vector((x_, 1.752, up.above(x_, 1.752, .004))) for x_ in (x0, x1)]
+    house.append(sheet_of([*rear, Vector((x1, 1.790, .580)), Vector((x0, 1.790, .580))], (0, 1, 0), TIRE))
+    level = ground(x, y0) - .009       # of the apron, where it leaves the plate
+    house.append(up.front(x0 + r, x1 - r, y0, y0, lambda x_: level - .012, [(x, z, .0890)], lean=LEANING))
+    house += up.lamp((x, y0, z), .0765, True, RIM, .0050, TIRE, .0075, .014, .0125, 15, 0, LEANING, plain=True)
+    # The apron, a sheet with a folded edge.
+    front = [(b[0] + .005 + (c[0] - b[0] - .010) * t, APRON - round_(t, c[0] - b[0] - .010, .020)) for t in k]
+    back = [(b[0] + .007 + (c[0] - b[0] - .013) * t, 1.840) for t in k]
+    rows = [[Vector((*Vector(p).lerp(Vector(q), t), 0)) for p, q in zip(back, front)] for t in (0, .5, .75, .9, 1)]
+    for row in rows:
+        for p in row:
+            p.z = ground(p.x, p.y) - .0025 - .0065 * smooth(1.950, 1.925, p.y)
+    house.append(sheet(rows, PAINT, (0, 0, -1), "apron"))
+    finish(house[-1], 30)
+    edge = [*[row[0] for row in rows], *rows[-1][1:-1], *[row[-1] for row in rows[::-1]]]
+    house.append(sheet([edge, [p - Vector((0, 0, .012)) for p in edge]], PAINT, (0, 0, -1), "skirt"))
+    mid = sum(edge, Vector()) / len(edge)
+    if sum((p.center - mid).xy.dot(p.normal.xy) * p.area for p in house[-1].data.polygons) < 0:
+        house[-1].data.flip_normals()
+    finish(house[-1], 50)
+    # Two screws on the outer cheek.
+    for h in (.753, .664):
+        house.append(turned([(0, .0045), (.0015, .0040), (.0018, 0)], 8, TRIM, (x1, 1.885, h), (1, 0, 0)))
+    right += up.stow(up.under(house, .002))
+    parts += both(right)
+    return cut_
 
 
 def cowl(parts, skin):
@@ -404,11 +467,17 @@ def face(parts, skin):
     # Three long slots under the mouth.
     for a, c, z in ((-.418, -.180, .3175), (-.117, .117, .3165), (.180, .418, .3175)):
         parts.append(patch("slot", skin, FROM_FRONT, rounded(box_of(a, c, z - .0095, z + .0095), .009), TRIM, .0015, .04))
-    parts += straps(parts, (0, 2.052, .246)) + number_plate(Vector((0, 2.052, .246)), False, TRIM, PLATE, (.400, .084), RIM, PLATE_TEXT)
+    parts += straps(parts, (0, 2.052, .246)) + plate(Vector((0, 2.052, .246)), False, (.400, .084), RIM)
     # The yellow shield at the tip of the nose, with a small painted hood over it.
     place = badges.spot(skin, FROM_TOP, (0, 2.090))
     parts += badges.ferrari_shield(place, .066, wide=.53)
     parts.append(badges.plate(place, badges.slab_of(.040, .006, y=.0365), PAINT, -.002, .006))
+
+
+def plate(at, back, size, edge):
+    """A number plate. Its characters count as lettering: from 16 m on a lone X was left of them."""
+    out = number_plate(at, back, TRIM, PLATE, size, edge, PLATE_TEXT)
+    return out[:-1] + badges.marked(2)(lambda: out[-1:])()
 
 
 def rear(parts, skin):
@@ -420,7 +489,7 @@ def rear(parts, skin):
         put = lambda prof, n, mat_: turned(prof, n, mat_, at, (0, -1, 0))
         right += [put([(-.012, .0800), (.008, .0800), (.012, .0770), (.008, .0715)], 24, TRIM), put([(.002, .0735), (.031, .0735), (.0365, .0705), (.0385, .0640), (.0385, .0335)], 24, m),
                   put([(.0380, .0350), (.0410, .0335), (.0410, .0310), (.0385, .0305)], 18, RIM if m == AMBER else TAIL), put([(.0380, .0315), (.0405, .0290), (.0415, .0150), (.0415, 0)], 18, eye)]
-        right += [put([(.0370, r + .0020), (.0398, r), (.0370, r - .0020)], 22, m) for r in (.045, .057)]
+        right += badges.marked(6)(lambda: [put([(.0370, r + .0020), (.0398, r), (.0370, r - .0020)], 22, m) for r in (.045, .057)])()       # nobody sees them from 16 m on
     # Paired pipes, cut off at a slant.
     for x in (.347, .417):
         pipe = [turned(prof, 16, m, (x, -2.018, .353), (0, -1, 0)) for prof, m in (([(-.250, .0315), (0, .0315), (.002, .0300), (-.002, .0280), (-.070, .0280)], CHROME), ([(-.068, .0285), (-.066, 0)], CABIN))]
@@ -442,7 +511,7 @@ def rear(parts, skin):
     parts += badges.shadowed(floor(.343, .6560), "quattrovalvole", .0135, .156, RIM, bold=.01, slant=.15, fine=1)
     parts += badges.ferrari_word(badges.spot(skin, FROM_TOP, (0, -1.797), True), .204, CHROME, 0, .003, .76)
     at = FROM_BACK.shoot(skin, (0, .705))[0]
-    parts += number_plate(at + Vector((0, dish(.705) - .004, 0)), True, TRIM, PLATE, (.500, .106), label=PLATE_TEXT)
+    parts += plate(at + Vector((0, dish(.705) - .004, 0)), True, (.500, .106), TRIM)
     # The silencer below, and what else is dark there.
     parts += [tube([(-.40, -1.76, .300), (-.36, -1.76, .300), (.36, -1.76, .300), (.40, -1.76, .300)], .066, PLASTIC, 12), box((0, -1.700, .330), (1.20, .16, .110), TRIM, .030, 2)]
 
@@ -475,7 +544,11 @@ def mirrors():
         o.data.transform(place)
     neck = turned([(-.010, .031), (.004, .031), (.008, .024), (.014, .029), (.020, .022), (.026, .027), (.032, .020), (.038, .025), (.044, .018), (.070, .018)], 14, TRIM, (.744, .520, .752), (.86, -.16, .42))
     badge = badges.Place(place @ Vector((-.006, .0538, -.012)), place.to_3x3() @ Vector((0, 1, 0)))
-    return both([shell_, glass, neck, badges.plate(badge, badges.slab_of(.013, .024), YELLOW, 0, .001), *badges.horse(badge, .013, TRIM, .0008, .0013)])
+    horse = badges.horse(badge, .013, TRIM, .0008, .0013)
+    for o in horse:
+        for m in o.data.attributes["badge"].data:
+            m.value = 2      # as small as a letter: from 16 m on it is left out like one
+    return both([shell_, glass, neck, badges.plate(badge, badges.slab_of(.013, .024), YELLOW, 0, .001), *horse])
 
 
 def open_cabin():
@@ -556,9 +629,9 @@ def traffic(level, lifted):
         blacken(hull, lambda c, n, z: c.z > 1.06 and -.46 < c.y < .125, TIRE)
     k = 2 if level == "far" else 1
     parts += [decal(hull, FROM_TOP, rounded(SCREEN, .05, k), GLASS, .008), decal(hull, FROM_BACK, rounded(BACKLIGHT, .05, k), GLASS, .008), decal(hull, FROM_FRONT, box_of(-.680, .680, .355, .535), TRIM),
-              *both([decal(hull, FROM_TOP, [(.214, -1.386), (.500, -1.386), (.440, -.80), (.214, -.80)], TRIM)]), decal(hull, FROM_TOP, box_of(-.355, .355, 1.686, 1.783), TRIM), decal(hull, FROM_BACK, box_of(-.25, .25, .652, .758), TRIM)]
+              *both([decal(hull, FROM_TOP, [(.214, -1.386), (.500, -1.386), (.440, -.80), (.214, -.80)], TIRE)]), decal(hull, FROM_TOP, box_of(-.355, .355, 1.686, 1.783), TIRE), decal(hull, FROM_BACK, box_of(-.25, .25, .652, .758), TRIM)]
     window = [(.310, .768), (.150, 1.030), (.612, .766)] if lifted else [(-.419, .800), (-.465, 1.045), (.135, 1.045), (.612, .766)]
-    right = [decal(hull, SIDE_R, window, GLASS), decal(hull, SIDE_R, [p[:2] for p in LOUVRE], TRIM), decal(hull, FROM_TOP, box_of(.462, .678, 1.485, 1.776), TRIM)]
+    right = [decal(hull, SIDE_R, window, GLASS), decal(hull, SIDE_R, [p[:2] for p in LOUVRE], TRIM), decal(hull, FROM_TOP, box_of(.462, .678, 1.485, 1.776), TIRE)]
     right += [decal(hull, SIDE_R, [p[:2] for p in (SCOOP[0], (-.500, .764), (-.540, .628), SCOOP[8])], TRIM), decal(hull, SIDE_R, [(-.82, .180), (.84, .180), (.84, SILL), (-.82, SILL)], TRIM)]
     n = 8 if level == "far" else 6
     for x, m in ((.494, TAIL), (.654, AMBER)):
@@ -575,6 +648,7 @@ def traffic(level, lifted):
     if lifted:
         # The seats stand a little behind the real ones, whose front they would shade.
         right += [box((.351, -.355, .815), (.440, .100, .110), ENAMEL), box((.351, -.380, .880), (.280, .110, .140), ENAMEL)] if level == "far" else [box((.351, -.370, .600), (.380, .070, .640), ENAMEL)]
+    right += UP[0].light([(.460, 1.778), (.674, 1.778), (.668, 1.975), (.460, 1.975)], .56, 1.915, [(*EYE, .077, True)], level)
     if WING:
         parts.append(loft([[Vector((x, y, z)) for y, z in ((-.750, h), (-.900, h - .022), (-.880, h - .040))] for x, h in ((-.525, 1.062), (-.42, 1.128), (.42, 1.128), (.525, 1.062))], TIRE))
     return parts + both(right) + [front, tail, box((0, -1.720, .320), (1.10, .16, .11), TRIM), box((0, 2.052, .246), (.40, .012, .084), TRIM)]
@@ -602,7 +676,8 @@ def export(name, lifted=False):
         # Without the roof the sky lights the seats. Their corners lie inside each other and know nothing of it.
         return .60 + .25 * smooth(.20, .80, p.z) if lifted and abs(p.x) < .66 and -.47 < p.y < .34 and p.z < .82 else 0
 
-    run(Spec(name, AXLE, RADIUS, TIRE_W, TRACK, LIP, lambda p: True, lift=.020, bright=bright, far_only=lambda level: traffic(level, lifted), disc=PLATE, far_glass=False), lambda: build(lifted))
+    run(Spec(name, AXLE, RADIUS, TIRE_W, TRACK, LIP, lambda p: True, lift=.020, bright=bright, far_only=lambda level: traffic(level, lifted), disc=PLATE, far_glass=False,
+             popup=(*HINGE, (EYE[0], FACE[2], EYE[1]))), lambda: build(lifted))
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ static var _night := -1.0
 static var _night_paris := false
 static var _night_fare := 0.0
 static var _car_meshes := {}     ## Model name -> part name -> mesh.
+static var _popups := {}         # model -> see popup_of
 static var _seated: Array[ArrayMesh] = []
 static var _riding: Array[ArrayMesh] = []
 static var _lying := {}                  ## The same at the wheel of a very low car: `recline` of its preset -> [mesh...].
@@ -200,6 +201,11 @@ static func set_fare(hour: float) -> void:
 			pair[0].set_shader_parameter("night_fare", fare)
 
 
+## How dark it is (TimeOfDay.night).
+static func night_now() -> float:
+	return maxf(_night, 0.0)
+
+
 static func set_night(night: float) -> void:
 	var is_paris := City.paris != null
 	if absf(night - _night) < 0.0005 and is_paris == _night_paris:
@@ -312,6 +318,13 @@ static func car_mesh(model: String, part: String) -> Mesh:
 	return _car_meshes[model][part]
 
 
+## The headlamps of a model that rise at night, or an empty array: where their hinge is, by how much they turn (rad), and where the lamp
+## on the right shines when it is up. In the axes of the model (tools/blender/popup.py).
+static func popup_of(model: String) -> Array:
+	_load_car(model)
+	return _popups.get(model, [])
+
+
 static func has_car_mesh(model: String, part: String) -> bool:
 	_load_car(model)
 	return (_car_meshes[model] as Dictionary).has(part)
@@ -330,8 +343,17 @@ static func _load_car(model: String) -> void:
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Vignette.arrays_of(model))
 				m.surface_set_material(1, car_material(model))
 			parts[String(mi.name)] = m
+		read_popup(model, scene)
 		scene.free()
 		_car_meshes[model] = parts
+
+
+static func read_popup(model: String, scene: Node) -> void:
+	var hinge := scene.find_child("popup", true, false) as Node3D
+	if hinge == null:
+		return
+	_popups[model] = [hinge.position, hinge.rotation.x, (scene.find_child("popup_lamp", true, false) as Node3D).position]
+	car_material(model).set_shader_parameter("popup", Vector3(hinge.position.y, hinge.position.z, hinge.rotation.x))
 
 
 static func _under_car_material() -> ShaderMaterial:

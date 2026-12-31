@@ -43,7 +43,8 @@ The numbers for driving in the preset are not the real ones: they are tuned so t
 - from the left and from the right (a filler cap, an exhaust or a badge is on one side only), from the front, from behind;
 - a front quarter and a rear quarter, from both sides if there are any: the car is symmetrical, so two quarters of the same corner give its depth;
 - from above, if there is one: where the foot of the windscreen bends and how wide the roof is shows nowhere else;
-- from close by: a headlamp, a tail lamp, the grille, a wheel, every badge, a door handle, the seats and the dashboard.
+- from close by: a headlamp, a tail lamp, the grille, a wheel, every badge, a door handle, the seats and the dashboard;
+- with headlamps that rise: two photos of them raised, from different sides, or their hinge is a guess of several centimetres.
 
 **Which ones to leave out.** Look at each for:
 
