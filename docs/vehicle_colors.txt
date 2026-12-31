@@ -349,15 +349,15 @@ paint|Rouge Masséna|AC423|8d2928|S|1975–1981|1||
 paint|Bleu Week-end|AC625|50869e|S|1975–1980|2||
 paint|Blanc Meije|AC088|e9e6d9|S|1975–1981|1||
 
-vehicle|Citroën Visa||1979–1984|Model references
+vehicle|Citroën Visa|visa|1981–1984 · Visa Club, with the face of March 1981|Model references
 photo|1983 Citroen Visa Club - left side.jpg|The photograph shows white paint with black trim. Other references show blue, beige, red and brown.
-notes|Visa I and II model chart. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
+notes|Visa I and II model chart. The game shows the second one: paints that ended in 1980 are out. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
 source|autoEncyclopédie, Citroën Visa colours and years|https://www.autoencyclopedie.com/coloris-citroen-visa
 paint|Blanc Meije|AC088|e9e6d9|S|1980–1984|1||
 paint|Beige Colorado|AC069|c6b38c|S|1980–1982|1||
 paint|Beige Daim|AC063|b7a080|S|1981–1982|1||
 paint|Beige Impala|EDY|b6a58a|S|1983–1984|1||
-paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1||
+paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1|first face only|
 paint|Beige Sloughi|GDH|b5a28a|M|1983|1||
 paint|Beige Sphinx|ECD|bab19b|M|1984|1||
 paint|Blanc Crémant|EWA|e6e1d4|S|1984|1||
@@ -365,11 +365,11 @@ paint|Bleu Argenté|AC658|9baeb9|M|1982|1||
 paint|Bleu Azurite|AC650|3b6499|S|1980–1981|1||
 paint|Bleu Camargue|AC635|87b1c9|S|1983|1||
 paint|Bleu Lagune|AC639|269ca9|S|1980–1981|1||
-paint|Bleu Myosotis|AC645|7ca2bf|S|1979–1980|1||
+paint|Bleu Myosotis|AC645|7ca2bf|S|1979–1980|1|first face only|
 paint|Bleu Régate|AC644|47728f|M|1979–1981|1||
 paint|Bleu Romantique|EPT|637f99|M|1983–1984|1||
 paint|Bleu Uzès|ELB|44678a|M|1984|1||
-paint|Brun Vésuve|AC438|75513c|S|1980|1||
+paint|Brun Vésuve|AC438|75513c|S|1980|1|first face only|
 paint|Brun Vison|EEZ|765b51|M|1984|1||
 paint|Cuivre Pargas|AC447|a66644|M|1982|1||
 paint|Cuivre Tammela|AC440|ab633f|M|1980–1982|1||
@@ -1206,7 +1206,7 @@ paint|Gris métallisé|616|b2b5b3|M|1978 model year, from April|1|Same shade as 
 paint|Vert Algue|976|638765|M|1978 model year, before April|1||
 paint|Vert Algue|977|638765|M|1978 model year, from April|1|Same shade as the code it replaced.|
 
-vehicle|Renault 14||1976–1983|Model references
+vehicle|Renault 14|renault14|1976–1983|Model references
 photo|1980 Renault 14 TL - front three-quarter.jpg|The photograph shows vivid red. The other references include bright green and a warm white.
 notes|French TL and GTL, 1976–83. Omit the TS-only black finish.
 source|R14 (1976 - 1983) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/r14-1976-1983/
@@ -1710,6 +1710,35 @@ paint|Gris Alpaga|FA|aea99a|M|1976|1||
 paint|Gris Futura|KD|b8bcc1|M|1979|1||
 paint|Gris Onagre|397|525659|M|1977|1||
 paint|Noir Onyx||242527|S|1975–1979|1||
+
+vehicle|Talbot 1510 GLS|talbot1510,talbot1510_taxi|1510 GLS and GL taxi · 1980–1982|Dated paint chart and references
+photo|Talbot 1510 GLS - front three-quarter - later grille.jpg|The photograph shows a GLS in a pale gold, close to Beige Gold. The GL among the references is silver.
+notes|The hexes are read off the chips in the Standox chart, the metallic ones drawn 13% darker, because the chart shows them close to the glare (its Gris Futura is nearly white). The chart gives a year and no model, except for the paints of Matra and of the Samba, which are left out here. Vert Tasmanie, Brun Mascareigne and Beige Gold are named for the 1510 by Les Autos de Phil. The model in the game wears the black bumpers and the T grille of 1981, the taxi the TALBOT letters of 1980.
+source|Standox, Classic Color Documentation, Talbot France paint codes and years|https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf
+source|Les Autos de Phil, 1510 launch range with three named colours|https://lesautosdephil.com/2023/07/01/simca-1307-1308-1309-talbot-1510-solara-un-depart-en-fanfare-une-arrivee-bien-triste/
+paint|Blanc Ibiza|551|e8e7e0|S|1980|1||
+paint|Jaune Camargue|954|efe3b8|S|1980|1||
+paint|Beige Afghan|865|c8b9a8|S|1980|1||
+paint|Vert Amazone|866|43655b|S|1980|1||
+paint|Rouge Vallelunga|RP|c9241f|S|1979|1||
+paint|Bleu Baltique|958|21314b|S|1981|1||
+paint|Brun Colombie|961|2a211e|S|1981|1||
+paint|Beige Panama|WQ|e4ddd0|S|1982|1||
+paint|Gris Futura|KD|b8bcc1|M|1979–1980|1||
+paint|Beige Gold|959|b2977d|M|1981|1||
+paint|Beige Cachemire|HB|967f60|M|1979–1980|1||
+paint|Vert Tasmanie|HA|b4b685|M|1979–1980|1||
+paint|Brun Mascareigne|DD|7c3a25|M|1979–1982|1||
+paint|Rouge Syracuse|RG|87262e|M|1979–1983|1||
+paint|Bleu Pacifique|597|2f5a85|M|1979–1981|1||
+paint|Bleu Erevan|855|566884|M|1979|1||
+paint|Bleu Antilles|679|569abf|M|1981–1982|1||
+paint|Gris Renard|881|61687a|M|1980|1||
+paint|Gris Lunaire|KR|5f6273|M|1982|1||
+paint|Vert Chevreuse|8079|606668|M|1982|1||
+paint|Brun Tibétain|FG|94877f|M|1982|1||
+paint|Vert foncé|HC|192826|S|1979|1|The chart does not say which model wore it, and no photograph of a 1510 shows it.|
+paint|Orange|674|f3632b|S|1981|1|A paint without a name of its own, not known from a 1510.|
 
 vehicle|Talbot Horizon|horizon|Horizon GL · 1982|Model references
 photo|1982 Talbot Horizon - elevated front left.jpg|The photograph shows a red car. Others include blue, silver, yellow and dark brown.

@@ -1304,7 +1304,8 @@ func _test_commands() -> void:
 		if got.is_empty() or got[0] != expected[typed]:
 			wrong[typed] = got.slice(0, 3)
 	check(wrong.is_empty(), "a few letters find a vehicle, without accents and in any order %s" % wrong)
-	check(labels.call("voiture citroen").size() == 5 and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
+	var citroens := VehicleFactory.DISPLAY_NAMES.values().filter(func(l: String) -> bool: return l.begins_with("Citroën")).size()
+	check(citroens > 5 and labels.call("voiture citroen").size() == citroens and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
 	var lost := all.filter(func(l: String) -> bool: return labels.call("voiture " + l)[0] != l)
 	check(lost.is_empty(), "a completed line suggests its own vehicle first %s" % [lost])
 
@@ -5096,7 +5097,11 @@ func _check_zip(tr: ParisTraffic) -> void:
 	var there := 0
 	var slow := 0
 	for d: ParisDriver in tr.drivers:
-		if r.lane_fast[r.turn_from[(d.pending[0] as ParisDriver.Way).turn] if not d.pending.is_empty() else d.lane] > 0 and tr.gap_ahead_driver(d) == INF:
+		var lane: int = r.turn_from[(d.pending[0] as ParisDriver.Way).turn] if not d.pending.is_empty() else d.lane
+		var arm := r.lane_to[lane]
+		var node := r.arm_node[arm]
+		var red := r.node_lights[node] == ParisRoads.LIGHTS and r.light(node, r.arm_phase[arm], tr.time) == ParisRoads.RED      # whoever comes to one starts slower, on purpose
+		if r.lane_fast[lane] > 0 and not red and tr.gap_ahead_driver(d) == INF:
 			there += 1
 			slow += int(d.speed < minf(d.cruise, d._speed_limit_ahead()) - 0.1)
 	check(there > 10 and slow == 0, "new cars on the ring road are up to speed from the start (%d of %d are not)" % [slow, there])
@@ -7365,7 +7370,7 @@ func _test_distribution() -> void:
 	for profile: String in ["affluent", "historic", "popular"]:
 		var moving := 0.0
 		var parked := 0.0
-		for kind: String in ["peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]:
+		for kind: String in ["peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi"]:
 			moving += CarDistribution.shares_for(profile, "traffic")[kind]
 			parked += CarDistribution.shares_for(profile, "parking")[kind]
 		check(moving > 0.02 and moving < 0.08 and parked == 0.0, "%.1f%% of the traffic are taxis, and none is parked (%s)" % [moving * 100.0, profile])
