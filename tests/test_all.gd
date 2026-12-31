@@ -2036,7 +2036,7 @@ func _test_paris() -> void:
 	check(buses.size() >= 8 and astray <= 3, "buses are on their way (%d), where they fit (%d times elsewhere)" % [buses.size(), astray])
 	check(touching.size() <= 2, "they touch hardly anything (%s)" % [touching])
 	check(long.size() >= 3 and adrift == 0, "the rear part of an articulated bus stays on its joint and on the road (%d buses, %d times elsewhere)" % [long.size(), adrift])
-	_check_patches(game.traffic)
+	await _check_patches(game.traffic)
 	check(held > 0 and let_go == 0, "and keep a junction until their tail is out (%d times, %d too early)" % [held, let_go])
 	game.traffic.bus_share = ParisTraffic.BUSES
 	game.traffic.long_share = ParisTraffic.LONG
@@ -2102,7 +2102,13 @@ func _check_siren_in_paris(game: Node) -> void:
 
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
-	var on_rails := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+	# There are only a few of them, and now and then all are so close to the player that they have bodies: drive on until one is not.
+	var on_rails := []
+	for i in 40:
+		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+		if not on_rails.is_empty():
+			break
+		await frames(60)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
 		return
