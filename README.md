@@ -1654,6 +1654,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Its tail lamps are three tiers with fields that run through all of them. The white field lights up with nothing: there is a plain reflector behind it.
 - **Ford Taunus 1.6 GL.** The saloon of 1976 with four doors ([picture](docs/screenshots/124-ford-taunus.jpg)), measured in nine photos of six cars. The Cortina Mk IV has the same body and lent three of them.
   - Its lamps and its grille lie on an even plane of their own (`panel` in `taunus.py`): the lip of the bonnet stands 1 cm over them, and laid on the skin the upper half of the orange lamps sank behind their black seal.
+  - The front edge of its boot lid follows the foot of the rear window (`edge` and `foot`), and each of its corners is cut off straight, with a small triangle of fixed metal before it.
   - The slots in the rear pillars are the rear faces of three ribs, so they are dark from behind and hardly to be seen from the side. In the version for the far distance they are left out: as a dark field they made another car of it.
 - **Opel Manta B Berlinetta.** The 1.9 S coupé of 1978 with its black vinyl roof ([picture](docs/screenshots/125-opel-manta-b.jpg)), measured in ten photos.
   - Bonnet and boot lid lie on a nose and a tail that lean, so their heights are given where they really are, and `solved` looks for the place on the skin that ends up there.
@@ -1698,7 +1699,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
 | Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
-| Ford Taunus 1.6 GL | 64,387 | 22,268 | 2,942 | 1,690 | 8.0 s | 151 km/h |
+| Ford Taunus 1.6 GL | 66,489 | 22,738 | 2,999 | 1,680 | 8.0 s | 151 km/h |
 | Opel Manta B Berlinetta | 62,635 | 18,863 | 2,969 | 1,689 | 7.5 s | 168 km/h |
 | Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
 | Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |

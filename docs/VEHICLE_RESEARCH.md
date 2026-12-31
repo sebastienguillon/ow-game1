@@ -127,6 +127,10 @@ Each of these has happened, most of them more than once. Check every line by loo
 
 - **Shape:** boxy or puffy; a flat bonnet; panels that look pinched from behind or above (look in dark paint: `quarter-navy`, `above-navy`, `aboveb-navy`); lost creases (look at a ledge or a fold in sun and in shade); arches too large or of the wrong shape; folds at the corners of nose and tail.
 - **Windows:** the front edge of the side window not parallel to the windscreen; rubber too thick (it is 2 to 3 cm); glass that floats or sinks; dark patches (holes in the glass); round corners where they are square; the body showing through the lower part of the screen.
+  A side photo taken slightly from behind shows the middle of a bowed rear window too far back: the foot of the Taunus's bowed by 23 cm instead of 15 that way, and looked round. Take the bow from two photos from behind, one of them high up. The seal is centred on the outline of the
+  glass, so its outer edge lies half a rubber further out: keep the crease at the foot of a window clear of that, or the rubber sinks into the metal.
+- **The ends of a joint:** follow the edge of the boot lid and of the bonnet right into their corners. The Taunus's lid has its front corners cut off, which only a close photo of the rear pillar showed. A joint that crosses the facets of the skin at a flat angle wavers: lay it on
+  a fine sheet of its own at the same height (`boot_lid` in `taunus.py`).
 - **Black parts** that shine light grey (upward faces need `TIRE`, not `TRIM`), painted hollows that came out black (`bright`), black panels that are painted on the real car.
 - **Lamps:** outline, size, slope, depth; the bowl at least 1 cm behind the glass; flutes pale and fine, never black and white stripes; colours of each field in the right share. Look from 0.5 m, 1.4 m and 4 m, by day and at night. Headlamps are yellow in the game, by themselves.
   `AMBER`, `TAIL`, `HEAD` and `LAMP` light up: never for a badge, a stripe or a reflector.
