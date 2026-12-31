@@ -18,7 +18,10 @@ const WHEELS := 4
 const OVERSTEP := 1.2           ## At full lock the front tires go this far past their best angle: the car pushes wide and one hears it.
 const REAR_SLIP := 0.85         ## The rear tires answer sooner than the front ones, or no car would run straight.
 const SLOWEST := 4.0            ## Below this speed (m/s) a tire's angle means little: it only resists going sideways.
-const HIRED := 2.0              ## Added to the state of the lamps when a taxi has a passenger (car.gdshader).
+enum Lamps { AUTO, ON, OFF }    ## Where the switch of the lamps stands: they come on by themselves in the dark, or always, or never.
+const SWITCHED := 0.0625        ## Added to the state of the lamps for ON, and twice for OFF (car.gdshader).
+const DARK := 0.35              ## From here on (TimeOfDay.night) the lamps of the player's car light up the street.
+const HIRED := 2.0              ## Added when a taxi has a passenger.
 const ON_CALL := 4.0            ## Added while the beacons of a fire engine turn.
 const RISE_STEPS := 60          ## Headlamps that rise do so in this many steps, each of which adds LIFTED (car.gdshader).
 const LIFTED := 8.0
@@ -89,6 +92,7 @@ var hired := false              ## A taxi with a passenger: the lamp of the fare
 var pops_up := false            ## Its headlamps rise at night...
 var rise := 0.0                 ## ...and this is how far they are up (0 to 1).
 var on_call := false            ## A fire engine with its beacons and its two-tone horn on.
+var lamp_switch := Lamps.AUTO   ## Only the player turns it. It stays with the car until somebody else drives it.
 var occupied := false           ## The player is driving.
 var claimed := false            ## The player is getting in or out: nobody may put the car away.
 var changing := false:          ## The same, as long as a BoardingAct draws whoever would sit at the wheel.
@@ -502,9 +506,25 @@ func _move_lamps(delta: float) -> void:
 		_left_time = LINGER
 	else:
 		_left_time += delta
-	var dark := Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04)
-	var to := 1.0 if dark and _left_time < LINGER and (rise > 0.0 or _left_time == 0.0) else 0.0
+	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04))
+	var to := 1.0 if wanted and _left_time < LINGER and (rise > 0.0 or _left_time == 0.0) else 0.0
 	rise = to if delta == 0.0 else move_toward(rise, to, delta / RISE_TIME)
+
+
+## Whether the lamps of a car that somebody drives shine.
+func lamps_lit() -> bool:
+	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > DARK)
+
+
+## Turns the switch to its next position. The first turn always changes what one sees: off at night, on by day. Then come the other one, and the lamps that see to themselves.
+func turn_lamp_switch() -> void:
+	var first := Lamps.OFF if Look.night_now() > DARK else Lamps.ON
+	if lamp_switch == Lamps.AUTO:
+		lamp_switch = first
+	elif lamp_switch == first:
+		lamp_switch = Lamps.ON if first == Lamps.OFF else Lamps.OFF
+	else:
+		lamp_switch = Lamps.AUTO
 
 
 ## For a car that comes from the rails, where its headlamps are up or not: nobody may see them move.
@@ -524,12 +544,14 @@ func seat(look: int) -> void:
 	Person.dye(occupant, look)
 
 
-## Updates headlamp/taillamp shader state immediately (0.0 = parked/off, 0.5 = running, 1.0 = braking, HIRED more with a passenger,
+## Updates headlamp/taillamp shader state immediately (0.0 = parked/off, 0.5 = running, 1.0 = braking, SWITCHED more once or twice if the player has turned the switch, HIRED more with a passenger,
 ## ON_CALL more while the beacons turn, and LIFTED more for every step that its headlamps have risen).
 func refresh_lights() -> void:
 	var active := occupied or controller != null
 	var is_braking := active and (braking or (handbrake and absf(forward_speed) > 1.0))
 	var lit := 1.0 if is_braking else (0.5 if active else 0.0)
+	if active:
+		lit += SWITCHED * lamp_switch
 	if hired:
 		lit += HIRED
 	if on_call:

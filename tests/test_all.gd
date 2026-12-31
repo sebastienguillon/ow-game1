@@ -389,6 +389,14 @@ func _check_popups(v: Vehicle) -> void:
 	v.occupied = true
 	v.settle_lamps()
 	check(v.rise == 1.0, "a car that comes from the rails at night has them up at once")
+	# The switch raises them by day and lowers them at night.
+	var switched: Array[float] = []
+	for turn: Array in [[1.0, Vehicle.Lamps.OFF], [0.0, Vehicle.Lamps.ON], [0.0, Vehicle.Lamps.AUTO]]:
+		Look.set_night(turn[0])
+		v.lamp_switch = turn[1]
+		await frames(roundi(Vehicle.RISE_TIME * 70.0))
+		switched.append(v.rise)
+	check(switched == [0.0, 1.0, 0.0], "switched off they go down at night, switched on they rise by day (%s)" % [switched])
 	v.occupied = false
 	v.settle_lamps()
 	Look.set_night(night)
@@ -1191,6 +1199,7 @@ func _test_game() -> void:
 		n += 1
 	Input.action_release("brake")
 	await _check_camera(game)
+	await _check_lamp_switch(game)
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
@@ -1732,6 +1741,54 @@ func _check_flight(game: Node) -> void:
 
 
 ## The view from the car, with the car standing still.
+## E turns the switch of the lamps. The first turn always changes what one sees, by day and at night.
+func _check_lamp_switch(game: Node) -> void:
+	var v: Vehicle = game.vehicle
+	var hour: float = game.tod.hour
+	var text := {"Phares automatiques": "auto", "Phares allumés": "on", "Phares éteints": "off"}
+	var turns := {}
+	for at: float in [12.0, 23.0]:
+		game.tod.hour = at
+		game.tod.apply()
+		await frames(3)
+		var seen := []
+		for i in 4:
+			if i > 0:
+				await _tap(KEY_E)
+				await frames(2)
+			var shines: bool = game._headlights != null and game._headlights.visible
+			seen.append("%s%s" % ["" if i == 0 else String(text.get(game.hud.prompt_label.text, "?")) + " ", "lit" if shines else "dark"])
+		turns[at] = seen
+	check(turns[12.0] == ["dark", "on lit", "off dark", "auto dark"], "by day E switches the lamps on, off, and back to automatic (%s)" % [turns[12.0]])
+	check(turns[23.0] == ["lit", "off dark", "on lit", "auto lit"], "at night it switches them off first (%s)" % [turns[23.0]])
+	await _tap(KEY_E)
+	game._toggle_vehicle()
+	await frames(5)
+	await _tap(KEY_E)
+	var parked: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w
+	game._enter_vehicle(v)
+	await frames(5)
+	check(parked == 0.0 and v.lamp_switch == Vehicle.Lamps.OFF and not game._headlights.visible, "the switch stays as it was while the player is out of the car, and E does nothing on foot")
+	v.lamp_switch = Vehicle.Lamps.AUTO
+	game.tod.hour = hour
+	game.tod.apply()
+	var lent: Vehicle = game.traffic.borrow_vehicle("fiesta", Color.WHITE)
+	lent.lamp_switch = Vehicle.Lamps.OFF
+	game.traffic.return_vehicle(lent)
+	var driven: AIDriver = null
+	for ai: AIDriver in game.traffic.drivers:
+		if ai.vehicle != null and ai.vehicle != v:
+			driven = ai
+			break
+	if driven != null:
+		var theirs := driven.vehicle
+		driven.leave_wheel()
+		theirs.lamp_switch = Vehicle.Lamps.OFF
+		driven.take_wheel(theirs)
+		check(theirs.lamp_switch == Vehicle.Lamps.AUTO, "drivers of the traffic never drive in the dark")
+	check(driven != null and lent.lamp_switch == Vehicle.Lamps.AUTO, "and a car that comes back from the pool is as good as new")
+
+
 func _check_camera(game: Node) -> void:
 	var v: Vehicle = game.vehicle
 	var rig: CameraRig = game.rig
@@ -1979,7 +2036,7 @@ func _test_paris() -> void:
 	check(buses.size() >= 8 and astray <= 3, "buses are on their way (%d), where they fit (%d times elsewhere)" % [buses.size(), astray])
 	check(touching.size() <= 2, "they touch hardly anything (%s)" % [touching])
 	check(long.size() >= 3 and adrift == 0, "the rear part of an articulated bus stays on its joint and on the road (%d buses, %d times elsewhere)" % [long.size(), adrift])
-	_check_patches(game.traffic)
+	await _check_patches(game.traffic)
 	check(held > 0 and let_go == 0, "and keep a junction until their tail is out (%d times, %d too early)" % [held, let_go])
 	game.traffic.bus_share = ParisTraffic.BUSES
 	game.traffic.long_share = ParisTraffic.LONG
@@ -2045,7 +2102,13 @@ func _check_siren_in_paris(game: Node) -> void:
 
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
-	var on_rails := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+	# There are only a few of them, and now and then all are so close to the player that they have bodies: drive on until one is not.
+	var on_rails := []
+	for i in 40:
+		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+		if not on_rails.is_empty():
+			break
+		await frames(60)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
 		return
@@ -7026,8 +7089,29 @@ func _test_distribution() -> void:
 	var look_after: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
 	check(is_equal_approx(look_after.w, 0.0), "exited parked vehicle turns lights off again (a=%.2f)" % look_after.w)
 	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
-	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
+	check(car_shader.contains("lights_on = driven * (chosen < 0.5 ? night : 2.0 - chosen)"),
 		"car.gdshader gates headlamp/taillamp emission on lights_on")
+	# The shader reads the switch out of the same number, whatever else is in there.
+	var read := []
+	v.occupied = true
+	for way: int in [Vehicle.Lamps.AUTO, Vehicle.Lamps.ON, Vehicle.Lamps.OFF]:
+		v.lamp_switch = way as Vehicle.Lamps
+		for more: float in [0.0, Vehicle.HIRED, Vehicle.ON_CALL, Vehicle.LIFTED * Vehicle.RISE_STEPS]:
+			for brakes: bool in [false, true]:
+				v.braking = brakes
+				v.refresh_lights()
+				var a: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w + more
+				a -= floorf(a * 0.125 + 0.001) * 8.0
+				a -= 4.0 if a >= 3.5 else 0.0
+				a -= 2.0 if a >= 1.5 else 0.0
+				if roundi(fposmod(a * 2.0, 1.0) * 8.0) != way or (a >= 0.75) != brakes or a < 0.25:
+					read.append([way, more, brakes])
+	check(read.is_empty(), "the shader can tell how the player has switched the lamps, with a passenger, beacons and lamps that rise too (%s)" % [read])
+	v.lamp_switch = Vehicle.Lamps.OFF
+	v.occupied = false
+	v.braking = false
+	v.refresh_lights()
+	check((v.body_mesh.get_instance_shader_parameter("look") as Vector4).w == 0.0, "parked it hears nothing of the switch")
 	var number := RegEx.create_from_string("RISE_AT = vec2\\(([\\d.]+), ([\\d.]+)\\)").search(car_shader)
 	check(car_shader.contains("RISE_STEPS = %d.0;" % Vehicle.RISE_STEPS) and number != null
 			and number.get_string(1).to_float() < Vehicle.LAMPS_UP and number.get_string(2).to_float() > Vehicle.LAMPS_UP,
