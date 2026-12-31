@@ -1,10 +1,10 @@
 class_name UnderStation
-## The stations of line 6 below the ground, from the stairs in the sidewalk down to the platforms: corridors, a hall with its ticket office and gates, stairs, and the vault with the two platforms.
-## What they looked like in 1984 is in the research folder (Metro/Stations below ground of line 6). Nobody publishes plans or heights, so the ways inside are invented: they lead from the stairs
-## that are there in the street to the platforms as directly as they can.
+## The stations below the ground, from the stairs in the sidewalk down to the platforms: corridors, a hall with its ticket office and gates, stairs, and the vault with the two platforms.
+## What they looked like in 1984 is in the research folder (Metro/Stations below ground of line 6).
 ##
-## PLAN has a line for each. Lengths count along RailPen's axes, x towards the end where the hall is. `Layout` is what comes out of that, in the city: worked out once, when the map is opened.
+## Where the rooms and corridors lie comes from rails.bin: tools/paris/stations.py plans them, clear of all that is down there. `Layout` is what comes out of that, in the city, when the map is opened (`open`).
 ## RailTunnel has all of it built on worker threads when the player comes near (`draw_ways`, `draw_platforms`). Nothing of it is in the chunks but the open gate at the foot of the stairs (`open_gates`).
+## Lengths count along RailPen's axes, x towards the end where the hall is.
 
 const LONG := RailStation.LONG
 const EDGE := RailStation.EDGE
@@ -13,60 +13,21 @@ const LEVEL := RailStation.LEVEL
 const SPRING := 3.46                      ## Of a station's vault: here its walls end,
 const CROWN := 5.55                       ## and this is its middle.
 const VAULT := 16                         ## Pieces of it.
-const SLOPE := 0.5                        ## Of all stairs.
 const GATE_HIGH := 2.2                    ## The opening at the foot of the stairs from the street (metro_entrances.py).
-const STAIRS_AT := 5.75                   ## The middle of the door at the end of a platform,
-const STAIRS_HALF := 1.28                 ## and half its width.
-const ABOVE := 5.1                        ## The floor of a room over the tunnel, above the rails.
-const HIGH := 2.62                        ## Of a room,
-const LOWEST := 2.25                      ## and of one that lies right below the street,
-const FOOT := 0.6                         ## So high above the foot of the stairs the side walls of their shaft begin at its other end (share of the whole height).
-const COVER := 0.35                       ## which begins so far above its ceiling at least.
+const STAIRS_AT := 5.75                   ## The middle of the door at the end of a platform.
+const HIGH := 2.62                        ## Of a room.
+const FOOT := 0.6                         ## So high above the foot of the stairs the side walls of their shaft begin at its other end (share of the whole height; stations.py has it, too).
 const STRIP := Vector2(4.45, 3.62)        ## The tubes hang over the edge of the platform: how far from the middle of the line, and how high.
 const SEATS: Array[float] = [-2.0, -1.0, 0.0, 1.0, 2.0]
 const FOOTPATH := 24.0                    ## The next one may be so far from the stairs in the street (m).
+const OFFICE := 2.35                      ## A door in the wall at the end may be no closer to the wall with the ticket office (m).
 const LAMPS := 4.5                        ## From one lamp of a corridor to the next (m).
 const POSTERS := 5.2                      ## The same for posters.
 const LIGHT := Color(1.0, 0.96, 0.84)
 
-## Walls of a room: at its end with the larger x and with the smaller one, on its left and on its right.
+## Walls of a room: at its end with the larger x and with the smaller one, on its left and on its right. The room called "hall" has the gates: one comes from the street on the side of its FAR end and leaves on that of its NEAR end.
 enum { FAR, NEAR, LEFT, RIGHT }
-
-## For each station: `way`, the end where the hall is (1: towards Nation). `rooms`: the middle (x, z), by how much it is turned (degrees, from the way of x to that of z), half its length, half its
-## width, and how high the floor lies above the rails (left out: as high as the foot of the stairs from the street), and how high the room is. The one called "hall" has the gates: one comes from the street on the side of its
-## FAR end and leaves on that of its NEAR end. `ways`: from where to where, half the width, and points in between (x, z), or (x, height, z) for all of them where one flight of stairs won't do. A place is
-## ["street", number of the stairs], [room, wall, place along it from its middle], or ["platform", side, x] for a door in the side wall. Without a place along the wall, the way goes straight there.
-## `along`: the way (its number) to whose stairs people walk along the railing. `straight`: where the stairs in the street are far away from a line that bends, x counts along the straight line through the middle of the station instead.
-## Every station has a room "fork" over the tunnel, with stairs from there to the end of each platform, unless `side` is set.
-const PLAN := {
-	"Charles de Gaulle-Étoile": {"way": 1.0, "along": 1, "rooms": {"hall": [94.4, 0.0, 0.0, 6.5, 6.2, 6.6, 2.5]},
-		"ways": [[["street", 2], ["hall", RIGHT, 3.6], 1.70, Vector2(95.5, -40.0), Vector2(98.0, -22.0)], [["street", 8], ["hall", LEFT, 3.6], 1.70, Vector2(98.0, 64.0)], [["hall", LEFT, -4.0], ["fork", LEFT, 0.0], 1.60, Vector2(90.4, 9.0), Vector2(49.75, 9.0)]]},
-	"Kléber": {"way": -1.0, "rooms": {"hall": [67.0, 0.0, 0.0, 6.5, 6.2, 5.3]},
-		"ways": [[["street", 0], ["hall", RIGHT, 3.4], 1.50, Vector2(70.4, -9.2)], [["street", 1], ["hall", LEFT, 3.4], 1.50, Vector2(70.4, 9.2)], [["hall", NEAR, 0.0], ["fork", FAR, 0.0], 1.60]]},
-	"Boissière": {"way": -1.0, "rooms": {"hall": [21.0, 12.5, 180.0, 6.0, 4.3]}, "ways": [[["street", 0], ["hall", FAR], 1.55], [["hall", NEAR, 0.0], ["fork", LEFT, 0.0], 1.60, Vector2(49.75, 12.5)]]},
-	"Trocadéro": {"way": 1.0, "rooms": {"hall": [95.0, 0.0, 0.0, 6.5, 6.2, 5.6]},
-		"ways": [[["street", 1], ["hall", FAR, 0.0], 1.60], [["street", 0], ["hall", RIGHT, 3.4], 1.50, Vector2(65.0, -61.5), Vector2(61.0, -57.0), Vector2(61.0, -22.0), Vector2(70.0, -12.0), Vector2(98.4, -12.0)],
-			[["hall", NEAR, 0.0], ["fork", FAR, 0.0], 1.60]]},
-	"Pasteur": {"way": -1.0, "rooms": {"hall": [63.0, -1.0, 0.0, 6.2, 6.0, 5.3]}, "ways": [[["street", 0], ["hall", FAR], 1.70], [["hall", NEAR, 1.0], ["fork", FAR, 0.0], 1.60]]},
-	"Montparnasse-Bienvenüe": {"way": -1.0, "rooms": {"hall": [53.4, 38.0, 90.0, 6.0, 5.0]}, "ways": [[["street", 0], ["hall", FAR], 1.70], [["hall", NEAR, 0.0], ["fork", LEFT, 0.0], 1.60, Vector2(49.75, 24.0)]]},
-	"Edgar Quinet": {"way": -1.0, "rooms": {"hall": [99.5, 0.0, 0.0, 6.5, 6.2]}, "ways": [[["street", 0], ["hall", FAR], 1.70], [["hall", NEAR, 0.0], ["fork", FAR, 0.0], 1.60]]},
-	"Raspail": {"way": 1.0, "rooms": {"hall": [15.0, -13.3, 180.0, 6.5, 5.0]}, "ways": [[["street", 0], ["hall", FAR], 1.90], [["hall", NEAR, 0.0], ["fork", RIGHT, 0.0], 1.60, Vector2(35.0, -13.3), Vector2(49.75, -13.3)]]},
-	"Denfert-Rochereau": {"way": -1.0, "straight": true, "rooms": {"hall": [36.0, -33.0, 180.0, 6.5, 5.6, 5.4]},
-		"ways": [[["street", 2], ["hall", FAR, 0.0], 1.50, Vector2(-22.9, -126.1), Vector2(-18.8, -129.0), Vector2(-14.5, -126.0), Vector2(-10.5, -112.0), Vector2(0.0, -88.0), Vector2(6.0, -66.0), Vector2(13.0, -45.0), Vector2(20.0, -33.0)],
-			[["hall", NEAR, 0.0], ["fork", RIGHT, 0.0], 1.60, Vector2(54.5, -33.0), Vector2(56.0, -16.0)]]},
-	"Place d'Italie": {"way": -1.0, "rooms": {"hall": [69.5, -3.5, 180.0, 6.5, 5.0], "fork": [49.55, 0.0, 0.0, 2.65, 7.2, ABOVE, 2.25]}, "ways": [[["street", 2], ["hall", FAR], 1.70], [["hall", RIGHT, -3.6], ["fork", LEFT, 0.0], 1.60, Vector2(73.1, 10.0), Vector2(49.75, 10.0)]]},
-	"Bercy": {"way": 1.0, "side": true, "rooms": {"hall": [23.5, -16.0, 180.0, 6.5, 6.4]},
-		"ways": [[["street", 1], ["hall", FAR, 2.0], 1.60], [["street", 0], ["hall", FAR, -4.6], 1.45, Vector2(-15.0, -11.2)], [["hall", RIGHT, -3.5], ["platform", -1.0, 27.0], 1.45],
-			[["hall", NEAR, 2.0], ["platform", 1.0, 31.0], 1.45, Vector3(31.5, 1.74, -18.0), Vector3(41.4, -3.2, -18.0), Vector3(43.5, -3.2, -18.0), Vector3(43.5, -3.2, 10.8), Vector3(41.4, -3.2, 10.8), Vector3(33.1, 0.91, 10.8), Vector3(31.0, 0.91, 10.8)]]},
-	"Dugommier": {"way": -1.0, "rooms": {"hall": [22.0, 6.0, 180.0, 6.5, 5.6, 6.1]}, "ways": [[["street", 0], ["hall", FAR], 1.80], [["hall", NEAR, 3.8], ["fork", NEAR, 0.0], 1.60, Vector2(34.0, 0.0)]]},
-	"Daumesnil": {"way": 1.0, "rooms": {"hall": [74.6, -27.0, 161.0, 6.5, 5.5]},
-		"ways": [[["street", 3], ["hall", FAR], 2.0], [["hall", RIGHT, -3.6], ["fork", FAR, 0.0], 1.60, Vector2(82.5, -15.1), Vector2(76.0, -8.0), Vector2(64.0, -1.5)]]},
-	"Picpus": {"way": 1.0, "rooms": {"hall": [14.5, 13.4, 180.0, 6.0, 4.3]}, "ways": [[["street", 0], ["hall", FAR], 1.55], [["hall", NEAR, 0.0], ["fork", LEFT, 0.0], 1.60, Vector2(49.75, 13.4)]]},
-	"Nation": {"way": -1.0, "rooms": {"hall": [59.4, -14.9, 197.0, 6.5, 5.5]},
-		"ways": [[["street", 3], ["hall", FAR], 1.70], [["hall", RIGHT, -3.6], ["fork", FAR, 0.0], 1.60, Vector2(59.8, -4.0), Vector2(56.5, 0.0)]]},
-}
-const FORK := [49.75, 0.0, 0.0, 2.85, 7.2, ABOVE]
-const FROM_FORK := [[["fork", NEAR, STAIRS_AT], ["platform", 1.0], STAIRS_HALF], [["fork", NEAR, -STAIRS_AT], ["platform", -1.0], STAIRS_HALF]]
+enum { STREET = -1, PLATFORM = -2 }       ## Where a way can end but at a room (Plan.row in stations.py).
 
 ## What the platforms looked like in 1984 (the notes in the research folder say how one knows). `wall`, `vault`, `ends` (and `front`, the end with the ways in, if that is another): colour and part of
 ## under.gdshader. `mouth`: the stairs down to the platforms. `lamps`: the casing of the tubes, `strip`: half its width and its height. `seats`: the colour of the shells, or `slats`: of wood.
@@ -153,6 +114,7 @@ class Layout:
 	var station := 0
 	var title := ""
 	var way := 1.0
+	var beside := -1                      ## To these stairs (in the order of `doors`) people walk along the railing.
 	var middle := Vector3.ZERO
 	var rooms := {}
 	var ways: Array[Way] = []
@@ -190,12 +152,22 @@ static func all(line: RailLine) -> Array:
 ## Opens the stations of a line that have a plan. When the map is opened.
 static func open(line: RailLine) -> void:
 	_layouts[line.name] = {}
-	if line.name != "6":
-		return
-	for i in line.stations.size():
-		if PLAN.has(line.stations[i]) and line.station_open[i] == 0:
-			_layouts[line.name][i] = _lay_out(line, i)
-			line.station_open[i] = 2
+	var at := 0
+	var room := 0
+	while at < line.plans.size():
+		var out := Layout.new()
+		out.line = line
+		out.station = int(line.plans[at])
+		out.title = line.stations[out.station]
+		out.way = line.plans[at + 1]
+		out.beside = int(line.plans[at + 2])
+		out.middle = line.at(line.station_at[out.station], 0.0)
+		var titles := line.rooms.slice(room, room + int(line.plans[at + 3]))
+		room += titles.size()
+		at = _lay_out(out, titles, int(line.plans[at + 4]), line.plans, at + 5)
+		if line.station_open[out.station] == 0:
+			_layouts[line.name][out.station] = out
+			line.station_open[out.station] = 2
 
 
 static func look_of(title: String) -> Dictionary:
@@ -209,92 +181,59 @@ static func look_of(title: String) -> Dictionary:
 
 
 static func pen(line: RailLine, station: int, shift: Vector3) -> RailPen:
-	return RailPen.new(line, line.station_at[station], PLAN[line.stations[station]]["way"], shift)
+	return RailPen.new(line, line.station_at[station], layout(line, station).way, shift)
 
 
 # --- Where everything lies -----------------------------------------------------------------------
 
-static func _lay_out(line: RailLine, station: int) -> Layout:
-	var out := Layout.new()
-	var plan: Dictionary = PLAN[line.stations[station]]
-	out.line = line
-	out.station = station
-	out.title = line.stations[station]
-	out.way = plan["way"]
-	out.middle = line.at(line.station_at[station], 0.0)
-	var p := pen(line, station, Vector3.ZERO)
-	var stairs: Array[RailLine.Door] = []
-	for d in line.doors:
-		if d.station == station:
-			stairs.append(d)
-	var far := p
-	if plan.has("straight"):
-		var on := p.at(1.0, 0.0, 0.0) - p.at(-1.0, 0.0, 0.0)
-		far = FlatPen.new(out.middle, on, Vector3.ZERO, out.way)
-	var rooms: Dictionary = plan["rooms"].duplicate()
-	var ways: Array = plan["ways"].duplicate()
-	if not plan.has("side"):
-		rooms.merge({"fork": FORK})
-		ways.append_array(FROM_FORK)
-	for title: String in rooms:
-		var row: Array = rooms[title]
+## Reads the rooms and `ways` corridors of a station from the numbers `d`, beginning at `at` (Plan.row in stations.py). Returns where the next one begins.
+static func _lay_out(out: Layout, titles: PackedStringArray, ways: int, d: PackedFloat32Array, at: int) -> int:
+	for title in titles:
 		var r := Room.new()
 		r.title = title
 		r.gates = title == "hall"
-		var x: float = row[0]
-		var here := p if title == "fork" else far
-		r.middle = here.at(x, 0.0, row[1])
-		r.middle.y = out.middle.y
-		var along := here.at(x + 1.0, 0.0, 0.0) - here.at(x - 1.0, 0.0, 0.0)
-		along = Vector3(along.x, 0.0, along.z).normalized()
-		r.ahead = along.rotated(Vector3.UP, deg_to_rad(row[2]) * out.way)
+		r.middle = Vector3(d[at], d[at + 1], d[at + 2])
+		r.ahead = Vector3(d[at + 3], 0.0, d[at + 4])
 		r.left = Vector3(r.ahead.z, 0.0, -r.ahead.x) * out.way
-		r.half = Vector2(row[3], row[4])
-		if row.size() > 5:
-			r.middle.y += row[5]
-			r.high = row[6] if row.size() > 6 else HIGH
-		else:
-			for w: Array in ways:
-				if w[0][0] == "street" and w[1][0] == title:
-					var d := stairs[w[0][1]]
-					r.middle.y = d.floor
-					r.high = clampf(d.top.y - d.floor - COVER, LOWEST, HIGH)
+		r.half = Vector2(d[at + 5], d[at + 6])
+		r.high = d[at + 7]
 		out.rooms[title] = r
-	for row: Array in ways:
+		at += 8
+	for n in ways:
 		var w := Way.new()
-		w.from = row[0]
-		w.to = row[1]
-		w.half = row[2]
-		var via := PackedVector3Array()
-		var given := false
-		for q: Variant in row.slice(3):
-			given = q is Vector3
-			via.append(far.at(q.x, q.y, q.z) if given else far.at(q.x, 0.0, q.y))
-			if given:
-				via[-1].y = out.middle.y + q.y
-		var a := _end(out, stairs, p, w.from, w, via)
-		var b := _end(out, stairs, p, w.to, w, via)
-		if b[0] == Vector3.INF:
-			b = _straight(out.rooms[w.to[0]], w.to[1], a[0], a[2])
-		w.first = a[1]
-		w.last = b[1]
-		var path := PackedVector3Array([a[0]])
-		path.append_array(via)
-		path.append(b[0])
-		w.path = path if given else _with_stairs(path, w.to[0] == "platform")
+		for k in 2:
+			var end: Array = []
+			match int(d[at]):
+				STREET:
+					var door := out.line.doors[int(d[at + 1])]
+					end = ["street", out.doors.size()]
+					w.street = out.doors.size()
+					out.doors.append(door)
+				PLATFORM:
+					end = ["platform", d[at + 1]] if d[at + 2] == 0.0 else ["platform", d[at + 1], d[at + 2]]
+				_:
+					end = [titles[int(d[at])], int(d[at + 1]), d[at + 2]]
+			if k == 0:
+				w.from = end
+			else:
+				w.to = end
+			at += 3
+		w.half = d[at]
+		w.first = Vector3(d[at + 1], 0.0, d[at + 2])
+		w.last = Vector3(d[at + 3], 0.0, d[at + 4])
+		at += 6
+		for k in int(d[at - 1]):
+			w.path.append(Vector3(d[at], d[at + 1], d[at + 2]))
+			at += 3
 		for k in w.path.size():
 			var bend := 0.0
 			if k > 0 and k < w.path.size() - 1:
 				bend = absf(wrapf(_heading(w.path[k], w.path[k + 1]) - _heading(w.path[k - 1], w.path[k]), -PI, PI))
 			w.corners.append(w.half / maxf(cos(bend * 0.5), 0.35))
-		for k in 2:
-			var end: Array = [w.from, w.to][k]
-			if out.rooms.has(end[0]):
-				var way := w.path[1] - w.path[0] if k == 0 else w.path[-1] - w.path[-2]
-				_pierce(out.rooms[end[0]], end[1], w.path[0 if k == 0 else -1], way, w.half)
-			elif end[0] == "street":
-				w.street = out.doors.size()
-				out.doors.append(stairs[end[1]])
+		if out.rooms.has(w.from[0]):
+			_pierce(out.rooms[w.from[0]], w.from[1], w.path[0], w.path[1] - w.path[0], w.half)
+		if out.rooms.has(w.to[0]):
+			_pierce(out.rooms[w.to[0]], w.to[1], w.path[-1], w.path[-1] - w.path[-2], w.half)
 		out.ways.append(w)
 	out.box = AABB(out.middle, Vector3.ZERO)
 	for w in out.ways:
@@ -305,76 +244,7 @@ static func _lay_out(line: RailLine, station: int) -> Layout:
 			for z: float in [-1.0, 1.0]:
 				out.box = out.box.expand(r.at(x * r.half.x, 0.0, z * r.half.y))
 	out.box = out.box.grow(3.0)
-	return out
-
-
-## An end of a way: the place on the floor, the way along the wall there, and the way out of it. INF: wherever one gets going straight on.
-static func _end(out: Layout, stairs: Array[RailLine.Door], p: RailPen, end: Array, w: Way, _via: PackedVector3Array) -> Array:
-	match end[0]:
-		"street":
-			var d := stairs[end[1]]
-			return [d.foot(), Vector3(d.down.z, 0.0, -d.down.x), d.down]
-		"platform":
-			if end.size() > 2:
-				return [p.at(end[2], LEVEL, end[1] * INSIDE), (p.at(end[2] + 1.0, 0.0, end[1] * INSIDE) - p.at(end[2] - 1.0, 0.0, end[1] * INSIDE)).normalized(), Vector3.ZERO]
-			var at := p.at(LONG, LEVEL, end[1] * STAIRS_AT)
-			return [at, (p.at(LONG, 0.0, 1.0) - p.at(LONG, 0.0, 0.0)).normalized(), Vector3.ZERO]
-	if end.size() < 3:
-		return [Vector3.INF, Vector3.ZERO, Vector3.ZERO]
-	var r: Room = out.rooms[end[0]]
-	match end[1]:
-		FAR:
-			return [r.at(r.half.x, 0.0, end[2]), r.left, r.ahead]
-		NEAR:
-			return [r.at(-r.half.x, 0.0, end[2]), r.left, -r.ahead]
-		LEFT:
-			return [r.at(end[2], 0.0, r.half.y), r.ahead, r.left]
-	return [r.at(end[2], 0.0, -r.half.y), r.ahead, -r.left]
-
-
-static func _straight(r: Room, wall: int, from: Vector3, way: Vector3) -> Array:
-	var normal := [r.ahead, -r.ahead, r.left, -r.left][wall] as Vector3
-	var on := r.middle + normal * (r.half.x if wall == FAR or wall == NEAR else r.half.y)
-	var far := (on - from).dot(normal) / way.dot(normal)
-	var at := from + way * far
-	at.y = r.middle.y
-	return [at, r.left if wall == FAR or wall == NEAR else r.ahead, way]
-
-
-## Gives a path the heights in between: a flight of stairs in its longest piece, or before the platform, if it would be steeper than a ramp may be.
-static func _with_stairs(path: PackedVector3Array, at_end: bool) -> PackedVector3Array:
-	var a := path[0].y
-	var b := path[-1].y
-	var all_ := 0.0
-	var longest := 0
-	for k in path.size() - 1:
-		all_ += _flat(path[k], path[k + 1])
-		if _flat(path[k], path[k + 1]) > _flat(path[longest], path[longest + 1]):
-			longest = k
-	if absf(b - a) <= 0.05 * all_:
-		var far := 0.0
-		for k in range(1, path.size() - 1):
-			far += _flat(path[k - 1], path[k])
-			path[k].y = lerpf(a, b, far / all_)
-		return path
-	var run := absf(b - a) / SLOPE
-	if at_end:
-		longest = path.size() - 2
-	var long := _flat(path[longest], path[longest + 1])
-	var from := long - run - 0.05 if at_end else (long - run) * 0.5
-	if from < 0.0:
-		push_error("No room for the stairs of a station: %.1f m, but they need %.1f" % [long, run])
-	for k in path.size():
-		path[k].y = a if k <= longest else b
-	var way := (path[longest + 1] - path[longest]) * Vector3(1.0, 0.0, 1.0) / long
-	var foot := path[longest] + way * maxf(from, 0.0)
-	var top := foot + way * run
-	top.y = b
-	var out := path.slice(0, longest + 1)
-	out.append(foot)
-	out.append(top)
-	out.append_array(path.slice(longest + 1))
-	return out
+	return at
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -473,7 +343,7 @@ static func street(line: RailLine, station: int, stairs := 0) -> PackedVector3Ar
 		var beside := left * signf(off.dot(left) + 0.001) * (door.half + 1.2)
 		if absf(off.dot(left)) < door.half + 1.0:
 			out.append(door.top + beside + door.down * off.dot(door.down))
-		elif PLAN[line.stations[station]].get("along", -1) == stairs:
+		elif layout(line, station).beside == stairs:
 			# Along the railing: a tree stands in the straight way.
 			out.append(door.top + beside + door.down * (off.dot(door.down) - 1.0))
 		out.append(door.top + beside - door.down * 1.4)
@@ -675,7 +545,7 @@ static func _draw_gates(out: Layout, r: Room, p: FlatPen, skin: UnderSkin, thing
 			p.box(things, 1.0, -0.63, 0.63, z - 0.12, z + 0.12, 0.80, 0.88, Color(0.42, 0.18, 0.02, 0.7), plain, RailPen.SIDES | RailPen.ENDS)
 			p.box(things, 1.0, 0.40, 0.52, z - 0.05, z + 0.05, 0.98, 1.03, Color(0.42, 0.18, 0.02, 0.7), plain, RailPen.TOP | RailPen.SIDES | RailPen.ENDS)
 			p.pointed(solid, 0.0, z, 0.64, 0.12, false, 0.0, 1.5, STEEL, plain)
-	# The ticket office, on the street's side of the gates: against a side wall, or against the one at the end if people come in by both.
+	# The ticket office, on the street's side of the gates: against a side wall that has no door near it, or against the one at the end. `has_office` in stations.py leaves room for one or the other.
 	var office := p
 	var side := 0.0
 	var from := 1.5
@@ -688,7 +558,7 @@ static func _draw_gates(out: Layout, r: Room, p: FlatPen, skin: UnderSkin, thing
 			var off := 0.0
 			for h: Array in r.holes[FAR]:
 				off = maxf(off, s * (h[0] - b) + h[1])
-			if -off > best:
+			if -off > best and off < b - OFFICE:
 				best = -off
 				side = s
 	if side == 0.0:

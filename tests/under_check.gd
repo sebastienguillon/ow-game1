@@ -23,7 +23,11 @@ static func run(t: SceneTree) -> void:
 	trains.set_physics_process(false)
 	t.world.add_child(trains)
 	var line := trains.lines[0]
-	t.check(UnderStation.all(line).size() == UnderStation.PLAN.size(), "every station below the ground that has a plan is open (%d)" % UnderStation.PLAN.size())
+	var shut := PackedStringArray()
+	for i in line.stations.size():
+		if line.station_open[i] == 0:
+			shut.append(line.stations[i])
+	t.check(shut.is_empty(), "every station of the line is open (%d below the ground)%s" % [UnderStation.all(line).size(), "" if shut.is_empty() else ": shut are " + ", ".join(shut)])
 	var crossed := crossings(line)
 	t.check(crossed.is_empty(), "no corridor or hall runs through another, the tunnel, or the stairs of another, and all lie below the street %s" % [crossed.slice(0, 12)])
 	crossed = clashes(line)

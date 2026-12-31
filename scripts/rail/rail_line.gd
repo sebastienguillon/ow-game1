@@ -22,6 +22,8 @@ var stations: PackedStringArray
 var station_at: PackedFloat32Array        ## The middle of each station,
 var station_open: PackedInt32Array        ## and 1 if it is one in the open air, 2 if it lies below ground and one gets in (UnderStation), 0 if it is shut.
 var doors: Array[Door]                    ## The stairs in the sidewalks around the stations below ground.
+var plans: PackedFloat32Array             ## The rooms and corridors of the stations below the ground (UnderStation.open),
+var rooms: PackedStringArray              ## and what these rooms are called.
 var stairs: Array[RailStairs] = []        ## Those in the sidewalk that the baked map lacks.
 var side: float                           ## Where a train runs, seen in its direction: -1 on the right, 1 on the left.
 var apart: float                          ## From the middle to that of a track (m).
@@ -101,6 +103,8 @@ func _init(title: String, d: Dictionary) -> void:
 		door.gate = rows[i + 9]
 		doors.append(door)
 	stairs = RailStairs.read(d)
+	plans = d.get("plans", PackedFloat32Array())
+	rooms = String(d.get("rooms", "")).split(" ", false)
 	stations = String(d["stops"]).split("\n")
 	station_at = d["stop_at"]
 	station_open = d["stop_open"]
