@@ -643,6 +643,8 @@ and the holodeck fills the rest.
   itself must be a setting that is off by default.
 - The camera's distances in a car (`CameraRig.DISTANCES`, C) must fit every vehicle: a fixed near one cut off the tails of the Lincoln and the bus. `whole` works out from length and height what shows a car down to its
   rear bumper, `BEYOND` keeps the three apart for large ones, and `_check_views` tests all vehicles.
+- On foot the camera looks past the player's right shoulder. With a wall there it stood behind that wall, which is solid from one side only, so nothing held it: half of all views from close to a wall below the ground were from outside until 2026-12-31. `CameraRig._keep_inside` leads it there from the player's head,
+  as far as there is room. Whoever moves the camera's place must go such a way too, with a ray beside the ball: a ball that touches a wall already goes through it. `_views` and `_wander` (group `under`) look from every corridor and hall. In the player's head it doesn't draw the body (`IN_HEAD`).
 
 ## The drive at dawn (`RendezVous`)
 
@@ -679,6 +681,11 @@ The first two steps of the métro and the railway (the owner's wishes, 2026-12-3
   - A direction (`ride`) goes from loop to loop: it begins and ends `AWAY` (155 m, `rails.py`) behind the last station, out of sight around a bend, and `turn` is the time a train stands there. Until 2026-12-31 it vanished from the platform as soon as its doors were shut.
     Where the loops of 1984 ran is published nowhere: `loops` has the radius of ours. They must lie as deep as their stations, or they come up into the street.
   - At its last station everybody gets out (`RailLine.is_last`), the train leaves empty and comes in empty on the other side. `Train.empty` has a bit for each car without passengers: whatever draws or counts people in a train must ask it.
+- **How deep every line lies is worked out for all fifteen at once** (`tools/paris/network.py`, 45 s; 2026-12-31), because each crosses 5 to 11 others. So far only line 6 is in `rails.bin`: whoever adds a line takes its path and heights from there, and not from `rails.path_of`, which knows no other line.
+  - Line 6 stays as it is, and whoever crosses it below the ground passes below it. Elsewhere the younger line lies below, except where `OVER` says otherwise. Every tunnel then lies as high as the street, whatever the map has below it, the slopes (4%) and the other tunnels allow: there is exactly one such answer.
+  - After a change to the map or to a line run it, and read the last lines: they come from the finished shapes and not from the rules ("WHAT IS WRONG"). Below them it says of the deepest stations what holds them down. `--search` looks for a better `OVER`, `--picture` draws the network.
+  - The heights of the ground give all water the bed of the Seine, and the walls of canals are drawn that far down, too. Under the canal at Jaurès that looked like a ditch 27 m deep: `CANAL` leaves it out, so whoever draws a tunnel there has to take these walls out of it.
+  - A line ends at its last station on the map, wherever it went in 1984. The loops behind the ends are made up, as for line 6.
 - Their cars are drawn in shared batches: `near` up to 75 m (20,000 triangles, one looks in), `far` up to 420 m, `tiny` up to 3.5 km. Within 125 m a car lies on the track with its two bogies, further away its two joints will do. Custom data: how far the doors are open (left, right), lamps and number, the turn of the wheels.
   The last car is the first one turned round, so its doors change sides. The model comes from `tools/blender/mp73.py`, its paint from `shaders/paint.gdshaderinc` (`before_film`, shared with the cars).
 - **What the baked map lacks goes into its chunks when they are read**, like the roof of `RingRoof`, on worker threads: `RailBed` lays ballast, sleepers, treads and guide bars, `RailCut` digs out cuttings, takes away what `metro.py` left standing on the platforms and opens the tunnels, `PassyStation` draws the station that `metro.py` never had.
@@ -687,6 +694,8 @@ The first two steps of the métro and the railway (the owner's wishes, 2026-12-3
   - `ParisMap.open` reads the rails before the roads: footpaths must keep out of the station Passy, which was a lawn.
   - Whoever climbs down into a cutting must get out again: at its open end the track leads onto the viaduct, where one drops through the deck to the street. The bed is laid in pieces of 4 m, and they must end where a cutting does (`_parted`): two cuttings had a gap of 1.5 m
     in their floor with nothing at all below it. The test `_cuttings` looks for such gaps and for steps on the way out.
+  - The survey has footpaths on the floor of three cuttings, on both sides of the tracks, and others lead over the edge of what `RailCut` digs out: until 2026-12-31 people walked beside the trains at Saint-Jacques, or stood in the air at the end of the station.
+    Every line of `dug` is a closed box of `RailRoom` now, and `_push_out` moves the paths of the street clear of its corners. A new cutting needs nothing more: the test `_walkers` compares each footpath near one with the finished ground.
   - The decks of the viaducts and the platforms are solid. Whatever looks for the street by a ray must not start above a viaduct.
 - **The stations** (`RailStation`; Passy has its own script) are drawn into the chunks the same way, after photos and the one plan of 1906 that they all follow, with stairs from the street: up to a hall below the viaduct (`HALL`), straight to each platform (`STEPS`), or down from a house (`HOUSE`).
   `RailPen` draws in the line's own measure: x along it from the middle of the station, y from the top of the rails, z from the middle outwards, both sides at once. `add` is what one sees from afar and runs into, `add_fittings` the rest (lamps, benches, plates, posters), which lies in the chunk's detail.
@@ -703,7 +712,7 @@ The first two steps of the métro and the railway (the owner's wishes, 2026-12-3
   - A station whose `station_open` is 0 is "fermée pour travaux", and the train keeps its doors shut there. If that is the end of the line, the game goes on to the next open station by itself (`Game.skip_ahead`), so nobody is stuck in there.
   - The last car is the first one turned round. When a train goes back, the cars change their numbers and three of them their axes (`_turn_round`).
   - The camera's three views (C) are places in the car's axes, too (`CameraRig._in_train`). Beside a train its arm asks `clear_way`, because there is nothing it could run into.
-  - `RailTunnel` builds the tunnels around the ridden train only, closed all around, on worker threads. The city above goes on being drawn. The Seine's plane is hidden in there: the rails at Bercy lie lower.
+  - `RailTunnel` builds the tunnels around the ridden train only, closed all around, on worker threads, and with them the hall and the corridors of the station it comes to (`FROM_TRAIN`): one looks into them through the arches on the platforms. The city above goes on being drawn. The Seine's plane is hidden in there: the rails at Bercy lie lower.
   - `Trains.skip` moves the clock of all trains at once. Whoever is aboard needs `catch_up` right after it.
 - **The stations below the ground** (`UnderStation`) are not in the chunks: `RailTunnel` builds one on a worker thread when the player comes near its stairs, its rooms and corridors at once and its platforms with the tunnels. In a chunk only the gate at the foot of the stairs is taken out (`open_gates`).
   `station_open` is 2 for them, and 1 in the open air: whatever asks for a platform under the sky must ask for 1.
