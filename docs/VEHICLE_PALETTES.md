@@ -3,7 +3,7 @@
 Generated from [vehicle_colors.txt](vehicle_colors.txt) by [vehicle_colors.py](../tools/vehicle_colors.py).
 Follow the [vehicle colour rules](VEHICLE_COLORS.md) before adding or changing a model.
 
-## Reference vehicles (69)
+## Reference vehicles (76)
 
 Entries use reference photos from `Vehicles/` in the research folder ([where it is](../CLAUDE.md#research)). The tables below work without it.
 The counts include all documented options, even those excluded from the current game preset.
@@ -17,25 +17,31 @@ The counts include all documented options, even those excluded from the current 
 | [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | `berliet770` | 1 | 1 |
 | [BMW 3 Series E21](#bmw-3-series-e21) | 320 two-door · 1980–83 | `e21` | 33 | 18 |
 | [Citroën 2CV](#citroën-2cv) | 2CV4 / 2CV6 · rolltop inspiration | `rolltop` | 34 | 27 |
+| [Citroën Ami 8](#citroën-ami-8) | 1969–1978 · Ami 8 saloon, as built from 1974 on | `ami8` | 10 | 10 |
 | [Citroën Belphégor](#citroën-belphégor) | 350–850 N · commercial cab | Future | 7 | 0 |
 | [Citroën BX](#citroën-bx) | BX 14 RE · 1983–84 | `bx` | 14 | 14 |
 | [Citroën CX](#citroën-cx) | CX 2400 Pallas · 1976–80 saloon | `cx` | 42 | 24 |
 | [Citroën GS](#citroën-gs) | GS 1220 Club · early saloon | `gs` | 41 | 11 |
 | [Citroën Type H](#citroën-type-h) | 1948–1981 | `typeh` | 8 | 8 |
 | [Citroën Visa](#citroën-visa) | 1981–1984 · Visa Club, with the face of March 1981 | `visa` | 29 | 26 |
+| [Classic Mini](#classic-mini) | 1978–1979 · Mini 1000, fourth series, two-door saloon, left-hand drive | `mini` | 12 | 12 |
 | [Ferrari 275 GTB](#ferrari-275-gtb) | 1965 · Series I short-nose road berlinetta · two-cam | `f275` | 9 | 7 |
 | [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa`, `targa_open` | 44 | 17 |
 | [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | `testarossa` | 18 | 17 |
 | [Fiat 500](#fiat-500) | Nuova 500 L · 1968–72 | `cinquecento` | 15 | 14 |
 | [Fiat Ritmo Abarth (130 TC)](#fiat-ritmo-abarth-130-tc) | 1983–1984 · early three-door 130 TC | `ritmo` | 6 | 6 |
+| [Ford Escort Mk III](#ford-escort-mk-iii) | 1982 · Escort 1.3 GL, five-door hatchback | `escort` | 13 | 13 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
+| [Ford Taunus (TC2)](#ford-taunus-tc2) | 1976–1979 · Taunus 1.6 GL, four-door saloon | `taunus` | 17 | 14 |
 | [Lamborghini Countach](#lamborghini-countach) | 1982–1984 · European LP 500 S (5000 S) two-door coupé · Bertone body | `countach` | 15 | 10 |
 | [Matra Rancho](#matra-rancho) | 1981–1984 · Talbot-Matra Rancho, closed passenger body | `rancho` | 15 | 10 |
 | [Mercedes-Benz 220 D](#mercedes-benz-220-d) | W115 saloon | `w115` | 59 | 49 |
 | [Mercedes-Benz 450 SEL 6.9](#mercedes-benz-450-sel-69) | 1975–1980 · European V116.036 long-wheelbase saloon | `w116` | 11 | 7 |
 | [Mercedes-Benz W123](#mercedes-benz-w123) | W123 · early 230 E | `w123`, `w123_taxi` | 63 | 38 |
 | [Opel Manta A GT/E](#opel-manta-a-gte) | 1974–1975 · Manta A GT/E with the black bonnet and side bands | `manta` | 11 | 11 |
+| [Opel Manta B](#opel-manta-b) | 1977–1978 · Manta B 1.9 S Berlinetta, two-door coupé | `mantab` | 18 | 18 |
 | [Peugeot 103](#peugeot-103) | SP and SPR | Future | 7 | 0 |
+| [Peugeot 104 ZS](#peugeot-104-zs) | 1976–1979 · 104 Coupé, three-door ZS 1124 | `peugeot104` | 6 | 6 |
 | [Peugeot 205](#peugeot-205) | 205 GL · five doors, 1983–84 | `hatch205` | 8 | 8 |
 | [Peugeot 305](#peugeot-305) | 305 GL · 1983–84 saloon | `peugeot305` | 29 | 12 |
 | [Peugeot 504](#peugeot-504) | 504 GL 2.0 · 1976–79 saloon | `peugeot504`, `peugeot504_taxi` | 28 | 17 |
@@ -51,17 +57,17 @@ The counts include all documented options, even those excluded from the current 
 | [Renault 12 police estate](#renault-12-police-estate) | Renault 12 Break, Paris police | `renault12_police` | 1 | 1 |
 | [Renault 12 Berline](#renault-12-berline) | 1978 model year · phase 2 TL four-door saloon · France | `renault12` | 17 | 12 |
 | [Renault 14](#renault-14) | 1976–1983 | `renault14` | 38 | 38 |
-| [Renault 16](#renault-16) | 1965–1980 | Future | 62 | 0 |
-| [Renault 25](#renault-25) | 1984 | Future | 9 | 0 |
+| [Renault 16](#renault-16) | 1974–1980 | `renault16` | 62 | 31 |
+| [Renault 25](#renault-25) | V6 Injection, first series, 1984 | `renault25` | 9 | 9 |
 | [Renault 4](#renault-4) | R4 GTL · 1978–84 | `renault4` | 30 | 24 |
 | [Renault 4 F4](#renault-4-f4) | F4 fourgonnette · 1978–84 | `renault4_f4` | 18 | 18 |
 | [Renault 5](#renault-5) | R5 TL phase 2, and the five-door Lauréate TL | `renault5`, `laureate` | 24 | 24 |
 | [Renault 9](#renault-9) | R9 GTL · phase 1 | `renault9` | 19 | 19 |
-| [Renault Espace](#renault-espace) | GTS and TSE · July 1984 launch | Future | 6 | 0 |
+| [Renault Espace](#renault-espace) | 2000 TSE · July 1984 launch | `espace` | 6 | 6 |
 | [Renault Estafette](#renault-estafette) | 1970–1980 | `estafette` | 19 | 15 |
 | [Renault JN 90 FPTL](#renault-jn-90-fptl) | Paris BSPP FPTL 92, Maheu-Labrosse | `jn90` | 1 | 1 |
 | [Renault PR180](#renault-pr180) | PR180.1, Paris RATP | `pr180` | 1 | 1 |
-| [Renault Supercinq](#renault-supercinq) | Three-door · October 1984 launch | Future | 11 | 0 |
+| [Renault Supercinq](#renault-supercinq) | Renault 5 GTL, three doors · October 1984 launch | `supercinq` | 11 | 11 |
 | [SOS Dépannage breakdown van](#sos-dépannage-breakdown-van) | Renault Trafic T1000, SOS Dépannage, Paris | `trafic_sos` | 1 | 1 |
 | [Renault Trafic I](#renault-trafic-i) | Phase 1 · utility van | `trafic` | 10 | 6 |
 | [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | `camargue` | 9 | 6 |
@@ -70,6 +76,7 @@ The counts include all documented options, even those excluded from the current 
 | [SAVIEM SC 10](#saviem-sc-10) | RATP standard and restyled models | `sc10` | 2 | 1 |
 | [Saviem SG2](#saviem-sg2) | Civilian cab and van | `sg2` | 1 | 1 |
 | [Simca 1100](#simca-1100) | 1100 GLS, five doors, 1975–1979 | `simca1100` | 27 | 10 |
+| [Simca 1301](#simca-1301) | 1301 GL, four doors, 1969 | `simca1301` | 7 | 5 |
 | [Talbot 1308 GT](#talbot-1308-gt) | 1308 GT · 1979 | `talbot1308` | 16 | 16 |
 | [Talbot 1510 GLS](#talbot-1510-gls) | 1510 GLS and GL taxi · 1980–1982 | `talbot1510`, `talbot1510_taxi` | 23 | 21 |
 | [Talbot Horizon](#talbot-horizon) | Horizon GL · 1982 | `horizon` | 24 | 15 |
@@ -135,7 +142,7 @@ European Alfasud saloons and hatchbacks, including Ti. Letter references disting
 2. [Standox · Alfa Romeo historic colours, plates 14–16](<https://www.standox.com/content/dam/EMEA/Standox/HQ/Public/Documents/English/Classic%20Cars/STX_Retrofarben_Alfa_Romeo.pdf>)
 3. [ASI · Alfasud, period range and surviving examples](<https://asifed.it/wp-content/uploads/2025/12/ALFA-ROMEO-ALFASUD-Aprile-2022.pdf#page=14>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Aston Martin V8
 
@@ -161,7 +168,7 @@ Deliveries to individual customers document these options across markets. Repain
 5. [Mithos · 1978 Vantage factory specification](<https://www.mithosmarket.com/en/aston-martin-cars/v8-vantage-9806>)
 6. [Bring a Trailer · Series 4 build colour before repaint](<https://bringatrailer.com/listing/1979-aston-martin-v8-vantage/?switch_language=1>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Audi 80 (B2)
 
@@ -198,7 +205,7 @@ Petrol GL four-door saloon, model year 1983 (August 1982 to July 1983). Audi's F
 5. [Audi · German brochure of August 1982, four-door GL on pp. 8–9](<https://www.ricardo.ch/de/a/prospekt-audi-80-8-1982-1286789428/>)
 6. [Carross · Screen swatches of Audi paints by code](<https://www.carross.eu/fr/peinture-audi-b6>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Bentley Mulsanne
 
@@ -242,7 +249,7 @@ The European standard-wheelbase car measures 5,309 × 1,887 × 1,485 mm with a r
 8. [Bring a Trailer · 1983 US Mulsanne ordered in Light Oyster over Dark Oyster](<https://bringatrailer.com/listing/1983-bentley-mulsanne-2/>)
 9. [ChromaDistri · matching Laurel, Ice Green and Forest Green colour samples](<https://chromadistri.com/catalogue-couleur/auto/rolls-royce/couleurs/vert>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Berliet 770 KB ladder truck
 
@@ -258,7 +265,7 @@ Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related 
 
 1. [Charge Utile · BSPP Nativité, EPA 37 and FPTL 92](<https://charge-utile.fr/premium/la-caserne-nativite-partie-2/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## BMW 3 Series E21
 
@@ -306,7 +313,7 @@ European E21 two-door, including 320/6. The two colour charts bracket the Septem
 
 1. [BMW E21 Network · 1978–79 and facelift paintwork brochures](<https://www.bmwe21.net/?page_id=106>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën 2CV
 
@@ -356,7 +363,33 @@ The 1970s rolltop uses only single-colour paints documented in that decade. Late
 1. [Nuancier 2CV, paint codes and production months](<https://www.fichier-pdf.fr/2011/02/01/nuancier-2cv/nuancier-2cv.pdf#page=1>)
 2. [Patrimoine Mondial de l’Automobile Française, 2CV colours](<https://citroen2cv.fr/2cv_citroen/couleurs.pdf>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Citroën Ami 8
+
+**Preset `ami8`** · 1969–1978 · Ami 8 saloon, as built from 1974 on · Model references
+
+Citroën's own table for the Ami 8 and the Ami Super of 1974, body and roof rows only. Paints of the 2CV of the same years are not in it and stay out. The colours of the Break's roof, of service vehicles and of the chassis are excluded.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Blanc Meije | `AC088` | `#e9e6d9` | solid | 1974 · 1 | **Default** 15% |
+| Beige Vanneau | `AC083` | `#c3b190` | solid | 1974 · 1 | In game 3% |
+| Ivoire Borély | `AC084` | `#e6daba` | solid | 1974 · 1 | In game 3% |
+| Beige Tholonet | `AC085` | `#b5a489` | metallic | 1974 · 1 | In game 3% |
+| Rouge de Rio | `AC424` | `#b92d29` | solid | 1974 · 1 | In game 25% |
+| Vert Argenté | `AC527` | `#90bca8` | metallic | 1974 · 1 | In game 14% |
+| Bleu Lagune | `AC639` | `#269ca9` | solid | 1974 · 1 | In game 7% |
+| Bleu Delta | `AC640` | `#799bac` | metallic | 1974 · 1 | In game 7% |
+| Orange Ténéré | `AC329` | `#d77124` | solid | 1975–1976 · 2 | In game 11% |
+| Jaune Cédrat | `AC331` | `#e5db3a` | solid | 1975–1976 · 2 | In game 12% |
+
+**Sources**
+
+1. [Citroën, 1974 Ami 8 and Ami Super paint table, p. 4](<https://www.nuancierds.fr/divers7/P-1974.pdf#page=4>)
+2. [Techno-Science, paints of the Citroën type A with their years](<https://www.techno-science.net/fr/definitions/nuancier-des-citroen-type-a>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Citroën Belphégor
 
@@ -379,7 +412,7 @@ The 350–850 N colour register supports these civilian cab colours. The red fir
 1. [Citroën Forum, 1965–1972 Citroën 350–850 N Belphégor colour register](<https://www.citroen-forum.nl/forums/viewthread/231405/>)
 2. [Les Anciennes, 1973 N350 fire engine](<https://www.lesanciennes.com/annonce/citroen-belphegor-n350-pompier-1973-a846575>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën BX
 
@@ -409,7 +442,7 @@ The 1983 and 1984 BX model-year lists supply the body colours. Parts, bumper and
 1. [Citroën BX, French model-year 1983 and 1984 colour lists](<https://fr.wikipedia.org/wiki/Citro%C3%ABn_BX>)
 2. [Peinturevoiture, BX paint code cross-reference](<https://code.peinturevoiture.fr/modele/707-bx?annee=1983>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën CX
 
@@ -467,7 +500,7 @@ Series 1 CX body colours, covering multiple versions. Calendar ranges are limite
 1. [Dr Theo, Citroën CX paint codes and availability by year](<https://www.drtheo.nl/CX/colors.htm>)
 2. [L’Agence CX, Citroën CX colour chart](<https://www.l-agencecx.org/index.php/tout-sur-la-citroen-cx/109-nuancier>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën GS
 
@@ -524,7 +557,7 @@ The game uses the 1973–74 GS 1220 Club. GSAventure dates its introduction to S
 1. [GSAventure, Citroën GS body colours by model year](<https://www.gsaventure.com/gs-a-historique-et-documentations/les-gs/le-nuancier/>)
 2. [GSAventure, model-year changes by trim](<https://www.gsaventure.com/gs-a-historique-et-documentations/les-gs/l-evolution-des-mill%C3%A9simes/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën Type H
 
@@ -548,7 +581,7 @@ H/HY commercial body colours. Agency-specific PTT, EDF, DDE and forest service p
 1. [Patrimoine Mondial de l’Automobile Française, Type HY paint codes](<https://citroen2cv.fr/type-hy/couleurs.htm>)
 2. [Citroën Forum, Type H colour register](<https://www.citroen-forum.nl/forums/viewthread/231405/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Citroën Visa
 
@@ -592,7 +625,37 @@ Visa I and II model chart. The game shows the second one: paints that ended in 1
 
 1. [autoEncyclopédie, Citroën Visa colours and years](<https://www.autoencyclopedie.com/coloris-citroen-visa>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Classic Mini
+
+**Preset `mini`** · 1978–1979 · Mini 1000, fourth series, two-door saloon, left-hand drive · Mini colour chronology, Mk IV register and continental cars
+
+Colours of the dated Mini charts that the register also gives for the Mk IV 1000. Which of them French dealers offered remains open. Black, the stripes of the Super and the metallic paints of the 1980s are left out.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Pageant Blue | `BLVC224` | `#325684` | solid | 1978 · 3 | **Default** 6% |
+| Ermine White | `BLVC243` | `#e9e5d7` | solid | 1978–1979 · 1 | In game 14% |
+| Applejack | `BLVC228` | `#91ae46` | solid | 1978–1979 · 1 | In game 7% |
+| Brooklands Green | `BLVC169` | `#254838` | solid | 1978–1979 · 1 | In game 7% |
+| Java | `BLVC208` | `#417572` | solid | 1978–1979 · 1 | In game 7% |
+| Vermilion | `BLVC118` | `#c63928` | solid | 1978–1979 · 1 | In game 23% |
+| Snapdragon | `BLVC235` | `#ebb22d` | solid | 1978–1979 · 1 | In game 11% |
+| Russett Brown | `BLVC205` | `#754735` | solid | 1978–1979 · 1 | In game 5% |
+| Sand Glow | `BLVC63` | `#c6a05e` | solid | 1978–1979 · 1 | In game 4% |
+| Champagne Beige | `BLVC248` | `#cfbd9e` | solid | 1979 · 1 | In game 4% |
+| Denim Blue | `BLVC249` | `#627f95` | metallic | 1978–1979 · 1 | In game 6% |
+| Tara Green | `BLVC148` | `#5a8869` | metallic | 1978–1979 · 1 | In game 7% |
+
+**Sources**
+
+1. [autoEncyclopédie · Austin Mini paint codes and years](<https://www.autoencyclopedie.com/coloris-mini-austin>)
+2. [Classic Mini DIY · Mk IV 1000, 1000 GL and Super specifications and factory colours](<https://www.classicminidiy.com/archive/variants/austin-rover-mini-1000-mk4>)
+3. [Hofman Leek via ClassicDigest · Dutch 1978 Mini 1000 in original Pageant Blue](<https://www.classicdigest.com/cars/austin/mini/196020>)
+4. [LesAnciennes · French 1979 Mini 1000 automatic](<https://www.lesanciennes.com/annonce/austin-mini-1000-1979-a902340>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Ferrari 275 GTB
 
@@ -628,7 +691,7 @@ The reference body is the 1965 short-nose road coupé. Two Paris deliveries docu
 12. [DK Engineering · Milan-delivered Nero Salchi chassis 06653](<https://www.dkeng.co.uk/Vehicle_Archive/1125/ferrari_275_gtb.html>)
 13. [Christie's · US-delivered Oro Chiaro chassis 06617, Italver 19410 M](<https://www.christies.com/en/lot/lot-6612323>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Ferrari 308 GTS
 
@@ -689,7 +752,7 @@ Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the 
 2. [308–328 · Ferrari 328, body paint, section 1](<https://www.308-328.com/328/328specstylen.html>)
 3. [Ferrari · share of red cars over the years](<https://www.ferrari.com/en-CA/magazine/articles/does-rosso-ferrari-exist>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Ferrari Testarossa
 
@@ -734,7 +797,7 @@ The reference is the European coupé presented in Paris in October 1984. It has 
 12. [SpeedHolics · nineteenth car, built in 1984, delivered in Florence in January 1985](<https://www.speedholics.com/offerings/1984-ferrari-testarossa-monodado-monospecchio>)
 13. [Ferrari · presentation of the Testarossa in 1984](<https://www.ferrari.com/en-EN/history/moments/1984/masterpiece-of-style>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Fiat 500
 
@@ -766,7 +829,7 @@ Nuova 500 L, 1968–1972. Two black formulas are listed for different dates. Whe
 2. [Italian Old 500 · Fiat 500 L body colours](<https://italianold500.jimdoweb.com/english-1/showcase/fiat-500-l/>)
 3. [Club Fiat 500 · dates by paint code](<https://www.club-fiat-500.com/IMG/pdf/ref_peintures500_an.pdf#page=2>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Fiat Ritmo Abarth (130 TC)
 
@@ -794,7 +857,36 @@ Early left-hand-drive road car, type 138A9/A, with four round headlamps, four-ho
 7. [Abarth Classiche · Early car of 1984 and later facelift](<https://www.abarth.jp/scorpion/abarth-classiche/10791>)
 8. [Standox · Historic Fiat colours for refinishing](<https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Fiat.pdf#page=14>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Ford Escort Mk III
+
+**Preset `escort`** · 1982 · Escort 1.3 GL, five-door hatchback · Ford factory colour and trim matrix
+
+The colour chart of the German brochure of March 1982. The names on French order forms and the paint codes remain open. The XR3 had only four of these paints.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Diamant-Weiß | — | `#eeebe1` | solid | 1982 · 1 | **Default** 12% |
+| Sonnen-Rot | — | `#d94030` | solid | 1982 · 1 | In game 20% |
+| Schwarz | — | `#232426` | solid | 1982 · 1 | In game 6% |
+| Strato-Silber | — | `#b7bbbd` | metallic | 1982 · 1 | In game 8% |
+| Tauben-Grau | — | `#a7aaab` | solid | 1982 · 1 | In game 8% |
+| Sienna-Braun | — | `#977054` | solid | 1982 · 1 | In game 3% |
+| Karibik-Blau | — | `#4187a8` | solid | 1982 · 1 | In game 5% |
+| Jasmin-Gelb | — | `#ecc345` | solid | 1982 · 1 | In game 10% |
+| Titan-Blau | — | `#23536a` | metallic | 1982 · 1 | In game 5% |
+| Kristall-Grün | — | `#499a83` | metallic | 1982 · 1 | In game 11% |
+| Champagner-Gold | — | `#c7af84` | metallic | 1982 · 1 | In game 3% |
+| Venus-Gold | — | `#b3a07b` | metallic | 1982 · 1 | In game 3% |
+| Keltisch-Bronze | — | `#a35f36` | metallic | 1982 · 1 | In game 3% |
+
+**Sources**
+
+1. [Ford-Werke · March 1982 Escort brochure, body colours and upholstery key, PDF p. 27](<https://www.motomobil.com/fileadmin/_2020/prospekte/Prospekte_Escort/Ford_Escort_MK3_Originalprospekt_1982_deutsch.pdf#page=27>)
+2. [Ford-Werke · five-door 1.3 GL, exterior and instruments](<https://www.motomobil.com/fileadmin/_2020/prospekte/Prospekte_Escort/Ford_Escort_MK3_Originalprospekt_1982_deutsch.pdf#page=14>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Ford Fiesta (first gen)
 
@@ -859,7 +951,43 @@ The 1.1 L mesh predates the 1981 facelift. Its selection uses the standard, sign
 1. [Fiesta1 · dated Ford colour tables and workshop manuals](<https://www.fiesta1.de/V1/index.php?ID=2x2&lan=en>)
 2. [Project Bobcat · Ford Fiesta paint codes by model year](<https://www.projectbobcat.com/guides/ford-fiesta-paint-codes>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Ford Taunus (TC2)
+
+**Preset `taunus`** · 1976–1979 · Taunus 1.6 GL, four-door saloon · Dated German cars and Ford's lists of those years
+
+Ford of Cologne painted Taunus, Capri, Granada and Fiesta from the same tins: names, codes and years come from two lists of these four, the swatches from the measured ones of the Fiesta or from photos of Taunus. No chart of the Taunus itself has been found, nor what French dealers offered. The GL of the brochure and many others had a dark vinyl roof, which the game leaves out.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Diamantweiß | `B / XSC 691` | `#eeebe1` | solid | 1976–1979 · 2 | **Default** 11% |
+| Stratosilber | `V / XSC 1056` | `#b7bbbd` | metallic | 1977–1979 · 2 | In game 10% |
+| Inkagold | `F / XSC 1203` | `#c2ab82` | metallic | 1978–1979 · 5 | In game 3% |
+| Heliosgold | `N` | `#bf9654` | metallic | 1976 · 3 | In game 3% |
+| Venezianischrot | `XSC 1136` | `#b63229` | solid | 1976–1979 · 3 | In game 13% |
+| Jupiterrot | — | `#a93e3e` | metallic | 1976 · 3 | In game 13% |
+| Signalgrün | `P / XSC 1055` | `#2f9468` | solid | 1976–1979 · 4 | In game 7% |
+| Hellgrün | — | `#93bf8b` | solid | 1976–1979 · 5 | The pale green of a Belgian car. Name descriptive. |
+| Marsgrün | `2` | `#638447` | metallic | 1976 · 3 | In game 7% |
+| Signalgelb | `9 / XSC 1034` | `#e99d31` | solid | 1976–1979 · 3 | In game 9% |
+| Signalorange | — | `#e36c2c` | solid | 1976–1977 · 3 | In game 8% |
+| Olympicblau | `E / XSC 886` | `#0c6ca4` | solid | 1976 · 2 | In game 7% |
+| Blaumetallisé | — | `#4672a8` | metallic | 1977 · 5 | The blue of a German 1.3 GL of 1977. Name descriptive. |
+| Saturnblau | — | `#a4b6c2` | metallic | 1976 · 1 | The pale metallic blue of the GL in the brochure. |
+| Nevadabeige | — | `#e0cfad` | solid | 1976 · 3 | In game 3% |
+| Cordobabeige | `F` | `#d5c6a5` | solid | 1979 · 3 | In game 3% |
+| Terrakotta | — | `#ad6043` | solid | 1979 · 3 | In game 3% |
+
+**Sources**
+
+1. [Ford Taunus II · Dutch brochure, GL saloon and equipment](<https://www.fordtaunus.nl/folders/TC2/prospekt_ford_taunus_II.pdf#page=8>)
+2. [Color N Drive · Ford Europe codes by model and year, Capri, Granada and Fiesta 1976–1979](<https://colorndrive.com/en/touch-up-paint/ford-europe-granada>)
+3. [Fiesta1 · dated Ford colour tables and workshop manuals](<https://www.fiesta1.de/V1/index.php?ID=2x2&lan=en>)
+4. [Online Classic World · German 1.6 GL of 1976 in its original colour](<https://www.onlineclassicworld.com/en/all-categories/cars/automobile/ford-koln/ford-taunus-16-gl-1976-fahrbereit-07er-zulassung-123617>)
+5. [Wikimedia Commons · dated Taunus TC2 in gold, red, green and blue](<https://commons.wikimedia.org/wiki/Category:Ford_Taunus_TC2_(1976-1979)>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Lamborghini Countach
 
@@ -897,7 +1025,7 @@ The LP 500 S (badged countach 5000 S, launched March 1982; ~321 built through ea
 8. [Countach Register · 5000 S production register with consignment dates, colours and destinations](<https://www.countach-register.com/the-register/5000-s>)
 9. [LamboCARS · Historic Lamborghini PPG / Glidden-Salchi paint codes and colour chips](<https://www.lambocars.com/misc/lamborghini-data/lamborghini-colors/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Matra Rancho
 
@@ -932,7 +1060,7 @@ The cladding below the waist, the wheel arches, the bumpers and the roof step ar
 5. [Auto Forever, French chronology and finishes of the special series](<https://www.auto-forever.com/voitures/talbot-matra-rancho-histoire-et-fiche-technique/>)
 6. [L’Automobile Ancienne, Grand Raid equipment and Vert Maquis](<https://lautomobileancienne.com/matra-rancho-grand-raid-1980-1981/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Mercedes-Benz 220 D
 
@@ -1007,7 +1135,7 @@ W115 220 D saloon, 1968–1976. Public standard and optional paints. The /8 club
 1. [MB /8 Club Deutschland · dated W114 and W115 paint tables](<https://daten2.verwaltungsportal.de/dateien/seitengenerator/w114_w115_farbcodes.pdf>)
 2. [MB /8 Club Deutschland · colour illustrations](<https://www.strichachtclub.de/seite/354116/farben-und-lackierungen.html>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Mercedes-Benz 450 SEL 6.9
 
@@ -1042,7 +1170,7 @@ The photos show the French-market 1979 car in Anthrazitgrau 172G with blue velou
 9. [HG Auction · 1979 Austrian delivery in Dunkelblau 904, data card cited](<https://hg.auction/en/lots/1979-mercedes-benz-450-sel-6-9/>)
 10. [Mercedes-Benz Markenclubs · 450 SEL 6.9 production and type identification](<https://mbclubs.de/index.php/fahrzeugtypen/baureihen/w-116/623-116450sel-69>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Mercedes-Benz W123
 
@@ -1122,7 +1250,7 @@ The round-lamp 230 E is represented from its 1980 launch to August 1982. The gam
 2. [AutoEncyclopédie · W123 exterior paint by year](<https://www.autoencyclopedie.com/coloris-mercedes-benz-w123>)
 3. [Mercedes-Benz 123-series saloons · 230 E introduction and 1982 lamp change](<https://500sec.com/model-history-the-saloons-of-the-mercedes-benz-123-series/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Opel Manta A GT/E
 
@@ -1153,7 +1281,43 @@ The GT/E was built from March 1974 to July 1975. Use its standard trim only: mat
 5. [Wikipedia (de) · Opel Manta A, trims and colours excluded from the black trim](<https://de.wikipedia.org/wiki/Opel_Manta_A>)
 6. [IMCDb · Manta A GT/E in Paris in Le père Noël est une ordure (1982)](<https://www.imcdb.org/v015872.html>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Opel Manta B
+
+**Preset `mantab`** · 1977–1978 · Manta B 1.9 S Berlinetta, two-door coupé · Register of the Manta B's paints, a dated Berlinetta and Opel's price list
+
+Paints of the model years 1977 and 1978. The Berlinetta always wears black vinyl in the game. Which paints Opel sold together with it is not known, nor what French dealers offered. Leave out the black and silver of the GT/E, the two-tone cars of the eighties and everything for the liftback CC alone.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Coloradobeige | `436` | `#d49d61` | solid | 1978 · 1 | **Default** 5% |
+| Polarweiß | `452` | `#ebe9de` | solid | 1977–1978 · 2 | In game 11% |
+| Pastellbeige | `449` | `#d8c6a4` | solid | 1977–1978 · 2 | In game 4% |
+| Pastellblau | `212` | `#94b4cb` | solid | 1977–1978 · 2 | In game 3% |
+| Kardinalrot | `508` | `#972f34` | solid | 1977–1978 · 2 | In game 12% |
+| Lindgrün | `311` | `#a2b677` | solid | 1977–1978 · 2 | In game 6% |
+| Jamaikagelb | `462` | `#e7b444` | solid | 1977–1978 · 2 | In game 5% |
+| Flamencorot | `500` | `#c5362f` | solid | 1977–1978 · 2 | In game 12% |
+| Signalgelb | `445` | `#ecca31` | solid | 1977–1978 · 2 | In game 5% |
+| Signalorange | `509` | `#e37430` | solid | 1977–1978 · 2 | In game 8% |
+| Signalblau | `224` | `#3177a4` | solid | 1977–1978 · 2 | In game 3% |
+| Signalgrün | `308` | `#5aaa43` | solid | 1977–1978 · 2 | In game 6% |
+| Signalocker | `426` | `#c28936` | solid | 1977–1978 · 2 | In game 2% |
+| Bronze | `412` | `#98744f` | metallic | 1977–1978 · 2 | In game 2% |
+| Monzablau | `235` | `#3c617e` | metallic | 1977–1978 · 2 | In game 3% |
+| Bernsteingold | `425` | `#b68a4f` | metallic | 1977–1978 · 2 | In game 2% |
+| Jadegrün | `314` | `#598276` | metallic | 1977–1978 · 2 | In game 6% |
+| Saphirblau | `218` | `#385573` | metallic | 1977–1978 · 2 | In game 3% |
+
+**Sources**
+
+1. [Classic Digest · 1.9 S Berlinetta automatic in Coloradobeige, papers of 1978](<https://www.classicdigest.com/cars/opel/manta/115692>)
+2. [Manta B Register · paints of 1977 and 1978, from brochures and workshop data](<https://www.mantab.de/www.mantab.de/cms/front_contentc99f.html?idcat=111>)
+3. [Opel · price list for Ascona and Manta, January 1978](<https://opel-niedersachsen.de/media/files/ascona-b-1978-01-01_03031_mit_manta.pdf>)
+4. [Wikimedia Commons · dated Manta B in golden sand, yellow, cream and red](<https://commons.wikimedia.org/wiki/Category:Opel_Manta_B>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot 103
 
@@ -1176,7 +1340,29 @@ SP and SPR frame colours. Decals and trim varied over time. Later SP2, SP3 and S
 1. [Mobylette Mag, Peugeot 103 SP variants](<https://www.mobylette-mag.fr/constructeurs/peugeot-103-sp-toutes-les-versions-de-cette-mobylette-mythique/>)
 2. [Peugeot 103, SP and SPR changes from 1981](<https://fr.wikipedia.org/wiki/Peugeot_103>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Peugeot 104 ZS
+
+**Preset `peugeot104`** · 1976–1979 · 104 Coupé, three-door ZS 1124 · French club trim table and Paris order
+
+The five club rows are the combinations of the first ZS; which of them were carried over from year to year is not known. The red side stripe of a 1979 car is left out. The four-door saloon and the wider ZS 2 have paints of their own.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Beige Opal | — | `#c3ae8f` | metallic | 1978, France · 1 | **Default** 8% |
+| Vert Mousse | `1356` | `#718362` | metallic | 1976 launch table · 2 | In game 19% |
+| Brun Onyx | `1359` | `#503838` | metallic | 1976 launch table · 2 | In game 8% |
+| Gris Clair | `1321` | `#b9c2c8` | metallic | 1976 launch table · 2 | In game 19% |
+| Rouge Persan | `1346` | `#9b302f` | solid | 1976 launch table · 2 | In game 33% |
+| Mandarine | `1405` | `#e77130` | solid | 1976 launch table · 2 | In game 14% |
+
+**Sources**
+
+1. [Aguttes · 1978 Paris Sud order in Beige Opal](<https://www.aguttes.com/lot/laventure-peugeot-citroen-ds-la-vente-officielle-2175cbf4-aaaf-4b36-98a2-61b26f250921/1978-peugeot-104-zs-3a21bcfe-57e0-46a0-b69f-9e97d2788f1b>)
+2. [Club 104 Peugeot · C12 engine, equipment, body paints and seat combinations](<https://club104peugeot.blog4ever.com/peugeot-104-zs-1124cm3-1976-1979>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot 205
 
@@ -1201,7 +1387,7 @@ Early 205 model-level paint records, without a complete GL/GR trim matrix. Rouge
 2. [Peinturevoiture, Peugeot 205 in 1984](<https://code.peinturevoiture.fr/modele/684-205?annee=1984>)
 3. [autoEncyclopédie, Peugeot 205 paint code register](<https://www.autoencyclopedie.com/coloris-peugeot-205>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot 305
 
@@ -1245,7 +1431,7 @@ The dates cover early and facelifted 305s. The 305 register dates Rouge Vallelun
 
 1. [autoEncyclopédie, Peugeot 305 paint codes and model years](<https://www.autoencyclopedie.com/coloris-peugeot-305>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot 504
 
@@ -1294,7 +1480,7 @@ The game uses the 1976–79 GL saloon. The first ten colours appear in the 1979 
 6. [Peugeot, 1978 504 GL/TI order sheet, Dutch edition p. 2](<https://peugeot504.info/wp-content/uploads/2022/06/1978-Colors-Uph-Saloon-Wagon-NL.pdf#page=2>)
 7. [Peugeot paint code cross-reference, 1964–85](<https://peugeot504.info/wp-content/uploads/2022/06/1964-1985-Colors.pdf>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot 505
 
@@ -1323,7 +1509,7 @@ The ten 1981 colours are listed for the 505 GR and GRD in a factory chart explic
 2. [NuancierPeinture, Peugeot 505 colour years](<https://www.nuancierpeinture.fr/voiture/054/505.html>)
 3. [Peugeot, 1981 Belgian 505 paint swatches](<https://peugeot504.info/wp-content/uploads/2022/06/1981-Colors-Uph-Coupe-Convertible-B.pdf#page=2>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot J7
 
@@ -1343,7 +1529,7 @@ Only 1,400/1,800 kg panel-van colours in the European manual and catalogue. The 
 1. [Peugeot J7 technical manual, exterior finishes p. 98](<https://media.franzose.com/books/Peugeot/J5-J7/147%20Peugeot%20J7%20Technisch%20817-V1.pdf#page=98>)
 2. [Peugeot 1978/79 colour and trim chart, J7 panel van section](<https://peugeot504.info/wp-content/uploads/2023/10/1978-1979-Colors-Uph-Saloon-Wagon-NL.pdf#page=2>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Peugeot J9
 
@@ -1366,7 +1552,7 @@ Peugeot’s August 1983 German order chart documents public European J9 panel-va
 
 1. [Peugeot Talbot Deutschland, Farben und Polster 1984, both pages](<https://peugeot504.info/wp-content/uploads/2023/02/1984-Colors-Commercial-Range-D.pdf>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Porsche 911 Targa
 
@@ -1422,7 +1608,7 @@ Peugeot’s August 1983 German order chart documents public European J9 panel-va
 1. [Porsche · 1978 911 SC/Turbo colour combinations, Targa column](<https://files.porsche.com/f/332100/ceb8f9e68d/911-g-1978-colour-information-de-int-fr-it.pdf#page=10>)
 2. [Porsche · 911 G-series exterior paints by year, section 3.3.2](<https://files.porsche.com/f/332100/2d19c5bf99/911-g-overview-paint-colours.pdf>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## PTT postal van
 
@@ -1440,7 +1626,7 @@ Code 030 belongs to Renault. The photos do not establish the Citroën paint code
 2. [Renault 4 · photographic chart](<https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-galeries-des-teintes-existantes>)
 3. [Comité pour l’histoire de La Poste · yellow and the postal bird](<https://comitehistoire.laposte.fr/foire-aux-questions-postales/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 11
 
@@ -1471,7 +1657,7 @@ French phase 1 GTL, 1983–84. The French brochure confirms Azur 466 and Épicé
 3. [Renault 9 et 11 Club de France, Phase 1](<https://www.renault-9-11.fr/maronze/html/guide/ph1.htm>)
 4. [Année-Modèle 1984 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 12
 
@@ -1528,7 +1714,7 @@ French civilian Break, principally L and TL, 1971–80. Jaune Citron 301 was ava
 1. [R12 (1969 - 1980) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/berlines/r12-1969-1980/>)
 2. [Guide Automobiles Anciennes · Paris Police 1975 estate](<https://www.guide-automobiles-anciennes.com/VOITURE/renault-12-break-pie-police-1909.htm>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 20
 
@@ -1568,7 +1754,7 @@ Use the 1,995 cm³ four-cylinder TS with the revised dashboard, door cards and l
 4. [News d’Anciennes · shared body and 1981 interior changes](<https://newsdanciennes.com/renault-20-et-renault-30-deux-autos-une-meme-ambition-deux-deceptions/>)
 5. [Auto Forever · 20 and 30 wheelbases by trim and production period](<https://www.auto-forever.com/voitures/renault-20-et-30/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 30
 
@@ -1608,7 +1794,7 @@ Use the injected 2,664 cm³ PRV V6, four separate circular lights, bright window
 4. [Auto Forever · 20 and 30 dimensions and engine specifications](<https://www.auto-forever.com/voitures/renault-20-et-30/>)
 5. [LesAnciennes · 1982 manual TX, leather interior and rear view](<https://www.lesanciennes.com/annonce/renault-30-r30-tx-1982-a917513>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 12 police estate
 
@@ -1624,7 +1810,7 @@ The “pie” scheme of the Paris police: white roof, wings and rear quarters, b
 
 1. [Guide Automobiles Anciennes · Paris Police 1975 estate](<https://www.guide-automobiles-anciennes.com/VOITURE/renault-12-break-pie-police-1909.htm>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 12 Berline
 
@@ -1661,7 +1847,7 @@ French-market Renault 12 TL saloon (type R1170), with the 1,289 cc engine rated 
 5. [Collector Cars Auction · French-title 1977 phase 2 TL reference photos](<https://www.classicdriver.com/en/car/renault/12/1977/1055332>)
 6. [LesAnciennes · 1978 TL reference photos, type R1170](<https://www.lesanciennes.com/annonce/renault-12-r12-r1170-1978-a871986>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 14
 
@@ -1714,78 +1900,78 @@ French TL and GTL, 1976–83. Omit the TS-only black finish.
 
 1. [R14 (1976 - 1983) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/r14-1976-1983/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 16
 
-**Future vehicle** · 1965–1980 · Model references
+**Preset `renault16`** · 1974–1980 · Model references
 
-French civilian range, 1965–80. Match early Base and Super or later TL colours to the car. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share the same game swatch. When activating the R16, select the code for the chosen year and restrict the other to reference use.
+French civilian range, 1965–80. The game's car is a TL with the black grille of October 1974, so older paints are for reference only. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share a swatch, and the game takes the first.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc | `377` | `#e6e4d7` | solid | 1965 · 1 | Candidate |
-| Bleu métallisé | `420` | `#87abc1` | metallic | 1965 · 1 | Candidate |
-| Vert foncé | `936` | `#365b46` | solid | 1965 · 1 | Candidate |
-| Gris Baltique | `654` | `#a7b3bb` | metallic | 1965 · 1 | Candidate |
-| Jaune | `378` | `#e7d69c` | solid | 1965 · 1 | Candidate |
-| Rouge | `719` | `#c82f25` | solid | 1965 · 1 | Candidate |
-| Rouge | `717` | `#b63b35` | solid | 1966 · 1 | Candidate |
-| Gris | `660` | `#62676a` | solid | 1966 · 1 | Candidate |
-| Prune | `723` | `#704454` | metallic | 1966 · 1 | Candidate |
-| Beige métallisé | `124` | `#c3b498` | metallic | 1966 · 1 | Candidate |
-| Bleu Marine | `426` | `#273d5d` | solid | 1967 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1967 · 1 | Candidate |
-| Vert foncé | `939` | `#344b42` | solid | 1967 · 1 | Candidate |
-| Blanc | `322` | `#e9e5d6` | solid | 1968 · 1 | Candidate |
-| Bleu clair | `440` | `#9cbacb` | solid | 1968 · 1 | Candidate |
-| Bleu gris métallisé | `435` | `#90a3ad` | metallic | 1968 · 1 | Candidate |
-| Vert foncé | `951` | `#2f5442` | solid | 1968 · 1 | Candidate |
-| Rouge | `728` | `#bd3b31` | solid | 1969 · 1 | Candidate |
-| Vert foncé | `942` | `#375542` | solid | 1969 · 1 | Candidate |
-| Gris Sauge | `645` | `#a3aca1` | solid | 1971 · 1 | Candidate |
-| Noir | `699` | `#212324` | solid | 1971 · 1 | Candidate |
-| Bleu Roy | `448` | `#345881` | solid | 1971 · 1 | Candidate |
-| Gris métallisé | `686` | `#b0b2b1` | metallic | 1971 · 1 | Candidate |
-| Crème | `340` | `#e6d6af` | solid | 1972 · 1 | Candidate |
-| Bleu RAF | `442` | `#586f80` | metallic | 1972 · 1 | Candidate |
-| Bleu clair | `456` | `#7aaac2` | solid | 1973 · 1 | Candidate |
-| Rouge | `733` | `#b73332` | solid | 1973 · 1 | Candidate |
-| Bleu métallisé | `457` | `#7298b3` | metallic | 1973 · 1 | Candidate |
-| Gris métallisé | `651` | `#b6b9bb` | metallic | 1973 · 1 | Candidate |
-| Vert Dordogne | `947` | `#638473` | metallic | 1973 · 1 | Candidate |
-| Jaune Citron | `301` | `#e2cd45` | solid | 1974 · 1 | Candidate |
-| Bleu clair | `410` | `#8bb6ca` | solid | 1974 · 1 | Candidate |
-| Beige métallisé | `113` | `#996f54` | metallic | 1974 · 1 | Candidate |
-| Prune | `708` | `#73444f` | metallic | 1974 · 1 | Candidate |
-| Vert Bornéo | `906` | `#4c775b` | metallic | 1974 · 1 | Candidate |
-| Blanc | `355` | `#eae9df` | solid | 1975 · 1 | Candidate |
-| Bleu métallisé | `407` | `#849eb4` | metallic | 1975 · 1 | Candidate |
-| Gris métallisé | `602` | `#b2b5b3` | metallic | 1975 · 1 | Candidate |
-| Vert métallisé | `901` | `#5d9e79` | metallic | 1975 · 1 | Candidate |
-| Blanc | `319` | `#eee9dc` | solid | 1976 · 1 | Candidate |
-| Daim | `111` | `#b49b78` | solid | 1976 · 1 | Candidate |
-| Jaune Pamplemousse | `310` | `#e5b94b` | solid | 1976 · 1 | Candidate |
-| Rouge | `705` | `#c63b2e` | solid | 1976 · 1 | Candidate |
-| Beige métallisé | `151` | `#a37d63` | metallic | 1976 · 1 | Candidate |
-| Bleu métallisé | `412` | `#76a2ba` | metallic | 1976 · 1 | Candidate |
-| Gris métallisé | `616` | `#b2b5b3` | metallic | 1976 · 1 | Candidate |
-| Vert métallisé | `920` | `#488865` | metallic | 1976 · 1 | Candidate |
-| Orange Andalou | `318` | `#d65c27` | solid | 1977 · 1 | Candidate |
-| Bleu Royal | `421` | `#30568b` | solid | 1977 · 1 | Candidate |
-| Bleu foncé | `460` | `#334f6b` | solid | 1977 · 1 | Candidate |
-| Jaune Tournesol | `308` | `#dfbc36` | solid | 1978 · 1 | Candidate |
-| Bleu Touareg | `464` | `#31577c` | solid | 1978 · 1 | Candidate |
-| Saintonge | `118` | `#b5a284` | metallic | 1978 · 1 | Candidate |
-| Marron glacé | `122` | `#886655` | metallic | 1979 · 1 | Candidate |
-| Gris Élysée | `674` | `#696f74` | metallic | 1979 · 1 | Candidate |
-| Vert | `921` | `#529459` | solid | 1979 · 1 | Candidate |
-| Beige | `170` | `#cec0a5` | solid | 1980 · 1 | Candidate |
-| Bleu Océan | `430` | `#397897` | solid | 1980 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1980 · 1 | Candidate |
-| Ardoise | `475` | `#515b68` | metallic | 1980 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1980 · 1 | Candidate |
-| Vert Algue | `977` | `#638765` | metallic | 1980 · 1 | Candidate |
+| Blanc | `377` | `#e6e4d7` | solid | 1965 · 1 | before the black grille |
+| Bleu métallisé | `420` | `#87abc1` | metallic | 1965 · 1 | before the black grille |
+| Vert foncé | `936` | `#365b46` | solid | 1965 · 1 | before the black grille |
+| Gris Baltique | `654` | `#a7b3bb` | metallic | 1965 · 1 | before the black grille |
+| Jaune | `378` | `#e7d69c` | solid | 1965 · 1 | before the black grille |
+| Rouge | `719` | `#c82f25` | solid | 1965 · 1 | before the black grille |
+| Rouge | `717` | `#b63b35` | solid | 1966 · 1 | before the black grille |
+| Gris | `660` | `#62676a` | solid | 1966 · 1 | before the black grille |
+| Prune | `723` | `#704454` | metallic | 1966 · 1 | before the black grille |
+| Beige métallisé | `124` | `#c3b498` | metallic | 1966 · 1 | before the black grille |
+| Bleu Marine | `426` | `#273d5d` | solid | 1967 · 1 | before the black grille |
+| Bordeaux | `721` | `#792b35` | solid | 1967 · 1 | before the black grille |
+| Vert foncé | `939` | `#344b42` | solid | 1967 · 1 | before the black grille |
+| Blanc | `322` | `#e9e5d6` | solid | 1968 · 1 | before the black grille |
+| Bleu clair | `440` | `#9cbacb` | solid | 1968 · 1 | before the black grille |
+| Bleu gris métallisé | `435` | `#90a3ad` | metallic | 1968 · 1 | before the black grille |
+| Vert foncé | `951` | `#2f5442` | solid | 1968 · 1 | before the black grille |
+| Rouge | `728` | `#bd3b31` | solid | 1969 · 1 | before the black grille |
+| Vert foncé | `942` | `#375542` | solid | 1969 · 1 | before the black grille |
+| Gris Sauge | `645` | `#a3aca1` | solid | 1971 · 1 | before the black grille |
+| Noir | `699` | `#212324` | solid | 1971 · 1 | before the black grille |
+| Bleu Roy | `448` | `#345881` | solid | 1971 · 1 | before the black grille |
+| Gris métallisé | `686` | `#b0b2b1` | metallic | 1971 · 1 | before the black grille |
+| Crème | `340` | `#e6d6af` | solid | 1972 · 1 | before the black grille |
+| Bleu RAF | `442` | `#586f80` | metallic | 1972 · 1 | before the black grille |
+| Bleu clair | `456` | `#7aaac2` | solid | 1973 · 1 | before the black grille |
+| Rouge | `733` | `#b73332` | solid | 1973 · 1 | before the black grille |
+| Bleu métallisé | `457` | `#7298b3` | metallic | 1973 · 1 | before the black grille |
+| Gris métallisé | `651` | `#b6b9bb` | metallic | 1973 · 1 | before the black grille |
+| Vert Dordogne | `947` | `#638473` | metallic | 1973 · 1 | before the black grille |
+| Jaune Citron | `301` | `#e2cd45` | solid | 1974 · 1 | **Default** 3% |
+| Bleu clair | `410` | `#8bb6ca` | solid | 1974 · 1 | In game 2% |
+| Beige métallisé | `113` | `#996f54` | metallic | 1974 · 1 | In game 2% |
+| Prune | `708` | `#73444f` | metallic | 1974 · 1 | In game 9% |
+| Vert Bornéo | `906` | `#4c775b` | metallic | 1974 · 1 | In game 3% |
+| Blanc | `355` | `#eae9df` | solid | 1975 · 1 | In game 5% |
+| Bleu métallisé | `407` | `#849eb4` | metallic | 1975 · 1 | In game 2% |
+| Gris métallisé | `602` | `#b2b5b3` | metallic | 1975 · 1 | In game 4% |
+| Vert métallisé | `901` | `#5d9e79` | metallic | 1975 · 1 | In game 3% |
+| Blanc | `319` | `#eee9dc` | solid | 1976 · 1 | In game 5% |
+| Daim | `111` | `#b49b78` | solid | 1976 · 1 | In game 2% |
+| Jaune Pamplemousse | `310` | `#e5b94b` | solid | 1976 · 1 | In game 3% |
+| Rouge | `705` | `#c63b2e` | solid | 1976 · 1 | In game 9% |
+| Beige métallisé | `151` | `#a37d63` | metallic | 1976 · 1 | In game 2% |
+| Bleu métallisé | `412` | `#76a2ba` | metallic | 1976 · 1 | In game 2% |
+| Gris métallisé | `616` | `#b2b5b3` | metallic | 1976 · 1 | same swatch as 602 |
+| Vert métallisé | `920` | `#488865` | metallic | 1976 · 1 | In game 3% |
+| Orange Andalou | `318` | `#d65c27` | solid | 1977 · 1 | In game 5% |
+| Bleu Royal | `421` | `#30568b` | solid | 1977 · 1 | In game 2% |
+| Bleu foncé | `460` | `#334f6b` | solid | 1977 · 1 | In game 2% |
+| Jaune Tournesol | `308` | `#dfbc36` | solid | 1978 · 1 | In game 3% |
+| Bleu Touareg | `464` | `#31577c` | solid | 1978 · 1 | In game 2% |
+| Saintonge | `118` | `#b5a284` | metallic | 1978 · 1 | In game 2% |
+| Marron glacé | `122` | `#886655` | metallic | 1979 · 1 | In game 2% |
+| Gris Élysée | `674` | `#696f74` | metallic | 1979 · 1 | In game 4% |
+| Vert | `921` | `#529459` | solid | 1979 · 1 | In game 3% |
+| Beige | `170` | `#cec0a5` | solid | 1980 · 1 | In game 2% |
+| Bleu Océan | `430` | `#397897` | solid | 1980 · 1 | In game 2% |
+| Noir | `694` | `#242528` | solid | 1980 · 1 | In game 4% |
+| Ardoise | `475` | `#515b68` | metallic | 1980 · 1 | In game 4% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1980 · 1 | In game 4% |
+| Vert Algue | `977` | `#638765` | metallic | 1980 · 1 | In game 3% |
 
 **Sources**
 
@@ -1793,25 +1979,25 @@ French civilian range, 1965–80. Match early Base and Super or later TL colours
 2. [Renault 16 Farben](<https://renault16.de/renault-16/farben/>)
 3. [R16 Site, colours](<https://www.r16site.com/facts/colors.htm>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 25
 
-**Future vehicle** · 1984 · Model references
+**Preset `renault25`** · V6 Injection, first series, 1984 · Model references
 
 French phase 1, 1984. The French colour history includes Bordeaux 721 in 1984, while the model chart lists it under the next model year. Excludes Titien and later revisions.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | Candidate |
-| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | Candidate |
-| Sépia | `659` | `#a69a9d` | metallic | 1984 · 1 | Candidate |
-| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | Candidate |
-| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1984 · 1 | Candidate |
-| Vert Lagon | `979` | `#49776e` | metallic | 1984 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1984 · 2 | Candidate |
+| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | **Default** 15% |
+| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | In game 8% |
+| Sépia | `659` | `#a69a9d` | metallic | 1984 · 1 | In game 8% |
+| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | In game 6% |
+| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | In game 9% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game 8% |
+| Noir | `694` | `#242528` | solid | 1984 · 1 | In game 7% |
+| Vert Lagon | `979` | `#49776e` | metallic | 1984 · 1 | In game 14% |
+| Bordeaux | `721` | `#792b35` | solid | 1984 · 2 | In game 24% |
 
 **Sources**
 
@@ -1819,7 +2005,7 @@ French phase 1, 1984. The French colour history includes Bordeaux 721 in 1984, w
 2. [Renault 25, French colour history and owners’ club table](<https://fr.wikipedia.org/wiki/Renault_25>)
 3. [Année-Modèle 1985 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1985/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 4
 
@@ -1867,7 +2053,7 @@ French phase 3 and 3bis civilian TL and GTL through 1984. Fleet liveries and unc
 3. [La 4L de Sylvie, Renault 4 paint chart](<https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-informations-detaillees>)
 4. [Année-Modèle 1984 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 4 F4
 
@@ -1902,7 +2088,7 @@ French civilian F4 van through 1984. Excludes PTT and EDF fleet colours. The 198
 2. [R4 Phase 3 (1974 - 1981) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/r4-phase-3-1974-1981/>)
 3. [La 4L de Sylvie, Renault 4 paint chart](<https://www.la4ldesylvie.fr/nuancier-de-peinture-des-renault-4-informations-detaillees>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 5
 
@@ -1948,7 +2134,7 @@ French phase 2 TL, model years 1980–84, and the five-door Lauréate TL. The La
 7. [Sable 155 · photograph of a five-door Lauréate](<https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-1xx/155-sable/>)
 8. [Cendre 644 · metallic, photographs](<https://www.50nuancesdeteintesrenault.fr/teintes-par-couleur/teintes-en-6xx/644-cendre/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault 9
 
@@ -1985,29 +2171,29 @@ French phase 1 GTL from launch through 1984, covering model years 1982–84.
 3. [Année-Modèle 1983 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1983/>)
 4. [Année-Modèle 1984 - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1984/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault Espace
 
-**Future vehicle** · GTS and TSE · July 1984 launch · Model references
+**Preset `espace`** · 2000 TSE · July 1984 launch · Model references
 
 French GTS and TSE launch, July 1984. Pair Atlas, Cannelle and Cornaline with a brown roof and sills. Yucca, Islande and Titane use grey. Cannelle and Islande were TSE options.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Beige Atlas | `163` | `#e2c98c` | solid | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Vert Yucca | `967` | `#4e7351` | solid | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
-| Brun Cannelle | `174` | `#a3825e` | metallic | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Rouge Cornaline | `742` | `#b93b2f` | metallic | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Bleu Islande | `447` | `#7590b2` | metallic | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
-| Gris Titane | `647` | `#a4aaad` | metallic | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
+| Beige Atlas | `163` | `#e2c98c` | solid | 1984 · 1 | **Default** 8% · Brown roof and sills `#6d543a` |
+| Vert Yucca | `967` | `#4e7351` | solid | 1984 · 1 | In game 19% · Grey roof and sills `#62676b` |
+| Brun Cannelle | `174` | `#a3825e` | metallic | 1984 · 1 | In game 8% · Brown roof and sills `#6d543a` |
+| Rouge Cornaline | `742` | `#b93b2f` | metallic | 1984 · 1 | In game 33% · Brown roof and sills `#6d543a` |
+| Bleu Islande | `447` | `#7590b2` | metallic | 1984 · 1 | In game 13% · Grey roof and sills `#62676b` |
+| Gris Titane | `647` | `#a4aaad` | metallic | 1984 · 1 | In game 19% · Grey roof and sills `#62676b` |
 
 **Sources**
 
 1. [Renault Classic, Espace launch paints and trim, page 18](<https://cdn.group.renault.com/ren/master/renault-classic/tools-and-services/RenaultESPACE.pdf.asset.pdf/675a5eb664.pdf#page=18>)
 2. [Espace I (1984 - 1991) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/monospaces/espace-i-1984-1991/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault Estafette
 
@@ -2041,7 +2227,7 @@ French phase 2bis and 3 cargo vans through 1980. Excludes the metallic finishes 
 
 1. [Estafette Phases 2bis et 3 (1968 - 1980) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/utilitaires/estafette-phases-2bis-et-3-1968-1980/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault JN 90 FPTL
 
@@ -2057,7 +2243,7 @@ The Paris brigade used this chassis in the early 1980s. The shade is an estimate
 
 1. [Charge Utile · BSPP Nativité, EPA 37 and FPTL 92](<https://charge-utile.fr/premium/la-caserne-nativite-partie-2/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault PR180
 
@@ -2074,27 +2260,27 @@ The RATP put articulated buses on line 91 in May 1983. Glazing surrounds stay da
 1. [RATP · introduction of the PR180, 1983](<https://ratp.histolab.fr/uploads/r/null/6/2/b/62b6dfb47ae7602cc10f2ece0205c7040304cd4c24c901fd65055a34baa23e51/FRAHRATP_PER003_198304.pdf#page=42>)
 2. [Médiathèque Fleurus · line 91, vehicle 4501](<https://www.mediatheque-fleurus.fr/photos/bus-ratp-91>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault Supercinq
 
-**Future vehicle** · Three-door · October 1984 launch · Model references
+**Preset `supercinq`** · Renault 5 GTL, three doors · October 1984 launch · Model references
 
 The three-door L, TL, GTL, GTS and TSE went on sale in France in October 1984 under the 1985 model year. Only the initial palette is included. The May 1985 replacements and GT Turbo are excluded.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | Candidate |
-| Turquoise | `443` | `#63b5bc` | metallic | 1984 · 1 | Candidate |
-| Grège | `159` | `#c9c1af` | solid | 1984 · 1 | Candidate |
-| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1984 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | Candidate |
-| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | Candidate |
-| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | Candidate |
-| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | Candidate |
-| Grenade | `761` | `#913642` | metallic | 1984 · 1 | Candidate |
+| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | **Default** 13% |
+| Turquoise | `443` | `#63b5bc` | metallic | 1984 · 1 | In game 6% |
+| Grège | `159` | `#c9c1af` | solid | 1984 · 1 | In game 4% |
+| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | In game 14% |
+| Noir | `694` | `#242528` | solid | 1984 · 1 | In game 7% |
+| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | In game 13% |
+| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | In game 4% |
+| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | In game 6% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game 9% |
+| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | In game 9% |
+| Grenade | `761` | `#913642` | metallic | 1984 · 1 | In game 13% |
 
 **Sources**
 
@@ -2104,7 +2290,7 @@ The three-door L, TL, GTL, GTS and TSE went on sale in France in October 1984 un
 4. [Guide des modèles, Supercinq](<https://www.50nuancesdeteintesrenault.fr/guide-des-mod%C3%A8les/citadines/supercinq/>)
 5. [BNYS Car, December 1984 Supercinq TSE](<https://www.bnyscar.fr/youngtimers/supercinq-tse/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## SOS Dépannage breakdown van
 
@@ -2120,7 +2306,7 @@ One van, traced from five stills of a film. The body is plain white; the signs o
 
 1. [Trafic I (1980 - 2000) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/utilitaires/trafic-i-1980-2000/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Renault Trafic I
 
@@ -2146,7 +2332,7 @@ French phase 1 utility vans, model years 1981–84. Topaze and Fjord appear with
 1. [Trafic I (1980 - 2000) - Les teintes de carrosserie Renault](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/utilitaires/trafic-i-1980-2000/>)
 2. [Renault Trafic I, French model history](<https://fr.wikipedia.org/wiki/Renault_Trafic_I>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Rolls-Royce Camargue
 
@@ -2183,7 +2369,7 @@ The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. I
 13. [Bonhams through The Classic Valuer · 1979 car in Silver Chalice, factory records](<https://www.theclassicvaluer.com/vehicle-details/bonhams-2025-01-25-rolls-royce-camargue-84147c>)
 14. [Aguttes · chassis JRX 23260, ordered in May 1975 for Switzerland, original Crown Gold](<https://www.aguttes.com/en/lot/111255/14499581-1976-rolls-royce-camargue-commandee-neuve-par-sa-majeste>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Rolls-Royce Corniche
 
@@ -2209,7 +2395,7 @@ The Ivory convertible went to France. The Royal Blue convertible was delivered i
 5. [Bramley · London delivery in August 1984](<https://www.bramley.com/stock/1984-rolls-royce-corniche-i-dhc/677>)
 6. [West Coast Classics · original Acrylic White](<https://www.thewestcoastclassics.com/1984-rolls-royce-corniche-c-886.htm>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Saab 99
 
@@ -2265,7 +2451,7 @@ The game uses the late 99 GL saloon represented by the 1982–1983 photos, inclu
 2. [Saab UK · 1977 Saab 99 range](<https://www.vintagesaabmanuals.org/uploads/1/9/1/5/19154273/1977_99_uk_range_brochure.pdf#page=12>)
 3. [The Saab Museum · 99 GL model year changes](<https://www.saabmuseum.com/99/my2.html>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## SAVIEM SC 10
 
@@ -2283,7 +2469,7 @@ These liveries belong to different bodies. The restyled version debuted on route
 1. [RATP · SC10 history and 1981 restyling](<https://ratp.histolab.fr/uploads/r/null/d/e/1/de1b52193447320136f78cd7706eb7c66ed9f096768975a067ffa3b67e0c39cb/FRAHRATP_PER002_198605_n91.pdf#page=17>)
 2. [RATP · restyled standard, 1982 colour photo](<https://ratp.histolab.fr/uploads/r/null/1/1/4/114f926c8f893cb602e9951347a8be59ec500539993dc9116c282ed8d15cfd4e/FRAHRATP_PER001_198207.pdf#page=59>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Saviem SG2
 
@@ -2299,7 +2485,7 @@ The blue is well documented. A white van and yellow tow trucks do not establish 
 
 1. [R2087 · the original blue finish of the SG range](<https://r2087.blog4ever.com/blog/la-gamme-basse-saviem-quand-les-celebres-camions-bleus-sont-rouges>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Simca 1100
 
@@ -2343,7 +2529,32 @@ Civilian 1100 body colours. The model in the game is a five-door GLS of the late
 2. [Standox, Classic Color Documentation, Talbot France paint codes and years](<https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4>)
 3. [Amicale Police & Patrimoine, Simca 1100 police service dates](<https://www.amicale-police-patrimoine.fr/Simca%201100%20Police.html>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
+
+## Simca 1301
+
+**Preset `simca1301`** · 1301 GL, four doors, 1969 · Model references
+
+Paints with evidence for a 1301 of 1967 to 1969: a car in its first paint, an owner's account, the maker's advertisement of the GL and a paint chart of 1968 that names the models. The swatches are those of the same paints on the Simca 1100, whose cars left the same works in Poissy. Paints that the chart gives to the 1501 and not to the 1301 are left out.
+
+| Paint | Code | sRGB | Finish | Evidence | Use |
+|---|---|---|---|---|---|
+| Blanc Fontenoy | `23638` | `#e7e4d8` | solid | 1968 · 2 | **Default** 26% |
+| Bleu Estoril | `3114` | `#518cb4` | metallic | 1967 · 3 | In game 16% |
+| Brun Victoria | `DL24381` | `#634335` | solid | 1969 · 3 | In game 10% |
+| Gris Mayfair | `3031` | `#55585d` | metallic | 1968 · 4 | The chart gives it to the 1501, not to the 1301 |
+| Gris Murphy | `3030` | `#b2b6b7` | metallic | 1968 · 4 | In game 24% |
+| Rouge Borromées | `2459` | `#943c34` | metallic | 1968 · 4 | The chart gives it to the 1501, not to the 1301 |
+| Vert Velasquez | `2123` | `#446641` | solid | 1968 · 4 | In game 24% |
+
+**Sources**
+
+1. [autoEncyclopédie, Simca 1100 paint references (same paints, same works)](<https://www.autoencyclopedie.com/coloris-simca-1100>)
+2. [GT Vintage, 1301 GL delivered in March 1968 in Blanc Fontenoy](<https://www.gt-vintage.com/vehicules/simca-1301-gl-de-1968/>)
+3. [Simca World, advertisement of the 1967 GL and a 1969 GL in Brun Victoria](<https://www.simcaworld.net/simca/s1300-1301/s1300.html>)
+4. [Unique Cars and Parts, Simca paint chart of 1968 with the models](<https://www.uniquecarsandparts.com.au/colour_swatch_simca_sunbeam_1968A>)
+
+[Back to index](#reference-vehicles-76)
 
 ## Talbot 1308 GT
 
@@ -2375,7 +2586,7 @@ Chrysler-Simca hatchback. Club Simca France lists the colours for the 1307/1308/
 1. [Club Simca France, French colours for the 1307/1308/1309](<https://www.clubsimcafrance.fr/documentations/simca1308/simca1308.php>)
 2. [Standox, Classic Color Documentation, Talbot France paint codes and years](<https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Talbot 1510 GLS
 
@@ -2414,7 +2625,7 @@ The hexes are read off the chips in the Standox chart, the metallic ones drawn 1
 1. [Standox, Classic Color Documentation, Talbot France paint codes and years](<https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf>)
 2. [Les Autos de Phil, 1510 launch range with three named colours](<https://lesautosdephil.com/2023/07/01/simca-1307-1308-1309-talbot-1510-solara-un-depart-en-fanfare-une-arrivee-bien-triste/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Talbot Horizon
 
@@ -2457,7 +2668,7 @@ European Horizon. Dates are examples of period use in the paint register, cross-
 4. [ChromaDistri, MH by model and year](<https://chromadistri.com/catalogue-couleur/auto/talbot/mh-ming-blue-met>)
 5. [ChromaDistri, NJ by model and year](<https://chromadistri.com/catalogue-couleur/auto/talbot/nj-bleu>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Talbot Samba GLS
 
@@ -2486,7 +2697,7 @@ In France the March 1982 GLS combined a 1,360 cm³ engine, five speeds and 72 ch
 6. [News d’Anciennes · 72 ch equipment and 80 hp badges and stripes](<https://newsdanciennes.com/la-talbot-samba-la-cousine-trop-differente/>)
 7. [IMCDb · 1982 Samba GLS in Le père Noël est une ordure](<https://www.imcdb.org/v015870.html>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Talbot Solara
 
@@ -2514,7 +2725,7 @@ The 1983 GLS uses Solara colour names also documented in 1983. Bleu Ming has mod
 4. [Standox, Classic Color Documentation, Talbot France paint codes and years](<https://www.standox.com/content/dam/Standox/Public/Documents/HQ/brochures/classic-colour-documentation/STX_Retrofarben_Talbot_France.pdf#page=4>)
 5. [Les Autos de Phil, Solara GLS and SX paint names in the 1980 launch history](<https://lesautosdephil.com/2023/07/01/simca-1307-1308-1309-talbot-1510-solara-un-depart-en-fanfare-une-arrivee-bien-triste/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## VéloSoleX 3800
 
@@ -2535,7 +2746,7 @@ The white Super Luxe and red or blue Luxe differ in trim. Treat the engine and f
 1. [Solex Millenium · dated type 3800 price lists](<https://www.solexmillenium.fr/solex3800-fr.php>)
 2. [Les Pétochons · S3800 production changes](<https://www.lespetochons.com/dater-son-solex/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Volkswagen Beetle
 
@@ -2578,7 +2789,7 @@ Early 1970s Beetle saloons, centred on the 1972 1300. The May Beetle, 20 Million
 4. [SEBeetles · 1972 May Beetle](<https://sebeetles.com/may/>)
 5. [SEBeetles · 1972 Belgian Spéciale 20 Millions](<https://sebeetles.com/1972-20-million/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Volkswagen Golf (Mark I)
 
@@ -2623,7 +2834,7 @@ The CL designation arrived in August 1981 for model year 1982. The game uses 198
 2. [Original Golf 1 IG · German colour chart by model year](<https://golf1-ig.de/vw-golf1-farben-und-lackcodes/>)
 3. [Original Golf 1 IG · August 1981 change from L to CL](<https://golf1-ig.de/vw-golf1-modellpflege/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Volvo 240 wagon
 
@@ -2661,7 +2872,7 @@ The CL designation arrived in August 1981 for model year 1982. The game uses 198
 2. [Volvo · 1975 Color Selector, 245 column](<https://www.240.se/litteratur/34-17-4010.pdf#page=2>)
 3. [Volvo Owners' Club · factory codes by model](<https://volvoclub.org.uk/paint_colour_codes.shtml>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Fictional French coupe
 
@@ -2690,7 +2901,7 @@ A fictional car with colours selected from the Renault 15 and 17 series.
 
 1. [Renault 15 / 17 · model-year chart](<https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/coup%C3%A9s-et-cabriolets/r15-r17-1971-1979/>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)
 
 ## Fictional American landau
 
@@ -2715,4 +2926,4 @@ The fictional sedan uses documented 1982 Lincoln colours, with no claim of match
 2. [PaintScratch · 1982 Lincoln paint references](<https://www.paintscratch.com/touch_up_paint/Lincoln/1982-Lincoln-All-Models.html?page=2>)
 3. [1982 Lincoln Town Car · sales brochure](<https://xr793.com/wp-content/uploads/2016/10/1982-Lincoln-Town-Car.pdf#page=7>)
 
-[Back to index](#reference-vehicles-69)
+[Back to index](#reference-vehicles-76)

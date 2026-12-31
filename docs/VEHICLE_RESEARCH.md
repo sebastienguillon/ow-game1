@@ -90,11 +90,13 @@ Work in `Vehicles/<name>/Measuring/`. Each script explains itself at its top.
 3. **Solve:** `solve.py <kind>` (a few seconds). Read the errors. Once the model is finished, copy `cameras.json` to `cameras of the model.json`, which nothing writes over. More than 6 pixels at 3,000 pixels of width is a wrong point or a wrong camera. If all photos agree but one, its camera is wrong and not the car.
 4. **Compare with the facts.** Do length, width and height come out as published? Both small Renaults stood 4 cm too low, and only the height of the roof showed it.
 5. **Measure the rest** with `measure.py`: a point seen in several photos, the line of an edge across the car, or the place where a pixel meets the finished skin.
+   `flat.py` lays photos flat on a plane of the car with a grid in metres (the flank, the leaning side windows, the bonnet): joints, windows and mouldings can be read off in one go, and all photos compared side by side. What stands out from that plane is shifted.
 6. **Lay the model over the photos** while you build it: `overlay.py <kind> out.jpg side front@600,900,2400,2200 --model=…`. Outline, windows, lamps, joints and arches should lie within 1 cm.
 
 Lessons that cost most time:
 
 - A side camera needs points on both sides of the car, or it stands too low, and the windscreen lands 7 cm too far back. The bar of a window on the far side, seen through the glass, is such a point: without it the Renault 14's stood 26 cm too high.
+- A camera straight behind or ahead needs marks at different depths, such as the corners of the rear window and the joint of the roof beside those of the tail. With marks on the tail alone the Renault 16's stood 1.3 m too near, and the rear window came out 3 cm off, although every mark fitted.
 - Photos that all look at a corner from 45° can't tell the car's width from its length. Add one from the side and one from straight behind.
 - Let the cameras solve how high the body stands on its wheels (`ride`). Old springs sag, and every car sags differently.
 - What a side photo shows as the outline lies at the side of the car on the roof, and in its middle on the bonnet. On a tailgate that is flat from side to side it is the near edge (the Visa's).
@@ -103,6 +105,7 @@ Lessons that cost most time:
 - A number plate gives the scale only if one knows its country: 520 × 110 mm in France, but 300 × 80 mm in front on a Swiss car. Taken for a wider one, it pulled the nose of the Rancho 5 cm back.
 - Photos taken with a telephone from close by leave the length of the nose and the tail open. A profile taken with a long lens, such as those of the press, settles both ends, even of another trim with the same body.
 - The hubs, and not the top and bottom of the rims, are what to mark in a quarter photo: there the highest point of the ellipse isn't the top of the wheel.
+- Photos that look along a surface can't tell how far back a line on it lies: two from behind put the foot of the Manta B's rear window 7 cm too far forward. The outline in a photo from the side settles it.
 - When width, track or overhang are missing, look for the car's homologation form on historicdb.fia.com. It is a scan: `Pillow` opens the pictures in the PDF (JPEG 2000).
 
 ## 5. Build and compare

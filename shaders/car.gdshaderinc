@@ -31,7 +31,7 @@ varying flat float glow;       // how brightly a lamp shines; for a headlamp, ho
 varying vec3 local;
 varying flat vec4 stand;       // where the car stands (xz) and its sideways axis
 
-const vec3 TINTS[42] = {
+const vec3 TINTS[43] = {
 	vec3(1.0), vec3(0.022), vec3(0.62), vec3(0.9), vec3(0.21, 0.004, 0.006), vec3(0.55, 0.56, 0.58),
 	vec3(0.035), vec3(0.72, 0.72, 0.70), vec3(0.020), vec3(0.075, 0.066, 0.058), vec3(0.55), vec3(0.015, 0.02, 0.09),
 	vec3(0.75, 0.17, 0.012), vec3(0.78), vec3(1.0), vec3(0.52, 0.51, 0.47), vec3(0.050, 0.051, 0.054),
@@ -44,8 +44,9 @@ const vec3 TINTS[42] = {
 	vec3(0.010, 0.010, 0.011),   // the satin black of a sports car's bonnet and stripes
 	vec3(1.0),   // the tax sticker, which has a picture
 	vec3(0.60, 0.52, 0.39),   // cream leather
-	vec3(0.150, 0.058, 0.020)};   // polished walnut
-const vec3 FINISH[42] = {      // roughness, metal, specular
+	vec3(0.150, 0.058, 0.020),   // polished walnut
+	vec3(1.0)};   // the second paint of a two-tone car, which follows from the first
+const vec3 FINISH[43] = {      // roughness, metal, specular
 	vec3(0.07, 0.0, 0.55), vec3(0.5, 0.0, 0.4), vec3(0.12, 1.0, 0.5), vec3(0.2, 0.0, 0.5), vec3(0.08, 0.0, 0.7), vec3(0.42, 0.9, 0.5),
 	vec3(0.85, 0.0, 0.3), vec3(0.4, 0.0, 0.5), vec3(0.9, 0.0, 0.25), vec3(0.75, 0.0, 0.3), vec3(0.15, 1.0, 0.5), vec3(0.5, 0.0, 0.4),
 	vec3(0.1, 0.0, 0.7), vec3(0.22, 0.85, 0.5), vec3(0.62, 0.0, 0.35), vec3(0.3, 0.0, 0.5), vec3(0.55, 0.0, 0.4),
@@ -55,7 +56,7 @@ const vec3 FINISH[42] = {      // roughness, metal, specular
 	vec3(0.12, 0.0, 0.5), vec3(0.12, 0.0, 0.5), vec3(0.7, 0.0, 0.3), vec3(0.7, 0.0, 0.3),
 	vec3(0.36, 0.85, 0.5), vec3(0.42, 0.8, 0.5), vec3(0.5, 0.0, 0.4),   // clear pressed glass over its reflector, silver paint of steel wheels, slate grey plastic
 	vec3(0.12, 0.0, 0.6), vec3(0.38, 0.0, 0.2), vec3(0.03, 0.0, 0.75),   // blue beacons, satin black, a sticker behind glass (as car_glass.gdshader)
-	vec3(0.62, 0.0, 0.35), vec3(0.22, 0.0, 0.5)};   // cream leather, polished walnut
+	vec3(0.62, 0.0, 0.35), vec3(0.22, 0.0, 0.5), vec3(0.36, 0.0, 0.45)};   // cream leather, polished walnut, the satin second paint
 
 // France drove with yellow headlamps from 1936 to 1993: yellow bulbs behind clear glass. Lemon, not orange, or they look like street lamps.
 // The film bleaches bright light. So a lamp that shines into one's eyes is cream with a yellow glow around it, and one far away, too small to
@@ -63,6 +64,10 @@ const vec3 FINISH[42] = {      // roughness, metal, specular
 const vec3 YELLOW = vec3(1.0, 0.74, 0.0);
 const float YELLOW_NEAR = 5.5;
 const float YELLOW_FAR = 1.2;
+
+// The roof, the pillars and the bumpers of a Renault Espace: brown with the warm paints, grey with the others (docs/vehicle_colors.txt).
+const vec3 SECOND_WARM = vec3(0.427, 0.329, 0.227);
+const vec3 SECOND_COOL = vec3(0.384, 0.404, 0.420);
 
 const float LIVERY_WIDE = 3.8;                // m that the picture shows from left to right,
 const float LIVERY_HIGH = 1.24;               // and that each of its three bands is high: left side, right side, tail
@@ -116,10 +121,10 @@ void vertex() {
 	lift = 1.0;
 	vivid = 0.0;
 	int part = int(UV.x + 0.5);
-	if (part == 0 || part == 14) {
+	if (part == 0 || part == 14 || part == 42) {
 		float raised;
 		float strong;
-		paint = in_the_sun(l.rgb, raised, strong);
+		paint = in_the_sun(part == 42 ? (l.r - l.b > 0.1 ? SECOND_WARM : SECOND_COOL) : l.rgb, raised, strong);
 		lift = raised;
 		vivid = strong;
 	}
@@ -256,6 +261,8 @@ void fragment() {
 		} else if (id == 14) {
 			// Padded roof and seats: vinyl in the colour of the paint, a little darker and greyer.
 			c = mix(paint, vec3(dot(paint, vec3(0.3, 0.6, 0.1))), 0.15) * 0.6 + 0.003;
+		} else if (id == 42) {
+			c = paint;
 		} else if (id == 39) {
 			// The tax sticker (Vignette). UV.y: its cell in the picture, from 8 on, COLOR.rg: the place in there.
 			int cell = int(UV.y + 0.5) - 8;
@@ -301,7 +308,7 @@ void fragment() {
 		}
 		CITY_LIGHT_END
 	}
-	if (id == 0 || id == 14) {
+	if (id == 0 || id == 14 || id == 42) {
 		IRRADIANCE.rgb *= raised;
 		// The film makes pink of red with a little white light on it: what a strong colour mirrors shows at flat angles only.
 		RADIANCE.rgb *= 1.0 - strong * smoothstep(0.1, 0.6, dot(NORMAL, VIEW)) * 0.9;

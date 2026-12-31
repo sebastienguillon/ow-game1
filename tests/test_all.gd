@@ -1406,7 +1406,8 @@ func _test_commands() -> void:
 	var next: Vehicle = game.spawn_vehicle("bx")
 	check(next.linear_velocity.length() > 7.0, "and goes on as fast as before")
 	next.fly(true)
-	var glider: Vehicle = game.spawn_vehicle("sc10")
+	# A smaller car, which surely fits there. The bus found no room between the cars around in one run out of four, and started on another street, on its wheels.
+	var glider: Vehicle = game.spawn_vehicle("visa")
 	check(glider.flight != null and next.flight == null, "in the air too")
 	await frames(10)
 	game.queue_free()
@@ -5101,9 +5102,13 @@ func _check_zip(tr: ParisTraffic) -> void:
 		var arm := r.lane_to[lane]
 		var node := r.arm_node[arm]
 		var red := r.node_lights[node] == ParisRoads.LIGHTS and r.light(node, r.arm_phase[arm], tr.time) == ParisRoads.RED      # whoever comes to one starts slower, on purpose
+		# How far a driver looks ahead depends on the speed: asked at the lower one, it no longer saw the car it had slowed down for.
+		var speed := d.speed
+		d.speed = minf(d.cruise, d._speed_limit_ahead())
 		if r.lane_fast[lane] > 0 and not red and tr.gap_ahead_driver(d) == INF:
 			there += 1
-			slow += int(d.speed < minf(d.cruise, d._speed_limit_ahead()) - 0.1)
+			slow += int(speed < d.speed - 0.1)
+		d.speed = speed
 	check(there > 10 and slow == 0, "new cars on the ring road are up to speed from the start (%d of %d are not)" % [slow, there])
 	tr.clear()
 	tr.target_count = count
