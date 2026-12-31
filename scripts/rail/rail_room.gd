@@ -3,6 +3,7 @@ class_name RailRoom
 
 const BENCH := 0.45                       ## Half as deep as what stands on the sidewalk.
 const CELL := 40.0
+const WALK := 8.2                         ## So far from the middle of the trench people pass the station Bel-Air.
 const ON_WAY := 4.2                       ## A parked car keeps so far from the points of a way, which lie up to 6 m apart.
 
 
@@ -36,7 +37,15 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 			if RailStation.has(line, i):
 				var p := RailStation.pen(line, i, Vector3.ZERO)
 				for f in RailStation.footprints(line, i):
-					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, RailStation.PLAN[line.stations[i]][0] == RailStation.HOUSE))
+					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS]))
+		for one in line.stairs:
+			out.append(one.room())
+		for i in RailTrench.stations(line):
+			for part in RailTrench.parts(line, i):
+				# The low walls on one side tell where the trench is open. The paths of the map only lead onto the footbridge and back.
+				if int(part.x) == RailTrench.DECK or int(part.x) == RailTrench.RIM and part.y > 0.0 and (part.w < RailTrench.FROM + 0.01 or part.z > RailTrench.wing(1.0) - 0.01):
+					var s := line.station_at[i]
+					out.append(Box.new(line.at(s + part.z, 0.0), line.at(s + part.w, 0.0), RailTrench.FAR + 0.2, true))
 		var passy := PassyStation.extent(line)
 		if passy != Vector2.ZERO:
 			out.append(Box.new(line.at(passy.x - 1.0, 0.0), line.at(line.station_at[line.stations.find("Passy")] + PassyStation.BASE + 1.0, 0.0), PassyStation.KEEP_OFF, true))
@@ -49,9 +58,10 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 ## When the map is opened.
 static func clear(roads: ParisRoads, lines: Array[RailLine]) -> void:
 	var those := boxes(lines)
-	for box in those:
-		if box.whole:
-			_end_paths(roads, box)
+	for line in lines:
+		for i in RailTrench.stations(line):
+			_push_aside(roads, line, i)
+	_end_paths(roads, those.filter(func(box: Box) -> bool: return box.whole))
 	# Parked cars: neither there, nor on the way that people take from the stairs to the street.
 	var cells := {}                       # squares of 40 m, and what lies around them
 	for box in those:
@@ -93,33 +103,86 @@ static func without_things(things: PackedFloat32Array, origin: Vector3, those: A
 	return out
 
 
-## Footpaths end before the box. A link that led through it leads from one of its ends to the same end now, and nobody is sent into it any more.
-static func _end_paths(roads: ParisRoads, box: Box) -> void:
-	var middle := box.from + box.way * box.long * 0.5
-	var gone := PackedInt32Array()
-	for l: int in roads.links_near(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + 25.0):
-		var p := roads.walk[roads.links[l]]
-		var q := roads.walk[roads.links[l + 1]]
-		for k in 9:
-			var at := p.lerp(q, k / 8.0)
-			if box.has(at.x, at.y):
-				gone.append(l)
-				break
-	for l in gone:
+## The walls of the house that is gone, out of a chunk. Its cafes know theirs by its number.
+static func without_house(d: Dictionary, origin: Vector3, those: Array) -> void:
+	var walls: PackedFloat32Array = d["walls"]
+	var left := PackedFloat32Array()
+	var number := PackedInt32Array()      # of each wall from now on
+	for i in range(0, walls.size(), ParisFacades.WALL):
+		var free := true
+		for box: Box in those:
+			free = free and not (box.has(walls[i] + origin.x, walls[i + 2] + origin.z) and box.has(walls[i + 3] + origin.x, walls[i + 5] + origin.z))
+		number.append(left.size() / ParisFacades.WALL if free else -1)
+		if free:
+			left.append_array(walls.slice(i, i + ParisFacades.WALL))
+	d["walls"] = left
+	var cafes: PackedFloat32Array = d["cafes"]
+	var open := PackedFloat32Array()
+	for i in range(0, cafes.size(), ParisDetail.CAFE):
+		if number[int(cafes[i])] >= 0:
+			var cafe := cafes.slice(i, i + ParisDetail.CAFE)
+			cafe[0] = number[int(cafes[i])]
+			open.append_array(cafe)
+	d["cafes"] = open
+
+
+## The station in the trench is a little wider than the house that the footpaths go around: they keep to the middle of the sidewalk now.
+static func _push_aside(roads: ParisRoads, line: RailLine, station: int) -> void:
+	var middle := line.station_at[station]
+	var done := {}
+	for l: int in roads.links_near(line.at(middle, 0.0), 80.0):
+		for end: int in [roads.links[l], roads.links[l + 1]]:
+			if done.has(end):
+				continue
+			done[end] = true
+			var p := roads.walk[end]
+			var on := line.beside(Vector3(p.x, 0.0, p.y), middle)
+			if on.x > middle + RailTrench.FROM - 1.0 and on.x < middle + RailTrench.wing(on.y) + 1.0 and absf(on.y) > RailTrench.SHELL - 0.6 and absf(on.y) < WALK:
+				var q := line.at(on.x, WALK * signf(on.y))
+				roads.walk[end] = Vector2(q.x, q.z)
+
+
+## Footpaths end before the closed boxes. A link that led through one leads from one of its ends to the same end now, and nobody is sent into it any more. All of them at once: what ends before one box may lie in the next.
+static func _end_paths(roads: ParisRoads, those: Array[Box]) -> void:
+	var gone := {}
+	var ends := PackedInt32Array()        # of paths around them, all of them outside
+	for box in those:
+		var middle := box.from + box.way * box.long * 0.5
+		for l: int in roads.links_near(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + 25.0):
+			var p := roads.walk[roads.links[l]]
+			var q := roads.walk[roads.links[l + 1]]
+			for k in 9:
+				var at := p.lerp(q, k / 8.0)
+				if box.has(at.x, at.y):
+					gone[l] = true
+					break
+			for end: int in [roads.links[l], roads.links[l + 1]]:
+				if not _is_in(those, roads.walk[end]):
+					ends.append(end)
+	for l: int in gone:
 		_part(roads, roads.links[l], roads.links[l + 1])
 		_part(roads, roads.links[l + 1], roads.links[l])
-	# A piece with both ends in there goes to an end of another one: people begin their walk at any of them.
-	var outside := -1
-	for turn in 2:
-		for l in gone:
-			var keep := outside
-			for end: int in [roads.links[l], roads.links[l + 1]]:
-				if not box.has(roads.walk[end].x, roads.walk[end].y):
+	# People begin their walk at any piece: one with both ends in there goes to the nearest end outside.
+	for l: int in gone:
+		var keep := -1
+		for end: int in [roads.links[l], roads.links[l + 1]]:
+			if not _is_in(those, roads.walk[end]):
+				keep = end
+		if keep < 0:
+			var from := roads.walk[roads.links[l]]
+			for end in ends:
+				if keep < 0 or from.distance_squared_to(roads.walk[end]) < from.distance_squared_to(roads.walk[keep]):
 					keep = end
-					outside = end
-			if keep >= 0:
-				roads.links[l] = keep
-				roads.links[l + 1] = keep
+		if keep >= 0:
+			roads.links[l] = keep
+			roads.links[l + 1] = keep
+
+
+static func _is_in(those: Array[Box], p: Vector2) -> bool:
+	for box in those:
+		if box.has(p.x, p.y):
+			return true
+	return false
 
 
 ## Whoever is at `node` no longer goes to `other`, but the way they came from.

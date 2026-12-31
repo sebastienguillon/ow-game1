@@ -27,6 +27,8 @@ static func run(t: SceneTree) -> void:
 	t.check(crossed.is_empty(), "no corridor or hall runs through another, the tunnel, or the stairs of another, and all lie below the street %s" % [crossed.slice(0, 12)])
 	crossed = clashes(line)
 	t.check(crossed.is_empty(), "nothing that the city has below the street stands in them %s" % [crossed.slice(0, 12)])
+	for one in line.stairs:
+		t.check(_from_behind(one) == 0, "one sees the stairs that the map lacks from their front, all of them (%d of %d triangles the wrong way round)" % [_from_behind(one), one._v.size() / 3])
 	_gaps(t, line)
 	await t.physics_frame                  # those bodies are gone
 	var street := await _street(t, line)
@@ -49,6 +51,15 @@ static func run(t: SceneTree) -> void:
 	await t.frames(3)
 	map.close()
 	City.paris = null
+
+
+## How many triangles of such stairs one sees only from the back of their normal: those of one half of every wall did until 2026-12-31, and a grey sheet lay over the steps of Picpus.
+static func _from_behind(one: RailStairs) -> int:
+	var out := 0
+	for i in range(0, one._v.size(), 3):
+		if (one._v[i + 1] - one._v[i]).cross(one._v[i + 2] - one._v[i]).dot(one._n[i]) > 0.0:
+			out += 1
+	return out
 
 
 ## The ground and all that is solid around the stairs in the street.

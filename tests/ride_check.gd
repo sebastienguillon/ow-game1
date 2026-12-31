@@ -168,7 +168,7 @@ static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) ->
 	for w in all:
 		w.player.queue_free()
 	t.check(close.is_empty(), "nothing stands on the ways to the street %s" % [close])
-	t.check(all.size() == 48 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
+	t.check(all.size() == 52 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
 
 
 ## Whoever is on the tracks gets back onto either platform by a jump. The platforms are closed everywhere else: no way through a wall.
@@ -205,7 +205,7 @@ static func _climb(t: SceneTree, line: RailLine) -> void:
 		if off.dot(w.points[1]) > RailStation.INSIDE - 0.25:
 			through.append(w.title)
 		w.player.queue_free()
-	t.check(all.size() == 24 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
+	t.check(all.size() == 26 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
 	t.check(through.is_empty(), "and its wall holds whoever runs against it %s" % [through])
 
 

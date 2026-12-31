@@ -61,6 +61,7 @@ const PLAN := {
 	"Dugommier": {"way": -1.0, "rooms": {"hall": [22.0, 6.0, 180.0, 6.5, 5.6, 6.1]}, "ways": [[["street", 0], ["hall", FAR], 1.80], [["hall", NEAR, 3.8], ["fork", NEAR, 0.0], 1.60, Vector2(34.0, 0.0)]]},
 	"Daumesnil": {"way": 1.0, "rooms": {"hall": [74.6, -27.0, 161.0, 6.5, 5.5]},
 		"ways": [[["street", 3], ["hall", FAR], 2.0], [["hall", RIGHT, -3.6], ["fork", FAR, 0.0], 1.60, Vector2(82.5, -15.1), Vector2(76.0, -8.0), Vector2(64.0, -1.5)]]},
+	"Picpus": {"way": 1.0, "rooms": {"hall": [14.5, 13.4, 180.0, 6.0, 4.3]}, "ways": [[["street", 0], ["hall", FAR], 1.55], [["hall", NEAR, 0.0], ["fork", LEFT, 0.0], 1.60, Vector2(49.75, 13.4)]]},
 	"Nation": {"way": -1.0, "rooms": {"hall": [59.4, -14.9, 197.0, 6.5, 5.5]},
 		"ways": [[["street", 3], ["hall", FAR], 1.70], [["hall", RIGHT, -3.6], ["fork", FAR, 0.0], 1.60, Vector2(59.8, -4.0), Vector2(56.5, 0.0)]]},
 }

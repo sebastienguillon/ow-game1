@@ -143,7 +143,8 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 			s += 2.0
 	t.check(steps > 2500 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
 	t.check(bare.is_empty(), "their wheels run on the tracks everywhere %s" % [bare.slice(0, 20)])
-	t.check(heavy < 6000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
+	# Bel-Air lies in one chunk with 200 m of its trench, where there is little else: 19,000 triangles with the houses.
+	t.check(heavy < 9000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
 	body.queue_free()
 
 

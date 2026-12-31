@@ -2,7 +2,7 @@ extends SceneTree
 ## Takes pictures of a station of line 6 from the street, from its stairs and from its platforms, by day and at night. In the console it says where each was taken.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 1600x900 -s res://tests/stations.gd -- --station=Cambronne --out=C:/some/folder --hour=15
 ## `--views=` picks some of them by name. Views of one's own: `--own=name:x,y,z>x,y,z;...`, from where and towards what, in the axes of RailPen (metres from the middle of the station towards its
-## stairs, up from the rails, to the left). `--train` brings a train to the platform, `--wait=40` takes the pictures so many seconds after that.
+## stairs, up from the rails, to the left). `--train` brings a train to the platform, `--wait=40` takes the pictures so many seconds after that. `--size=1600x900` sets the size of the pictures, whatever the window has: with `--resolution 160x90` that hardly shows.
 
 const VIEWS := {
 	"street": [Vector3(78.0, -5.5, -17.0), Vector3(38.0, -1.0, 0.0)], "foot": [Vector3(70.0, -5.6, 1.6), Vector3(50.0, -2.6, 0.0)], "below": [Vector3(30.0, -5.4, -2.0), Vector3(52.0, -3.4, 0.0)],
@@ -12,6 +12,7 @@ const VIEWS := {
 }
 
 var game: Node
+var screen: Viewport                      ## Where the pictures come from.
 
 
 func _initialize() -> void:
@@ -24,6 +25,15 @@ func _run() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	DirAccess.make_dir_recursive_absolute(args["out"])
+	screen = root
+	if args.has("size"):
+		root.set_flag(Window.FLAG_NO_FOCUS, true)
+		var vp := SubViewport.new()
+		vp.size = Vector2i(int(String(args["size"]).get_slice("x", 0)), int(String(args["size"]).get_slice("x", 1)))
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		vp.msaa_3d = Viewport.MSAA_2X
+		root.add_child(vp)
+		screen = vp
 	var line := RailLine.read_all()[0]
 	for title: String in String(args["station"]).split(","):
 		await _look_at_station(line, title, args)
@@ -39,7 +49,7 @@ func _look_at_station(line: RailLine, title: String, args: Dictionary) -> void:
 	if game == null:
 		game = load("res://scenes/main.tscn").instantiate()
 		game.args = {"hour": args["hour"], "at": "%f,%f" % [stand.x, stand.z], "cars": args.get("cars", "60"), "peds": args.get("peds", "60"), "shots": "x", "shot-times": "9999"}
-		root.add_child(game)
+		screen.add_child(game)
 	else:
 		game.teleport(stand)
 	await create_timer(0.5).timeout
@@ -66,7 +76,7 @@ func _look_at_station(line: RailLine, title: String, args: Dictionary) -> void:
 		game.rig.fix("%f,%f,%f,%f,%f,%f" % [eye.x, eye.y, eye.z, rad_to_deg(atan2(-way.x, -way.z)), rad_to_deg(asin(way.y)), 70.0])
 		await create_timer(0.6).timeout
 		var file := "%s/%s_%s.png" % [args["out"], title.to_lower().replace(" ", "_"), view]
-		root.get_texture().get_image().save_png(file)
+		screen.get_texture().get_image().save_png(file)
 		print(file, "  from ", eye)
 	game.rig.fix("")
 

@@ -598,7 +598,7 @@ func _way(line: RailLine, station: int, z: float, stairs: int) -> Up:
 		out.node = City.paris.roads.walk_node(out.points[0], 0.5) if out.street > 0 else -1
 		out.fades = out.node < 0
 	elif RailStation.has(line, station):
-		out.node = City.paris.roads.walk_node(out.points[0], 3.0) if RailStation.STREET[line.stations[station]][0] else -1
+		out.node = City.paris.roads.walk_node(out.points[0], 3.0) if RailStation.to_street(line, station, z)[0] else -1
 		out.fades = out.node < 0
 	return out
 
