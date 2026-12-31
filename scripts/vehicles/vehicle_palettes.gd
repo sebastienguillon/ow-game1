@@ -121,6 +121,11 @@ const PALETTES := {
 		Color("233a51"), Color("bc9853"), Color("a7aaab"), Color("e6ca70"), Color("93b0c1"),
 		Color("986843"), Color("326758"), Color("d94030"), Color("499a83"), Color("598779"),
 	],
+	"taunus": [
+		Color("eeebe1"), Color("b7bbbd"), Color("c2ab82"), Color("bf9654"), Color("b63229"),
+		Color("a93e3e"), Color("2f9468"), Color("638447"), Color("e99d31"), Color("e36c2c"),
+		Color("0c6ca4"), Color("e0cfad"), Color("d5c6a5"), Color("ad6043"),
+	],
 	"countach": [
 		Color("bb2726"), Color("e7e5dc"), Color("222124"), Color("202a44"), Color("244980"),
 		Color("aeb4bc"), Color("b89046"), Color("e5bd22"), Color("244235"), Color("594235"),
@@ -539,6 +544,11 @@ const PAINT_NAMES := {
 		"Midnight Blue", "Solar Gold", "Pigeon Grey", "Prairie Yellow", "Arctic Blue",
 		"Aztec Bronze", "Fir Green", "Sun Red", "Crystal Green", "Jade Green",
 	],
+	"taunus": [
+		"Diamantweiß", "Stratosilber", "Inkagold", "Heliosgold", "Venezianischrot",
+		"Jupiterrot", "Signalgrün", "Marsgrün", "Signalgelb", "Signalorange",
+		"Olympicblau", "Nevadabeige", "Cordobabeige", "Terrakotta",
+	],
 	"countach": [
 		"Rosso", "Bianco", "Nero", "Blu Acapulco", "Blu Tahiti",
 		"Argento Luna", "Oro Sahara", "Giallo Fly", "Verde Abete", "Luci del Bosco",
@@ -860,6 +870,7 @@ const PAINT_SHARES := {
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
 	"escort": [12.449, 20.11, 5.746, 8.126, 8.126, 3.386, 5.417, 9.576, 5.417, 11.491, 3.386, 3.386, 3.386],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],
+	"taunus": [11.364, 10.489, 2.523, 3.09, 12.98, 12.98, 7.417, 7.417, 8.741, 7.867, 6.993, 2.523, 2.523, 3.09],
 	"countach": [35.0, 25.0, 20.0, 5.0, 2.0, 2.6, 2.6, 2.6, 2.6, 2.6],
 	"rancho": [4.375, 18.375, 10.5, 4.375, 10.5, 4.375, 18.375, 9.9, 4.375, 14.849],
 	"w115": [2.641, 1.245, 1.245, 3.268, 3.268, 2.861, 1.867, 3.268, 1.245, 3.268, 2.861, 1.996, 0.984, 2.861, 1.996, 1.867, 1.245, 0.984, 3.268, 2.541, 3.268, 2.541, 1.996, 1.245, 1.1, 0.984, 3.268, 1.867, 1.996, 1.996, 1.1, 1.996, 1.245, 0.984, 2.861, 1.867, 1.245, 3.961, 1.1, 2.541, 0.984, 1.996, 1.867, 1.867, 1.1, 3.268, 1.867, 1.867, 1.245],

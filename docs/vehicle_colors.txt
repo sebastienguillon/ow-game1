@@ -662,6 +662,32 @@ paint|Seeblau||5786a1|M|1982|1|Only documented here after the 1981 Fiesta faceli
 paint|Imperial Red||963335|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
 paint|Jade Green||598779|M|1976|2||
 
+vehicle|Ford Taunus (TC2)|taunus|1976–1979 · Taunus 1.6 GL, four-door saloon|Dated German cars and Ford's lists of those years
+photo|1976 Ford Taunus 1.6 GL TC2 - left rear profile and pillar vents.jpg|A German 1.6 GL of 1976, repainted in the green it left the works in. Others in the folder are gold, metallic blue and red.
+notes|Ford of Cologne painted Taunus, Capri, Granada and Fiesta from the same tins: names, codes and years come from two lists of these four, the swatches from the measured ones of the Fiesta or from photos of Taunus. No chart of the Taunus itself has been found, nor what French dealers offered. The GL of the brochure and many others had a dark vinyl roof, which the game leaves out.
+source|Ford Taunus II · Dutch brochure, GL saloon and equipment|https://www.fordtaunus.nl/folders/TC2/prospekt_ford_taunus_II.pdf#page=8
+source|Color N Drive · Ford Europe codes by model and year, Capri, Granada and Fiesta 1976–1979|https://colorndrive.com/en/touch-up-paint/ford-europe-granada
+source|Fiesta1 · dated Ford colour tables and workshop manuals|https://www.fiesta1.de/V1/index.php?ID=2x2&lan=en
+source|Online Classic World · German 1.6 GL of 1976 in its original colour|https://www.onlineclassicworld.com/en/all-categories/cars/automobile/ford-koln/ford-taunus-16-gl-1976-fahrbereit-07er-zulassung-123617
+source|Wikimedia Commons · dated Taunus TC2 in gold, red, green and blue|https://commons.wikimedia.org/wiki/Category:Ford_Taunus_TC2_(1976-1979)
+paint|Diamantweiß|B / XSC 691|eeebe1|S|1976–1979|2||
+paint|Stratosilber|V / XSC 1056|b7bbbd|M|1977–1979|2||
+paint|Inkagold|F / XSC 1203|c2ab82|M|1978–1979|5||
+paint|Heliosgold|N|bf9654|M|1976|3||
+paint|Venezianischrot|XSC 1136|b63229|S|1976–1979|3||
+paint|Jupiterrot||a93e3e|M|1976|3||
+paint|Signalgrün|P / XSC 1055|2f9468|S|1976–1979|4||
+paint|Hellgrün||93bf8b|S|1976–1979|5|The pale green of a Belgian car. Name descriptive.|
+paint|Marsgrün|2|638447|M|1976|3||
+paint|Signalgelb|9 / XSC 1034|e99d31|S|1976–1979|3||
+paint|Signalorange||e36c2c|S|1976–1977|3||
+paint|Olympicblau|E / XSC 886|0c6ca4|S|1976|2||
+paint|Blaumetallisé||4672a8|M|1977|5|The blue of a German 1.3 GL of 1977. Name descriptive.|
+paint|Saturnblau||a4b6c2|M|1976|1|The pale metallic blue of the GL in the brochure.|
+paint|Nevadabeige||e0cfad|S|1976|3||
+paint|Cordobabeige|F|d5c6a5|S|1979|3||
+paint|Terrakotta||ad6043|S|1979|3||
+
 vehicle|Lamborghini Countach|countach|1982–1984 · European LP 500 S (5000 S) two-door coupé · Bertone body|Period factory brochure, Countach 5000 S production register and PPG paint codes
 photo|1984 Lamborghini Countach LP 500 S Monaco - front-right three-quarter wingless - RM Sothebys.webp|Chassis 12740 left the factory in July 1984 for Monaco in Bianco, ordered without the rear wing.
 notes|The LP 500 S (badged countach 5000 S, launched March 1982; ~321 built through early 1985) uses the 4,754 cc two-valve V12, six horizontal Weber 45 DCOE carburettors and five-speed dog-leg manual. The factory brochure lists 4,140 × 2,000 × 1,070 mm and a 2,450 mm wheelbase. Key 5000 S cues: wide fibreglass arch flares, pop-up lamps, forward-hinged scissor doors, flat slatted rear engine lid (the tall central bonnet bulge arrived with the 1985 Quattrovalvole), 15-inch five-hole O.Z. Bravo wheels and slim European bumpers without US side markers. The rear V-wing was optional. Monaco chassis 12740 shows the wingless Bianco exterior (dual-scale cluster reflects later US federalisation); Bonn chassis 12762 and Milan chassis DLA12567 show pure European winged exteriors and raised scissor doors; Bologna chassis DLA12610 documents the open scissor-door cards, deep sills and LHD cabin. Across 282 pre-1985 deliveries in the Countach Register (including 15 to J.B. Automobiles, Paris: 6 Bianco, 5 Rosso, 2 Nero, 1 Blu Acapulco, 1 Blu Tahiti), Rosso accounts for ~35%, Bianco ~25%, Nero ~20%, Blu Acapulco ~5% and Blu Tahiti ~2%: the share rows follow them. Factory build ledgers record short names (Rosso, Bianco, Nero) without printing per-chassis mix codes; Lamborghini's 1984 PPG / Glidden-Salchi table identifies the standard codes as Bianco Polo Park 2461025, Rosso Siviglia 2464022, Nero Tenebre 2467026, Blu Acapulco 2463924, Blu Tahiti 2463739, Argento Luna 2463729, Oro Sahara 2463685, Luci del Bosco 2463550 and Rosso Granata 2463178. Unspecified special orders (Rosa, Rosso Speciale, Bianco Speciale) and chart-only Canna di Fucile 2463012 are excluded. Swatches are approximate screen conversions calibrated from PPG chips and period photos.
