@@ -2,7 +2,7 @@ class_name CameraRig
 extends Node3D
 ## Third-person camera. On foot it orbits the player (mouse / right stick).
 ## In a vehicle it keeps the view you chose, seen from the car: it turns with the car, with a little
-## lag. Getting in and center() put it behind the car; with Settings.auto_center it also goes back
+## lag, and in the air it tilts with its nose. Getting in and center() put it behind the car; with Settings.auto_center it also goes back
 ## there when you stop looking around. How far behind it stays is the player's choice too
 ## (Settings.camera_distance, one key goes through them). The field of view widens with speed.
 
@@ -24,10 +24,17 @@ var arm: SpringArm3D
 var _heading := 0.0              ## The car's direction, followed smoothly.
 var _side := 0.0                 ## The view the player wants in a car: angle from behind it...
 var _tilt := DEFAULT_PITCH       ## ...and pitch. The camera eases there.
+var _nose := 0.0                 ## How far a flying car points up, followed smoothly: the view tilts with it.
 var _idle := 0.0                 ## Seconds since the player last looked around.
 var _dist := 4.5
 var _pivot := Vector3.ZERO
 var _moving_over := 0.0          ## 1 when it has just turned to another target, 0 when it is there.
+var beside: TrainRide            ## Knows the trains near somebody on foot. Null where there are none.
+var _ride: TrainRide             ## Whoever rides a train is seen from inside it, see _in_train.
+var _spot := Vector3.ZERO        ## The point it turns around, in the axes of the car,
+var _car_yaw := 0.0              ## and which way that looks.
+var _changed := 0
+var _shows := -1                 ## The view that is on: what the player chose, or another one in a tunnel.
 
 
 func _ready() -> void:
@@ -56,6 +63,27 @@ func follow(t: Node3D, is_vehicle: bool, gently := false) -> void:
 		_pivot = t.global_position
 	_heading = _heading_of(t.global_basis)
 	_side = 0.0
+	if not is_vehicle:
+		pitch = clampf(pitch, -1.35, 0.5)
+		_nose = 0.0
+
+
+## The player has got into a train, and out of it.
+func go_aboard(ride: TrainRide) -> void:
+	_ride = ride
+	_spot = ride.frame.affine_inverse() * _pivot
+	_car_yaw = _heading_of(ride.frame.basis)
+	_changed = ride.changed
+	_shows = ride.view
+	_moving_over = 1.0
+
+
+func go_ashore() -> void:
+	_ride = null
+	_pivot = global_position
+	_moving_over = 0.7
+	arm.collision_mask = Layers.WORLD
+	target.visual.visible = true
 
 
 ## Goes back behind the car.
@@ -86,7 +114,7 @@ static func _heading_of(b: Basis) -> float:
 ## The player looks around. This moves the camera and the view it goes to alike, so that it stays there.
 func _look(turn: float, tilt: float) -> void:
 	yaw += turn
-	pitch = clampf(pitch + tilt, -1.35, 0.5)
+	pitch = clampf(pitch + tilt, _nose - 1.35, _nose + 0.5)
 	if vehicle_mode:
 		_side = wrapf(_side + turn, -PI, PI)
 		_tilt = clampf(_tilt + tilt, -1.35, 0.5)
@@ -103,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("camera_distance") and vehicle_mode:
 		Settings.camera_distance = (Settings.camera_distance + 1) % DISTANCES.size()
 		Settings.save()
+	elif event.is_action_pressed("camera_distance") and _ride != null:
+		_ride.view = (_ride.view + 1) % 3
 
 
 func _process(delta: float) -> void:
@@ -114,6 +144,9 @@ func _process(delta: float) -> void:
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if look.length() > 0.1:
 		_look(-look.x * 2.6 * delta, -look.y * 1.8 * delta)
+	if _ride != null:
+		_in_train(delta)
+		return
 	var t := target.get_global_transform_interpolated()
 	_moving_over = move_toward(_moving_over, 0.0, delta / 0.9)
 	var desired_dist := 4.3
@@ -128,7 +161,9 @@ func _process(delta: float) -> void:
 		var side := lerp_angle(yaw - _heading, _side, k)
 		_heading = lerp_angle(_heading, _heading_of(t.basis), k)
 		yaw = _heading + side
-		pitch = lerpf(pitch, _tilt, 1.0 - exp(-2.0 * delta))
+		var tilt := lerpf(pitch - _nose, _tilt, 1.0 - exp(-2.0 * delta))
+		_nose = lerpf(_nose, asin(clampf(-t.basis.z.y, -1.0, 1.0)) if v.flight != null else 0.0, 1.0 - exp(-5.0 * delta))
+		pitch = tilt + _nose
 		desired_dist = distance_to(v, Settings.camera_distance) + DISTANCES[Settings.camera_distance] * clampf(speed / 50.0, 0.0, 1.0) * STRETCH
 		fov = 70.0 + clampf(speed / 45.0, 0.0, 1.0) * 14.0
 		_pivot = _pivot.lerp(t.origin + Vector3.UP * lift_of(v), 1.0 - exp(-lerpf(14.0, 4.0, _moving_over) * delta))
@@ -141,9 +176,61 @@ func _process(delta: float) -> void:
 		arm.collision_mask = 0
 	_dist = lerpf(_dist, desired_dist, 1.0 - exp(-4.0 * delta))
 	global_position = _pivot
-	rotation = Vector3(pitch, yaw, 0.0)
+	rotation = Vector3(clampf(pitch, -1.5, 1.5), yaw, 0.0)
+	if beside != null and not vehicle_mode and distance_override <= 0.0:
+		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.5))
 	arm.spring_length = _dist
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-3.0 * delta))
+
+
+const ROOM := AABB(Vector3(-1.0, 1.4, -6.35), Vector3(2.0, 1.65, 13.35))       ## Where the camera may be in a car of a train.
+
+## In a train everything counts in the axes of the car, and the view turns with it: from behind the player as far as the walls allow, through their eyes, or from outside as long as there is
+## no tunnel. Between views it cuts, because on the way it would pass through a wall.
+func _in_train(delta: float) -> void:
+	var k := Engine.get_physics_interpolation_fraction()
+	var f := _ride.frame_was.interpolate_with(_ride.frame, k)
+	var turned := _heading_of(f.basis)
+	var want := _ride.view if _ride.view != TrainRide.OUTSIDE or _ride.in_the_open() else TrainRide.SHOULDER
+	var to := _ride.at_was.lerp(_ride.at, k)
+	to.y += (1.2 if want == TrainRide.SHOULDER else 1.14) if _ride.seat != Vector3.INF else (1.55 if want == TrainRide.SHOULDER else 1.62)
+	if want == TrainRide.OUTSIDE:
+		to = Vector3(0.0, 2.3, 0.0)
+	if want != _shows or _ride.changed != _changed:
+		_shows = want
+		_changed = _ride.changed
+		_car_yaw = turned
+		_spot = to
+		_dist = 14.0 if want == TrainRide.OUTSIDE else 2.4
+		_moving_over = 0.0
+	yaw += wrapf(turned - _car_yaw, -PI, PI)
+	_car_yaw = turned
+	_moving_over = move_toward(_moving_over, 0.0, delta / 0.6)
+	_spot = _spot.lerp(to, 1.0 - exp(-lerpf(16.0, 7.0, _moving_over) * delta))
+	rotation = Vector3(pitch, yaw, 0.0)
+	arm.position = Vector3.ZERO
+	var spot := _spot
+	if want == TrainRide.OUTSIDE:
+		_dist = lerpf(_dist, 14.0, 1.0 - exp(-4.0 * delta))
+	else:
+		var back := f.basis.inverse() * basis.z
+		var room := 0.0
+		if want == TrainRide.SHOULDER:
+			spot += f.basis.inverse() * basis.x * 0.28
+			if _moving_over <= 0.0:
+				spot = spot.clamp(ROOM.position, ROOM.end)
+			room = 2.6
+			for axis in 3:
+				if absf(back[axis]) > 0.001:
+					room = minf(room, maxf(((ROOM.end if back[axis] > 0.0 else ROOM.position)[axis] - spot[axis]) / back[axis], 0.0))
+		_dist = maxf(lerpf(_dist, room, 1.0 - exp(-8.0 * delta)), 0.0)
+		if room < _dist:
+			_dist = lerpf(room, _dist, _moving_over)
+	global_position = f * spot
+	arm.collision_mask = Layers.WORLD if want == TrainRide.OUTSIDE else 0
+	arm.spring_length = _dist
+	camera.fov = lerpf(camera.fov, 78.0 if want == TrainRide.EYES else 70.0, 1.0 - exp(-6.0 * delta))
+	target.visual.visible = want == TrainRide.OUTSIDE or _dist > 0.7
 
 
 ## Nails the camera to a place, whatever its target does: "x,y,z,yaw,pitch,field of view", with the angles in degrees, as SceneFacts writes it down.
@@ -169,7 +256,7 @@ func _stay() -> void:
 
 ## Puts the camera where the target is instantly, and right behind it if it is a car.
 func snap() -> void:
-	if target == null:
+	if target == null or _ride != null:
 		return
 	if vehicle_mode:
 		_heading = _heading_of(target.global_basis)

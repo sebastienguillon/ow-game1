@@ -62,10 +62,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS      # the map and the menus stop the game
 	_note = Label.new()
 	_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 24)
+	_note.offset_top = 64.0                      # below the line that names a new arrondissement
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_note.label_settings = Enamel.letters(Enamel.SIGN, 20, Enamel.BLACK)
-	_note.add_theme_stylebox_override("normal", Enamel.box(Enamel.SHEET_METAL, Enamel.BLACK, 2, Vector2(14.0, 5.0), 3))
+	_note.label_settings = Hud.outlined(20)
 	_note.hide()
 	add_child(_note)
 	set_process(false)

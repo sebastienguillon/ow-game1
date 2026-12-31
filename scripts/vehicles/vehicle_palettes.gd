@@ -22,6 +22,9 @@ const PALETTES := {
 		Color("748979"), Color("a28c72"), Color("b7a468"), Color("a8a7a2"), Color("b09a87"),
 		Color("605240"), Color("454026"), Color("35546b"), Color("9f6759"), Color("79504c"),
 	],
+	"berliet770": [
+		Color("b82c27"),
+	],
 	"e21": [
 		Color("7b9ab1"), Color("edece3"), Color("b8bcbe"), Color("b5a182"), Color("ca392b"),
 		Color("272829"), Color("d6c9aa"), Color("274b83"), Color("86a5be"), Color("b5a485"),
@@ -361,6 +364,9 @@ const PAINT_NAMES := {
 		"Acrylic Garnet", "Honey", "Claret", "Magnolia", "Ocean Blue",
 		"Ice Green", "Cotswold Beige", "Acrylic Honey", "Acrylic Georgian Silver", "Oyster Light",
 		"Oyster Dark", "Forest Green", "Deep Ocean", "Coral", "Redwood",
+	],
+	"berliet770": [
+		"Rouge incendie",
 	],
 	"e21": [
 		"Saphirblau", "Alpinweiss", "Polaris", "Kaschmir", "Hennarot",

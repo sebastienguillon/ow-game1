@@ -50,6 +50,7 @@ const POOL := {
 	"w116": 1,
 	"mulsanne": 1,
 	"f275": 1,
+	"berliet770": 1,
 }
 const WITH_PASSENGER := 0.6    ## So many of the taxis have one.
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
@@ -582,6 +583,7 @@ func _release_vehicle(v: Vehicle) -> void:
 	cars.erase(v)
 	_forget_obstacle(v)
 	v.reset_inputs()
+	v.lamp_switch = Vehicle.Lamps.AUTO
 	_shelve(v)
 
 

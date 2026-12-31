@@ -6,13 +6,15 @@ extends SceneTree
 ##   --bench=drive   the AI drives the player's car downtown (needs --demo, which bench.cmd adds)
 ##   --bench=rush    fly along a street at 200 km/h, to stress streaming
 ##   --bench=crowd   like drive, with many more cars and pedestrians
-##   --bench=fly     the player's car flies in a wide circle over the centre, --height=150 m up
+##   --bench=metro   stand on the platform of Dupleix in the rush hour, while trains come and go (without --demo)
+##   --bench=ride    in a full train, from Dupleix to Pasteur (the same)
+##   --bench=fly     the player's car flies in a wide circle over the centre, --height=150 m up, at --kmh=100 (one of Flight.NOTCHES)
 ##   --secs=20 --warmup=9 --cars=200 --peds=1000   (a shorter warmup catches the hitches Windows causes
 ##                   by flashing the taskbar button of a window that opens without focus)
 ##   --vsync         play as the player sees it, and count dropped frames
 ##   --still-sun     stop the clock, to see what the moving sun costs
 ##   --budget=13.3   frames slower than this many ms are counted as slow
-##   --without=sdfgi,ssao,glow,soft,shadow   switch parts of the lighting off, to see what they cost
+##   --without=sdfgi,ssao,glow,soft,shadow   switch parts of the lighting off, to see what they cost; passengers: nobody in the métro
 
 var game: Node
 var args := {}
@@ -76,6 +78,8 @@ func _without(parts: PackedStringArray) -> void:
 				game.tod.sun.light_angular_distance = 0.0
 			"shadow":
 				game.tod.sun.shadow_enabled = false
+			"passengers":
+				game.passengers.player = null
 			_:
 				game.tod.env.set(p + "_enabled", false)
 
@@ -94,6 +98,9 @@ func _start() -> void:
 	var t0 := Time.get_ticks_usec()
 	game = load("res://scenes/main.tscn").instantiate()
 	game.args = {"car": "fiesta", "hour": "14.9"}      # always the same, or two runs can't be compared; --car and --hour still count
+	if args.get("bench", "") in ["metro", "ride"]:
+		game.args["hour"] = "8.2"
+		game.args["at"] = "-3857,413"
 	root.add_child(game)
 	print("load: %.0f ms" % ((Time.get_ticks_usec() - t0) * 0.001))
 	if args.has("still-sun"):
@@ -123,11 +130,24 @@ func _start() -> void:
 		var car: Vehicle = game.last_vehicle
 		game._enter_vehicle(car)
 		car.fly(true)
+		car.flight.lever = Flight.NOTCHES.find(float(args.get("kmh", "100")))
 		car.place(Vector3(0.0, float(args.get("height", "150")), 400.0), Vector3.LEFT)
 		game._set_focus(car.global_position)
 		game.chunks.load_now()
 		game.rig.snap()
 		Input.action_press("steer_right", 0.3)      # beyond the dead zone of a stick
+	elif mode in ["metro", "ride"]:
+		var trains: Trains = game.trains
+		var line: RailLine = trains.lines[0]
+		var station := line.stations.find("Dupleix")
+		var way := line.at(line.station_at[station] + 1.0, 0.0) - line.at(line.station_at[station], 0.0)
+		game.player.teleport(line.at(line.station_at[station] - 15.0, signf(line.track(0)) * 5.0) + Vector3.UP * (RailStation.LEVEL + 0.02))
+		game.rig.yaw = atan2(-way.x, -way.z)
+		game.rig.pitch = -0.1
+		trains.skip(line.stop(0, station).x + (3.0 if mode == "ride" else -12.0) - fposmod(trains.clock, 1.0e9))
+		game.passengers.skipped()
+		if mode == "ride":
+			game.ride._board(trains.trains[0], 2, Trains.frame_of(trains.trains[0], 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
 	var marker := EndMarker.new()
 	marker.bench = self
 	root.add_child(marker)

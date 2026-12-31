@@ -109,6 +109,9 @@ static func build(k: Vector2i) -> ChunkDetail:
 	RailBed.add_detail(k, b.mb)
 	if not b.mb.is_empty():
 		d.blocks.append(b.mb.commit(null, ParisLook.material(), true))
+	var station := RailBed.fittings(k)
+	if station != null:
+		d.blocks.append(station)
 	if not shade.is_empty():
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)

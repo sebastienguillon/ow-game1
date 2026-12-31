@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import badges
 from coachwork import *
 from grand_touring import cockpit, loft
+from popup import PopUp, sheet_of
 
 AXLE, TRACK, RADIUS = 1.225, (.766, .803), .292
 SEAT_AT = (.335, .050, .252)
@@ -219,6 +220,8 @@ CAVITY = [(.390, .545), (.390, .472), (.449, .411), (.430, .323), (.437, .10)]
 def shell(parts, panes):
     hull = COACH.hull()
     skin = Skin(hull)
+    whole = hull.copy()
+    whole.data = hull.data.copy()
     # Black along the lower edge of the sills, and behind the bumper.
     blacken(hull, lambda c, n, z: z < .1735 and -.90 < c.y < .90)
     blacken(hull, lambda c, n, z: n.y > .5 and c.y > 1.9 and c.z < .388, TIRE)
@@ -234,6 +237,7 @@ def shell(parts, panes):
     cuts.append(prism(ring, "y", -2.3, -1.40, CABIN))
     cuts += both([pocket(skin, SIDE_R, rounded(DUCT, .02), lambda p: .004 + .062 * smooth(.02, -.36, p[0]), SATIN, .03, .04), pocket(skin, FROM_TOP, VENT, .022, CABIN, .06),
                   pocket(skin, FROM_BACK, rounded(LAMPS, .008), .012, TRIM, .06)])
+    cuts += both([lamps(parts, whole, skin)])
     carve(hull, cuts, under=-.93)
     blacken(hull, lambda m, n, top: n.y < -.4 and top < .36 and -1.75 < m.y < -.9 and abs(m.x) < .70)    # the wall ahead of the hollow
     parts.append(hull)
@@ -251,6 +255,52 @@ def shell(parts, panes):
     panes += both(clear)
     parts += both(right)
     return skin
+
+
+# --- The lamps that rise ---------------------------------------------------------------------------
+# Measured in a photo of a car with its lamps up, taken from straight ahead, and compared with two others. All of it as it stands there, raised.
+HINGE = (1.571, .597, 47.7)
+OPENING = [(.441, 1.629), (.799, 1.6425), (.783, 1.7775), (.437, 1.768)]             # from above: rear inner, rear outer, front outer and front inner corner
+FACE = ((.4465, 1.7235), (.7765, 1.7390))                  # the black plate around the lamps, from above, at the height of their middle
+LEANING = math.radians(2)
+EYES = ((.7030, .642, True), (.5320, .642, False))         # the dipped lamp is the outer one, the main beam stays dark in town
+UP = []
+
+
+def lamps(parts, whole, skin):
+    """Lids, housings and lamps. Returns the solid that makes room for them."""
+    up = PopUp(*HINGE, skin)
+    UP[:] = [up]
+    a, b, c, d = OPENING
+    gap = .0042
+    k = [0, .02, .25, .5, .75, .98, 1]
+    line = lambda p, q, e: [(p[0] + gap + (q[0] - p[0] - 2 * gap) * t, p[1] + (q[1] - p[1]) * t + e) for t in k]
+    right = up.lid(whole, line(a, b, gap), line(d, c, -gap), 5, rim=.0080)
+    (x0, y0), (x1, y1) = FACE
+    middle, slope = EYES[0][1], (y1 - y0) / (x1 - x0)
+    lean = dict(lean=LEANING, middle=middle)
+    # Behind, the lid stands clear of the bonnet: the cheeks end in the air there, before a dark wall.
+    rear, bend, notch = 1.616, 1.640, 1.6425
+    foot = lambda x, y: .535 if y > bend + .001 else up.above(x, y) - .010 - .026 * (y - rear) / (bend - rear)
+    out = lambda y: x1 + .0155 * (y1 - y) / (y1 - rear)        # the outer edge of the lid runs askew
+    house = [up.cheek([(x0, y0), (x0, notch), (x0, bend), (x0, rear)], foot, step=.012, **lean), up.cheek([(out(y), y) for y in (rear, bend, notch, y1)], foot, step=.012, **lean)]
+    wall = [Vector((x, 1.632, up.above(x, 1.632, .004))) for x in (x0, out(1.632))]
+    house.append(sheet_of([*wall, Vector((out(1.660), 1.660, .535)), Vector((x0, 1.660, .535))], (0, 1, 0), TIRE))
+    house.append(up.front(x0, x1, y0, y1, .535, [(x, z, .0705) for x, z, lit in EYES], SATIN, lean=LEANING))
+    for x, z, lit in EYES:
+        house += up.lamp((x, y0 + slope * (x - x0) - math.tan(LEANING) * (z - middle), z), .0625, lit, RIM, .0005, SATIN, .0075, .013, -.0045, 13, slope, LEANING)
+    right += up.stow(up.under(house, .002))
+    parts += both(right)
+    return up.well(rounded(OPENING, .004), .10)
+
+
+def turning_lamps():
+    """What the game must know to raise them, on the body as it stands on its wheels."""
+    y, z, degrees = HINGE
+    (x0, y0), (x1, y1) = FACE
+    x, height, _ = EYES[0]
+    ahead = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return y, z + lowered(y), degrees, (x, ahead, height + lowered(ahead))
 
 
 # --- What stands on the pressing -----------------------------------------------------------------
@@ -460,10 +510,8 @@ def details(parts, skin):
     # A bar across the side window, and the post in front of which the glass stands still.
     right.append(ribbon(skin, SIDE_R, [(.455, .8965), (.10, .9135), (-.212, .9290)], .019, SATIN, -.002, step=.06))
     right.append(ribbon(skin, SIDE_R, [(.572, .800), (.342, 1.006)], .024, SATIN, -.0015, step=.04))
-    # Bonnet, lamp covers.
+    # The bonnet.
     right.append(ribbon(skin, FROM_TOP, [(.330, 1.363), (.440, 2.088)], .005, TIRE, .0014, step=.04))
-    cover = [(.443, 1.631), (.797, 1.6445), (.781, 1.7755), (.439, 1.766)]
-    right.append(ribbon(skin, FROM_TOP, cover, .004, TIRE, .0014, True, .04))
     # Lamps for turning and parking: fluted glass, amber in the middle, in a black frame.
     right.append(patch("lampbed", skin, FROM_TOP, INDICATOR, TIRE, .0018, .016))
     glass, a = on(skin, FROM_TOP), [Vector(p) for p in INDICATOR]
@@ -632,12 +680,16 @@ def wheel(rear=False):
     return join(name, parts)
 
 
+def lowered(y):
+    """How far the body comes down at y onto wheels whose hubs are at the same height in front and at the rear. With --flat it stays as measured, to be laid over the photos."""
+    return 0 if "--flat" in ARGS else RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (y + AXLE) / (2 * AXLE)
+
+
 def settled(*objs):
-    """Lowers a finished body onto wheels whose hubs are at the same height in front and at the rear. With --flat it stays as measured, to be laid over the photos."""
-    if "--flat" not in ARGS:
-        for o in objs:
-            for v in o.data.vertices:
-                v.co.z += RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (v.co.y + AXLE) / (2 * AXLE)
+    """Lowers a finished body onto its wheels."""
+    for o in objs:
+        for v in o.data.vertices:
+            v.co.z += lowered(v.co.y)
     return objs
 
 
@@ -655,6 +707,7 @@ def traffic(level):
     for x0, x1, m in ((.668, .775, AMBER), (.542, .651, TAIL), (.426, .521, PLATE)):
         right.append(decal(hull, FROM_BACK, box_of(x0, x1, .642, .722), m, .009))
     right.append(decal(hull, FROM_TOP, INDICATOR, PLATE, .005))
+    right += UP[0].light(OPENING, .535, 1.735, [(x, z, .063, lit) for x, z, lit in EYES], level, material=TRIM)
     right.append(decal(hull, FROM_TOP, [(.694, 1.822), (.583, 1.820), (.577, 1.982), (.656, 1.984)], AMBER, .009))
     for front in (True, False):
         o, _ = flare(here, front, 9 if far else 6, (0, .38, .70, 1) if far else (0, .62, 1), .15 if far else .3)
@@ -697,7 +750,7 @@ def export(name):
     # The wheels are baked standing half in the floor, and lie deep in their rims.
     inside_ = lambda p: abs(p.x) < .70 and -.475 < p.y < .74 and .15 < p.z < .97
     bright = lambda p: .42 if inside_(p) else .74 if abs(p.x) < .17 and p.y ** 2 + p.z ** 2 < .044 else .42 if p.y < -1.42 and .24 < p.z < .60 and abs(p.x) > .40 else .45 if p.y > 1.9 and .16 < p.z < .40 else 0
-    run(Spec(name, AXLE, RADIUS, .250, TRACK, .2045, lambda p: True, lift=.020, disc=ENAMEL, bright=bright, far_only=traffic, far_glass=False, extra=lambda: [wheel(True)]), build)
+    run(Spec(name, AXLE, RADIUS, .250, TRACK, .2045, lambda p: True, lift=.020, disc=ENAMEL, bright=bright, far_only=traffic, far_glass=False, extra=lambda: [wheel(True)], popup=turning_lamps()), build)
 
 
 if __name__ == "__main__":

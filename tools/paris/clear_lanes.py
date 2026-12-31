@@ -27,6 +27,7 @@ import shapely
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
+import across
 from circles import PARKED, Network
 from packed import read
 from walks import Ground
@@ -476,6 +477,7 @@ def make(out, write, log=print):
                     x, z = places[np.argmin(shapely.distance(shapely.LineString(lanes.way(w)[:, [0, 2]]), shapely.points(places)))]
                     close[w] = now, x, z
     stuck = ["%.0f, %.0f (%.2f)" % (x, z, now) for now, x, z in close.values() if now < STUCK]
+    ramps = across.settle(net, out)
     changed = [w for w in lanes.before if len(lanes.before[w]) != len(lanes.way(w)) or abs(lanes.before[w] - lanes.way(w)).max() > .005]
     # Who crosses whose way now, and who is parked in it.
     node = lambda t: net.arm[net.end[net.a[t]]]
@@ -504,7 +506,7 @@ def make(out, write, log=print):
         log("  %d lanes begin behind a house, a wall or a step, %d are gone with those that led there (%s)" % (len(begin), len(away), "  ".join(places)))
     if stuck:
         log("  SOMETHING STANDS BESIDE A LANE without room to go around, near %s" % "  ".join(stuck))
-    if changed or gone or begin:
+    if changed or gone or begin or ramps:
         write("roads.bin", net.packed())
 
 

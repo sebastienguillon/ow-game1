@@ -123,7 +123,7 @@ paint|Coral|9510442|9f6759|M|April 1981|2||
 paint|Redwood|9510443|79504c|M|April 1981|2||
 paint|Oyster Light and Oyster Dark|9510438 / 9510439|b09a87|M|1983 (US delivery)|8|Factory two-tone scheme documented on a US car. Keep the upper and lower body finishes together.|upper_body:b09a87,lower_body:605240
 
-vehicle|Berliet 770 KB ladder truck||BSPP EPA 37, Metz ladder|Service livery
+vehicle|Berliet 770 KB ladder truck|berliet770|BSPP EPA 37, Metz ladder|Service livery
 photo|1983 Berliet 770 KB FPT Plabennec - front chassis reference not ladder.jpg|The photograph shows a red cab. The Paris photographs in this folder are monochrome and predate this vehicle.
 notes|Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related vehicles. Precise markings remain uncertain.
 source|Charge Utile · BSPP Nativité, EPA 37 and FPTL 92|https://charge-utile.fr/premium/la-caserne-nativite-partie-2/

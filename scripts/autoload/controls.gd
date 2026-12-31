@@ -23,9 +23,16 @@ func _ready() -> void:
 	_bind("camera_distance", [KEY_C], [JOY_BUTTON_DPAD_DOWN], [])
 	_bind("center_camera", [KEY_X], [JOY_BUTTON_RIGHT_STICK], [])
 	_bind("horn", [KEY_H], [JOY_BUTTON_LEFT_STICK], [])
+	_bind("lamps", [KEY_E], [JOY_BUTTON_DPAD_LEFT], [])
 	_bind("fly", [KEY_V], [JOY_BUTTON_DPAD_UP], [])
+	# In the air. The mouse wheel sets the speed, too (Game).
+	_bind("nose_down", [KEY_W, KEY_UP], [], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_bind("nose_up", [KEY_S, KEY_DOWN], [], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_bind("fly_faster", [KEY_SHIFT], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
+	_bind("fly_slower", [KEY_CTRL], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])
 	# Both
 	_bind("interact", [KEY_F], [JOY_BUTTON_Y], [])
+	_bind("skip_ahead", [KEY_N], [JOY_BUTTON_DPAD_RIGHT], [])
 	_bind("look_left", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
 	_bind("look_right", [], [], [[JOY_AXIS_RIGHT_X, 1.0]])
 	_bind("look_up", [], [], [[JOY_AXIS_RIGHT_Y, -1.0]])

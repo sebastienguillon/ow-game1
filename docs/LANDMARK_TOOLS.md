@@ -1,6 +1,6 @@
 # How the famous buildings are made
 
-[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making 980 of them.
+[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making 982 of them.
 All scripts lie in `tools/paris/`, `python` is `tools/paris/.venv/bin/python`.
 
 ## The way of working
@@ -60,7 +60,7 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | Where | Scripts |
 |---|---|
 | Churches | `churches.py` (its `PLACES` are in the game's x and z), `churches_west/east.py`, `chapels.py` (those that no line of sizes can describe), `churches_small/more/quarters/suburbs.py`, `temples.py` |
-| Palaces, ministries, mansions | `louvre.py`, `louvre_parts.py` (its two gates for cars, the street front and the gables of the square court), `palaces.py`, `ministries.py`, `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
+| Palaces, ministries, mansions | `louvre.py`, `louvre_parts.py` (its two gates for cars, the street front and the gables of the square court), `louvre_doors.py` (the four ways into that court with the fronts they go through), `palaces.py`, `ministries.py`, `barracks.py` (rows of offices under hip roofs), `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
 | Museums, stages, hospitals, schools | `museums.py`, `monuments_theatres.py`, `playhouses.py`, `hospitals.py`, `cite_universitaire.py`, `fire_stations.py` and `stations_*.py` |
 | Shops, cafes, industry | `stores.py`, `famous_cafes.py` (`TERRACES`: the tables in front, for `cafes.py`), `champs_elysees.py`, `warehouses.py`, `monuments_trades.py` |
 | The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984; `front_de_seine.py` |

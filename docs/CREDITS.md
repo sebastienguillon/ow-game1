@@ -61,7 +61,7 @@ the Musée Carnavalet’s view of [Le Radet](https://www.parismuseescollections.
 and the City’s accounts of the [cemetery and Pont Caulaincourt](https://www.paris.fr/lieux/cimetiere-de-montmartre-5061),
 [Square des Batignolles](https://www.paris.fr/pages/sept-choses-a-savoir-sur-le-square-des-batignolles-23593)
 and the [later redevelopment at Clichy-Batignolles](https://www.paris.fr/pages/clichy-batignolles-17e-2379/).
-The trains of line 6 (`tools/blender/mp73.py`) and its station Passy were drawn after photographs, most of them on Wikimedia Commons, and the published sizes of the MP 73. None of those pictures is part of the game.
+The trains of line 6 (`tools/blender/mp73.py`) and its stations were drawn after photographs, most of them on Wikimedia Commons, the published sizes of the MP 73 and a plan of the stations of 1906. The posters on the platforms are drawn by `tools/station_signs.py`. None of those pictures is part of the game.
 The [RATP history of line 2](https://www.ratp.fr/decouvrir/patrimoine/histoire-metro-ligne-2) informed the elevated railway.
 The landmarks in the east (the column and the old station at the Bastille, the Gare de Lyon, the locks, the Rotonde de la Villette, the bridges of the Buttes-Chaumont,
 the churches) were drawn from the survey's plans and the heights of the laser scan.

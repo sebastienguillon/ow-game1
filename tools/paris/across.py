@@ -34,8 +34,9 @@ STONE = (0, 0), (.183, .183, .183, 0)           # the side of a wall
 CHUNK = 200
 AROUND = 6.0            # The ground up to so far away says how high a piece lies (m).
 HIGH = 2.0              # Whatever begins higher than this above the street is a deck (m).
-WALL = .25               # Steeper than this beside the corner of a ramp is no street.
+WALL = .25              # Steeper than this beside the corner of a ramp is no street.
 BELOW = 4.0             # A corner of a ramp that is higher than this above its lowest one is that of a deck above it (m).
+EDGE, SAME = .5, .08    # On a ramp that was there before, a lane may be so far off the ground (m), and this close to its edge nobody looks (m).
 PROUD = .016            # Paint lies so far above the roadway (m).
 OVER = .45              # A wall that is higher than this stops a car (m).
 UP = 256                # The points of a chunk lie on a grid of 1/256 m.
@@ -237,6 +238,20 @@ def even(polygon, edge, given):
     return height
 
 
+def lying(t, polygon, street, crest):
+    """The height of a ramp that is there already, from its own triangles: what one stands on may be a deck above it."""
+    n, foot = normals(t)[0], t[:, :, 1].min(axis=1)
+    inside = shapely.intersects_xy(shapely.Polygon(polygon).buffer(.01), t[:, :, [0, 2]].reshape(-1, 2)).reshape(-1, 3).all(axis=1)
+    k = inside & (abs(n[:, 1]) > .3) & (foot < crest + HIGH) & (foot > street - HIGH)
+    t, n = t[k], n[k]
+    tree = shapely.STRtree(shapely.polygons(t[:, :, [0, 2]]))
+
+    def height(q):
+        k = tree.nearest(shapely.points(q))
+        return t[k, 0, 1] - ((q - t[k, 0][:, [0, 2]]) * n[k][:, [0, 2]]).sum(axis=1) / n[k, 1]
+    return height
+
+
 def lay(t, kind, polygon, street, given=False, crest=None):
     """Lays one piece of ground. t: triangles of the ground near it (corners with place, normal, colour and material), street: about how high the street is, crest: how high at its highest corner if that is
     another height, given: False for a piece as high as the
@@ -312,7 +327,7 @@ def chunks_of(pieces):
 
 
 def opened(name, pieces, files, log, ramps=False):
-    """Lays the pieces of one place in its chunks and in the heights to stand on. Returns what there was to do: the outline and the height of each ramp, or whether it did anything."""
+    """Lays the pieces of one place in its chunks and in the heights to stand on. Returns whether there was anything to do, or for ramps what `follow` needs."""
     stand = files.stand
     level = np.concatenate([given[0] if given else [stand(*p) for p in piece] for kind, piece, *given in pieces if ramps or kind == ROAD])
     street = level.min() if ramps else np.median(level)             # a ramp may lie below a viaduct
@@ -334,7 +349,7 @@ def opened(name, pieces, files, log, ramps=False):
     before = len(here)
     # A finished map has nothing upright in the middle of its roadway, and points at the corners of its ramps.
     if ramps and all((np.hypot(*(here[:, :, [0, 2]].reshape(-1, 2) - p).T) < .005).any() for p in corners):
-        return False
+        return [(shapely.Polygon(p).buffer(-EDGE), lying(here, p, street, crest), street, crest, False) for _, p, *_ in pieces]
     n, size = normals(here)
     foot, top = here[:, :, 1].min(axis=1), here[:, :, 1].max(axis=1)
     upright = (abs(foot - street) < HIGH) & (top - foot > .1) & (abs(n[:, 1]) < .3) & (size > 1e-6)
@@ -345,7 +360,7 @@ def opened(name, pieces, files, log, ramps=False):
     for kind, polygon, *given in pieces:
         here, height = lay(here, kind, polygon, street, (given or [None])[0] if ramps else False, crest)
         shape = shapely.Polygon(polygon)
-        laid.append((shape, height, street, crest))
+        laid.append((shape, height, street, crest, True))
         if kind == ROAD:
             for rows, _, _ in chunks.values():
                 s = (rows[:, 10:] == PAINT).all(axis=1) & (rows[:, 1] < crest + HIGH) & (rows[:, 1] > street - HIGH) & shapely.intersects_xy(shape, rows[:, [0, 2]])
@@ -388,11 +403,12 @@ def opened(name, pieces, files, log, ramps=False):
 
 
 def follow(net, laid):
-    """Lays the lanes and turns on the ramps, with a place every metre. Returns how many there are."""
+    """Lays the lanes and turns on the ramps, with a place every metre: also on those that were there before, because a bake of other sheets makes all lanes anew and leaves the chunks here as they are.
+    Returns how many had to move."""
     count = 0
     for ways in (net.lanes, net.turns):
         tree = shapely.STRtree(shapely.linestrings(np.concatenate(ways)[:, [0, 2]], indices=np.repeat(np.arange(len(ways)), [len(q) for q in ways])))
-        for shape, height, street, crest in laid:
+        for shape, height, street, crest, new in laid:
             for k in tree.query(shape, predicate="intersects"):
                 q = ways[k]
                 long = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, [0, 2]], axis=0).T))]
@@ -407,14 +423,22 @@ def follow(net, laid):
                 p = np.column_stack([np.interp(s, long, q[:, i]) for i in range(3)])
                 on = shapely.intersects_xy(shape.buffer(.02), p[:, [0, 2]]) & (p[:, 1] < crest + HIGH) & (p[:, 1] > street - HIGH)
                 if on.any():
-                    p[on, 1] = height(p[on][:, [0, 2]])
-                    ways[k] = p
-                    count += 1
+                    y = height(p[on][:, [0, 2]])
+                    if new or abs(y - p[on, 1]).max() > SAME:
+                        p[on, 1] = y
+                        ways[k] = p
+                        count += 1
     return count
 
 
+def settle(net, out):
+    """Lays lanes and turns that were moved since on the ramps they lead over now. Returns how many had to move."""
+    files = Files(out)
+    return follow(net, [piece for name, pieces in RAMPS.items() for piece in opened(name, pieces, files, lambda text: None, ramps=True)])
+
+
 def through(net, height, name, gate, lanes, log):
-    """Lays the turns of a junction through an even row of places across the street, and moves lanes aside."""
+    """Lays the turns of a junction through an even row of places across the street, and moves lanes aside. Returns whether there was anything to do."""
     gate = np.array(gate, float)
     line, middle = shapely.LineString(gate), gate.mean(axis=0)
     street = height(*middle)
@@ -422,6 +446,10 @@ def through(net, height, name, gate, lanes, log):
     close = lambda ways: [k for k, q in enumerate(ways) if abs(q[0, 0] - middle[0]) < 60 and abs(q[0, 2] - middle[1]) < 60]
     turns = [t for t in close(net.turns) for q in [net.turns[t]] if np.hypot(*(q[len(q) // 2][[0, 2]] - middle)) < reach and abs(q[:, 1] - street).max() < HIGH and shapely.LineString(q[:, [0, 2]]).intersects(line.buffer(.6))]
     to = sorted({net.b[t] for t in turns}, key=lambda l: (net.lanes[l][0][[0, 2]] - gate[0]) @ (gate[1] - gate[0]))
+    # Ask the turns, not the wall: a bake of other sheets makes the lanes anew, but leaves the chunks here as they are, without their wall.
+    row = {t: gate[0] + (gate[1] - gate[0]) * to.index(net.b[t]) / (len(to) - 1) for t in turns}
+    if turns and max(shapely.distance(shapely.LineString(net.turns[t][:, [0, 2]]), shapely.Point(m)) for t, m in row.items()) < .1:
+        return False
     for place, far, along in lanes:
         l = min(close(net.lanes), key=lambda l: 1e9 if abs(net.lanes[l][:, 1] - street).min() > HIGH else shapely.distance(shapely.LineString(net.lanes[l][:, [0, 2]]), shapely.Point(place)))
         q = net.lanes[l][:, [0, 2]]
@@ -438,7 +466,7 @@ def through(net, height, name, gate, lanes, log):
         a, b = net.lanes[net.a[t]][:, [0, 2]], net.lanes[net.b[t]][:, [0, 2]]
         p, q = a[-1], b[0]
         d, e = (a[-1] - a[-2]) / np.hypot(*(a[-1] - a[-2])), (b[1] - b[0]) / np.hypot(*(b[1] - b[0]))
-        m = gate[0] + (gate[1] - gate[0]) * to.index(net.b[t]) / (len(to) - 1)
+        m = row[t]
         f = (m - p) / np.hypot(*(m - p)) + (q - m) / np.hypot(*(q - m))
         f /= np.hypot(*f)
         w = np.concatenate([curve(p, d, m, f), curve(m, f, q, e)[1:]])
@@ -451,6 +479,7 @@ def through(net, height, name, gate, lanes, log):
         net.turns[t] = ways[k][3]
         net.against[t] = sorted([u for u in net.against[t] if u not in turns] + [turns[i] for i in fresh.against[k]])
     log("  %s: %d turns through the street that is open now" % (name, len(turns)))
+    return True
 
 
 def warn(r, files, log):
@@ -497,18 +526,17 @@ def make(out, write, log=print):
     """Changes the finished map in the folder `out`."""
     files = Files(out)
     done = [name for name, pieces in PLACES.items() if opened(name, pieces, files, log)]
-    laid = [piece for name, pieces in RAMPS.items() for piece in opened(name, pieces, files, log, ramps=True) or ()]
+    laid = [piece for name, pieces in RAMPS.items() for piece in opened(name, pieces, files, log, ramps=True)]
     roads = read(os.path.join(out, "roads.bin"))
-    if laid or any(name in GATES for name in done):
-        net = Network(roads)
-        log("  %d lanes and turns lie on new ramps" % follow(net, laid))
-        for name in done:
-            if name in GATES:
-                through(net, files.stand, name, log=log, **GATES[name])
+    net = Network(roads)
+    moved = follow(net, laid)
+    if moved:
+        log("  %d lanes and turns laid on ramps" % moved)
+    if any([through(net, files.stand, name, log=log, **how) for name, how in GATES.items()]) or moved:
         roads = net.packed()
         write("roads.bin", roads)
     files.write(write)
-    log("  walls and curbs across a street taken away at %d of %d places, %d ramps" % (len(done), len(PLACES), len(laid)))
+    log("  walls and curbs across a street taken away at %d of %d places, %d new ramps" % (len(done), len(PLACES), sum(new for *_, new in laid)))
     warn(roads, files, log)
 
 

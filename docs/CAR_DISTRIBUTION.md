@@ -40,7 +40,7 @@ Use these base-weight bands when classifying existing and newly added cars:
 | `luxury` | Prestige saloons, chauffeur cars, rare imports | `0.10 – 0.22` (`0.01` for an American car or a Rolls-Royce Camargue, `0.02` for a Corniche) | Lincoln Town Car, Mercedes S-Class (W126), Jaguar XJ, Rolls-Royce Silver Spirit |
 | `exotic` | Rare supercars and grand tourers | `0.03 – 0.09` | Ferrari 308 GTS, Aston Martin V8 Vantage, Porsche 911 Turbo, Lamborghini Countach, Ferrari Testarossa |
 | `taxi` | Taxis of Paris. They work, so none is parked | `0.10 – 0.30` | Peugeot 504, Peugeot 505, Mercedes W123, later perhaps a Renault 20 or a Citroën CX |
-| `rescue` | Fire engines, later perhaps ambulances. They wait in their stations, so none is parked. The same everywhere | `0.05` | Renault JN 90 FPTL |
+| `rescue` | Fire engines, later perhaps ambulances. They wait in their stations, so none is parked. The same everywhere | `0.02 – 0.05` | Renault JN 90 FPTL, Berliet 770 KB ladder truck (as long as a bus, so it starts only on lanes where one fits) |
 | `bus` | City buses. Never drawn from these tables: see [Buses](#5-buses) | any | SAVIEM SC 10, Renault PR 180 |
 
 ---
@@ -159,6 +159,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `peugeot505_taxi` | Peugeot 505 GRD Taxi | `taxi` | 0.28 | 2.3% | 2.1% | 1.2% |
 | `w123_taxi` | Mercedes-Benz 240 D Taxi | `taxi` | 0.14 | 1.2% | 1.1% | 0.6% |
 | `jn90` | Renault JN 90 FPTL | `rescue` | 0.05 | 0.3% | 0.3% | 0.3% |
+| `berliet770` | Berliet 770 KB EPA | `rescue` | 0.02 | 0.1% | 0.1% | 0.1% |
 
 Combined `executive + sports + luxury + exotic` share: **~30.5%** in affluent arrondissements, **~10.9%** in historic central quarters, and **~4.1%** in popular districts.
 

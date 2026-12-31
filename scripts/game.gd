@@ -26,7 +26,9 @@ const ENTER_RANGE := 2.6
 const START_HOUR := 6.0                 ## The sun is just coming up.
 const SEA_LEVEL := -1.2
 const LIFE_BELOW := 60.0                ## From higher up, the streets below are as busy as from here (m).
-const HINT_TIME := 6.0                  ## How long the keys for flying are shown (s).
+const HINT_TIME := 8.0                  ## How long the keys for flying are shown (s).
+const LAMPS := ["Phares automatiques", "Phares allumés", "Phares éteints"]      ## Vehicle.Lamps
+const LEVER := 5.0                      ## In the air, a key that is held moves the speed by so many notches per second.
 const HEADLIGHTS := Color(1.0, 0.85, 0.42)   ## Yellow, as in all of France until 1993 (YELLOW in car.gdshaderinc).
 
 var chunks: ChunkManager
@@ -35,6 +37,8 @@ var peds: PedestrianManager
 var guests: CafeGuests                 ## Only in Paris.
 var zoo: ZooAnimals                    ## The same.
 var trains: Trains                     ## The same.
+var ride: TrainRide                    ## The same: gets the player into them and out.
+var passengers: Passengers             ## The same: everybody else who takes them.
 var player: Player
 var rig: CameraRig
 var hud: Hud
@@ -70,6 +74,7 @@ var _perf_worst := 0.0
 var _elapsed := 0.0
 var _flying_since := 0.0               ## _elapsed when the car took off.
 var _on_dial: Vehicle = null            ## The car whose scale the speedometer has.
+var _dial_flies := false               ## Whether it is the one for the air.
 var _jumping := false                  ## The city around the player is being replaced.
 var _shot_times: Array[float] = []
 var _arrondissement := 0               ## Current Paris arrondissement (1..20), 0 if unset / outside.
@@ -185,6 +190,18 @@ func _ready() -> void:
 		booths.sounds = sounds
 	if trains != null:
 		trains.sounds.open(rig.camera)
+		ride = TrainRide.new()
+		ride.name = "TrainRide"
+		ride.game = self
+		ride.trains = trains
+		ride.rig = rig
+		add_child(ride)
+		rig.beside = ride
+		passengers = Passengers.new(trains, peds, guests)
+		passengers.ride = ride
+		passengers.camera = rig.camera
+		ride.passengers = passengers
+		add_child(passengers)
 	city_sounds = CitySounds.new()
 	city_sounds.name = "CitySounds"
 	city_sounds.camera = rig.camera
@@ -207,6 +224,9 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	city_sounds.player = player
+	if ride != null:
+		ride.player = player
+		passengers.player = player
 	boarding = Boarding.new()
 	boarding.name = "Boarding"
 	boarding.game = self
@@ -370,7 +390,8 @@ func _help_text() -> String:
 	var k := func(action: String) -> String: return Controls.key_name(action)
 	var extras := []
 	if Settings.flying:
-		extras.append("%s  voler / retomber : accélérer et freiner pour l’altitude" % k.call("fly"))
+		extras.append("%s  voler / retomber" % k.call("fly"))
+		extras.append("En vol : %s / %s  piquer / cabrer      Molette, ou %s / %s  vitesse, jusqu’à l’arrêt" % [k.call("nose_down"), k.call("nose_up"), k.call("fly_faster"), k.call("fly_slower")])
 	if Settings.teleporting:
 		extras.append("%s, puis Maj + clic  se téléporter" % k.call("toggle_map"))
 	if Settings.commands:
@@ -381,8 +402,9 @@ func _help_text() -> String:
 		"%s%s%s%s  marcher / conduire      Souris  regarder" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")],
 		"%s  courir      %s  sauter / frein à main" % [k.call("sprint"), k.call("jump")],
 		"%s  monter / descendre de voiture (de n’importe laquelle : approchez-vous)" % k.call("interact"),
-		"%s  klaxon      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
+		"%s  klaxon      %s  phares      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("lamps"), k.call("reset_vehicle"), k.call("time_forward")],
 		"%s  distance de la caméra      %s  vue de derrière la voiture" % [k.call("camera_distance"), k.call("center_camera")],
+		"Métro : %s  station suivante ou prochain train      %s  s’asseoir      %s  changer de vue" % [k.call("skip_ahead"), k.call("interact"), k.call("camera_distance")],
 		"%s  plan / GPS      %s  pause / réglages / quitter" % [k.call("toggle_map"), k.call("pause")],
 		"F1  cette aide      F3  statistiques      F11  plein écran",
 	] + extras)
@@ -502,6 +524,8 @@ func _set_focus(p: Vector3) -> void:
 		trains.focus = p
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
+		for water in _river:
+			water.layers = 0 if trains.tunnel.dark >= 1.0 else 1      # the rails at Bercy lie lower than the Seine
 	if around != null:
 		around.focus = p
 		holodeck.focus = p
@@ -531,7 +555,7 @@ func _set_focus(p: Vector3) -> void:
 
 # --- Loop --------------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if signals != null:
 		signals.clock = traffic.time
 	if vehicle != null and not demo:
@@ -541,6 +565,11 @@ func _physics_process(_delta: float) -> void:
 		vehicle.handbrake = Input.is_action_pressed("handbrake") and vehicle.flight == null
 		if not Settings.flying:
 			vehicle.fly(false)
+		if vehicle.flight != null:
+			vehicle.throttle = 0.0
+			vehicle.brake_input = 0.0
+			vehicle.flight.elevator = Input.get_axis("nose_down", "nose_up")
+			vehicle.flight.shift(Input.get_axis("fly_slower", "fly_faster") * LEVER * delta)
 	if vehicle != null and VehicleFactory.preset_of(vehicle.preset).has("siren"):
 		# The key switches the two-tone horn and the beacons on, and off again.
 		if Input.is_action_just_pressed("horn"):
@@ -554,7 +583,7 @@ func _physics_process(_delta: float) -> void:
 		trains.sounds.ear_velocity = sounds.ear_velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
-		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting())
+		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting()) or (ride != null and ride.aboard())
 		player.set_physics_process(not busy and not chunks.is_coming_at(player.global_position))      # else they would fall
 
 
@@ -587,7 +616,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
-		if rendezvous == null or not (rendezvous.acting() or rendezvous.take_in_arms()):
+		if ride != null and ride.use():
+			pass
+		elif rendezvous == null or not (rendezvous.acting() or rendezvous.take_in_arms()):
 			_toggle_vehicle()
 	elif event.is_action_pressed("reset_vehicle") and vehicle != null:
 		var at := vehicle.global_position
@@ -595,8 +626,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_back_to_street(vehicle)      # from the air or a roof: below it may be a house
 		else:
 			vehicle.reset_upright()
+	elif event.is_action_pressed("lamps") and vehicle != null and not demo:
+		vehicle.turn_lamp_switch()
+		hud.tell(LAMPS[vehicle.lamp_switch])
 	elif event.is_action_pressed("fly"):
 		_toggle_flight()
+	elif event.is_action_pressed("skip_ahead"):
+		skip_ahead()
 	elif event.is_action_pressed("time_forward"):
 		tod.hour = fposmod(tod.hour + 1.0, 24.0)
 		tod.apply()
@@ -617,7 +653,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_map"):
 		_open_map()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		var button := event as InputEventMouseButton
+		var up := int(button.button_index == MOUSE_BUTTON_WHEEL_UP) - int(button.button_index == MOUSE_BUTTON_WHEEL_DOWN)
+		if up == 0:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif vehicle != null and vehicle.flight != null:
+			vehicle.flight.shift(up * (button.factor if button.factor > 0.0 else 1.0))
 
 
 func _open_map() -> void:
@@ -776,16 +817,27 @@ func _toggle_flight() -> void:
 func teleport(at: Vector2) -> void:
 	if demo or _jumping:
 		return
-	_jumping = true
 	boarding.finish_now()
 	if rendezvous != null:
 		rendezvous.finish_now()
+	if ride != null:
+		ride.finish_now()
 	pause_menu.close()
 	var to := Vector3(at.x, City.ground_height(at.x, at.y), at.y)
 	var lane := City.nearest_lane(to)
 	to = lane["pos"] if vehicle != null else City.nearest_sidewalk(to)
 	ticket.take()
 	_stamp_ticket(tod.hour, to, at)
+	await _jump(to, func() -> void:
+		if vehicle != null:
+			vehicle.place(to + Vector3.UP * (vehicle.ride_height + 0.1), lane["dir"])
+		else:
+			player.teleport(to))
+
+
+## Loads the city around `to` behind the ticket, and calls `arrive` once it is there.
+func _jump(to: Vector3, arrive: Callable) -> void:
+	_jumping = true
 	get_tree().paused = true
 	ticket.next(0.05)
 	traffic.clear()
@@ -800,10 +852,7 @@ func teleport(at: Vector2) -> void:
 		City.paris.sync_street(to)
 	if around != null:
 		around.sync_now(to)
-	if vehicle != null:
-		vehicle.place(to + Vector3.UP * (vehicle.ride_height + 0.1), lane["dir"])
-	else:
-		player.teleport(to)
+	arrive.call()
 	ticket.next(1.0)
 	if rendezvous != null:
 		rendezvous.look_after_cars(true)
@@ -814,6 +863,8 @@ func teleport(at: Vector2) -> void:
 		guests.look_around(100000)
 		_pending_arr = ParisDistricts.at(to)      # say so at once
 		_pending_arr_time = 1.0
+	if passengers != null:
+		passengers.settle()
 	if not await ticket.let_see(0):
 		return
 	get_tree().paused = false
@@ -826,19 +877,50 @@ func teleport(at: Vector2) -> void:
 	_jumping = false
 
 
+## In a train: on to the next station where one can get off. On a platform: until the next train comes in.
+func skip_ahead() -> void:
+	if ride == null or demo or _jumping:
+		return
+	if ride.aboard():
+		var next := ride.next_stop()
+		var line := ride.train.line
+		var station: int = next["station"]
+		ticket.take()
+		_stamp_ticket(tod.hour, line.at(line.station_at[station], 0.0), Vector2.INF, line.stations[station])
+		var wait: float = next["wait"] - 4.0      # it still rolls
+		await _jump(line.at(line.where(next["direction"], next["at"] - 4.0), line.track(next["direction"])), func() -> void:
+			trains.skip(wait)
+			ride.catch_up()
+			passengers.skipped())
+	elif ride.platform.x >= 0:
+		var next := trains.next_at(ride.platform_line, ride.platform.x, ride.platform.y)
+		if next[0] == null or next[1] < 8.0:
+			return
+		_jumping = true
+		ticket.take()
+		_stamp_ticket(tod.hour, player.global_position, Vector2.INF, ride.platform_line.stations[ride.platform.x])
+		ticket.next(1.0)
+		trains.skip(next[1] - 6.0)
+		passengers.skipped()
+		if not await ticket.let_see(0):
+			return
+		ticket.leave()
+		_jumping = false
+
+
 ## Time, destination, and where that is. `chosen`: the place on the map, if it is a jump.
-func _stamp_ticket(hour: float, to: Vector3, chosen := Vector2.INF) -> void:
-	var place := ""
+func _stamp_ticket(hour: float, to: Vector3, chosen := Vector2.INF, title := "") -> void:
+	var place := title
 	var where := PackedStringArray()
 	if City.paris != null:
 		var number := ParisDistricts.at(to)
 		var near := 80.0 if chosen != Vector2.INF else 150.0
-		for places: Dictionary in [CityMap.PLACES, CityMap.LOCAL_PLACES]:
-			for title: String in places:
-				var off := (chosen if chosen != Vector2.INF else Vector2(to.x, to.z)).distance_to(places[title])
+		for places: Dictionary in ([CityMap.PLACES, CityMap.LOCAL_PLACES] if title.is_empty() else []):
+			for one: String in places:
+				var off := (chosen if chosen != Vector2.INF else Vector2(to.x, to.z)).distance_to(places[one])
 				if off < near:
 					near = off
-					place = title
+					place = one
 		if place.is_empty():
 			place = City.paris.street_name(to)
 		if place.is_empty():
@@ -867,7 +949,7 @@ func run_command(command: String, choice: String) -> void:
 ## A new vehicle of any kind: before the player on foot, or in place of the one they drive, which goes on as fast as before.
 ## Null if there is no room for it.
 func spawn_vehicle(kind: String) -> Vehicle:
-	if demo or _jumping:
+	if demo or _jumping or (ride != null and ride.aboard()):
 		return null
 	boarding.finish_now()
 	var old := vehicle
@@ -889,14 +971,16 @@ func spawn_vehicle(kind: String) -> Vehicle:
 		return v
 	var moved_on := old.on_road().origin.distance_to((road as Transform3D).origin) < 10.0      # else it starts on another street
 	var speed := old.linear_velocity
-	var flying := old.flight != null
+	var flight := old.flight
 	add_child(player)
 	_leave_wheel(old, true)
 	_take_wheel(v, true)
 	traffic.return_vehicle(old)
 	if moved_on:
 		v.linear_velocity = speed
-		v.fly(flying)
+		if flight != null:
+			v.fly(true)
+			v.flight.go_on(flight)
 	return v
 
 
@@ -909,13 +993,15 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0:
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and ride.aboard()):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 
 
 func _update_headlights() -> void:
-	var want := vehicle != null and tod.night > 0.35
+	# Headlamps that rise shine once they are up.
+	var popup := Look.popup_of(VehicleFactory.preset_of(vehicle.preset)["model"]) if vehicle != null and vehicle.pops_up else []
+	var want := vehicle != null and vehicle.lamps_lit() and (popup.is_empty() or vehicle.rise > 0.95)
 	if _headlights == null:
 		if not want:
 			return
@@ -938,6 +1024,10 @@ func _update_headlights() -> void:
 		_headlights.position.z = -vehicle.half_extents.z + float(VehicleFactory.preset_of(vehicle.preset).get("body_z", 0.0)) - 0.05
 		_headlights.position.y = 0.34 if vehicle.preset == "j7" else 0.0
 		var apart: float = VehicleFactory.preset_of(vehicle.preset)["lamps"]
+		if not popup.is_empty():
+			var lamp: Vector3 = vehicle.body_mesh.transform * (popup[2] as Vector3)
+			_headlights.position = Vector3(0.0, lamp.y, lamp.z - 0.05)
+			apart = absf(lamp.x)
 		(_headlights.get_child(0) as Node3D).position.x = -apart
 		(_headlights.get_child(1) as Node3D).position.x = apart
 
@@ -947,9 +1037,13 @@ func _update_hud(delta := 0.0) -> void:
 	hud.set_night(tod.night)
 	hud.dial.visible = vehicle != null
 	if vehicle != null:
-		if vehicle != _on_dial:
+		var flies := vehicle.flight != null
+		if vehicle != _on_dial or flies != _dial_flies:
+			var before := hud.dial.shown if vehicle == _on_dial else 0.0
 			_on_dial = vehicle
-			hud.dial.fit_to(float(VehicleFactory.preset_of(vehicle.preset)["top"]) * 3.6)
+			_dial_flies = flies
+			hud.dial.fit_to(Flight.FASTEST if flies else float(VehicleFactory.preset_of(vehicle.preset)["top"]) * 3.6)
+			hud.dial.shown = before
 		hud.dial.show_speed(absf(vehicle.forward_speed) * 3.6, delta)
 		var prompt := ""
 		var height := -1
@@ -957,20 +1051,22 @@ func _update_hud(delta := 0.0) -> void:
 			var p := vehicle.global_position
 			height = roundi(maxf(p.y - City.ground_height(p.x, p.z), 0.0))
 			if _elapsed - _flying_since < HINT_TIME:
-				prompt = "Haut / Bas : altitude      Gauche / Droite : tourner      %s : retomber" % Controls.key_name("fly")
+				prompt = "Molette : vitesse      %s / %s : piquer / cabrer      %s / %s : virer      %s : retomber" % [Controls.key_name("nose_down"), Controls.key_name("nose_up"),
+					Controls.key_name("steer_left"), Controls.key_name("steer_right"), Controls.key_name("fly")]
 		hud.dial.show_height(height)
+		hud.dial.show_set(vehicle.flight.set_speed() if flies else -1.0)
 		hud.show_prompt(prompt)
 	else:
 		_on_dial = null
 		if _elapsed - _near_veh_t >= 0.066 or _near_veh_t < 0.0:
 			_near_veh_t = _elapsed
-			_near_veh_ok = nearest_vehicle(ENTER_RANGE) != null
+			_near_veh_ok = not (ride != null and ride.aboard()) and nearest_vehicle(ENTER_RANGE) != null
 		if rendezvous != null and rendezvous.acting():
 			hud.show_prompt("")
 		elif rendezvous != null and rendezvous.can_embrace():
 			hud.show_prompt("%s : la prendre dans vos bras" % Controls.key_name("interact"))
 		else:
-			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else "")
+			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else (ride.hint() if ride != null else ""))
 	var mm := hud.minimap
 	var target: Node3D = vehicle if vehicle != null else player
 	var tpos := target.global_position

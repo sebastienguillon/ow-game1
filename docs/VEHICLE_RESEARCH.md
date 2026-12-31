@@ -43,7 +43,8 @@ The numbers for driving in the preset are not the real ones: they are tuned so t
 - from the left and from the right (a filler cap, an exhaust or a badge is on one side only), from the front, from behind;
 - a front quarter and a rear quarter, from both sides if there are any: the car is symmetrical, so two quarters of the same corner give its depth;
 - from above, if there is one: where the foot of the windscreen bends and how wide the roof is shows nowhere else;
-- from close by: a headlamp, a tail lamp, the grille, a wheel, every badge, a door handle, the seats and the dashboard.
+- from close by: a headlamp, a tail lamp, the grille, a wheel, every badge, a door handle, the seats and the dashboard;
+- with headlamps that rise: two photos of them raised, from different sides, or their hinge is a guess of several centimetres.
 
 **Which ones to leave out.** Look at each for:
 
@@ -136,6 +137,7 @@ Each of these has happened, most of them more than once. Check every line by loo
   Without `--below` it goes through the cabin as well, where much hangs free on purpose.
 - **Wheel wells**, in the sun, from the side and past the tyre (`hub`, `hubr`): black all around, without a pale strip behind the lip and without a piece of the bench in them. Where a bumper ends beside an arch, no scrap of paint may show between the two.
 - **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only.
+- **Behind the glass:** look through every side window and the windscreen from close by, from both corners, in a bright picture. The room's cutter folded over itself behind the ladder truck's leaning screen, and black ragged sheets of the solid cab were left standing inside the front windows. Blender said nothing.
 - **The driver:** `--driver` shows whether the head is below the roof and the hands are at the wheel. If not, move the seat, never the roof.
 - **Far versions:** `mid`, `far` and `tiny` from quarter, front, rear and side. No paint through lamps, grille or windows; handles, mirror and plate still there; nothing jumps.
 

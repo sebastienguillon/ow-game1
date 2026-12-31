@@ -18,8 +18,16 @@ const WHEELS := 4
 const OVERSTEP := 1.2           ## At full lock the front tires go this far past their best angle: the car pushes wide and one hears it.
 const REAR_SLIP := 0.85         ## The rear tires answer sooner than the front ones, or no car would run straight.
 const SLOWEST := 4.0            ## Below this speed (m/s) a tire's angle means little: it only resists going sideways.
-const HIRED := 2.0              ## Added to the state of the lamps when a taxi has a passenger (car.gdshader).
+enum Lamps { AUTO, ON, OFF }    ## Where the switch of the lamps stands: they come on by themselves in the dark, or always, or never.
+const SWITCHED := 0.0625        ## Added to the state of the lamps for ON, and twice for OFF (car.gdshader).
+const DARK := 0.35              ## From here on (TimeOfDay.night) the lamps of the player's car light up the street.
+const HIRED := 2.0              ## Added when a taxi has a passenger.
 const ON_CALL := 4.0            ## Added while the beacons of a fire engine turn.
+const RISE_STEPS := 60          ## Headlamps that rise do so in this many steps, each of which adds LIFTED (car.gdshader).
+const LIFTED := 8.0
+const RISE_TIME := 1.1          ## s
+const LAMPS_UP := 0.31          ## How dark it is when they rise (TimeOfDay.night). Those of cars on rails do so in the shader (RISE_AT).
+const LINGER := 4.0             ## They stay up for so long without anybody at the wheel (s): the next driver may already be getting in.
 const STEER_AI := 3.0           ## Drivers of the traffic turn the wheel this fast in every car (rad/s): the bus's lanes were chosen for it.
 const CATCH := 0.8              ## Share of a slide that the front wheels follow by themselves, as those of a real car do.
 
@@ -75,12 +83,16 @@ var rear_view: RearView = null  ## ...and what one sees of it.
 var body_mesh: MeshInstance3D
 var mid_mesh: MeshInstance3D    ## Mid-detail mesh with transparent glass drawn between 36 m and 68 m.
 var far_mesh: MeshInstance3D    ## Light mesh drawn beyond 68 m.
+var shadow_mesh: MeshInstance3D ## What casts the shadow close by: the lightest version.
 var paint := Color.WHITE
 var door: CarDoor = null        ## The front door that is open.
 var occupant: MeshInstance3D    ## Whoever sits at the wheel.
 var passenger: MeshInstance3D   ## Only taxis have one, on the back seat.
 var hired := false              ## A taxi with a passenger: the lamp of the fare is lit instead of the sign.
+var pops_up := false            ## Its headlamps rise at night...
+var rise := 0.0                 ## ...and this is how far they are up (0 to 1).
 var on_call := false            ## A fire engine with its beacons and its two-tone horn on.
+var lamp_switch := Lamps.AUTO   ## Only the player turns it. It stays with the car until somebody else drives it.
 var occupied := false           ## The player is driving.
 var claimed := false            ## The player is getting in or out: nobody may put the car away.
 var changing := false:          ## The same, as long as a BoardingAct draws whoever would sit at the wheel.
@@ -101,6 +113,7 @@ var _driven_count := 2
 var _axle_mass := PackedFloat32Array([250.0, 250.0])        ## What one wheel carries, front and rear (kg).
 var _brake_shown := -1.0
 var _still_time := 0.0
+var _left_time := 0.0           ## How long nobody has been at the wheel (s), for the headlamps.
 var _expected := Vector3.INF    ## Velocity at the next tick, if the car hits nothing.
 var _at_stop := false
 var _dropped := false           ## Falling after a flight.
@@ -275,10 +288,9 @@ func _physics_process(delta: float) -> void:
 		_update_visuals(delta)
 		return
 	if _dropped:
-		var limit := Flight.fall_limit(self)
-		if linear_velocity.y < -limit:
-			linear_velocity.y = -limit
-			_expected.y = -limit
+		var before := linear_velocity.y
+		Flight.fall(self, delta)
+		_expected.y += linear_velocity.y - before
 	_simulate(delta)
 	_dropped = _dropped and grounded_wheels == 0
 	if parked and grounded_wheels == WHEELS and linear_velocity.length_squared() < 0.01:
@@ -481,7 +493,44 @@ func _update_visuals(delta: float) -> void:
 	_show_driver()
 	if passenger != null:
 		passenger.visible = hired
+	if pops_up:
+		_move_lamps(delta)
 	refresh_lights()
+
+
+## Raises or lowers the headlamps by what `delta` allows, all the way if it is 0.
+func _move_lamps(delta: float) -> void:
+	if occupied or controller != null:
+		_left_time = 0.0
+	elif delta == 0.0:
+		_left_time = LINGER
+	else:
+		_left_time += delta
+	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04))
+	var to := 1.0 if wanted and _left_time < LINGER and (rise > 0.0 or _left_time == 0.0) else 0.0
+	rise = to if delta == 0.0 else move_toward(rise, to, delta / RISE_TIME)
+
+
+## Whether the lamps of a car that somebody drives shine.
+func lamps_lit() -> bool:
+	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > DARK)
+
+
+## Turns the switch to its next position. The first turn always changes what one sees: off at night, on by day. Then come the other one, and the lamps that see to themselves.
+func turn_lamp_switch() -> void:
+	var first := Lamps.OFF if Look.night_now() > DARK else Lamps.ON
+	if lamp_switch == Lamps.AUTO:
+		lamp_switch = first
+	elif lamp_switch == first:
+		lamp_switch = Lamps.ON if first == Lamps.OFF else Lamps.OFF
+	else:
+		lamp_switch = Lamps.AUTO
+
+
+## For a car that comes from the rails, where its headlamps are up or not: nobody may see them move.
+func settle_lamps() -> void:
+	if pops_up:
+		_move_lamps(0.0)
 
 
 func _show_driver() -> void:
@@ -495,16 +544,20 @@ func seat(look: int) -> void:
 	Person.dye(occupant, look)
 
 
-## Updates headlamp/taillamp shader state immediately (0.0 = parked/off, 0.5 = running, 1.0 = braking, HIRED more with a passenger
-## and ON_CALL more while the beacons turn).
+## Updates headlamp/taillamp shader state immediately (0.0 = parked/off, 0.5 = running, 1.0 = braking, SWITCHED more once or twice if the player has turned the switch, HIRED more with a passenger,
+## ON_CALL more while the beacons turn, and LIFTED more for every step that its headlamps have risen).
 func refresh_lights() -> void:
 	var active := occupied or controller != null
 	var is_braking := active and (braking or (handbrake and absf(forward_speed) > 1.0))
 	var lit := 1.0 if is_braking else (0.5 if active else 0.0)
+	if active:
+		lit += SWITCHED * lamp_switch
 	if hired:
 		lit += HIRED
 	if on_call:
 		lit += ON_CALL
+	if rise > 0.0:
+		lit += LIFTED * roundf(rise * RISE_STEPS)
 	if lit != _brake_shown:
 		_show_look(lit)
 
@@ -518,6 +571,8 @@ func _show_look(lit: float) -> void:
 		mid_mesh.set_instance_shader_parameter("look", look)
 	if far_mesh != null:
 		far_mesh.set_instance_shader_parameter("look", look)
+	if pops_up:
+		shadow_mesh.set_instance_shader_parameter("look", look)
 	if rear_view != null:
 		rear_view.set_look(look)
 	if door != null:

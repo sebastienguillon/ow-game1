@@ -5,6 +5,8 @@ extends RefCounted
 ## A place on the line is how many metres it lies along its middle, from its first station's side. Its direction 0 runs that way, 1 the other.
 
 const CELL := 8.0                         ## `_first` has an entry for each so many metres.
+const BESIDE := Vector2i(30, 90)          ## What rails.py measured around the ends of the stations: from here to there (m from the middle),
+const ASIDE := 6.0                        ## on the right of the line, along it, and on the left.
 
 var name := ""
 var points: PackedVector3Array            ## The middle between the two tracks, at the height of the rails.
@@ -24,6 +26,7 @@ var turn: float                           ## At each end, before it goes back (s
 var length: float
 var ride: float                           ## How long a train takes from the first arrival to the last departure (s).
 
+var _beside: PackedFloat32Array           ## See street_beside.
 var _step: float
 var _where: Array[PackedFloat32Array]     ## For each direction, where the middle of the train is after each _step,
 var _speed: Array[PackedFloat32Array]     ## and how fast it is.
@@ -50,6 +53,7 @@ func _init(title: String, d: Dictionary) -> void:
 	for i in range(0, m.size(), 5):
 		mouths.append(Vector4(m[i], m[i + 1], m[i + 2], m[i + 3]))
 		boards.append(m[i + 4])
+	_beside = d.get("beside", PackedFloat32Array())
 	stations = String(d["stops"]).split("\n")
 	station_at = d["stop_at"]
 	station_open = d["stop_open"]
@@ -115,6 +119,17 @@ func dug_at(s: float) -> float:
 	return 0.0
 
 
+## How high the street lies above the rails, `x` metres from the middle of a station in the open air towards one of its ends (`way`: 1 or -1). side: -1 on the right of the
+## line, 0 below it, 1 on its left. The sheets of the map are not loaded yet when the stations are laid out.
+func street_beside(station: int, way: float, side: int, x: float) -> float:
+	var n := 0
+	for i in station:
+		n += station_open[i]
+	var row := (n * 6 + (3 if way > 0.0 else 0) + side + 1) * (BESIDE.y - BESIDE.x + 1)
+	var k := clampf(x - BESIDE.x, 0.0, BESIDE.y - BESIDE.x - 0.001)
+	return lerpf(_beside[row + int(k)], _beside[row + int(k) + 1], k - int(k))
+
+
 ## How far to the left of the middle the trains of a direction run.
 func track(direction: int) -> float:
 	return side * apart * (1.0 if direction == 0 else -1.0)
@@ -160,9 +175,9 @@ func stop(direction: int, station: int) -> Vector2:
 
 
 ## Whether a place on the line lies in a station in the open air, or beside its ends.
-func in_station(s: float) -> bool:
+func in_station(s: float, reach := 39.5) -> bool:
 	for i in station_at.size():
-		if station_open[i] == 1 and absf(station_at[i] - s) < 39.5:
+		if station_open[i] == 1 and absf(station_at[i] - s) < reach:
 			return true
 	return false
 
@@ -174,3 +189,14 @@ func open_at(s: float) -> int:
 		if s > open_air[i].x - half and s < open_air[i].y + half:
 			return i
 	return -1
+
+
+## Whether a place on the line has the sky above it, and no tunnel around it.
+func is_open(s: float) -> bool:
+	for i in open_air.size():
+		if s > open_air[i].x and s < open_air[i].y:
+			for m in mouths:
+				if (s - m.x) * m.y > -2.0 and (s - m.x) * m.y < m.z + 5.0:
+					return false
+			return true
+	return false

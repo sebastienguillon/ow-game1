@@ -18,6 +18,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import polygonize, split
 
+import branly
 import former
 import north_east
 import south
@@ -224,8 +225,8 @@ GAPS += north_east.GAPS + south.GAPS + woods.GAPS
 GATEWAYS += GAPS
 
 
-# And those for people only, into the Cour Carree.
-FOOTWAYS = [((651440, 6862373), (651452, 6862410), 4.6), ((651500, 6862546), (651490, 6862515), 4.6), ((651556, 6862432), (651520, 6862445), 4.6), ((651383, 6862493), (651421, 6862480), 4.6)]
+# And those for people only, into the Cour Carree, on the axes of its doors (`passages` in louvre_doors.py).
+FOOTWAYS = [((651440.0, 6862373.0), (651453.4, 6862411.7), 4.2), ((651500.7, 6862547.0), (651489.1, 6862513.8), 4.2), ((651555.1, 6862432.8), (651521.8, 6862444.6), 4.2), ((651386.5, 6862492.2), (651420.3, 6862480.5), 4.2)]
 # Cobbled like a lane: the Louvre's courts, and what lies beside the road through them.
 COBBLED = [Polygon([(651187, 6862497), (651372, 6862430), (651405, 6862530), (651390, 6862556), (651240, 6862622), (651212, 6862630), (651165, 6862600)]),
     Polygon([(651394, 6862426), (651506, 6862385), (651548, 6862499), (651434, 6862540)])]
@@ -235,7 +236,7 @@ COBBLED_ANEW = [Polygon([(649466, 6862225), (649498, 6862247), (649545, 6862255)
 COBBLED += COBBLED_ANEW
 # The stone bridge over the moat to the door in the middle of the colonnade, which the scan leaves out: from, to, width, and the heights at both ends
 # where the scan does not have them.
-RAMPS = [((651566.5, 6862428.3), (651516.5, 6862445.6), 8.8), ((651554.0, 6862432.6), (651548.5, 6862434.5), 25.0),
+RAMPS = [((651565.1, 6862429.4), (651516.0, 6862446.4), 8.8), ((651554.2, 6862433.7), (651549.7, 6862435.3), 21.8), ((651552.4, 6862433.8), (651549.6, 6862434.8), 27.0),
     # Over the tracks behind Gare de l'Est, the ground scan falls to the rails. Carry the roads between
     # their level approaches, with room on both sides for the sidewalks and the terrain smoothing.
     ((653076.6, 6864704.1), (653209.4, 6864793.2), 44.0),     # Rue de l'Aqueduc
@@ -309,7 +310,7 @@ PLANES = [(PYRAMID, lambda x, y: np.full(np.shape(x), 33.95)), (INSURGES, lambda
     # The court of the hospital Saint-Joseph is the roof of a basement: the ground scan has nothing but its light wells there, 7 m further down.
     (Polygon(here((-2536.2, 2677.3), (-2531.4, 2679.5), (-2465.4, 2744.8), (-2467.6, 2749.9), (-2491.4, 2772.7), (-2495.8, 2773.1), (-2563.7, 2703.7))), lambda x, y: np.full(x.shape, 63.3)),
     (Polygon(here((-955.5, 3947.5), (-971.5, 3981), (-962, 3986), (-950, 3993), (-938, 3993), (-928, 3986), (-919, 3970), (-919, 3960), (-930, 3950), (-945, 3947))), lambda x, y: np.full(x.shape, 81.3)),
-    (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS]
+    (branly.WHOLE, branly.height), (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS]
 # The metro of line 6 comes out of the ground between walls, which metro.py draws.
 LEVELLED += [LineString(here(a, b)).buffer(6.5, cap_style="flat") for a, b in (((-2573, 1020), (-2504, 1154)), ((-545, 2440), (-245, 2567.5)), ((1035, 2468.6), (1124, 2424.5)), ((2251, 1731), (2340, 1658.5)))]
 # A landing of today between two walls at the end of the Pont National: one saw the river through it, under the deck.
@@ -358,7 +359,15 @@ RETAINING.append(LineString(here((-1655.5, -2665), (-1650, -2681), (-1640, -2700
 # Streets that rise beside a cutting: the scan is right there, though most of the ground around is lower (terrain.Levels.strange). A line and how far to both sides:
 # Cours la Reine, Boulevard de l'Yser, Quai de la Rapée, Boulevard Ney, and the place cut into the hill before the Monument aux Morts.
 SURE = [(LineString(here(a, b)), w) for a, b, w in (((-1989, -1139), (-1885, -1089), 5.5), ((-4262, -3426), (-4171, -3513), 4.0), ((1696, 1172), (1775, 1251), 5.0), ((690, -4889.6), (612, -4889), 11.0), ((3352, -678.3), (3388, -694.2), 9.0), *west.SURE)] + south.SURE
+# The bridge over the moat before the colonnade, with its landing: metres along it (towards Rue de l'Amiral de Coligny) and to its left, measured in the photo.
+# The survey has scraps of its parapets only, and the ground ran down beside it like a ramp.
+MOAT_BRIDGE = [LineString([(651560 + .9455 * u + .3256 * v, 6862433 - .3256 * u + .9455 * v) for u, v in line]) for line in (
+    ((-8.9, 11.2), (-7.6, 10.7), (-6.6, 9.8), (-5.6, 8.8), (-5.6, 2.8), (2.4, 2.8), (3.9, 4.0), (5.0, 5.4), (6.7, 6.9), (8.9, 8.1), (11.8, 8.8), (13.2, 8.9)),
+    ((-9.0, -14.7), (-7.7, -14.2), (-6.6, -13.2), (-5.8, -12.2), (-5.8, -6.3), (1.8, -6.3), (3.4, -7.5), (5.2, -9.8), (7.0, -11.0), (8.9, -11.8), (11.8, -12.4), (13.2, -12.5)))]
+RETAINING += MOAT_BRIDGE
+COBBLED.append(Polygon([*MOAT_BRIDGE[0].coords, *MOAT_BRIDGE[1].coords[::-1]]))
 RETAINED = shapely.union_all([line.buffer(.4, cap_style="flat", join_style="mitre") for line in RETAINING])
+SCRUBBED += [shapely.ops.substring(l, 0, -1.2).buffer(2.2, cap_style="flat", join_style="mitre") for l in MOAT_BRIDGE]      # the scraps, but not the wall on the street
 SCRUBBED.append(LineString([(649529, 6865592), (649653, 6865733)]).buffer(10))  # Pont Mère Teresa
 # The register's roadway on Place Marcel-Aymé reaches over the wall to the lower part.
 SCRUBBED.append(Polygon([(652000 + x, 6861800 - z) for x, z in ((-426.3, -3588.3), (-426.95, -3582), (-427.9, -3574), (-428.2, -3563.5), (-429.6, -3559.7), (-432.5, -3560.5), (-434, -3563.5), (-431.2, -3590))]).difference(RETAINED))
@@ -543,7 +552,7 @@ def houses(area, survey):
     tree = STRtree(lines)
     raw = []
     for g, p in sources.layer("batiment"):
-        if p["cleabs"] in LATER or former.gone(shapely.force_2d(shapely.geometry.shape(g)), p) or zoo.WHOLE.contains(shapely.geometry.shape(g).centroid):
+        if p["cleabs"] in LATER or former.gone(shapely.force_2d(shapely.geometry.shape(g)), p) or any(w.contains(shapely.geometry.shape(g).centroid) for w in (zoo.WHOLE, branly.WHOLE)):
             continue
         for poly in g["coordinates"]:
             rings = [np.round(np.array([q[:2] for q in r], float), 2) for r in poly]
@@ -787,7 +796,7 @@ CLOSED |= {tuple(here(*pair)) for pair in (
     # Rue du Chevaleret under Rue de Tolbiac, and the new bridge of Rue des Grands Moulins.
     ((2148, 2738), (2161, 2763)), ((2276, 2980), (2251, 2994)))}
 CLOSED |= set(west.CLOSED)
-GONE = {"TRONROUT%016d" % n for n in north_east.GONE | north_east.EMPTY | south.GONE | south.EMPTY}
+GONE = {"TRONROUT%016d" % n for n in north_east.GONE | north_east.EMPTY | south.GONE | south.EMPTY} | branly.LATER
 # The slip roads of the ring road, and the drives between the halls of the Parc des expositions.
 SLIPS = shapely.box(647500, 6858400, 648700, 6858900).union(shapely.box(654850, 6858400, 655700, 6859020)).union(west.OPEN).union(north_east.OPEN).union(south.OPEN).union(woods.OPEN)
 FAIR = Polygon(here((-4480, 2560), (-4283, 2430), (-4200, 2425), (-3962, 2600), (-3962, 2950), (-3995, 2985), (-4128, 3095), (-4185, 3150), (-4330, 3130), (-4480, 3130)))
@@ -1911,13 +1920,13 @@ GARDENS = {
     "breteuil_narrow": [(649492, 6861362), (649526, 6861362), (649512, 6861200), (649482, 6861200)],
     "breteuil_south": [(649485, 6861186), (649507.5, 6861184), (649501, 6861086.7), (649477.7, 6861088)],
     **ISLES, **BEDS,
-    "zoo": zoo.OUTLINE, **west.GARDENS, **south.GARDENS, **woods.GARDENS, **woods.SPORT,          # the zoo before the wood it lies in
+    "branly": branly.OUTLINE, "zoo": zoo.OUTLINE, **west.GARDENS, **south.GARDENS, **woods.GARDENS, **woods.SPORT,          # the zoo before the wood it lies in
     "foch_north": [(647534, 6863899), (647560, 6863903), (647750, 6863930), (647900, 6863949), (648030, 6863967), (648075, 6863968), (648040, 6863983), (648005, 6863993), (647900, 6863983), (647750, 6863957), (647560, 6863921), (647542, 6863912), (647533, 6863904)],
     "foch_south": [(647538, 6863853), (647560, 6863856), (647750, 6863885), (647900, 6863907), (648010, 6863924), (648060, 6863932), (648035, 6863905), (648018, 6863893), (647900, 6863873), (647720, 6863846), (647560, 6863820), (647543, 6863822)]}
 OUTLINED = ("tuileries", "napoleon_west", "napoleon_east", "carrousel_north", "carrousel_south", "halles", "oratoire_west", "oratoire_east", "colonnade_north", "colonnade_south", "infante_west", "infante_east",
-    "laurent_prache", "desruelles", "invalides_front", "breteuil_south", *ISLES, "foch_north", "foch_south", "republique_west", "republique_east", *west.GARDENS, *south.GARDENS, *woods.GARDENS, *woods.SPORT, "zoo")       # exactly so, the survey has no line there
+    "laurent_prache", "desruelles", "invalides_front", "breteuil_south", *ISLES, "foch_north", "foch_south", "republique_west", "republique_east", *west.GARDENS, *south.GARDENS, *woods.GARDENS, *woods.SPORT, "zoo", "branly")       # exactly so, the survey has no line there
 WITH_LANES = ("napoleon_west", "napoleon_east", "invalides_front", HILLS, "Parc Georges Brassens", "Parc de la Hauteur", "Jardin de l'Abondance", "heliport", "Parc Suzanne Lenglen", "cite_air", "Square Forceval", "Parc Montsouris", *woods.GARDENS, *woods.SPORT)   # their paths make lanes of them in the survey
-LAID_OUT_ANEW = ("halles", "zoo")                                            # and nothing that the survey has in it counts
+LAID_OUT_ANEW = ("halles", "zoo", "branly")                                         # and nothing that the survey has in it counts
 # Between the Luxembourg garden and the Senate.
 CUTS = [[(651113, 6861202), (651113, 6861137), (651195, 6861117), (651195, 6861165), (651296, 6861165), (651318, 6861148), (651322, 6861080)], [(651405, 6861085), (651414, 6861085), (651414, 6861226)]]
 # Separate the upper sidewalk of Quai d'Orléans from the low bank it joins at its ends.

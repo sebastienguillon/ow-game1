@@ -1,7 +1,7 @@
 // Every part of a car except its glass, in one material. UV.x is the part (see
 // tools/blender/carkit.py), COLOR.r how much open sky the spot sees (baked). Paint colour
-// (rgb) and lamp state (a: 0 = parked/off, 0.5 = running, 1.0 = braking, 2 more for a taxi with a passenger, 4 more
-// for a fire engine whose beacons turn) arrive in `look`
+// (rgb) and lamp state (a: 0 = parked/off, 0.5 = running, 1.0 = braking, a sixteenth more if the player has switched the lamps
+// on and an eighth if off, 2 more for a taxi with a passenger, 4 more for a fire engine whose beacons turn, 8 more for every step that headlamps have risen) arrive in `look`
 // for a Vehicle, and as custom data for traffic on rails.
 //
 // car.gdshader draws it. While a door is open, car_door.gdshader does, with DOOR defined: see door.gdshaderinc.
@@ -18,14 +18,16 @@ uniform vec2 half_size = vec2(0.8, 2.1);      // half the car's width and length
 uniform bool has_livery = false;              // Signs on the paint: how much red, black and white ink lies where (tools/livery_sos.py).
 uniform sampler2D livery : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D vignettes : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;      // the tax stickers on the windscreens (tools/vignette.py)
+uniform vec3 popup = vec3(0.0);                // Headlamps that rise (tools/blender/popup.py): height and place along the car of their hinge, and by how much they turn (rad). 0: none.
 instance uniform vec4 look : instance_index(0) = vec4(0.0);
+
+const float RISE_STEPS = 60.0;                 // Vehicle.RISE_STEPS
+const vec2 RISE_AT = vec2(0.30, 0.32);         // How dark it is when the lamps of cars on rails rise. Vehicle.LAMPS_UP lies between the two.
 
 varying flat vec3 paint;       // what the sun shines on (see before_film); for a headlamp, the light it gives
 varying flat float lift;       // how much more light the paint gets from everything but the sun
 varying flat float vivid;      // 1: a strong colour in daylight
-varying flat float lights_on;
-varying flat float brake;
-varying flat float glow;       // light of a taxi's sign, of the lamp of its fare, or of a beacon; for a headlamp, how straight one looks into it
+varying flat float glow;       // how brightly a lamp shines; for a headlamp, how straight one looks into it
 varying vec3 local;
 varying flat vec4 stand;       // where the car stands (xz) and its sideways axis
 
@@ -97,6 +99,19 @@ vec3 ink_at(vec3 p) {
 
 void vertex() {
 	vec4 l = look + INSTANCE_CUSTOM;
+	float rise = 0.0;
+	if (popup.z > 0.0) {
+		float steps = floor(l.a * 0.125 + 0.001);
+		l.a -= steps * 8.0;
+		rise = max(steps / RISE_STEPS, step(0.25, INSTANCE_CUSTOM.a) * smoothstep(RISE_AT.x, RISE_AT.y, night));
+		if (UV.y > 31.5) {
+			float turn = rise * popup.z;
+			vec2 way = vec2(cos(turn), sin(turn));
+			vec2 at = VERTEX.yz - popup.xy;
+			VERTEX.yz = popup.xy + vec2(at.x * way.x - at.y * way.y, at.x * way.y + at.y * way.x);
+			NORMAL.yz = vec2(NORMAL.y * way.x - NORMAL.z * way.y, NORMAL.y * way.y + NORMAL.z * way.x);
+		}
+	}
 	paint = vec3(0.0);
 	lift = 1.0;
 	vivid = 0.0;
@@ -111,25 +126,37 @@ void vertex() {
 	float on_call = step(3.5, l.a);
 	float state = l.a - 4.0 * on_call;
 	float hired = step(1.5, state);
-	lights_on = step(0.25, state - 2.0 * hired);
-	brake = step(0.75, state - 2.0 * hired);
+	state -= 2.0 * hired;
+	float driven = step(0.25, state);
+	// They shine when it is dark, or as the switch says (Vehicle.Lamps): 1 on, 2 off.
+	float chosen = round(fract(state * 2.0) * 8.0);
+	float lights_on = driven * (chosen < 0.5 ? night : 2.0 - chosen);
 	glow = 0.0;
 	if (part > 24 && part < 30) {
 		// Free: the sign is lit. With a passenger: the lamp of the fare.
 		float lit = part == 26 ? hired * (1.0 - night_fare) : (part == 27 ? hired * night_fare : (part == 28 ? 0.0 : 1.0 - hired));
-		glow = lit * lights_on;
+		glow = lit * driven;
 	} else if (part == 37 && on_call > 0.5) {
 		// A mirror turns around the bulb, twice per second: one sees it flash when it looks this way. The two are not in step.
 		float turn = TIME * 12.566 + (VERTEX.x > 0.0 ? 2.2 : 0.0);
 		vec2 to_eye = normalize(CAMERA_POSITION_WORLD.xz - MODEL_MATRIX[3].xz + vec2(1e-4));
 		glow = 0.03 + smoothstep(0.6, 1.0, dot(to_eye, vec2(cos(turn), sin(turn))));
+	} else if (part == 4) {
+		glow = driven * (chosen > 1.5 ? 0.0 : 0.02) + lights_on * 0.45 + step(0.75, state) * 4.0;
+	} else if (part == 12) {
+		glow = lights_on * 0.5;
 	} else if (part == 3 || part == 13) {
 		// These two parts are the lamp of the number plate behind the car, and headlamps in front of it.
-		paint = vec3(6.6, 6.0, 5.0) * lights_on * night;
+		paint = vec3(6.6, 6.0, 5.0) * lights_on;
 		if (VERTEX.z < 0.0) {
 			vec2 to_eye = CAMERA_POSITION_WORLD.xz - (MODEL_MATRIX * vec4(0.0, 0.0, VERTEX.z, 1.0)).xz + vec2(1e-4);
 			glow = smoothstep(0.5, 1.0, -dot(normalize(to_eye), normalize(MODEL_MATRIX[2].xz)));
-			paint = YELLOW * mix(YELLOW_FAR, YELLOW_NEAR, glow * smoothstep(-45.0, -12.0, -length(to_eye))) * lights_on * night;
+			paint = YELLOW * mix(YELLOW_FAR, YELLOW_NEAR, glow * smoothstep(-45.0, -12.0, -length(to_eye))) * lights_on;
+			if (popup.z > 0.0) {
+				// These are the headlamps. What such a car has in its nose are driving lamps, which stay dark in town.
+				// The mark 40 is the main beam beside the dipped one.
+				paint *= UV.y > 31.5 && UV.y < 39.5 ? smoothstep(0.7, 1.0, rise) : 0.0;
+			}
 		}
 	}
 	local = VERTEX;
@@ -242,9 +269,9 @@ void fragment() {
 			ALBEDO *= vec3(1.0, 1.0 - 0.16 * glow, 1.0 - 0.72 * glow);
 			EMISSION = paint;
 		} else if (id == 4) {
-			EMISSION = vec3(1.0, 0.03, 0.02) * (lights_on * (0.02 + night * 0.45) + brake * 4.0);
+			EMISSION = vec3(1.0, 0.03, 0.02) * glow;
 		} else if (id == 12) {
-			EMISSION = vec3(1.0, 0.25, 0.01) * lights_on * night * 0.5;
+			EMISSION = vec3(1.0, 0.25, 0.01) * glow;
 		} else if (id == 37) {
 			EMISSION = vec3(0.0, 0.06, 1.0) * glow * 7.0;
 		} else if (id > 24) {

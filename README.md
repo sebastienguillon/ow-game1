@@ -147,7 +147,8 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot-Matra Rancho | `--car=rancho` |
 | Talbot 1308 GT | `--car=talbot1308` |
 | Talbot Samba GLS | `--car=samba` |
-| Renault JN 90 FPTL, a fire engine (rare in the streets; two to four wait in each of the ten fire stations) | `--car=jn90` |
+| Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
+| Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
@@ -398,9 +399,9 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 10,500 cafés have a terrace where the sidewalk leaves enough room for people to pass.
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
-- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 981 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
+- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 982 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
-  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
+  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)), the four ways into its square court ([before and after](docs/screenshots/108-louvre-passages.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.
   - The Palais Garnier and most other theatres, cinemas and music halls, the museums and libraries, the old universities and lycées, the great hospitals, the Cité universitaire, ten fire stations that one can drive into.
   - The stations, some 600 entrances of the métro with Guimard's railings where they still stood, its lines in the open air, the bridges of the Seine and the canals with their railings, statues and lamps.
@@ -444,8 +445,15 @@ Processor time on the i7-3770, headless: 3 µs per tick for whoever plays someth
 ### Line 6 of the métro
 
 The blue trains of 1984 run on the viaducts of line 6, from Passy over the Seine to Pasteur, from Saint-Jacques to Corvisart and from the Place d'Italie to Bercy ([picture](docs/screenshots/107-metro-train.jpg), [at night](docs/screenshots/108-metro-night.jpg)). They come out of their tunnels, stop at the stations with
-their doors open and vanish again. One can see and hear them, but not ride them yet.
+their doors open and vanish again. And one rides them, in real time:
 
+- **Riding.** Go up the stairs of a station, walk in where the doors stand open, and out again at any station above ground. Aboard you walk about, sit down (F) and look out. C changes the view: over the shoulder, out of the player's own eyes, or beside the train. The plate at the top says what comes next, and on a platform when.
+  Whoever is in a hurry presses N (right on the cross of a gamepad): on a platform the next train comes at once, and aboard one is a few seconds before the next station.
+- **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
+  Those below ground come later. Until then they are closed ("fermée pour travaux"): the trains stop there and keep their doors shut. In the tunnels one looks out at their walls, and at both ends of the line the game goes on to the next station that is open.
+- **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
+- **The people who take it** ([on the platform](docs/screenshots/110-metro-platform.jpg), [in the car](docs/screenshots/111-metro-passengers.jpg)) come up the stairs, wait on the platform or on its benches, let the others out first, get in, and sit down where a seat is free. They get up before their station, go down the stairs and
+  on along the street. In the rush hours the cars are full and up to twelve people wait for each train, in the evening there are a few. They make room for the player, who is only offered seats that nobody has.
 - **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
 - **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
 - **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
@@ -462,6 +470,18 @@ What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync
 
 By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
 
+The passengers cost about 1 ms of the main thread per frame, half of it for the skeletons of those close by and half for drawing them, and nobody pays for them away from the line. Measured on 2026-12-31 (2560 × 1440, vsync off, 8:12 in the morning, 120 cars and 400 people, `bench.cmd --bench=metro` and `--bench=ride`, each without and with
+`--without=passengers`). The PC was in use meanwhile: these are the two quieter of four rounds, and in the others every number was up to half as high again, with passengers or without.
+
+| Passengers | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory |
+|---|---:|---:|---:|---:|---:|
+| On the platform of Dupleix, with | 11.5 / 12.1 ms | 20.9 / 19.9 ms | 8.6 / 8.6 ms | 4.9 / 5.4 ms | 2,021 MB |
+| without | 11.1 / 10.9 ms | 32.3 / 20.6 ms | 8.1 / 8.1 ms | 5.3 / 5.6 ms | 2,020 MB |
+| In a full car to Pasteur, with | 12.1 / 14.0 ms | 20.7 / 29.9 ms | 8.7 / 8.6 ms | 5.2 / 6.2 ms | 2,043 MB |
+| without | 10.7 / 13.1 ms | 20.1 / 28.7 ms | 8.6 / 8.7 ms | 4.9 / 6.3 ms | 2,042 MB |
+
+Their own share of a tick is 0.5 ms at Dupleix in the rush hour (1.9 ms in the slowest of a hundred).
+
 ### The invented city
 
 The game's first map is still there: a city by the sea made entirely by the code, 4 × 4 km or more, with downtown, suburbs
@@ -474,6 +494,7 @@ Pictures: [driving](docs/screenshots/02-driving.jpg), [on foot](docs/screenshots
 Movement keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. The map key is **M** on both layouts.
 On a gamepad the left stick steers, the triggers drive, the right stick looks around (click it to center the view),
 Start opens the pause menu (the stick or the cross moves there, A chooses, B goes back), up on the cross makes the car fly, and down on it changes the distance of the camera.
+In the air the left stick points the nose as well (forward is down), and the triggers set the speed.
 
 | | On foot | Driving |
 |---|---|---|
@@ -483,10 +504,14 @@ Start opens the pause menu (the stick or the cross moves there, A chooses, B goe
 | F | walk to the door of the nearest vehicle and get in (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
 | H | | horn (on a gamepad: click the left stick); in the fire engine it switches the two-tone horn and the beacons on, and off again. While they are on, traffic makes way |
+| E | | headlamps: automatic, on, off (see below; on a gamepad: left on the cross) |
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
+| N | on a platform: the next train comes at once; in a train: on to the next station (see [Line 6](#line-6-of-the-métro)) | |
 | V | | fly, or drop the car again (see below) |
+| W / Z and S, in the air | | point the nose down, and up |
+| Mouse wheel, or Shift and Ctrl, in the air | | faster and slower, from 0 (the car hovers) to 300 km/h |
 | T | +1 hour | +1 hour |
 | M | pause and open the city map / GPS | pause and open the city map / GPS |
 | F, on the map | type a place or a street for the GPS (see below) | type a place or a street for the GPS |
@@ -501,9 +526,14 @@ Start opens the pause menu (the stick or the cross moves there, A chooses, B goe
 other one and slide over. In traffic the driver stops, is pulled out and walks away. You can drive off as soon as the player sits, and walk off as soon as both feet are on the ground: the door falls shut behind you.
 Buses have their door at the front on the right. From a car that rolls faster than 11 km/h the player jumps, and where no door can open they get in or out at once.
 
-**Flying.** In the air the car goes at a constant 100 km/h. The keys for driving steer it: accelerate (or the up arrow) climbs, brake (or the down arrow)
-sinks, left and right turn. It flies up to 350 m high, just above the Eiffel Tower, and down to 3 m above the street, over the roofs of the other cars; by itself it
-does not sink below that. The engine is off up there and the wheels stand still, so all you hear is a breath of wind and the city; it starts again when you drop the car. Walls stop it, and so does the edge of the map. V drops it where it is: it falls at 90 km/h at most, slows down over the last 5 m, lands on its wheels and rolls on. R puts it on the nearest street.
+**Headlamps.** They come on by themselves when it gets dark. E is their switch, and the first press always changes what you see: by day it switches them on, at night off. The second press does the opposite, and the third one makes them automatic again. Side lamps, tail lamps and the lamp of the number plate go along,
+brake lamps and a taxi's sign don't. Lamps under a lid (Testarossa, 308, Countach) rise by day too, and go down at night. The switch stays with the car: get out and in again, and it is as you left it. Parked cars are always dark.
+
+**Flying.** In the air the car flies like a plane: it goes where its nose points. W (Z on an AZERTY keyboard, or the up arrow) points the nose down, S (or the down arrow) pulls it up, up to 70° either way, and it stays where you let it go.
+Close to level it levels itself. Left and right bank it into a turn. The mouse wheel sets the speed, from 0 to 300 km/h in 13 clicks: at 0 the car hovers, and left and right turn it on the spot. Shift and Ctrl do the same as long as you hold them.
+Neither climbing nor diving changes the speed. A small arrow at the rim of the speedometer shows what you set, the needle how fast you are. A car takes off with the speed it has, so one that stands still rises by 3 m and hovers.
+The view tilts with the car, so that you see where you are diving.
+It flies up to 350 m high, just above the Eiffel Tower, and down to 3 m above the street, over the roofs of the other cars: out of a dive it levels out there by itself. The engine is off up there and the wheels stand still, so all you hear is a breath of wind and the city; it starts again when you drop the car. Walls stop it, and so does the edge of the map. V drops it where it is: it falls at 90 km/h at most, slows down over the last 5 m, lands on its wheels and rolls on. R puts it on the nearest street.
 
 **Teleporting.** You arrive on the sidewalk nearest to the place you chose, or with your car on the nearest lane. While the city there is loaded, for about a second, you look at a métro ticket with your destination.
 
@@ -579,7 +609,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd), getting in and out (boarding_act.gd, puppet.gd), an embrace (embrace.gd, sweetheart.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests, and the holodeck at its edge; finds places and streets by name (paris_places.gd), and puts up hoardings with posters (paris_posters.gd); the drive against the clock at dawn (rendezvous.gd, its way in film_route.gd)
-  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), their sounds, and what the map lacks: the track bed, cuttings and tunnel mouths, the station Passy
+  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), riding them (train_ride.gd), their sounds, and what the map lacks: the track bed, cuttings, tunnels, and the stations (rail_station.gd, passy_station.gd; rail_pen.gd draws them)
   systems/                Camera rig, time of day, GPS router, saved settings, commands (commands.gd), the way to a car's door and through it (boarding.gd)
   ui/                     HUD with the street's plate, the direction sign of the GPS, the time and the speedometer (their look is in enamel.gd), minimap, full city map with the names of the streets (map_names.gd), the look of both as printed paper (paper.gd), the Minitel (minitel.gd) with the pages of its menus (minitel_menu.gd, pause_menu.gd, settings_menu.gd) and its directory (command_line.gd), the métro ticket of the loading screen (metro_ticket.gd)
   look.gd                 The look of the game: materials, models and light
@@ -596,7 +626,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by),
+                          record_train.gd (a métro passing by), stations.gd and ride.gd (pictures of the stations of line 6 and of a ride),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -941,6 +971,8 @@ That is 0.02 ms for each car within 16 m of the player. It was not measured on t
 `targa_open.py` exports the same car with its roof taken off (`lifted` in `targa.py`), after photos of such cars from above and of their cabins. The roof stands behind the seats under its black cover and the windows
 are wound down; what one now looks into has pale doors with black arm rests, a lined hoop, gauges and switches on the console and the horse on the steering wheel. It drives and sounds the same, wears the same paints and
 is as common as the closed one; both together are as rare as the closed one was alone. Triangles, closed and open: near 72,046 and 72,293 (with four wheels), `far` 2,954 and 2,974, `tiny` 1,768 and 1,773.
+Since the headlamps rise they are 75,568 and 75,815, 2,970 and 2,990, 1,792 and 1,797. From 16 m on the closed one now has 24,420, 166 less than before: each mirror wore a horse 13 mm high that took 315 triangles there, and the tail lamps had rings that nobody sees from so far.
+Its number also left a lone X on the rear plate there.
 
 ### The Renault 4 GTL
 
@@ -1421,6 +1453,22 @@ The colour of a lamp is worked out per corner of its glass and handed over in th
 side by side filling a picture of 1920 × 1080 at night, on the slow graphics chip of a small PC (Intel UHD, 88 ms a frame), three shaders taking turns, 9 rounds each: 88.6 ms, against 88.2 ms with the old one and
 88.0 ms with a copy of the old one. Worked out per pixel it had been 0.8 ms more. A test looks for headlamps on all versions of every vehicle. It found that the Ferrari had none from 105 m on and drove in the dark there.
 
+The switch of the player's car (E) travels in the number that already says whether the brake lamps are on, so it costs nothing. Sixteen cars that fill a picture of 1280 × 720 at night, on the same chip, both shaders taking turns, 7 rounds each: 72.4 ms with the old one, 72.6 and 72.4 ms with the new one.
+
+### Headlamps that rise at night
+
+The Testarossa, both 308s and the Countach keep their headlamps under two lids in the bonnet ([picture](docs/screenshots/111-pop-up-headlamps.jpg)). When it gets dark and somebody is at the wheel they come up within a second, and only then the light falls on the road.
+They stay up for 4 s after the driver has left, because the next one may already be getting in, and go down by day. Of the two lamps on each side of the Testarossa and the Countach only the outer one is lit: the inner one is the main beam, which nobody uses in town.
+Before, these cars drove with the lamps in their noses. Those stay dark now.
+
+- **How they are built.** `tools/blender/popup.py` draws a housing as a photo shows it, raised, and turns it down into the bonnet. The lid is a piece of the bonnet itself, so all one sees of a closed lamp is its joint. Whatever turns has a mark of its own in the model (`POD`).
+- **How they move.** No part of a car is a node of its own. The shader of the cars turns the marked points around the hinge, which it is told once for each model. How far they are up travels in the number that already says whether the brake lamps are on.
+  Traffic on rails has no such number: its lamps rise with the dusk, all at once, and those of parked cars stay down. All versions of a car do it, up to those beyond 105 m and the one that casts the shadow.
+- **Measured.** In photos of cars with their lamps up, whose cameras were solved. With a single photo the Testarossa's hinge came out 2 to 4 cm off, and a second one settled it. Now the housings lie within about 1 cm of the photos, those of the 308 within a few millimetres.
+  The Testarossa's lamps rise behind a shelf that stays where it is. The 308's bring theirs up with them, painted, and the Countach's sit in a black plate.
+- **Costs.** Measured with 16 cars close by that fill a picture of 1280 × 720 at night, on the slow graphics chip of a small PC (Intel UHD), old and new taking turns, 6 rounds each. The shader takes 87.7 ms a frame instead of 87.1, for every kind of car.
+  Sixteen Testarossas cost the same as before (112.7 ms), sixteen closed 308s 1.4 ms more (106.6) and sixteen Countachs 1.5 ms more (97.2): less than 0.1 ms per car. Not measured on the RTX 2060 Super yet.
+
 ### The tax sticker of 1984
 
 Whoever drove a car in France paid a tax once a year and stuck the proof, the vignette, behind the windscreen ([picture](docs/screenshots/96-vignette.jpg)). That of 1984 is a violet hexagon of 55 × 64 mm with a dark green 84 and a brown back,
@@ -1434,6 +1482,9 @@ It costs one draw call for each kind of car whose windows are drawn by themselve
 and 96.0 against 96.2 ms. The longer shader of the cars costs 0.5 ms with 24 cars filling the picture: 59.7 and 59.7 ms with two copies of the new one, 59.3 and 59.1 with two of the old. The picture takes 1.3 MB of video memory.
 
 ### Flying and teleporting
+
+Since 31 December 2026 the car flies like a plane at up to 300 km/h. Its step takes 28 µs instead of 19 µs on the NUC, because it looks for roofs at three places instead of two and as far as 100 m down. At 300 km/h, 70 m above the houses, for 40 s in real time (headless, also on the NUC), the piece of city below
+and the one 1.5 s ahead were always there, with at most 9 pieces waiting, and one tick of 2,399 came later than 33 ms. Flown into the houses at 200 and 300 km/h, 24 ways from each of three places, it never got through a wall.
 
 Measured on 27 December 2026 on the i7-3770, headless. In the air a car takes 38 µs per tick instead of 29 µs on its wheels, and only the player's can fly. Traffic and people
 cost the same 150 m up as on the street (2.2 and 0.7 ms), because as many of them stay around below. A jump took 0.5 to 1.3 s behind the black screen, most of it for loading the 25 chunks there.
@@ -1476,6 +1527,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Simca 1100 GLS.** The five-door car of the late 1970s, with rectangular signals under round lamps and the slotted plate behind the rear side window, measured in nine photos of seven cars whose cameras were solved together. Rendered through those same cameras, the model was laid over the photos again and again: that showed what no outline does, in the joints, the seals, the lamp glass, the grille and the wheel caps. Its steep tailgate begins in the roof, and the fold beside it runs out into the shoulder. The ribs of the bumpers, the frosted lamps and the joints first left its version from 16 m on with 31,800 triangles; smoother ribs and longer steps brought that down to 18,600, and it looks better for it.
 - **Talbot Samba GLS.** The three-door car with 72 hp in the trim of the 1983 model year, with silver wheels, and not the 80 hp one with its stripes and spoiler. Measured in twelve photos of three cars whose cameras were solved together, to 3 to 8 mm. The groove along its flank is 13 mm deep with walls so flat that they were shaded as one soft hollow: each wall has the light of its own faces only (`crisp` in `samba.py`), and the crease is as sharp as on the car. The black window frames and the band under the rear window are painted on the pressing.
 - **Renault JN 90 FPTL.** A light fire engine of the early 1980s with a crew cab and a body by Maheu-Labrosse of Lyon, measured in photos and laid back over six of them: the outline agrees to about 2 cm. It has lockers on both sides, a ladder rack, a hose reel, and a pump with valves and gauges in the open tail. The real one stands 1° nose down, so it is modelled level and tilted at the end (`LEAN`). It is the first vehicle with a rear wheel of its own (`wheel_rear`: a deep disc with a second tyre behind it), and the first that never reaches 100 km/h. ([Picture](docs/screenshots/74-fire-engine.jpg).) Its beacons are the part `BEACON`: a mirror turns in each, so one sees them flash one after the other, and they light only while the horn is on. Traffic makes way for it: see "Making way for a siren".
+- **Berliet 770 KB EPA.** A turntable ladder of 30 m on a 12-tonne chassis with a crew cab ([picture](docs/screenshots/110-berliet-ladder.jpg)), measured in seven photos whose cameras were solved together. The press says that Paris got such a truck in 1980, with a ladder by Metz, but no photo of it was found.
+  So this one follows the truck of Orléans, whose ladder is by Magirus, in the plain red of the brigade with its arms on the doors. The ladder lies still: it does not rise or turn. It reaches 1.4 m ahead of the bumper, high enough for a car to stand below it, and nothing collides with that end.
+  The truck is longer than a car for the traffic (`RoadUser.CAR_HALF`), so it keeps to the streets where a bus fits, and starts only there. It is missing at Rousseau, where its ladder would reach the house across the narrow Rue du Jour.
 - **Opel Manta A GT/E.** The injected coupé of 1974 and 1975 with 105 hp in the black trim it left the works with: bonnet, front panel, tail panel and window frames, and a band between two thin lines that runs from the front wing around the tail. It is not one of the special editions, such as the Black Magic. Measured in fifteen photos of nine cars whose cameras were solved together, and laid back over eight of them. Its flank has no crease to follow, so it is drawn as eighteen cross-sections instead of lines along the car. The band crosses the edge between flank and boot lid: it is painted on the pressing from a drawing board that stands at 45° and sees both. Satin black paint got a part of its own in the shader (`SATIN`): rubber looked grey on the bonnet, and the black of the police car mirrored every cloud. Only 5,248 were built, so it is a rare sight in the street.
 - **Lamborghini Countach 5000 S.** The European car of 1984 with carburettors and without the wing on its tail ([picture](docs/screenshots/100-countach.jpg)), measured in nine photos whose cameras were solved together. The foot of its screen runs straight across and then back to the pillars, and the stations of the skin bend along it.
   Its doors swing up around their front upper corner by 52°, as measured on a car with both of them open (`scissor_doors` in its preset). It is so low that nobody could sit upright in it: the driver lies back with the arms stretched out (`recline` in its preset, `Puppet.lie_back`), and the backrests lean with them. The V12 has a sound of its own (`v12`), cut from a Murciélago whose engine grew out of this one.
@@ -1503,7 +1557,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Its V12 has a sound of its own (`colombo`): two rows of six, each put together from recordings of engines in line, with the treble of a real V12. It has all the lines of such an engine (3, 6, 9, 12, 15, 18, 24 and 36 times the cycle).
   - One fault came to light that all cars had: since the tax sticker, the pane of an open door stayed behind in the opening. The sticker is a second material on the glass, and two values that Godot keeps per car had landed in the same slot. They have numbers of their own now (`instance_index`).
 - **Ferrari Testarossa.** The European car as Paris first saw it at the Lido on 2 October 1984 ([picture](docs/screenshots/107-ferrari-testarossa.jpg)): a single mirror high on the driver's pillar, wheels with one central nut, and a slim painted bumper at the rear.
-  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps stay closed for now, like those of the Countach and the 308.
+  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps [rise at night](#headlamps-that-rise-at-night), like those of the Countach and the 308.
   - The body is one skin and grows wider all the way to the rear wheels. The five blades along each side are parts of their own over a hollow that deepens towards the rear. Points of the skin right below a blade see no sky and came out as black spots between the blades: the hollow gets
     its light from a rule of its own, pale ahead and darker towards the opening, as in the photos.
   - Its door is more than 20 cm thick, because the air for the radiators passes behind its skin, and the blades hid the joint from the search for the door's outline. So the outline is drawn by hand, and the depth of the inner side stands in a table (`HAND` and `LINING` in `tools/vehicle_doors.py`).
@@ -1543,12 +1597,13 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
-| Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
+| Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
+| Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
-| Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
+| Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |
 | Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
@@ -1905,6 +1960,8 @@ and toroidal GPU clipmaps:
   `user://paris_plates_v1.bin`, 12.6 MB) instead of keeping the full `16384 × 12144` `names.png` `.ctex` in VRAM.
 - **Vehicle mesh cache & compression:** `VehicleFactory` compresses `mid`/`detail` vertex attributes, caches
   simplified arrays in `user://car_mid_cache_v1.bin`, and `Look` loads `.glb` scenes with `CACHE_MODE_IGNORE`.
+  Godot's simplifier takes the points of two panels that meet at less than 60° for one, so a flat side could get the normal of the bevel beside it: a pale wedge. `VehicleFactory._simplified` gives
+  such corners the normal that belongs there (2026-12-30). The triangles stay the same and it takes no more time; badly shaded area on the Berliet: 5.1 m² instead of 20.9, on the JN 90 1.9 instead of 3.0.
 
 Headless per-subsystem audit on the 106 km² Paris map (`tests/profile.gd -- --cars=120 --peds=400`):
 
@@ -2525,7 +2582,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- Riding the métro, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The métro below ground, its other lines, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

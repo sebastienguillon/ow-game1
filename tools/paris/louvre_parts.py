@@ -465,7 +465,7 @@ def street(m, g, low):
         arches.append(hole)
         ring(m, B, x, w, HIGH - w / 2, .55, 13, out=.2)
         if x == -24.4:
-            m.relief(F, hole, -.7, -.68, DARK, sides=False)
+            m.relief(F, hole, -.5, -.48, DARK, sides=False)
         for e in (-1, 1):
             m.relief(B, box(x + e * (w / 2 + .5) - .5, HIGH - w / 2 - .4, x + e * (w / 2 + .5) + .5, HIGH - w / 2), 0, .22)
         window = LV.opening(m, B, x, 2.3, (11.9, 5.7, "flat", "", 1), 0)
@@ -628,7 +628,10 @@ def where(q):
 def medallion(m, F, x, y, r=1.05):
     m.relief(F, disc(x, y, r, 6), 0, .08)
     m.relief(F, disc(x, y, r, 6).difference(disc(x, y, r - .22, 6)), .08, .26)
-    m.buds(F.at([[x, y], [x, y + r + .25], [x - r - .12, y - .5], [x + r + .12, y - .5]], .12), (.42, .24, .42))
+    # A head in it, and a ribbon tied above.
+    m.lathe(F.at([x, y - r * .5], .1), [(r * .5, 0), (r * .42, r * .2), (r * .16, r * .32), (r * .2, r * .45), (r * .3, r * .7), (r * .24, r * .95), (.02, r * 1.05)], 8, wide=(1.0, .5), along=F.n)
+    for e in (-1, 1):
+        m.relief(F, Polygon([(x, y + r), (x + e * r * .45, y + r * 1.32), (x + e * r * .5, y + r * 1.02)]), 0, .14)
 
 
 def on_the_street(m, a, b, top, gates, low):
@@ -664,7 +667,7 @@ def on_the_street(m, a, b, top, gates, low):
         m.relief(F, round_top(4.3, 10.4, 0, 9.4, 10).difference(round_top(3.6, 9.9, 0, 9.5, 10)), 0, .3)
         for e in (-1, 1):
             carved(m, F, e * 2.75, 10.2, 18.6, .8)
-        m.buds(F.at([[0, 20.3], [-1.0, 19.8], [1.0, 19.8], [-2.1, 19.6], [2.1, 19.6]], .1), (.55, .3, .5))
+        medallion(m, F, 0, 20.7, .62)
     wall(m, F, 0, box(-half - .02, low, half + .02, top), holes, .36)
     for x0, x1 in chains:
         for y0, y1 in ((.9, 7.8), (8.9, 22.8)):

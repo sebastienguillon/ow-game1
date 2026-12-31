@@ -6,6 +6,7 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 
 - [x] **Ability to fly.** Add a button to toggle flight mode. When in flight mode, the player can fly the vehicle using the arrow keys.
       The vehicle will fly at a constant speed of 100 km/h. The player can also change the height of the vehicle using the up and down arrow keys.
+- [x] **Fly like a plane.** Z points the nose down and S pulls it up, and the car goes where its nose points. The mouse wheel sets the speed, down to 0 to hover.
 
 ## Teleportation (behind a flag, will probably be disabled in final game)
 
@@ -21,8 +22,11 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 
 - [x] **Animated vehicle entry and exit.** Give vehicles working doors and matching character animations: walk to the door, open it,
       get in or out, close it.
-- [ ] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach. All three are built with their lamps closed: do all three or none.
-      In the [research folder](CLAUDE.md#research), *1991 Ferrari Testarossa USA - pop-up lamps raised only* and `popup` and `rmlamp` of the Countach show them open.
+- [x] **Headlamps that rise at night** on the Ferrari Testarossa, the Ferrari 308 GTS and the Lamborghini Countach.
+- [ ] **A ladder that rises and turns** on the Berliet 770 KB (a possible enhancement, the owner's decision of 2026-12-31: not yet). Today it lies still over the cab.
+      It would need: jacks that come out and hold the truck still, a turntable that turns, a ladder that rises and runs out in its four sections, keys for it, and a way to climb it onto a roof.
+      Where to begin: `turntable`, `ladder` and `lattice` in `tools/blender/berliet770.py` are part of the body now and would become objects of their own, like the rear part of the articulated bus (`RearView`).
+      Nothing collides with the ladder yet: once it moves, it must not pass through houses. If a photo of the Paris truck turns up first, its ladder by Metz comes before this.
 
 ## Pedestrians
 
