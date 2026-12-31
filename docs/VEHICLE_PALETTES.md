@@ -54,7 +54,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault 12 Berline](#renault-12-berline) | 1978 model year · phase 2 TL four-door saloon · France | `renault12` | 17 | 12 |
 | [Renault 14](#renault-14) | 1976–1983 | `renault14` | 38 | 38 |
 | [Renault 16](#renault-16) | 1974–1980 | `renault16` | 62 | 31 |
-| [Renault 25](#renault-25) | 1984 | Future | 9 | 0 |
+| [Renault 25](#renault-25) | V6 Injection, first series, 1984 | `renault25` | 9 | 9 |
 | [Renault 4](#renault-4) | R4 GTL · 1978–84 | `renault4` | 30 | 24 |
 | [Renault 4 F4](#renault-4-f4) | F4 fourgonnette · 1978–84 | `renault4_f4` | 18 | 18 |
 | [Renault 5](#renault-5) | R5 TL phase 2, and the five-door Lauréate TL | `renault5`, `laureate` | 24 | 24 |
@@ -1848,21 +1848,21 @@ French civilian range, 1965–80. The game's car is a TL with the black grille o
 
 ## Renault 25
 
-**Future vehicle** · 1984 · Model references
+**Preset `renault25`** · V6 Injection, first series, 1984 · Model references
 
 French phase 1, 1984. The French colour history includes Bordeaux 721 in 1984, while the model chart lists it under the next model year. Excludes Titien and later revisions.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | Candidate |
-| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | Candidate |
-| Sépia | `659` | `#a69a9d` | metallic | 1984 · 1 | Candidate |
-| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | Candidate |
-| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1984 · 1 | Candidate |
-| Vert Lagon | `979` | `#49776e` | metallic | 1984 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1984 · 2 | Candidate |
+| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | **Default** 15% |
+| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | In game 8% |
+| Sépia | `659` | `#a69a9d` | metallic | 1984 · 1 | In game 8% |
+| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | In game 6% |
+| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | In game 9% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game 8% |
+| Noir | `694` | `#242528` | solid | 1984 · 1 | In game 7% |
+| Vert Lagon | `979` | `#49776e` | metallic | 1984 · 1 | In game 14% |
+| Bordeaux | `721` | `#792b35` | solid | 1984 · 2 | In game 24% |
 
 **Sources**
 

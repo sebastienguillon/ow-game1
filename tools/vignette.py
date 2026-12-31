@@ -39,7 +39,7 @@ SERIES = {
     "trafic": "B", "trafic_sos": "B",
     "peugeot505": "C", "talbot1308": "C", "j9": "C",
     "e21": "D", "ritmo": "D", "saab99": "D", "volvo245": "D", "w123": "D",
-    "porsche911": "E", "porsche911_open": "E", "renault30": "E",
+    "porsche911": "E", "porsche911_open": "E", "renault30": "E", "renault25": "E",
     "targa": "F", "targa_open": "F", "corniche": "F", "w116": "F", "mulsanne": "F", "f275": "N", "countach": "F", "testarossa": "F", "camargue": "F",
     "rolltop": "H", "cinquecento": "H", "renault4_f4": "H", "ami8": "H",
     "renault5": "J", "renault12": "J", "alfasud": "J", "beetle": "J", "gs": "J", "simca1100": "J", "estafette": "J", "simca1301": "J", "peugeot104": "J",

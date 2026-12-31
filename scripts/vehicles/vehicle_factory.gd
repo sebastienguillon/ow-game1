@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -86,6 +86,7 @@ const DISPLAY_NAMES := {
 	"testarossa": "Ferrari Testarossa",
 	"renault20": "Renault 20 TS",
 	"renault30": "Renault 30 TX",
+	"renault25": "Renault 25 V6 Injection",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
 const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
@@ -1046,6 +1047,19 @@ const PRESETS := {
 		"idle": 800.0, "redline": 6000.0, "gears": [14.0, 24.5, 35.5, 46.0, 58.0],
 		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
 		"horn": "coupe", "door": "coupe", "starter": "six", "pitch": 0.95, "tone": 5000.0,
+	},
+	# Renault 25 V6 Injection of 1984: the new flagship, 144 hp from the V6 of 2.7 litres, a slippery body, five gears and power steering. 201 km/h, about 10 s to 100.
+	"renault25": {
+		"model": "renault25", "seat": Vector3(-0.37, 0.498, -0.06), "lamps": 0.6,
+		"length": 4.63, "body_z": 0.008, "width": 1.75, "body_h": 0.72, "clearance": 0.19,
+		"cabin_front": -0.80, "cabin_rear": 1.76, "cabin_h": 0.48,
+		"wheelbase": 2.723, "track": 1.497, "track_rear": 1.461, "wheel_r": 0.298,
+		"rest": 0.337, "sag": 0.112, "com_h": 0.345, "mass": 1280.0, "engine": 7900.0, "power": 104000.0, "top": 56.6,
+		"front": 0.63, "grip_f": 1.22, "grip_r": 1.2, "slip": 0.108, "hold": 0.94, "traction": 0.84, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.9, "level": 0.45, "damp": 0.4, "brake": 10.6, "swing": 1.05,
+		"idle": 800.0, "redline": 6000.0, "gears": [14.3, 25.0, 36.8, 48.5, 61.5],
+		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
+		"horn": "coupe", "door": "coupe", "starter": "six", "pitch": 0.98, "tone": 4800.0,
 	},
 	# Renault JN 90 of the early 1980s as an FPTL (light engine with a pump and a tank) of the brigade of Paris, body by Maheu-Labrosse: 8 tonnes with its water, six cylinders of 5.5 litres (those of the SC 10), rear-wheel drive on twin tyres.
 	"jn90": {

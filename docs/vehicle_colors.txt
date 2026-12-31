@@ -1346,8 +1346,8 @@ paint|Ardoise|475|515b68|M|1980|1||
 paint|Gris Argent|620|b3b8bd|M|1980|1||
 paint|Vert Algue|977|638765|M|1980|1||
 
-vehicle|Renault 25||1984|Model references
-photo|1984 Renault 25 V6 - left side auction.jpg|The photograph shows a teal green car. Other examples appear burgundy, silver, blue and black.
+vehicle|Renault 25|renault25|V6 Injection, first series, 1984|Model references
+photo|1984 Renault 25 V6 - left side auction.jpg|The photographed car is one of the first V6, in Vert Lagon over the black lower flanks that all of them have.
 notes|French phase 1, 1984. The French colour history includes Bordeaux 721 in 1984, while the model chart lists it under the next model year. Excludes Titien and later revisions.
 source|R25 (1984 - 1992) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/routi%C3%A8res/r25-1984-1992/
 source|Renault 25, French colour history and owners’ club table|https://fr.wikipedia.org/wiki/Renault_25

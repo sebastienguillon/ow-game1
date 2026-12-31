@@ -62,6 +62,7 @@ const CATALOG := {
 	"w115":        {"tier": "executive", "weight": 0.14},
 	"volvo245":    {"tier": "executive", "weight": 0.16},
 	"renault30":   {"tier": "executive", "weight": 0.15},     # one for every four of its smaller sister
+	"renault25":   {"tier": "executive", "weight": 0.09},     # in the showrooms since the spring, and most of them have four cylinders
 	"coupe":       {"tier": "sports",    "weight": 0.23},
 	"ritmo":       {"tier": "sports",    "weight": 0.11},
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
