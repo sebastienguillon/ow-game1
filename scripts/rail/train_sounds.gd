@@ -24,6 +24,7 @@ const SHUTS := 0.55                       ## After they begin to.
 
 var camera: Camera3D
 var ear_velocity := Vector3.ZERO
+var of: Trains
 var trains: Array[Trains.Train]
 var ridden: Trains.Train                  ## The one the player is in: it is heard in the tunnels too.
 var dark := 0.0                           ## 1 if that is in a tunnel.
@@ -126,7 +127,7 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 		return
 	var line := train.line
 	var off := line.track(train.direction)
-	var room := line.open_air[train.piece] if train != ridden else Vector2(-INF, INF)
+	var room := of.room_of(train)
 	# The nearest place of the train, and of what is outside of the tunnel.
 	var middle := line.at(train.s, off)
 	var way := (line.at(train.s + 6.0, off) - line.at(train.s - 6.0, off)).normalized()

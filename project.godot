@@ -148,3 +148,7 @@ city_lamps={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+city_tunnel={
+"type": "vec3",
+"value": Vector3(0.3, 0.205, 0.115)
+}

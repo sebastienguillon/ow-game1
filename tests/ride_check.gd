@@ -111,8 +111,8 @@ static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) ->
 	var all: Array[Walker] = []
 	var close := []
 	for i in line.stations.size():
-		if line.station_open[i] == 0:
-			continue
+		if line.station_open[i] != 1:
+			continue                       # those below ground: tests/under_check.gd
 		for side: float in [-1.0, 1.0]:
 			var up := way_up(line, i, side)
 			# The street is where it is, and so is the way that people take there from the stairs.
@@ -168,15 +168,15 @@ static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) ->
 	for w in all:
 		w.player.queue_free()
 	t.check(close.is_empty(), "nothing stands on the ways to the street %s" % [close])
-	t.check(all.size() == 48 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
+	t.check(all.size() == 52 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
 
 
 ## Whoever is on the tracks gets back onto either platform by a jump. The platforms are closed everywhere else: no way through a wall.
 static func _climb(t: SceneTree, line: RailLine) -> void:
 	var all: Array[Walker] = []
 	for i in line.stations.size():
-		if line.station_open[i] == 0:
-			continue
+		if line.station_open[i] != 1:
+			continue                       # those below ground: tests/under_check.gd
 		for side: float in [-1.0, 1.0]:
 			var w := Walker.new()
 			w.title = "%s %s" % [line.stations[i], "left" if side > 0.0 else "right"]
@@ -205,7 +205,7 @@ static func _climb(t: SceneTree, line: RailLine) -> void:
 		if off.dot(w.points[1]) > RailStation.INSIDE - 0.25:
 			through.append(w.title)
 		w.player.queue_free()
-	t.check(all.size() == 24 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
+	t.check(all.size() == 26 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
 	t.check(through.is_empty(), "and its wall holds whoever runs against it %s" % [through])
 
 
@@ -260,7 +260,9 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	_inside(t, w, rng, game)
 	# One train is enough for the rest, and quicker.
 	trains.trains.resize(1)
-	_at_the_doors(t, w)
+	_at_the_doors(t, w, "Dupleix")
+	_at_the_doors(t, w, "Edgar Quinet")
+	_at_the_doors(t, w, "Bercy")
 	_round_the_end(t, w, game)
 	_on_the_tracks(t, w)
 	t.paused = false
@@ -311,9 +313,9 @@ class Crew:
 
 
 ## A train comes in, stands and leaves, while people push against it everywhere. Only an open door lets them in.
-static func _at_the_doors(t: SceneTree, w: Crew) -> void:
+static func _at_the_doors(t: SceneTree, w: Crew, title: String) -> void:
 	var line := w.line
-	var station := line.stations.find("Dupleix")
+	var station := line.stations.find(title)
 	var s := line.station_at[station]
 	var deepest := 0.0
 	var wrong := []
@@ -347,7 +349,7 @@ static func _at_the_doors(t: SceneTree, w: Crew) -> void:
 						wrong.append("%.0f, way %d" % [place, direction])
 					break
 	_let_go()
-	t.check(got_in >= 5 and got_in < tries and wrong.is_empty(), "whoever walks into a train gets in by an open door only (%d of %d) %s" % [got_in, tries, wrong])
+	t.check(got_in >= 5 and got_in < tries and wrong.is_empty(), "%s: whoever walks into a train gets in by an open door only (%d of %d) %s" % [title, got_in, tries, wrong])
 	t.check(deepest < 0.12, "everywhere else its side holds them, moving or not (%.2f m deep)" % deepest)
 
 
@@ -433,7 +435,7 @@ static func _round_the_end(t: SceneTree, w: Crew, game: Stub) -> void:
 				if game.asked == 1 and asked_at == Vector3.ZERO:
 					asked_at = w.player.global_position
 			var next := w.ride.next_stop()
-			var there: bool = game.asked > 0 and not next.is_empty() and line.station_open[next["station"]] == 1
+			var there: bool = game.asked > 0 and not next.is_empty() and line.station_open[next["station"]] != 0
 			if there:
 				w.trains.skip(next["wait"] - 4.0)
 				w.ride.catch_up()
@@ -456,6 +458,7 @@ static func _on_the_tracks(t: SceneTree, w: Crew) -> void:
 	free.collision_mask = Layers.WORLD
 	var bad := []
 	var looked := 0
+	var done := 0
 	var hit := 0
 	var longest := 0.0
 	for i in line.stations.size():
@@ -469,8 +472,9 @@ static func _on_the_tracks(t: SceneTree, w: Crew) -> void:
 						continue           # a quarter of them will do
 					looked += 1
 					var s := line.station_at[i] + off * (1.0 if direction == 0 else -1.0)
-					if not line.is_open(s):
+					if line.station_open[i] == 1 and not line.is_open(s):
 						continue
+					done += 1
 					w.ride.finish_now()
 					var stop := line.stop(direction, i)
 					w.bring(stop.x - 9.0 if off < 40.0 else stop.y, direction)
@@ -489,4 +493,4 @@ static func _on_the_tracks(t: SceneTree, w: Crew) -> void:
 					free.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.1)
 					if on.y < -1.5 or on.y > 2.0 or not space.intersect_shape(free, 1).is_empty() or w.inside() > 0.15 or not w.player.grounded or w.ride.aboard():
 						bad.append("%s %+.0f way %d beside %.1f: at %s" % [line.stations[i], off, direction, beside, on])
-	t.check(hit > looked / 6 and bad.is_empty() and longest < 0.5, "nobody on the tracks is stuck after a train has come (%d places, %d thrown over, %.1f s in it at most) %s" % [looked / 4, hit, longest, bad.slice(0, 8)])
+	t.check(hit > done * 2 / 3 and bad.is_empty() and longest < 0.5, "nobody on the tracks is stuck after a train has come (%d places, %d thrown over, %.1f s in it at most) %s" % [done, hit, longest, bad.slice(0, 8)])

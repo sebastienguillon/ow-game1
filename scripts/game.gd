@@ -85,6 +85,7 @@ var _arr_at := Vector3(INF, 0.0, 0.0)
 var _arr_cached := 0
 var _place_at := Vector3(INF, 0.0, 0.0)
 var _place_arr := -1
+var _station := ""                     ## Whose name is there instead of a street's, below the ground.
 var _near_veh_t := -1.0
 var _near_veh_ok := false
 
@@ -208,6 +209,7 @@ func _ready() -> void:
 	city_sounds.traffic = traffic
 	city_sounds.peds = peds
 	city_sounds.guests = guests
+	city_sounds.passengers = passengers
 	add_child(city_sounds)
 	traffic.target_count = int(args.get("cars", traffic.target_count))
 	peds.target_count = int(args.get("peds", peds.target_count))
@@ -522,6 +524,8 @@ func _set_focus(p: Vector3) -> void:
 		zoo.focus = p
 		zoo.hour = tod.hour
 		trains.focus = p
+		trains.tunnel.on_foot = vehicle == null
+		lamps.visible = trains.tunnel.dark < 1.0
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
 		for water in _river:
@@ -993,7 +997,7 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and ride.aboard()):
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside)):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 
@@ -1073,7 +1077,13 @@ func _update_hud(delta := 0.0) -> void:
 	mm.center = tpos
 	mm.view_yaw = rig.yaw
 	var arr := _arrondissement if _arr_cached > 0 else 0      # none in the suburbs
-	if City.paris != null and (tpos.distance_squared_to(_place_at) > 2.25 or arr != _place_arr):
+	if trains != null and trains.tunnel.is_below():
+		var station := trains.tunnel.station_here()
+		if _place_at.x != INF or station != _station:
+			_place_at = Vector3(INF, 0.0, 0.0)
+			_station = station
+			hud.show_place("Métro " + station if not station.is_empty() else "", 0)
+	elif City.paris != null and (tpos.distance_squared_to(_place_at) > 2.25 or arr != _place_arr):
 		_place_at = tpos
 		_place_arr = arr
 		if City.paris.holds(tpos.x, tpos.z):
@@ -1134,7 +1144,7 @@ func _apply_gps_arg(spec: String) -> void:
 
 
 func _update_arrondissement(delta: float) -> void:
-	if City.paris == null:
+	if City.paris == null or trains != null and trains.tunnel.is_below():      # announced once they are up again
 		return
 	var target: Node3D = vehicle if vehicle != null else player
 	var tpos := target.global_position

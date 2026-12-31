@@ -86,6 +86,8 @@ static func open() -> ParisMap:
 		push_warning("The map of Paris may not belong to this version of the code. To fetch the right one: python tools/map_files.py get")
 	# Before the roads: their footpaths keep out of the stations.
 	m.rails = RailLine.read_all()
+	for line in m.rails:
+		UnderStation.open(line)
 	RailBed.lay(m.rails)
 	# Load and index roads on a worker thread in parallel with loading/caching the terrain textures.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(), true, "Paris roads")
@@ -326,6 +328,7 @@ static func _read_street(lock: Mutex, out: Array, c: Vector2i, map_corner: Vecto
 static func _street_bytes(c: Vector2i, map_corner: Vector2, size: Vector2i) -> PackedByteArray:
 	var bytes: PackedByteArray = read("sheet_%d_%d.bin" % [c.x, c.y])["street"]
 	RingRoof.darken(map_corner + Vector2(c * size), size, bytes)
+	RailTrench.lighten(map_corner + Vector2(c * size), size, bytes, RailBed.lines())
 	return bytes
 
 
@@ -370,7 +373,11 @@ func _take(i: int) -> void:
 		_coming.erase(i)
 	else:
 		_read[i] = read(_ground_file(i))
-	_ground[i] = _read[i]["ground"]
+	var heights: PackedByteArray = _read[i]["ground"]
+	for line in RailBed.lines():
+		for one in line.stairs:
+			one.settle(heights, corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25), _sheet.x + 1)
+	_ground[i] = heights
 	_floor[i] = _read[i]["floor"]
 	_read[i] = {}
 

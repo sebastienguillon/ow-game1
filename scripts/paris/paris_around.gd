@@ -697,7 +697,7 @@ func _build(i: int) -> void:
 			var reach: Vector2 = m[1]
 			if reach.y > 0.0 and reach.y <= SKYLINE_REACH and _aabb_dist(m[2], m[3], _start_focus) > reach.y + LM_MARGIN_IN:
 				return
-		var d := ParisMap.read("landmark_%d.bin" % k)
+		var d := _read_landmark(k)
 		var origin: Vector3 = d["origin"][0]
 		var reach := Vector2(d["reach"][0], d["reach"][1]) if d.has("reach") else Vector2.ZERO
 		var verts: PackedVector3Array = d["v"]
@@ -715,8 +715,15 @@ func _build(i: int) -> void:
 		_parts[i] = t
 
 
-static func _load_landmark(k: int, mat: Material) -> CityChunk:
+static func _read_landmark(k: int) -> Dictionary:
 	var d := ParisMap.read("landmark_%d.bin" % k)
+	for line in City.paris.rails:
+		UnderStation.clear(line, d)
+	return d
+
+
+static func _load_landmark(k: int, mat: Material) -> CityChunk:
+	var d := _read_landmark(k)
 	var t := CityChunk.new()
 	t.origin = d["origin"][0]
 	if not (d["v"] as PackedVector3Array).is_empty():

@@ -2,10 +2,12 @@ extends SceneTree
 ## Rides line 6 from one station to the next as a player would, by the keys: in by the door, all three views, a seat, and out again. Pictures of every step, and what happened in the console.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 1600x900 -s res://tests/ride.gd -- --station=Cambronne --out=C:/some/folder --hour=15
 ## `--direction=1` goes towards Étoile. `--stops=3` rides on for so many stations. `--skip` uses the key for that instead of waiting.
+## `--size=1600x900` draws the game into a picture of its own, so that the window can be tiny. Whoever starts below ground (Edgar Quinet) stands on the platform at once.
 ## `--watch=eyes:20:90:-5;shoulder:31:0:-10` only looks out at such moments: the view, seconds after the train has left, and where to look (degrees from the way it goes, to the right; up).
 
 var game: Node
 var args := {"station": "Cambronne", "out": "user://ride", "hour": "15", "direction": "0", "stops": "1"}
+var picture: Viewport
 var _n := 0
 
 
@@ -26,7 +28,16 @@ func _run() -> void:
 	var stand := line.at(s + 1.0, side * 5.4)
 	game = load("res://scenes/main.tscn").instantiate()
 	game.args = {"hour": args["hour"], "at": "%f,%f" % [stand.x, stand.z], "cars": "60", "peds": "60", "shots": "x", "shot-times": "9999"}
-	root.add_child(game)
+	picture = root
+	if args.has("size"):
+		var vp := SubViewport.new()
+		vp.size = Vector2i(int(String(args["size"]).get_slice("x", 0)), int(String(args["size"]).get_slice("x", 1)))
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		vp.msaa_3d = Viewport.MSAA_2X
+		root.set_flag(Window.FLAG_NO_FOCUS, true)
+		root.add_child(vp)
+		picture = vp
+	picture.add_child(game)
 	await create_timer(0.5).timeout
 	while game.chunks.is_coming_at(stand) or game.ticket.shown:
 		await process_frame
@@ -170,6 +181,8 @@ func _key(action: String) -> void:
 		e.action = action
 		e.pressed = down
 		Input.parse_input_event(e)
+		if picture != root:
+			picture.push_input(e)
 	Input.flush_buffered_events()
 
 
@@ -197,4 +210,4 @@ func _shot(title: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	_n += 1
-	root.get_texture().get_image().save_png("%s/%02d_%s.png" % [args["out"], _n, title])
+	picture.get_texture().get_image().save_png("%s/%02d_%s.png" % [args["out"], _n, title])

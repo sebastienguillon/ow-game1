@@ -8,13 +8,17 @@ extends SceneTree
 ##   --bench=crowd   like drive, with many more cars and pedestrians
 ##   --bench=metro   stand on the platform of Dupleix in the rush hour, while trains come and go (without --demo)
 ##   --bench=ride    in a full train, from Dupleix to Pasteur (the same)
+##   --bench=stairs  stand in the street before the stairs of a station below the ground, which is there meanwhile (the same)
+##   --bench=descent run there from 45 m away when the warmup is over, and down to the platform; the station is built on the way (the same)
+##                   --station=Raspail   another station for these four, the first letters will do; in one below the ground, metro and ride are below the ground, too
 ##   --bench=fly     the player's car flies in a wide circle over the centre, --height=150 m up, at --kmh=100 (one of Flight.NOTCHES)
 ##   --secs=20 --warmup=9 --cars=200 --peds=1000   (a shorter warmup catches the hitches Windows causes
 ##                   by flashing the taskbar button of a window that opens without focus)
 ##   --vsync         play as the player sees it, and count dropped frames
 ##   --still-sun     stop the clock, to see what the moving sun costs
+##   --picture=C:/some/folder/name.png   save the last frame, to see whether it measured what one thinks
 ##   --budget=13.3   frames slower than this many ms are counted as slow
-##   --without=sdfgi,ssao,glow,soft,shadow   switch parts of the lighting off, to see what they cost; passengers: nobody in the métro
+##   --without=sdfgi,ssao,glow,soft,shadow   switch parts of the lighting off, to see what they cost; passengers: nobody in the métro; stations: none is built below the ground
 
 var game: Node
 var args := {}
@@ -33,6 +37,9 @@ var elapsed := 0.0
 var last_us := 0
 var rush_car: Node3D
 var rush_way := Vector3.RIGHT
+var descent := PackedVector3Array()    ## What is left of the way down,
+var stuck := 0                         ## and for how many ticks they have been on this piece of it.
+var arrived := ""                      ## Said at the end: writing it down at that moment can stop the game, if the disk is busy.
 var measuring := false
 var slow_log: Array = []               ## [ms, where the time went]; the worst are printed.
 var pipelines := 0                     ## Pipelines (shader variants) the driver has built so far.
@@ -80,6 +87,8 @@ func _without(parts: PackedStringArray) -> void:
 				game.tod.sun.shadow_enabled = false
 			"passengers":
 				game.passengers.player = null
+			"stations":
+				game.trains.tunnel._pieces.clear()
 			_:
 				game.tod.env.set(p + "_enabled", false)
 
@@ -93,19 +102,25 @@ func _start() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	AudioServer.set_bus_mute.call_deferred(0, true)      # the sounds are mixed, but nobody has to listen
-	_without.call_deferred(String(args.get("without", "")).split(",", false))
+	_without.call_deferred(String(args.get("without", "")).replace("stations", "").split(",", false))
 	seed(1)
 	var t0 := Time.get_ticks_usec()
 	game = load("res://scenes/main.tscn").instantiate()
 	game.args = {"car": "fiesta", "hour": "14.9"}      # always the same, or two runs can't be compared; --car and --hour still count
-	if args.get("bench", "") in ["metro", "ride"]:
+	var mode: String = args.get("bench", "drive")
+	if mode in ["metro", "ride", "stairs", "descent"]:
 		game.args["hour"] = "8.2"
 		game.args["at"] = "-3857,413"
+		if args.has("station") or mode in ["stairs", "descent"]:
+			var line: RailLine = RailLine.read_all()[0]
+			var there := line.at(line.station_at[_find_station(line, "Raspail")], 0.0)
+			game.args["at"] = "%f,%f" % [there.x, there.z]
 	root.add_child(game)
 	print("load: %.0f ms" % ((Time.get_ticks_usec() - t0) * 0.001))
+	if "stations" in String(args.get("without", "")):
+		_without(["stations"])      # before anybody stands at the stairs
 	if args.has("still-sun"):
 		game.tod.minutes_per_second = 0.0
-	var mode: String = args.get("bench", "drive")
 	if mode == "crowd":
 		game.traffic.target_count = int(args.get("cars", "200"))
 		game.peds.target_count = int(args.get("peds", "1000"))
@@ -139,21 +154,96 @@ func _start() -> void:
 	elif mode in ["metro", "ride"]:
 		var trains: Trains = game.trains
 		var line: RailLine = trains.lines[0]
-		var station := line.stations.find("Dupleix")
+		var station := _find_station(line, "Dupleix")
 		var way := line.at(line.station_at[station] + 1.0, 0.0) - line.at(line.station_at[station], 0.0)
 		game.player.teleport(line.at(line.station_at[station] - 15.0, signf(line.track(0)) * 5.0) + Vector3.UP * (RailStation.LEVEL + 0.02))
+		if line.station_open[station] == 2:
+			trains.tunnel.inside = true
+			trains.tunnel._on_line = true
+			trains.tunnel.build_now(line, line.station_at[station] - 15.0)
 		game.rig.yaw = atan2(-way.x, -way.z)
 		game.rig.pitch = -0.1
 		trains.skip(line.stop(0, station).x + (3.0 if mode == "ride" else -12.0) - fposmod(trains.clock, 1.0e9))
 		game.passengers.skipped()
 		if mode == "ride":
 			game.ride._board(trains.trains[0], 2, Trains.frame_of(trains.trains[0], 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
+	elif mode in ["stairs", "descent"]:
+		var line: RailLine = game.trains.lines[0]
+		var station := _find_station(line, "Raspail")
+		descent = UnderStation.way_up(line, station, 1.0)
+		if mode == "descent":
+			var there := _footpath(descent[0])
+			there.append_array(UnderStation.street(line, station))
+			there.append_array(descent)
+			descent = there
+			var long := 0.0
+			for k in descent.size() - 1:
+				long += Vector2(descent[k + 1].x - descent[k].x, descent[k + 1].z - descent[k].z).length()
+			print("the way is %.0f m long, %.0f s at a run" % [long, long / game.player.run_speed])
+		var before := descent[0]
+		before.y = City.ground_height(before.x, before.z)
+		game.player.teleport(before)
+		game.rig.yaw = atan2(descent[0].x - descent[1].x, descent[0].z - descent[1].z)
+		game.rig.pitch = -0.12
+		game.trains.skip(line.stop(0, station).x - 12.0 - game.trains.clock)
+		game.passengers.skipped()
+		game.player.guide_speed = game.player.run_speed
 	var marker := EndMarker.new()
 	marker.bench = self
 	root.add_child(marker)
 	last_us = Time.get_ticks_usec()
 	physics_frame.connect(_on_physics)
 	process_frame.connect(_on_frame)
+
+
+## The station that --station= names, by its first letters.
+func _find_station(line: RailLine, usual: String) -> int:
+	for i in line.stations.size():
+		if line.stations[i].begins_with(args.get("station", usual)):
+			return i
+	printerr("There is no station ", args["station"])
+	quit(1)
+	return 0
+
+
+## The way along the footpaths to the stairs of a station, from where nothing of it is there yet.
+func _footpath(stairs: Vector3) -> PackedVector3Array:
+	var roads := City.paris.roads
+	var ends: Array[int] = [roads.walk_node(stairs, UnderStation.FOOTPATH)]
+	var came := {ends[0]: -1}
+	var out := PackedVector3Array()
+	while not ends.is_empty():
+		var at: int = ends.pop_front()
+		if roads.walk[at].distance_to(Vector2(stairs.x, stairs.z)) > 45.0:
+			while at >= 0:
+				out.append(Vector3(roads.walk[at].x, 0.0, roads.walk[at].y))
+				at = came[at]
+			return out
+		for k in range(roads.ways_at[at], roads.ways_at[at + 1]):
+			if roads.ways_arm[k] < 0 and not came.has(roads.ways_to[k]):      # across no street
+				came[roads.ways_to[k]] = at
+				ends.append(roads.ways_to[k])
+	printerr("No footpath leads to these stairs.")
+	return out
+
+
+func _run_down() -> void:
+	if not measuring or descent.is_empty():
+		return
+	var player: Player = game.player
+	while not descent.is_empty() and Vector2(player.global_position.x - descent[0].x, player.global_position.z - descent[0].z).length() < 0.3:
+		descent.remove_at(0)
+		stuck = 0
+	if descent.is_empty():
+		player.guide = Vector3.INF
+		arrived = "on the platform at %.1f s, inside: %s" % [elapsed, game.trains.tunnel.inside]
+		return
+	stuck += 1
+	if stuck == 1200:
+		printerr("Stuck on the way down, at %s, wants %s." % [player.global_position, descent[0]])
+	player.guide = descent[0]
+	var way := descent[0] - player.global_position
+	game.rig.yaw = lerp_angle(game.rig.yaw, atan2(-way.x, -way.z), 0.1)
 
 
 func _tick_ended() -> void:
@@ -175,6 +265,8 @@ func _count_pipelines() -> int:
 func _on_physics() -> void:
 	_tick_ended()
 	tick_start = Time.get_ticks_usec()
+	if args.get("bench", "") == "descent":
+		_run_down()
 	if rush_car != null:
 		rush_car.global_position += rush_way * 56.0 / 60.0
 
@@ -210,6 +302,8 @@ func _on_frame() -> void:
 	frame_tick_ms = 0.0
 	if elapsed >= warmup + float(args.get("secs", "20")):
 		_report()
+		if args.has("picture"):
+			root.get_texture().get_image().save_png(args["picture"])
 		quit()
 
 
@@ -239,6 +333,8 @@ func _report() -> void:
 		if startup_ms[i] > budget:
 			slow_start += 1
 	print("=== %s @ %s, %d frames, %.0f fps ===" % [args.get("bench", "drive"), root.size, frame_ms.size(), frame_ms.size() / (total * 0.001)])
+	if not arrived.is_empty():
+		print(arrived)
 	if args.has("vsync"):
 		var period := 1000.0 / DisplayServer.screen_get_refresh_rate()
 		var dropped := 0

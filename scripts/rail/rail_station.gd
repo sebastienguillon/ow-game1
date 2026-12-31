@@ -7,8 +7,9 @@ class_name RailStation
 ## end where the stairs are, y from the top of the rails, z from the middle of the line outwards.
 
 ## HALL: below the viaduct hangs a hall. One stair leads up to it from the middle of the boulevard, and one from there to each platform. STEPS: a stair from the street to each platform.
-## HOUSE: the line lies in a cutting, and a house stands above it, with a stair down to each platform.
-enum { HALL, STEPS, HOUSE }
+## HOUSE: the line lies in a cutting, and a house stands above it, with a stair down to each platform. WINGS: the platforms lie about as high as the street, and a covered passage leads from the end of
+## each to it (RailTrench).
+enum { HALL, STEPS, HOUSE, WINGS }
 
 const LONG := 38.0                        ## Half the length of the platforms (m).
 const BAYS := 19
@@ -67,17 +68,18 @@ enum { PLAIN, WIRED, SIGN, PAPER, GLOW, LATTICE }         ## Parts of station.gd
 const PLAN := {
 	"Bir-Hakeim": [HALL, -1.0, false], "Dupleix": [HALL, 1.0, false], "La Motte-Picquet-Grenelle": [HALL, -1.0, false], "Cambronne": [HALL, -1.0, true],
 	"Sèvres-Lecourbe": [HALL, 1.0, false], "Saint-Jacques": [HOUSE, -1.0, false], "Glacière": [HALL, -1.0, true], "Corvisart": [STEPS, -1.0, false],
-	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true],
+	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true], "Bel-Air": [WINGS, 1.0, false],
 }
 
 ## From the foot of the stairs people have no footpath: it lies on the strip in the middle of the boulevard. These are their ways from there (x and z of RailPen, z towards their own side of the station if the stairs are
 ## there twice). With `true` the way leads to the end of a crosswalk, where the crowd takes them over. Elsewhere there is none that one gets to without stepping in front of the cars: the way goes on below the viaduct, and
-## Passengers lets people come and go there where nobody sees it.
+## Passengers lets people come and go there where nobody sees it. At Bel-Air both sides differ.
 const STREET := {
 	"Bir-Hakeim": [true, Vector2(61.2, -5.5), Vector2(61.2, -8.6), Vector2(62.5, -9.6)], "La Motte-Picquet-Grenelle": [true, Vector2(66.4, -10.1)], "Cambronne": [true, Vector2(25.0, 7.9)],
 	"Sèvres-Lecourbe": [true, Vector2(64.5, 3.5), Vector2(56.0, 5.0), Vector2(20.0, 5.2), Vector2(10.2, 8.4)], "Saint-Jacques": [true, Vector2(60.4, 7.5), Vector2(58.4, 9.3), Vector2(53.8, 10.2), Vector2(51.6, 10.2), Vector2(48.6, 8.7)],
 	"Dupleix": [false, Vector2(108.0, 0.0)], "Glacière": [false, Vector2(-8.0, 0.0)], "Corvisart": [false, Vector2(104.0, 5.5)], "Nationale": [false, Vector2(62.5, 3.5), Vector2(56.0, 4.6), Vector2(14.0, 4.6)],
 	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
+	"Bel-Air": [true, Vector2(56.0, 6.4), Vector2(98.0, 6.2), Vector2(100.8, 8.1)], "Bel-Air on the right": [true, Vector2(69.0, 6.2), Vector2(176.0, 6.2), Vector2(178.9, 7.6)],
 }
 
 static var _material: ShaderMaterial
@@ -112,6 +114,8 @@ static func pieces(line: RailLine, station: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in BAYS:
 		out.append(Vector2(-LONG + i * BAY, -LONG + (i + 1) * BAY))
+	if PLAN[line.stations[station]][0] == WINGS:
+		return out
 	out.append(Vector2(LONG, foot(line, station, 1).x))
 	out.append(Vector2(LONG, foot(line, station, -1).x))
 	match PLAN[line.stations[station]][0]:
@@ -151,6 +155,8 @@ static func foot(line: RailLine, station: int, side: int) -> Vector2:
 		HOUSE:
 			var y := house_floor(line, station)
 			return Vector2(LONG + (y - LEVEL) / SLOPE, y)
+		WINGS:
+			return RailTrench.foot(pen(line, station, Vector3.ZERO), side)
 	return Vector2(LONG, LEVEL)
 
 
@@ -183,6 +189,8 @@ static func house_at(line: RailLine, m: Vector4) -> int:
 ## What of the baked map must go: rows for RailCut.clear.
 static func in_the_way(line: RailLine, n: int, station: int) -> Array:
 	var s := line.station_at[station]
+	if PLAN[line.stations[station]][0] == WINGS:
+		return [[n, s + RailTrench.FROM, s + RailTrench.TO, -1.0, 9.0, -1.0, 9.0]]          # the roof of the house that stands there
 	var low := -4.8 if line.dug_at(s) > 0.0 or line.street_beside(station, -1.0, 1, 30.0) > -5.0 else -1.3
 	return [[n, s - 42.0, s + 42.0, 4.5, 8.7, low, 6.7], [n, s - 38.2, s + 38.2, 2.95, 8.7, low, 6.7], [n, s - 42.0, s + 42.0, -1.0, 8.7, 4.6, 6.7]]
 
@@ -218,7 +226,7 @@ static func _bay(p: RailPen, i: int, kind: int, station: int, seen: MeshBuilder,
 	var brick := Vector2(ParisLook.BRICK, ParisDetail.SURFACE)
 	var zinc := Vector2(ParisLook.ZINC, ParisDetail.SURFACE)
 	var ends := (RailPen.START if first else 0) | (RailPen.END if last else 0)
-	var cutting := kind == HOUSE
+	var cutting := kind == HOUSE or kind == WINGS
 	for side: float in [-1.0, 1.0]:
 		# The platform: asphalt with an edge of pale stone, on girders.
 		p.box(seen, side, a, b, EDGE + 0.42, INSIDE, 0.0, LEVEL, FLOOR_TINT, LIT, RailPen.TOP)
@@ -248,6 +256,8 @@ static func _bay(p: RailPen, i: int, kind: int, station: int, seen: MeshBuilder,
 				p.box(seen, side, a, b, OUTSIDE - 0.2, OUTSIDE + 0.03, -1.35, -0.62, IRON, PAINT, RailPen.BELOW | RailPen.NEAR | RailPen.FAR | ends)
 				for x: float in [a + 0.06, a + BAY * 0.5]:
 					p.slant(seen, side, x, x + 0.14, 4.2, OUTSIDE - 0.1, -1.62, -1.05, -1.62, -1.05, IRON, PAINT, RailPen.BELOW | RailPen.FAR | RailPen.ENDS)
+		if kind == WINGS:
+			RailTrench.outer_wall(p, side, a, b, seen)
 		if cutting:
 			_platform_roof(p, side, a, b, i, first or last, seen, solid)
 			continue
@@ -289,7 +299,7 @@ static func _platform_roof(p: RailPen, side: float, a: float, b: float, i: int, 
 		var x := a if i == 0 else b
 		for q: Array in [[outer, top], [top, lip]]:
 			for looks: float in [-1.0, 1.0]:
-				p.quad(seen, Vector3(x, lip.y - 0.24, side * q[0].x), Vector3(x, lip.y - 0.24, side * q[1].x), Vector3(x, q[1].y - 0.05, side * q[1].x), Vector3(x, maxf(q[0].y - 0.05, lip.y - 0.24), side * q[0].x),
+				p.quad(seen, Vector3(x, lip.y - 0.24, side * q[0].x), Vector3(x, lip.y - 0.24, side * q[1].x), Vector3(x, q[1].y, side * q[1].x), Vector3(x, maxf(q[0].y, lip.y - 0.24), side * q[0].x),
 					Vector3(looks, 0.0, 0.0), DARK, PAINT)
 
 
@@ -565,7 +575,7 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 	var title := line.stations[station]
 	var kind: int = PLAN[title][0]
 	if piece < BAYS:
-		_fit_bay(p, piece, kind == HOUSE, title, mb)
+		_fit_bay(p, piece, kind == HOUSE or kind == WINGS, title, mb)
 		return
 	var side := 1.0 if piece == BAYS else -1.0
 	if piece < BAYS + 2:
@@ -602,6 +612,8 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 
 ## The end of the line that the trains at a platform go to: they keep to the right.
 static func _bound_for(p: RailPen, side: float) -> String:
+	if p.middle == p.line.station_at[0 if side != p.line.side else -1]:
+		return "terminus"
 	return "to Nation" if side == p.line.side else "to Charles de Gaulle-Étoile"
 
 
@@ -768,11 +780,22 @@ static func way_up(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			var h := house(line, station)
 			var y := house_floor(line, station)
 			at = [Vector3(h.y + 2.0, y, side * 2.7), Vector3(h.y - 1.5, y, side * 2.7), Vector3(h.x + 1.0, y, side * 6.0), Vector3(h.x, y, side * 6.0)]
+		WINGS:
+			var f := foot(line, station, int(side))
+			var x := RailTrench.wing(side)
+			for q: float in [x + 2.0, x, RailTrench.OFFICE.y + 0.6, RailTrench.OFFICE.x - 0.4]:
+				at.append(Vector3(q, RailTrench.rel(p, q, RailTrench.floor_at(p, side, minf(q, x))), side * 6.4))
+			at.append(Vector3(f.x, f.y, side * 6.0))
 	at.append(Vector3(LONG, LEVEL, side * 6.0))
 	at.append(Vector3(LONG - 1.0, LEVEL, side * 6.0))
 	for q in at:
 		out.append(p.at(q.x, q.y, q.z))
 	return out
+
+
+static func to_street(line: RailLine, station: int, side: float) -> Array:
+	var title := line.stations[station]
+	return STREET[title + " on the right"] if side < 0.0 and STREET.has(title + " on the right") else STREET[title]
 
 
 ## The way from the street to the foot of those stairs (see STREET), on the plan: it has no heights. Empty where they end on a sidewalk.
@@ -790,8 +813,10 @@ static func street(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			from = Vector2(foot(line, station, int(side)).x + 2.0, 6.0)
 		HOUSE:
 			from = Vector2(house(line, station).y + 2.0, 2.7)
+		WINGS:
+			from = Vector2(RailTrench.wing(side) + 2.0, 6.4)
 	var twice := side if plan[0] != HALL else 1.0
-	for q: Vector2 in (STREET[line.stations[station]] as Array).slice(1):
+	for q: Vector2 in to_street(line, station, side).slice(1):
 		var pieces_ := ceili(from.distance_to(q) / 6.0)
 		for k in range(1, pieces_ + 1):
 			var at := from.lerp(q, float(k) / pieces_)
@@ -837,7 +862,7 @@ static func _fit_hall(p: RailPen, turned: bool, title: String, mb: MeshBuilder) 
 static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out: Array) -> void:
 	for line in lines:
 		for i in line.stations.size():
-			if line.station_open[i] == 0:
+			if line.station_open[i] != 1:
 				continue
 			var middle := line.at(line.station_at[i], 0.0)
 			if Vector2(middle.x - from.x, middle.z - from.z).length() > reach + 65.0 or from.y < middle.y + FLOOR - 1.0 or from.y > middle.y + 9.0:
@@ -849,6 +874,10 @@ static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out:
 			if has(line, i) and PLAN[line.stations[i]][0] == HALL:
 				for side: float in [-1.0, 1.0]:
 					_lamp_near(p.at(HALL_AT + 3.0, HALL_ROOF - 0.1, side * 4.4), 0.12, from, reach, out)
+			elif has(line, i) and PLAN[line.stations[i]][0] == WINGS:
+				for side: float in [-1.0, 1.0]:
+					for k in range(0, int(RailTrench.wing(side) - LONG), 8):
+						_lamp_near(p.at(LONG + 4.0 + k, RailTrench.rel(p, LONG + 4.0 + k, RailTrench.roof(p, side, k == 0)) - 0.2, side * 6.2), 0.14, from, reach, out)
 
 
 static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float, out: Array) -> void:
@@ -860,12 +889,14 @@ static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float
 static func room(line: RailLine, s: float) -> Vector2:
 	for i in line.stations.size():
 		var x := s - line.station_at[i]
-		if absf(x) > 75.0 or line.station_open[i] == 0:
+		if absf(x) > 75.0 or line.station_open[i] != 1:
 			continue
 		if not has(line, i):
 			return Vector2(8.4, 1.4) if absf(x) < 40.5 else RailBed.DECK
 		var plan: Array = PLAN[line.stations[i]]
 		x *= plan[1]
+		if plan[0] == WINGS:
+			return Vector2(8.1, 1.6) if x > -LONG - 1.0 and x < RailTrench.wing(-1.0) else RailBed.DECK
 		if x > LONG - 1.0 and x < maxf(foot(line, i, 1).x, HALL_AT + HALL_LONG if plan[0] == HALL else 0.0) + 1.0:
 			return Vector2(8.4, -FLOOR + 1.0 if plan[0] == HALL else 9.0)
 		return Vector2(8.4, 1.6) if absf(x) < LONG + 1.5 else RailBed.DECK
@@ -890,4 +921,7 @@ static func footprints(line: RailLine, station: int) -> Array[Vector4]:
 		HOUSE:
 			var h := house(line, station)
 			out.append(Vector4(LONG, h.y + 1.0, 0.0, HOUSE_WIDE + 0.3))
+		WINGS:
+			out.append(Vector4(RailTrench.FROM, RailTrench.wing(1.0) + 0.6, 0.0, OUTSIDE + 0.15))
+			out.append(Vector4(RailTrench.wing(1.0) + 0.6, RailTrench.wing(-1.0) + 0.6, -2.0, OUTSIDE - 2.0))
 	return out

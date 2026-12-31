@@ -117,14 +117,14 @@ def small(words, ground=BLUE, ink=WHITE, w=248, h=60, size=40):
     return c
 
 
-def direction(words, w=504, h=92):
+def direction(words, w=504, h=92, small="DIRECTION"):
     c = Cell(w, h, WHITE)
     c.box(0, h - 12, w, h, (72, 142, 96))
     c.disc(40, 40, 27, WHITE, (40, 42, 48), 3)
     c.text(40, 40, "M", 34, (40, 42, 48))
     c.disc(102, 40, 27, (110, 186, 130))
     c.text(102, 40, "6", 40, (20, 24, 28))
-    c.text(146, 24, "DIRECTION", 17, (40, 42, 48), MEDIUM, anchor="lm")
+    c.text(146, 24, small, 17, (40, 42, 48), MEDIUM, anchor="lm")
     c.text(146, 53, words, 42, (22, 36, 92), BOLD, w - 160, anchor="lm")
     return c
 
@@ -281,7 +281,7 @@ POSTERS = [ticket_chic, dubonnet, kandinsky, perrier, tgv, loto, minitel, mondia
 def main():
     cells = {"poster_%d" % i: draw() for i, draw in enumerate(POSTERS)}
     cells |= {name: plate(*words) for name, words in STATIONS.items()}
-    cells |= {"to Nation": direction("Nation"), "to Charles de Gaulle-Étoile": direction("Ch. de Gaulle-Étoile")}
+    cells |= {"to Nation": direction("Nation"), "to Charles de Gaulle-Étoile": direction("Ch. de Gaulle-Étoile"), "terminus": direction("Terminus", small="ARRIVÉE")}
     cells |= {"METROPOLITAIN": front("METROPOLITAIN"), "plan": plan()}
     cells |= {"SORTIE": small("SORTIE"), "ENTRÉE": small("ENTRÉE"), "GUICHET": small("GUICHET", (226, 216, 160), (28, 84, 58)),
               "PASSAGE INTERDIT": small("PASSAGE INTERDIT", RED, WHITE), "ACCÈS AUX QUAIS": small("ACCÈS AUX QUAIS"),

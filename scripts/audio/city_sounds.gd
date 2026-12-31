@@ -27,6 +27,7 @@ var traffic: TrafficManager
 var peds: PedestrianManager
 var guests: CafeGuests                  ## Null in the invented city.
 var player: Player: set = _set_player
+var passengers: Passengers              ## Null in the invented city. Their steps are heard below the ground, where the street is silent.
 var hour := 12.0: set = _set_hour
 var ear_velocity := Vector3.ZERO
 var last_ms := 0.0                      ## Time spent in the last tick (profiling).
@@ -285,8 +286,10 @@ func _is_blocked(ear: Vector3, at: Vector3) -> bool:
 
 
 ## Plays a sound once, somewhere in the world.
-func single(title: String, at: Vector3, volume_db := 0.0, spread := 0.05) -> void:
+func single(title: String, at: Vector3, volume_db := 0.0, spread := 0.05, bus := Sound.WORLD) -> void:
 	var p := _singles[_next_single]
+	if p.bus != bus:
+		p.bus = bus
 	_next_single = (_next_single + 1) % _singles.size()
 	p.stream = Sound.file(title)
 	p.position = at
@@ -628,25 +631,32 @@ func _on_player_bumped(at: Vector3, strength: float, _on_vehicle: bool) -> void:
 # --- Footsteps -----------------------------------------------------------------------------------------------
 
 func _walk(ear: Vector3) -> void:
+	var below := passengers != null and passengers.trains.tunnel.inside
 	if player != null and player.is_inside_tree():
 		if _airborne and player.grounded:
-			_step(player.visual, player.global_position, 3.0)
+			_step(player.visual, player.global_position, 3.0, below)
 			player.visual.stepped()
 		elif player.visual.stepped() and player.grounded:
-			_step(player.visual, player.global_position, 0.0)
+			_step(player.visual, player.global_position, 0.0, below)
 		_airborne = not player.grounded
+	if below:
+		for p: Person in passengers.view.near():
+			if p.stepped() and p.position.distance_squared_to(ear) < STEPS_REACH * STEPS_REACH:
+				_step(p, p.position, -3.0, true)
+		return
 	if peds != null:
 		for p: Person in peds.people_near():
 			if p.stepped() and p.position.distance_squared_to(ear) < STEPS_REACH * STEPS_REACH:
 				_step(p, p.position, -3.0)
 
 
-func _step(p: Person, at: Vector3, more: float) -> void:
-	var what: String = FLOORS[floor_at(at)]
+## `below`: in a station below the ground, all of it asphalt, whatever grows above.
+func _step(p: Person, at: Vector3, more: float, below := false) -> void:
+	var what: String = FLOORS[floor_at(at)] if not below else ""
 	if what == "":
 		what = "soft" if p.who in SOFT_SHOES else "sole"
 	var hard: float = {"walk": 0.0, "brisk": 1.0, "jog": 3.0, "sprint": 4.0}.get(p.clip, 1.0)
-	single(Sound.pick("step_" + what), at, hard + more + _rng.randf_range(-1.5, 1.5), 0.05)
+	single(Sound.pick("step_" + what), at, hard + more + _rng.randf_range(-1.5, 1.5), 0.05, Sound.TRAINS if below else Sound.WORLD)
 
 
 ## What one walks on there: 0 stone or asphalt, 1 gravel, 2 grass.

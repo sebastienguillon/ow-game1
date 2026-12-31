@@ -56,7 +56,7 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers,
+		"passengers": _test_passengers, "under": _test_under,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -1980,14 +1980,7 @@ func _test_paris() -> void:
 		var jointed: int = game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null).size()
 		if jointed >= 3 and game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.over > 0.0).size() >= 8:
 			break
-		# The other buses would fill the few streets where one with a joint gets through: until there are enough of those, they make room as well.
-		game.traffic.long_share = 1.0 if jointed < 3 else 0.5
-		for i in range(game.traffic.drivers.size() - 1, -1, -2):
-			var d: AIDriver = game.traffic.drivers[i]
-			if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed < 3):
-				game.traffic._remove_driver(d, i)
-		game.traffic.prefill()
-	game.traffic.long_share = 0.5
+		_bring_buses(game.traffic, jointed < 3)
 	var buses := {}
 	var long := {}
 	var adrift := 0
@@ -2100,14 +2093,26 @@ func _check_siren_in_paris(game: Node) -> void:
 	await frames(30)
 
 
+## Half the cars make room for new ones. The other buses would fill the few streets where one with a joint gets through: as long as there are too few of those (`jointed`), they make room as well.
+func _bring_buses(traffic: ParisTraffic, jointed: bool) -> void:
+	traffic.long_share = 1.0 if jointed else 0.5
+	for i in range(traffic.drivers.size() - 1, -1, -2):
+		var d: AIDriver = traffic.drivers[i]
+		if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed):
+			traffic._remove_driver(d, i)
+	traffic.prefill()
+	traffic.long_share = 0.5
+
+
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
-	# There are only a few of them, and now and then all are so close to the player that they have bodies: drive on until one is not.
+	# There are only a few of them. Now and then all are so close to the player that they have bodies, or all have left, and other buses fill the streets where one would fit: then wait, and bring new ones.
 	var on_rails := []
-	for i in 40:
+	for i in 12:
 		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
 		if not on_rails.is_empty():
 			break
+		_bring_buses(traffic, true)
 		await frames(60)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
@@ -2830,6 +2835,11 @@ func _test_riding(stations: bool) -> void:
 ## The same for tests/passengers_check.gd.
 func _test_passengers() -> void:
 	await load("res://tests/passengers_check.gd").run(self)
+
+
+## The stations below the ground: tests/under_check.gd.
+func _test_under() -> void:
+	await load("res://tests/under_check.gd").run(self)
 
 
 func _test_paris_map() -> void:

@@ -143,7 +143,8 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 			s += 2.0
 	t.check(steps > 2500 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
 	t.check(bare.is_empty(), "their wheels run on the tracks everywhere %s" % [bare.slice(0, 20)])
-	t.check(heavy < 6000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
+	# Bel-Air lies in one chunk with 200 m of its trench, where there is little else: 20,000 triangles with the houses. 900 of them are the lozenges and posts of its wall.
+	t.check(heavy < 10000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
 	body.queue_free()
 
 
@@ -195,7 +196,7 @@ static func _cuttings(t: SceneTree, line: RailLine) -> void:
 	var shut := []
 	for m in line.mouths:
 		var highest := 0.0
-		var s := m.x - m.y * 2.0
+		var s := m.x - m.y * 2.13             # not right on the seams either
 		var was: float = below.call(s, 0.05)
 		while line.dug_at(s) > 0.0 and highest < 9.0:
 			for k in 8:
