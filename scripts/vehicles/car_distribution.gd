@@ -71,6 +71,7 @@ const CATALOG := {
 	"coupe":       {"tier": "sports",    "weight": 0.23},
 	"ritmo":       {"tier": "sports",    "weight": 0.11},
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
+	"mantab":      {"tier": "sports",    "weight": 0.15},     # half a million built, and the coupé a young family man could afford
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
 	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years

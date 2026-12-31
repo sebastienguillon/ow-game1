@@ -44,7 +44,7 @@ SERIES = {
     "rolltop": "H", "cinquecento": "H", "renault4_f4": "H", "ami8": "H",
     "renault5": "J", "renault12": "J", "alfasud": "J", "beetle": "J", "gs": "J", "simca1100": "J", "estafette": "J", "mini": "J", "simca1301": "J", "peugeot104": "J",
     "coupe": "K", "w115": "K", "j7": "K", "typeh": "K", "taunus": "K", "renault16": "K",
-    "peugeot504": "L", "manta": "L", "sg2": "L",
+    "peugeot504": "L", "manta": "L", "sg2": "L", "mantab": "L",
     "cx": "M",
     "v8gt": "N",
     # Taxis paid no tax.

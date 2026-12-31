@@ -40,7 +40,7 @@ const POOL := {
 	"horizon": 1,
 	"samba": 1, "renault14": 1, "renault16": 1, "simca1301": 1, "taunus": 1, "visa": 1, "peugeot104": 1, "supercinq": 1, "mini": 1, "ami8": 1,
 	"jn90": 1,
-	"manta": 1,
+	"manta": 1, "mantab": 1,
 	"countach": 1,
 	"testarossa": 1,
 	"camargue": 1,

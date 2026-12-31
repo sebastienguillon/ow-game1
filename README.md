@@ -160,6 +160,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault 16 TL | `--car=renault16` |
 | Simca 1301 GL | `--car=simca1301` |
 | Ford Taunus 1.6 GL | `--car=taunus` |
+| Opel Manta B Berlinetta | `--car=mantab` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
@@ -1642,6 +1643,10 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Ford Taunus 1.6 GL.** The saloon of 1976 with four doors ([picture](docs/screenshots/124-ford-taunus.jpg)), measured in nine photos of six cars. The Cortina Mk IV has the same body and lent three of them.
   - Its lamps and its grille lie on an even plane of their own (`panel` in `taunus.py`): the lip of the bonnet stands 1 cm over them, and laid on the skin the upper half of the orange lamps sank behind their black seal.
   - The slots in the rear pillars are the rear faces of three ribs, so they are dark from behind and hardly to be seen from the side. In the version for the far distance they are left out: as a dark field they made another car of it.
+- **Opel Manta B Berlinetta.** The 1.9 S coupé of 1978 with its black vinyl roof ([picture](docs/screenshots/125-opel-manta-b.jpg)), measured in ten photos.
+  - Bonnet and boot lid lie on a nose and a tail that lean, so their heights are given where they really are, and `solved` looks for the place on the skin that ends up there.
+  - The vinyl stops in the middle of the pressing. `edged` in `mantab.py` splits it along the foot of the rear window and of its pillars: chosen face by face, the edge had teeth.
+  - The model name on the boot is a stencil of thirteen pieces, traced in a photo of it.
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
   - The real car is 7 cm longer between its wheels on the left than on the right, because the bars of the rear springs lie one behind the other. The model has the left side's 2.72 m on both.
@@ -1682,6 +1687,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
 | Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
 | Ford Taunus 1.6 GL | 64,387 | 22,268 | 2,942 | 1,690 | 8.0 s | 151 km/h |
+| Opel Manta B Berlinetta | 62,635 | 18,863 | 2,969 | 1,689 | 7.5 s | 168 km/h |
 | Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
 | Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |

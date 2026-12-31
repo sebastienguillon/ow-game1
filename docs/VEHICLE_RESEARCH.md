@@ -105,6 +105,7 @@ Lessons that cost most time:
 - A number plate gives the scale only if one knows its country: 520 × 110 mm in France, but 300 × 80 mm in front on a Swiss car. Taken for a wider one, it pulled the nose of the Rancho 5 cm back.
 - Photos taken with a telephone from close by leave the length of the nose and the tail open. A profile taken with a long lens, such as those of the press, settles both ends, even of another trim with the same body.
 - The hubs, and not the top and bottom of the rims, are what to mark in a quarter photo: there the highest point of the ellipse isn't the top of the wheel.
+- Photos that look along a surface can't tell how far back a line on it lies: two from behind put the foot of the Manta B's rear window 7 cm too far forward. The outline in a photo from the side settles it.
 - When width, track or overhang are missing, look for the car's homologation form on historicdb.fia.com. It is a scan: `Pillow` opens the pictures in the PDF (JPEG 2000).
 
 ## 5. Build and compare

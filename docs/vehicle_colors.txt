@@ -927,6 +927,32 @@ paint|Saharagold|402|806a37|M|1974–1975|1||
 paint|Monzablau|235|325783|M|1974–1975|1||
 paint|Limonengrün|303|647a46|M|1974–1975|1||
 
+vehicle|Opel Manta B|mantab|1977–1978 · Manta B 1.9 S Berlinetta, two-door coupé|Register of the Manta B's paints, a dated Berlinetta and Opel's price list
+photo|1978 Opel Manta B 1.9 S Berlinetta - front three-quarter and vinyl roof.jpg|The seller names the paint Coloradobeige: a golden sand, with black vinyl from the windscreen to the tips of the side windows.
+notes|Paints of the model years 1977 and 1978. The Berlinetta always wears black vinyl in the game. Which paints Opel sold together with it is not known, nor what French dealers offered. Leave out the black and silver of the GT/E, the two-tone cars of the eighties and everything for the liftback CC alone.
+source|Classic Digest · 1.9 S Berlinetta automatic in Coloradobeige, papers of 1978|https://www.classicdigest.com/cars/opel/manta/115692
+source|Manta B Register · paints of 1977 and 1978, from brochures and workshop data|https://www.mantab.de/www.mantab.de/cms/front_contentc99f.html?idcat=111
+source|Opel · price list for Ascona and Manta, January 1978|https://opel-niedersachsen.de/media/files/ascona-b-1978-01-01_03031_mit_manta.pdf
+source|Wikimedia Commons · dated Manta B in golden sand, yellow, cream and red|https://commons.wikimedia.org/wiki/Category:Opel_Manta_B
+paint|Coloradobeige|436|d49d61|S|1978|1||
+paint|Polarweiß|452|ebe9de|S|1977–1978|2||
+paint|Pastellbeige|449|d8c6a4|S|1977–1978|2||
+paint|Pastellblau|212|94b4cb|S|1977–1978|2||
+paint|Kardinalrot|508|972f34|S|1977–1978|2||
+paint|Lindgrün|311|a2b677|S|1977–1978|2||
+paint|Jamaikagelb|462|e7b444|S|1977–1978|2||
+paint|Flamencorot|500|c5362f|S|1977–1978|2||
+paint|Signalgelb|445|ecca31|S|1977–1978|2||
+paint|Signalorange|509|e37430|S|1977–1978|2||
+paint|Signalblau|224|3177a4|S|1977–1978|2||
+paint|Signalgrün|308|5aaa43|S|1977–1978|2||
+paint|Signalocker|426|c28936|S|1977–1978|2||
+paint|Bronze|412|98744f|M|1977–1978|2||
+paint|Monzablau|235|3c617e|M|1977–1978|2||
+paint|Bernsteingold|425|b68a4f|M|1977–1978|2||
+paint|Jadegrün|314|598276|M|1977–1978|2||
+paint|Saphirblau|218|385573|M|1977–1978|2||
+
 vehicle|Peugeot 103||SP and SPR|Model references
 photo|1981 Peugeot 103 SP - left side.jpg|The photograph shows a dark blue frame. Other references show turquoise and green frames with contrasting decals.
 notes|SP and SPR frame colours. Decals and trim varied over time. Later SP2, SP3 and SPX releases are excluded.

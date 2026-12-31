@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "escort", "gs", "peugeot504", "coupe", "sol
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -86,6 +86,7 @@ const DISPLAY_NAMES := {
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
+	"mantab": "Opel Manta B Berlinetta",
 	"countach": "Lamborghini Countach 5000 S",
 	"testarossa": "Ferrari Testarossa",
 	"renault20": "Renault 20 TS",
@@ -386,6 +387,19 @@ const PRESETS := {
 		"idle": 900.0, "redline": 6300.0, "gears": [16.0, 25.4, 40.0, 54.8],
 		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
 		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.95, "tone": 5200.0, "crackle": 0.30,
+	},
+	# Opel Manta B 1.9 S Berlinetta of 1978: 90 hp over a well-guided live axle, low and with a third of its length behind the rear wheels. 172 km/h, 12 s to 100.
+	"mantab": {
+		"model": "mantab", "seat": Vector3(-0.35, 0.418, 0.20), "lamps": 0.582,
+		"length": 4.45, "body_z": 0.10, "width": 1.67, "body_h": 0.68, "clearance": 0.19,
+		"cabin_front": -0.62, "cabin_rear": 1.62, "cabin_h": 0.41,
+		"wheelbase": 2.518, "track": 1.384, "track_rear": 1.388, "wheel_r": 0.2925,
+		"rest": 0.318, "sag": 0.09, "com_h": 0.325, "mass": 1000.0, "engine": 5000.0, "power": 85000.0, "top": 47.8,
+		"front": 0.545, "grip_f": 1.15, "grip_r": 1.135, "slip": 0.115, "hold": 0.91, "traction": 0.78, "handbrake": 0.46, "drive": "rwd",
+		"steer": 35.0, "wheel": 2.7, "level": 0.54, "damp": 0.44, "brake": 9.8, "swing": 1.0,
+		"idle": 850.0, "redline": 5800.0, "gears": [14.0, 23.0, 35.5, 50.5],
+		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.90, "tone": 4700.0,
 	},
 	# Lamborghini Countach 5000 S of 1984: a wedge with a twelve-cylinder engine behind the seats, 375 hp, and doors that swing up.
 	"countach": {

@@ -175,6 +175,12 @@ const PALETTES := {
 		Color("a1622f"), Color("a5a8a8"), Color("814c25"), Color("806a37"), Color("325783"),
 		Color("647a46"),
 	],
+	"mantab": [
+		Color("d49d61"), Color("ebe9de"), Color("d8c6a4"), Color("94b4cb"), Color("972f34"),
+		Color("a2b677"), Color("e7b444"), Color("c5362f"), Color("ecca31"), Color("e37430"),
+		Color("3177a4"), Color("5aaa43"), Color("c28936"), Color("98744f"), Color("3c617e"),
+		Color("b68a4f"), Color("598276"), Color("385573"),
+	],
 	"peugeot104": [
 		Color("c3ae8f"), Color("718362"), Color("503838"), Color("b9c2c8"), Color("9b302f"),
 		Color("e77130"),
@@ -598,6 +604,12 @@ const PAINT_NAMES := {
 		"Ocker", "Silber", "Bronze", "Saharagold", "Monzablau",
 		"Limonengrün",
 	],
+	"mantab": [
+		"Coloradobeige", "Polarweiß", "Pastellbeige", "Pastellblau", "Kardinalrot",
+		"Lindgrün", "Jamaikagelb", "Flamencorot", "Signalgelb", "Signalorange",
+		"Signalblau", "Signalgrün", "Signalocker", "Bronze", "Monzablau",
+		"Bernsteingold", "Jadegrün", "Saphirblau",
+	],
 	"peugeot104": [
 		"Beige Opal", "Vert Mousse", "Brun Onyx", "Gris Clair", "Rouge Persan",
 		"Mandarine",
@@ -878,6 +890,7 @@ const PAINT_SHARES := {
 	"w123": [1.089, 3.202, 1.089, 1.089, 1.334, 5.012, 5.012, 3.202, 6.938, 3.202, 2.615, 1.51, 2.615, 1.51, 1.51, 1.51, 1.51, 3.202, 1.51, 1.334, 1.334, 1.334, 4.803, 5.012, 5.012, 5.012, 3.774, 1.089, 3.774, 1.089, 1.089, 3.202, 2.615, 2.615, 2.615, 2.615, 1.51, 1.51],
 	"w123_taxi": [1.089, 3.202, 1.089, 1.089, 1.334, 5.012, 5.012, 3.202, 6.938, 3.202, 2.615, 1.51, 2.615, 1.51, 1.51, 1.51, 1.51, 3.202, 1.51, 1.334, 1.334, 1.334, 4.803, 5.012, 5.012, 5.012, 3.774, 1.089, 3.774, 1.089, 1.089, 3.202, 2.615, 2.615, 2.615, 2.615, 1.51, 1.51],
 	"manta": [15.102, 10.17, 13.221, 8.629, 15.102, 2.936, 12.204, 2.936, 2.936, 8.136, 8.629],
+	"mantab": [4.833, 10.882, 4.185, 3.348, 12.43, 5.799, 4.833, 12.43, 4.833, 7.534, 3.348, 5.799, 2.416, 2.416, 3.348, 2.416, 5.799, 3.348],
 	"peugeot104": [7.812, 18.75, 7.812, 18.75, 32.812, 14.062],
 	"hatch205": [16.525, 6.356, 18.876, 10.169, 10.786, 7.627, 10.786, 18.876],
 	"peugeot305": [14.193, 3.86, 3.86, 5.043, 5.043, 5.043, 16.212, 5.459, 9.264, 9.264, 6.55, 16.212],
