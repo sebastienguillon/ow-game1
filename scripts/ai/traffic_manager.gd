@@ -14,7 +14,7 @@ const THINK_NEAR := 6          ## Rail cars decide every 6 ticks (10 times per s
 const THINK_FAR := 12          ## ...or every 12 when far away.
 ## Physics cars made while loading (more are created on demand if needed).
 const POOL := {
-	"rolltop": 1, "fiesta": 1, "gs": 1, "peugeot504": 1, "coupe": 1, "solara": 1, "landau": 1,
+	"rolltop": 1, "fiesta": 1, "escort": 1, "gs": 1, "peugeot504": 1, "coupe": 1, "solara": 1, "landau": 1,
 	"w123": 1, "j7": 1, "renault5": 1, "renault9": 1, "renault11": 1, "saab99": 1, "golf1": 1,
 	"laureate": 1, "e21": 1, "targa": 1, "targa_open": 1, "bx": 1, "cinquecento": 1, "v8gt": 1, "hatch205": 1,
 	"renault4": 1, "renault4_f4": 1, "renault4_ptt": 1, "renault12": 1, "renault12_police": 1,

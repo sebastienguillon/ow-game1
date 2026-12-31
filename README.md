@@ -156,6 +156,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Citroën Ami 8 | `--car=ami8` |
 | Peugeot 104 ZS | `--car=peugeot104` |
 | Renault Supercinq GTL | `--car=supercinq` |
+| Ford Escort 1.3 GL | `--car=escort` |
 | Renault 16 TL | `--car=renault16` |
 | Simca 1301 GL | `--car=simca1301` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
@@ -1634,6 +1635,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Mini 1000.** The Mark IV as France bought it at the end of the 1970s ([picture](docs/screenshots/122-mini-1000.jpg)). It is measured in photos of three cars.
   - The wings come forward to meet the rings of the lamps. The skin of the body has no room for that: a painted collar (`collar` in `mini.py`) leaves it evenly all around and ends under the ring.
   - The seams of its body stand outside, as flanges of two sheets of metal (`fin`), and the bright strip along the arches and the sill is one piece from front to rear (`edging`).
+- **Ford Escort 1.3 GL.** The five-door of the brochure of March 1982 ([picture](docs/screenshots/123-ford-escort.jpg)), measured in twelve photos of nine cars.
+  - The step behind the tailgate's window is a line of its own (`STEP` in `escort.py`), as is the edge of the wing beside the bonnet: left to the smooth skin, both had run out into a round hump.
+  - Its tail lamps are three tiers with fields that run through all of them. The white field lights up with nothing: there is a plain reflector behind it.
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
   - The real car is 7 cm longer between its wheels on the left than on the right, because the bars of the rear springs lie one behind the other. The model has the left side's 2.72 m on both.
@@ -1672,6 +1676,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
 | Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
+| Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
 | Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
 | Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |

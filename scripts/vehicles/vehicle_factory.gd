@@ -5,7 +5,7 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau",
+const KINDS := ["rolltop", "fiesta", "escort", "gs", "peugeot504", "coupe", "solara", "landau",
 	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
@@ -21,6 +21,7 @@ const DISPLAY_NAMES := {
 	"golf1": "Volkswagen Golf I CL",
 	"rolltop": "Citroën 2CV 6",
 	"fiesta": "Ford Fiesta 1.1 L",
+	"escort": "Ford Escort 1.3 GL",
 	"gs": "Citroën GS 1220 Club",
 	"peugeot504": "Peugeot 504 GL",
 	"coupe": "Renault 17 TS",
@@ -671,6 +672,19 @@ const PRESETS := {
 		"idle": 850.0, "redline": 6200.0, "gears": [10.8, 18.8, 28.0, 42.5],
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0,
+	},
+	# Ford Escort 1.3 GL of 1982: 69 hp in 870 kg, a car that revs gladly and turns in at once, on springs that hop over the cobbles. 157 km/h, 12.8 s to 100.
+	"escort": {
+		"model": "escort", "seat": Vector3(-0.34, 0.445, 0.17), "lamps": 0.515,
+		"length": 3.96, "body_z": 0.065, "width": 1.64, "body_h": 0.69, "clearance": 0.195,
+		"cabin_front": -0.45, "cabin_rear": 1.6, "cabin_h": 0.48,
+		"wheelbase": 2.393, "track": 1.39, "track_rear": 1.43, "wheel_r": 0.285,
+		"rest": 0.316, "sag": 0.09, "com_h": 0.32, "mass": 870.0, "engine": 5300.0, "power": 61000.0, "top": 44.4,
+		"front": 0.61, "grip_f": 1.21, "grip_r": 1.16, "slip": 0.1, "hold": 0.92, "traction": 0.82, "handbrake": 0.4, "drive": "fwd",
+		"steer": 35.0, "wheel": 3.0, "level": 0.58, "damp": 0.36, "brake": 9.9, "swing": 0.98,
+		"idle": 850.0, "redline": 6300.0, "gears": [12.0, 21.5, 32.0, 48.0],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "german", "door": "german", "starter": "small", "pitch": 1.03, "tone": 5300.0, "crackle": 0.1,
 	},
 	# Citroen GS 1220 Club. Long, soft suspension travel with roll control.
 	"gs": {

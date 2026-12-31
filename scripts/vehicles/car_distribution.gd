@@ -30,6 +30,7 @@ const CATALOG := {
 	"renault11":   {"tier": "compact",   "weight": 0.48},
 	"peugeot305":  {"tier": "compact",   "weight": 0.56},
 	"horizon":     {"tier": "compact",   "weight": 0.42},
+	"escort":      {"tier": "compact",   "weight": 0.34},     # the best seller of Europe, but France buys its own
 	"alfasud":     {"tier": "compact",   "weight": 0.22},
 	"simca1100":   {"tier": "compact",   "weight": 0.35},     # over two million built, but none since 1981, and they rusted
 	"gs":          {"tier": "family",    "weight": 0.53},

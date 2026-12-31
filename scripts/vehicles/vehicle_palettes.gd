@@ -108,6 +108,11 @@ const PALETTES := {
 		Color("c82b26"), Color("e9e5da"), Color("202124"), Color("2c3f59"), Color("b4b9bd"),
 		Color("78716c"),
 	],
+	"escort": [
+		Color("eeebe1"), Color("d94030"), Color("232426"), Color("b7bbbd"), Color("a7aaab"),
+		Color("977054"), Color("4187a8"), Color("ecc345"), Color("23536a"), Color("499a83"),
+		Color("c7af84"), Color("b3a07b"), Color("a35f36"),
+	],
 	"fiesta": [
 		Color("b63229"), Color("eeebe1"), Color("b7bbbd"), Color("d5c6a5"), Color("455978"),
 		Color("e0cfad"), Color("4889a7"), Color("8fa6bc"), Color("a93e3e"), Color("e99d31"),
@@ -521,6 +526,11 @@ const PAINT_NAMES := {
 		"Rouge Racing", "Blanc Corfou", "Noir", "Bleu métallisé", "Gris métallisé",
 		"Gris quartz métallisé",
 	],
+	"escort": [
+		"Diamant-Weiß", "Sonnen-Rot", "Schwarz", "Strato-Silber", "Tauben-Grau",
+		"Sienna-Braun", "Karibik-Blau", "Jasmin-Gelb", "Titan-Blau", "Kristall-Grün",
+		"Champagner-Gold", "Venus-Gold", "Keltisch-Bronze",
+	],
 	"fiesta": [
 		"Venetian Red", "Diamond White", "Strato Silver", "Cordoba Beige", "Cosmic Blue",
 		"Nevada Beige", "Bermuda Blue", "Saturn Blue", "Jupiter Red", "Signal Yellow",
@@ -848,6 +858,7 @@ const PAINT_SHARES := {
 	"testarossa": [85.0, 2.0, 2.0, 4.0, 3.0, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333],
 	"cinquecento": [6.581, 12.099, 11.284, 4.299, 3.291, 3.291, 11.284, 6.581, 5.584, 11.284, 4.299, 4.654, 4.299, 11.169],
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
+	"escort": [12.449, 20.11, 5.746, 8.126, 8.126, 3.386, 5.417, 9.576, 5.417, 11.491, 3.386, 3.386, 3.386],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],
 	"countach": [35.0, 25.0, 20.0, 5.0, 2.0, 2.6, 2.6, 2.6, 2.6, 2.6],
 	"rancho": [4.375, 18.375, 10.5, 4.375, 10.5, 4.375, 18.375, 9.9, 4.375, 14.849],

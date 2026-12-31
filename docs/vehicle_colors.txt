@@ -588,6 +588,25 @@ paint|Bleu métallisé|452|2c3f59|M|1983|1||
 paint|Gris métallisé|620|b4b9bd|M|1983|1||
 paint|Gris quartz métallisé|639|78716c|M|1983|1||
 
+vehicle|Ford Escort Mk III|escort|1982 · Escort 1.3 GL, five-door hatchback|Ford factory colour and trim matrix
+photo|1982 Ford Escort Mk III - GL five-door rear three-quarter.jpg|The brochure's five-door 1.3 GL in Strato-Silber.
+notes|The colour chart of the German brochure of March 1982. The names on French order forms and the paint codes remain open. The XR3 had only four of these paints.
+source|Ford-Werke · March 1982 Escort brochure, body colours and upholstery key, PDF p. 27|https://www.motomobil.com/fileadmin/_2020/prospekte/Prospekte_Escort/Ford_Escort_MK3_Originalprospekt_1982_deutsch.pdf#page=27
+source|Ford-Werke · five-door 1.3 GL, exterior and instruments|https://www.motomobil.com/fileadmin/_2020/prospekte/Prospekte_Escort/Ford_Escort_MK3_Originalprospekt_1982_deutsch.pdf#page=14
+paint|Diamant-Weiß||eeebe1|S|1982|1||
+paint|Sonnen-Rot||d94030|S|1982|1||
+paint|Schwarz||232426|S|1982|1||
+paint|Strato-Silber||b7bbbd|M|1982|1||
+paint|Tauben-Grau||a7aaab|S|1982|1||
+paint|Sienna-Braun||977054|S|1982|1||
+paint|Karibik-Blau||4187a8|S|1982|1||
+paint|Jasmin-Gelb||ecc345|S|1982|1||
+paint|Titan-Blau||23536a|M|1982|1||
+paint|Kristall-Grün||499a83|M|1982|1||
+paint|Champagner-Gold||c7af84|M|1982|1||
+paint|Venus-Gold||b3a07b|M|1982|1||
+paint|Keltisch-Bronze||a35f36|M|1982|1||
+
 vehicle|Ford Fiesta (first gen)|fiesta|European Mk I · pre-facelift 1.1 L|Model references
 photo|1980 Fiesta L - front-right three-quarter.jpg|The L is cream. Other views show red, white and green, including a 1300 S.
 notes|The 1.1 L mesh predates the 1981 facelift. Its selection uses the standard, signal and metallic lists documented through 1980. One-letter Ford codes are partial. Plain Cardinal Red is only confirmed for the facelift. The earlier Venetian Red is the starter colour.
