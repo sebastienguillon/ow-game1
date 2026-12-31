@@ -2,7 +2,7 @@ class_name CameraRig
 extends Node3D
 ## Third-person camera. On foot it orbits the player (mouse / right stick).
 ## In a vehicle it keeps the view you chose, seen from the car: it turns with the car, with a little
-## lag. Getting in and center() put it behind the car; with Settings.auto_center it also goes back
+## lag, and in the air it tilts with its nose. Getting in and center() put it behind the car; with Settings.auto_center it also goes back
 ## there when you stop looking around. How far behind it stays is the player's choice too
 ## (Settings.camera_distance, one key goes through them). The field of view widens with speed.
 
@@ -24,6 +24,7 @@ var arm: SpringArm3D
 var _heading := 0.0              ## The car's direction, followed smoothly.
 var _side := 0.0                 ## The view the player wants in a car: angle from behind it...
 var _tilt := DEFAULT_PITCH       ## ...and pitch. The camera eases there.
+var _nose := 0.0                 ## How far a flying car points up, followed smoothly: the view tilts with it.
 var _idle := 0.0                 ## Seconds since the player last looked around.
 var _dist := 4.5
 var _pivot := Vector3.ZERO
@@ -62,6 +63,9 @@ func follow(t: Node3D, is_vehicle: bool, gently := false) -> void:
 		_pivot = t.global_position
 	_heading = _heading_of(t.global_basis)
 	_side = 0.0
+	if not is_vehicle:
+		pitch = clampf(pitch, -1.35, 0.5)
+		_nose = 0.0
 
 
 ## The player has got into a train, and out of it.
@@ -110,7 +114,7 @@ static func _heading_of(b: Basis) -> float:
 ## The player looks around. This moves the camera and the view it goes to alike, so that it stays there.
 func _look(turn: float, tilt: float) -> void:
 	yaw += turn
-	pitch = clampf(pitch + tilt, -1.35, 0.5)
+	pitch = clampf(pitch + tilt, _nose - 1.35, _nose + 0.5)
 	if vehicle_mode:
 		_side = wrapf(_side + turn, -PI, PI)
 		_tilt = clampf(_tilt + tilt, -1.35, 0.5)
@@ -157,7 +161,9 @@ func _process(delta: float) -> void:
 		var side := lerp_angle(yaw - _heading, _side, k)
 		_heading = lerp_angle(_heading, _heading_of(t.basis), k)
 		yaw = _heading + side
-		pitch = lerpf(pitch, _tilt, 1.0 - exp(-2.0 * delta))
+		var tilt := lerpf(pitch - _nose, _tilt, 1.0 - exp(-2.0 * delta))
+		_nose = lerpf(_nose, asin(clampf(-t.basis.z.y, -1.0, 1.0)) if v.flight != null else 0.0, 1.0 - exp(-5.0 * delta))
+		pitch = tilt + _nose
 		desired_dist = distance_to(v, Settings.camera_distance) + DISTANCES[Settings.camera_distance] * clampf(speed / 50.0, 0.0, 1.0) * STRETCH
 		fov = 70.0 + clampf(speed / 45.0, 0.0, 1.0) * 14.0
 		_pivot = _pivot.lerp(t.origin + Vector3.UP * lift_of(v), 1.0 - exp(-lerpf(14.0, 4.0, _moving_over) * delta))
@@ -170,7 +176,7 @@ func _process(delta: float) -> void:
 		arm.collision_mask = 0
 	_dist = lerpf(_dist, desired_dist, 1.0 - exp(-4.0 * delta))
 	global_position = _pivot
-	rotation = Vector3(pitch, yaw, 0.0)
+	rotation = Vector3(clampf(pitch, -1.5, 1.5), yaw, 0.0)
 	if beside != null and not vehicle_mode and distance_override <= 0.0:
 		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.5))
 	arm.spring_length = _dist

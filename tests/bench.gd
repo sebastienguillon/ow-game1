@@ -8,7 +8,7 @@ extends SceneTree
 ##   --bench=crowd   like drive, with many more cars and pedestrians
 ##   --bench=metro   stand on the platform of Dupleix in the rush hour, while trains come and go (without --demo)
 ##   --bench=ride    in a full train, from Dupleix to Pasteur (the same)
-##   --bench=fly     the player's car flies in a wide circle over the centre, --height=150 m up
+##   --bench=fly     the player's car flies in a wide circle over the centre, --height=150 m up, at --kmh=100 (one of Flight.NOTCHES)
 ##   --secs=20 --warmup=9 --cars=200 --peds=1000   (a shorter warmup catches the hitches Windows causes
 ##                   by flashing the taskbar button of a window that opens without focus)
 ##   --vsync         play as the player sees it, and count dropped frames
@@ -130,6 +130,7 @@ func _start() -> void:
 		var car: Vehicle = game.last_vehicle
 		game._enter_vehicle(car)
 		car.fly(true)
+		car.flight.lever = Flight.NOTCHES.find(float(args.get("kmh", "100")))
 		car.place(Vector3(0.0, float(args.get("height", "150")), 400.0), Vector3.LEFT)
 		game._set_focus(car.global_position)
 		game.chunks.load_now()

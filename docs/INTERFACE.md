@@ -67,7 +67,7 @@ The list is open: add yours.
 - What is too long for a sign becomes smaller first, then shorter as on the road (Av., Bd, Pl., Fg, Mal). Ten names of 6,346 still end in dots. On the plate they all fit in two rows.
 - In the suburbs the plate names no arrondissement, as in the real streets there. In a place without a street it shows the name of the arrondissement.
 - Enamel and sheet metal get darker at night (`Enamel.NIGHT`), and the numbers of the dial are lit in a pale green.
-- High up in the air the dial shows the height as well, below "km/h".
+- In the air the dial shows the height as well, below "km/h". Its scale goes up to 320 there, whatever the car, and a small arrow outside of it stands at the speed that is set with the mouse wheel, as on the instrument of a plane.
 - The speedometer has no face and no ring, only strokes, numbers and the needle with a dark edge around them: the owner found the black dial too much in the way, but did not want it smaller. Smoked glass and clear glass with a fine ring were the other two
   proposals. Whoever draws the dials of single cars (above) starts from there: what makes one special must show in its scale, its numbers and its needle, not in a dark face.
 - The countdown of the drive at dawn (`RendezVous`) stands below the time, in the same letters: "9:59", and red with a plus when it is too late. The line at the top that names an arrondissement also tells how it ended (`Hud.announce`). Nothing else says that there

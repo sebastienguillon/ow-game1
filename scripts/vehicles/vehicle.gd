@@ -284,10 +284,9 @@ func _physics_process(delta: float) -> void:
 		_update_visuals(delta)
 		return
 	if _dropped:
-		var limit := Flight.fall_limit(self)
-		if linear_velocity.y < -limit:
-			linear_velocity.y = -limit
-			_expected.y = -limit
+		var before := linear_velocity.y
+		Flight.fall(self, delta)
+		_expected.y += linear_velocity.y - before
 	_simulate(delta)
 	_dropped = _dropped and grounded_wheels == 0
 	if parked and grounded_wheels == WHEELS and linear_velocity.length_squared() < 0.01:
