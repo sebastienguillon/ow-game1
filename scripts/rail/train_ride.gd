@@ -19,8 +19,8 @@ const DOORS: Array[float] = [-5.625, -1.875, 1.875, 5.625]
 const DOOR_HALF := 0.62
 const PANES: Array[float] = [-3.75, 0.0, 3.75]        ## The middles of the benches, two and two face to face.
 const BENCH := Rect2(0.235, -0.79, 0.95, 1.58)
-const SEATS: Array[float] = [0.45, 0.88]  ## From the middle of the car.
-const SEAT_Z := 0.44                      ## From the middle between two benches to whoever sits there.
+const SEATS: Array[float] = [0.41, 0.83]  ## From the middle of the car.
+const REST := 0.70                        ## From the middle between two benches to their backs. How far before it somebody sits depends on how stout they are: Passengers.back_of().
 const SEAT_UP := 0.02                     ## The bench is a little lower than the chairs that people sit on elsewhere.
 const BODY := 0.20                        ## Half as wide as somebody who squeezes past.
 const OUT := 1.50                         ## Beyond this they stand on the platform.
@@ -40,6 +40,7 @@ var game: Node
 var player: Player
 var trains: Trains
 var rig: CameraRig
+var passengers: Passengers                ## Null in some tests.
 var train: Trains.Train                   ## The one the player is in, or null.
 var car := 0
 var at := Vector3.ZERO                    ## Where their feet are in the car.
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 	_shut = move_toward(_shut, 0.0 if train == null else 1.0 - 0.55 * train.open, delta * 2.0)
 	Sound.in_train(_shut, trains.tunnel.dark)
 	if _lamps.is_empty():
-		if train == null:
+		if train == null and (passengers == null or passengers.looked_at == null):
 			return
 		for k in 2:
 			var l := OmniLight3D.new()
@@ -98,12 +99,15 @@ func _process(delta: float) -> void:
 			l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			add_child(l)
 			_lamps.append(l)
-	var f := frame_was.interpolate_with(frame, Engine.get_physics_interpolation_fraction())
+	# Without the player in it, the car that they stand beside.
+	var beside := passengers.looked_at if train == null and passengers != null else null
+	var f := frame_was.interpolate_with(frame, Engine.get_physics_interpolation_fraction()) if train != null else (Trains.frame_of(beside, passengers.looked_car) if beside != null else Transform3D.IDENTITY)
+	var middle := clampf(at.z if train != null else (f.affine_inverse() * player.global_position).z, -4.0, 4.0)
 	for k in 2:
-		_lamps[k].visible = train != null
-		if train != null:
+		_lamps[k].visible = train != null or beside != null
+		if _lamps[k].visible:
 			_lamps[k].light_energy = lerpf(0.10, LAMPS, maxf(game.tod.night, trains.tunnel.dark))
-			_lamps[k].global_position = f * Vector3(0.0, 2.95, clampf(at.z, -4.0, 4.0) + (2.2 if k == 0 else -2.2))
+			_lamps[k].global_position = f * Vector3(0.0, 2.95, middle + (2.2 if k == 0 else -2.2))
 
 
 # --- Aboard --------------------------------------------------------------------------------------
@@ -267,6 +271,8 @@ func _turn_round() -> void:
 	frame = Trains.frame_of(train, car)
 	frame_was = frame
 	changed += 1
+	if passengers != null:
+		passengers.turn_round()
 	player.global_position = frame * at
 	player.reset_physics_interpolation()
 
@@ -406,12 +412,13 @@ func free_seat() -> Vector3:
 		return Vector3.INF
 	var best := Vector3.INF
 	var near := 1.0
+	var deep := REST - Passengers.back_of(Person.PEOPLE.find(player.visual.who))
 	for middle in PANES:
 		for way: float in [-1.0, 1.0]:
 			for x in SEATS:
-				var s := Vector3(x * (signf(at.x) if absf(at.x) > 0.02 else 1.0), FLOOR + SEAT_UP, middle + way * SEAT_Z)
+				var s := Vector3(x * (signf(at.x) if absf(at.x) > 0.02 else 1.0), FLOOR + SEAT_UP, middle + way * deep)
 				var d := Vector2(s.x - at.x, s.z - at.z).length()
-				if d < near:
+				if d < near and (passengers == null or not passengers.is_taken(train, car, s)):
 					near = d
 					best = s
 	return best

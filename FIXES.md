@@ -25,7 +25,7 @@
 
 - **The métro network, one can ride it** (the owner's wish, 2026-12-30: real rides, no jumps). Agreed in four steps:
   1. Trains on line 6 where it runs above the streets, seen and heard from there: done on 2026-12-30.
-  2. Riding above ground: done on 2026-12-30 but for the passengers, who come next. Left for later: from a street far away one still sees the flat roofs that the bake put on the stations, until their chunk is loaded. A bake that leaves them out has to take `RailStation.in_the_way` out too.
+  2. Riding above ground: done on 2026-12-30, with the passengers. Left for later: at six stations there is no crosswalk from the strip in the middle of the boulevard, where the stairs end, so people come and go there below the viaduct, where nobody sees it (`RailStation.STREET`). And from a street far away one still sees the flat roofs that the bake put on the stations, until their chunk is loaded. A bake that leaves them out has to take `RailStation.in_the_way` out too.
   3. The rest of line 6: its tunnels and the stations below the ground. The entrances in the streets are there (`tools/paris/metro_entrances.txt`). Bel-Air, in the open air, is still in the tunnel for `rails.py` and has a model of its own.
   4. The other lines with the same tools, then the connections between them. In 1984 there were 15 lines with 194 km, of which 176 km and some 260 stations lie on the map. Lines 2 and 5 have viaducts in `metro.py` already: they only need an entry in `rails.LINES` and their own trains
      (MF 67). What is known about 1984, with the sources, is in the research folder, `Metro/`.

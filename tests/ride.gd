@@ -91,7 +91,7 @@ func _run() -> void:
 	_key("camera_distance")
 	await _wait(0.5)
 	# A seat.
-	ride.at = Vector3(TrainRide.AISLE, TrainRide.FLOOR, TrainRide.PANES[1] + TrainRide.SEAT_Z)
+	ride.at = Vector3(TrainRide.AISLE, TrainRide.FLOOR, TrainRide.PANES[1] + 0.35)
 	await _wait(0.4)
 	print("hint: ", ride.hint())
 	_key("interact")

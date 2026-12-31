@@ -56,6 +56,7 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
+		"passengers": _test_passengers,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2571,6 +2572,11 @@ func _test_trains() -> void:
 ## tests/ride_check.gd has all of it.
 func _test_riding(stations: bool) -> void:
 	await load("res://tests/ride_check.gd").run(self, stations)
+
+
+## The same for tests/passengers_check.gd.
+func _test_passengers() -> void:
+	await load("res://tests/passengers_check.gd").run(self)
 
 
 func _test_paris_map() -> void:

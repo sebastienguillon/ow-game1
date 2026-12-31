@@ -60,6 +60,11 @@ class Train:
 	var open := 0.0                       ## How far its doors are open, 0 to 1.
 	var version := PackedInt32Array([3, 3, 3, 3, 3])      ## Of each car: 0 near, 1 far, 2 tiny, 3 not there.
 	var shaded := PackedInt32Array([0, 0, 0, 0, 0])
+	var places: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY]      ## Of its cars, for those of version 0,
+	var placed := INF                     ## when `s` was this.
+	var full := 1                         ## How many people are in it, 0 to 2 (Passengers.level),
+	var trip := 0                         ## and which: another number after every tunnel.
+	var loads := 0                        ## Of its cars, how many show them.
 
 
 ## How many trains of a line are on their way at an hour, of all SLOTS. They stay equally far apart.
@@ -168,6 +173,12 @@ func _batch(mesh: Mesh, title: String) -> InstanceBatch:
 	return b
 
 
+## A material that shines like the walls of the cars.
+func light(material: ShaderMaterial) -> void:
+	_materials.append(material)
+	material.set_shader_parameter("night", maxf(_night, 0.0))
+
+
 func set_night(night: float) -> void:
 	night = maxf(night, tunnel.dark)      # the lamps of a train look brighter in there
 	if absf(night - _night) > 0.002:
@@ -234,6 +245,8 @@ func _look_up(train: Train) -> void:
 	if piece >= 0:
 		train.in_service = _runs(train.slot, share(hour))
 		train.distance = 0.0
+		train.full = Passengers.level(hour)
+		train.trip += 1
 
 
 static func _runs(slot: int, much: float) -> bool:
@@ -260,6 +273,7 @@ func _draw(train: Train) -> void:
 	var close := train.distance < CLOSE
 	var half := BOGIE if close else PITCH * 0.5
 	var p := line.at(train.s + (2.0 * PITCH + half) * way, off)
+	train.placed = train.s if close else INF
 	for c in CARS:
 		var s := train.s + (2 - c) * PITCH * way
 		if close and c > 0:
@@ -287,6 +301,8 @@ func _draw(train: Train) -> void:
 		if version != old or train.distance < CLOSE:
 			var lamps := 1 if c == 0 else (2 if last else 0)
 			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == 2 else 0) + 8 * train.number, -turned if last else turned)
+		if version == 0 and close:
+			train.places[c] = Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at)
 		if version != old or shaded != (train.shaded[c] == 1):
 			_show_car(train, c, version, Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at), data, shaded)
 		else:

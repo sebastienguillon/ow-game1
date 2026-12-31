@@ -2,6 +2,8 @@ class_name RailRoom
 ## Keeps footpaths, parked cars and street furniture out of the stations, whose places were free on the baked map. `boxes` says where that is.
 
 const BENCH := 0.45                       ## Half as deep as what stands on the sidewalk.
+const CELL := 40.0
+const ON_WAY := 4.2                       ## A parked car keeps so far from the points of a way, which lie up to 6 m apart.
 
 
 ## A piece of ground: the middle of both ends, and half its width. With `whole`, footpaths can't go around it but end there.
@@ -50,11 +52,33 @@ static func clear(roads: ParisRoads, lines: Array[RailLine]) -> void:
 	for box in those:
 		if box.whole:
 			_end_paths(roads, box)
+	# Parked cars: neither there, nor on the way that people take from the stairs to the street.
+	var cells := {}                       # squares of 40 m, and what lies around them
+	for box in those:
+		var middle := (box.from + box.way * box.long * 0.5) / CELL
+		var n := ceili((box.long * 0.5 + box.half + 2.4) / CELL)
+		_put(cells, Vector2i(middle.floor()), n, box)
+	for line in lines:
+		for k in line.stations.size():
+			if line.station_open[k] == 1:
+				for side: float in [-1.0, 1.0]:
+					for p in RailStation.street(line, k, side):
+						_put(cells, Vector2i((Vector2(p.x, p.z) / CELL).floor()), 1, p)
 	for i in roads.spaces.size():
-		for box in those:
-			var p := roads.spaces[i]
-			if absf(p.x - box.from.x) < 40.0 and absf(p.z - box.from.y) < 40.0 and box.has(p.x, p.z, 2.4):
+		var p := roads.spaces[i]
+		for one: Variant in cells.get(Vector2i(floori(p.x / CELL), floori(p.z / CELL)), []):
+			if (one as Box).has(p.x, p.z, 2.4) if one is Box else Vector2(p.x - one.x, p.z - one.z).length() < ON_WAY:
 				roads.bus_spaces.append(i)
+				break
+
+
+static func _put(cells: Dictionary, at: Vector2i, n: int, what: Variant) -> void:
+	for x in range(-n, n + 1):
+		for z in range(-n, n + 1):
+			var cell := at + Vector2i(x, z)
+			if not cells.has(cell):
+				cells[cell] = []
+			(cells[cell] as Array).append(what)
 
 
 ## What stands on the sidewalk, out of a chunk's rows of "things".

@@ -22,6 +22,12 @@ class Model:
 	var distant: InstanceBatch
 	var hips := Vector3.ZERO                ## Where the hips are when the feet are at the origin (level).
 	var idle: Array[Person] = []
+	var _still: Array[CrowdPoses]
+	var _light: PackedInt32Array
+
+	## The points, normals, colours and triangles of somebody who doesn't move: `pose` 0 to 2 sitting (the origin is below their hips), 3 standing. For worker threads.
+	func still(pose: int) -> Array:
+		return _still[0].bend(pose, _light) if pose < 3 else _still[1].bend(0, _light)
 
 var focus := Vector3.ZERO
 var hour := 15.0
@@ -46,6 +52,8 @@ func _ready() -> void:
 		_models.append(m)
 		var mesh := CrowdView.bake(who, self, CLIPS, FRAMES, true)
 		m.hips = mesh.get_meta("hips")
+		m._still = mesh.get_meta("still")
+		m._light = CrowdView.light_triangles(who)
 		m.close = InstanceBatch.new(mesh, "CloseGuest" + who.to_pascal_case(), true, 16)
 		m.distant = InstanceBatch.new(CrowdView.lighter_for(who, mesh), "DistantGuest" + who.to_pascal_case(), false, 32)
 		add_child(m.close.node)
@@ -55,6 +63,11 @@ func _ready() -> void:
 			add_child(p)
 			CrowdView.put_away(p)
 			m.idle.append(p)
+
+
+## What they are drawn with, for others who sit (Passengers).
+func models() -> Array[Model]:
+	return _models
 
 
 func shown() -> int:

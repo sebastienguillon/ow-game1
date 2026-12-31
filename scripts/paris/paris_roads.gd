@@ -402,6 +402,18 @@ func nearest_link(p: Vector3) -> int:
 	return best
 
 
+## The end of a footpath or crosswalk nearest to `p`, a number for `walk`, or -1 if there is none within `reach`.
+func walk_node(p: Vector3, reach: float) -> int:
+	var at := Vector2(p.x, p.z)
+	var best := -1
+	for l in links_near(p, 30.0):
+		for w: int in [links[l], links[l + 1]]:
+			if walk[w].distance_to(at) < reach:
+				reach = walk[w].distance_to(at)
+				best = w
+	return best
+
+
 ## The nearest point on a footpath. Searches nearby _link_grid cells first (O(1) on any map size).
 func nearest_walk(p: Vector3) -> Vector2:
 	var at := Vector2(p.x, p.z)

@@ -449,7 +449,8 @@ their doors open and vanish again. And one rides them, in real time:
 - **The stations**: Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle, Cambronne, Sèvres-Lecourbe, Saint-Jacques, Glacière, Corvisart, Nationale, Chevaleret and Quai de la Gare, each with its stairs from the street, a hall with a ticket office and gates below most of them, its name on the walls, benches, posters and lamps.
   Those below ground come later. Until then they are closed ("fermée pour travaux"): the trains stop there and keep their doors shut. In the tunnels one looks out at their walls, and at both ends of the line the game goes on to the next station that is open.
 - **Nobody gets lost in there.** Trains have no bodies for the physics: whoever rides is a place in a car and can't fall out, and whoever stands in the way of one is thrown aside.
-
+- **The people who take it** ([on the platform](docs/screenshots/110-metro-platform.jpg), [in the car](docs/screenshots/111-metro-passengers.jpg)) come up the stairs, wait on the platform or on its benches, let the others out first, get in, and sit down where a seat is free. They get up before their station, go down the stairs and
+  on along the street. In the rush hours the cars are full and up to twelve people wait for each train, in the evening there are a few. They make room for the player, who is only offered seats that nobody has.
 - **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
 - **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
 - **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
@@ -465,6 +466,18 @@ What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync
 | without | 9.65 / 9.76 ms | 16.3 / 17.1 ms | 8.13 / 7.86 ms | 4.28 / 4.78 ms | 1,989 / 1,983 MB |
 
 By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
+
+The passengers cost about 1 ms of the main thread per frame, half of it for the skeletons of those close by and half for drawing them, and nobody pays for them away from the line. Measured on 2026-12-31 (2560 × 1440, vsync off, 8:12 in the morning, 120 cars and 400 people, `bench.cmd --bench=metro` and `--bench=ride`, each without and with
+`--without=passengers`). The PC was in use meanwhile: these are the two quieter of four rounds, and in the others every number was up to half as high again, with passengers or without.
+
+| Passengers | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory |
+|---|---:|---:|---:|---:|---:|
+| On the platform of Dupleix, with | 11.5 / 12.1 ms | 20.9 / 19.9 ms | 8.6 / 8.6 ms | 4.9 / 5.4 ms | 2,021 MB |
+| without | 11.1 / 10.9 ms | 32.3 / 20.6 ms | 8.1 / 8.1 ms | 5.3 / 5.6 ms | 2,020 MB |
+| In a full car to Pasteur, with | 12.1 / 14.0 ms | 20.7 / 29.9 ms | 8.7 / 8.6 ms | 5.2 / 6.2 ms | 2,043 MB |
+| without | 10.7 / 13.1 ms | 20.1 / 28.7 ms | 8.6 / 8.7 ms | 4.9 / 6.3 ms | 2,042 MB |
+
+Their own share of a tick is 0.5 ms at Dupleix in the rush hour (1.9 ms in the slowest of a hundred).
 
 ### The invented city
 

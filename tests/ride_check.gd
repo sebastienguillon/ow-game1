@@ -37,7 +37,7 @@ static func run(t: SceneTree, stations: bool) -> void:
 	var line := map.rails[0]
 	var body := await _build(t, line)
 	if stations:
-		await _stairs(t, line)
+		await _stairs(t, line, body.get_meta("things"))
 		await _climb(t, line)
 	else:
 		await _ride(t, line)
@@ -57,6 +57,7 @@ static func _build(t: SceneTree, line: RailLine) -> StaticBody3D:
 					keys[City.chunk_of(line.at(line.station_at[i] + x, off))] = true
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
+	var things := PackedVector3Array()     # trees, lamps, benches: where they are, and how far one keeps off them
 	for key: Vector2i in keys:
 		var d := ParisMap.read_chunk(key)
 		if d.is_empty():
@@ -69,6 +70,13 @@ static func _build(t: SceneTree, line: RailLine) -> StaticBody3D:
 		for i in int(d["ground"]) * 3:
 			faces.append(v[index[i]])
 		faces.append_array(d["hit"])
+		var corner := Vector2(key) * City.CHUNK
+		var rows: PackedFloat32Array = d["trees"]
+		for i in range(0, rows.size(), ParisChunks.TREE):
+			things.append(Vector3(corner.x + rows[i], corner.y + rows[i + 2], 0.7))
+		rows = d["things"]
+		for i in range(0, rows.size(), ParisDetail.THING):
+			things.append(Vector3(corner.x + rows[i + 1], corner.y + rows[i + 3], 0.95 if ParisDetail.KINDS[int(rows[i])] in ["morris", "wallace", "kiosk"] else 0.7))
 		var shape := ConcavePolygonShape3D.new()
 		shape.set_faces(faces)
 		var cs := CollisionShape3D.new()
@@ -76,45 +84,16 @@ static func _build(t: SceneTree, line: RailLine) -> StaticBody3D:
 		cs.position = Vector3(key.x, 0.0, key.y) * City.CHUNK
 		body.add_child(cs)
 	t.world.add_child(body)
+	body.set_meta("things", things)
 	await t.frames(2)
 	return body
 
 
-## The way from the street to the middle of a platform.
+## The way from the street to the middle of a platform (`side` 1: the one on the left of the line).
 static func way_up(line: RailLine, station: int, side: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var level := RailStation.LEVEL
-	if line.stations[station] == "Passy":
-		# In by the door in the wall, from the stairs of Rue de l'Alboni.
-		var bay := PassyStation.bays(line)[PassyStation.DOOR]
-		for z: float in [9.4, 6.0]:
-			out.append(line.at((bay.x + bay.y) * 0.5, side * z) + Vector3.UP * level)
-		out.append(line.at(line.station_at[station], side * 5.2) + Vector3.UP * level)
-		return out
-	var p := RailStation.pen(line, station, Vector3.ZERO)
-	var plan: Array = RailStation.PLAN[line.stations[station]]
-	var a := RailStation.HALL_AT
-	var low := RailStation.FLOOR
-	var at: Array[Vector3] = []
-	match plan[0]:
-		RailStation.HALL:
-			var f := RailStation.foot(line, station, 0)
-			if plan[2]:
-				at = [Vector3(f.x - 2.0, f.y, 0.0), Vector3(a + 1.245, low, 0.0), Vector3(a + 1.245, low, side * 4.4)]
-			else:
-				at = [Vector3(f.x + 2.0, f.y, 0.0), Vector3(a + 5.4, low, 0.0), Vector3(a + 3.4, low, side * 3.925), Vector3(a + 0.8, low, side * 3.925)]
-			at.append(Vector3(a + 0.6, low, side * 6.0))
-		RailStation.STEPS:
-			var f := RailStation.foot(line, station, int(side))
-			at = [Vector3(f.x + 2.0, f.y, side * 6.0)]
-		RailStation.HOUSE:
-			var h := RailStation.house(line, station)
-			var y := RailStation.house_floor(line, station)
-			at = [Vector3(h.y + 2.0, y, side * 2.7), Vector3(h.y - 1.5, y, side * 2.7), Vector3(h.x + 1.0, y, side * 6.0)]
-	at.append(Vector3(37.0, level, side * 6.0))
-	at.append(Vector3(0.0, level, side * 5.2))
-	for q in at:
-		out.append(p.at(q.x, q.y, q.z))
+	out.assign(Array(RailStation.way_up(line, station, side)))
+	out.append(line.at(line.station_at[station], side * 5.2) + Vector3.UP * RailStation.LEVEL)
 	return out
 
 
@@ -127,19 +106,31 @@ static func _somebody(t: SceneTree, at: Vector3) -> Player:
 
 
 ## Somebody runs up to every platform, and somebody else down from it.
-static func _stairs(t: SceneTree, line: RailLine) -> void:
+static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) -> void:
 	var space: PhysicsDirectSpaceState3D = t.world.get_world_3d().direct_space_state
 	var all: Array[Walker] = []
+	var close := []
 	for i in line.stations.size():
 		if line.station_open[i] == 0:
 			continue
 		for side: float in [-1.0, 1.0]:
 			var up := way_up(line, i, side)
-			# The street is where it is.
-			var ray := PhysicsRayQueryParameters3D.create(up[0] + Vector3.UP * 1.2, up[0] + Vector3.DOWN * 4.0, Layers.WORLD)
-			var hit := space.intersect_ray(ray)
-			if not hit.is_empty():
-				up[0] = hit.position
+			# The street is where it is, and so is the way that people take there from the stairs.
+			var ahead := RailStation.street(line, i, side)
+			for k in range(ahead.size() - 1, -1, -1):
+				up.push_front(ahead[k])
+				for one in things:
+					var p := Vector2(one.x, one.y)
+					var off := Geometry2D.get_closest_point_to_segment(p, Vector2(up[0].x, up[0].z), Vector2(up[1].x, up[1].z)).distance_to(p)
+					if off < one.z:
+						close.append("%s %d: %.1f m from point %d" % [line.stations[i], side, off, k])
+			for k in range(ahead.size(), -1, -1):
+				if k < ahead.size():
+					up[k].y = up[k + 1].y
+				var ray := PhysicsRayQueryParameters3D.create(up[k] + Vector3.UP * 1.2, up[k] + Vector3.DOWN * 4.0, Layers.WORLD)
+				var hit := space.intersect_ray(ray)
+				if not hit.is_empty():
+					up[k] = hit.position
 			for back in 2:
 				var w := Walker.new()
 				w.points = up.duplicate()
@@ -176,6 +167,7 @@ static func _stairs(t: SceneTree, line: RailLine) -> void:
 		await t.physics_frame
 	for w in all:
 		w.player.queue_free()
+	t.check(close.is_empty(), "nothing stands on the ways to the street %s" % [close])
 	t.check(all.size() == 48 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
 
 

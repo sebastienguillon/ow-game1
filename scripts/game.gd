@@ -36,6 +36,7 @@ var guests: CafeGuests                 ## Only in Paris.
 var zoo: ZooAnimals                    ## The same.
 var trains: Trains                     ## The same.
 var ride: TrainRide                    ## The same: gets the player into them and out.
+var passengers: Passengers             ## The same: everybody else who takes them.
 var player: Player
 var rig: CameraRig
 var hud: Hud
@@ -193,6 +194,11 @@ func _ready() -> void:
 		ride.rig = rig
 		add_child(ride)
 		rig.beside = ride
+		passengers = Passengers.new(trains, peds, guests)
+		passengers.ride = ride
+		passengers.camera = rig.camera
+		ride.passengers = passengers
+		add_child(passengers)
 	city_sounds = CitySounds.new()
 	city_sounds.name = "CitySounds"
 	city_sounds.camera = rig.camera
@@ -217,6 +223,7 @@ func _ready() -> void:
 	city_sounds.player = player
 	if ride != null:
 		ride.player = player
+		passengers.player = player
 	boarding = Boarding.new()
 	boarding.name = "Boarding"
 	boarding.game = self
@@ -839,6 +846,8 @@ func _jump(to: Vector3, arrive: Callable) -> void:
 		guests.look_around(100000)
 		_pending_arr = ParisDistricts.at(to)      # say so at once
 		_pending_arr_time = 1.0
+	if passengers != null:
+		passengers.settle()
 	if not await ticket.let_see(0):
 		return
 	get_tree().paused = false
@@ -864,7 +873,8 @@ func skip_ahead() -> void:
 		var wait: float = next["wait"] - 4.0      # it still rolls
 		await _jump(line.at(line.where(next["direction"], next["at"] - 4.0), line.track(next["direction"])), func() -> void:
 			trains.skip(wait)
-			ride.catch_up())
+			ride.catch_up()
+			passengers.skipped())
 	elif ride.platform.x >= 0:
 		var next := trains.next_at(ride.platform_line, ride.platform.x, ride.platform.y)
 		if next[0] == null or next[1] < 8.0:
@@ -874,6 +884,7 @@ func skip_ahead() -> void:
 		_stamp_ticket(tod.hour, player.global_position, Vector2.INF, ride.platform_line.stations[ride.platform.x])
 		ticket.next(1.0)
 		trains.skip(next[1] - 6.0)
+		passengers.skipped()
 		if not await ticket.let_see(0):
 			return
 		ticket.leave()

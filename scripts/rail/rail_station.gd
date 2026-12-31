@@ -70,6 +70,16 @@ const PLAN := {
 	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true],
 }
 
+## From the foot of the stairs people have no footpath: it lies on the strip in the middle of the boulevard. These are their ways from there (x and z of RailPen, z towards their own side of the station if the stairs are
+## there twice). With `true` the way leads to the end of a crosswalk, where the crowd takes them over. Elsewhere there is none that one gets to without stepping in front of the cars: the way goes on below the viaduct, and
+## Passengers lets people come and go there where nobody sees it.
+const STREET := {
+	"Bir-Hakeim": [true, Vector2(61.2, -5.5), Vector2(61.2, -8.6), Vector2(62.5, -9.6)], "La Motte-Picquet-Grenelle": [true, Vector2(66.4, -10.1)], "Cambronne": [true, Vector2(25.0, 7.9)],
+	"Sèvres-Lecourbe": [true, Vector2(64.5, 3.5), Vector2(56.0, 5.0), Vector2(20.0, 5.2), Vector2(10.2, 8.4)], "Saint-Jacques": [true, Vector2(60.4, 7.5), Vector2(58.4, 9.3), Vector2(53.8, 10.2), Vector2(51.6, 10.2), Vector2(48.6, 8.7)],
+	"Dupleix": [false, Vector2(108.0, 0.0)], "Glacière": [false, Vector2(-8.0, 0.0)], "Corvisart": [false, Vector2(104.0, 5.5)], "Nationale": [false, Vector2(62.5, 3.5), Vector2(56.0, 4.6), Vector2(14.0, 4.6)],
+	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
+}
+
 static var _material: ShaderMaterial
 
 
@@ -727,6 +737,70 @@ static func _bench(p: RailPen, mb: MeshBuilder, side: float, m: float) -> void:
 		p.box(mb, side, x - 0.02, x + 0.02, INSIDE - 0.68, INSIDE - 0.18, LEVEL + 0.36, LEVEL + 0.42, DARK, plain, RailPen.BELOW | RailPen.NEAR | RailPen.ENDS)
 		for z: float in [0.64, 0.24]:
 			p.box(mb, side, x - 0.02, x + 0.02, INSIDE - z - 0.02, INSIDE - z + 0.02, LEVEL, LEVEL + 0.38, DARK, plain, RailPen.SIDES | RailPen.ENDS)
+
+
+## On foot from the street to the end of a platform, in the city: `side` is 1 for the one on the left of the line and -1 for the one on the right. Every flight of stairs is one straight piece of it.
+static func way_up(line: RailLine, station: int, side: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if not has(line, station):
+		# Passy: in by the door in the wall, from the stairs of Rue de l'Alboni.
+		var bay := PassyStation.bays(line)[PassyStation.DOOR]
+		for z: float in [9.4, 6.0]:
+			out.append(line.at((bay.x + bay.y) * 0.5, side * z) + Vector3.UP * LEVEL)
+		return out
+	var p := pen(line, station, Vector3.ZERO)
+	var plan: Array = PLAN[line.stations[station]]
+	var a := HALL_AT
+	var at: Array[Vector3] = []
+	match plan[0]:
+		HALL:
+			var f := foot(line, station, 0)
+			if plan[2]:
+				at = [Vector3(f.x - 2.0, f.y, 0.0), Vector3(f.x, f.y, 0.0), Vector3(a, FLOOR, 0.0), Vector3(a + 1.245, FLOOR, 0.0), Vector3(a + 1.245, FLOOR, side * 4.4)]
+			else:
+				at = [Vector3(f.x + 2.0, f.y, 0.0), Vector3(f.x, f.y, 0.0), Vector3(a + HALL_LONG, FLOOR, 0.0), Vector3(a + 5.4, FLOOR, 0.0), Vector3(a + 3.4, FLOOR, side * 3.925), Vector3(a + 0.8, FLOOR, side * 3.925)]
+			at.append(Vector3(a + 0.6, FLOOR, side * 6.0))
+			at.append(Vector3(a, FLOOR, side * 6.0))
+		STEPS:
+			var f := foot(line, station, int(side))
+			at = [Vector3(f.x + 2.0, f.y, side * 6.0), Vector3(f.x, f.y, side * 6.0)]
+		HOUSE:
+			var h := house(line, station)
+			var y := house_floor(line, station)
+			at = [Vector3(h.y + 2.0, y, side * 2.7), Vector3(h.y - 1.5, y, side * 2.7), Vector3(h.x + 1.0, y, side * 6.0), Vector3(h.x, y, side * 6.0)]
+	at.append(Vector3(LONG, LEVEL, side * 6.0))
+	at.append(Vector3(LONG - 1.0, LEVEL, side * 6.0))
+	for q in at:
+		out.append(p.at(q.x, q.y, q.z))
+	return out
+
+
+## The way from the street to the foot of those stairs (see STREET), on the plan: it has no heights. Empty where they end on a sidewalk.
+static func street(line: RailLine, station: int, side: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if not has(line, station):
+		return out
+	var p := pen(line, station, Vector3.ZERO)
+	var plan: Array = PLAN[line.stations[station]]
+	var from := Vector2.ZERO
+	match plan[0]:
+		HALL:
+			from = Vector2(foot(line, station, 0).x + (-2.0 if plan[2] else 2.0), 0.0)
+		STEPS:
+			from = Vector2(foot(line, station, int(side)).x + 2.0, 6.0)
+		HOUSE:
+			from = Vector2(house(line, station).y + 2.0, 2.7)
+	var twice := side if plan[0] != HALL else 1.0
+	for q: Vector2 in (STREET[line.stations[station]] as Array).slice(1):
+		var pieces_ := ceili(from.distance_to(q) / 6.0)
+		for k in range(1, pieces_ + 1):
+			var at := from.lerp(q, float(k) / pieces_)
+			out.append(p.at(at.x, 0.0, at.y * twice))
+		from = q
+	for k in out.size():
+		out[k].y = 0.0
+	out.reverse()
+	return out
 
 
 ## Where people sit: x and z of the seats in a station, and the side they look to.
