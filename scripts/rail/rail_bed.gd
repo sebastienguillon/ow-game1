@@ -112,6 +112,14 @@ static func lay(lines: Array[RailLine]) -> void:
 			_list(_rooms, key, box)
 
 
+## Whether a place on the street, with so much room around it, lies clear of the stations and their stairs.
+static func is_clear(p: Vector3, room: float) -> bool:
+	for box: RailRoom.Box in _rooms.get(City.chunk_of(p), []):
+		if box.has(p.x, p.z, room):
+			return false
+	return true
+
+
 ## Pieces that end where a cutting does. Its floor would begin up to 2 m too late otherwise, with nothing at all below one's feet.
 static func _parted(line: RailLine, pieces: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()

@@ -2867,7 +2867,7 @@ func _test_paris_map() -> void:
 	var reach := {"masts": 0, "in": []}
 	var barred := {}
 	var marks := {"planks": 0, "wrong": []}
-	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "walked": [], "things": [], "walls": []}
+	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "fast": [], "walked": [], "things": [], "walls": []}
 	PhoneBooths.open()
 	for k: Vector2i in map._keys:
 		var data := ParisMap.read_chunk(k)
@@ -3028,6 +3028,18 @@ func _look_at_booths(map: ParisMap, k: Vector2i, data: Dictionary, near: Diction
 			if gap < 1.9:
 				found["lanes"].append([q.round(), snappedf(gap, 0.01)])
 				break
+		# As beside_fast() in phones.py: nobody gets to the edge of the ring road, a slip road or a motorway on foot. A street above or below such a road is another matter.
+		var beside: Array[float] = [INF, INF]
+		var lanes := map.roads.lanes_near(p, 25.0)
+		if Array(lanes).any(func(l: int) -> bool: return map.roads.lane_fast[l] > 0):
+			for l in lanes:
+				var kind := int(map.roads.lane_fast[l] > 0)
+				for i in range(map.roads.lane_at[l], map.roads.lane_at[l + 1] - 1):
+					var on := Geometry3D.get_closest_point_to_segment(p, map.roads.lane_points[i], map.roads.lane_points[i + 1])
+					if absf(on.y - p.y) < 2.5:
+						beside[kind] = minf(beside[kind], Vector2(on.x, on.z).distance_to(q))
+			if beside[1] < minf(beside[0] - 1.0, 25.0):
+				found["fast"].append([q.round(), snappedf(beside[1], 0.1)])
 		if _on_path(map, near, q, 0.9):
 			found["walked"].append(q.round())
 		for t in range(0, trees.size(), ParisChunks.TREE):
@@ -3051,6 +3063,7 @@ func _check_booths(map: ParisMap, found: Dictionary) -> void:
 	check(n > 3000 and n < InstanceBatch.DENSE_LIMIT and found["seen"] == n, "%d telephone booths, all of them on the map (%d)" % [n, found["seen"]])
 	check(found["off"].is_empty(), "their feet stand on the ground (wrong: %s)" % str(found["off"]).left(200))
 	check(found["lanes"].is_empty(), "nobody drives into one (wrong: %s)" % str(found["lanes"]).left(200))
+	check(found["fast"].is_empty(), "none stands beside the ring road, a slip road or a motorway, where nobody can walk (%d wrong: %s)" % [found["fast"].size(), str(found["fast"]).left(200)])
 	check(found["walked"].is_empty(), "nobody walks into one (wrong: %s)" % str(found["walked"]).left(200))
 	check(found["things"].is_empty(), "no tree, lamp or bench stands in one (wrong: %s)" % str(found["things"]).left(200))
 	check(found["bare"] > 300 and found["walls"].is_empty(), "and none is in a house (%d looked at, wrong: %s)" % [found["bare"], str(found["walls"]).left(200)])
@@ -3064,6 +3077,14 @@ func _check_booths(map: ParisMap, found: Dictionary) -> void:
 		for b in PhoneBooths.around(s, 1.3) if PhoneBooths._cells.has(PhoneBooths._cell(s.x, s.z)) else PackedInt32Array():
 			parked += 1
 	check(parked == 0, "and no car is parked in one (%d)" % parked)
+	var walled := []
+	for box in RailRoom.boxes(RailBed.lines()):
+		var middle := box.from + box.way * box.long * 0.5
+		for b in PhoneBooths.around(Vector3(middle.x, 0.0, middle.y), box.long * 0.5 + box.half + 1.0):
+			var p := PhoneBooths.place_of(b)
+			if box.has(p.x, p.z, PhoneModel.HALF):
+				walled.append(p.round())
+	check(walled.is_empty(), "none stands in a métro station or on its stairs (wrong: %s)" % str(walled))
 	# Measured in "Le Père Noël est une ordure": between avenue Montaigne and its side lane, 3.7 m along from the corner of the hoarding and 10.55 m out from it.
 	var film := PhoneBooths.around(Vector3(PhoneBooths.FILM.x, 0.0, PhoneBooths.FILM.y), 0.05)
 	check(film.size() == 1, "the booth of the film stands on avenue Montaigne")
