@@ -341,6 +341,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 	var joined := 0
 	var ways := 0
 	var longest := 0.0
+	var sways := 0.0                       # how far above or below their path anybody walks (m)
 	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
 	w.peds.clear()
 	for i in line.stations.size():
@@ -386,6 +387,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 				var up: Passengers.Someone = null
 				for x in people._all:
 					up = x if x.state == Passengers.GOES else up
+				up.far = ways % 2 == 0        # who is far from the player looks where they go more seldom
 				if side.below:
 					up.path = up_.points.duplicate()
 					up.path.append(people._spot(side))
@@ -402,10 +404,18 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 							if side.below:
 								w.player.global_position = x.pos + Vector3(0.0, 0.0, 6.0)
 							people._go_on(x, DT, w.player.global_position)
+					if up.state == Passengers.GOES:
+						var a := up.path[up.leg - 1]
+						var b := up.path[up.leg]
+						var flat := Vector2(b.x - a.x, b.z - a.z)
+						var share := clampf(Vector2(up.pos.x - a.x, up.pos.z - a.z).dot(flat) / maxf(flat.length_squared(), 0.0001), 0.0, 1.0)
+						sways = maxf(sways, absf(up.pos.y - lerpf(a.y, b.y, share)))
 				w.player.global_position = from
 				longest = maxf(longest, ticks * DT)
 				if up.state != Passengers.WAITS or absf(up.pos.y - side.middle.y - RailStation.LEVEL) > 0.5:
 					wrong.append("%s: nobody gets to the platform (%d)" % [title, up.state])
+				elif absf(up.pos.y - up.path[-1].y) > 0.02:
+					wrong.append("%s: somebody waits %.2f m above the platform" % [title, up.pos.y - up.path[-1].y])
 				if out.state != Passengers.AWAY or w.peds.alive != alive + (0 if up_.fades else 1):
 					wrong.append("%s: nobody gets to the street (%d, %d more there)" % [title, out.state, w.peds.alive - alive])
 				joined += w.peds.alive - alive
@@ -414,6 +424,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 						people._drop(x)
 	w.peds.clear()
 	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
+	t.check(sways < 0.12, "nobody walks above the steps or sinks into them (at most %.2f m off)" % sways)
 
 
 ## At both ends of the line: everybody gets out at the last station, nobody waits there, the train rolls out of sight before it stops, and comes back empty to the other platform, where others get in.

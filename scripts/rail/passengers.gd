@@ -763,6 +763,7 @@ func _new(look := -1) -> Someone:
 			s.delay = 0.0
 			s.path.clear()
 			s.step = Vector3.ZERO         # or they drift on as whoever had this place before
+			s.far = false
 			s.moving = false
 			_state[s.n] = PedestrianManager.WALKING
 			view.stand_still(s.n)
@@ -1139,10 +1140,11 @@ func _walk(s: Someone, delta: float, from: Vector3) -> void:
 			return
 	else:
 		step /= left
-		var y := move_toward(s.pos.y, lerpf(last.y, to.y, clampf((along + go) / maxf(long, 0.01), 0.0, 1.0)), 3.0 * delta)
-		s.step = Vector3(step.x * go, y - s.pos.y, step.z * go) / delta
-		s.pos += step * go
-		s.pos.y = y
+		# They go on like this until they look again: by then they must be at the height that the path has there. Corrected within one tick, a height went as far beyond in the others, and people stood up to 0.2 m above the platform.
+		var ticks := EVERY * 3 if s.far else EVERY
+		var y := lerpf(last.y, to.y, clampf((along + go * ticks) / maxf(long, 0.01), 0.0, 1.0))
+		s.step = Vector3(step.x * go / delta, clampf((y - s.pos.y) / (delta * ticks), -3.0, 3.0), step.z * go / delta)
+		s.pos += s.step * delta
 		s.heads = atan2(-step.x, -step.z)
 		s.yaw = lerp_angle(s.yaw, s.heads, 0.125)
 	_show(s, s.pace)
@@ -1182,6 +1184,7 @@ func _arrive(s: Someone) -> void:
 	match s.state:
 		GOES:
 			_walks(s, false)
+			s.pos.y = s.path[-1].y
 			if s.side.soon > 25.0 and _rng.randf() < 0.3 and _take_bench(s.side, view.look_of(s.n), s.pos):
 				_drop(s)
 				return
