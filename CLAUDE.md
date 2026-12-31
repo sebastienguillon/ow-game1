@@ -591,6 +591,8 @@ and the holodeck fills the rest.
   The page is full. The next setting needs a second one (the key Suite of the Minitel), or a page of its own for the extras.
 - Flying (`Flight`, stepped by `Vehicle` instead of its wheels) and teleporting (`Game.teleport`) are extras that the finished game may do without: `Settings.flying` and `Settings.teleporting`.
   A flight is silent (the owner's wish): `CarSounds` switches the engine off as long as `Vehicle.flight` is set, and starts it on the way down.
+  It flies like a plane (the owner's request, 2026-12-31): the car goes where its nose points, `Flight.lever` sets the speed (`NOTCHES`, 0 = it hovers), and `Game` gives it `elevator` and `lever`, not `throttle` and `brake_input`. `least` and `most` in `Flight.step` are how fast it may still go down
+  and up with the room that is left (`_in_time`): whatever makes it faster or steeper must leave it time to pull out, and the test `_check_flight` dives at the street at full speed. The camera tilts with the nose (`CameraRig._nose`), as it turns with the car: the player's view counts from there.
   From high up, `Game._set_focus` keeps the focus of traffic and people 60 m above the street, or the city below would empty. So the player's car can be 290 m away from `traffic.focus`:
   whatever puts distant cars to sleep must leave out the `occupied` one. After a jump the camera sees the old place for two more ticks: `teleport` waits before the ticket goes.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in

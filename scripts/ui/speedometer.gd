@@ -1,7 +1,7 @@
 class_name Speedometer
 extends Control
 ## A round speedometer whose scale fits the car: only strokes, numbers and a needle, so that it hides little of the street. High up in the air it shows the height
-## above the street, too. Its strokes are a shader and its numbers never change, so all that moves is a needle that turns: no drawing per frame.
+## above the street, too, and a mark outside of the scale shows the speed that is set there. Its strokes are a shader and its numbers never change, so all that moves is a needle that turns: no drawing per frame.
 
 const SIZE := 196.0
 const RADIUS := SIZE * 0.5
@@ -15,10 +15,12 @@ const EDGE := Color(0.0, 0.0, 0.0, 0.75)       ## Around the numbers, as around 
 var top := 0                        ## Where the scale ends (km/h).
 var shown := 0.0                    ## Where the needle stands (km/h).
 var height := -1                    ## The metres it shows, or -1.
+var set_to := -1.0                  ## Where the mark stands (km/h), or -1: only in the air can one set a speed.
 var _strokes: ShaderMaterial
 var _numbers: Control
 var _height: Label
 var _needle: Node2D
+var _mark: Node2D
 
 
 func _init() -> void:
@@ -57,6 +59,11 @@ func _ready() -> void:
 	_needle.rotation = -SWEEP * 0.5
 	_needle.draw.connect(_draw_needle)
 	add_child(_needle)
+	_mark = Node2D.new()
+	_mark.position = Vector2(RADIUS, RADIUS)
+	_mark.visible = false
+	_mark.draw.connect(_draw_mark)
+	add_child(_mark)
 
 
 ## For a car that reaches `fastest` (km/h): the needle starts at 0.
@@ -90,6 +97,14 @@ func show_height(metres: int) -> void:
 	_height.text = "%d m" % height
 
 
+func show_set(kmh: float) -> void:
+	if kmh == set_to:
+		return
+	set_to = kmh
+	_mark.visible = kmh >= 0.0
+	_mark.rotation = angle_of(kmh)
+
+
 func set_night(night: float) -> void:
 	_numbers.modulate = NUMBERS.lerp(NUMBERS_LIT, night)
 
@@ -117,6 +132,14 @@ func _draw_numbers() -> void:
 func _write(text: String, at: Vector2, width: float, font_size: int) -> void:
 	_numbers.draw_string_outline(Enamel.SIGN, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 5, EDGE)
 	_numbers.draw_string(Enamel.SIGN, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size)
+
+
+## A small arrow at the rim that points at the scale.
+func _draw_mark() -> void:
+	var shape := PackedVector2Array([Vector2(0.0, -89.0), Vector2(-7.5, -101.0), Vector2(7.5, -101.0)])
+	_mark.draw_colored_polygon(shape, NEEDLE)
+	shape.append(shape[0])
+	_mark.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.75), 1.5, true)
 
 
 func _draw_needle() -> void:
