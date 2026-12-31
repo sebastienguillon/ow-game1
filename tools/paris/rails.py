@@ -78,8 +78,9 @@ LINES = {
     # The MP 73: 75 m, on rubber tyres. Its line begins at the Étoile. There and back it takes 70 minutes.
     "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], moved={"Pasteur": 78.0, "Picpus": 12.0}, deep={"Pasteur": 11.6}, 
              ours={"Passy": (-4394.86, -364.67, 48.0, 7.7, ALONG, ALONG), "Bel-Air": (4030.55, 1488.04, 0.0, 8.0, 39.4, 64.6)},
-             # Bel-Air, after BD TOPO's tracks (two of its points are 1.5 m too high there) and the low walls that the street survey has beside them.
-             cuts=[[(3995.00, 1624.90, 17.90), (4006.58, 1581.41, 19.00), (4018.84, 1532.94, 20.20), (4030.55, 1488.04, 20.20), (4042.16, 1442.91, 20.20), (4053.38, 1397.27, 18.53),
+             # Bel-Air, after BD TOPO's tracks. Its measured points have the rails at 21.6 on both sides of the platforms, and so do the photos: the wall towards the street stands on 1 to 2 m of stone. Those at
+             # 20.2 between them are only filled in, as the file says itself (methode_d_acquisition_altimetrique). Before the platforms the slope is as steep as the line has it anywhere.
+             cuts=[[(3995.00, 1624.90, 17.90), (4006.58, 1581.41, 19.66), (4018.84, 1532.94, 21.60), (4030.55, 1488.04, 21.60), (4042.16, 1442.91, 21.45), (4053.38, 1397.27, 19.37),
                     (4076.80, 1306.23, 15.20), (4089.66, 1253.79, 12.70)]]),
 }
 NAMES = {"La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile"}

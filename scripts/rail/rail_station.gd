@@ -299,7 +299,7 @@ static func _platform_roof(p: RailPen, side: float, a: float, b: float, i: int, 
 		var x := a if i == 0 else b
 		for q: Array in [[outer, top], [top, lip]]:
 			for looks: float in [-1.0, 1.0]:
-				p.quad(seen, Vector3(x, lip.y - 0.24, side * q[0].x), Vector3(x, lip.y - 0.24, side * q[1].x), Vector3(x, q[1].y - 0.05, side * q[1].x), Vector3(x, maxf(q[0].y - 0.05, lip.y - 0.24), side * q[0].x),
+				p.quad(seen, Vector3(x, lip.y - 0.24, side * q[0].x), Vector3(x, lip.y - 0.24, side * q[1].x), Vector3(x, q[1].y, side * q[1].x), Vector3(x, maxf(q[0].y, lip.y - 0.24), side * q[0].x),
 					Vector3(looks, 0.0, 0.0), DARK, PAINT)
 
 
@@ -877,7 +877,7 @@ static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out:
 			elif has(line, i) and PLAN[line.stations[i]][0] == WINGS:
 				for side: float in [-1.0, 1.0]:
 					for k in range(0, int(RailTrench.wing(side) - LONG), 8):
-						_lamp_near(p.at(LONG + 4.0 + k, LEVEL + RailTrench.CEILING - 0.2, side * 6.2), 0.14, from, reach, out)
+						_lamp_near(p.at(LONG + 4.0 + k, RailTrench.rel(p, LONG + 4.0 + k, RailTrench.roof(p, side, k == 0)) - 0.2, side * 6.2), 0.14, from, reach, out)
 
 
 static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float, out: Array) -> void:

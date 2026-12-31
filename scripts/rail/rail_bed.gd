@@ -185,6 +185,8 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		var light := RailCut.light(line, (a + b) * 0.5)
 		var wide := line.dug_at((a + b) * 0.5)
 		var half := maxf(HALF, wide) if light == 1.0 else RailCut.HALF
+		if wide > RailCut.HALF + 2.0 and line.in_trench((a + b) * 0.5):
+			half = RailTrench.BED              # the street beside it can lie lower than the rails
 		_strip(mb, line, shift, a, b, -half, half, TOP, TOP, STONES * light, Vector2(ParisLook.GRAVEL, ParisDetail.SURFACE))
 		if wide > 0.0:
 			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)

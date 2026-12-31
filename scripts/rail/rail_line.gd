@@ -262,6 +262,13 @@ func in_station(s: float, reach := 39.5) -> bool:
 	return false
 
 
+func in_trench(s: float) -> bool:
+	for t in trenches:
+		if s > t.x and s < t.y:
+			return true
+	return false
+
+
 ## The piece in the open air that a train is in if its middle is at `s`, or -1. A train sticks out of a tunnel by half its length.
 func open_at(s: float) -> int:
 	var half := train_long * 0.5 + 2.0
