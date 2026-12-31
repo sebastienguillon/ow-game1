@@ -37,10 +37,10 @@ Use these base-weight bands when classifying existing and newly added cars:
 | `utility` | Delivery vans, commercial & tradesman vehicles | `0.40 – 0.70` (`0.10 – 0.15` for a fleet like the post or the police) | Peugeot J7, Citroën H Van, Renault Estafette, Renault 4 F4, police cars |
 | `executive` | Upscale German, Swedish, and French luxury saloons | `0.25 – 0.50` | Mercedes-Benz 230 E (W123), Saab 99 GL, BMW 320 (E21), BMW 5 Series, Peugeot 604, Renault 25 |
 | `sports` | Period sports coupés, GTs, and hot hatches | `0.15 – 0.35` (`0.06` for one built in small numbers, like the Manta GT/E) | Renault 17 TS, Opel Manta A GT/E, Alpine A310, VW Golf GTI, Alfa Romeo GTV, Porsche 924/944 |
-| `luxury` | Prestige saloons, chauffeur cars, rare imports | `0.10 – 0.22` (`0.01` for an American car, `0.02` for a Rolls-Royce) | Lincoln Town Car, Mercedes S-Class (W126), Jaguar XJ, Rolls-Royce Silver Spirit |
-| `exotic` | Rare supercars and grand tourers | `0.03 – 0.09` | Ferrari 308 GTS, Aston Martin V8 Vantage, Porsche 911 Turbo, Lamborghini Countach, Maserati Merak |
+| `luxury` | Prestige saloons, chauffeur cars, rare imports | `0.10 – 0.22` (`0.01` for an American car or a Rolls-Royce Camargue, `0.02` for a Corniche) | Lincoln Town Car, Mercedes S-Class (W126), Jaguar XJ, Rolls-Royce Silver Spirit |
+| `exotic` | Rare supercars and grand tourers | `0.03 – 0.09` | Ferrari 308 GTS, Aston Martin V8 Vantage, Porsche 911 Turbo, Lamborghini Countach, Ferrari Testarossa |
 | `taxi` | Taxis of Paris. They work, so none is parked | `0.10 – 0.30` | Peugeot 504, Peugeot 505, Mercedes W123, later perhaps a Renault 20 or a Citroën CX |
-| `rescue` | Fire engines, later perhaps ambulances. They wait in their stations, so none is parked. The same everywhere | `0.05` | Renault JN 90 FPTL |
+| `rescue` | Fire engines, later perhaps ambulances. They wait in their stations, so none is parked. The same everywhere | `0.02 – 0.05` | Renault JN 90 FPTL, Berliet 770 KB ladder truck (as long as a bus, so it starts only on lanes where one fits) |
 | `bus` | City buses. Never drawn from these tables: see [Buses](#5-buses) | any | SAVIEM SC 10, Renault PR 180 |
 
 ---
@@ -142,6 +142,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `manta` | Opel Manta A GT/E | `sports` | 0.06 | 0.8% | 0.4% | 0.2% |
 | `landau` | Lincoln Town Car | `luxury` | 0.01 | 0.2% | — | — |
 | `corniche` | Rolls-Royce Corniche | `luxury` | 0.02 | 0.4% | 0.1% | 0.03% |
+| `camargue` | Rolls-Royce Camargue | `luxury` | 0.01 | 0.2% | 0.05% | 0.01% |
 | `w116` | Mercedes-Benz 450 SEL 6.9 | `luxury` | 0.03 | 0.6% | 0.1% | 0.04% |
 | `mulsanne` | Bentley Mulsanne | `luxury` | 0.015 | 0.3% | 0.1% | 0.02% |
 | `targa` | Ferrari 308 GTS Quattrovalvole | `exotic` | 0.025 | 0.7% | 0.1% | 0.02% |
@@ -150,6 +151,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `porsche911` | Porsche 911 SC Targa | `exotic` | 0.025 | 0.7% | 0.1% | 0.02% |
 | `porsche911_open` | Porsche 911 SC Targa without its roof | `exotic` | 0.025 | 0.7% | 0.1% | 0.02% |
 | `countach` | Lamborghini Countach 5000 S | `exotic` | 0.02 | 0.6% | 0.1% | — |
+| `testarossa` | Ferrari Testarossa | `exotic` | 0.02 | 0.6% | 0.1% | — |
 | `f275` | Ferrari 275 GTB | `exotic` | 0.01 | 0.3% | 0.04% | — |
 | `peugeot504_taxi` | Peugeot 504 GLD Taxi | `taxi` | 0.24 | 2.0% | 1.8% | 1.0% |
 | `peugeot505_taxi` | Peugeot 505 GRD Taxi | `taxi` | 0.28 | 2.3% | 2.1% | 1.2% |
@@ -157,6 +159,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `peugeot505_taxi` | Peugeot 505 GRD Taxi | `taxi` | 0.28 | 2.3% | 2.1% | 1.2% |
 | `w123_taxi` | Mercedes-Benz 240 D Taxi | `taxi` | 0.14 | 1.2% | 1.1% | 0.6% |
 | `jn90` | Renault JN 90 FPTL | `rescue` | 0.05 | 0.3% | 0.3% | 0.3% |
+| `berliet770` | Berliet 770 KB EPA | `rescue` | 0.02 | 0.1% | 0.1% | 0.1% |
 
 Combined `executive + sports + luxury + exotic` share: **~30.5%** in affluent arrondissements, **~10.9%** in historic central quarters, and **~4.1%** in popular districts.
 

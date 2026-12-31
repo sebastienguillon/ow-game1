@@ -40,7 +40,7 @@ SERIES = {
     "peugeot505": "C", "talbot1308": "C", "j9": "C",
     "e21": "D", "ritmo": "D", "saab99": "D", "volvo245": "D", "w123": "D",
     "porsche911": "E", "porsche911_open": "E", "renault30": "E",
-    "targa": "F", "targa_open": "F", "corniche": "F", "w116": "F", "mulsanne": "F", "f275": "N", "countach": "F",
+    "targa": "F", "targa_open": "F", "corniche": "F", "w116": "F", "mulsanne": "F", "f275": "N", "countach": "F", "testarossa": "F", "camargue": "F",
     "rolltop": "H", "cinquecento": "H", "renault4_f4": "H",
     "renault5": "J", "renault12": "J", "alfasud": "J", "beetle": "J", "gs": "J", "simca1100": "J", "estafette": "J",
     "coupe": "K", "w115": "K", "j7": "K", "typeh": "K",
@@ -50,7 +50,7 @@ SERIES = {
     # Taxis paid no tax.
     "peugeot504_taxi": "G", "peugeot505_taxi": "G", "w123_taxi": "G"}
 # Buses paid none either, the Lincoln wears American plates, and nobody says whether the State, the post and the fire brigade had stickers on theirs.
-NONE = ("sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90")
+NONE = ("sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90", "berliet770")
 
 LETTERS = "ABCDEFGHJKLMN"       # their cells in the picture, row by row; the next one is the back
 CELLS = 4                       # per row and per column

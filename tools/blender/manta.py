@@ -467,7 +467,7 @@ def plate(centre, back):
 
 def bumpers(parts):
     parts += [bumper(True), bumper(False)]
-    parts += plate(Vector((0, 1.985, .3560)), False) + plate(Vector((0, panel(0, .70, 0).y - .0120, .7050)), True)
+    parts += straps(parts, (0, 1.985, .3560)) + plate(Vector((0, 1.985, .3560)), False) + plate(Vector((0, panel(0, .70, 0).y - .0120, .7050)), True)
     # Amber signals under the front bumper, in black trays.
     right = []
     for u0, u1, v0, v1, d0, d1, m in ((.470, .646, .3850, .4370, -.030, .0060, TIRE), (.476, .640, .3910, .4330, 0, .0150, AMBER)):
@@ -489,7 +489,7 @@ def bumpers(parts):
     # Two plate lights sit on the rear bumper.
     for x in (-.132, .132):
         parts.append(box((x, -2.262 + .075 * x * x, .6210), (.056, .046, .022), CHROME, .007, 2, taper=(.90, .70)))
-    parts.append(tube([(-.30, -1.55, .285), (-.300, -1.90, .305), (-.285, -2.060, .318), (-.285, -2.185, .316)], .0210, STEEL, 12))
+    parts.append(tube([(-.30, -1.42, .380), (-.30, -1.55, .285), (-.300, -1.90, .305), (-.285, -2.060, .318), (-.285, -2.185, .316)], .0210, STEEL, 12))
     parts.append(turned([(0, .0180), (.002, 0)], 12, CABIN, (-.285, -2.1856, .316), (0, -1, 0)))
 
 

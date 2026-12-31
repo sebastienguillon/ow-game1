@@ -42,12 +42,15 @@ const POOL := {
 	"jn90": 1,
 	"manta": 1,
 	"countach": 1,
+	"testarossa": 1,
+	"camargue": 1,
 	"renault20": 1,
 	"renault30": 1,
 	"rancho": 1,
 	"w116": 1,
 	"mulsanne": 1,
 	"f275": 1,
+	"berliet770": 1,
 }
 const WITH_PASSENGER := 0.6    ## So many of the taxis have one.
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).

@@ -123,7 +123,7 @@ paint|Coral|9510442|9f6759|M|April 1981|2||
 paint|Redwood|9510443|79504c|M|April 1981|2||
 paint|Oyster Light and Oyster Dark|9510438 / 9510439|b09a87|M|1983 (US delivery)|8|Factory two-tone scheme documented on a US car. Keep the upper and lower body finishes together.|upper_body:b09a87,lower_body:605240
 
-vehicle|Berliet 770 KB ladder truck||BSPP EPA 37, Metz ladder|Service livery
+vehicle|Berliet 770 KB ladder truck|berliet770|BSPP EPA 37, Metz ladder|Service livery
 photo|1983 Berliet 770 KB FPT Plabennec - front chassis reference not ladder.jpg|The photograph shows a red cab. The Paris photographs in this folder are monochrome and predate this vehicle.
 notes|Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related vehicles. Precise markings remain uncertain.
 source|Charge Utile · BSPP Nativité, EPA 37 and FPTL 92|https://charge-utile.fr/premium/la-caserne-nativite-partie-2/
@@ -472,7 +472,7 @@ paint|Marrone Dino|106-M-73|79513b|M|1977–1981|1|Documented for the earlier 30
 paint|Oro Chiaro|106-Y-137|b7a174|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
 paint|Rosso Rubino|106-R-83|802a35|M|1977–1981|1|Documented for the earlier 308 GTS and GTSi only.|
 
-vehicle|Ferrari Testarossa||1984 · European Type F110 coupé · single high mirror and central-nut wheels|Undated model paint chart, dated Ferrari ranges and Paris show cars
+vehicle|Ferrari Testarossa|testarossa|1984 · European Type F110 coupé · single high mirror and central-nut wheels|Undated model paint chart, dated Ferrari ranges and Paris show cars
 photo|1985 Ferrari Testarossa Paris 61337 - front-left three-quarter - RM Sothebys.webp|Paris-delivered chassis 61337 in Rosso Corsa over beige and brown, in the form shown in 1984. The photograph shows the single high mirror, the yellow lamp units of French cars, the small round repeater and the central-nut wheels.
 notes|The reference is the European coupé presented in Paris in October 1984. It has one mirror halfway up the left windscreen pillar, star-shaped five-spoke wheels with a central nut, five body-coloured strakes across each side intake, five black slats in front of the tail lamps, a slim painted rear bumper and small round repeaters behind the front wheels. The show and press cars still wore rectangular repeaters. Cars for France had yellow lamp units behind clear glass, others white ones. Two low mirrors followed in 1986 and five-bolt wheels in 1988. American cars have black rear bumper blocks and large square side lamps. The registry lists 4,485 × 1,976 × 1,130 mm, a 2,550 mm wheelbase, tracks of 1,518 and 1,660 mm and 1,506 kg dry. The 4,943 cc flat twelve gives 390 hp at 6,300 rpm, with five gears, 0–100 km/h in 5.8 s and 290 km/h. Michelin TRX tyres measure 240/45 in front and 280/45 behind, both VR 415. The Lido presentation of 2 October 1984 and the motor show brought 37 orders. About 110 cars were built that year. The earliest dated delivery by Pozzi in Levallois found so far is from June 1985, so in the Paris of 1984 this is a show or dealer's car. The paint chart has no dates. The same Glasurit codes are documented for the 308 by 1984 and for the 400i from 1984, which gives the evidence year. Only Rosso Corsa was found on cars of 1984. Its share in the game would follow the 308: 85%, and no other red. The swatches repeat those of the 308. Silver takes the darker shade that the 308 received in 1984. Marrone is an estimate. Cabins are usually beige or cream leather with a brown or black dashboard. The Florence car is all black.
 source|Automotive Masterpieces · Pininfarina show car 53285, Paris 1984, Rosso Corsa FER 300/6|https://automotivemasterpieces.com/cars/AU-34567
@@ -488,6 +488,11 @@ source|RM Sotheby's · chassis 61337, delivered by Pozzi in December 1985|https:
 source|RM Sotheby's · chassis 61337, closer photos and cabin|https://rmsothebys.com/auctions/pa22/lots/r0052-1986-ferrari-testarossa-monospecchio/
 source|SpeedHolics · nineteenth car, built in 1984, delivered in Florence in January 1985|https://www.speedholics.com/offerings/1984-ferrari-testarossa-monodado-monospecchio
 source|Ferrari · presentation of the Testarossa in 1984|https://www.ferrari.com/en-EN/history/moments/1984/masterpiece-of-style
+share|d8231d|85
+share|1d1f20|4
+share|aaafb5|3
+share|edece5|2
+share|f5cb1f|2
 paint|Rosso Corsa|FER300/6|d8231d|S|1984 (Paris show cars)|1||
 paint|Bianco|FER100|edece5|S|1984 (Ferrari range)|2||
 paint|Giallo|FER102|f5cb1f|S|1984 (Ferrari range)|2||
@@ -1547,9 +1552,9 @@ paint|Topaze|157|b68e5b|M|1981|1|The model in the game is a van with the plate o
 paint|Fjord|928|749799|M|1981|1|The model in the game is a van with the plate of 1982 on its bonnet|
 paint|Bleu|423|5598b5|S|1983|1||
 
-vehicle|Rolls-Royce Camargue||1984 · late-series Pininfarina two-door coupé · left-hand drive|Factory history, dated customer finishes and European comparison
+vehicle|Rolls-Royce Camargue|camargue|1984 · late-series Pininfarina two-door coupé · left-hand drive|Factory history, dated customer finishes and European comparison
 photo|1984 Rolls-Royce Camargue US - front-left three-quarter - Bonhams.jpg|Chassis 07951 is a 1984 US delivery in Tudor Red with a Stone Everflex roof. The folder also includes a 1983 continental LHD example for lamp and bumper comparison.
-notes|The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
+notes|The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. Richmond Blue, Silver Chalice and Crown Gold are the first paints of cars from 1975 to 1979, which look the same from outside; Richmond Blue was sold in France. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
 source|Rolls-Royce Motor Cars · Camargue design, coachwork and powertrain|https://newsroom.rolls-roycemotorcars.com/models-of-the-marque---the-1970s-the-rolls-royce-camargue/
 source|Bonhams · 1984 US-delivered chassis 07951 photo gallery|https://cars.bonhams.com/auction/27959/lot/138/1984-rolls-royce-camargue-coupe-chassis-no-scayj42a0ecx07951-engine-no-07951/
 source|De Mascotte · Tudor Red and Stone Everflex on chassis 07951|https://www.demascotte.nl/afbeeldingen/rolls-royce-camargue-1984/
@@ -1561,8 +1566,15 @@ source|Bonhams · 1984 California delivery, factory records for Acrylic White an
 source|Rolls-Royce Owners' Club of Australia · post-war paint codes|https://rrtechnical.info/miscellaneous/PaintCodes.pdf
 source|Hans-Werner TA · late-series Camargue wheelbase|https://www.hwta.de/de/24%2Cinnovative-generation/108%2Ccamargue.html
 source|Car & Classic · late Camargue delivered in 1984, Swiss LHD example|https://www.carandclassic.com/l/C1842489
-paint|Ocean Blue|9510429|718ba5|M|1982 (Belgium)|5|1982 continental delivery. Availability for a 1984 order is unverified.|
-paint|Paprika Acrylic|9510460|9d5348|M|1981 order, 1982 delivery|6|Earlier late-series order. Availability for a 1984 order is unverified.|
+source|RM Sotheby's · chassis JRX 20784, delivered through Franco-Britannic Autos, original Richmond Blue|https://rmsothebys.com/auctions/jg21/lots/r0072-1976-rollsroyce-camargue
+source|Bonhams through The Classic Valuer · 1979 car in Silver Chalice, factory records|https://www.theclassicvaluer.com/vehicle-details/bonhams-2025-01-25-rolls-royce-camargue-84147c
+source|Aguttes · chassis JRX 23260, ordered in May 1975 for Switzerland, original Crown Gold|https://www.aguttes.com/en/lot/111255/14499581-1976-rolls-royce-camargue-commandee-neuve-par-sa-majeste
+paint|Ocean Blue|9510429|718ba5|M|1982 (Belgium)|5||
+paint|Ebony|9510458|151517|S|1983 (Monaco)|4||
+paint|Richmond Blue||1e2840|U|1976 (France)|12||
+paint|Silver Chalice|9510037|b4b1aa|M|1979 (US delivery)|13||
+paint|Crown Gold||a68c5e|M|1975 order (Switzerland)|14||
+paint|Paprika Acrylic|9510460|9d5348|M|1981 order, 1982 delivery|6||
 paint|Tudor Red Acrylic with Stone Everflex|9510453|742e3a|S|1984 (US delivery)|3|US customer scheme with a separate Stone Everflex roof.|roof:a59c8b
 paint|Acrylic White with Tan Everflex|9510235|e9e6dc|S|1984 (US delivery)|8|US customer scheme with a Tan Everflex roof and Double Tan fine lines.|roof:a58a70
 paint|Acrylic Cobalt Blue with Blue Everflex|9510459|285287|M|August 1984 (UK order)|7|UK order with a Blue Everflex roof. Registered in 1985.|roof:344c63

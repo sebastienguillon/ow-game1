@@ -14,7 +14,7 @@ The counts include all documented options, even those excluded from the current 
 | [Aston Martin V8](#aston-martin-v8) | V8 Vantage · Oscar India | `v8gt` | 6 | 4 |
 | [Audi 80 (B2)](#audi-80-b2) | 1983 model year · GL 1.6 four-door saloon, before the facelift | `audi80` | 17 | 10 |
 | [Bentley Mulsanne](#bentley-mulsanne) | 1981–1984 · first-generation SZ standard-wheelbase European four-door saloon · naturally aspirated | `mulsanne` | 21 | 20 |
-| [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | Future | 1 | 0 |
+| [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | `berliet770` | 1 | 1 |
 | [BMW 3 Series E21](#bmw-3-series-e21) | 320 two-door · 1980–83 | `e21` | 33 | 18 |
 | [Citroën 2CV](#citroën-2cv) | 2CV4 / 2CV6 · rolltop inspiration | `rolltop` | 34 | 27 |
 | [Citroën Belphégor](#citroën-belphégor) | 350–850 N · commercial cab | Future | 7 | 0 |
@@ -25,7 +25,7 @@ The counts include all documented options, even those excluded from the current 
 | [Citroën Visa](#citroën-visa) | 1979–1984 | Future | 29 | 0 |
 | [Ferrari 275 GTB](#ferrari-275-gtb) | 1965 · Series I short-nose road berlinetta · two-cam | `f275` | 9 | 7 |
 | [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa`, `targa_open` | 44 | 17 |
-| [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | Future | 18 | 0 |
+| [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | `testarossa` | 18 | 17 |
 | [Fiat 500](#fiat-500) | Nuova 500 L · 1968–72 | `cinquecento` | 15 | 14 |
 | [Fiat Ritmo Abarth (130 TC)](#fiat-ritmo-abarth-130-tc) | 1983–1984 · early three-door 130 TC | `ritmo` | 6 | 6 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
@@ -64,7 +64,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault Supercinq](#renault-supercinq) | Three-door · October 1984 launch | Future | 11 | 0 |
 | [SOS Dépannage breakdown van](#sos-dépannage-breakdown-van) | Renault Trafic T1000, SOS Dépannage, Paris | `trafic_sos` | 1 | 1 |
 | [Renault Trafic I](#renault-trafic-i) | Phase 1 · utility van | `trafic` | 10 | 6 |
-| [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | Future | 5 | 0 |
+| [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | `camargue` | 9 | 6 |
 | [Rolls-Royce Corniche](#rolls-royce-corniche) | Fixed-head and drophead, original deliveries | `corniche` | 6 | 5 |
 | [Saab 99](#saab-99) | 99 GL · 1982–84 | `saab99` | 39 | 20 |
 | [SAVIEM SC 10](#saviem-sc-10) | RATP standard and restyled models | `sc10` | 2 | 1 |
@@ -245,13 +245,13 @@ The European standard-wheelbase car measures 5,309 × 1,887 × 1,485 mm with a r
 
 ## Berliet 770 KB ladder truck
 
-**Future vehicle** · BSPP EPA 37, Metz ladder · Service livery
+**Preset `berliet770`** · BSPP EPA 37, Metz ladder · Service livery
 
 Paris took delivery of the 770 KB ladder in 1980. Red is estimated from related vehicles. Precise markings remain uncertain.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rouge incendie | — | `#b82c27` | fleet livery | 1980 · 1 | Fleet only · Ladder and equipment `#b2b6b7` |
+| Rouge incendie | — | `#b82c27` | fleet livery | 1980 · 1 | **Default** · Ladder and equipment `#b2b6b7` |
 
 **Sources**
 
@@ -692,30 +692,30 @@ Salchi and Glasurit codes are grouped by period. The earlier chart overlaps the 
 
 ## Ferrari Testarossa
 
-**Future vehicle** · 1984 · European Type F110 coupé · single high mirror and central-nut wheels · Undated model paint chart, dated Ferrari ranges and Paris show cars
+**Preset `testarossa`** · 1984 · European Type F110 coupé · single high mirror and central-nut wheels · Undated model paint chart, dated Ferrari ranges and Paris show cars
 
 The reference is the European coupé presented in Paris in October 1984. It has one mirror halfway up the left windscreen pillar, star-shaped five-spoke wheels with a central nut, five body-coloured strakes across each side intake, five black slats in front of the tail lamps, a slim painted rear bumper and small round repeaters behind the front wheels. The show and press cars still wore rectangular repeaters. Cars for France had yellow lamp units behind clear glass, others white ones. Two low mirrors followed in 1986 and five-bolt wheels in 1988. American cars have black rear bumper blocks and large square side lamps. The registry lists 4,485 × 1,976 × 1,130 mm, a 2,550 mm wheelbase, tracks of 1,518 and 1,660 mm and 1,506 kg dry. The 4,943 cc flat twelve gives 390 hp at 6,300 rpm, with five gears, 0–100 km/h in 5.8 s and 290 km/h. Michelin TRX tyres measure 240/45 in front and 280/45 behind, both VR 415. The Lido presentation of 2 October 1984 and the motor show brought 37 orders. About 110 cars were built that year. The earliest dated delivery by Pozzi in Levallois found so far is from June 1985, so in the Paris of 1984 this is a show or dealer's car. The paint chart has no dates. The same Glasurit codes are documented for the 308 by 1984 and for the 400i from 1984, which gives the evidence year. Only Rosso Corsa was found on cars of 1984. Its share in the game would follow the 308: 85%, and no other red. The swatches repeat those of the 308. Silver takes the darker shade that the 308 received in 1984. Marrone is an estimate. Cabins are usually beige or cream leather with a brown or black dashboard. The Florence car is all black.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rosso Corsa | `FER300/6` | `#d8231d` | solid | 1984 (Paris show cars) · 1 | Candidate |
-| Bianco | `FER100` | `#edece5` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Giallo | `FER102` | `#f5cb1f` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Nero | `FER1240` | `#1d1f20` | solid | 1984 (Ferrari range) · 2 | Candidate |
-| Argento | `FER101/C` | `#aaafb5` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1984 (Ferrari range) · 2 | Candidate |
+| Rosso Corsa | `FER300/6` | `#d8231d` | solid | 1984 (Paris show cars) · 1 | **Default** 85% |
+| Bianco | `FER100` | `#edece5` | solid | 1984 (Ferrari range) · 2 | In game 2% |
+| Giallo | `FER102` | `#f5cb1f` | solid | 1984 (Ferrari range) · 2 | In game 2% |
+| Nero | `FER1240` | `#1d1f20` | solid | 1984 (Ferrari range) · 2 | In game 4% |
+| Argento | `FER101/C` | `#aaafb5` | metallic | 1984 (Ferrari range) · 2 | In game 3% |
+| Oro Chiaro | `FER104/C` | `#b9a57f` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
 | Rosso | `FER305/C` | `#993337` | metallic | 1984 (Ferrari range) · 2 | Left out of the game: its Ferraris have a single red, Rosso Corsa (the owner's choice, 2026-12-27). |
-| Prugna | `FER306/C` | `#5a293e` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Blu Medio | `FER506/C` | `#456781` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Grigio | `FER700/C` | `#71777c` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Marrone | `FER800/C` | `#7f5f45` | metallic | 1984 (Ferrari range) · 2 | Candidate |
-| Nero | `FER901/C` | `#303133` | metallic | 1984 (Ferrari range) · 2 | Candidate |
+| Prugna | `FER306/C` | `#5a293e` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Chiaro | `FER503/C` | `#315591` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Sera | `FER504/C` | `#2e4764` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Azzurro | `FER505/C` | `#7ea1b7` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Blu Medio | `FER506/C` | `#456781` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Chiaro | `FER602/C` | `#a6b5a2` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Scuro | `FER603/C` | `#243c34` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Verde Tenue | `FER604/C` | `#93a999` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Grigio | `FER700/C` | `#71777c` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Marrone | `FER800/C` | `#7f5f45` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
+| Nero | `FER901/C` | `#303133` | metallic | 1984 (Ferrari range) · 2 | In game 0.333% |
 
 **Sources**
 
@@ -2149,14 +2149,18 @@ French phase 1 utility vans, model years 1981–84. Topaze and Fjord appear with
 
 ## Rolls-Royce Camargue
 
-**Future vehicle** · 1984 · late-series Pininfarina two-door coupé · left-hand drive · Factory history, dated customer finishes and European comparison
+**Preset `camargue`** · 1984 · late-series Pininfarina two-door coupé · left-hand drive · Factory history, dated customer finishes and European comparison
 
-The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
+The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. It uses the aluminium 6.75-litre V8 and a three-speed automatic. Allow approximately 3,061 mm wheelbase for the late series. Key shapes include the forward-tilted grille, wide twin-round headlamp surrounds, broad glass and long doors. The 1984 Tudor Red car documents an original paired vinyl-roof scheme. The 1983 Monaco-associated car helps identify continental trim. Ocean Blue and Paprika have earlier customer evidence on the late-series body. Richmond Blue, Silver Chalice and Crown Gold are the first paints of cars from 1975 to 1979, which look the same from outside; Richmond Blue was sold in France. The Acrylic Cobalt Blue UK order was placed in August 1984 and registered in 1985. Its order sheet specifies Blue Everflex. The vinyl pairings stay reference-only for a single-colour renderer. Paint codes identify the period formula variants where documented. Screen swatches are approximate.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Ocean Blue | `9510429` | `#718ba5` | metallic | 1982 (Belgium) · 5 | 1982 continental delivery. Availability for a 1984 order is unverified. |
-| Paprika Acrylic | `9510460` | `#9d5348` | metallic | 1981 order, 1982 delivery · 6 | Earlier late-series order. Availability for a 1984 order is unverified. |
+| Ocean Blue | `9510429` | `#718ba5` | metallic | 1982 (Belgium) · 5 | **Default** 10% |
+| Ebony | `9510458` | `#151517` | solid | 1983 (Monaco) · 4 | In game 11% |
+| Richmond Blue | — | `#1e2840` | unspecified | 1976 (France) · 12 | In game 10% |
+| Silver Chalice | `9510037` | `#b4b1aa` | metallic | 1979 (US delivery) · 13 | In game 22% |
+| Crown Gold | — | `#a68c5e` | metallic | 1975 order (Switzerland) · 14 | In game 9% |
+| Paprika Acrylic | `9510460` | `#9d5348` | metallic | 1981 order, 1982 delivery · 6 | In game 38% |
 | Tudor Red Acrylic with Stone Everflex | `9510453` | `#742e3a` | solid | 1984 (US delivery) · 3 | US customer scheme with a separate Stone Everflex roof. · roof `#a59c8b` |
 | Acrylic White with Tan Everflex | `9510235` | `#e9e6dc` | solid | 1984 (US delivery) · 8 | US customer scheme with a Tan Everflex roof and Double Tan fine lines. · roof `#a58a70` |
 | Acrylic Cobalt Blue with Blue Everflex | `9510459` | `#285287` | metallic | August 1984 (UK order) · 7 | UK order with a Blue Everflex roof. Registered in 1985. · roof `#344c63` |
@@ -2174,6 +2178,9 @@ The late Camargue is a four-seat coupé styled by Paolo Martin at Pininfarina. I
 9. [Rolls-Royce Owners' Club of Australia · post-war paint codes](<https://rrtechnical.info/miscellaneous/PaintCodes.pdf>)
 10. [Hans-Werner TA · late-series Camargue wheelbase](<https://www.hwta.de/de/24%2Cinnovative-generation/108%2Ccamargue.html>)
 11. [Car & Classic · late Camargue delivered in 1984, Swiss LHD example](<https://www.carandclassic.com/l/C1842489>)
+12. [RM Sotheby's · chassis JRX 20784, delivered through Franco-Britannic Autos, original Richmond Blue](<https://rmsothebys.com/auctions/jg21/lots/r0072-1976-rollsroyce-camargue>)
+13. [Bonhams through The Classic Valuer · 1979 car in Silver Chalice, factory records](<https://www.theclassicvaluer.com/vehicle-details/bonhams-2025-01-25-rolls-royce-camargue-84147c>)
+14. [Aguttes · chassis JRX 23260, ordered in May 1975 for Switzerland, original Crown Gold](<https://www.aguttes.com/en/lot/111255/14499581-1976-rolls-royce-camargue-commandee-neuve-par-sa-majeste>)
 
 [Back to index](#reference-vehicles-68)
 

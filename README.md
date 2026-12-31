@@ -116,6 +116,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Ferrari 308 GTS Quattrovalvole | `--car=targa` |
 | Ferrari 308 GTS Quattrovalvole without its roof | `--car=targa_open` |
 | Lamborghini Countach 5000 S | `--car=countach` |
+| Ferrari Testarossa | `--car=testarossa` |
 | Citroën BX 14 RE | `--car=bx` |
 | Fiat 500 L | `--car=cinquecento` |
 | Aston Martin V8 Vantage | `--car=v8gt` |
@@ -135,6 +136,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Mercedes-Benz 220 D (W115) | `--car=w115` |
 | Mercedes-Benz 450 SEL 6.9 | `--car=w116` |
 | Bentley Mulsanne | `--car=mulsanne` |
+| Rolls-Royce Camargue | `--car=camargue` |
 | Ferrari 275 GTB | `--car=f275` |
 | Renault PR 180, an articulated bus of the RATP (never parked) | `--car=pr180` |
 | Porsche 911 SC Targa | `--car=porsche911` |
@@ -145,7 +147,8 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot-Matra Rancho | `--car=rancho` |
 | Talbot 1308 GT | `--car=talbot1308` |
 | Talbot Samba GLS | `--car=samba` |
-| Renault JN 90 FPTL, a fire engine (rare in the streets; two to four wait in each of the ten fire stations) | `--car=jn90` |
+| Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
+| Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
@@ -238,7 +241,7 @@ into the Bois de Vincennes with its lake, the ground of its spring funfair and t
 
 **The Boulevard Périphérique** leads all around the city, 35 km in two directions, and you can drive every meter of it: on the viaducts of Bercy, La Chapelle and Issy, in the cuttings of the south and through its tunnels,
 under the Bois de Boulogne, the lake and the Parc des Princes too. Its slip roads join it to the streets at the gates, and the motorways to the north, the south, the east and the west lead off it to the edge of the map.
-Nobody stops there but those who join: they wait at the end of the slip road for a gap. (In 1984 it was the other way round: whoever came from the right had priority.)
+Nobody stops there, not even those who join: cars fall in one behind the other like the teeth of a zip, and whoever comes from a slip road lets the others go first. (In 1984 it was the other way round: whoever came from the right had priority.)
 
 **The Bois de Boulogne** reaches down to the Seine, with its lakes and streams, the Pré Catelan, the park and the little château of Bagatelle, the great cascade, the windmill and the racecourse of Longchamp, and the dam of Suresnes,
 below which the river lies 3 m lower. At its southern edge stand the greenhouses of Auteuil, the courts of Roland-Garros with the stadium of then, and the concrete ribs of the Parc des Princes.
@@ -396,9 +399,9 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 10,500 cafés have a terrace where the sidewalk leaves enough room for people to pass.
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
-- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 980 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
+- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 981 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
-  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
+  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.
   - The Palais Garnier and most other theatres, cinemas and music halls, the museums and libraries, the old universities and lycées, the great hospitals, the Cité universitaire, ten fire stations that one can drive into.
   - The stations, some 600 entrances of the métro with Guimard's railings where they still stood, its lines in the open air, the bridges of the Seine and the canals with their railings, statues and lamps.
@@ -1494,6 +1497,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Simca 1100 GLS.** The five-door car of the late 1970s, with rectangular signals under round lamps and the slotted plate behind the rear side window, measured in nine photos of seven cars whose cameras were solved together. Rendered through those same cameras, the model was laid over the photos again and again: that showed what no outline does, in the joints, the seals, the lamp glass, the grille and the wheel caps. Its steep tailgate begins in the roof, and the fold beside it runs out into the shoulder. The ribs of the bumpers, the frosted lamps and the joints first left its version from 16 m on with 31,800 triangles; smoother ribs and longer steps brought that down to 18,600, and it looks better for it.
 - **Talbot Samba GLS.** The three-door car with 72 hp in the trim of the 1983 model year, with silver wheels, and not the 80 hp one with its stripes and spoiler. Measured in twelve photos of three cars whose cameras were solved together, to 3 to 8 mm. The groove along its flank is 13 mm deep with walls so flat that they were shaded as one soft hollow: each wall has the light of its own faces only (`crisp` in `samba.py`), and the crease is as sharp as on the car. The black window frames and the band under the rear window are painted on the pressing.
 - **Renault JN 90 FPTL.** A light fire engine of the early 1980s with a crew cab and a body by Maheu-Labrosse of Lyon, measured in photos and laid back over six of them: the outline agrees to about 2 cm. It has lockers on both sides, a ladder rack, a hose reel, and a pump with valves and gauges in the open tail. The real one stands 1° nose down, so it is modelled level and tilted at the end (`LEAN`). It is the first vehicle with a rear wheel of its own (`wheel_rear`: a deep disc with a second tyre behind it), and the first that never reaches 100 km/h. ([Picture](docs/screenshots/74-fire-engine.jpg).) Its beacons are the part `BEACON`: a mirror turns in each, so one sees them flash one after the other, and they light only while the horn is on. Traffic makes way for it: see "Making way for a siren".
+- **Berliet 770 KB EPA.** A turntable ladder of 30 m on a 12-tonne chassis with a crew cab ([picture](docs/screenshots/110-berliet-ladder.jpg)), measured in seven photos whose cameras were solved together. The press says that Paris got such a truck in 1980, with a ladder by Metz, but no photo of it was found.
+  So this one follows the truck of Orléans, whose ladder is by Magirus, in the plain red of the brigade with its arms on the doors. The ladder lies still: it does not rise or turn. It reaches 1.4 m ahead of the bumper, high enough for a car to stand below it, and nothing collides with that end.
+  The truck is longer than a car for the traffic (`RoadUser.CAR_HALF`), so it keeps to the streets where a bus fits, and starts only there. It is missing at Rousseau, where its ladder would reach the house across the narrow Rue du Jour.
 - **Opel Manta A GT/E.** The injected coupé of 1974 and 1975 with 105 hp in the black trim it left the works with: bonnet, front panel, tail panel and window frames, and a band between two thin lines that runs from the front wing around the tail. It is not one of the special editions, such as the Black Magic. Measured in fifteen photos of nine cars whose cameras were solved together, and laid back over eight of them. Its flank has no crease to follow, so it is drawn as eighteen cross-sections instead of lines along the car. The band crosses the edge between flank and boot lid: it is painted on the pressing from a drawing board that stands at 45° and sees both. Satin black paint got a part of its own in the shader (`SATIN`): rubber looked grey on the bonnet, and the black of the police car mirrored every cloud. Only 5,248 were built, so it is a rare sight in the street.
 - **Lamborghini Countach 5000 S.** The European car of 1984 with carburettors and without the wing on its tail ([picture](docs/screenshots/100-countach.jpg)), measured in nine photos whose cameras were solved together. The foot of its screen runs straight across and then back to the pillars, and the stations of the skin bend along it.
   Its doors swing up around their front upper corner by 52°, as measured on a car with both of them open (`scissor_doors` in its preset). It is so low that nobody could sit upright in it: the driver lies back with the arms stretched out (`recline` in its preset, `Puppet.lie_back`), and the backrests lean with them. The V12 has a sound of its own (`v12`), cut from a Murciélago whose engine grew out of this one.
@@ -1504,6 +1510,8 @@ Each is one skin through the lines of the real car, measured in photos solved to
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
   Its mud flaps hang out of the arches and bear the names TALBOT and RANCHO. Until 2026-12-30 a corner of each rear one was pulled 75 cm forward, through the wheel, and its exhaust began in the air: `tools/blender/loose.py` now finds such parts.
+  It found 17 more cars whose exhaust began up to 5 cm below the floor. Their pipes now come out of it, and keep their shape from 16 m on.
+  It also found what else stood 1 to 6 cm clear of its car, on 17 models: front number plates, the bumpers of the Type H and the Renault 4 vans, the Fiat 500's tubes, lamps, towing eyes. The plates hang on two straps now (`straps` in `carkit.py`).
 - **Mercedes-Benz 450 SEL 6.9.** The long saloon of 1979 with European lamps ([picture](docs/screenshots/104-450-sel-6-9.jpg)), measured in five sharp photos of one car. `w116.py` was laid over them: windows, doors, arches, lamps and bumpers lie within a centimetre.
   Its lamps, tail lamps and bumpers turn around the corners, so each has a path of its own seen from above, and the body is cut away behind it. The bright frame of the rear window follows the plane of the glass and not the skin, which wobbled under it.
   The aprons under both ends must be level and evenly round from above. As traced, their underside folded over itself, and the first cut deleted the body without a word about the cause.
@@ -1518,19 +1526,33 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The glass over the headlamps is clear (mark 7 in `badges.py`). With the tint of the windows the lamps behind it looked switched off.
   - Its V12 has a sound of its own (`colombo`): two rows of six, each put together from recordings of engines in line, with the treble of a real V12. It has all the lines of such an engine (3, 6, 9, 12, 15, 18, 24 and 36 times the cycle).
   - One fault came to light that all cars had: since the tax sticker, the pane of an open door stayed behind in the opening. The sticker is a second material on the glass, and two values that Godot keeps per car had landed in the same slot. They have numbers of their own now (`instance_index`).
+- **Ferrari Testarossa.** The European car as Paris first saw it at the Lido on 2 October 1984 ([picture](docs/screenshots/107-ferrari-testarossa.jpg)): a single mirror high on the driver's pillar, wheels with one central nut, and a slim painted bumper at the rear.
+  About 110 were built that year, so it is as rare on the street as the Countach. Measured in ten photos whose cameras were solved together, eight of them of a car delivered in Paris in 1985. Its headlamps stay closed for now, like those of the Countach and the 308.
+  - The body is one skin and grows wider all the way to the rear wheels. The five blades along each side are parts of their own over a hollow that deepens towards the rear. Points of the skin right below a blade see no sky and came out as black spots between the blades: the hollow gets
+    its light from a rule of its own, pale ahead and darker towards the opening, as in the photos.
+  - Its door is more than 20 cm thick, because the air for the radiators passes behind its skin, and the blades hid the joint from the search for the door's outline. So the outline is drawn by hand, and the depth of the inner side stands in a table (`HAND` and `LINING` in `tools/vehicle_doors.py`).
+  - From 16 m on the simplifier went a step too far and took away the mirror and the exhausts. The car has a limit of its own (`stray` in its preset).
+  - Its flat twelve borrows the sound of the Countach's V12 (`v12`), a little lower. Its pistons fire at the same even intervals as those of a V12.
+  - All photos agree on a roof 1.16 m high, 3 cm more than Ferrari's figure. The model keeps the height of the photos.
+- **Rolls-Royce Camargue.** Pininfarina's coupé as it was sold in Europe in 1984 ([picture](docs/screenshots/108-rolls-royce-camargue.jpg)), with a painted roof, slim bumpers, wipers for the headlamps and the wheel on the left. About 530 were built in eleven years, so one meets it half as often as the
+  Corniche. Measured in thirteen photos whose cameras were solved together: an American car of 1984 from all sides, a black one from Monaco, a blue and a yellow one.
+  - Its flank has no line to hold on to, and the bodywork looks plain from afar. What makes it a Camargue are the edges: a crease from each corner of the radiator shell to the windscreen, two sharp ridges along the boot, and a lid that hangs 9 mm over the panel below it.
+  - The polished walnut of its dashboard and doors is a material of its own (`WALNUT`). In the dark red that serves for the wood of the Mulsanne it glowed in the sun.
+  - Among its paints are the first ones of four cars whose papers survive: Richmond Blue, sold in France, Silver Chalice, Crown Gold and Ebony.
+  - It shares the hushed V8 with the Corniche and the Mulsanne (`hush8`).
 - **Rolls-Royce Corniche.** The convertible of 1977 to 1984 with its hood up, measured from 72 landmarks in fourteen photos whose cameras were solved together. The hood's rear corner was 3 to 5 cm too full until its far outline was checked too: the near seam fitted in every photo and said nothing about the width. The grille's 22 blades stand splayed, each with a bright and a dark side, so that dark shows between them from the quarter. The wheel has only 1,668 triangles on purpose: with a few hundred more the game takes a coarser version of it from 16 m on, an octagon.
 - **Talbot 1308 GT.** A GT of 1979 with the first nose, when the bonnet already said TALBOT and the tailgate still SIMCA. Measured in seven photos of five cars, whose cameras were solved together. The posts between the side windows are what one notices first: a satin plate between two thin black lines in the middle, and only a narrow groove before the last window. The thick pale bumpers are skins with a drawn-in foot, cut at a slant behind the wheels. Its nine slots per wheel are pressed through raised pads.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
 |---|---:|---:|---:|---:|---:|---:|
-| Alfa Romeo Alfasud Super 1.3 | 70,428 | 22,684 | 2,896 | 1,708 | 7.5 s | 156 km/h |
+| Alfa Romeo Alfasud Super 1.3 | 70,476 | 22,696 | 2,896 | 1,708 | 7.5 s | 156 km/h |
 | Audi 80 GL | 68,469 | 21,298 | 2,798 | 1,656 | 7.7 s | 156 km/h |
 | Fiat Ritmo Abarth 130 TC | 66,111 | 19,810 | 2,981 | 1,793 | 5.8 s | 187 km/h |
-| Mercedes-Benz 220 D | 72,191 | 22,832 | 2,912 | 1,720 | 11.2 s | 135 km/h |
+| Mercedes-Benz 220 D | 72,319 | 23,626 | 2,912 | 1,720 | 11.2 s | 135 km/h |
 | Volkswagen Coccinelle 1300 | 68,626 | 21,808 | 2,994 | 1,790 | 10.2 s | 126 km/h |
 | Volvo 245 DL | 68,807 | 23,196 | 2,986 | 1,770 | 7.6 s | 160 km/h |
-| Citroën Type H | 54,736 | 23,950 | 1,619 | 1,056 | 12.4 s | 114 km/h |
+| Citroën Type H | 54,784 | 23,974 | 1,619 | 1,056 | 12.4 s | 114 km/h |
 | Renault Estafette 800 | 70,019 | 22,000 | 2,072 | 1,181 | 12.3 s | 117 km/h |
 | Renault Trafic T1000 | 62,544 | 19,192 | 2,102 | 1,071 | 11.6 s | 118 km/h |
 | Renault Trafic SOS Dépannage | 60,229 | 18,804 | 2,186 | 1,121 | 11.6 s | 118 km/h |
@@ -1538,20 +1560,23 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Saviem SG2 | 68,922 | 22,012 | 2,163 | 1,214 | 12.4 s | 115 km/h |
 | Porsche 911 SC Targa | 69,910 | 22,766 | 2,972 | 1,760 | 5.3 s | 216 km/h |
 | Porsche 911 SC Targa without its roof | 72,232 | 23,538 | 2,974 | 1,782 | 5.3 s | 216 km/h |
-| Rolls-Royce Corniche | 71,967 | 22,679 | 2,951 | 1,739 | 7.0 s | 187 km/h |
-| Simca 1100 GLS | 64,542 | 18,646 | 2,945 | 1,615 | 8.6 s | 141 km/h |
+| Rolls-Royce Camargue | 76,882 | 24,820 | 2,721 | 1,543 | 7.2 s | 188 km/h |
+| Rolls-Royce Corniche | 71,967 | 22,445 | 2,951 | 1,739 | 7.0 s | 187 km/h |
+| Simca 1100 GLS | 64,582 | 19,250 | 2,945 | 1,615 | 8.6 s | 141 km/h |
 | Talbot 1308 GT | 63,219 | 18,244 | 2,910 | 1,756 | 7.6 s | 162 km/h |
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
-| Renault JN 90 FPTL | 55,697 | 24,899 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
+| Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
+| Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 60,396 | 17,267 | 2,975 | 1,784 | 4.8 s | 274 km/h |
-| Renault 20 TS | 65,479 | 20,312 | 2,976 | 1,631 | 7.6 s | 164 km/h |
-| Renault 30 TX | 70,421 | 20,586 | 2,992 | 1,650 | 6.5 s | 179 km/h |
+| Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
+| Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
-| Mercedes-Benz 450 SEL 6.9 | 64,495 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
-| Bentley Mulsanne | 69,840 | 23,734 | 2,372 | 1,514 | 6.4 s | 198 km/h |
-| Ferrari 275 GTB | 67,693 | 21,883 | 2,944 | 1,523 | 5.2 s | 231 km/h |
-| Opel Manta A GT/E | 60,945 | 19,779 | 2,977 | 1,683 | 6.9 s | 182 km/h |
+| Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
+| Ferrari Testarossa | 67,255 | 21,053 | 2,566 | 1,385 | 4.9 s | 271 km/h |
+| Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
+| Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
+| Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
 
 Five alternating pairs of `rush` runs on the NUC (1280 × 720, 14 s, nothing else running), master without and with the 14 vehicles, 120 cars around each time. The graphics chip sets the pace there, and the difference is smaller than the
 one between two runs of the same version. What does show is more draw calls, because the same 120 cars belong to more models with batches of their own, and 59 MB of video memory. It was not measured on the RTX 2060 Super.
@@ -1905,6 +1930,8 @@ and toroidal GPU clipmaps:
   `user://paris_plates_v1.bin`, 12.6 MB) instead of keeping the full `16384 × 12144` `names.png` `.ctex` in VRAM.
 - **Vehicle mesh cache & compression:** `VehicleFactory` compresses `mid`/`detail` vertex attributes, caches
   simplified arrays in `user://car_mid_cache_v1.bin`, and `Look` loads `.glb` scenes with `CACHE_MODE_IGNORE`.
+  Godot's simplifier takes the points of two panels that meet at less than 60° for one, so a flat side could get the normal of the bevel beside it: a pale wedge. `VehicleFactory._simplified` gives
+  such corners the normal that belongs there (2026-12-30). The triangles stay the same and it takes no more time; badly shaded area on the Berliet: 5.1 m² instead of 20.9, on the JN 90 1.9 instead of 3.0.
 
 Headless per-subsystem audit on the 106 km² Paris map (`tests/profile.gd -- --cars=120 --peds=400`):
 
@@ -2388,7 +2415,7 @@ Two smaller faults went with it. Drivers who braked for amber changed their mind
 Whoever obeys the lights waits a little longer. When drivers waited for the second light even if it cost up to half of their green, 1.69% waited for more than 30 s, and the cars were 0.22 m/s slower than before.
 Other clocks for the lights (`tools/paris/lights.py`, with the time for the way across the junction) didn't help: 24% instead of 21% found the second one red. The tick of the traffic takes as long as before (`tests/profile.gd`: half of all ticks 1.99 ms, before 1.92 and 2.08).
 
-The pairs that are left have other causes: slip roads where cars join the ring road side by side, and the Place de Dublin (from -1515, -2953), where they jam on the junction for more than 14 s and the others stop waiting for them (17 pairs per run before, 10 now; solved in the next section).
+The pairs that are left have other causes: slip roads where cars join the ring road side by side, and the Place de Dublin (from -1515, -2953), where they jam on the junction for more than 14 s and the others stop waiting for them (17 pairs per run before, 10 now). The next two sections solve both.
 
 ### The Place de Dublin (30 December 2026)
 
@@ -2409,6 +2436,40 @@ Two lessons. A short piece of street must keep its room for a second car: at the
 `ParisRoads.clear_of` says at some 700 junctions that a car is out of the way although it is about to cross the other's way at the very end of its own. To correct that gained nothing (0.6 instead of 0.7 pairs per run at six places), and if anything cars stood on junctions for longer, so it stays as it was.
 
 What is left are 20 lanes inside large junctions (Porte d'Auteuil, Place Valhubert) where a car is in somebody's way wherever it waits. They would need other lanes.
+
+### Cars that join the ring road (30 December 2026)
+
+They used to drive into those already there, the largest cause of cars in each other that was left. Whoever drove straight on claimed a joint 2.6 s ahead without looking who had it already, and whoever joined was granted it from up to 40 m away, so
+both arrived together. Where junctions follow each other with 3 m of road in between, a driver looked at the second one only once on it. And at some 70 places two ways come within a car's width of each other although no junction knows both.
+
+Now they fall in like the teeth of a zip. `tools/paris/merges.py` finds every place where two ways of the ring road, its slip roads and the motorways become one, or come too close to drive side by side: 283 of them (`merges.bin`, 7 KB). Drivers look 5 s ahead for whoever
+comes along the other way. Whoever will be there later drops back behind the other long before, as if that car were already in the same lane, and always so that they could still stop before the place. Nobody stands at the end of a slip road waiting for a gap, unless everything else stands too.
+
+Another 8 of 21 collisions had nothing to do with that: new cars started at 8 m/s, 12 m in front of one doing 70 km/h. On the ring road they now start at the speed of the road. And on a few lanes that wind around a loop, a new car began beside its path and slid across to it.
+
+Traffic alone, without the player, for 50 to 60 s at each place:
+
+| | Pairs of cars in each other on fast roads | Mean speed | Stand waiting |
+|---|---|---|---|
+| The 20 places with the most joints, 3 runs before and 4 after | 11.3 → 0.8 per run | 13.7 → 14.2 m/s | 5.2% → 4.6% |
+| 55 others all along the ring road, 1 run each | 20 → 0 | 15.5 → 15.9 m/s | 2.8% → 3.0% |
+
+In the whole game (`tests/flow.gd`, 120 cars, 150 s, from six places beside the ring road) it was 13 pairs before and none after. The tick of the traffic takes as long as before
+(`tests/profile.gd` with 120 cars, beside the ring road: half of all ticks 2.33 ms, before 2.30, three runs each that scatter by 0.3).
+
+What is left are mostly new cars set down right beside another one where two ways meet, out of the player's sight, and slip roads that end at a street where a waiting car is in somebody's way wherever it stands.
+
+### Walls across the street (30 December 2026)
+
+At the Porte de Bercy every car that had a body got stuck in the Rue du Général de Langle de Cary. The survey is a plan seen from above, and what belongs to a viaduct of the ring road lay on the street below it: a wall 1.1 m high and a strip of sidewalk across four lanes, with a single gap.
+Rays along every lane and turn of the city found the same at six more places: two at the Porte de Saint-Ouen, one at the Porte de Clignancourt, the railings of a bridge over each of the two canals, and nine of today's planters in the middle of the Rue André Bréchet.
+`tools/paris/across.py` opens the street there: a ray stopped at 131 places before and at 114 now, none of them new. What is left has other causes and stands in [FIXES.md](FIXES.md).
+
+| The Rue du Général de Langle de Cary, 6 runs each (`tests/flow.gd --at=3440,2994`) | Before | Now |
+|---|---|---|
+| How far the player's car gets in 150 s | 32 to 63 m | 607 to 1,368 m |
+| Its longest stop | 77 to 98 s, always in front of the wall | 3 to 72 s, never there |
+| Cars that wait for more than 30 s | 3.3% | 0.9% |
 
 ### Nobody walks up walls any more (29 December 2026)
 

@@ -7,7 +7,11 @@ const STOP_BEFORE := 0.5       ## Distance to the stop line (m).
 const SIDEWAYS := 2.6          ## Acceleration drivers accept in bends (m/s2)...
 const BUS_SIDEWAYS := 1.6      ## ...and with people standing behind them.
 const BUS_FAR := 1000.0        ## A bus stays where it can go on for so long (m).
-const JOINING := 2.6           ## Whoever joins the ring road waits for those who are there within this time (s).
+const MEETING := 5.0           ## On the ring road and its slip roads drivers look out for those who will run into their lane so long before (s)...
+const MEETING_FROM := 45.0     ## ...or from here, if that is further (m).
+const HEADWAY := 0.6           ## They fall in so far behind the one before them (s, and STOP_GAP).
+const MANNERS := 1.0           ## Who comes from a slip road, or a lane that ends, lets those go first who will be there so much later (s)...
+const PATIENCE := 4.0          ## ...but not after having waited for so long (s).
 const CLOSE := 30.0            ## Drivers think of the next junction before they have left the last if the lane between them is shorter (m).
 const ROOM_TO_WAIT := 2.0      ## Whoever waits on that lane needs so much more of it than half the length of the car (m). Where it is shorter, they must get through both lights in one go...
 const SPARE := 1.0             ## ...and get to the second one no sooner than so long after it turns green, and no later than so long before it turns red (s).
@@ -27,7 +31,18 @@ class Way:
 	var halts := false         ## The driver has decided to stop at the light, and doesn't change that halfway.
 	var inner := false         ## ParisRoads.lane_inner: whoever waits before it still stands on the junction behind.
 
+## A way ahead where others run into it (ParisRoads.meets).
+class Stretch:
+	var way := 0
+	var from := 0.0            ## Where it begins and ends, as in _laid.
+	var till := 0.0
+	var known := false         ## It is in ParisTraffic.coming.
+	var left := 0.0            ## So far the driver still had to its beginning (m)...
+	var when := 0.0            ## ...at this time.
+
 var roads: ParisRoads
+var _laid := PackedFloat32Array()      ## Waypoint -> how long the way is from the first one ever to there (m).
+var _stretches: Array[Stretch] = []
 var _ends := false             ## The route leads out of the map.
 var _pace := 1.0
 var _reach: PackedFloat32Array ## ParisRoads.bus_reach and bus_takes, or those for a bus as long as this one.
@@ -46,11 +61,14 @@ func start_on(tm: TrafficManager, on: int, along: float) -> void:
 	_pace = tm.rng.randf_range(0.85, 1.1) if over == 0.0 else tm.rng.randf_range(0.75, 0.9)
 	lane = on
 	_add_lane(on)
+	_note(on, 0)
 	_plan_segment()
 	_plan_segment()
 	var at := roads.place_on(on, along)
 	pos = at[0]
 	fwd = Vector3(at[1].x, 0.0, at[1].z).normalized()
+	while seg < path.size() - 2 and _laid[seg + 1] < along - 1.0:      # In a loop _advance would stop at the first piece of it, and the car slid across.
+		seg += 1
 	_advance()
 	board_rails()
 	if rear != null:
@@ -69,6 +87,8 @@ func _add_lane(l: int) -> void:
 func _add_bend(p: Vector3) -> void:
 	var n := path.size()
 	_add_point(p, cruise)
+	if path.size() > n:
+		_laid.append(0.0 if n == 0 else _laid[n - 1] + Vector2(p.x - path[n - 1].x, p.z - path[n - 1].z).length())
 	if n >= 2 and path.size() > n:
 		var u := path[n - 1] - path[n - 2]
 		var v := p - path[n - 1]
@@ -122,7 +142,22 @@ func _take(turn: int) -> void:
 	lane = roads.turn_to[turn]
 	w.arm_out = roads.lane_from[lane]
 	pending.append(w)
+	_note(roads.lanes + turn, w.stop)
 	_add_lane(lane)
+	_note(lane, w.leave)
+
+
+## Remembers a way that has just been added from waypoint `from` on, if others run into it.
+func _note(way: int, from: int) -> void:
+	var those: Variant = roads.meets.get(way)
+	if those == null:
+		return
+	var s := Stretch.new()
+	s.way = way
+	s.from = _laid[from]
+	for m: ParisRoads.Meet in those:
+		s.till = maxf(s.till, s.from + m.till)
+	_stretches.append(s)
 
 
 ## Another way through the junction ahead whose way out is not full. Returns false if there is none.
@@ -135,6 +170,11 @@ func _turn_off(w: Way) -> bool:
 		traffic.release(w.key, self)
 		path.resize(w.stop + 1)
 		limits.resize(w.stop + 1)
+		_laid.resize(w.stop + 1)
+		for i in range(_stretches.size() - 1, -1, -1):
+			if _stretches[i].from > _laid[w.stop] - 0.1:
+				_forget(_stretches[i])
+				_stretches.remove_at(i)
 		pending.clear()
 		lane = roads.turn_from[t]
 		_ends = false
@@ -172,6 +212,7 @@ func _best_for_bus(options: PackedInt32Array) -> int:
 func _trim() -> void:
 	var cut := seg - 2
 	super()
+	_laid = _laid.slice(cut)
 	for w: Way in pending:
 		w.stop -= cut
 		w.leave -= cut
@@ -206,7 +247,18 @@ func near_junction() -> bool:
 	return _flat(path[w.stop]) < 32.0
 
 
+func release_junctions() -> void:
+	super()
+	for s in _stretches:
+		_forget(s)
+
+
 func _junction_limit(gap := INF, delta := 0.1) -> float:
+	var limit := _limit_at_junctions(gap, delta)
+	return limit if _stretches.is_empty() else minf(limit, _merge_limit(delta))
+
+
+func _limit_at_junctions(gap: float, delta: float) -> float:
 	for i in range(clearing.size() - 1, -1, -1):
 		var behind: Way = clearing[i]
 		if behind.leave < 0 or _flat(path[behind.leave]) > half_length + (rear.trail if rear != null else 0.0):
@@ -248,7 +300,9 @@ func _limit_before(w: Way, d: float, gap: float, delta: float) -> float:
 		return INF
 	var stop := d - half_length - STOP_BEFORE - w.back
 	if roads.node_lights[w.key.x] == ParisRoads.FREE:
-		return _joining_limit(w, stop, delta)
+		w.granted = true
+		w.entered = seg >= w.stop
+		return INF
 	if d > 50.0:
 		return INF
 	if w.granted and (seg >= w.stop or stop < 0.2):
@@ -359,23 +413,89 @@ func _let_go(w: Way) -> void:
 		i += 1
 
 
-## The same at a junction of the ring road: those who are on it go on, and those who join it from a slip road, or from a lane that ends, wait for a gap.
-func _joining_limit(w: Way, stop: float, delta: float) -> float:
-	var joins := roads.turn_kind[w.turn] != ParisRoads.STRAIGHT
-	if not w.granted:
-		if not joins or seg > w.stop + 1:
-			if stop < maxf(speed, 3.0) * JOINING:
-				traffic.claim_inside(w, self)
-		elif stop < 40.0:
-			w.granted = traffic.request(w, self)
-	if w.granted and (seg >= w.stop or stop < 0.2):
-		w.entered = true
+## On the ring road and its slip roads nobody stops. Where two ways run together, or too close to each other, drivers fall in like the teeth of a zip: long before, everyone knows
+## who else is on the way there, and whoever will be there later drops back until there is room behind the other. Returns the highest speed for that.
+func _merge_limit(delta: float) -> float:
+	var limit := INF
+	var here := _laid[seg + 1] - _flat(path[seg + 1])
+	var tail := half_length if rear == null else half_length + rear.trail
+	var reach := maxf(speed * MEETING, MEETING_FROM)
+	var i := 0
+	while i < _stretches.size():
+		var s := _stretches[i]
+		if here - tail > s.till:
+			_forget(s)
+			_stretches.remove_at(i)
+			continue
+		i += 1
+		s.left = s.from - here
+		s.when = traffic.time
+		if s.left > reach:
+			break
+		var coming := (traffic as ParisTraffic).coming
+		if not s.known:
+			s.known = true
+			if not coming.has(s.way):
+				coming[s.way] = []
+			(coming[s.way] as Array).append([self, s])
+		for m: ParisRoads.Meet in roads.meets[s.way]:
+			var those: Variant = coming.get(m.other)
+			if those == null or here - tail > s.from + m.till:
+				continue
+			for c: Array in those:
+				var by: ParisDriver = c[0]
+				if by != self:
+					limit = minf(limit, _behind(by, s.left + m.at, (c[1] as Stretch).left - by.speed * (traffic.time - (c[1] as Stretch).when) + m.there, m, delta))
+	return limit
+
+
+## How fast the car may go so that it is behind `by`, if that one is first where their ways meet: `mine` and `theirs` are what both still have to go to there (m).
+func _behind(by: ParisDriver, mine: float, theirs: float, m: ParisRoads.Meet, delta: float) -> float:
+	var room := mine - half_length            # from its nose
+	if theirs < -(m.till - m.at) - by.half_length or _goes_first(self, mine, by, theirs, m.first):
 		return INF
-	if w.granted or not joins:
-		return INF
-	_held_up = _held_up or stop < 3.0
+	var gap := mine - theirs - half_length - by.half_length - (by.rear.trail if by.rear != null else 0.0)
+	var short := STOP_GAP + HEADWAY * by.speed - gap
 	var lead := maxf(speed, 0.0) * delta * 0.55 if vehicle == null else 0.0
-	return sqrt(2.0 * BRAKE_DECEL * maxf(stop - lead, 0.0))
+	var v := by.speed - short / maxf(room / maxf(speed, 1.0), 0.5) if short > 0.0 else sqrt(by.speed * by.speed - 2.0 * BRAKE_DECEL * short)
+	var stop := sqrt(2.0 * BRAKE_DECEL * maxf(room - 1.0 - lead, 0.0))      # So fast it can still stop before that place: no need to drop back any sooner.
+	if stop < 2.0 and v < 2.0:
+		_held_up = true
+	return maxf(maxf(v, stop), 0.0)
+
+
+## Both drivers ask this, and must get the same answer. `first`: ParisRoads.Meet.first, as `a` sees it.
+static func _goes_first(a: ParisDriver, to_a: float, b: ParisDriver, to_b: float, first: int) -> bool:
+	var there_a := to_a - a.half_length <= 0.0
+	var there_b := to_b - b.half_length <= 0.0
+	if there_a != there_b:
+		return there_a
+	if not there_a:
+		var t_a := to_a / maxf(a.speed, 5.0) + (_manners(a, to_a) if first < 0 else 0.0)
+		var t_b := to_b / maxf(b.speed, 5.0) + (_manners(b, to_b) if first > 0 else 0.0)
+		if absf(t_a - t_b) > 0.01:
+			return t_a < t_b
+	return to_a < to_b if absf(to_a - to_b) > 0.05 else a.id < b.id
+
+
+## For how much longer than others a driver who has to give way counts: not after a long wait, and not if it is too late to stop.
+static func _manners(d: ParisDriver, to: float) -> float:
+	var room := to - d.half_length - 1.0
+	return MANNERS * clampf(1.0 - d.wait_time / PATIENCE, 0.0, 1.0) if room > d.speed * d.speed / (2.0 * RAIL_DECEL) else 0.0
+
+
+func _forget(s: Stretch) -> void:
+	if not s.known:
+		return
+	s.known = false
+	var coming := (traffic as ParisTraffic).coming
+	var those: Array = coming[s.way]
+	for i in those.size():
+		if those[i][1] == s:
+			those.remove_at(i)
+			break
+	if those.is_empty():
+		coming.erase(s.way)
 
 
 ## RoadUser.over, and more for the rear section: people wait until it has passed as well.

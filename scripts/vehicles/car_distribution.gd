@@ -48,6 +48,7 @@ const CATALOG := {
 	"sg2":         {"tier": "utility",   "weight": 0.08},
 	"trafic_sos":  {"tier": "utility",   "weight": 0.0},     # never drawn: ParisParking.ONE_OF_A_KIND
 	"jn90":        {"tier": "rescue",    "weight": 0.05},
+	"berliet770":  {"tier": "rescue",    "weight": 0.02},
 	"w123":        {"tier": "executive", "weight": 0.37},
 	"e21":         {"tier": "executive", "weight": 0.25},
 	"saab99":      {"tier": "executive", "weight": 0.19},
@@ -59,6 +60,7 @@ const CATALOG := {
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
+	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years
 	"w116":        {"tier": "luxury",    "weight": 0.03},
 	"mulsanne":    {"tier": "luxury",    "weight": 0.015},
 	"targa":       {"tier": "exotic",    "weight": 0.025},   # one car in two versions, with the roof on or off: always the same weight
@@ -68,6 +70,7 @@ const CATALOG := {
 	"porsche911_open": {"tier": "exotic", "weight": 0.025},
 	"f275":        {"tier": "exotic",    "weight": 0.01},     # some 450 built, twenty years before
 	"countach":    {"tier": "exotic",    "weight": 0.02},     # the importer in Paris sold 15 of them in three years
+	"testarossa":  {"tier": "exotic",    "weight": 0.02},     # shown at the Lido on 2 October 1984: some 110 were built that year
 	"sc10":        {"tier": "bus",       "weight": 1.00},
 	"pr180":       {"tier": "bus",       "weight": 0.50},
 	"peugeot504_taxi": {"tier": "taxi",  "weight": 0.24},
@@ -98,7 +101,7 @@ const CONTEXT_MULT := {
 }
 
 ## Vehicles at work. Nobody starts the game with one of them.
-const AT_WORK := ["jn90", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
+const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
 
 ## Precomputed cumulative weight tables keyed by "<profile>:<context>" -> PackedFloat32Array.
 static var _tables := {}

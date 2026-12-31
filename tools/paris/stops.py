@@ -82,7 +82,7 @@ def make(out, write, log=print):
     r = read(os.path.join(out, "roads.bin"))
     points, turns = (r[k].reshape(-1, 3).astype(float) for k in ("lane_points", "turn_points"))
     at, count = r["lane_at"], len(r["lane_to"])
-    arm, start, end, fast = r["lane_to"], r["turn_from"], r["turn_to"], np.frombuffer(r["lane_fast"], "u1")
+    arm, start, end = r["lane_to"], r["turn_from"], r["turn_to"]
     node = r["arm_node"][arm]
     # The ways are all lanes and, behind them, all turns.
     way, first = dense(np.r_[points, turns], np.r_[at, r["turn_at"][1:] + at[-1]])
@@ -104,7 +104,7 @@ def make(out, write, log=print):
     every = np.maximum(np.hypot(*(way[last] - way[last - 1])[:, [0, 2]].T), 1e-3)
     middle = way[np.maximum(last - np.round((BEFORE + HALF) / every).astype(int), first[:count])]
     ahead = along((way[last] - middle)[:, [0, 2]])
-    those = np.flatnonzero((fast == 0) & has_way & (r["node_lights"][node] != FREE))
+    those = np.flatnonzero(has_way & (r["node_lights"][node] != FREE))
     close = tree.query_ball_point(middle[those][:, [0, 2]], np.hypot(HALF, WIDE) + WIDE + BESIDE + EVERY)
     l, n = np.repeat(those, [len(c) for c in close]), np.concatenate(close).astype(int)
     v = (way[n] - middle[l])[:, [0, 2]]

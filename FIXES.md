@@ -1,19 +1,18 @@
 # Fixes
 
-- **Slip roads of the ring road: cars that join it drive into those already there** (found on 2026-12-30, the largest cause of cars in each other known to be left). Two lanes run into each other side by side. Why the
-  drivers don't make room for each other is still to be found out. Seen at three places of the interchange at the Porte de Bercy, all within 300 m, in the game's coordinates (x, z):
-  - (3234, 3035), two slip roads from the Quai de Bercy meet (turns 53142 and 53054);
-  - (3235, 3101), two lanes of the ring road turn off side by side (turns 52951 and 52952);
-  - (3059, 3188), a slip road joins the ring road (turns 52363 and 52362).
-
-  The numbers are those of `roads.bin` of that day and change with every bake: go by the places. `tests/flow.gd` counts the pairs and tells where the first five were. Look for more such places first, there are 365 slip roads and motorways.
-
 - **Telephone booths on the ring road** (noticed on 2026-12-30, by the owner too). 33 of the 3,905 stand beside a lane of the ring road, a slip road or a motorway, at its height and with no street within 14 m. 21 of them are within 6 m of the middle of
   a lane, on the hard shoulder or right behind it, where nobody can walk. One is in the covered piece before the Porte Dauphine, beside the Ferrari of the drive at dawn: (-5533, -1587). Others to look at (x, z): (-6212, -531), (-5133, -2185), (141, -5155), (2787, -5105),
   (5022, -680), (3056, 2881), (-4038, 2933).
   - `tools/paris/phones.py` never asks `lane_fast` in `roads.bin`, so to all appearances the strip beside a fast road counts as a sidewalk like any other. Leave out every place whose nearest lane at the same height is a fast one, and run the script again (8 minutes, only `phones.bin` changes).
     A booth on a street that crosses above the ring road is right where it is: compare the heights, or some twenty good ones go too.
   - Give the test `_look_at_booths` the same rule, so that they don't come back with the next bake. The booth of the film (`FILM`) must stay where it is.
+
+- **Lanes that lead through a house or a wall** (found on 2026-12-30 with rays along every lane, not looked into). A car on rails passes, one with a body stops there. In the game's x and z:
+  - through a house, or a passage below one that isn't open: (182, -2108), (683, -3838), (1055, -4419), (2452, -3930), (2588, -3462), (3624, -2441), (4468, -114);
+  - through a wall of the ground: (-6586, 791), (-5593, 2119), (-5037, -5217), (-5035, -2845), (350, 4781), (362, 4757), (4607, -2528), (4990, -1373). `tools/paris/across.py` lists these at its end (it misses the second), and has the tools to open them, if the street really leads on there.
+
+- **Steps in ordinary streets** (found on 2026-12-30, not looked into), up to 1.4 m high, in the lanes themselves: (477, 4682) at the end of a bridge's deck, (8527, 4025), (746, 4346), (1061, -5043), (3902, 3967), (4994, -1020), (4040, 3752), (5087, -1046), (-2600, 2925), (3796, 3901), (1938, -5175).
+  `evenly.py` should have taken them out: look in the log of the bake for "a step left in a street".
 
 - **A piece of viaduct that leads nowhere stands in the Salpêtrière** (found on 2026-12-30): 200 m of it beside the Boulevard de l'Hôpital, from (1117, 1747) to (1206, 1570), without stairs, trains or a line at either end. It is a track of line 5, which runs below the ground there. `metro.py` takes every track inside the box of
   a `Line`, and the box of line 6 from Nationale to Bercy reaches that far, so it got a deck at the height of line 6.

@@ -20,7 +20,8 @@ chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.
 to stand on (in memory near the player), map.bin is for the whole map, overview.bin has the pictures of all sheets in small (overview.py),
 streets.bin where the GPS finds each street (street_list.py), labels.bin where its name stands on the big map (map_names.py), phones.bin where the telephone booths stand (phones.py),
 stops.bin says where cars wait before a junction (stops.py; before that, side_lanes.py finds a way on for lanes that roads.py had to leave out, circles.py gives large roundabouts
-their lanes and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
+their lanes, across.py takes away what stands across a street and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
+merges.bin where cars on the ring road fall in one behind the other (merges.py),
 buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains run and when (rails.py), and each landmark_N.bin holds one famous building.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
@@ -41,6 +42,7 @@ import numpy as np
 import shapely
 from scipy import ndimage
 
+import across
 import around as AR
 import buildings as BU
 import buses
@@ -57,6 +59,7 @@ import pedestals as PD
 import evenly
 import former as FO
 import map_names
+import merges
 import monuments_modern as MX
 import monuments_north_east as MN
 import fire_stations as FS
@@ -1734,9 +1737,12 @@ def assemble(log):
     written()
     circles.make(OUT, write, log)
     written()
+    across.make(OUT, write, log)
+    written()
     walks.make(OUT, write, log)
     written()
     stops.make(OUT, write, log)
+    merges.make(OUT, write, log)
     groups.make(OUT, write, log)
     lights.make(OUT, write, log)
     buses.make(OUT, write, log)
