@@ -14,7 +14,8 @@ with a black end, in which the trains vanish. It also digs out the floor of the 
 to 2.2 m above the rails, and slopes before every mouth. One open cutting is on no list of metro.py and in no other file of the map: Bel-Air (`Way.cuts`), a trench in the middle
 of a boulevard, whose points are given by hand. `trench` tells the game how high the street lies on both sides of it.
 
-`doors` are the stairs in the sidewalks (metro_entrances.py) around each station below the ground, measured on the finished map: scripts/rail/under_station.gd goes on from there.
+`doors` are the stairs in the sidewalks (metro_entrances.py) around each station below the ground, measured on the finished map: Door.row in stations.py says what each number is. `plans` are the rooms and corridors from there
+to the platforms (station_plans.json, stations.py), which scripts/rail/under_station.gd draws.
 
 To add a line, add it to LINES. A railway would keep left (`side`), and may end at the edge of the map.
 """
@@ -31,6 +32,7 @@ import metro
 import metro_entrances as ME
 import packed
 import sources
+import stations
 from walks import Ground
 
 STEP = .5                   # The timetable has a line for each so many seconds.
@@ -345,39 +347,15 @@ def added(ground):
 
 
 def doors(c, s, stops, OUT, more):
-    """The stairs in the sidewalks around the stations below the ground: DOOR numbers for each, from the finished map. The number of the station, the middle of the first step (x, z in the game), the way
-    down (x, z), the height of the corridor's floor, that of its ceiling, half its width, how far from the first step it ends at a wall, and half the width of the gate in that. more: the works of `added`."""
-    out, chunks = [], {}
-    far = lambda i, x, z: math.hypot(np.interp(stops[i][0], s, c[:, 0]) - 652000 - x, 6861800 - np.interp(stops[i][0], s, c[:, 1]) - z)
-    for w in more:
-        x, z = w.e.o[0] - 652000, 6861800 - w.e.o[1]
-        i = min(range(len(stops)), key=lambda i: far(i, x, z))
-        if not stops[i][2] and far(i, x, z) < REACH:
-            out.append([i, x, z, w.e.d[0], -w.e.d[1], w.floor - 28, w.ceiling - 28, w.e.inner, w.end, w.gate])
-    for e in ME.everyone():
-        x, z = e.o[0] - 652000, 6861800 - e.o[1]
-        i = min(range(len(stops)), key=lambda i: far(i, x, z))
-        if stops[i][2] or far(i, x, z) > REACH:
-            continue
-        down, right = np.array([e.d[0], -e.d[1]]), np.array([e.r[0], -e.r[1]])
-        faces = []
-        for key in {(math.floor((x + a) / 200), math.floor((z + b) / 200)) for a in (-13, 13) for b in (-13, 13)}:
-            if key not in chunks:
-                path = os.path.join(OUT, "chunk_%d_%d.bin" % key)
-                chunks[key] = np.zeros((0, 3, 3))
-                if os.path.exists(path):
-                    chunks[key] = packed.read(path)["hit"].reshape(-1, 3, 3).astype(float) + [key[0] * 200, 0, key[1] * 200]
-            faces.append(chunks[key])
-        p = np.concatenate(faces).reshape(-1, 3)
-        u, v = (p[:, [0, 2]] - [x, z]) @ down, (p[:, [0, 2]] - [x, z]) @ right
-        p, u, v = (a[(u > e.long) & (u < 18) & (np.abs(v) < e.inner + .02)] for a in (p, u, v))
-        if not len(p):
-            print("  WARNING: no corridor below the stairs of %s at %.0f, %.0f" % (e.station, x, z))
-            continue
-        end = u.max()
-        wall = p[u > end - .01, 1]
-        out.append([i, x, z, *down, wall.min(), wall.max(), np.abs(v).max(), end, min(np.abs(v).max() - .12, 1.35)])
-    return np.array(sorted(out, key=lambda q: q[0]))
+    """The stairs in the sidewalks around the stations of a line below the ground, as (number of the station, stations.Door). more: the works of `added`."""
+    at = np.column_stack([np.interp([q[0] for q in stops], s, c[:, 0]) - 652000, 6861800 - np.interp([q[0] for q in stops], s, c[:, 1])])
+
+    def nearest(x, z):
+        far = np.hypot(*(at - [x, z]).T)
+        i = int(np.argmin(far))
+        return i if not stops[i][2] and far[i] < REACH else -1
+    found = stations.all_doors(OUT, more, lambda x, z: nearest(x, z) >= 0)
+    return sorted(((nearest(d.top[0], d.top[2]), d) for d in found), key=lambda q: q[0])
 
 
 def bends(c, s, step=1.0):
@@ -440,11 +418,13 @@ def make(OUT, write, log=print):
         there = timetable(way, c, s, stops)
         back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
         entrances = doors(c, s, stops, OUT, more)
+        x = np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)
+        plans, rooms = stations.rows(name, x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances])
         # What the way through the loop takes is part of the time at the end of the line.
         turn = way.turn - there[2][0, 0] - (len(there[0]) * STEP - there[2][-1, 1])
-        everything[name] = {"x": ("vector3", np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)), "s": ("float", s), "open": ("vector2", open_air),
+        everything[name] = {"x": ("vector3", x), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
-            "doors": ("float", np.ravel(entrances)), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
+            "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "plans": ("float", plans), "rooms": " ".join(rooms), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
             "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn]),
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
@@ -452,7 +432,7 @@ def make(OUT, write, log=print):
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
             % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1] - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
-        log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({q[0] for q in entrances})))
+        log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({i for i, _ in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
     write("rails.bin", everything)
 
