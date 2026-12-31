@@ -86,8 +86,7 @@ static func open() -> ParisMap:
 		push_warning("The map of Paris may not belong to this version of the code. To fetch the right one: python tools/map_files.py get")
 	# Before the roads: their footpaths keep out of the stations.
 	m.rails = RailLine.read_all()
-	for line in m.rails:
-		UnderStation.open(line)
+	UnderStation.open_all(m.rails)
 	RailBed.lay(m.rails)
 	# Load and index roads on a worker thread in parallel with loading/caching the terrain textures.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(), true, "Paris roads")

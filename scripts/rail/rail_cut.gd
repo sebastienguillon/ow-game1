@@ -200,14 +200,10 @@ static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Ve
 	var pieces: Array[PackedFloat32Array] = []
 	var all := AABB()
 	for w: Array in where:
-		var line := lines[w[0]]
-		for piece in line.pieces(w[1], w[2]):
-			var a := line.at(piece.x, 0.0) + shift
-			var b := line.at(piece.y, 0.0) + shift
-			var way := (b - a) / maxf((b - a).length_squared(), 0.0001)
-			var long := (b - a).length()
-			pieces.append(PackedFloat32Array([a.x, a.y, a.z, way.x, way.z, b.y - a.y, long, w[3], w[4], w[5], w[6]]))
-			var box := AABB(a, Vector3.ZERO).expand(b).grow(w[4] + 0.5)
+		for one in boxes_of(lines[w[0]], w[1], w[2], PackedFloat32Array([w[3], w[4], w[5], w[6]]), shift):
+			pieces.append(one)
+			var a := Vector3(one[0], one[1], one[2])
+			var box := AABB(a, Vector3.ZERO).expand(a + Vector3(one[3] * one[6] * one[6], one[5], one[4] * one[6] * one[6])).grow(w[4] + 0.5)
 			all = box if all.size == Vector3.ZERO else all.merge(box)
 	var v: PackedVector3Array = d["v"]
 	var index: PackedInt32Array = d["i"]
@@ -221,6 +217,25 @@ static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Ve
 		out.append(index[i + 1])
 		out.append(index[i + 2])
 	d["i"] = out
+
+
+## The pieces of a line between two places, as _in_one wants them. room: the least and the greatest distance from its middle, from which height to which.
+static func boxes_of(line: RailLine, from: float, to: float, room: PackedFloat32Array, shift: Vector3) -> Array[PackedFloat32Array]:
+	var out: Array[PackedFloat32Array] = []
+	for piece in line.pieces(from, to):
+		var a := line.at(piece.x, 0.0) + shift
+		var b := line.at(piece.y, 0.0) + shift
+		var way := (b - a) / maxf((b - a).length_squared(), 0.0001)
+		out.append(PackedFloat32Array([a.x, a.y, a.z, way.x, way.z, b.y - a.y, (b - a).length(), room[0], room[1], room[2], room[3]]))
+	return out
+
+
+## Where a point lies in one of these pieces: how far along it (0 to 1), to the side of it, and above the rails.
+static func place_in(q: Vector3, p: PackedFloat32Array) -> Vector3:
+	var dx := q.x - p[0]
+	var dz := q.z - p[2]
+	var t := dx * p[3] + dz * p[4]
+	return Vector3(t, (dx * p[4] - dz * p[3]) * p[6], q.y - p[1] - p[5] * t)
 
 
 ## 0 if a point lies in none of them, or else on which side of the line it is: the deck reaches from one railing to the other.

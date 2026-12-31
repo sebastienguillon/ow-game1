@@ -1,6 +1,6 @@
 class_name TrainSounds
 extends Node
-## What one hears of the trains: tyres that roll on steel, the whine of the gears, and in the stations compressed air, the buzzer and the doors.
+## What one hears of the trains: tyres that roll on steel, or wheels of steel, the whine of the gears, and in the stations compressed air, the buzzer and the doors.
 ##
 ## Only the nearest trains sound (VOICES of them). A train is 74 m long, so its sound comes from the part of it that is nearest to the listener, and out of the mouth of
 ## the tunnel while that part is still inside. The loops are made by tools/audio/metro.py.
@@ -25,7 +25,6 @@ const SHUTS := 0.55                       ## After they begin to.
 var camera: Camera3D
 var ear_velocity := Vector3.ZERO
 var of: Trains
-var trains: Array[Trains.Train]
 var ridden: Trains.Train                  ## The one the player is in: it is heard in the tunnels too.
 var dark := 0.0                           ## 1 if that is in a tunnel.
 var voices: Array[Voice]
@@ -53,8 +52,8 @@ func open(ears: Camera3D) -> void:
 	_ray.collision_mask = Layers.WORLD
 	for i in VOICES:
 		var v := Voice.new()
-		v.roll = Sound.player_3d(self, Sound.file("metro_roll"), REACH, HEAR * 1.3)
-		v.gears = Sound.player_3d(self, Sound.file("metro_gears"), REACH, HEAR * 1.3)
+		v.roll = Sound.player_3d(self, null, REACH, HEAR * 1.3)
+		v.gears = Sound.player_3d(self, null, REACH, HEAR * 1.3)
 		v.single = Sound.player_3d(self, null, 5.0, 90.0)
 		for p: AudioStreamPlayer3D in [v.roll, v.gears, v.single]:
 			p.bus = Sound.TRAINS
@@ -81,7 +80,7 @@ func _choose() -> void:
 	for n in VOICES:
 		var best: Trains.Train = null
 		var near := HEAR
-		for train in trains:
+		for train in of.awake:
 			if (train.piece < 0 or not train.in_service) and train != ridden or train.distance > near:
 				continue
 			var has := false
@@ -106,6 +105,8 @@ func _choose() -> void:
 			free.train = best
 			free.level = 0.0
 			free.was = best.t
+			free.roll.stream = Sound.file("metro_roll" if best.line.on_tyres else "metro_roll_steel")
+			free.gears.stream = Sound.file("metro_gears" if best.line.on_tyres else "metro_gears_steel")
 			for p: AudioStreamPlayer3D in [free.roll, free.gears]:
 				p.volume_db = SILENT
 				p.play(randf() * p.stream.get_length())

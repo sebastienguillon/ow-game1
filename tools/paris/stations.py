@@ -3,6 +3,7 @@
     python stations.py               half a minute: asks all plans in station_plans.json whether they still fit the finished map
     python stations.py 2 9           plans the stations of these lines that have no plan yet, clear of all other plans and of the tunnels of all fifteen lines, and adds them to the file (line 2: 25 s, all lines: two minutes)
     python stations.py --at "Nation, Avron"       only these ones
+    python stations.py --connect 2 6              a corridor from each station of line 2 to that of line 6 with the same name, inside the gates of both (10 s each); with --at and --again as above
     ... --again                      also those that have a plan: it is lost
     ... --picture out_%d.png         draws what was planned or asked
     ... --dry                        writes nothing
@@ -56,7 +57,8 @@ NARROW = 1.40                               # and of one that has less room.
 WALL = .20                                  # So much stays between a corridor and what stands beside it (m).
 SHELL = .30                                 # The walls of a room or a corridor, for the others.
 STUB = 2.5                                  # A corridor leaves a wall at a right angle for so long (m).
-LANDING = .8                                # Level floor before and behind a flight of stairs (m).
+SPECK = .12                                 # A piece of a way at one of its ends is longer than this (m).
+LANDING = .8                                # Level floor before and behind a flight of stairs (m). At a bend the walls on its inner side need more (`at_bends`).
 RAMP = 1.1                                  # What is less high than this may be a slope (m).
 FLIGHT = 6.0                                # A flight goes down no further than this (m).
 ROUND_ABOUT = 48.0                          # So far around the station and its stairs it looks for a way (m).
@@ -113,9 +115,15 @@ class Room:
         return np.array([self.at(a * x, 0, b * z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 
 
+def without_specks(path):
+    """Without the points inside that lie right beside one of the ends: the walls of a piece 3 mm long stand askew, and there was a hole beside the stairs of Victor Hugo."""
+    ends = path[0], path[-1]
+    return np.array([ends[0], *(p for p in path[1:-1] if min(math.hypot(p[0] - e[0], p[2] - e[2]) for e in ends) > SPECK), ends[1]])
+
+
 class Way:
-    """A corridor or a flight of stairs. path: the middle of its floor; what is steep in it is stairs. ends: what it leads from and to: ("street", number of the stairs), (room, wall, place along it) or ("platform", side)
-    or ("platform", side, x) for a door in the side wall. first, last: along the walls it is let into."""
+    """A corridor or a flight of stairs. path: the middle of its floor; what is steep in it is stairs. ends: what it leads from and to: ("street", number of the stairs), (room, wall, place along it), ("platform", side)
+    or ("platform", side, x) for a door in the side wall, or (Room, wall, place along it, line, title, its number) in the station of another line. first, last: along the walls it is let into."""
 
     def __init__(self, ends, half, path, first, last):
         self.ends, self.half, self.path, self.first, self.last = ends, half, np.array(path, float), unit(first), unit(last)
@@ -139,6 +147,7 @@ class Plan:
 
     def __init__(self, stop):
         self.stop, self.way, self.rooms, self.ways, self.doors, self.beside, self.notes, self.extra = stop, 1, {}, [], {}, -1, [], 0.0
+        self.ties = []                      # the rows of those ways that lead to another line, until `tie`
 
     def shapes(self):
         """What all of it takes up, as (corners of the floor: 4 × 3, height of the ceiling above it in the middle and at its edges, whose it is)."""
@@ -159,9 +168,9 @@ class Plan:
         s, wall = self.stop, ("far", "near", "left", "right")
         cm = lambda *v: [round(float(q), 2) + 0.0 for q in v]
         rooms = {t: cm(*s.inside(r.middle), math.degrees(math.atan2(r.ahead @ s.aside, r.ahead @ s.ahead)), *r.half, r.high) for t, r in self.rooms.items()}
-        ends = lambda e: ["street", *cm(*self.doors[e[1]].top[[0, 2]])] if e[0] == "street" else [e[0], *cm(*e[1:])] if e[0] == "platform" else [e[0], wall[e[1]], *cm(e[2])]
+        ends = lambda e: ["line", *e[3:5], wall[e[1]], *cm(e[2])] if isinstance(e[0], Room) else ["street", *cm(*self.doors[e[1]].top[[0, 2]])] if e[0] == "street" else [e[0], *cm(*e[1:])] if e[0] == "platform" else [e[0], wall[e[1]], *cm(e[2])]
         return {"line": s.line, "name": s.name, "way": int(self.way), **({"beside": self.beside} if self.beside >= 0 else {}), "rooms": rooms,
-                "ways": [[*map(ends, w.ends), cm(w.half)[0], *(cm(*s.inside(p)) for p in w.path[1:-1])] for w in self.ways]}
+                "ways": [[*map(ends, w.ends), cm(w.half)[0], *(cm(*s.inside(p)) for p in w.path[1:-1])] for w in self.ways] + self.ties}
 
     @staticmethod
     def read(row, stop, doors):
@@ -172,39 +181,59 @@ class Plan:
             a = math.radians(turn)
             ahead = stop.ahead * math.cos(a) + stop.aside * math.sin(a)
             out.rooms[title] = Room(title, stop.outside((x, y, z)), ahead, np.array([ahead[2], 0, -ahead[0]]) * out.way, (long, wide), high)
-        for from_, to, half, *inner in row["ways"]:
-            ends, at, along = [], [], []
-            for e in (from_, to):
-                if e[0] == "street":
-                    d = min(doors, key=lambda d: math.dist(d.top[[0, 2]], e[1:]), default=None)
-                    if d is None or math.dist(d.top[[0, 2]], e[1:]) > .5:
-                        raise ValueError("%s: the stairs at %.0f, %.0f are gone" % (stop, *e[1:]))
-                    out.doors[d.number] = d
-                    q = ("street", d.number), d.foot(), (d.down[2], 0, -d.down[0])
-                elif e[0] == "platform" and len(e) > 2:
-                    q = tuple(e), stop.at(e[2], LEVEL, e[1] * INSIDE, out.way), stop.at(e[2] + 1, 0, e[1] * INSIDE, out.way) - stop.at(e[2] - 1, 0, e[1] * INSIDE, out.way)
-                elif e[0] == "platform":
-                    q = tuple(e), stop.at(LONG, LEVEL, e[1] * STAIRS_AT, out.way), stop.at(LONG, 0, 1, out.way) - stop.at(LONG, 0, 0, out.way)
-                else:
-                    wall = ("far", "near", "left", "right").index(e[1])
-                    q = (e[0], wall, e[2]), *out.rooms[e[0]].door(wall, e[2])[:2]
-                for a, b in zip((ends, at, along), q):
-                    a.append(b)
-            out.ways.append(Way(ends, half, [at[0], *(stop.outside(p) for p in inner), at[1]], *along))
+        out.ties = [w for w in row["ways"] if w[1][0] == "line"]
+        out.ways = [out.corridor(w, doors) for w in row["ways"] if w[1][0] != "line"]
         return out
 
-    def row(self, station, doors):
+    def corridor(self, row, doors, other=None):
+        """A way as the file has it. other: the plan that it leads to, if that is the station of another line."""
+        from_, to, half, *inner = row
+        stop, walls = self.stop, ("far", "near", "left", "right")
+        ends, at, along = [], [], []
+        for e in (from_, to):
+            if e[0] == "street":
+                d = min(doors, key=lambda d: math.dist(d.top[[0, 2]], e[1:]), default=None)
+                if d is None or math.dist(d.top[[0, 2]], e[1:]) > .5:
+                    raise ValueError("%s: the stairs at %.0f, %.0f are gone" % (stop, *e[1:]))
+                self.doors[d.number] = d
+                q = ("street", d.number), d.foot(), (d.down[2], 0, -d.down[0])
+            elif e[0] == "platform" and len(e) > 2:
+                q = tuple(e), stop.at(e[2], LEVEL, e[1] * INSIDE, self.way), stop.at(e[2] + 1, 0, e[1] * INSIDE, self.way) - stop.at(e[2] - 1, 0, e[1] * INSIDE, self.way)
+            elif e[0] == "platform":
+                q = tuple(e), stop.at(LONG, LEVEL, e[1] * STAIRS_AT, self.way), stop.at(LONG, 0, 1, self.way) - stop.at(LONG, 0, 0, self.way)
+            elif e[0] == "line":
+                _, line, title, wall, place = e
+                q = (other.rooms[title], walls.index(wall), place, line, title, list(other.rooms).index(title)), *other.rooms[title].door(walls.index(wall), place)[:2]
+            else:
+                wall = walls.index(e[1])
+                q = (e[0], wall, e[2]), *self.rooms[e[0]].door(wall, e[2])[:2]
+            for a, b in zip((ends, at, along), q):
+                a.append(b)
+        return Way(ends, half, without_specks([at[0], *(stop.outside(p) for p in inner), at[1]]), *along)
+
+    def row(self, station, doors, lines):
         """The same as numbers for the game (UnderStation.open): the number of the station, way, beside, how many rooms and ways there are; for each room its middle, the way ahead (x, z), half its length and width, its height;
-        for each way both ends (END numbers each), half its width, the ways along the walls at its ends (x, z), and its points. doors: the numbers of the stairs in the game's list."""
+        for each way both ends (END numbers each), half its width, the ways along the walls at its ends (x, z), and its points. doors: the numbers of the stairs in the game's list. lines: their names, in the order of the game."""
         titles = list(self.rooms)
         out = [station, self.way, self.beside, len(titles), len(self.ways)]
         for r in self.rooms.values():
             out += [*r.middle, r.ahead[0], r.ahead[2], *r.half, r.high]
         for w in self.ways:
             for e in w.ends:
-                out += [-1, doors[e[1]], 0] if e[0] == "street" else [-2, e[1], e[2] if len(e) > 2 else 0] if e[0] == "platform" else [titles.index(e[0]), *e[1:]]
+                out += [-3, lines.index(e[3]) * 100 + e[5] * 10 + e[1], e[2]] if isinstance(e[0], Room) else [-1, doors[e[1]], 0] if e[0] == "street" else [-2, e[1], e[2] if len(e) > 2 else 0] if e[0] == "platform" else [titles.index(e[0]), *e[1:]]
             out += [w.half, w.first[0], w.first[2], w.last[0], w.last[2], len(w.path), *w.path.ravel()]
         return out
+
+
+def tie(plans):
+    """Adds the ways from one of these stations to that of another line, now that all of them are read. Those to a line that isn't there stay out."""
+    for p in plans:
+        for row in list(p.ties):
+            q = next((q for q in plans if q.stop.line == row[1][1] and known(q.stop.name) == known(p.stop.name)), None)
+            if q:
+                p.ways.append(p.corridor(row, (), q))
+                p.ties.remove(row)
+    return plans
 
 
 class Stop:
@@ -268,7 +297,7 @@ class Stop:
         a, first, _ = fork.door(NEAR, side * STAIRS_AT)
         b = self.at(LONG, LEVEL, side * STAIRS_AT, way)
         b[1] = self.y + LEVEL
-        return Way(((fork.title, NEAR, side * STAIRS_AT), ("platform", side)), STAIRS_HALF, with_stairs([a, b], True), first, self.at(LONG, 0, 1, way) - self.at(LONG, 0, 0, way))
+        return Way(((fork.title, NEAR, side * STAIRS_AT), ("platform", side)), STAIRS_HALF, without_specks(with_stairs([a, b], True)), first, self.at(LONG, 0, 1, way) - self.at(LONG, 0, 0, way))
 
 
 class Door:
@@ -711,7 +740,8 @@ class Ways:
             return tidy(path) if self.clear(path) else None
         count = math.ceil(drop / FLIGHT)
         run = drop / count / SLOPE
-        room = [max(int((l - 2 * LANDING + BETWEEN) / (run + BETWEEN)), 0) for l in long]
+        side = np.maximum(at_bends(np.array(p), self.half) + .1, LANDING)
+        room = [max(int((l - side[k] - side[k + 1] + BETWEEN) / (run + BETWEEN)), 0) for k, l in enumerate(long)]
         if sum(room) < count:
             return None
         orders = [sorted(range(len(long)), key=lambda k: -long[k]), list(range(len(long))), list(range(len(long)))[::-1]]
@@ -731,7 +761,7 @@ class Ways:
                     if many[k]:
                         w = (p[k + 1] - p[k]) / l
                         free = l - many[k] * run - (many[k] - 1) * BETWEEN
-                        t = LANDING + (free - 2 * LANDING) * where
+                        t = side[k] + (free - side[k] - side[k + 1]) * where
                         for _ in range(many[k]):
                             path.append(np.array([*(p[k] + w * t), y])[[0, 2, 1]])
                             t, y = t + run, y + (yb - ya) / count
@@ -825,6 +855,19 @@ def askew(way):
     return max(abs(d @ way.first), abs(d @ way.last)) > math.sin(math.radians(22))
 
 
+def at_bends(p, half):
+    """How far from each point of a way (x, z) its walls meet on the inner side of the bend there (m)."""
+    d = np.diff(p, axis=0)
+    turn = np.arctan2(*(d[1:, 0] * d[:-1, 1] - d[1:, 1] * d[:-1, 0], (d[1:] * d[:-1]).sum(axis=1)))
+    return half * np.tan(np.minimum(np.abs(np.pad(turn, 1)), 2.3) / 2)
+
+
+def cramped(way):
+    """Whether a piece of a way is shorter than the bends at its ends need: then the walls on the inner side cross each other, and the vault has a hole there."""
+    side = at_bends(way.path[:, [0, 2]], way.half)
+    return bool((np.hypot(*np.diff(way.path[:, [0, 2]], axis=0).T) < side[:-1] + side[1:] - .01).any())
+
+
 def firm(path, half):
     """Whether each piece of a way is long enough for the bends at both of its ends."""
     d = np.diff([p[[0, 2]] for p in path], axis=0)
@@ -885,15 +928,14 @@ class Planner:
     def __init__(self, city, log=lambda *_: None):
         self.city, self.log = city, log
 
-    def below(self, stop, doors, others):
-        ends = [stop.at(x, 0, 0) for x in (-LONG - 22, LONG + 22)] + [d.foot() for d in doors] + [r.middle for p in others if p is not None and p.stop.name for r in p.rooms.values() if flat(r.middle, stop.at(0, 0, 0)) < 170 and self.linked]
+    def below(self, stop, doors, others, more=()):
+        """more: places that must lie in it as well."""
+        ends = [stop.at(x, 0, 0) for x in (-LONG - 22, LONG + 22)] + [d.foot() for d in doors] + list(more)
         c = np.array(ends)[:, [0, 2]]
         b = Below(self.city, c.min(axis=0) - ROUND_ABOUT, c.max(axis=0) + ROUND_ABOUT, stop.y, doors)
         for p in others:
             b.add(p)
         return b
-
-    linked = False
 
     def plan(self, stop, doors, others, most=MOST):
         """doors: the stairs that may lead there. Returns the plan, or None and why there is none."""
@@ -1087,6 +1129,26 @@ class Planner:
             b.occ = base
             b.changed()
 
+    def connect(self, p, q, doors, others):
+        """The corridor from a station to that of another line, inside the gates of both. Returns it, or why there is none."""
+        b = self.below(p.stop, [*p.doors.values(), *q.doors.values()], [p, q, *others], [r.middle for one in (p, q) for r in one.rooms.values()])
+        for d in doors:
+            b.add(d)
+        starts, goals = behind_gates(p), behind_gates(q)
+        why = "no way between them"
+        for half in (HALF, NARROW):
+            got = b.graph(b.levels(*(r.middle[1] for r, *_ in starts + goals)), half).route([r.door(w, z) + (c,) for r, w, z, c in starts], [r.door(w, z) + (c,) for r, w, z, c in goals])
+            if got:
+                (a, w, z, _), (c, u, v, _) = starts[got[0]], goals[got[1]]
+                one = Way(((a.title, w, z), (c, u, v, q.stop.line, c.title, list(q.rooms).index(c.title))), half, got[2], a.door(w, z)[1], c.door(u, v)[1])
+                p.ways.append(one)
+                wrong = faults(p, b, [q, *others, *(d for d in doors if d.number not in p.doors)])
+                if not wrong:
+                    return one
+                p.ways.remove(one)
+                why = wrong[0]
+        return why
+
     def join(self, b, from_, one, to, other, half):
         g = b.graph(b.levels(one.middle[1], other.middle[1]), half)
         got = g.route([one.door(w, z) + (c,) for w, z, c in from_], [other.door(w, z) + (c,) for w, z, c in to])
@@ -1138,6 +1200,17 @@ def leaving(hall):
     return [(NEAR, 0.0, 0), (LEFT, -x * .55, 3), (RIGHT, -x * .55, 3), (NEAR, z - 2.1, 1), (NEAR, 2.1 - z, 1)]
 
 
+def behind_gates(p):
+    """Where a corridor to another line may begin or end: (room, wall, place along it, cost)."""
+    out = []
+    for r in p.rooms.values():
+        holes = [(e[1], e[2]) for q in p.ways for e in q.ends if e[0] == r.title]
+        for wall, along, cost in leaving(r) if r.title == "hall" else [(*q, 0) for q in FORKS]:
+            if all(wall != w or abs(along - a) > 2 * HALF + .5 for w, a in holes) and (r.title != "hall" or has_office(r, [*holes, (wall, along)])):
+                out.append((r, wall, along, cost))
+    return out
+
+
 OFFICE = 2.35                               # A door in the wall at the end may be no closer to the wall with the ticket office (m).
 
 
@@ -1170,6 +1243,7 @@ def faults(plan, b, others=()):
     names.update({id(w): "the way from %s to %s" % (w.ends[0][0], w.ends[1][0]) for w in plan.ways})
     foreign = [s for o in others for s in o.shapes()]
     out += ["%s has no room for its stairs" % names[id(w)] for w in plan.ways if folded(w.path)]
+    out += ["%s has a landing too short for its bend" % names[id(w)] for w in plan.ways if cramped(w)]
     for q, high, side, whose in shapes:
         name = names[id(whose)]
         lo, hi = q.min(axis=0), q.max(axis=0)
@@ -1287,7 +1361,8 @@ def all_doors(folder, more=(), near=lambda x, z: True):
             faces.append(hits[key])
         p = np.concatenate(faces).reshape(-1, 3)
         u, v = (p[:, [0, 2]] - [x, z]) @ down, (p[:, [0, 2]] - [x, z]) @ right
-        p, u, v = (a[(u > e.long) & (u < 18) & (np.abs(v) < e.inner + .02)] for a in (p, u, v))
+        on = (u > e.long) & (u < e.long + ME.CORRIDOR + .1) & (np.abs(v) < e.inner + .02)           # no further: another stairway may begin right behind it
+        p, u, v = p[on], u[on], v[on]
         if not len(p):
             print("  WARNING: no corridor below the stairs of %s at %.0f, %.0f" % (e.station, x, z))
             continue
@@ -1415,17 +1490,21 @@ def save(rows):
         f.write("[\n" + ",\n".join(json.dumps(q, ensure_ascii=False) for q in rows) + "\n]\n")
 
 
-def rows(line, points, at, names, doors):
-    """What rails.bin has about the stations of a line: the numbers of all plans, one after the other, and the names of their rooms. points, at, names: the line as the game has it, where its stations are, and what they are called.
-    doors: the stairs in the street that belong to it, in the order of the file."""
-    numbers, titles, where = [], [], {d.number: k for k, d in enumerate(doors)}
+def rows(lines):
+    """What rails.bin has about the stations of each line: the numbers of all plans, one after the other, and the names of their rooms. lines: by their names, in the order of the game: the line's points as the game has them, where its
+    stations are, what they are called, and the stairs in the street that belong to it, in the order of the file."""
+    out, plans = {name: ([], []) for name in lines}, []
     for row in saved():
-        if row["line"] == line:
+        if row["line"] in lines:
+            points, at, names, doors = lines[row["line"]]
             i = next(i for i, name in enumerate(names) if known(name) == known(row["name"]))
-            p = Plan.read(row, Stop(line, row["name"], points, at[i]), doors)
-            numbers += p.row(i, where)
-            titles += p.rooms
-    return numbers, titles
+            plans.append(Plan.read(row, Stop(row["line"], row["name"], points, at[i]), doors))
+            plans[-1].number = i
+    for p in tie(plans):
+        numbers, titles = out[p.stop.line]
+        numbers += p.row(p.number, {d.number: k for k, d in enumerate(lines[p.stop.line][3])}, list(lines))
+        titles += p.rooms
+    return out
 
 
 FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "paris")
@@ -1434,7 +1513,7 @@ work = {}                                   # what each process keeps
 
 def start(net, doors, plans):
     work.update(city=City(FOLDER, net), hubs=hubs(stops_of(net), doors), doors=doors)
-    work["plans"] = [Plan.read(q, next(s for h in work["hubs"] for s, _ in h if s.line == q["line"] and known(s.name) == known(q["name"])), doors) for q in plans]
+    work["plans"] = tie([Plan.read(q, next(s for h in work["hubs"] for s, _ in h if s.line == q["line"] and known(s.name) == known(q["name"])), doors) for q in plans])
 
 
 def around(stop, plans):
@@ -1464,9 +1543,22 @@ def check(k):
     """What is wrong with a plan of the file."""
     p = work["plans"][k]
     near = [d for d in work["doors"] if min(flat(d.foot(), p.stop.at(x, 0, 0)) for x in (-LONG, LONG)) < REACH]
-    b = Planner(work["city"]).below(p.stop, [d for d in near if d.number in p.doors], [])
+    b = Planner(work["city"]).below(p.stop, [d for d in near if d.number in p.doors], [], [q for w in p.ways for q in w.path])
     p.near, p.below, p.cost, b.occ, b.free_at = near, b, 0, None, None
     return p, faults(p, b, around(p.stop, work["plans"]) + [d for d in near if d.number not in p.doors])
+
+
+def connect(k):
+    """A corridor between two plans, by their numbers."""
+    p, q = (work["plans"][i] for i in k)
+    near = [d for d in work["doors"] if any(flat(d.foot(), r.middle) < REACH for one in (p, q) for r in one.rooms.values())]
+    p.near, p.cost = near, 0
+    got = Planner(work["city"]).connect(p, q, near, [o for o in around(p.stop, work["plans"]) if o is not q])
+    if isinstance(got, Way):
+        p.below = Planner(work["city"]).below(p.stop, list(p.doors.values()), [], [r.middle for r in q.rooms.values()])
+        p.below.occ, p.below.free_at = None, None
+        return k, p, p.write()["ways"][-1], sum(flat(a, b) for a, b in zip(got.path, got.path[1:]))
+    return k, None, got, 0
 
 
 def main(args):
@@ -1482,7 +1574,24 @@ def main(args):
     print("  the network and %d stairs in the street: %.0f s" % (len(doors), time.time() - began))
     plans, drawn, bad = saved(), [], 0
     key = lambda q: (q["line"], known(q["name"]))
-    if not lines and not places:
+    if "--connect" in args:
+        from_, to = args[args.index("--connect") + 1:][:2]
+        pairs = [(i, j) for i, p in enumerate(plans) for j, q in enumerate(plans) if (p["line"], q["line"]) == (from_, to) and key(p)[1] == key(q)[1] and (not places or key(p)[1] in places)]
+        if again:
+            for i, _ in pairs:
+                plans[i]["ways"] = [w for w in plans[i]["ways"] if w[1][:2] != ["line", to]]
+        pairs = [(i, j) for i, j in pairs if not any(w[1][:2] == ["line", other] for k, other in ((i, to), (j, from_)) for w in plans[k]["ways"])]
+        with concurrent.futures.ProcessPoolExecutor(3, initializer=start, initargs=(net, doors, plans)) as pool:
+            for (i, _), p, got, long in pool.map(connect, pairs):
+                if p:
+                    drawn.append(p)
+                    plans[i]["ways"].append(got)
+                print("  %s, from line %s to line %s: %s" % (plans[i]["name"], from_, to, "%.0f m" % long if p else got))
+        if not dry:
+            save(plans)
+    if "--connect" in args:
+        pass
+    elif not lines and not places:
         with concurrent.futures.ProcessPoolExecutor(5, initializer=start, initargs=(net, doors, plans)) as pool:
             for p, wrong in pool.map(check, range(len(plans))):
                 drawn.append(p)

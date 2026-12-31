@@ -23,11 +23,11 @@ class Line:
     """box: where the register is read; stations and ramps: from, to (Lambert 93; the nearest places on the track count). On a ramp the
     track climbs out of the ground between walls. arch: the feet of an arch that carries the track. cuts: where it lies in an open cutting
     (its walls are TRENCHES in ground.py). arcade: where arches of stone carry it over a bridge. bare: where bridges.py draws the columns. rail: the heights of the rails (x in the
-    game, m above the sea) if not those of the register; then the box is where the line begins and ends."""
+    game, m above the sea) if not those of the register; then the box is where the line begins and ends. first: the same for its western end alone, up to the last x given."""
 
-    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None):
+    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None, first=None):
         self.box, self.stations, self.ramps, self.arch = shapely.box(*box), stations, ramps, arch
-        self.cuts, self.arcade, self.rail, self.bare = cuts, arcade, rail, bare
+        self.cuts, self.arcade, self.rail, self.bare, self.first = cuts, arcade, rail, bare, first
         self.tracks = None
 
     def read(self):
@@ -49,6 +49,11 @@ class Line:
                 far = np.array(self.rail, float) + [652000, 0]
                 x = np.union1d(c[:, 0], far[(far[:, 0] > c[0, 0]) & (far[:, 0] < c[-1, 0]), 0])
                 c = np.column_stack([x, np.interp(x, c[:, 0], c[:, 1]), np.interp(x, *far.T)])
+            if self.first:
+                far = np.array(self.first, float) + [652000, 0]
+                n = np.searchsorted(c[:, 0], far[-1, 0])                      # up to there it runs from west to east
+                x = np.union1d(c[:n, 0], far[(far[:, 0] > c[0, 0]), 0])
+                c = np.vstack([np.column_stack([x, np.interp(x, c[:n + 1, 0], c[:n + 1, 1]), np.interp(x, *far.T)]), c[n:]])
             self.tracks.append(Track(self, c))
 
 
@@ -57,8 +62,8 @@ class Track:
 
     def __init__(self, line, c):
         self.x, self.y, z = c.T
-        # The crossing above the Nord tracks needs enough clearance for the road deck and its overhead lights.
-        self.z = np.maximum(z, np.where(self.y > 6865000, np.interp(self.x, [652770, 652810, 652942, 652995], [0, 65, 64.5, 0]), 0))
+        # The crossing above the Nord tracks needs enough clearance for the road deck and its overhead lights. From there it runs down to La Chapelle: until 2026-12-31 the rails fell by 2 m within 4 m (rails.again).
+        self.z = np.maximum(z, np.where(self.y > 6865000, np.interp(self.x, [652770, 652810, 652942, 653056], [0, 65, 64.5, 61.6], right=0), 0))
         d = np.diff(c[:, :2], axis=0)
         long = np.hypot(*d.T)
         self.s = np.append(0, np.cumsum(long))
@@ -85,8 +90,9 @@ LINES = (
     Line((652050, 6864440, 653830, 6865210),
         # Barbès, La Chapelle, Stalingrad and Jaurès.
         stations=[((a, 6865100), (b, 6865100)) for a, b in ((652338, 652413), (653059, 653134), (653455, 653530))] + [((653814, 6864858), (653815, 6864783))],
-        # Out of a cutting between the two carriageways, at both ends.
-        ramps=[((652130, 6865024), (652251, 6865046)), ((653814.6, 6864616), (653814.5, 6864470))]),
+        # Out of a cutting between the two carriageways, at both ends. In the west the register has the rails 1 m below the street where the tunnel begins, with heights that are only filled in: a train needs 4.4 m there. The
+        # chunks baked before 2026-12-31 have the old ones: the game takes that piece of the viaduct away and draws it anew (scripts/rail/rail_deck.gd).
+        ramps=[((652130, 6865024), (652251, 6865046)), ((653814.6, 6864616), (653814.5, 6864470))], first=((130, 61.2), (285, 67.2))),
     Line((653100, 6860130, 653800, 6860790), ramps=[((653655.6, 6860734.4), (653600.3, 6860774.9))], arch=((653556.0, 6860529.0), (653659.0, 6860619.5))),
     # Line 6. Passy lies beyond the map; Bir-Hakeim, Dupleix, La Motte-Picquet, Cambronne and Sèvres-Lecourbe.
     Line((647602, 6860545, 649548, 6862190),
@@ -166,9 +172,6 @@ def viaduct(track, frame, r, levels, network, bake, out, far):
                     beam(a, b, edge - .21, edge + .21, h, h + .22, RIM, True)
                 for t in np.arange(a, b, 3):
                     beam(t, t + .15, edge - .21, edge + .21, .92, 5.35, STEEL, True)
-            elif b - a > 2 and not cut and not (track.arcade and track.arcade[0] - 12 < a < track.arcade[1]):
-                for t in np.linspace(a, b, 5)[:-1]:
-                    beam(t, t + (b - a) / 4, offset - .21, offset + .21, -1.14, -.97, STEEL, True, rise=1.19)
     if track.arch:
         arch(track, frame, beam)
     if track.arcade:

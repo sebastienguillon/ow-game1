@@ -3,7 +3,7 @@ extends RefCounted
 ## The walls, floors and vaults of what lies below the ground, as a worker thread draws them (UnderStation, RailTunnel): a surface for under.gdshader with the light of the lamps worked out
 ## at each of its corners, and the triangles that people and the camera run into. All places count from the same origin.
 
-enum { PLAIN, TILE, MOUTON, FLAT, UPRIGHT, PAINT, ASPHALT, STEP, STONES, STEEL }      ## Parts of under.gdshader.
+enum { PLAIN, TILE, MOUTON, FLAT, UPRIGHT, PAINT, ASPHALT, STEP, STONES, STEEL, SHEETS }      ## Parts of under.gdshader.
 
 const CELL := 1.6                         ## The light is worked out every so many metres.
 const RISER := 0.17

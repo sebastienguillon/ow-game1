@@ -56,7 +56,7 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "under": _test_under,
+		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2839,8 +2839,8 @@ func _test_passengers() -> void:
 
 
 ## The stations below the ground: tests/under_check.gd.
-func _test_under() -> void:
-	await load("res://tests/under_check.gd").run(self)
+func _test_under(line: String) -> void:
+	await load("res://tests/under_check.gd").run(self, line)
 
 
 func _test_paris_map() -> void:
@@ -8382,10 +8382,17 @@ func _test_rendezvous() -> void:
 	var mercedes := r.waiting[1]
 	await frames(40)
 	var stands := true
+	var how := ""
 	for i in 2:
 		var v := r.waiting[i]
-		stands = stands and v.grounded_wheels == 4 and v.global_position.distance_to(FilmRoute.CARS[i][2] + Vector3.UP * v.ride_height) < 0.15 and v.global_basis.y.y > 0.99
-	check(stands, "both stand on the road, and not on the street above")
+		var off: Vector3 = v.global_position - FilmRoute.CARS[i][2] - Vector3.UP * v.ride_height
+		if v.grounded_wheels != 4 or off.length() >= 0.15 or v.global_basis.y.y <= 0.99:
+			stands = false
+			how += "; %s: %d wheels on the ground, %s m off, up %.3f" % [v.preset, v.grounded_wheels, off, v.global_basis.y.y]
+			for c: Node3D in game.traffic.cars:
+				if c != v and c.global_position.distance_to(v.global_position) < 12.0:
+					how += ", %s %s m away at %.1f m/s" % [c.preset, c.global_position - v.global_position, c.linear_velocity.length()]
+	check(stands, "both stand on the road, and not on the street above" + how)
 	var lane: Array = City.paris.roads.nearest(FilmRoute.CARS[0][2])
 	check(lane[2] > 1.75 and lane[2] < 2.7, "the traffic passes them (its lane is %.2f m away)" % lane[2])
 

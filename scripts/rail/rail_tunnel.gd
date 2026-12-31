@@ -17,7 +17,9 @@ const FAR := RailStation.INSIDE
 const COMES := 34.0                       ## Whoever is so close to the stairs of a station has it built (m),
 const AT_ONCE := 7.0                      ## and here at the latest it must be there.
 const LEAVES := 30.0                      ## It stays so much longer.
+const SQUARE := 160.0                     ## The stations are looked up by squares of this size (m), however many lines there are.
 const FROM_TRAIN := 110.0                 ## Whoever rides has its hall and its corridors this far before and behind the middle of a station: one looks into them from the train.
+const LINKED := 45.0                      ## The station of another line at the end of a corridor is built after what is so far away (m).
 const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
 const WALLS := Color(0.27, 0.245, 0.205)
 const STEEL := Color(0.30, 0.295, 0.28)
@@ -37,7 +39,13 @@ var s := 0.0                              ## where along it the player is,
 var below := Vector2.ZERO                 ## and from where to where it goes without a gap.
 var inside := false                       ## The player is on foot down here,
 var under: UnderStation.Layout            ## Near this station, on foot or in a train.
-var _pieces: Array[Piece]
+var _pieces: Array[Piece]                 ## Of all lines. In play only the shorter lists are gone through:
+var _of_line := {}                        ## those of each line, in their order along it,
+var _close: Array[Piece]                  ## those that can be near the player (_choose),
+var _there: Array[Piece]                  ## the ones that are built,
+var _at_work: Array[Piece]                ## and those that a worker is busy with.
+var _close_line: RailLine                 ## The line and the station that _close was put together for.
+var _close_under: UnderStation.Layout
 var _caps: Array[MeshInstance3D]
 var _cap_at: Array[Vector2]               ## Line and place of each.
 var _material: ShaderMaterial
@@ -49,6 +57,7 @@ var _is := 0.0
 var _clock := 0
 var _on_line := false                     ## On the platforms or the tracks, not in the corridors.
 var _tubes := -1.0                        ## How white the light is, see _tint.
+var _near := {}                           ## The stations (UnderStation.Layout) that somebody in a square may be in or come to.
 
 
 class Piece:
@@ -95,7 +104,13 @@ func _init(of: Trains) -> void:
 			p.ways = layout
 			p.from = line.station_at[layout.station]
 			p.to = p.from
-			_pieces.append(p)
+			_keep(p)
+			var box := layout.box.grow(COMES + LEAVES)
+			for x in range(floori(box.position.x / SQUARE), floori(box.end.x / SQUARE) + 1):
+				for z in range(floori(box.position.z / SQUARE), floori(box.end.z / SQUARE) + 1):
+					if not _near.has(Vector2i(x, z)):
+						_near[Vector2i(x, z)] = []
+					_near[Vector2i(x, z)].append(layout)
 
 
 ## From one end of a tunnel to the other, with the stations as pieces of their own.
@@ -122,7 +137,14 @@ func _add(line: RailLine, from: float, to: float, station: int) -> void:
 	p.from = from
 	p.to = to
 	p.station = station
+	_keep(p)
+
+
+func _keep(p: Piece) -> void:
 	_pieces.append(p)
+	if not _of_line.has(p.line):
+		_of_line[p.line] = [] as Array[Piece]
+	_of_line[p.line].append(p)
 
 
 func _ready() -> void:
@@ -164,10 +186,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	for p in _pieces:
-		if p.task >= 0:
-			WorkerThreadPool.wait_for_task_completion(p.task)
-			p.task = -1
+	for p in _at_work:
+		WorkerThreadPool.wait_for_task_completion(p.task)
+		p.task = -1
+	_at_work.clear()
 
 
 ## After the trains have moved.
@@ -199,10 +221,11 @@ func step() -> void:
 		_put_away()
 		for i in _caps.size():
 			_caps[i].visible = trains.lines[int(_cap_at[i].x)] != line or absf(_cap_at[i].y - s) > 60.0
-	for p in _pieces:
-		if p.task >= 0 and WorkerThreadPool.is_task_completed(p.task):
+	for p in _at_work:
+		if WorkerThreadPool.is_task_completed(p.task):
 			WorkerThreadPool.wait_for_task_completion(p.task)
 			p.task = -1
+			_at_work.erase(p)
 			_show(p)
 			break                         # one per tick
 	if _clock % 10 == 1:
@@ -245,38 +268,61 @@ func _find(p: Vector3) -> bool:
 				_be_there()
 			return true
 	_on_line = false
-	for l in trains.lines:
-		for layout: UnderStation.Layout in UnderStation.all(l):
-			var far := COMES + (LEAVES if layout == under else 0.0)
-			if not layout.box.grow(far).has_point(p):
-				continue
-			var at := l.beside(p, l.station_at[layout.station]) if absf(p.x - layout.middle.x) < 60.0 and absf(p.z - layout.middle.z) < 60.0 else Vector2(INF, 0.0)
-			if at.x != INF and _is_in(l, at, p):
-				_on_line = true
-				inside = true
-				dark = darkness(l, at.x)
-			elif layout.holds(p):
-				inside = true
-				at = Vector2(l.station_at[layout.station], 0.0)
-				dark = 1.0
-				for d in layout.doors:
-					var off := p - d.foot()
-					var on_stairs := off.dot(d.down) < 0.0 and off.length() < 4.0 and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
-					dark = minf(dark, 0.0 if on_stairs else off.length() / DAWN)
-			var near := INF
-			for d in layout.doors:
-				near = minf(near, Vector2(d.top.x - p.x, d.top.z - p.z).length())
-			if not inside and near > far:
-				continue
-			line = l
-			under = layout
-			s = at.x if _on_line else l.station_at[layout.station]
-			if not inside:
-				dark = 0.0
-			if inside or near < AT_ONCE and p.y < layout.doors[0].top.y + 1.0:
-				_be_there()
+	var those: Array = _near.get(Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE)), [])
+	if those.is_empty():
+		return false
+	# Where the stations of two lines meet, the one they are in counts, and of two they are in the one they have been in.
+	if under != null and _is_inside(under, p):
+		return true
+	for layout: UnderStation.Layout in those:
+		if layout != under and _is_inside(layout, p):
 			return true
-	return false
+	# Outside, the one with the nearest stairs, and with a little patience for the one that is there already.
+	var next: UnderStation.Layout = null
+	var best := COMES
+	for layout: UnderStation.Layout in those:
+		var near := INF
+		for d in layout.doors:
+			near = minf(near, d.top.distance_to(p))
+		if layout == under:
+			near -= 5.0 if near < COMES else LEAVES
+		if near < best:
+			best = near
+			next = layout
+	if next == null:
+		return false
+	line = next.line
+	under = next
+	s = line.station_at[next.station]
+	dark = 0.0
+	if best < AT_ONCE and p.y < next.doors[0].top.y + 1.0:
+		_be_there()
+	return true
+
+
+## Whether the player is in this station, on its platforms or in its corridors. Then all is set as it is there.
+func _is_inside(layout: UnderStation.Layout, p: Vector3) -> bool:
+	var l := layout.line
+	var middle := l.station_at[layout.station]
+	var at := l.beside(p, middle) if absf(p.x - layout.middle.x) < 60.0 and absf(p.z - layout.middle.z) < 60.0 else Vector2(INF, 0.0)
+	if at.x != INF and _is_in(l, at, p):
+		_on_line = true
+		s = at.x
+		dark = darkness(l, s)
+	elif layout.holds(p):
+		s = middle
+		dark = 1.0
+		for d in layout.doors:
+			var off := p - d.foot()
+			var on_stairs := off.dot(d.down) < 0.0 and off.length() < 4.0 and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
+			dark = minf(dark, 0.0 if on_stairs else off.length() / DAWN)
+	else:
+		return false
+	inside = true
+	line = l
+	under = layout
+	_be_there()
+	return true
 
 
 ## Whether a place lies in the tube of the line, where that is a tunnel.
@@ -319,7 +365,8 @@ func _tint() -> void:
 
 ## The piece that somebody stands on may not be missing.
 func _be_there() -> void:
-	for p in _pieces:
+	_choose()
+	for p in _close:
 		if p.line == line and p.node == null and (p.ways == under if p.ways != null else _on_line and s > p.from - 6.0 and s < p.to + 6.0):
 			_finish(p)
 			_find_ends()
@@ -329,37 +376,65 @@ func _finish(p: Piece) -> void:
 	if p.task >= 0:
 		WorkerThreadPool.wait_for_task_completion(p.task)
 		p.task = -1
+		_at_work.erase(p)
 	else:
 		_build(p)
 	_show(p)
 
 
+## Which pieces can be near the player now: those of the line, and of the stations that one gets to on foot from this one.
+func _choose() -> void:
+	if _close_line == line and _close_under == under:
+		return
+	_close_line = line
+	_close_under = under
+	_close.clear()
+	if line == null:
+		return
+	_close.assign(_of_line[line])
+	if under != null:
+		for other in under.linked:
+			for p: Piece in _of_line[other.line]:
+				if p.station == other.station:
+					_close.append(p)
+
+
 ## How far away a piece is from the player, along the line.
 func _off(p: Piece) -> float:
-	if p.line != line:
+	# From a train one sees the tunnel ahead first.
+	var there := absf(line.station_at[under.station] - s) if under != null and trains.ridden != null else 0.0
+	if p.ways != null and p.ways == under:
+		return there
+	# One looks through a corridor into the station of another line, and down its stairs.
+	if under != null and p.station >= 0 and p.line != line:
+		for other in under.linked:
+			if p.line == other.line and p.station == other.station:
+				return there + LINKED
+	if p.line != line or p.ways != null:
 		return INF
-	if p.ways != null:
-		if p.ways != under:
-			return INF
-		# From a train one sees the tunnel ahead first.
-		return absf(p.from - s) if trains.ridden != null else 0.0
 	return maxf(maxf(p.from - s, s - p.to), 0.0)
 
 
 ## Drops the pieces that are too far away, and has the others built, the nearest first.
 func _put_away() -> void:
+	_choose()
+	for k in range(_there.size() - 1, -1, -1):
+		var p := _there[k]
+		if p.node != null and _off(p) > REACH + 20.0:
+			p.node.queue_free()
+			p.node = null
+		if p.node == null:
+			_there.remove_at(k)
 	var best: Piece = null
 	var near := REACH
-	for p in _pieces:
-		var off := _off(p)
-		if off > REACH + 20.0:
-			if p.node != null:
-				p.node.queue_free()
-				p.node = null
-		elif p.node == null and p.task < 0 and off < near:
-			near = off
-			best = p
+	for p in _close:
+		if p.node == null and p.task < 0:
+			var off := _off(p)
+			if off < near:
+				near = off
+				best = p
 	if best != null:
+		_at_work.append(best)
 		best.task = WorkerThreadPool.add_task(_build.bind(best), false, "tunnel")
 
 
@@ -369,9 +444,10 @@ func _find_ends() -> void:
 	var there := false
 	for again in 2:
 		# The pieces follow each other along the line: up from here, and down again.
-		for k in _pieces.size():
-			var p := _pieces[k if again == 0 else _pieces.size() - 1 - k]
-			if p.line != line or p.ways != null or p.node == null:
+		var those: Array[Piece] = _of_line[line]
+		for k in those.size():
+			var p := those[k if again == 0 else those.size() - 1 - k]
+			if p.ways != null or p.node == null:
 				continue
 			if p.from < below.y + 0.1 and p.to > below.x - 0.1:
 				below = Vector2(minf(below.x, p.from), maxf(below.y, p.to))
@@ -390,7 +466,8 @@ func build_now(on: RailLine, at: float) -> void:
 	line = on
 	s = at
 	under = _nearest(on, at) if trains.ridden == null else _passed(on, at)
-	for p in _pieces:
+	_choose()
+	for p in _close:
 		if _off(p) <= REACH and p.node == null:
 			_finish(p)
 	_find_ends()
@@ -402,6 +479,7 @@ static func _base(p: Piece) -> float:
 
 func _show(p: Piece) -> void:
 	p.node = Node3D.new()
+	_there.append(p)
 	add_child(p.node)
 	p.node.position = p.origin
 	for mesh: ArrayMesh in [p.mesh, p.skin, p.things]:
@@ -439,7 +517,7 @@ func _process(_delta: float) -> void:
 		_material.set_shader_parameter("train", Vector3(lerpf(_was, _is, Engine.get_physics_interpolation_fraction()), line.track(train.direction), 1.0))
 		return
 	# The windows of the train that is nearest to whoever stands there.
-	for other in trains.trains:
+	for other in trains.awake:
 		if other.piece == Trains.BELOW and other.in_service and (train == null or other.distance < train.distance):
 			train = other
 	if train != null:
@@ -500,11 +578,8 @@ func _build(p: Piece) -> void:
 				# The first metres are wider where platforms reach into them.
 				_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
 	_run(skin, p.line, origin, steps, Vector2(RailCut.HALF, RailBed.TOP), Vector2(-RailCut.HALF, RailBed.TOP), BALLAST, STONES)
-	for track: float in [-p.line.apart, p.line.apart]:
-		for side: float in [-1.0, 1.0]:
-			var m := track + side * RailBed.TREAD
-			_bar(skin, p.line, origin, steps, m - RailBed.TREAD_HALF, m + RailBed.TREAD_HALF, RailBed.TOP, RailBed.TREAD_TOP, STEEL, STEEL_PART)
-			_bar(skin, p.line, origin, steps, track + side * RailBed.BAR, track + side * (RailBed.BAR + RailBed.BAR_WIDE), RailBed.BAR_FOOT, RailBed.BAR_TOP, RUST, STEEL_PART)
+	for bar in p.line.bars:
+		_bar(skin, p.line, origin, steps, bar[0], bar[1], bar[2], bar[3], RUST if bar[4] > 0.0 else STEEL, STEEL_PART)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = skin.v

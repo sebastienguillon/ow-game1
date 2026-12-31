@@ -33,6 +33,15 @@ var turn: float                           ## So long it stands in the loop behin
 var length: float
 var ride: float                           ## How long a train takes from one loop to the other (s).
 
+var train := "mp73"                       ## The trains that run here: a model in assets/trains.
+var slots := 40                           ## So many of them share the round trip in the rush hour.
+var on_tyres := true                      ## Or on steel wheels, and then there are rails to run on and nothing else.
+var bars: Array[PackedFloat32Array]       ## The steel that lies along it: RailBed.bars_of.
+var again: PackedVector3Array             ## Where the baked viaduct is wrong and RailDeck draws it anew: from, to, 1 for the ramp between two walls.
+var posts: PackedVector3Array             ## The columns below it: how far along, and how high the street lies on the right and on the left.
+var columns: PackedFloat32Array           ## How far along each pair of columns of the whole viaduct stands.
+
+var _piers: PackedFloat32Array            ## See piers_of.
 var _beside: PackedFloat32Array           ## See street_beside.
 var _rims: Array[PackedFloat32Array]      ## See street_over: a row for every metre of a trench.
 var _step: float
@@ -41,6 +50,7 @@ var _speed: Array[PackedFloat32Array]     ## and how fast it is.
 var _stops: Array[PackedVector2Array]     ## Arrival and departure (s), in the order of `stations`.
 var _left: PackedVector2Array             ## The way to the left at each point (xz).
 var _first: PackedInt32Array
+var _in_view: PackedVector3Array          ## Some places in the open air, 120 m apart.
 
 
 ## Stairs in the sidewalk that lead down to a gate (metro_entrances.py).
@@ -65,6 +75,13 @@ static func read_all() -> Array[RailLine]:
 	for title: String in String(d.get("lines", "")).split(" ", false):
 		out.append(RailLine.new(title, d[title]))
 	return out
+
+
+static func named(lines: Array[RailLine], title: String) -> RailLine:
+	for line in lines:
+		if line.name == title:
+			return line
+	return null
 
 
 func _init(title: String, d: Dictionary) -> void:
@@ -115,6 +132,13 @@ func _init(title: String, d: Dictionary) -> void:
 	_step = shape[3]
 	stay = shape[4]
 	turn = shape[5]
+	slots = int(shape[6])
+	train = d["train"]
+	on_tyres = train.begins_with("mp")
+	again = d["again"]
+	posts = d["posts"]
+	columns = d["columns"]
+	_piers = d["piers"]
 	_where = [d["there"], d["back"]]
 	_speed = [d["there_speed"], d["back_speed"]]
 	_stops = [d["there_stops"], d["back_stops"]]
@@ -134,6 +158,10 @@ func _init(title: String, d: Dictionary) -> void:
 		while at + 2 < n and along[at + 1] <= c * CELL:
 			at += 1
 		_first.append(at)
+	for piece in open_air:
+		var some := ceili((piece.y - piece.x) / 120.0)
+		for k in some + 1:
+			_in_view.append(self.at(lerpf(piece.x, piece.y, float(k) / some), 0.0))
 
 
 ## The point of a track `s` metres along: `off` metres to the left of the middle (seen in direction 0).
@@ -179,6 +207,15 @@ func street_beside(station: int, way: float, side: int, x: float) -> float:
 	var row := (n * 6 + (3 if way > 0.0 else 0) + side + 1) * (BESIDE.y - BESIDE.x + 1)
 	var k := clampf(x - BESIDE.x, 0.0, BESIDE.y - BESIDE.x - 0.001)
 	return lerpf(_beside[row + int(k)], _beside[row + int(k) + 1], k - int(k))
+
+
+## The stone below a station: how far along from its middle, from where to where beside the line (m to the left), and how high the street lies there, counted from the rails.
+func piers_of(station: int) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for i in range(0, _piers.size(), 6):
+		if int(_piers[i]) == station:
+			out.append(Vector4(_piers[i + 1], _piers[i + 2], _piers[i + 3], _piers[i + 4]))
+	return out
 
 
 ## How high the street lies beside a trench (in the game), `off` metres to the left of the line.
@@ -256,6 +293,14 @@ func is_last(direction: int, station: int) -> bool:
 ## When a train arrives there and leaves again (s, as `t` above).
 func stop(direction: int, station: int) -> Vector2:
 	return _stops[direction][station]
+
+
+## How far away its next place in the open air is, to some 60 m.
+func distance_to(p: Vector3) -> float:
+	var best := INF
+	for q in _in_view:
+		best = minf(best, p.distance_squared_to(q))
+	return sqrt(best)
 
 
 ## Whether a place on the line lies in a station in the open air, or beside its ends.
