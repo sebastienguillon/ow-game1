@@ -2,8 +2,8 @@
 
     tools/paris/.venv/Scripts/python tools/station_signs.py
 
-- assets/trains/station_signs.png: one picture with the enamel plates of all stations of line 6, the directions, SORTIE and the like, the plan of the line above the doors of a
-  train, and the posters on the platforms.
+- assets/trains/station_signs.png: one picture with the enamel plates of all stations of the lines that run, their directions, SORTIE and the like, the plan of each line above the
+  doors of a train, and the posters on the platforms. The next line is an entry in LINES.
 - scripts/rail/station_signs.gd: where each of them lies in it, and how wide it is for its height. Never edit that file.
 
 The plates follow photos (research folder, Metro/Stations of line 6): white capitals on dark blue enamel with a white line around, a second name in smaller letters below. The posters
@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 FONTS = ROOT / "assets" / "fonts"
-SIZE = 2048
+WIDE = 4096                   # room for the plates of all 300 stations
 SHARP = 2                     # drawn so many times larger
 GAP = 6                       # between two of them, or the smaller copies of the picture run into each other
 
@@ -31,19 +31,27 @@ BOLD = "BarlowSemiCondensed-SemiBold.ttf"
 MEDIUM = "BarlowSemiCondensed-Medium.ttf"
 FJALLA = "FjallaOne-Regular.ttf"
 
-# As the plates of 1984 have them: the name, and a second one below.
-STATIONS = {
-    "Charles de Gaulle-Étoile": ("CHARLES DE GAULLE", "ÉTOILE"), "Kléber": ("KLÉBER", ""), "Boissière": ("BOISSIÈRE", ""), "Trocadéro": ("TROCADÉRO", ""), "Passy": ("PASSY", ""),
-    "Bir-Hakeim": ("BIR-HAKEIM", "GRENELLE"), "Dupleix": ("DUPLEIX", ""), "La Motte-Picquet-Grenelle": ("LA MOTTE-PICQUET", "GRENELLE"), "Cambronne": ("CAMBRONNE", ""),
-    "Sèvres-Lecourbe": ("SÈVRES-LECOURBE", ""), "Pasteur": ("PASTEUR", ""), "Montparnasse-Bienvenüe": ("MONTPARNASSE", "BIENVENÜE"), "Edgar Quinet": ("EDGAR QUINET", ""),
-    "Raspail": ("RASPAIL", ""), "Denfert-Rochereau": ("DENFERT-ROCHEREAU", ""), "Saint-Jacques": ("SAINT-JACQUES", ""), "Glacière": ("GLACIÈRE", ""), "Corvisart": ("CORVISART", ""),
-    "Place d'Italie": ("PLACE D’ITALIE", ""), "Nationale": ("NATIONALE", ""), "Chevaleret": ("CHEVALERET", ""), "Quai de la Gare": ("QUAI DE LA GARE", ""), "Bercy": ("BERCY", ""),
-    "Dugommier": ("DUGOMMIER", ""), "Daumesnil": ("DAUMESNIL", "FÉLIX ÉBOUÉ"), "Bel-Air": ("BEL-AIR", ""), "Picpus": ("PICPUS", "COURTELINE"), "Nation": ("NATION", ""),
+# As the plates of 1984 have them: the name, and a second one below, if it isn't the name in capitals.
+PLATES = {
+    "Charles de Gaulle-Étoile": ("CHARLES DE GAULLE", "ÉTOILE"), "Bir-Hakeim": ("BIR-HAKEIM", "GRENELLE"), "La Motte-Picquet-Grenelle": ("LA MOTTE-PICQUET", "GRENELLE"),
+    "Montparnasse-Bienvenüe": ("MONTPARNASSE", "BIENVENÜE"), "Daumesnil": ("DAUMESNIL", "FÉLIX ÉBOUÉ"), "Picpus": ("PICPUS", "COURTELINE"),
+    "Porte Dauphine": ("PORTE DAUPHINE", "MARÉCHAL DE LATTRE DE TASSIGNY"), "Barbès-Rochechouart": ("BARBÈS", "ROCHECHOUART"),
 }
-# What one changes to there, on the plan above the doors.
-CHANGES = {"Charles de Gaulle-Étoile": "1 2 RER", "Trocadéro": "9", "La Motte-Picquet-Grenelle": "8 10", "Pasteur": "12", "Montparnasse-Bienvenüe": "4 12 13", "Raspail": "4",
-           "Denfert-Rochereau": "4 RER", "Place d'Italie": "5 7", "Bercy": "", "Daumesnil": "8", "Nation": "1 2 9 RER"}
+# Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
+LINES = {
+    "6": ((110, 186, 130), (20, 24, 28), """Charles de Gaulle-Étoile: 1 2 RER, Kléber, Boissière, Trocadéro: 9, Passy, Bir-Hakeim, Dupleix, La Motte-Picquet-Grenelle: 8 10, Cambronne, Sèvres-Lecourbe, Pasteur: 12,
+          Montparnasse-Bienvenüe: 4 12 13, Edgar Quinet, Raspail: 4, Denfert-Rochereau: 4 RER, Saint-Jacques, Glacière, Corvisart, Place d'Italie: 5 7, Nationale, Chevaleret, Quai de la Gare, Bercy,
+          Dugommier, Daumesnil: 8, Bel-Air, Picpus, Nation: 1 2 9 RER"""),
+    "2": ((30, 88, 170), (240, 240, 236), """Porte Dauphine, Victor Hugo, Charles de Gaulle-Étoile: 1 6 RER, Ternes, Courcelles, Monceau, Villiers: 3, Rome, Place de Clichy: 13, Blanche, Pigalle: 12, Anvers,
+          Barbès-Rochechouart: 4, La Chapelle, Stalingrad: 5 7, Jaurès: 5 7bis, Colonel Fabien, Belleville: 11, Couronnes, Ménilmontant, Père Lachaise: 3, Philippe Auguste, Alexandre Dumas, Avron,
+          Nation: 1 6 9 RER"""),
+}
+SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech."}
 
+
+def stations(line):
+    """[(name, what one changes to)]"""
+    return [(n.strip(), c.strip()) for n, _, c in (s.partition(":") for s in LINES[line][2].split(","))]
 
 def font(name, size):
     return ImageFont.truetype(str(FONTS / name), int(round(size * SHARP)))
@@ -99,7 +107,8 @@ class Cell:
         self.image.paste(Image.new("RGB", mask.size, fill), (int(x * SHARP - mask.width / 2), int(y * SHARP - mask.height / 2)), mask)
 
 
-def plate(name, second, w=504, h=92):
+def plate(title, w=504, h=92):
+    name, second = PLATES.get(title, (title.upper().replace("'", "’"), ""))
     c = Cell(w, h, BLUE)
     c.rim(5, 3, WHITE)
     if second:
@@ -117,13 +126,14 @@ def small(words, ground=BLUE, ink=WHITE, w=248, h=60, size=40):
     return c
 
 
-def direction(words, w=504, h=92, small="DIRECTION"):
+def direction(line, words, w=504, h=92, small="DIRECTION"):
     c = Cell(w, h, WHITE)
-    c.box(0, h - 12, w, h, (72, 142, 96))
+    tint, ink, _ = LINES[line]
+    c.box(0, h - 12, w, h, tuple(int(v * .76) for v in tint) if ink[0] < 128 else tint)
     c.disc(40, 40, 27, WHITE, (40, 42, 48), 3)
     c.text(40, 40, "M", 34, (40, 42, 48))
-    c.disc(102, 40, 27, (110, 186, 130))
-    c.text(102, 40, "6", 40, (20, 24, 28))
+    c.disc(102, 40, 27, tint)
+    c.text(102, 40, line, 40, ink, room=44)
     c.text(146, 24, small, 17, (40, 42, 48), MEDIUM, anchor="lm")
     c.text(146, 53, words, 42, (22, 36, 92), BOLD, w - 160, anchor="lm")
     return c
@@ -137,24 +147,23 @@ def front(words, w=1016, h=92):
     return c
 
 
-def plan(w=2036, h=128):
+def plan(line, w=2036, h=128):
     """The line as one reads it above the doors."""
     c = Cell(w, h, (238, 238, 230))
-    names = list(STATIONS)
+    names = stations(line)
     x = [40 + (w - 110) * i / (len(names) - 1) for i in range(len(names))]
-    c.line([(x[0], 100), (x[-1], 100)], (110, 186, 130), 9)
-    for i, name in enumerate(names):
-        change = name in CHANGES and CHANGES[name] != ""
+    c.line([(x[0], 100), (x[-1], 100)], LINES[line][0], 9)
+    for i, (name, change) in enumerate(names):
         c.disc(x[i], 100, 8 if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
         f = font(BOLD if i in (0, len(names) - 1) else MEDIUM, 14.5)
-        short = name.replace("Charles de Gaulle-", "Ch. de Gaulle-").replace("Montparnasse-", "Montparn.-").replace("La Motte-Picquet-", "La Motte-P.-").replace("'", "’")
-        l, t, r, b = f.getbbox(short)
+        words = SHORT.get(name, name).replace("'", "’")
+        l, t, r, b = f.getbbox(words)
         mask = Image.new("L", (r - l + 6, b - t + 6), 0)
-        ImageDraw.Draw(mask).text((3 - l, 3 - t), short, font=f, fill=255)
+        ImageDraw.Draw(mask).text((3 - l, 3 - t), words, font=f, fill=255)
         mask = mask.rotate(31, expand=True, resample=Image.BICUBIC)
         c.image.paste(Image.new("RGB", mask.size, (24, 28, 36)), (int((x[i] + 1) * SHARP), int(90 * SHARP - mask.height)), mask)
         if change:
-            c.text(x[i], 118, CHANGES[name], 12.5, (24, 28, 36), BOLD)
+            c.text(x[i], 118, change, 12.5, (24, 28, 36), BOLD)
     return c
 
 
@@ -280,37 +289,43 @@ POSTERS = [ticket_chic, dubonnet, kandinsky, perrier, tgv, loto, minitel, mondia
 
 def main():
     cells = {"poster_%d" % i: draw() for i, draw in enumerate(POSTERS)}
-    cells |= {name: plate(*words) for name, words in STATIONS.items()}
-    cells |= {"to Nation": direction("Nation"), "to Charles de Gaulle-Étoile": direction("Ch. de Gaulle-Étoile"), "terminus": direction("Terminus", small="ARRIVÉE")}
-    cells |= {"METROPOLITAIN": front("METROPOLITAIN"), "plan": plan()}
+    for line in LINES:
+        names = [n for n, _ in stations(line)]
+        cells |= {n: plate(n) for n in names if n not in cells}
+        cells |= {"%s to %s" % (line, n): direction(line, SHORT.get(n, n)) for n in (names[-1], names[0])}
+        cells |= {line + " terminus": direction(line, "Terminus", small="ARRIVÉE"), "plan " + line: plan(line)}
+        cells |= {line + " change": direction(line, "%s – %s" % tuple(SHORT.get(names[i], names[i]) for i in (0, -1)), small="CORRESPONDANCE")}
+    cells |= {"METROPOLITAIN": front("METROPOLITAIN")}
     cells |= {"SORTIE": small("SORTIE"), "ENTRÉE": small("ENTRÉE"), "GUICHET": small("GUICHET", (226, 216, 160), (28, 84, 58)),
               "PASSAGE INTERDIT": small("PASSAGE INTERDIT", RED, WHITE), "ACCÈS AUX QUAIS": small("ACCÈS AUX QUAIS"),
               "LIMITE": small("LIMITE DE VALIDITÉ DES BILLETS", (226, 226, 218), (30, 34, 60), 504, 60, 34)}
-    sheet = Image.new("RGB", (SIZE, SIZE), (90, 90, 90))
     x = y = tall = 0
     places = {}
-    for name, c in sorted(cells.items(), key=lambda q: (-q[1].h, -q[1].w)):
-        if x + c.w + GAP > SIZE:
+    order = sorted(cells.items(), key=lambda q: (-q[1].h, -q[1].w))
+    for name, c in order:
+        if x + c.w + GAP > WIDE:
             x, y, tall = 0, y + tall, 0
-        if y + c.h + GAP > SIZE:
-            raise SystemExit("no room for " + name)
-        # Its edge goes on into the gap.
-        picture = c.image.resize((c.w, c.h), Image.LANCZOS)
-        sheet.paste(picture.resize((c.w + GAP, c.h + GAP)), (x, y))
-        sheet.paste(picture, (x + GAP // 2, y + GAP // 2))
         places[name] = (x + GAP // 2, y + GAP // 2, c.w, c.h)
         x += c.w + GAP
         tall = max(tall, c.h + GAP)
+    high = 2 ** math.ceil(math.log2(y + tall))
+    sheet = Image.new("RGB", (WIDE, high), (90, 90, 90))
+    for name, c in order:
+        # Its edge goes on into the gap.
+        px, py, _, _ = places[name]
+        picture = c.image.resize((c.w, c.h), Image.LANCZOS)
+        sheet.paste(picture.resize((c.w + GAP, c.h + GAP)), (px - GAP // 2, py - GAP // 2))
+        sheet.paste(picture, (px, py))
     out = ROOT / "assets" / "trains" / "station_signs.png"
     sheet.save(out, optimize=True)
     lines = ["class_name StationSigns", "## Where each sign lies in assets/trains/station_signs.png (0 to 1). Made by tools/station_signs.py: never edit it.", "",
              "const POSTERS := %d" % len(POSTERS), "const AT := {"]
     for name in cells:
         px, py, w, h = places[name]
-        lines.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (name, px / SIZE, py / SIZE, w / SIZE, h / SIZE))
+        lines.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (name, px / WIDE, py / high, w / WIDE, h / high))
     lines += ["}", ""]
     (ROOT / "scripts" / "rail" / "station_signs.gd").write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    print("%d signs, %d of %d rows used, %.0f KB" % (len(cells), y + tall, SIZE, out.stat().st_size / 1e3))
+    print("%d signs, %d of %d rows used, %.0f KB" % (len(cells), y + tall, high, out.stat().st_size / 1e3))
 
 
 if __name__ == "__main__":

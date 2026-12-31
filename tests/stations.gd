@@ -1,5 +1,5 @@
 extends SceneTree
-## Takes pictures of a station of line 6 from the street, from its stairs and from its platforms, by day and at night. In the console it says where each was taken.
+## Takes pictures of a station (of `--line=6`) from the street, from its stairs and from its platforms, by day and at night. In the console it says where each was taken.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 1600x900 -s res://tests/stations.gd -- --station=Cambronne --out=C:/some/folder --hour=15
 ## `--views=` picks some of them by name. Views of one's own: `--own=name:x,y,z>x,y,z;...`, from where and towards what, in the axes of RailPen (metres from the middle of the station towards its
 ## stairs, up from the rails, to the left). `--train` brings a train to the platform, `--wait=40` takes the pictures so many seconds after that. `--size=1600x900` sets the size of the pictures, whatever the window has: with `--resolution 160x90` that hardly shows.
@@ -34,7 +34,7 @@ func _run() -> void:
 		vp.msaa_3d = Viewport.MSAA_2X
 		root.add_child(vp)
 		screen = vp
-	var line := RailLine.read_all()[0]
+	var line := RailLine.named(RailLine.read_all(), args.get("line", "6"))
 	for title: String in String(args["station"]).split(","):
 		await _look_at_station(line, title, args)
 	game.queue_free()

@@ -10,6 +10,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/paint.gdshaderinc"
 
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 wheels = vec3(0.5, 4.25, 5.75);              // their radius, and how far the two axles of a bogie are from the middle of the car (m)
 
 varying flat vec4 blue;        // the paint in the sun, and how much more light it gets from everything else
 varying flat vec4 pale;
@@ -50,11 +51,11 @@ void vertex() {
 		}
 	} else if (mark == 5) {
 		// The wheels turn around the nearest of the four axles.
-		float axle = sign(VERTEX.z) * (abs(VERTEX.z) > 5.0 ? 5.75 : 4.25);
+		float axle = sign(VERTEX.z) * (abs(VERTEX.z) > 5.0 ? wheels.z : wheels.y);
 		float c = cos(INSTANCE_CUSTOM.a);
 		float s = sin(INSTANCE_CUSTOM.a);
-		vec2 q = VERTEX.yz - vec2(0.5, axle);
-		VERTEX.yz = vec2(0.5, axle) + vec2(c * q.x + s * q.y, c * q.y - s * q.x);
+		vec2 q = VERTEX.yz - vec2(wheels.x, axle);
+		VERTEX.yz = vec2(wheels.x, axle) + vec2(c * q.x + s * q.y, c * q.y - s * q.x);
 		NORMAL.yz = vec2(c * NORMAL.y + s * NORMAL.z, c * NORMAL.z - s * NORMAL.y);
 	} else if (mark > 0) {
 		float open = mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g;

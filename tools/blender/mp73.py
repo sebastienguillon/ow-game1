@@ -2,6 +2,8 @@
 
   blender --background --python tools/blender/mp73.py -- <out dir> [--preview dir] [--shots a,b]
 
+With --mf67 it is the MF 67 on steel wheels instead (mf67.glb): the same body but for the badge on its nose, with other bogies.
+
 A train is M-N-A-B-M. The three cars in the middle are the same model, and so are both ends (the last one runs backwards). The file has for each of the two
 "motor" and "trailer": what one sees close by, "_glass", "_far" and "_tiny". Axes as for the cars: +Y is the front, Z = 0 the top of the rails; the origin lies in
 the middle between the two bogies, so that Trains can lay a car on the track by them.
@@ -49,6 +51,10 @@ PANE_W, PANE_LO, PANE_HI = 1.44, 2.23, 3.15
 SMALL_W = .36
 AXLES = (-5.75, -4.25, 4.25, 5.75)
 WHEEL_R = .50
+MF67 = "--mf67" in kit.ARGS    # the MF 67 instead, on steel wheels
+KIND = "mf67" if MF67 else "mp73"
+if MF67:
+    AXLES, WHEEL_R = (-6.0, -4.0, 4.0, 6.0), .43       # Trains.KINDS has the same
 CAB_DOOR, CAB_W = 7.595, .55
 WALL_X = 1.12                  # the inner side of the walls
 LEAF_X = 1.172                 # the outer side of the door leaves
@@ -290,20 +296,29 @@ def nose(s, g, level):
             if level == 0:
                 rim = round_ring(q, 1.92, .066, 14)
                 s.plate([(rim, STEEL), (ring, None)], lambda u, v: lean(u, v, .016), ahead)
-    # The roundel of the RATP: a red disc in a blue ring, with a blue bar across it.
-    n = 28 if level == 0 else 10
-    s.plate([(round_ring(0, 1.945, .150, n), WHITE), (round_ring(0, 1.945, .143, n), NAVY), (round_ring(0, 1.945, .108, n), RED)], off(.006), ahead)
-    s.plate([(frame(0, .30, 1.912, 1.978, 0, 0), WHITE), (frame(0, .288, 1.918, 1.972, 0, 0), NAVY)], off(.010), ahead)
+    if not MF67:
+        # The roundel of the RATP: a red disc in a blue ring, with a blue bar across it.
+        n = 28 if level == 0 else 10
+        s.plate([(round_ring(0, 1.945, .150, n), WHITE), (round_ring(0, 1.945, .143, n), NAVY), (round_ring(0, 1.945, .108, n), RED)], off(.006), ahead)
+        s.plate([(frame(0, .30, 1.912, 1.978, 0, 0), WHITE), (frame(0, .288, 1.918, 1.972, 0, 0), NAVY)], off(.010), ahead)
     # The block that meets the next train, and the beam below.
     s.box((0, NOSE - .02, 1.10), (1.36, .20, .29), BUMPER, skip="-y")
-    s.box((0, NOSE - .10, .26), (2.3, .07, .10), UNDER)
-    for x in (-.52, .52):
-        s.box((x, NOSE - .85, .40), (.07, 1.5, .09), UNDER)
-        s.box((x, NOSE - .12, .33), (.07, .08, .20), UNDER)
+    if not MF67:
+        s.box((0, NOSE - .10, .26), (2.3, .07, .10), UNDER)
+        for x in (-.52, .52):
+            s.box((x, NOSE - .85, .40), (.07, 1.5, .09), UNDER)
+            s.box((x, NOSE - .12, .33), (.07, .08, .20), UNDER)
+    else:
+        s.box((0, NOSE - .55, .86), (.24, 1.0, .22), UNDER)                        # the coupling behind the block
+        for x in (-.74, .74):
+            s.box((x, NOSE - .95, .33), (.05, .05, .44), UNDER)                    # what pushes stones off the rails
+            s.box((x, NOSE - .95, .13), (.12, .03, .14), UNDER)
+            s.box((x, NOSE - .95, .72), (.05, .05, .40), UNDER)
     if level == 0:
-        figure(s, "RATP", (0, front_y(0, 1.945) + .0135, 1.945), (0, 1, 0), .062, 1.0, WHITE, bold=.15)
-        for x in (-1.08, 1.08):
-            s.box((x, NOSE - .095, .25), (.26, .085, .16), UNDER)
+        if not MF67:
+            figure(s, "RATP", (0, front_y(0, 1.945) + .0135, 1.945), (0, 1, 0), .062, 1.0, WHITE, bold=.15)
+            for x in (-1.08, 1.08):
+                s.box((x, NOSE - .095, .25), (.26, .085, .16), UNDER)
         # Rubber around the screen, a bright trim, the wiper.
         s.plate([(screen_ring(.022), STEEL), (screen_ring(.004), RUBBER), (screen_ring(-.014), None)], off(.006), ahead)
         s.edge(screen_ring(-.014), off(.006), off(-.05), RUBBER)
@@ -373,7 +388,7 @@ def wall(s, g, side, cab_end, level):
     out = (side, 0, 0)
     skin = lambda d: lambda u, v: (side * (HALF + d), u, v)
     n = 4 if level == 0 else (1 if level == 1 else 0)
-    ring = side_outline(front, -END, cab_end, level < 2)
+    ring = side_outline(front, -END, cab_end, level < 2 and not MF67)
     openings = [frame(y, DOOR_W, DOOR_LO, DOOR_HI, .07, n) for y in DOORS]
     panes = [frame(y, w, PANE_LO, PANE_HI, .07, n) for y, w in windows(cab_end)]
     if level == 0:
@@ -561,11 +576,60 @@ def wheel(s, side, y, level):
     s.spin([(-.15, .3), (-.15, .5), (.15, .5), (.15, .3), (.12, 0)] if level == 1 else [(-.1, .5), (.15, .5), (.15, 0)], at, axis, n, [TIRE, TIRE, TIRE, HUB] if level == 1 else [TIRE, TIRE])
 
 
+def steel_bogie(s, middle, level):
+    """The bogie of an MF 67: its frame lies outside the wheels, with an axle box and two springs at each of them, and a shoe on both sides that slides along the third rail."""
+    axles = [y for y in AXLES if y * middle > 0]
+    n = {0: 28, 1: 12, 2: 6}[level]
+    for side in (-1, 1):
+        for y in axles:
+            axis, at = (side, 0, 0), (side * .735, y, WHEEL_R)
+            if level == 0:
+                s.spin([(-.055, .455), (-.028, .452), (-.02, .432), (.065, .425), (.07, .37), (.03, .355), (.02, .20), (.05, .17), (.09, .13), (.09, 0)], at, axis, n, [HUB, HUB, STEEL, HUB, HUB, HUB, HUB, HUB, HUB], TURNS)
+                s.spin([(-.055, 0), (-.055, .455)], at, axis, n, UNDER)
+                # A few holes in the wheel, by which one sees it turn.
+                for k in range(4):
+                    t = k * math.pi / 2 + .3
+                    s.disc(Vector((side * (.735 + .0275), y + .275 * math.cos(t), WHEEL_R + .275 * math.sin(t))), axis, .035, 6, RUBBER, TURNS)
+            else:
+                s.spin([(-.05, .45), (.07, .43), (.07, 0)] if level == 1 else [(-.05, .44), (.07, .44), (.07, 0)], at, axis, n, [HUB, HUB] if level == 1 else [UNDER, UNDER])
+    if level == 2:
+        s.box((0, middle, .55), (1.9, 2.9, .5), UNDER)
+        return
+    s.box((0, middle, .60), (1.24, 1.0, .34), UNDER)                               # the motor lies across the middle
+    s.box((0, middle, .86), (2.0, .46, .24), UNDER)
+    for side in (-1, 1):
+        x = side * .985
+        s.box((x, middle, .50), (.16, 1.25, .24), UNDER)
+        for y in axles:
+            way = 1 if y > middle else -1
+            s.box((x, middle + way * .74, .60), (.16, .34, .20), UNDER)            # up over the axle
+            s.box((x, y, .74), (.16, .80, .15), UNDER)
+            s.box((x + side * .035, y, WHEEL_R), (.24, .27, .27), UNDER)           # the axle box
+            if level:
+                continue
+            s.disc((x + side * .156, y, WHEEL_R), (side, 0, 0), .095, 12, HUB)
+            for e in (-1, 1):
+                s.spin([(-.12, .075), (.12, .075)], (x, y + e * .235, .56), (0, 0, 1), 10, HUB)
+                s.spin([(-.125, 0), (-.125, .092), (-.10, .092)], (x, y + e * .235, .56), (0, 0, 1), 10, UNDER)
+            s.box((side * .735, y - way * .50, WHEEL_R), (.10, .07, .34), UNDER)   # the block of the brake
+        # The shoe on its beam of wood, between the axles.
+        s.box((side * 1.07, middle, .33), (.05, 1.1, .11), CAB)
+        s.box((side * 1.13, middle, .27), (.10, .20, .10), UNDER)
+        s.box((side * 1.14, middle, .165), (.14, .30, .035), HUB)
+        if level == 0:
+            for e in (-1, 1):
+                s.box((side * 1.05, middle + e * .48, .43), (.05, .06, .20), UNDER)
+            s.tube(kit.smooth_line([(side * 1.12, middle + .1, .30), (side * 1.08, middle + .35, .46), (side * .98, middle + .42, .80)], 3), .018, RUBBER, 5)
+
+
 def below(s, cab_end, level):
     front = NOSE - .13 if cab_end else END
     if level < 2:
         s.quad((-HALF, -END, FOOT + .145), (HALF, -END, FOOT + .145), (HALF, front, FOOT + .145), (-HALF, front, FOOT + .145), (0, 0, -1), UNDER)
     for middle in (-5.0, 5.0):
+        if MF67:
+            steel_bogie(s, middle, level)
+            continue
         for side in (-1, 1):
             for k in (-.75, .75):
                 wheel(s, side, middle + k, level)
@@ -664,7 +728,7 @@ def main():
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         o.select_set(True)
-    path = os.path.join(kit.OUT, "mp73.glb")
+    path = os.path.join(kit.OUT, KIND + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_animations=False, export_vertex_color="ACTIVE",
                               export_materials="PLACEHOLDER", export_apply=False)
     print("DONE", os.path.getsize(path) // 1024, "KB")
@@ -703,7 +767,7 @@ def pictures(objects, folder, shots):
         cam.location = pos
         cam.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens, cam.data.clip_start, cam.data.clip_end = lens, .05, 200
-        scene.render.filepath = os.path.join(folder, "mp73_%s.png" % name)
+        scene.render.filepath = os.path.join(folder, KIND + "_%s.png" % name)
         bpy.ops.render.render(write_still=True)
 
 

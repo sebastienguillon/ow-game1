@@ -8,6 +8,7 @@ const ON_WAY := 4.2                       ## A parked car keeps so far from the 
 const OPEN_END := 6.0                     ## Where the tracks come up out of a cutting nobody crosses them for so long either (m).
 const CORNER := 4.0                       ## So far over the end of a cutting a path of the street may reach, and is pushed back (m).
 const BEHIND := 2.5                       ## to so far behind its end: a telephone booth stands closer to one.
+const BEFORE := 2.6                       ## Nothing stands so close before the first step of the stairs to a station (m).
 const LINK := 60.0                        ## Half as long as almost all footpaths are at most.
 
 
@@ -18,6 +19,7 @@ class Box:
 	var long: float
 	var half: float
 	var whole: bool
+	var trees := false                    # none grows here either
 
 	func _init(a: Vector3, b: Vector3, wide: float, closed: bool) -> void:
 		from = Vector2(a.x, a.z)
@@ -40,10 +42,17 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 		for i in line.stations.size():
 			if RailStation.has(line, i):
 				var p := RailStation.pen(line, i, Vector3.ZERO)
+				var closed: bool = RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS] or line.stations[i] in RailStation.IN_THE_WAY
 				for f in RailStation.footprints(line, i):
-					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS]))
+					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, closed))
 		for one in line.stairs:
 			out.append(one.room())
+		for one in line.doors:
+			# A tree stood right before the stairs of Ternes.
+			var free := Box.new(one.top - one.down * BEFORE, one.top, 0.5, false)
+			free.trees = true
+			out.append(free)
+		out.append_array(RailTruss.boxes(line))
 		for i in RailTrench.stations(line):
 			for part in RailTrench.parts(line, i):
 				# The low walls on one side tell where the trench is open. The paths of the map only lead onto the footbridge and back.

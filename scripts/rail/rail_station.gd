@@ -1,5 +1,5 @@
 class_name RailStation
-## The stations of line 6 above the streets as one enters them: two platforms under a pitched roof, whose middle is of glass, between walls of white tiles; and the stairs that lead there
+## The stations of line 6 (and of line 2, with the walls and roofs of RailCanopy) above the streets as one enters them: two platforms under a pitched roof, whose middle is of glass, between walls of white tiles; and the stairs that lead there
 ## from the street. Drawn after photos (research folder, Metro/Stations of line 6). They all follow one plan from 1906. Passy has a script of its own (PassyStation).
 ##
 ## metro.py had slabs with a flat roof here, too short for a train and with no way up. RailBed takes those away, and puts all this into the chunks when they are read, on worker threads:
@@ -69,7 +69,11 @@ const PLAN := {
 	"Bir-Hakeim": [HALL, -1.0, false], "Dupleix": [HALL, 1.0, false], "La Motte-Picquet-Grenelle": [HALL, -1.0, false], "Cambronne": [HALL, -1.0, true],
 	"Sèvres-Lecourbe": [HALL, 1.0, false], "Saint-Jacques": [HOUSE, -1.0, false], "Glacière": [HALL, -1.0, true], "Corvisart": [STEPS, -1.0, false],
 	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true], "Bel-Air": [WINGS, 1.0, false],
+	"Barbès-Rochechouart": [HALL, 1.0, false], "La Chapelle": [HALL, -1.0, false], "Stalingrad": [HALL, -1.0, false], "Jaurès": [HALL, 1.0, false],
 }
+## Those of line 2 are three years older, with a roof of glass over each platform instead of one over all (RailCanopy). Their halls and stairs are the same. The real ones are at the other end at Barbès, where our boulevard
+## has its lanes. At La Chapelle one really enters through a house of brick below the tracks: RailPlots takes it away.
+const OLDER: Array[String] = ["Barbès-Rochechouart", "La Chapelle", "Stalingrad", "Jaurès"]
 
 ## From the foot of the stairs people have no footpath: it lies on the strip in the middle of the boulevard. These are their ways from there (x and z of RailPen, z towards their own side of the station if the stairs are
 ## there twice). With `true` the way leads to the end of a crosswalk, where the crowd takes them over. Elsewhere there is none that one gets to without stepping in front of the cars: the way goes on below the viaduct, and
@@ -79,8 +83,13 @@ const STREET := {
 	"Sèvres-Lecourbe": [true, Vector2(64.5, 3.5), Vector2(56.0, 5.0), Vector2(20.0, 5.2), Vector2(10.2, 8.4)], "Saint-Jacques": [true, Vector2(60.4, 7.5), Vector2(58.4, 9.3), Vector2(53.8, 10.2), Vector2(51.6, 10.2), Vector2(48.6, 8.7)],
 	"Dupleix": [false, Vector2(108.0, 0.0)], "Glacière": [false, Vector2(-8.0, 0.0)], "Corvisart": [false, Vector2(104.0, 5.5)], "Nationale": [false, Vector2(62.5, 3.5), Vector2(56.0, 4.6), Vector2(14.0, 4.6)],
 	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
+	"Barbès-Rochechouart": [true, Vector2(62.5, 5.0), Vector2(59.6, 8.6)], "La Chapelle": [true, Vector2(62.7, 10.0)], "Stalingrad": [true, Vector2(64.7, 0.2)],
+	"Jaurès": [false, Vector2(104.0, 0.0)],
 	"Bel-Air": [true, Vector2(56.0, 6.4), Vector2(98.0, 6.2), Vector2(100.8, 8.1)], "Bel-Air on the right": [true, Vector2(69.0, 6.2), Vector2(176.0, 6.2), Vector2(178.9, 7.6)],
 }
+
+## The survey has footpaths right across the foot of these stairs.
+const IN_THE_WAY: Array[String] = ["Stalingrad"]
 
 static var _material: ShaderMaterial
 
@@ -102,7 +111,7 @@ static func material() -> ShaderMaterial:
 
 
 static func has(line: RailLine, station: int) -> bool:
-	return line.name == "6" and line.station_open[station] == 1 and PLAN.has(line.stations[station])
+	return line.station_open[station] == 1 and PLAN.has(line.stations[station])
 
 
 static func pen(line: RailLine, station: int, shift: Vector3) -> RailPen:
@@ -125,6 +134,8 @@ static func pieces(line: RailLine, station: int) -> PackedVector2Array:
 			out.append(Vector2(hall_door(line, station), f.x))
 		HOUSE:
 			out.append(house(line, station))
+	if OLDER.has(line.stations[station]):
+		out.append_array(RailCanopy.pieces(line, station))
 	return out
 
 
@@ -200,7 +211,9 @@ static func in_the_way(line: RailLine, n: int, station: int) -> Array:
 static func add(line: RailLine, station: int, piece: int, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var p := pen(line, station, shift)
 	var kind: int = PLAN[line.stations[station]][0]
-	if piece < BAYS:
+	if piece < BAYS and OLDER.has(line.stations[station]):
+		RailCanopy.add_bay(p, piece, seen, solid)
+	elif piece < BAYS:
 		_bay(p, piece, kind, station, seen, solid)
 	elif piece < BAYS + 2:
 		_side_stairs(p, 1.0 if piece == BAYS else -1.0, kind, foot(line, station, 1 if piece == BAYS else -1), seen, solid)
@@ -208,6 +221,8 @@ static func add(line: RailLine, station: int, piece: int, shift: Vector3, seen: 
 		_house(p, house(line, station), house_floor(line, station), seen, solid)
 	elif piece == BAYS + 2:
 		_hall(p, PLAN[line.stations[station]][2], seen, solid)
+	elif piece > BAYS + 3:
+		RailCanopy.add_stone(p, station, piece - BAYS - 4, seen, solid)
 	else:
 		_middle_stairs(p, hall_door(line, station), foot(line, station, 0), seen, solid)
 
@@ -228,12 +243,7 @@ static func _bay(p: RailPen, i: int, kind: int, station: int, seen: MeshBuilder,
 	var ends := (RailPen.START if first else 0) | (RailPen.END if last else 0)
 	var cutting := kind == HOUSE or kind == WINGS
 	for side: float in [-1.0, 1.0]:
-		# The platform: asphalt with an edge of pale stone, on girders.
-		p.box(seen, side, a, b, EDGE + 0.42, INSIDE, 0.0, LEVEL, FLOOR_TINT, LIT, RailPen.TOP)
-		p.box(seen, side, a, b, EDGE, EDGE + 0.42, LEVEL - 0.2, LEVEL, EDGE_TINT, LIT, RailPen.TOP | RailPen.NEAR | ends)
-		p.box(seen, side, a, b, EDGE + 0.10, EDGE + 0.42, -0.16, LEVEL - 0.2, DARK, LIT, RailPen.NEAR | ends)
-		p.box(seen, side, a, b, EDGE + 0.42, INSIDE, -0.3, LEVEL, IRON, PAINT, ends)
-		p.box(solid, side, a, b, EDGE, INSIDE, -0.16, LEVEL, IRON, lime, RailPen.TOP | RailPen.NEAR | ends)
+		platform(p, side, a, b, ends, seen, solid)
 		# The wall. Its iron posts and the piers outside stand at the ends of the bays.
 		p.box(seen, side, a, b, INSIDE, OUTSIDE, LEVEL, LEVEL + 0.24, PLINTH, LIT, RailPen.NEAR)
 		p.box(seen, side, a, b, INSIDE, OUTSIDE, LEVEL + 0.24, 3.42, TILES, TILED, RailPen.NEAR)
@@ -252,10 +262,7 @@ static func _bay(p: RailPen, i: int, kind: int, station: int, seen: MeshBuilder,
 				for mb: MeshBuilder in [seen, solid]:
 					p.box(mb, side, a, b, OUTSIDE - 0.2, OUTSIDE, low - 0.6, -0.35, PALE, lime, RailPen.FAR | ends)
 			else:
-				p.box(seen, side, a, b, 4.2, OUTSIDE, -1.05, -0.3, IRON, PAINT, RailPen.BELOW | ends)
-				p.box(seen, side, a, b, OUTSIDE - 0.2, OUTSIDE + 0.03, -1.35, -0.62, IRON, PAINT, RailPen.BELOW | RailPen.NEAR | RailPen.FAR | ends)
-				for x: float in [a + 0.06, a + BAY * 0.5]:
-					p.slant(seen, side, x, x + 0.14, 4.2, OUTSIDE - 0.1, -1.62, -1.05, -1.62, -1.05, IRON, PAINT, RailPen.BELOW | RailPen.FAR | RailPen.ENDS)
+				girders(p, side, a, b, ends, IRON, seen)
 		if kind == WINGS:
 			RailTrench.outer_wall(p, side, a, b, seen)
 		if cutting:
@@ -275,6 +282,23 @@ static func _bay(p: RailPen, i: int, kind: int, station: int, seen: MeshBuilder,
 		p.box(seen, 1.0, a, b, -0.16, 0.16, RIDGE.y - 0.05, RIDGE.y + 0.07, IRON, PAINT, RailPen.TOP | RailPen.SIDES | ends)
 	if first or last:
 		_end(p, a if first else b, last, cutting, seen, solid)
+
+
+## One bay of a platform: asphalt with an edge of pale stone, on girders.
+static func platform(p: RailPen, side: float, a: float, b: float, ends: int, seen: MeshBuilder, solid: MeshBuilder) -> void:
+	p.box(seen, side, a, b, EDGE + 0.42, INSIDE, 0.0, LEVEL, FLOOR_TINT, LIT, RailPen.TOP)
+	p.box(seen, side, a, b, EDGE, EDGE + 0.42, LEVEL - 0.2, LEVEL, EDGE_TINT, LIT, RailPen.TOP | RailPen.NEAR | ends)
+	p.box(seen, side, a, b, EDGE + 0.10, EDGE + 0.42, -0.16, LEVEL - 0.2, DARK, LIT, RailPen.NEAR | ends)
+	p.box(seen, side, a, b, EDGE + 0.42, INSIDE, -0.3, LEVEL, IRON, PAINT, ends)
+	p.box(solid, side, a, b, EDGE, INSIDE, -0.16, LEVEL, IRON, Vector2(ParisLook.LIMESTONE, ParisDetail.SURFACE), RailPen.TOP | RailPen.NEAR | ends)
+
+
+## What carries it beside the viaduct.
+static func girders(p: RailPen, side: float, a: float, b: float, ends: int, tint: Color, seen: MeshBuilder) -> void:
+	p.box(seen, side, a, b, 4.2, OUTSIDE, -1.05, -0.3, tint, PAINT, RailPen.BELOW | ends)
+	p.box(seen, side, a, b, OUTSIDE - 0.2, OUTSIDE + 0.03, -1.35, -0.62, tint, PAINT, RailPen.BELOW | RailPen.NEAR | RailPen.FAR | ends)
+	for x: float in [a + 0.06, a + BAY * 0.5]:
+		p.slant(seen, side, x, x + 0.14, 4.2, OUTSIDE - 0.1, -1.62, -1.05, -1.62, -1.05, tint, PAINT, RailPen.BELOW | RailPen.FAR | RailPen.ENDS)
 
 
 ## A roof over one platform on a row of columns, higher in the middle than at its edges, open towards the tracks.
@@ -337,14 +361,8 @@ static func _end(p: RailPen, x: float, stairs: bool, cutting: bool, seen: MeshBu
 					p.quad(seen, a - o, b - o, b - o + h, a - o + h, Vector3(-out, 0.0, 0.0), IRON, LIT)
 					p.quad(seen, a - o, b - o, b + o, a + o, Vector3.DOWN, IRON, LIT)
 			p.box(seen, side, x - 0.09, x + 0.09, ARCH.x - 0.05, ARCH.x + 0.13, LEVEL, ARCH.y + 0.1, IRON, LIT, RailPen.SIDES | RailPen.ENDS)
-		# A railing keeps people off the viaduct.
 		var gate := ARCH.x if not cutting else NEAR
-		for y: float in [0.12, 0.62, 1.05]:
-			p.box(seen, side, x - 0.03, x + 0.03, EDGE + 0.12, NEAR, LEVEL + y - 0.03, LEVEL + y + 0.03, IRON, LIT, RailPen.TOP | RailPen.BELOW | RailPen.ENDS | RailPen.NEAR)
-		for k in 9:
-			var z := lerpf(EDGE + 0.14, NEAR - 0.03, k / 8.0)
-			p.box(seen, side, x - 0.015, x + 0.015, z - 0.015, z + 0.015, LEVEL, LEVEL + 1.05, IRON, LIT, RailPen.SIDES | RailPen.ENDS)
-		p.box(solid, side, x - 0.05, x + 0.05, EDGE + 0.1, NEAR, LEVEL - 0.1, LEVEL + 2.0, IRON, lime, RailPen.SIDES | RailPen.ENDS)
+		_barrier(p, side, x, seen, solid)
 		if stairs:
 			for mb: MeshBuilder in [seen, solid]:
 				p.box(mb, side, x - 0.08, x + 0.08, NEAR - 0.14, NEAR, LEVEL, 3.44 if not cutting else 4.5, IRON, LIT, RailPen.SIDES | RailPen.ENDS)
@@ -352,6 +370,16 @@ static func _end(p: RailPen, x: float, stairs: bool, cutting: bool, seen: MeshBu
 			p.box(seen, side, x, x + 0.12, gate, INSIDE, LEVEL, 3.44 if not cutting else 4.5, TILES, TILED, RailPen.END)
 			p.box(seen, side, x, x + 0.12, gate, INSIDE, LEVEL, 3.44 if not cutting else 4.5, PANEL, PAINT, RailPen.START | RailPen.NEAR)
 			p.box(solid, side, x, x + 0.12, gate, INSIDE, LEVEL - 0.1, 3.44 if not cutting else 4.5, TILES, lime, RailPen.ENDS | RailPen.NEAR)
+
+
+## A railing at the end of a platform keeps people off the viaduct.
+static func _barrier(p: RailPen, side: float, x: float, seen: MeshBuilder, solid: MeshBuilder) -> void:
+	for y: float in [0.12, 0.62, 1.05]:
+		p.box(seen, side, x - 0.03, x + 0.03, EDGE + 0.12, NEAR, LEVEL + y - 0.03, LEVEL + y + 0.03, IRON, LIT, RailPen.TOP | RailPen.BELOW | RailPen.ENDS | RailPen.NEAR)
+	for k in 9:
+		var z := lerpf(EDGE + 0.14, NEAR - 0.03, k / 8.0)
+		p.box(seen, side, x - 0.015, x + 0.015, z - 0.015, z + 0.015, LEVEL, LEVEL + 1.05, IRON, LIT, RailPen.SIDES | RailPen.ENDS)
+	p.box(solid, side, x - 0.05, x + 0.05, EDGE + 0.1, NEAR, LEVEL - 0.1, LEVEL + 2.0, IRON, Vector2(ParisLook.LIMESTONE, ParisDetail.SURFACE), RailPen.SIDES | RailPen.ENDS)
 
 
 ## Steps between two places, down (or up) to x1. A ramp through the middle of them is what one walks on.
@@ -575,7 +603,10 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 	var title := line.stations[station]
 	var kind: int = PLAN[title][0]
 	if piece < BAYS:
-		_fit_bay(p, piece, kind == HOUSE or kind == WINGS, title, mb)
+		if OLDER.has(title):
+			RailCanopy.fit_bay(p, piece, title, mb)
+		else:
+			_fit_bay(p, piece, kind == HOUSE or kind == WINGS, title, mb)
 		return
 	var side := 1.0 if piece == BAYS else -1.0
 	if piece < BAYS + 2:
@@ -607,14 +638,14 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 		for s: float in [-1.0, 1.0]:
 			p.sign_at(mb, _bound_for(p, s), span.x + 0.24, y + 2.62, s * 6.0, 1.75, 0.32, Vector2(1.0, 0.0), 0.8, SIGN)
 			_tube(p, mb, span.x + 4.6, y + HOUSE_HIGH - 0.12, s * 3.6, false)
-			p.sign_at(mb, "plan", (span.x + span.y) * 0.5, y + 1.75, s * (HOUSE_WIDE - 0.30), 3.6, 0.226, Vector2(0.0, -s), 0.9, SIGN)
+			p.sign_at(mb, "plan " + p.line.name, (span.x + span.y) * 0.5, y + 1.75, s * (HOUSE_WIDE - 0.30), 3.6, 0.226, Vector2(0.0, -s), 0.9, SIGN)
 
 
 ## The end of the line that the trains at a platform go to: they keep to the right.
 static func _bound_for(p: RailPen, side: float) -> String:
 	if p.middle == p.line.station_at[0 if side != p.line.side else -1]:
-		return "terminus"
-	return "to Nation" if side == p.line.side else "to Charles de Gaulle-Étoile"
+		return p.line.name + " terminus"
+	return p.line.name + " to " + p.line.stations[-1 if side == p.line.side else 0]
 
 
 static func _fit_bay(p: RailPen, i: int, cutting: bool, title: String, mb: MeshBuilder) -> void:
@@ -642,8 +673,8 @@ static func _fit_bay(p: RailPen, i: int, cutting: bool, title: String, mb: MeshB
 		furnish(p, i, BAYS, m, side, roof_at(5.0) - 0.15 if not cutting else 4.95, title, mb)
 
 
-## The lamps over one bay of a platform (`hangs`: where they hang from), and what is on its wall (if it has one) and before it.
-static func furnish(p: RailPen, i: int, bays: int, m: float, side: float, hangs: float, title: String, mb: MeshBuilder, long := BAY, wall := true) -> void:
+## The lamps over one bay of a platform (`hangs`: where they hang from), and what is on its wall (if it has one) and before it. posters: in every so many bays.
+static func furnish(p: RailPen, i: int, bays: int, m: float, side: float, hangs: float, title: String, mb: MeshBuilder, long := BAY, wall := true, posters := 1) -> void:
 	var iron := Color(IRON.r, IRON.g, IRON.b, 0.5)
 	var plain := Vector2(PLAIN, 0.0)
 	# Tubes over the edge, enamel lamps between them.
@@ -658,7 +689,7 @@ static func furnish(p: RailPen, i: int, bays: int, m: float, side: float, hangs:
 		p.box(mb, side, m - 1.29, m + 1.29, INSIDE - 0.05, INSIDE - 0.012, 2.62, 3.10, iron, plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS)
 		p.sign_at(mb, title, m, 2.86, side * (INSIDE - 0.052), 2.55, 0.466, Vector2(0.0, -side), 0.85, SIGN)
 		_bench(p, mb, side, m)
-	elif i > 0 and i < bays - 1:
+	elif i > 0 and i < bays - 1 and i % posters == 0:
 		var which := posmod(i * 5 + (3 if side > 0.0 else 0) + hash(title) % 8, StationSigns.POSTERS)
 		var half := minf(1.56, long * 0.5 - 0.01)
 		p.box(mb, side, m - half, m + half, INSIDE - 0.045, INSIDE, 1.18, 3.38, Color(0.10, 0.10, 0.095, 0.7), plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS | RailPen.NEAR)
@@ -851,7 +882,7 @@ static func _fit_hall(p: RailPen, turned: bool, title: String, mb: MeshBuilder) 
 	var office := HALL_AT + HALL_LONG - 1.80 if turned else HALL_AT + 1.80
 	p.sign_at(mb, "GUICHET", office - (0.012 if turned else -0.012), FLOOR + 2.135, 0.0, 1.2, 0.29, Vector2(-1.0 if turned else 1.0, 0.0), 0.8, SIGN)
 	for side: float in [-1.0, 1.0]:
-		p.sign_at(mb, "plan", HALL_AT + 3.0, FLOOR + 1.65, side * (FAR - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, SIGN)
+		p.sign_at(mb, "plan " + p.line.name, HALL_AT + 3.0, FLOOR + 1.65, side * (FAR - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, SIGN)
 		_tube(p, mb, HALL_AT + 3.0, HALL_ROOF - 0.08, side * 5.6, false)
 		_tube(p, mb, HALL_AT + 3.0, -1.72, side * 1.9, false, -1.12)
 
@@ -887,6 +918,9 @@ static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float
 
 ## How far from the middle of the line no tree may reach at a place (m), and how far below the rails that begins.
 static func room(line: RailLine, s: float) -> Vector2:
+	var bridge := RailTruss.room(line, s)
+	if bridge != Vector2.ZERO:
+		return bridge
 	for i in line.stations.size():
 		var x := s - line.station_at[i]
 		if absf(x) > 75.0 or line.station_open[i] != 1:
@@ -915,6 +949,9 @@ static func footprints(line: RailLine, station: int) -> Array[Vector4]:
 			for q: float in [HALL_AT + 0.45, HALL_AT + HALL_LONG - 0.45]:
 				for side: float in [-1.0, 1.0]:
 					out.append(Vector4(q - 0.4, q + 0.4, side * COLUMN, 0.45))
+			for pier in line.piers_of(station):
+				var at: float = pier.x * PLAN[line.stations[station]][1]
+				out.append(Vector4(at - RailCanopy.PIER_HALF, at + RailCanopy.PIER_HALF, (pier.y + pier.z) * 0.5, absf(pier.z - pier.y) * 0.5))
 		STEPS:
 			for side: float in [-1.0, 1.0]:
 				out.append(Vector4(LONG - 4.0, foot(line, station, int(side)).x + 1.4, side * 6.0, 1.9))

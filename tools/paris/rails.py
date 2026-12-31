@@ -2,17 +2,19 @@
 
     python rails.py              a few seconds; every bake ends with it
 
-So far line 6 of the metro. A line is one path from end to end, in the middle between its two tracks, with the height of the rails:
+So far lines 6 and 2 of the metro. A line is one path from end to end, in the middle between its two tracks, with the height of the rails:
 - in the open air the one that metro.py draws the viaducts along, point for point, or the wheels would leave the rails;
 - in the tunnels the line of Île-de-France Mobilités (a point every 25 to 60 m, drawn for maps), led over into the other and rounded. Nobody publishes the
   heights there: the tunnels lie DEEP below the street, so that a hall fits between them and the stairs in the sidewalk, and their stations are level.
 For each direction there is a timetable: where the middle of a train is after so many seconds, with the stops. The game only looks it up, so a train costs the same
 wherever it is, and every train of a line does the same as the one before it.
 
+That holds for line 6, which was there first. Every other line takes its path and its heights below the ground from network.py, which knows all of them (`from_network`).
+
 Where a line leaves the open air there is a mouth: `front` looks for the place where the street lies level above it again. From there on RailBed draws a tunnel of DEPTH metres
 with a black end, in which the trains vanish. It also digs out the floor of the cuttings (`dug`): the scan has the roofs of the station at Saint-Jacques for the ground there, up
 to 2.2 m above the rails, and slopes before every mouth. One open cutting is on no list of metro.py and in no other file of the map: Bel-Air (`Way.cuts`), a trench in the middle
-of a boulevard, whose points are given by hand. `trench` tells the game how high the street lies on both sides of it.
+of a boulevard, whose points are given by hand. The cuttings at both ends of line 2 have no walls on the map either (`Way.walled`). `trench` tells the game how high the street lies on both sides of these.
 
 `doors` are the stairs in the sidewalks (metro_entrances.py) around each station below the ground, measured on the finished map: Door.row in stations.py says what each number is. `plans` are the rooms and corridors from there
 to the platforms (station_plans.json, stations.py), which scripts/rail/under_station.gd draws.
@@ -26,6 +28,7 @@ import time
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point
 
 import metro
@@ -68,23 +71,29 @@ class Way:
     loops: the radius of the bend that begins behind the first station and behind the last (m), positive for one to the left as one goes there. Those of 1984 were loops under the squares, which nobody has published.
     ours: stations in the open air that the game draws and not metro.py: the middle of the platforms (x and z in the game), so far before the first piece of `track` that the rails
     lie level (m), half the width of what is dug out, and how far that reaches before and behind the middle (m).
-    cuts: trenches that metro.py doesn't know, each a list of points by hand: x, z and the height of the rails, all in the game. They begin and end below the street, at the mouths."""
+    cuts: trenches that metro.py doesn't know, each a list of points by hand: x, z and the height of the rails, all in the game. They begin and end below the street, at the mouths.
+    train: which model runs there (Trains.KINDS), slots: how many of them share the way there and back in the rush hour, a multiple of 4. drawn: its path is made here, and not in network.py.
+    walled: the map has no walls around the cuttings before its mouths. piers: its stations above the streets stand on stone (scripts/rail/rail_canopy.gd)."""
 
-    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=()):
+    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=(), train="mp73", slots=40,
+                 drawn=False, walled=False, piers=False):
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
-        self.loops, self.cuts = loops, cuts
+        self.loops, self.cuts, self.train, self.slots, self.drawn, self.walled, self.piers = loops, cuts, train, slots, drawn, walled, piers
         self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
 
 
 LINES = {
     # The MP 73: 75 m, on rubber tyres. Its line begins at the Étoile. There and back it takes 70 minutes.
-    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], moved={"Pasteur": 78.0, "Picpus": 12.0}, deep={"Pasteur": 11.6}, 
+    "6": Way("METRO 6", "Charles De Gaulle-Étoile", metro.LINES[2:5], drawn=True, moved={"Pasteur": 78.0, "Picpus": 12.0}, deep={"Pasteur": 11.6},
              ours={"Passy": (-4394.86, -364.67, 48.0, 7.7, ALONG, ALONG), "Bel-Air": (4030.55, 1488.04, 0.0, 8.0, 39.4, 64.6)},
              # Bel-Air, after BD TOPO's tracks. Its measured points have the rails at 21.6 on both sides of the platforms, and so do the photos: the wall towards the street stands on 1 to 2 m of stone. Those at
              # 20.2 between them are only filled in, as the file says itself (methode_d_acquisition_altimetrique). Before the platforms the slope is as steep as the line has it anywhere.
              cuts=[[(3995.00, 1624.90, 17.90), (4006.58, 1581.41, 19.66), (4018.84, 1532.94, 21.60), (4030.55, 1488.04, 21.60), (4042.16, 1442.91, 21.45), (4053.38, 1397.27, 19.37),
                     (4076.80, 1306.23, 15.20), (4089.66, 1253.79, 12.70)]]),
+    # The MF 67 on its steel wheels, which has less grip. Barbès is one of `ours` only because the line leaves the register's track there by more than the rest of this script allows.
+    "2": Way("METRO 2", "Porte Dauphine", metro.LINES[:1], fast=18.0, pull=1.0, brake=.95, stay=21.0, train="mf67", slots=44, walled=True, piers=True, ours={"Barbès-Rochechouart": (376.2, -3262.0)}),
 }
+# As the signs had it in 1984, where the open data writes something else.
 NAMES = {"La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile"}
 
 
@@ -227,6 +236,37 @@ def path_of(way, ground):
         out.append(np.column_stack([q, z])[1 if before else 0:-1 if after else None])
         if after:
             out.append(after[2])
+    return in_the_open(way, out, stations, ground)
+
+
+def from_network(name, way, net, ground):
+    """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py."""
+    p, = (p for p in net.pieces if p.line == name)
+    xy, z, s = net.xy[p.at], net.z[p.at], p.s
+    line, out, done = LineString(xy), [], 0.0
+    tracks = []
+    for part in way.track:
+        if part.tracks is None:
+            part.read()
+        for t in part.tracks:
+            c = np.column_stack([t.x, t.y, t.z])
+            a, b = line.project(Point(c[0])), line.project(Point(c[-1]))
+            if max(line.distance(Point(q)) for q in c) < 2:
+                tracks.append((a, b, c) if a < b else (b, a, c[::-1]))
+    for a, b, c in sorted(tracks, key=lambda q: q[0]):
+        on = (s >= done) & (s < a - .5)
+        out += [np.column_stack([xy[on], z[on]]), c]
+        done = b + .5
+    on = s > done
+    out.append(np.column_stack([xy[on], z[on]]))
+    mine = [t for t in net.stations if t.line == name]
+    if min(mine, key=lambda t: t.s).name != way.start:
+        raise SystemExit("%s doesn't begin at %s" % (way.name, way.start))
+    return in_the_open(way, out, [(t.name, *(np.interp(t.s, s, xy[:, k]) for k in (0, 1))) for t in mine], ground)
+
+
+def in_the_open(way, out, stations, ground):
+    """What path_of returns, from the pieces of a line, a tunnel and then one in the open air in turns, and its stations (name, x, y)."""
     c = np.vstack(out)
     s = long_of(c)
     done, open_air = 0, []
@@ -268,6 +308,10 @@ def path_of(way, ground):
             q = np.column_stack([np.interp(at - w * back, s, c[:, k]) for k in range(3)])
             low = np.flatnonzero(ground.at(np.column_stack([q[:, 0] - 652000, 6861800 - q[:, 1]])) + 28 - q[:, 2] < -.3)
             to = at - w * (back[low[0]] if len(low) else back[-1])
+            if way.walled:
+                dug.append((min(at, to), max(at, to), TRENCH))
+                trench.append((min(at, to), max(at, to)))
+                continue
             if any(min(at, to) < p < at + 80 for p, name, _ in stops if name in way.ours):
                 to -= 8 * w                                  # The lawn goes on under the first metres of the viaduct.
             # Platforms on the way take more room.
@@ -279,6 +323,76 @@ def path_of(way, ground):
             dug += cuts
         seen.append((ends[0] - DEPTH, ends[1] + DEPTH))
     return c, s, seen, stops, mouths, dug, trench
+
+
+def anew(way, c, s, open_air, OUT, log):
+    """The baked map can have a viaduct at another height than metro.py has it now: then the game takes that piece away and draws it anew (scripts/rail/rail_deck.gd), until the next bake. `again`: from, to, and 1 if it is a ramp
+    between walls. `posts`: the columns there, how far along and the height of both feet, on the right and on the left. `columns`: how far along each pair of the whole viaduct stands."""
+    x = np.column_stack([c[:, 0] - 652000, 6861800 - c[:, 1]])
+    left = np.column_stack([np.gradient(x[:, 1], s), -np.gradient(x[:, 0], s)])
+    left /= np.hypot(*left.T)[:, None]
+    again, posts, columns = [], [], []
+
+    def pairs(hits):
+        """The columns among the corners of what is solid: .72 m wide, 3.15 m to both sides."""
+        feet = hits[np.abs(np.abs(np.abs(hits[:, 1]) - 3.15) - .36) < .03]
+        feet = feet[np.argsort(feet[:, 0])]
+        return [g for g in np.split(feet, np.flatnonzero(np.diff(feet[:, 0]) > 2) + 1) if len(g) and np.ptp(g[:, 0]) < 1.2]
+    for a, b in open_air:
+        at = np.arange(a, b, 1.0)
+        on = np.column_stack([np.interp(at, s, x[:, k]) for k in (0, 1)])
+        side = np.column_stack([np.interp(at, s, left[:, k]) for k in (0, 1)])
+        tree = cKDTree(on)
+
+        def along(v):
+            """Of points in the game close to the line: how far along, how far to the left and how high above the rails."""
+            d, i = tree.query(v[:, [0, 2]], distance_upper_bound=5.0)
+            v, i = v[np.isfinite(d)], i[np.isfinite(d)]
+            d = v[:, [0, 2]] - on[i]
+            u = at[i] + d[:, 0] * -side[i, 1] + d[:, 1] * side[i, 0]
+            return np.column_stack([u, (d * side[i]).sum(axis=1), v[:, 1] + 28 - np.interp(u, s, c[:, 2]), v[:, 1]])
+        deck, hits = [], []
+        for key in sorted(set(map(tuple, np.floor(np.concatenate([on + d for d in ((-5, -5), (-5, 5), (5, -5), (5, 5))])[::4] / 200).astype(int)))):
+            path = os.path.join(OUT, "chunk_%d_%d.bin" % key)
+            if os.path.exists(path):
+                d = packed.read(path)
+                corner = np.array([key[0] * 200, 0, key[1] * 200])
+                deck.append(along(d["v"].reshape(-1, 3)[np.unique(d["i"][int(d["ground"]) * 3:])] + corner))
+                hits.append(along(d["hit"].reshape(-1, 3) + corner))
+        deck, hits = np.vstack(deck), np.vstack(hits)
+        # The edges of its deck lie 4.25 m to both sides, the upper ones .16 m below the rails and the lower ones .96 m below those.
+        deck = deck[(np.abs(np.abs(deck[:, 1]) - 4.25) < .03) & (np.abs(deck[:, 2]) < 7)]
+        places, off = [], []
+        for p in np.unique(np.round(deck[:, 0])):
+            h = deck[np.abs(deck[:, 0] - p) < .6, 2]
+            top = h[(np.abs(h[:, None] - h[None] - .96) < .015).any(axis=1)] + .16
+            if len(top):
+                places.append(p)
+                off.append(np.abs(top).min())
+        places, off = np.array(places), np.array(off)
+        wrong = off > .05
+        for k in np.flatnonzero(wrong & ~np.append(False, wrong[:-1])):
+            n = k + int(np.argmin(np.append(wrong[k:], False)))
+            if n - k < 3:
+                continue                                       # not the deck, but something else that begins or ends there
+            lo, hi = places[max(k - 1, 0)], places[min(n, len(places) - 1)]
+            cuts = [lo, hi]
+            for part in way.track:
+                for t in part.tracks:
+                    cuts += [p for q in t.ramps for p in (LineString(c[:, :2]).project(Point(t.at([w], 0, 0)[0, :2])) for w in q) if lo < p < hi]
+            cuts = sorted(cuts)
+            for u, v in zip(cuts, cuts[1:]):
+                if v - u < .5:
+                    continue
+                m = (u + v) / 2
+                q = [Point(np.interp(m, s, c[:, 0]), np.interp(m, s, c[:, 1])), None]
+                ramp = any(t.path.distance(q[0]) < 2 and any(r[0] < t.path.project(q[0]) < r[1] for r in t.ramps) for part in way.track for t in part.tracks)
+                again.append((u, v, float(ramp)))
+                log("    the viaduct lies up to %.1f m off its rails from %.0f to %.0f: the game draws it anew" % (off[k:n].max(), u, v))
+            for g in pairs(hits[(hits[:, 0] > lo) & (hits[:, 0] < hi)]):
+                posts.append(((g[:, 0].min() + g[:, 0].max()) / 2, *(g[np.sign(g[:, 1]) == w, 3].min() + .65 for w in (-1, 1))))
+        columns += [(g[:, 0].min() + g[:, 0].max()) / 2 for g in pairs(hits)]
+    return {"again": ("vector3", again), "posts": ("vector3", posts), "columns": ("float", columns)}
 
 
 def beside(c, s, stops, ground):
@@ -295,6 +409,92 @@ def beside(c, s, stops, ground):
                     q = np.array([np.interp(p, s, c[:, k]) + off * np.interp(p, s, left[:, k]) for k in range(2)])
                     h = ground.at(np.column_stack([q[0] - 652000, 6861800 - q[1]])) + 28 - np.interp(p, s, c[:, 2])
                     out.append(np.where(np.isnan(h), -99, h))
+    return np.ravel(out)
+
+
+PIERS = (-19.0, 0.0, 19.0)   # A station of 1903 stands on stone at these places (m from its middle), if there is room for it in the street:
+PIER = ((4.2, 7.6), 2.2, 1.4)           # from where to where beside the middle of the line, how wide, and how wide at least.
+CORNER = 36.9               # Those under its corners stand here, half as long as HALF_PIER,
+CORNERS = ((4.2, 8.5), 2.4, 1.2)        # and carry the tall ones between the platforms and the stairs.
+HALF_PIER = 1.2
+CLEAR = (1.5, .7, .3)       # So far they keep from the middle of a lane, from that of a footpath, and from the walls of houses,
+OWN = 8.0                   # but not from those that stand closer to the line than this (m).
+
+
+def piers(c, s, stops, OUT, ground):
+    """The stone that the stations of 1903 stand on, wherever no lane, footpath or house is in its way. For each: the station, how far along from its middle, its inner and its outer side (m to the left), the height of the street above
+    the rails, and 1 for one under a corner."""
+    roads = packed.read(os.path.join(OUT, "roads.bin"))
+    x = np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]])
+    left = np.column_stack([np.gradient(x[:, 2], s), -np.gradient(x[:, 0], s)])
+    left /= np.hypot(*left.T)[:, None]
+    walk = roads["walk"].reshape(-1, 2)
+    links = roads["links"].reshape(-1, 3)
+    out = []
+    for n, (at, _, is_open) in enumerate(stops):
+        if not is_open:
+            continue
+        u = np.arange(at - 60, at + 60, .25)
+        on = np.column_stack([np.interp(u, s, x[:, k]) for k in range(3)])
+        side = np.column_stack([np.interp(u, s, left[:, k]) for k in (0, 1)])
+        tree = cKDTree(on[:, [0, 2]])
+
+        def beside_it(a, b, high):
+            """Points every half a metre between those of a and b, as (how far along, how far to the left)."""
+            near = np.hypot(*(a[:, [0, 2]] - on[len(on) // 2, [0, 2]]).T) < 90
+            parts = [np.linspace(p, q, 2 + int(np.hypot(*(q - p)[[0, 2]]) * 2)) for p, q in zip(a[near], b[near])]
+            if not parts:
+                return np.zeros((0, 2))
+            v = np.vstack(parts)
+            d, i = tree.query(v[:, [0, 2]], distance_upper_bound=14.0)
+            keep = np.isfinite(d)
+            if high:
+                keep &= np.abs(v[:, 1] + 8 - on[np.minimum(i, len(on) - 1), 1]) < 5          # a lane of the street below, or of one beside it
+            v, i = v[keep], i[keep]
+            return np.column_stack([u[i] - at, ((v[:, [0, 2]] - on[i][:, [0, 2]]) * side[i]).sum(axis=1)])
+        taken = []
+        for kind in ("lane", "turn"):
+            points, first = roads[kind + "_points"].reshape(-1, 3), roads[kind + "_at"]
+            inner = np.ones(len(points) - 1, bool)
+            inner[first[1:-1] - 1] = False
+            taken.append((beside_it(points[:-1][inner], points[1:][inner], True), CLEAR[0]))
+        flat = np.column_stack([walk[:, 0], np.zeros(len(walk)), walk[:, 1]])
+        taken.append((beside_it(flat[links[:, 0]], flat[links[:, 1]], False), CLEAR[1]))
+        walls = []
+        for key in {(int((on[i, 0] + a) // 200), int((on[i, 2] + b) // 200)) for i in range(0, len(on), 40) for a in (-12, 12) for b in (-12, 12)}:
+            path = os.path.join(OUT, "chunk_%d_%d.bin" % key)
+            if os.path.exists(path):
+                walls.append(packed.read(path)["walls"].reshape(-1, 8)[:, :6] + np.array([key[0] * 200, 0, key[1] * 200] * 2))
+        walls = np.vstack(walls)
+        walls = beside_it(walls[:, :3], walls[:, 3:], False)
+        # What stands so close is a house in the way, which the game takes out (RailPlots.GONE), and mostly this very pier.
+        taken.append((walls[np.abs(walls[:, 1]) > OWN], CLEAR[2]))
+
+        def fits(way, p, room, wide, least):
+            """The outermost piece of `room` that is free beside the line at p, or None."""
+            busy = np.concatenate([np.column_stack([q[np.abs(q[:, 0] - p) < HALF_PIER + more, 1] * way] * 2) + (-more, more) for q, more in taken])
+            for far in np.arange(room[1], room[0] + least - .001, -.1):
+                near = max(room[0], far - wide)
+                if not ((busy[:, 1] > near) & (busy[:, 0] < far)).any():
+                    return near, far
+            return None
+
+        def add(way, p, room, kind):
+            q = np.array([np.interp(at + p, u, on[:, k]) for k in range(3)]) + way * np.interp(at + p, u, side[:, 0]) * np.array([sum(room) / 2, 0, 0]) + way * np.interp(at + p, u, side[:, 1]) * np.array([0, 0, sum(room) / 2])
+            low = float(ground.at(q[None, [0, 2]])[0])
+            if not np.isnan(low):
+                out.append((n, p, way * room[0], way * room[1], low - q[1], kind))
+        for way in (-1, 1):
+            for p in PIERS:
+                for off in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
+                    room = fits(way, p + off, *PIER)
+                    if room:
+                        add(way, p + off, room, 0)
+                        break
+            for p in (-CORNER, CORNER):
+                room = fits(way, p, *CORNERS)
+                if room:
+                    add(way, p, room, 1)
     return np.ravel(out)
 
 
@@ -412,28 +612,39 @@ def make(OUT, write, log=print):
     ground = Ground(OUT)
     everything = {"lines": " ".join(LINES)}
     more, new = added(ground)
+    net, those = None, {}
     for name, way in LINES.items():
-        c, s, open_air, stops, mouths, dug, trench = path_of(way, ground)
+        if way.drawn:
+            c, s, open_air, stops, mouths, dug, trench = path_of(way, ground)
+        else:
+            import network                                      # it needs this file
+            if net is None:
+                net = network.solved(OUT, {key: value[1] if isinstance(value, tuple) else value for key, value in everything["6"].items()})
+            c, s, open_air, stops, mouths, dug, trench = from_network(name, way, net, ground)
         sources.look_at(None)
         there = timetable(way, c, s, stops)
         back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
         entrances = doors(c, s, stops, OUT, more)
         x = np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)
-        plans, rooms = stations.rows(name, x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances])
+        those[name] = x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances]
         # What the way through the loop takes is part of the time at the end of the line.
         turn = way.turn - there[2][0, 0] - (len(there[0]) * STEP - there[2][-1, 1])
         everything[name] = {"x": ("vector3", x), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
-            "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "plans": ("float", plans), "rooms": " ".join(rooms), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
-            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn]),
+            "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
+            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots]), "train": way.train,
+            **anew(way, c, s, open_air, OUT, log), "piers": ("float", piers(c, s, stops, OUT, ground) if way.piers else []),
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
-        everything[name].update(new)                             # so far all of them belong to its only line
+        if name == "6":
+            everything[name].update(new)                         # all of ADDED belong to it
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
             % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1] - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
         log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({i for i, _ in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
+    for name, (plans, rooms) in stations.rows(those).items():
+        everything[name].update(plans=("float", plans), rooms=" ".join(rooms))
     write("rails.bin", everything)
 
 

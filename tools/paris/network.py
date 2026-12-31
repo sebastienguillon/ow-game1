@@ -15,6 +15,7 @@ sinks any more. If two rules contradict each other, lines sink without end: `sol
 A line can part (13 at La Fourche, 7 at Maison Blanche) or go round one way (7bis, 10 at Auteuil). So it is made of pieces from fork to fork, which share the point where they meet, and a train's way is a list of stations (WAYS).
 """
 import hashlib
+import inspect
 import itertools
 import math
 import os
@@ -583,12 +584,18 @@ def search(net, least=8, seconds=50):
     print("OVER = (%s)" % ", ".join("(\"%s\", \"%s\", \"%s\")" % q for q in got))
 
 
-def solved(folder):
-    """The solved network, without the ground and what is solid. It is kept in raw/ until the map or one of the scripts changes: working it out takes 40 s."""
+def solved(folder, six=None):
+    """The solved network, without the ground and what is solid. It is kept in raw/ until the map or one of the scripts changes: working it out takes 40 s. six: line 6, if rails.py has just made it."""
     key = hashlib.sha1()
-    for name in ("network.py", "rails.py", "metro.py", "extent.py", "walks.py", "metro_entrances.py", "metro_entrances.txt"):
+    for name in ("network.py", "metro.py", "extent.py", "walks.py", "metro_entrances.py", "metro_entrances.txt"):
         with open(os.path.join(os.path.dirname(sources.RAW), name), "rb") as f:
             key.update(f.read())
+    # Of rails.py only what is used here, and line 6.
+    key.update(repr([getattr(rails, name) for name in ("DEEP", "STEEP", "LEVEL", "BENDS", "OVER", "FILL", "BEYOND", "STRAIGHT")]).encode())
+    for what in (rails.features, rails.long_of, rails.rounded, rails.filled):
+        key.update(inspect.getsource(what).encode())
+    six = six or packed.read(os.path.join(folder, "rails.bin"))["6"]
+    key.update(np.asarray(six["x"], np.float32).tobytes())
     for e in sorted(os.scandir(folder), key=lambda e: e.name):
         if e.name.startswith(("chunk_", "landmark_", "ground_")):
             key.update(("%s %d %d" % (e.name, e.stat().st_size, e.stat().st_mtime_ns)).encode())
@@ -598,7 +605,7 @@ def solved(folder):
             known, net = pickle.load(f)
         if known == key.hexdigest():
             return net
-    net = Network(folder).solve()
+    net = Network(folder, six).solve()
     net.smooth()
     net.ground, net.solid = None, None
     with open(path, "wb") as f:
