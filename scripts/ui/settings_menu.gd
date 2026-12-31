@@ -23,7 +23,7 @@ func _ready() -> void:
 		func(to: int) -> void: Settings.volume = to; Sound.apply_volume(); Settings.save())
 	add_heading("Suppléments")
 	add_toggle("Voitures volantes",
-		"%s fait décoller la voiture que vous conduisez, et la laisse retomber." % controls.key_name("fly"),
+		"%s fait décoller la voiture que vous conduisez, et la laisse retomber. En l’air, la molette règle la vitesse." % controls.key_name("fly"),
 		func() -> bool: return Settings.flying, func(on: bool) -> void: Settings.flying = on; Settings.save())
 	add_toggle("Téléportation",
 		"Sur le plan (%s), Maj et un clic vous emmènent aussitôt où vous voulez, et R au hasard." % controls.key_name("toggle_map"),

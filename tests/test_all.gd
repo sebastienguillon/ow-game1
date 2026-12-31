@@ -389,6 +389,14 @@ func _check_popups(v: Vehicle) -> void:
 	v.occupied = true
 	v.settle_lamps()
 	check(v.rise == 1.0, "a car that comes from the rails at night has them up at once")
+	# The switch raises them by day and lowers them at night.
+	var switched: Array[float] = []
+	for turn: Array in [[1.0, Vehicle.Lamps.OFF], [0.0, Vehicle.Lamps.ON], [0.0, Vehicle.Lamps.AUTO]]:
+		Look.set_night(turn[0])
+		v.lamp_switch = turn[1]
+		await frames(roundi(Vehicle.RISE_TIME * 70.0))
+		switched.append(v.rise)
+	check(switched == [0.0, 1.0, 0.0], "switched off they go down at night, switched on they rise by day (%s)" % [switched])
 	v.occupied = false
 	v.settle_lamps()
 	Look.set_night(night)
@@ -629,8 +637,11 @@ func _check_joint(v: Vehicle) -> void:
 	v.reset_inputs()
 	# Flying, both parts leave the street.
 	v.fly(true)
-	v.throttle = 1.0
-	await frames(300)
+	v.flight.lever = Flight.NOTCHES.find(100.0)
+	v.flight.elevator = 1.0
+	await frames(30)
+	v.flight.elevator = 0.0
+	await frames(270)
 	var hangs := v.on_road() * Vector3(0.0, 0.0, r.joint + r.reach)
 	check(v.global_position.y > 30.0 and absf(r.axle.y - hangs.y) < 3.0, "it flies in one piece (%.0f m up, the rear axle %.1f m from its place)" % [v.global_position.y, absf(r.axle.y - hangs.y)])
 	v.reset_inputs()
@@ -650,7 +661,7 @@ func _check_drops() -> void:
 			cars[i].fly(true)
 			cars[i].place(Vector3(i * 12.0, height, 500.0), Vector3.FORWARD)
 			cars[i].fly(false)
-			cars[i].linear_velocity = Vector3.FORWARD * Flight.SPEED
+			cars[i].linear_velocity = Vector3.FORWARD * 100.0 / 3.6
 		var landed := PackedInt32Array()
 		landed.resize(cars.size())
 		landed.fill(-1)
@@ -1188,6 +1199,7 @@ func _test_game() -> void:
 		n += 1
 	Input.action_release("brake")
 	await _check_camera(game)
+	await _check_lamp_switch(game)
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
@@ -1573,7 +1585,7 @@ func _check_siren(game: Node) -> void:
 	check(not before and on and not truck.on_call and not game.sounds._horn.playing, "H switches the two-tone horn of the fire engine on, and off again")
 
 
-## V lifts the car into the air, where the keys for driving steer it, and drops it again. In our own city.
+## V lifts the car into the air, where it flies like a plane at whatever speed the mouse wheel sets, and drops it again. In our own city.
 func _check_flight(game: Node) -> void:
 	if game.vehicle == null:
 		game._enter_vehicle(game.last_vehicle)
@@ -1584,41 +1596,121 @@ func _check_flight(game: Node) -> void:
 	v.place(way, Vector3.RIGHT)
 	await frames(30)
 	await _tap(KEY_V)
-	await frames(150)
-	check(v.flight != null and v.grounded_wheels == 0 and absf(v.global_position.y - Flight.CLEARANCE) < 0.4 and absf(v.forward_speed - Flight.SPEED) < 0.5,
-		"V lifts the car off the road, to a constant 100 km/h (%.1f m up, %.0f km/h)" % [v.global_position.y, v.forward_speed * 3.6])
+	await frames(120)
+	var hovers := v.global_position
+	await frames(60)
+	check(v.flight != null and v.grounded_wheels == 0 and absf(hovers.y - Flight.CLEARANCE) < 0.4 and v.global_position.distance_to(hovers) < 0.01 and Vector2(hovers.x - way.x, hovers.z - way.z).length() < 0.2,
+		"V lifts a car that stands off the road, and there it hovers (%.1f m up)" % hovers.y)
+	check(game.hud.dial.top == 320 and game.hud.dial._mark.visible and game.hud.dial.set_to == 0.0, "with a scale up to 300 km/h, and a mark at the speed that is set")
+	await _scroll(1)
+	await frames(60)
+	var slow := v.forward_speed * 3.6
+	await _scroll(20)
+	var most := v.flight.set_speed()
+	await _scroll(-5)
+	await frames(180)
+	check(absf(slow - 10.0) < 0.2 and most == Flight.FASTEST and v.flight.set_speed() == 100.0 and absf(v.forward_speed * 3.6 - 100.0) < 0.5 and absf(v.global_position.y - Flight.CLEARANCE) < 0.4,
+		"the mouse wheel sets its speed: %.0f km/h after a click, %.0f at most, and back down to %.0f" % [slow, most, v.forward_speed * 3.6])
+	Input.action_press("fly_slower")
+	await frames(120)
+	Input.action_release("fly_slower")
+	var stopped := v.linear_velocity.length() < 0.01 and v.flight.set_speed() == 0.0
+	Input.action_press("fly_faster")
+	await frames(60)
+	Input.action_release("fly_faster")
+	check(stopped and v.flight.set_speed() > 30.0 and v.flight.set_speed() < 70.0, "and so do two keys that are held")
+	v.flight.lever = Flight.NOTCHES.find(100.0)
+	v.place(Vector3(-250.0, 60.0, City.lane_offset(1)), Vector3.RIGHT)
+	await frames(180)
 	var own: CarVoice = game.sounds.own
 	var turned_to := v.wheel_spin.duplicate()
 	await frames(5)
 	check(not own.drivetrain.running and own.drivetrain.rpm == 0.0 and own._engine.volume_db < -60.0 and not own._road.playing, "with the engine off, in silence")
 	check(v.wheel_spin == turned_to, "and with its wheels standing still")
-	Input.action_press("accelerate")
-	await frames(120)
-	check(v.linear_velocity.y > 10.0 and v.global_position.y > 20.0, "up makes it climb (%.0f m after 2 s)" % v.global_position.y)
+	# S pulls the nose up, Z (W in the tests) pushes it down, and it stays where it is let go.
+	var nose := func() -> float: return rad_to_deg(asin(-v.global_basis.z.y))
+	var high := v.global_position.y
+	var level: float = nose.call()
+	await _hold(KEY_S, 45)
+	await frames(20)
+	var up: float = nose.call()
+	var climbs := v.linear_velocity
+	await frames(60)
+	check(absf(level) < 1.0 and up > 20.0 and absf(nose.call() - up) < 2.0 and absf(rad_to_deg(asin(climbs.normalized().y)) - up) < 2.0 and absf(climbs.length() * 3.6 - 100.0) < 1.0 and v.global_position.y > high + 15.0,
+		"S points the nose up, and it climbs that way (%.0f degrees, %.0f m higher, still at %.0f km/h)" % [up, v.global_position.y - high, climbs.length() * 3.6])
+	var looks: float = game.rig.rotation.x
+	check(absf(rad_to_deg(looks - game.rig._tilt) - up) < 4.0, "the view tilts with the car (%.0f degrees)" % rad_to_deg(looks))
+	high = v.global_position.y
+	await _hold(KEY_W, 90)
+	await frames(20)
+	check(nose.call() < -20.0 and v.linear_velocity.y < -8.0 and v.global_position.y < high + 5.0, "Z points it down, and it sinks (%.0f degrees)" % nose.call())
+	# Straight at the street, as steep and as fast as it goes.
+	v.flight.lever = Flight.NOTCHES.size() - 1
+	v.place(Vector3(-400.0, 300.0, City.lane_offset(1)), Vector3.RIGHT)
+	Input.action_press("nose_down")
+	var lowest := INF
+	var steepest := 0.0
+	var fastest := 0.0
+	for i in 540:
+		await physics_frame
+		lowest = minf(lowest, v.global_position.y)
+		steepest = minf(steepest, nose.call())
+		fastest = maxf(fastest, -v.linear_velocity.y)
+	Input.action_release("nose_down")
+	await frames(30)
+	check(lowest > Flight.CLEARANCE - 0.6 and steepest < -60.0 and fastest > 45.0 and absf(nose.call()) < 3.0,
+		"out of a dive (%.0f degrees, %.0f km/h down) it levels out by itself, %.1f m above the street" % [steepest, fastest * 3.6, lowest])
+	v.flight.lever = Flight.NOTCHES.find(100.0)
 	v.place(Vector3(0.0, Flight.CEILING - 30.0, 0.0), Vector3.RIGHT)
+	await _hold(KEY_S, 60)
 	await frames(240)
 	var at := v.global_position
 	await frames(60)
-	Input.action_release("accelerate")
-	check(absf(v.global_position.y - Flight.CEILING) < 1.0 and absf(v.global_position.distance_to(at) - Flight.SPEED) < 1.0,
+	check(absf(v.global_position.y - Flight.CEILING) < 1.0 and absf(v.global_position.distance_to(at) * 3.6 - 100.0) < 3.0 and absf(nose.call()) < 3.0,
 		"it stops climbing at %.0f m and flies on (%.0f m in a second)" % [v.global_position.y, v.global_position.distance_to(at)])
 	check(game.traffic.drivers.size() > game.traffic.target_count / 2 and game.peds.alive > 0, "the streets below stay busy")
 	var before := heading_of(v)
 	Input.action_press("steer_left")
 	await frames(60)
-	Input.action_release("steer_left")
 	var turned := rad_to_deg(angle_difference(before, heading_of(v)))
-	Input.action_press("brake")
+	var leans := rad_to_deg(asin(v.global_basis.x.y))
+	Input.action_release("steer_left")
 	await frames(60)
-	Input.action_release("brake")
-	check(turned > 25.0 and turned < 60.0 and v.linear_velocity.y < -10.0, "left turns it (%.0f degrees in a second), and down makes it sink" % turned)
-	v.place(Vector3(City.coast - 60.0, 60.0, 0.0), Vector3.RIGHT)
-	await frames(360)
-	check(v.global_position.x < City.coast and v.global_position.x > City.coast - 40.0, "it can't leave the map (%.0f m from its edge)" % (City.coast - v.global_position.x))
-	v.place(Vector3(-250.0, 90.0, City.lane_offset(1)), Vector3.RIGHT)
+	check(turned > 25.0 and turned < 60.0 and leans > 35.0 and absf(rad_to_deg(asin(v.global_basis.x.y))) < 2.0,
+		"left banks it into a turn (%.0f degrees in a second, leaning by %.0f), and then it levels its wings" % [turned, leans])
+	v.flight.lever = 0.0
+	await frames(120)
+	before = heading_of(v)
+	at = v.global_position
+	Input.action_press("steer_right")
 	await frames(60)
+	leans = rad_to_deg(asin(v.global_basis.x.y))
+	Input.action_release("steer_right")
+	turned = rad_to_deg(angle_difference(heading_of(v), before))
+	check(turned > 25.0 and turned < 60.0 and absf(leans) < 2.0 and v.global_position.distance_to(at) < 0.3, "hovering, it turns on the spot (%.0f degrees)" % turned)
+	var nearest := INF
+	for kmh: float in [100.0, Flight.FASTEST]:
+		v.flight.lever = Flight.NOTCHES.find(kmh)
+		v.place(Vector3(City.coast - 360.0, 60.0, 0.0), Vector3.RIGHT)
+		for i in 900 if kmh < 200.0 else 600:
+			await physics_frame
+			nearest = minf(nearest, City.coast - v.global_position.x)
+	check(nearest > 0.0 and City.coast - v.global_position.x < 40.0, "it can't leave the map, however fast it is (%.1f m from its edge)" % nearest)
+	# Dropped with its nose straight up.
+	v.flight.lever = 0.0
+	v.place(Vector3(-250.0, 40.0, City.lane_offset(1)), Vector3.RIGHT)
+	await _hold(KEY_S, 110)
+	var steep: float = nose.call()
 	await _tap(KEY_V)
-	var fastest := 0.0
+	await _until(func() -> bool: return v.grounded_wheels > 0, 10.0)
+	await frames(60)
+	check(steep > 60.0 and v.flight == null and v.grounded_wheels == 4 and v.global_basis.y.y > 0.95, "dropped with its nose up (%.0f degrees), it still lands on its wheels" % steep)
+	await _tap(KEY_V)
+	v.flight.lever = Flight.NOTCHES.find(100.0)
+	v.place(Vector3(-250.0, 90.0, City.lane_offset(1)), Vector3.RIGHT)
+	await frames(180)
+	await _tap(KEY_V)
+	fastest = 0.0
 	var gear := 0
 	var fits := false
 	var started := ""
@@ -1649,6 +1741,54 @@ func _check_flight(game: Node) -> void:
 
 
 ## The view from the car, with the car standing still.
+## E turns the switch of the lamps. The first turn always changes what one sees, by day and at night.
+func _check_lamp_switch(game: Node) -> void:
+	var v: Vehicle = game.vehicle
+	var hour: float = game.tod.hour
+	var text := {"Phares automatiques": "auto", "Phares allumés": "on", "Phares éteints": "off"}
+	var turns := {}
+	for at: float in [12.0, 23.0]:
+		game.tod.hour = at
+		game.tod.apply()
+		await frames(3)
+		var seen := []
+		for i in 4:
+			if i > 0:
+				await _tap(KEY_E)
+				await frames(2)
+			var shines: bool = game._headlights != null and game._headlights.visible
+			seen.append("%s%s" % ["" if i == 0 else String(text.get(game.hud.prompt_label.text, "?")) + " ", "lit" if shines else "dark"])
+		turns[at] = seen
+	check(turns[12.0] == ["dark", "on lit", "off dark", "auto dark"], "by day E switches the lamps on, off, and back to automatic (%s)" % [turns[12.0]])
+	check(turns[23.0] == ["lit", "off dark", "on lit", "auto lit"], "at night it switches them off first (%s)" % [turns[23.0]])
+	await _tap(KEY_E)
+	game._toggle_vehicle()
+	await frames(5)
+	await _tap(KEY_E)
+	var parked: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w
+	game._enter_vehicle(v)
+	await frames(5)
+	check(parked == 0.0 and v.lamp_switch == Vehicle.Lamps.OFF and not game._headlights.visible, "the switch stays as it was while the player is out of the car, and E does nothing on foot")
+	v.lamp_switch = Vehicle.Lamps.AUTO
+	game.tod.hour = hour
+	game.tod.apply()
+	var lent: Vehicle = game.traffic.borrow_vehicle("fiesta", Color.WHITE)
+	lent.lamp_switch = Vehicle.Lamps.OFF
+	game.traffic.return_vehicle(lent)
+	var driven: AIDriver = null
+	for ai: AIDriver in game.traffic.drivers:
+		if ai.vehicle != null and ai.vehicle != v:
+			driven = ai
+			break
+	if driven != null:
+		var theirs := driven.vehicle
+		driven.leave_wheel()
+		theirs.lamp_switch = Vehicle.Lamps.OFF
+		driven.take_wheel(theirs)
+		check(theirs.lamp_switch == Vehicle.Lamps.AUTO, "drivers of the traffic never drive in the dark")
+	check(driven != null and lent.lamp_switch == Vehicle.Lamps.AUTO, "and a car that comes back from the pool is as good as new")
+
+
 func _check_camera(game: Node) -> void:
 	var v: Vehicle = game.vehicle
 	var rig: CameraRig = game.rig
@@ -1840,14 +1980,7 @@ func _test_paris() -> void:
 		var jointed: int = game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null).size()
 		if jointed >= 3 and game.traffic.drivers.filter(func(d: AIDriver) -> bool: return d.over > 0.0).size() >= 8:
 			break
-		# The other buses would fill the few streets where one with a joint gets through: until there are enough of those, they make room as well.
-		game.traffic.long_share = 1.0 if jointed < 3 else 0.5
-		for i in range(game.traffic.drivers.size() - 1, -1, -2):
-			var d: AIDriver = game.traffic.drivers[i]
-			if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed < 3):
-				game.traffic._remove_driver(d, i)
-		game.traffic.prefill()
-	game.traffic.long_share = 0.5
+		_bring_buses(game.traffic, jointed < 3)
 	var buses := {}
 	var long := {}
 	var adrift := 0
@@ -1896,7 +2029,7 @@ func _test_paris() -> void:
 	check(buses.size() >= 8 and astray <= 3, "buses are on their way (%d), where they fit (%d times elsewhere)" % [buses.size(), astray])
 	check(touching.size() <= 2, "they touch hardly anything (%s)" % [touching])
 	check(long.size() >= 3 and adrift == 0, "the rear part of an articulated bus stays on its joint and on the road (%d buses, %d times elsewhere)" % [long.size(), adrift])
-	_check_patches(game.traffic)
+	await _check_patches(game.traffic)
 	check(held > 0 and let_go == 0, "and keep a junction until their tail is out (%d times, %d too early)" % [held, let_go])
 	game.traffic.bus_share = ParisTraffic.BUSES
 	game.traffic.long_share = ParisTraffic.LONG
@@ -1960,14 +2093,27 @@ func _check_siren_in_paris(game: Node) -> void:
 	await frames(30)
 
 
+## Half the cars make room for new ones. The other buses would fill the few streets where one with a joint gets through: as long as there are too few of those (`jointed`), they make room as well.
+func _bring_buses(traffic: ParisTraffic, jointed: bool) -> void:
+	traffic.long_share = 1.0 if jointed else 0.5
+	for i in range(traffic.drivers.size() - 1, -1, -2):
+		var d: AIDriver = traffic.drivers[i]
+		if d.vehicle == null and d.rear == null and (d.over == 0.0 or jointed):
+			traffic._remove_driver(d, i)
+	traffic.prefill()
+	traffic.long_share = 0.5
+
+
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
+	# There are only a few of them. Now and then all are so close to the player that they have bodies, or all have left, and other buses fill the streets where one would fit: then wait, and bring new ones.
 	var on_rails := []
-	for k in 40:                         # now and then all of them are near, and have a body
+	for i in 12:
 		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
 		if not on_rails.is_empty():
 			break
-		await frames(15)
+		_bring_buses(traffic, true)
+		await frames(60)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
 		return
@@ -2100,6 +2246,7 @@ func _test_paris_places() -> void:
 	await _check_monuments(game)
 	await _check_under_bridges(game)
 	await _check_passage(game)
+	await _check_louvre_passages(game)
 	await _check_arches(game)
 	await _check_below_the_street(game)
 	await _check_palaces(game)
@@ -3599,6 +3746,63 @@ func _check_under_bridges(game: Node) -> void:
 			elif not space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.4, p + Vector3.UP * 2.6, Layers.WORLD)).is_empty():
 				bad.append("no room at %s" % p)
 	check(groups.size() >= 5 and bad.is_empty(), "the quays lead under %d bridges (%d places looked at%s)" % [groups.size(), places, "" if bad.is_empty() else ", %d wrong: %s" % [bad.size(), "; ".join(bad.slice(0, 5))]])
+
+
+## The four vaulted ways into the square court of the Louvre: one can walk straight through, and nowhere between a front and its vault is there a gap to look out of (until 2026-12-30 the vaults
+## began up to 2 m behind the walls). Seen from inside, as the player does: a wall that faces the other way counts as none.
+func _check_louvre_passages(game: Node) -> void:
+	# From the outer to the inner side of the walls, as `passages` in tools/paris/louvre_doors.py has them.
+	const WAYS := {"river": [-558.03, -578.68, -548.59, -605.94], "street": [-501.26, -741.30, -508.87, -719.60], "east": [-450.53, -634.83, -472.48, -642.55], "west": [-607.83, -690.23, -585.39, -682.45]}
+	const HALF := 1.95                                         # half of WIDE there
+	const RISE := 2.05                                         # from the eye, 9 m up, to where the vault begins (SPRING)
+	await _visit(game, Vector2(-520.0, -660.0))
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	for key: String in WAYS:
+		var w: Array = WAYS[key]
+		var a := Vector3(w[0], 9.0, w[1])
+		var b := Vector3(w[2], 9.0, w[3])
+		var along := (b - a).normalized()
+		var side := along.cross(Vector3.UP)
+		# Nothing of a famous building is solid but the walls of its plan, so the physics knows no vault: ask the triangles that are drawn.
+		var drawn: Array = []
+		for n: int in game.around.landmarks_on(a, b):
+			var d := ParisMap.read("landmark_%d.bin" % n)
+			var v: PackedVector3Array = d["v"]
+			var of: PackedInt32Array = d["i"]
+			var faces := PackedVector3Array()
+			faces.resize(of.size())
+			for i in of.size():
+				faces[i] = v[of[i]]
+			var mesh := TriangleMesh.new()
+			if mesh.create_from_faces(faces):
+				drawn.append([mesh, d["origin"][0]])
+		check(not drawn.is_empty(), "the Louvre is drawn at its passage in the %s" % key)
+		var gaps := 0
+		var first := ""
+		for i in range(0, int(a.distance_to(b) / 0.2) + 1):
+			var from := a + along * i * 0.2
+			for k in 9:
+				var turn := PI * (k + 0.1) / 8.2               # not right along the seam at the top
+				var way := side * cos(turn) + Vector3.UP * sin(turn)
+				# How far it is to the wall, or to the round vault above it. A gap mostly has another wall some way behind.
+				var far := HALF / maxf(absf(cos(turn)), 0.01)
+				if far * sin(turn) > RISE:
+					far = RISE * sin(turn) + sqrt(HALF * HALF - pow(RISE * cos(turn), 2.0))
+				var hit := false
+				for one: Array in drawn:
+					var found: Dictionary = one[0].intersect_ray(from - one[1], way)
+					hit = hit or not found.is_empty() and (found["position"] as Vector3).distance_to(from - one[1]) < far + 0.3
+				if not hit:
+					gaps += 1
+					if first.is_empty():
+						first = "%s, %d° up" % [from, rad_to_deg(turn)]
+		check(gaps == 0, "the Louvre's passage in the %s has walls and a vault from end to end (%d gaps%s)" % [key, gaps, "" if first.is_empty() else ", the first at " + first])
+		var shut := 0
+		for x: float in [-1.4, 0.0, 1.4]:
+			for y: float in [-1.0, 0.0, 1.5]:
+				var off := side * x + Vector3.UP * y
+				shut += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(a - along * 4.0 + off, b + along * 4.0 + off, Layers.WORLD)).is_empty())
+		check(shut == 0, "and nothing stands in it (%d of 9 rays stopped)" % shut)
 
 
 ## The Quai de la Gare leads through the left end of the Pont National, between two walls and under a flat ceiling (tools/paris/passages.py), and cars drive there both ways.
@@ -6895,8 +7099,29 @@ func _test_distribution() -> void:
 	var look_after: Vector4 = v.body_mesh.get_instance_shader_parameter("look")
 	check(is_equal_approx(look_after.w, 0.0), "exited parked vehicle turns lights off again (a=%.2f)" % look_after.w)
 	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
-	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
+	check(car_shader.contains("lights_on = driven * (chosen < 0.5 ? night : 2.0 - chosen)"),
 		"car.gdshader gates headlamp/taillamp emission on lights_on")
+	# The shader reads the switch out of the same number, whatever else is in there.
+	var read := []
+	v.occupied = true
+	for way: int in [Vehicle.Lamps.AUTO, Vehicle.Lamps.ON, Vehicle.Lamps.OFF]:
+		v.lamp_switch = way as Vehicle.Lamps
+		for more: float in [0.0, Vehicle.HIRED, Vehicle.ON_CALL, Vehicle.LIFTED * Vehicle.RISE_STEPS]:
+			for brakes: bool in [false, true]:
+				v.braking = brakes
+				v.refresh_lights()
+				var a: float = (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w + more
+				a -= floorf(a * 0.125 + 0.001) * 8.0
+				a -= 4.0 if a >= 3.5 else 0.0
+				a -= 2.0 if a >= 1.5 else 0.0
+				if roundi(fposmod(a * 2.0, 1.0) * 8.0) != way or (a >= 0.75) != brakes or a < 0.25:
+					read.append([way, more, brakes])
+	check(read.is_empty(), "the shader can tell how the player has switched the lamps, with a passenger, beacons and lamps that rise too (%s)" % [read])
+	v.lamp_switch = Vehicle.Lamps.OFF
+	v.occupied = false
+	v.braking = false
+	v.refresh_lights()
+	check((v.body_mesh.get_instance_shader_parameter("look") as Vector4).w == 0.0, "parked it hears nothing of the switch")
 	var number := RegEx.create_from_string("RISE_AT = vec2\\(([\\d.]+), ([\\d.]+)\\)").search(car_shader)
 	check(car_shader.contains("RISE_STEPS = %d.0;" % Vehicle.RISE_STEPS) and number != null
 			and number.get_string(1).to_float() < Vehicle.LAMPS_UP and number.get_string(2).to_float() > Vehicle.LAMPS_UP,
@@ -6928,13 +7153,13 @@ func _test_distribution() -> void:
 	check(hud.plate.visible and hud.plate.arrondissement.is_empty() and hud.place == "Rue de Paris", "in the suburbs it names the street alone")
 	hud.show_place("", 0)
 	check(not hud.plate.visible and hud.direction.offset_bottom > above, "without a street there is no plate, and the direction sign hangs lower")
-	hud.show_prompt("E : monter")
+	hud.show_prompt("F : monter")
 	hud.tell("Pas de place ici")
 	check(hud.prompt_label.visible and hud.prompt_label.text == "Pas de place ici", "a message takes the place of what a key does")
 	hud._process(3.0)
-	check(hud.prompt_label.text == "E : monter", "and gives it back")
+	check(hud.prompt_label.text == "F : monter", "and gives it back")
 	hud.show_prompt("")
-	check(not hud.prompt_label.visible, "nothing to say, no board")
+	check(not hud.prompt_label.visible, "nothing to say, no text")
 	var its_place := hud.clock.get_rect()
 	hud.show_time("22:48")
 	await frames(1)
@@ -6954,6 +7179,11 @@ func _test_distribution() -> void:
 	check(is_equal_approx(hud.dial._needle.rotation, 0.0) and not hud.dial._height.visible, "at half of its scale the needle points straight up")
 	hud.dial.show_speed(400.0, 10.0)
 	check(hud.dial._needle.rotation < Speedometer.SWEEP * 0.53, "and it stops at the end of the scale")
+	hud.dial.fit_to(190.0)      # its scale ends at 200
+	hud.dial.show_set(100.0)
+	var marked := hud.dial._mark.visible and is_equal_approx(hud.dial._mark.rotation, 0.0)
+	hud.dial.show_set(-1.0)
+	check(marked and not hud.dial._mark.visible, "a mark at the rim shows the speed that is set in the air, and only there")
 	hud.dial.show_height(25)
 	check(hud.dial._height.visible and hud.dial._height.text == "25 m", "in the air the dial shows the height")
 	var way := GpsRouter.new()
@@ -7586,6 +7816,7 @@ func _check_teleport(game: Node) -> void:
 	game.teleport(Vector2(arch.x, arch.z))
 	await arrive.call()
 	game._toggle_flight()
+	v.flight.lever = Flight.NOTCHES.find(100.0)
 	v.place(arch - downstream * 60.0, downstream)
 	var lowest := INF
 	var highest := -INF
@@ -7607,6 +7838,28 @@ func _check_teleport(game: Node) -> void:
 		await physics_frame
 		wet = wet or v.global_position.y < -2.0
 	check(wet and v.grounded_wheels == 4 and v.global_position.y > 2.0, "dropped into the Seine, it is put back on a street")
+
+
+## Turns the mouse wheel by so many clicks: up, or down if negative.
+func _scroll(clicks: int) -> void:
+	for i in absi(clicks):
+		for down in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_WHEEL_UP if clicks > 0 else MOUSE_BUTTON_WHEEL_DOWN
+			ev.pressed = down
+			Input.parse_input_event(ev)
+	await frames(2)
+
+
+## Holds a key down for so many ticks.
+func _hold(key: Key, ticks: int) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = key
+		ev.keycode = key
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await frames(ticks if down else 1)
 
 
 func _mouse_click(ctrl: Control, local_pos: Vector2, button: MouseButton, shift := false) -> void:

@@ -6,6 +6,7 @@ Planned features for OW Game 1. Tick an item once it is on `master`.
 
 - [x] **Ability to fly.** Add a button to toggle flight mode. When in flight mode, the player can fly the vehicle using the arrow keys.
       The vehicle will fly at a constant speed of 100 km/h. The player can also change the height of the vehicle using the up and down arrow keys.
+- [x] **Fly like a plane.** Z points the nose down and S pulls it up, and the car goes where its nose points. The mouse wheel sets the speed, down to 0 to hover.
 
 ## Teleportation (behind a flag, will probably be disabled in final game)
 

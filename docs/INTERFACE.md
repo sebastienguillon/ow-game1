@@ -7,7 +7,7 @@ What the player reads on the screen looks like something from the Paris of 1984,
 | Step | What | State |
 |---|---|---|
 | 1 | **The map and the minimap: a printed plan.** Buff houses, white streets, squares of 500 m, folds, the way as a line in red felt-tip. All texts in French | done, 2026-12-29 |
-| 2 | **While driving: things from the street.** The street's name as an enamel plate, the next turn as a direction sign that points the way, a round speedometer. The time ("13 h 34"), the car's name and a new arrondissement are plain text | done, 2026-12-29 |
+| 2 | **While driving: things from the street.** The street's name as an enamel plate, the next turn as a direction sign that points the way, a round speedometer. The time ("13 h 34"), the car's name, a new arrondissement and what a key does ("F : monter") are plain text | done, 2026-12-29 |
 | 3 | **Menus: the Minitel.** Pause, settings and the search in 40 × 25 characters and eight shades of grey, the chosen line in black on white. The search is the electronic directory | done, 2026-12-29 |
 | 4 | **Loading and teleporting: a yellow métro ticket** instead of a black screen, stamped with the time and the destination. Its brown stripe fills up meanwhile | done, 2026-12-29 |
 | later | **A speedometer of its own for each car** (see below) | an idea the owner loves |
@@ -59,8 +59,7 @@ The list is open: add yours.
 
 ## How the things from the street work
 
-- `Enamel` (`scripts/ui/enamel.gd`) has their colours, typefaces and boxes. `StreetPlate`, `DirectionSign` and `Speedometer` draw themselves. The board with what a key does is
-  a label in a box from there. `Hud` puts them in their places.
+- `Enamel` (`scripts/ui/enamel.gd`) has their colours, typefaces and boxes. `StreetPlate`, `DirectionSign` and `Speedometer` draw themselves. `Hud` puts them in their places.
 - **Nothing is drawn anew in a frame unless what it says has changed.** The needle only turns, and the strokes of the dial are a shader (`dial.gdshader`). In a car, all of it takes 0.19 ms of script and drawing per frame instead of the 0.32 ms of the plain texts before
   (without the minimap, on the NUC with an Intel UHD), 0.04 ms more to hand it to the graphics card and 0.05 ms more there.
 - The plate always has the same size, and the sign does not change its width with the distance: whatever moves in the corner of the eye while one drives is a nuisance.
@@ -68,7 +67,7 @@ The list is open: add yours.
 - What is too long for a sign becomes smaller first, then shorter as on the road (Av., Bd, Pl., Fg, Mal). Ten names of 6,346 still end in dots. On the plate they all fit in two rows.
 - In the suburbs the plate names no arrondissement, as in the real streets there. In a place without a street it shows the name of the arrondissement.
 - Enamel and sheet metal get darker at night (`Enamel.NIGHT`), and the numbers of the dial are lit in a pale green.
-- High up in the air the dial shows the height as well, below "km/h".
+- In the air the dial shows the height as well, below "km/h". Its scale goes up to 320 there, whatever the car, and a small arrow outside of it stands at the speed that is set with the mouse wheel, as on the instrument of a plane.
 - The speedometer has no face and no ring, only strokes, numbers and the needle with a dark edge around them: the owner found the black dial too much in the way, but did not want it smaller. Smoked glass and clear glass with a fine ring were the other two
   proposals. Whoever draws the dials of single cars (above) starts from there: what makes one special must show in its scale, its numbers and its needle, not in a dark face.
 - The countdown of the drive at dawn (`RendezVous`) stands below the time, in the same letters: "9:59", and red with a plus when it is too late. The line at the top that names an arrondissement also tells how it ended (`Hud.announce`). Nothing else says that there
@@ -76,6 +75,7 @@ The list is open: add yours.
 - A message ("Pas de place ici") goes to `Hud.tell`, never to the label with the car's name.
 - What lies over the street should hide little of it. At first a new arrondissement was a blue enamel panel of two rows and the car's name a number plate up to 550 px wide: the owner had both replaced
   by a line of text. The name on the dial itself, where real instruments carry that of their maker, was tried too: with room for letters of 13 px only, nobody can read it while driving.
+  What a key does ("F : monter"), all messages and the note of F12 were black letters on a white board with a black edge until 2026-12-31: the owner wants them all as plain text (`Hud.outlined`).
 - The time was a clock with cards that fell over, until the same day: too much of a gimmick for the owner. Now it is text, and the wink is how it is written, "13 h 34" and not "13:34". Green dashboard digits and a small round car clock were the other proposals.
 
 ## How the Minitel works

@@ -401,7 +401,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
 - **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 982 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
-  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
+  - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)), the four ways into its square court ([before and after](docs/screenshots/108-louvre-passages.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.
   - The Palais Garnier and most other theatres, cinemas and music halls, the museums and libraries, the old universities and lycées, the great hospitals, the Cité universitaire, ten fire stations that one can drive into.
   - The stations, some 600 entrances of the métro with Guimard's railings where they still stood, its lines in the open air, the bridges of the Seine and the canals with their railings, statues and lamps.
@@ -498,6 +498,7 @@ Pictures: [driving](docs/screenshots/02-driving.jpg), [on foot](docs/screenshots
 Movement keys are bound by **position**, so on an AZERTY keyboard WASD is ZQSD. The map key is **M** on both layouts.
 On a gamepad the left stick steers, the triggers drive, the right stick looks around (click it to center the view),
 Start opens the pause menu (the stick or the cross moves there, A chooses, B goes back), up on the cross makes the car fly, and down on it changes the distance of the camera.
+In the air the left stick points the nose as well (forward is down), and the triggers set the speed.
 
 | | On foot | Driving |
 |---|---|---|
@@ -507,11 +508,14 @@ Start opens the pause menu (the stick or the cross moves there, A chooses, B goe
 | F | walk to the door of the nearest vehicle and get in (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
 | H | | horn (on a gamepad: click the left stick); in the fire engine it switches the two-tone horn and the beacons on, and off again. While they are on, traffic makes way |
+| E | | headlamps: automatic, on, off (see below; on a gamepad: left on the cross) |
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
 | N | on a platform: the next train comes at once; in a train: on to the next station (see [Line 6](#line-6-of-the-métro)) | |
 | V | | fly, or drop the car again (see below) |
+| W / Z and S, in the air | | point the nose down, and up |
+| Mouse wheel, or Shift and Ctrl, in the air | | faster and slower, from 0 (the car hovers) to 300 km/h |
 | T | +1 hour | +1 hour |
 | M | pause and open the city map / GPS | pause and open the city map / GPS |
 | F, on the map | type a place or a street for the GPS (see below) | type a place or a street for the GPS |
@@ -526,9 +530,14 @@ Start opens the pause menu (the stick or the cross moves there, A chooses, B goe
 other one and slide over. In traffic the driver stops, is pulled out and walks away. You can drive off as soon as the player sits, and walk off as soon as both feet are on the ground: the door falls shut behind you.
 Buses have their door at the front on the right. From a car that rolls faster than 11 km/h the player jumps, and where no door can open they get in or out at once.
 
-**Flying.** In the air the car goes at a constant 100 km/h. The keys for driving steer it: accelerate (or the up arrow) climbs, brake (or the down arrow)
-sinks, left and right turn. It flies up to 350 m high, just above the Eiffel Tower, and down to 3 m above the street, over the roofs of the other cars; by itself it
-does not sink below that. The engine is off up there and the wheels stand still, so all you hear is a breath of wind and the city; it starts again when you drop the car. Walls stop it, and so does the edge of the map. V drops it where it is: it falls at 90 km/h at most, slows down over the last 5 m, lands on its wheels and rolls on. R puts it on the nearest street.
+**Headlamps.** They come on by themselves when it gets dark. E is their switch, and the first press always changes what you see: by day it switches them on, at night off. The second press does the opposite, and the third one makes them automatic again. Side lamps, tail lamps and the lamp of the number plate go along,
+brake lamps and a taxi's sign don't. Lamps under a lid (Testarossa, 308, Countach) rise by day too, and go down at night. The switch stays with the car: get out and in again, and it is as you left it. Parked cars are always dark.
+
+**Flying.** In the air the car flies like a plane: it goes where its nose points. W (Z on an AZERTY keyboard, or the up arrow) points the nose down, S (or the down arrow) pulls it up, up to 70° either way, and it stays where you let it go.
+Close to level it levels itself. Left and right bank it into a turn. The mouse wheel sets the speed, from 0 to 300 km/h in 13 clicks: at 0 the car hovers, and left and right turn it on the spot. Shift and Ctrl do the same as long as you hold them.
+Neither climbing nor diving changes the speed. A small arrow at the rim of the speedometer shows what you set, the needle how fast you are. A car takes off with the speed it has, so one that stands still rises by 3 m and hovers.
+The view tilts with the car, so that you see where you are diving.
+It flies up to 350 m high, just above the Eiffel Tower, and down to 3 m above the street, over the roofs of the other cars: out of a dive it levels out there by itself. The engine is off up there and the wheels stand still, so all you hear is a breath of wind and the city; it starts again when you drop the car. Walls stop it, and so does the edge of the map. V drops it where it is: it falls at 90 km/h at most, slows down over the last 5 m, lands on its wheels and rolls on. R puts it on the nearest street.
 
 **Teleporting.** You arrive on the sidewalk nearest to the place you chose, or with your car on the nearest lane. While the city there is loaded, for about a second, you look at a métro ticket with your destination.
 
@@ -1448,6 +1457,8 @@ The colour of a lamp is worked out per corner of its glass and handed over in th
 side by side filling a picture of 1920 × 1080 at night, on the slow graphics chip of a small PC (Intel UHD, 88 ms a frame), three shaders taking turns, 9 rounds each: 88.6 ms, against 88.2 ms with the old one and
 88.0 ms with a copy of the old one. Worked out per pixel it had been 0.8 ms more. A test looks for headlamps on all versions of every vehicle. It found that the Ferrari had none from 105 m on and drove in the dark there.
 
+The switch of the player's car (E) travels in the number that already says whether the brake lamps are on, so it costs nothing. Sixteen cars that fill a picture of 1280 × 720 at night, on the same chip, both shaders taking turns, 7 rounds each: 72.4 ms with the old one, 72.6 and 72.4 ms with the new one.
+
 ### Headlamps that rise at night
 
 The Testarossa, both 308s and the Countach keep their headlamps under two lids in the bonnet ([picture](docs/screenshots/111-pop-up-headlamps.jpg)). When it gets dark and somebody is at the wheel they come up within a second, and only then the light falls on the road.
@@ -1475,6 +1486,9 @@ It costs one draw call for each kind of car whose windows are drawn by themselve
 and 96.0 against 96.2 ms. The longer shader of the cars costs 0.5 ms with 24 cars filling the picture: 59.7 and 59.7 ms with two copies of the new one, 59.3 and 59.1 with two of the old. The picture takes 1.3 MB of video memory.
 
 ### Flying and teleporting
+
+Since 31 December 2026 the car flies like a plane at up to 300 km/h. Its step takes 28 µs instead of 19 µs on the NUC, because it looks for roofs at three places instead of two and as far as 100 m down. At 300 km/h, 70 m above the houses, for 40 s in real time (headless, also on the NUC), the piece of city below
+and the one 1.5 s ahead were always there, with at most 9 pieces waiting, and one tick of 2,399 came later than 33 ms. Flown into the houses at 200 and 300 km/h, 24 ways from each of three places, it never got through a wall.
 
 Measured on 27 December 2026 on the i7-3770, headless. In the air a car takes 38 µs per tick instead of 29 µs on its wheels, and only the player's can fly. Traffic and people
 cost the same 150 m up as on the street (2.2 and 0.7 ms), because as many of them stay around below. A jump took 0.5 to 1.3 s behind the black screen, most of it for loading the 25 chunks there.
