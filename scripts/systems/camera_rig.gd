@@ -11,6 +11,10 @@ const PATIENCE := 1.5            ## Seconds without looking around before auto-c
 const DISTANCES: Array[float] = [4.6, 6.8, 10.0]      ## Near, medium, far: from the middle of a car that stands still (m).
 const BEYOND: Array[float] = [0.0, 1.4, 4.6]          ## A large vehicle is seen from at least this much further than whole() (m).
 const STRETCH := 0.32            ## At full speed the camera is this much further away.
+const SHOULDER := 0.45           ## On foot it looks past the player's right shoulder (m),
+const CLEAR := 0.3               ## with so much room to the wall beside them. More than the ball at the arm has (0.25), less than the player (0.32).
+const LENS := 0.12               ## So close it gets to a wall at the end of its arm, where the ball didn't stop it.
+const IN_HEAD := 0.55            ## Closer than this it would look at the inside of the player's head.
 
 var target: Node3D
 var vehicle_mode := false
@@ -28,6 +32,11 @@ var _nose := 0.0                 ## How far a flying car points up, followed smo
 var _idle := 0.0                 ## Seconds since the player last looked around.
 var _dist := 4.5
 var _pivot := Vector3.ZERO
+var _head := Vector3.ZERO        ## Of the player, where it really is: _pivot follows it.
+var _aside := 1.0                ## How much of the way to its place beside the head there is room for.
+var _ball: PhysicsShapeQueryParameters3D
+var _ray: PhysicsRayQueryParameters3D
+var _hidden: Person              ## Whose body is not drawn, because the camera stands in it.
 var _moving_over := 0.0          ## 1 when it has just turned to another target, 0 when it is there.
 var beside: TrainRide            ## Knows the trains near somebody on foot. Null where there are none.
 var _ride: TrainRide             ## Whoever rides a train is seen from inside it, see _in_train.
@@ -46,6 +55,12 @@ func _ready() -> void:
 	sphere.radius = 0.25
 	arm.shape = sphere
 	add_child(arm)
+	_ball = PhysicsShapeQueryParameters3D.new()
+	_ball.shape = SphereShape3D.new()
+	(_ball.shape as SphereShape3D).radius = CLEAR
+	_ball.collision_mask = Layers.WORLD
+	_ray = PhysicsRayQueryParameters3D.new()
+	_ray.collision_mask = Layers.WORLD
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.near = 0.1
@@ -145,6 +160,7 @@ func _process(delta: float) -> void:
 	if look.length() > 0.1:
 		_look(-look.x * 2.6 * delta, -look.y * 1.8 * delta)
 	if _ride != null:
+		_hide(null)
 		_in_train(delta)
 		return
 	var t := target.get_global_transform_interpolated()
@@ -167,20 +183,62 @@ func _process(delta: float) -> void:
 		desired_dist = distance_to(v, Settings.camera_distance) + DISTANCES[Settings.camera_distance] * clampf(speed / 50.0, 0.0, 1.0) * STRETCH
 		fov = 70.0 + clampf(speed / 45.0, 0.0, 1.0) * 14.0
 		_pivot = _pivot.lerp(t.origin + Vector3.UP * lift_of(v), 1.0 - exp(-lerpf(14.0, 4.0, _moving_over) * delta))
-		arm.position = Vector3(0.45 * _moving_over, 0.0, 0.0)
+		arm.position = Vector3(SHOULDER * _moving_over, 0.0, 0.0)
 	else:
-		_pivot = _pivot.lerp(t.origin + Vector3.UP * 1.55, 1.0 - exp(-lerpf(20.0, 4.0, _moving_over) * delta))
-		arm.position = Vector3(0.45 * (1.0 - _moving_over), 0.0, 0.0)
+		_head = t.origin + Vector3.UP * 1.55
+		_pivot = _pivot.lerp(_head, 1.0 - exp(-lerpf(20.0, 4.0, _moving_over) * delta))
+		arm.position = Vector3(SHOULDER * (1.0 - _moving_over), 0.0, 0.0)
 	if distance_override > 0.0:
 		desired_dist = distance_override
 		arm.collision_mask = 0
 	_dist = lerpf(_dist, desired_dist, 1.0 - exp(-4.0 * delta))
 	global_position = _pivot
 	rotation = Vector3(clampf(pitch, -1.5, 1.5), yaw, 0.0)
+	var room := _dist
+	if vehicle_mode or distance_override > 0.0:
+		_hide(null)
+	else:
+		room = _keep_inside(delta)
 	if beside != null and not vehicle_mode and distance_override <= 0.0:
 		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.5))
-	arm.spring_length = _dist
+	arm.spring_length = minf(_dist, room)
+	camera.position.z = minf(camera.position.z, arm.spring_length)      # the arm itself only looks at its next tick, and by then the camera has turned into a wall
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-3.0 * delta))
+
+
+## Beside a wall there is no room at the player's shoulder. A wall is solid from one side only: behind it nothing held the camera any more, and one saw the corridor of a station from outside, with the
+## city above it. So it gets to its place on a way that is free, straight from the player's head. Says how far the arm may reach from there.
+func _keep_inside(delta: float) -> float:
+	var way := _pivot + basis * arm.position - _head
+	_ball.transform.origin = _head
+	_ball.motion = way
+	# The ball keeps clear of corners and posts, without a jolt. A ball that touches a wall already goes right through it, a ray doesn't: what that finds counts at once.
+	var free := get_world_3d().direct_space_state.cast_motion(_ball)[0]
+	var wall := maxf((_reach(_head, way, CLEAR) - CLEAR) / maxf(way.length(), 0.01), 0.0)
+	_aside = minf(lerpf(_aside, free, 1.0 - exp((-6.0 if free > _aside else -16.0) * delta)), wall)
+	arm.position = basis.inverse() * (_head + way * _aside - _pivot)
+	var who := target as Player
+	if who != null:
+		_hide(who.visual if arm.get_hit_length() < IN_HEAD + (0.15 if _hidden != null else 0.0) else null)
+	return maxf(_reach(_head + way * _aside, basis.z * _dist, LENS) - LENS, 0.0)
+
+
+## How far one gets from a place on a way, and `more` beyond its end, until there is a wall.
+func _reach(from: Vector3, way: Vector3, more: float) -> float:
+	_ray.from = from
+	_ray.to = from + way + way.normalized() * more
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
+	return hit.position.distance_to(from) if not hit.is_empty() else way.length() + more
+
+
+func _hide(who: Person) -> void:
+	if who == _hidden:
+		return
+	if is_instance_valid(_hidden):
+		_hidden.show_body(true)
+	_hidden = who
+	if who != null:
+		who.show_body(false)
 
 
 const ROOM := AABB(Vector3(-1.0, 1.4, -6.35), Vector3(2.0, 1.65, 13.35))       ## Where the camera may be in a car of a train.
@@ -243,6 +301,7 @@ func fix(view: String) -> void:
 
 
 func _stay() -> void:
+	_hide(null)
 	global_position = Vector3(fixed[0], fixed[1], fixed[2])
 	yaw = deg_to_rad(fixed[3])
 	pitch = deg_to_rad(fixed[4])
