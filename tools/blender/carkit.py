@@ -680,11 +680,16 @@ def keep_reflections(o, source, crisp=False, but=None):
     bm.from_mesh(src)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.normal_update()
+    def corner(f, v):
+        return next(loop for loop in f.loops if loop.vert == v).calc_angle()
+
     if crisp:
         for v in bm.verts:
             # The flat floor doesn't count, or the lower edge of a painted skirt turns down with it and shines like a mirror.
             around = [f for f in v.link_faces if f.normal.z > -.97 and not (but and but(f.calc_center_median(), f.normal))] or v.link_faces
-            v.normal = sum((f.normal * (1 / max(f.calc_area(), 1e-6) if crisp == "round" else f.calc_area()) for f in around), Vector()).normalized()
+            # The angle at the corner counts too, or a four-sided face weighs twice where the line that halves it ends: along the crease over the Testarossa's strakes two points
+            # leant up more than their neighbours, and each caught the sun as a white splinter.
+            v.normal = sum((f.normal * (corner(f, v) / max(f.calc_area(), 1e-6) if crisp == "round" else f.calc_area()) for f in around), Vector()).normalized()
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
     tree = BVHTree.FromBMesh(bm)
