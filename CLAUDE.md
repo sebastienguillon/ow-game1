@@ -710,6 +710,7 @@ The first two steps of the métro and the railway (the owner's wishes, 2026-12-3
   - How far before the back of a bench somebody sits follows from how stout they are (`back_of`). With one number for all, jackets came through the backs.
   - Whoever stands closer than `LENS` to the camera is not drawn (`clear_lens`): in a full car somebody's head filled a third of the picture over the player's shoulder. `Person.show_body` does that, because `visible` belongs to whoever has the person.
   - They look where they go in every third tick only (`EVERY`) and walk straight on in between. Skeletons cost most: there are 14 at most (`IN_ALL`), and the crowd in the street does without as many (`CrowdView.allow`).
+    So a step must fit the whole time until they look again. Their height was corrected within one tick and then went on changing for the others: until 2026-12-31 they bobbed on the stairs and stood up to 0.23 m above or below the platform.
   - Each of them is a place in a list that is used again. `_new` has to reset everything: the last step of whoever had the place before was left over once, and people sank through the platform while they waited their turn at the door. No picture showed it, only somebody who should have got in and never did.
 - **Sound** (`TrainSounds`): the three nearest trains have a voice each. The sound comes from the part of the train that is nearest, and out of the tunnel's mouth while that part is still inside. `Sound.file` before `Sound.prepare` silences the whole game (one missing entry, and nothing else is loaded):
   so `open` is called by the game once the cars have their sounds.
@@ -768,6 +769,7 @@ The first two steps of the métro and the railway (the owner's wishes, 2026-12-3
 - Scripts that open a window: start Godot with `--audio-driver Dummy` (before the `--`), or the owner hears them. `bench.gd` mutes itself.
   **Never open a window on the owner's main monitor** (the owner's wish, 2026-12-30). SGI73770 has three: `--screen 0` is the left one, `--screen 1` the right one, and 2 the main one in the middle. `--position` counts from the left edge of all three, so it is easy to hit the middle by mistake.
   The owner may be working meanwhile: a temporary `override.cfg` with `[display]` and `window/size/no_focus=true` keeps the window from taking the keyboard, and `--demo` from capturing the mouse (`--bench=fly` and `rush` do capture it).
+  For benchmarks add `window/size/borderless=true`: with a title bar, Windows cuts a window of 2560 × 1440 down to 1,421 rows.
 
 ## Test and measure
 

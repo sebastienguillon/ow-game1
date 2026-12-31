@@ -473,7 +473,22 @@ What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync
 
 By themselves all trains together take 0.23 ms of a tick in the rush hour (0.53 ms in the slowest of a hundred), and the tracks add 20 ms on a worker thread to the reading of a chunk that has some (70 ms at most).
 
-What the stations below the ground cost is still to be measured on the Windows PC with the RTX 2060 Super. Only the nearest one exists, and only while the player is near its stairs.
+The stations below the ground cost about 1 ms per frame while one is in them, and nothing that can be measured in the street above. Only the nearest one exists, and only while the player is near its stairs. The city above goes on being drawn meanwhile.
+Measured on 2026-12-31 on the development PC with the RTX 2060 Super (2560 × 1440, 8:12 in the morning, 120 cars and 400 people, browsers closed, two runs each in turns with vsync off, one with vsync; `bench.cmd --bench=metro`, `ride`, `stairs` and `descent`, with `--station=`):
+
+| Stations below the ground | Mean frame | Frame p99 | Graphics card, mean | Tick, mean | Video memory | Dropped at 60 Hz |
+|---|---:|---:|---:|---:|---:|---:|
+| Platform of Montparnasse | 11.2 / 12.0 ms | 16.0 / 19.9 ms | 9.1 / 9.1 ms | 4.6 / 5.0 ms | 2,038 MB | 3 of 1,200 |
+| for comparison: Dupleix, on the viaduct | 10.6 / 10.8 ms | 15.5 / 16.3 ms | 8.5 / 8.6 ms | 4.7 / 4.9 ms | 2,049 MB | |
+| A ride from Pasteur through the tunnel | 11.7 / 12.0 ms | 18.9 / 19.1 ms | 8.9 / 8.9 ms | 5.5 / 5.6 ms | 2,028 MB | 2 of 2,699 |
+| for comparison: a ride on the viaduct | 10.9 / 11.0 ms | 17.0 / 17.5 ms | 8.6 / 8.6 ms | 4.9 / 5.0 ms | 2,056 MB | |
+| In the street before the stairs of Raspail | 10.7 / 10.7 ms | 15.8 / 16.4 ms | 9.2 / 9.2 ms | 4.6 / 4.7 ms | 2,047 MB | |
+| the same without the station below | 10.5 / 10.8 ms | 15.5 / 16.9 ms | 9.0 / 9.0 ms | 4.3 / 4.7 ms | 2,046 MB | |
+| A run down to the platform of Raspail, while the station is built | 12.0 / 12.3 ms | 17.9 / 18.1 ms | 8.9 / 8.9 ms | 5.5 / 5.7 ms | 2,051 MB | 2 of 2,520 |
+| the same at Montparnasse | 9.6 / 9.7 ms | 15.5 / 16.0 ms | 7.1 / 7.0 ms | 5.0 / 5.2 ms | 2,029 MB | 6 of 2,160 |
+
+Nearly all frames over 25 ms came with a short burst of some other program, and not at the same place in the next run. One smaller one does repeat: 23 ms at Raspail, just before the platform. The first attempts, while the PC was in use, were up to four times as slow and are left out. In one of them the game stood still for 3.2 s on arriving at the platform of Montparnasse. It didn't in the eight other runs there.
+The likely cause, not proven: at that very moment the benchmark wrote a line into its log, while a file manager and the virus scanner kept the disk busy. It writes that line at the end now.
 
 The passengers cost about 1 ms of the main thread per frame, half of it for the skeletons of those close by and half for drawing them, and nobody pays for them away from the line. Measured on 2026-12-31 (2560 × 1440, vsync off, 8:12 in the morning, 120 cars and 400 people, `bench.cmd --bench=metro` and `--bench=ride`, each without and with
 `--without=passengers`). The PC was in use meanwhile: these are the two quieter of four rounds, and in the others every number was up to half as high again, with passengers or without.
