@@ -26,7 +26,8 @@ const ENTER_RANGE := 2.6
 const START_HOUR := 6.0                 ## The sun is just coming up.
 const SEA_LEVEL := -1.2
 const LIFE_BELOW := 60.0                ## From higher up, the streets below are as busy as from here (m).
-const HINT_TIME := 6.0                  ## How long the keys for flying are shown (s).
+const HINT_TIME := 8.0                  ## How long the keys for flying are shown (s).
+const LEVER := 5.0                      ## In the air, a key that is held moves the speed by so many notches per second.
 const HEADLIGHTS := Color(1.0, 0.85, 0.42)   ## Yellow, as in all of France until 1993 (YELLOW in car.gdshaderinc).
 
 var chunks: ChunkManager
@@ -72,6 +73,7 @@ var _perf_worst := 0.0
 var _elapsed := 0.0
 var _flying_since := 0.0               ## _elapsed when the car took off.
 var _on_dial: Vehicle = null            ## The car whose scale the speedometer has.
+var _dial_flies := false               ## Whether it is the one for the air.
 var _jumping := false                  ## The city around the player is being replaced.
 var _shot_times: Array[float] = []
 var _arrondissement := 0               ## Current Paris arrondissement (1..20), 0 if unset / outside.
@@ -387,7 +389,8 @@ func _help_text() -> String:
 	var k := func(action: String) -> String: return Controls.key_name(action)
 	var extras := []
 	if Settings.flying:
-		extras.append("%s  voler / retomber : accélérer et freiner pour l’altitude" % k.call("fly"))
+		extras.append("%s  voler / retomber" % k.call("fly"))
+		extras.append("En vol : %s / %s  piquer / cabrer      Molette, ou %s / %s  vitesse, jusqu’à l’arrêt" % [k.call("nose_down"), k.call("nose_up"), k.call("fly_faster"), k.call("fly_slower")])
 	if Settings.teleporting:
 		extras.append("%s, puis Maj + clic  se téléporter" % k.call("toggle_map"))
 	if Settings.commands:
@@ -551,7 +554,7 @@ func _set_focus(p: Vector3) -> void:
 
 # --- Loop --------------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if signals != null:
 		signals.clock = traffic.time
 	if vehicle != null and not demo:
@@ -561,6 +564,11 @@ func _physics_process(_delta: float) -> void:
 		vehicle.handbrake = Input.is_action_pressed("handbrake") and vehicle.flight == null
 		if not Settings.flying:
 			vehicle.fly(false)
+		if vehicle.flight != null:
+			vehicle.throttle = 0.0
+			vehicle.brake_input = 0.0
+			vehicle.flight.elevator = Input.get_axis("nose_down", "nose_up")
+			vehicle.flight.shift(Input.get_axis("fly_slower", "fly_faster") * LEVER * delta)
 	if vehicle != null and VehicleFactory.preset_of(vehicle.preset).has("siren"):
 		# The key switches the two-tone horn and the beacons on, and off again.
 		if Input.is_action_just_pressed("horn"):
@@ -641,7 +649,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_map"):
 		_open_map()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		var button := event as InputEventMouseButton
+		var up := int(button.button_index == MOUSE_BUTTON_WHEEL_UP) - int(button.button_index == MOUSE_BUTTON_WHEEL_DOWN)
+		if up == 0:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif vehicle != null and vehicle.flight != null:
+			vehicle.flight.shift(up * (button.factor if button.factor > 0.0 else 1.0))
 
 
 func _open_map() -> void:
@@ -954,14 +967,16 @@ func spawn_vehicle(kind: String) -> Vehicle:
 		return v
 	var moved_on := old.on_road().origin.distance_to((road as Transform3D).origin) < 10.0      # else it starts on another street
 	var speed := old.linear_velocity
-	var flying := old.flight != null
+	var flight := old.flight
 	add_child(player)
 	_leave_wheel(old, true)
 	_take_wheel(v, true)
 	traffic.return_vehicle(old)
 	if moved_on:
 		v.linear_velocity = speed
-		v.fly(flying)
+		if flight != null:
+			v.fly(true)
+			v.flight.go_on(flight)
 	return v
 
 
@@ -1018,9 +1033,13 @@ func _update_hud(delta := 0.0) -> void:
 	hud.set_night(tod.night)
 	hud.dial.visible = vehicle != null
 	if vehicle != null:
-		if vehicle != _on_dial:
+		var flies := vehicle.flight != null
+		if vehicle != _on_dial or flies != _dial_flies:
+			var before := hud.dial.shown if vehicle == _on_dial else 0.0
 			_on_dial = vehicle
-			hud.dial.fit_to(float(VehicleFactory.preset_of(vehicle.preset)["top"]) * 3.6)
+			_dial_flies = flies
+			hud.dial.fit_to(Flight.FASTEST if flies else float(VehicleFactory.preset_of(vehicle.preset)["top"]) * 3.6)
+			hud.dial.shown = before
 		hud.dial.show_speed(absf(vehicle.forward_speed) * 3.6, delta)
 		var prompt := ""
 		var height := -1
@@ -1028,8 +1047,10 @@ func _update_hud(delta := 0.0) -> void:
 			var p := vehicle.global_position
 			height = roundi(maxf(p.y - City.ground_height(p.x, p.z), 0.0))
 			if _elapsed - _flying_since < HINT_TIME:
-				prompt = "Haut / Bas : altitude      Gauche / Droite : tourner      %s : retomber" % Controls.key_name("fly")
+				prompt = "Molette : vitesse      %s / %s : piquer / cabrer      %s / %s : virer      %s : retomber" % [Controls.key_name("nose_down"), Controls.key_name("nose_up"),
+					Controls.key_name("steer_left"), Controls.key_name("steer_right"), Controls.key_name("fly")]
 		hud.dial.show_height(height)
+		hud.dial.show_set(vehicle.flight.set_speed() if flies else -1.0)
 		hud.show_prompt(prompt)
 	else:
 		_on_dial = null
