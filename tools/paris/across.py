@@ -1,7 +1,7 @@
-"""Takes away walls and curbs that stand right across a street (a change to the chunks, the heights to stand on and roads.bin in assets/paris/).
+"""Takes away walls and curbs that stand right across a street, and lays ramps where it jumps (a change to the chunks, the heights to stand on and roads.bin in assets/paris/).
 
-  python across.py        (40 s, and 15 on a finished map; bake.py does it at the end of every bake, after circles.py and before walks.py, stops.py, merges.py, groups.py, lights.py and buses.py,
-                          which have to follow)
+  python across.py        (a minute, and 20 s on a finished map; bake.py does it at the end of every bake, after circles.py and before clear_lanes.py, walks.py, stops.py, merges.py, groups.py,
+                          lights.py and buses.py, which have to follow)
 
 The survey is a plan, seen from above. Where the ring road crosses a street on a viaduct, it draws the parapets of the viaduct and the gap between its two decks, and the bake took them for
 things on the street below: a wall 1.1 m high and a strip of sidewalk lay across all lanes. ground.open_streets() opens such a wall only where the middle line of the street crosses it, so all
@@ -9,6 +9,11 @@ four lanes at the Porte de Bercy squeezed through one gap. Where the wall had no
 
 PLACES lists what lies there instead, by hand: pieces of ground, convex, in the game's x and z. Each takes its height from the ground of the same kind around it. Later pieces lie on top of
 earlier ones: sidewalk first, then the curb, the roadway last. An edge should not run along a wall or a curb, but a few centimetres beside it.
+
+RAMPS lists where the ground of a street jumps: at the end of a bridge whose deck lies higher than the street, or where the scan had a hole or a lump. A piece there runs evenly from the heights at
+its four corners, which are those of the street right beside it (`even`), or are given after the corners where a deck above or a wall beside confuses that. So the corners belong on good ground, in the
+order of the outline. Lanes and turns take their heights from the new ground.
+
 A finished map stays as it is. At its end the script lists every wall that still stands across a lane or a turn: look there after a bake, and add a place here or correct the table that put it there.
 """
 import os
@@ -29,6 +34,8 @@ STONE = (0, 0), (.183, .183, .183, 0)           # the side of a wall
 CHUNK = 200
 AROUND = 6.0            # The ground up to so far away says how high a piece lies (m).
 HIGH = 2.0              # Whatever begins higher than this above the street is a deck (m).
+WALL = .25               # Steeper than this beside the corner of a ramp is no street.
+BELOW = 4.0             # A corner of a ramp that is higher than this above its lowest one is that of a deck above it (m).
 PROUD = .016            # Paint lies so far above the roadway (m).
 OVER = .45              # A wall that is higher than this stops a car (m).
 UP = 256                # The points of a chunk lie on a grid of 1/256 m.
@@ -65,6 +72,68 @@ PLACES = {
         (ROAD, ((x0, z0), (x1, z0), (x1, z1), (x0, z1))) for x0, z0, x1, z1 in ((-1476.9, -4953.3, -1473.65, -4950.6), (-1470.4, -4954.9, -1467.5, -4951.75), (-1518.5, -4953.8, -1515.85, -4951.2),
             (-1514.55, -4953.8, -1511.75, -4951.2), (-1510.95, -4952.7, -1509.9, -4949.8), (-1561.65, -4952.9, -1557.95, -4949.75), (-1556.55, -4951.55, -1553.45, -4950.35), (-1546.7, -4953.2, -1544.0, -4950.1),
             (-1533.65, -4953.6, -1530.05, -4950.45))],
+    "Rue de la Poterne des Peupliers": [(ROAD, ((536.2, 4103.9), (538.0, 4104.0), (538.0, 4106.9), (536.2, 4106.4)))],
+}
+
+# Where the ground jumps in the middle of a street, mostly at the end of a bridge: pieces with four corners that lead evenly from one end (the first two corners) to the other (the last two). Each
+# end takes its height from the ground beyond it, unless the four heights are given. An end should lie a little beyond the step. A piece may begin where the one before it ends.
+RAMPS = {
+    "Rue Gabriel Péri, Porte de Gentilly": [                    # the end of the bridge over the ring road stood up to 1.4 m above the street
+        (ROAD, ((464.2, 4681.3), (476.2, 4671.3), (482.1, 4678.3), (470.3, 4688.4))),
+        (ROAD, ((464.2, 4681.3), (470.0, 4688.05), (466.0, 4691.1), (460.5, 4684.5)))],
+    "Porte de Gentilly, the other end": [(ROAD, ((445.2, 4685.8), (449.4, 4690.6), (455.9, 4685.8), (451.5, 4680.8)))],
+    "Quai Auguste Deshaies": [
+        (ROAD, ((3899.8, 3977.0), (3899.8, 3964.5), (3904.0, 3968.0), (3902.9, 3976.5)), (9.23, 9.80, 10.15, 8.85)),
+        (WALK, ((3903.9, 3968.6), (3902.95, 3976.3), (3906.5, 3976.3), (3906.5, 3970.2)))],
+    "Avenue Cartellier": [
+        (ROAD, ((4989.3, -1030.5), (4996.3, -1030.5), (4997.2, -1013.5), (4990.6, -1013.5))),
+        (WALK, ((4996.35, -1030.3), (4998.4, -1030.3), (4998.9, -1013.0), (4997.25, -1013.0)), (47.95, 47.95, 47.32, 47.32))],
+    "Quai de Bercy, below the ring road": [(ROAD, ((4038.4, 3743.4), (4029.1, 3757.5), (4043.2, 3762.7), (4051.8, 3751.2)))],
+    "Rue des Arbustes": [(ROAD, ((-2606.0, 2929.7), (-2606.0, 2925.4), (-2594.0, 2928.4), (-2594.0, 2933.4)), (34.95, 34.95, 34.72, 34.98))],
+    "Quai Jean Compagnon": [(ROAD, ((3779.4, 3898.8), (3779.4, 3891.5), (3797.0, 3899.7), (3793.3, 3906.0)), (3.17, 3.29, 4.12, 4.17))],                         # the foot of a bank lay in it
+    "Rue Joseph et Marie Hackin": [(ROAD, ((-4849.0, -2585.9), (-4847.0, -2590.9), (-4838.7, -2586.8), (-4838.0, -2582.2)))],
+    "Boulevard de Port-Royal, the lane beside": [(ROAD, ((235.5, 1953.2), (236.6, 1948.8), (246.6, 1951.0), (245.9, 1955.0)))],                 # a planter of today
+    "Boulevard Anatole France, Boulogne": [(ROAD, ((-5599.4, 2127.7), (-5599.4, 2117.8), (-5587.0, 2116.6), (-5587.0, 2126.5)))],
+    "Place Skanderbeg": [(ROAD, ((1934.6, -5174.4), (1937.9, -5177.9), (1942.6, -5172.4), (1937.6, -5168.7)))],
+    "Avenue des Canadiens": [(ROAD, ((8507.0, 4036.5), (8515.0, 4046.5), (8532.5, 4021.8), (8522.3, 4021.8)))],
+    "The road to the Pont de Suresnes": [                       # a ditch right across it
+        (ROAD, ((-8535.6, -874.0), (-8539.3, -864.4), (-8518.8, -856.6), (-8515.2, -866.2))),
+        (WALK, ((-8534.3, -877.5), (-8535.6, -874.0), (-8515.2, -866.2), (-8513.8, -869.7))),
+        (WALK, ((-8539.3, -864.4), (-8540.5, -861.3), (-8520.0, -853.5), (-8518.8, -856.6)))],
+    "Rue Élisée Reclus, Porte d'Italie": [(ROAD, ((746.0, 4338.5), (750.0, 4338.5), (747.3, 4349.8), (744.8, 4350.0)))],                # a hole beside the end of a slip road
+    "Quai du Maréchal Joffre, Courbevoie": [                    # the corner of a sidewalk, so that two lanes fit beside the pier of the railway bridge
+        (CURB, ((-5053.3, -5204.6), (-5037.2, -5210.9), (-5035.5, -5207.9), (-5045.0, -5205.1)), (.27, .19, .19, .26)),
+        (ROAD, ((-5052.5, -5204.95), (-5037.2, -5210.9), (-5035.7, -5208.25), (-5045.0, -5205.4)), (.16, .05, .05, .12))],
+    "Rue Maurice Gunsbourg": [(ROAD, ((4556.0, 4483.6), (4556.0, 4486.9), (4576.0, 4488.9), (4576.0, 4484.2)))],
+    "Avenue de la Porte du Pré-Saint-Gervais": [(ROAD, ((4104.6, -2787.8), (4111.3, -2787.8), (4113.6, -2775.5), (4103.6, -2775.5)))],
+    "Avenue de la Porte du Pré-Saint-Gervais, a lump": [(ROAD, ((4112.8, -2749.4), (4116.2, -2749.4), (4116.0, -2745.4), (4113.0, -2745.4)))],
+    "Quai Jean Compagnon, the other end of the bridge": [(ROAD, ((3809.7, 3905.7), (3806.3, 3912.3), (3814.0, 3916.0), (3817.4, 3910.0)))],
+    "Quai Auguste Deshaies, the other end of the bridge": [(ROAD, ((3900.2, 3951.9), (3896.3, 3957.7), (3889.7, 3953.1), (3893.4, 3947.6)))],
+    "Quai de Bercy, a bridge": [(ROAD, ((3926.8, 3672.9), (3918.6, 3688.8), (3925.7, 3692.9), (3931.6, 3679.5)))],
+    "Quai de Bercy, a slope beside a lane": [(ROAD, ((3921.5, 3668.3), (3925.8, 3670.4), (3926.9, 3665.4), (3923.6, 3663.6)), (11.0, 11.14, 10.65, 10.75))],
+    "Place des Insurgés de Varsovie": [(ROAD, ((-3916.2, 3006.4), (-3918.6, 3013.4), (-3913.2, 3014.8), (-3910.9, 3008.1)))],
+    "Avenue du Président Kennedy": [(ROAD, ((-4344.0, -262.6), (-4339.9, -256.4), (-4343.9, -252.0), (-4348.0, -258.2)), (.66, .55, .22, .26))],
+    "Quai Henri Pourchasse, the other end of the bridge": [(ROAD, ((4621.7, 4464.2), (4627.2, 4464.2), (4627.0, 4455.5), (4620.9, 4455.5)))],
+    "Rue Gustave Charpentier": [(ROAD, ((-4705.1, -2851.9), (-4703.3, -2847.0), (-4697.2, -2845.8), (-4697.8, -2854.4)), (9.91, 9.91, 9.69, 9.68))],
+    "Avenue Michelet": [(ROAD, ((-90.6, -5215.1), (-86.8, -5215.1), (-86.0, -5220.5), (-92.5, -5220.5)))],
+    "Quai d'Ivry": [(ROAD, ((2808.5, 3353.2), (2805.4, 3361.3), (2814.0, 3364.6), (2815.2, 3355.4)))],
+    "Avenue Cartellier, a hollow": [(ROAD, ((4994.0, -1114.5), (4990.8, -1114.5), (4991.2, -1106.8), (4995.4, -1106.8)))],
+    "Quai Henri Pourchasse": [(ROAD, ((4621.0, 4483.6), (4627.3, 4483.6), (4626.8, 4490.0), (4621.2, 4490.0)))],
+    "Place de la Porte de Montreuil": [(ROAD, ((5034.0, 30.0), (5029.5, 36.5), (5035.5, 42.5), (5040.5, 36.0)))],
+    "Rue du Professeur Hyacinthe Vincent": [(ROAD, ((-1219.3, 3885.3), (-1224.2, 3887.2), (-1222.2, 3892.0), (-1217.0, 3892.4)))],
+    "Porte de Gentilly, beside the first ramp": [(ROAD, ((462.5, 4681.9), (464.0, 4688.5), (471.3, 4687.6), (470.5, 4682.0)))],
+    "Boulevard de la Somme": [(ROAD, ((-3986.6, -3678.9), (-3983.4, -3676.2), (-3979.1, -3683.7), (-3981.9, -3685.6)))],
+    "Boulevard Adolphe Pinard": [(ROAD, ((-3303.2, 3217.4), (-3304.8, 3223.8), (-3296.2, 3226.4), (-3294.4, 3220.3)))],
+    "Avenue Cartellier, a hole": [(ROAD, ((4939.8, -1040.3), (4941.2, -1040.5), (4943.1, -1038.0), (4942.0, -1037.2)))],
+    "Avenue Pierre de Coubertin, a hole": [(ROAD, ((-175.7, 4260.1), (-174.7, 4260.1), (-174.7, 4261.3), (-175.7, 4261.3)))],
+    "Avenue de la Porte des Poissonniers, a notch in the deck": [(ROAD, ((499.6, -5185.2), (502.05, -5185.3), (502.15, -5183.3), (499.6, -5183.3)))],
+    "Quai de l'Horloge": [(ROAD, ((-28.5, -238.3), (-26.5, -231.6), (-15.4, -225.3), (-11.0, -228.2)))],
+    "Rue Henry de la Vaulx": [(ROAD, ((-6299.1, 2125.6), (-6299.1, 2134.2), (-6291.0, 2135.6), (-6291.0, 2126.7)))],
+    "Quai Louis Blériot, a bridge": [(ROAD, ((-5228.4, 767.3), (-5222.6, 771.1), (-5219.4, 766.3), (-5225.2, 762.5)))],
+    "Quai Louis Blériot, its other end": [(ROAD, ((-5239.2, 784.1), (-5233.8, 787.7), (-5237.0, 792.7), (-5242.4, 789.1)))],
+    "Avenue du Général Lemonnier": [
+        (ROAD, ((-1128.7, -749.2), (-1139.2, -749.6), (-1144.0, -735.0), (-1133.5, -733.8))),
+        (WALK, ((-1125.2, -747.8), (-1128.6, -749.2), (-1133.4, -733.8), (-1131.8, -733.6)))],
 }
 
 # Where the turns of a junction squeezed through such a gap: a line across the street, from its right side to the left. Whoever turns into the first lane from the right passes its beginning, into
@@ -137,22 +206,55 @@ def rim(out, polygon):
     return np.array(found).reshape(-1, 2, 3)
 
 
-def lay(t, kind, polygon, street):
-    """Lays one piece of ground. t: triangles of the ground near it (corners with place, normal, colour and material), street: about how high the street is. Returns them anew, and the height of the piece."""
+def even(polygon, edge, given):
+    """The height of a ramp: from its first side evenly to the third one. edge: pieces of ground that touch its sides, given: the heights of its corners, or None."""
+    a, b, c, d = np.array(polygon, float)
+
+    def end(p, q, some):
+        way = (q - p) / np.hypot(*(q - p))
+        if some is None:
+            on = edge[(abs((edge[:, :, [0, 2]] - p) @ (-way[1], way[0])) < .006).all(axis=1)].reshape(-1, 3)
+            assert len(on), "no ground beyond the end of a ramp"
+            s, long = (on[:, [0, 2]] - p) @ way, np.hypot(*(q - p))
+            k = np.argsort(s, kind="stable")
+            inner = k[(s[k] > .3) & (s[k] < long - .3)]
+            if len(inner) > 1:                                                                      # a corner may lie at the foot of a wall
+                l, r = inner[0], inner[-1]
+                k = np.r_[[i for i in k if s[i] <= .3 and abs(on[i, 1] - on[l, 1]) < WALL * (s[l] - s[i])], inner,
+                          [i for i in k if s[i] >= long - .3 and abs(on[i, 1] - on[r, 1]) < WALL * (s[i] - s[r])]].astype(int)
+            return s[k] / long, on[k, 1]
+        return np.array([0.0, 1.0]), np.array(some, float)
+    first, last = end(a, b, given and given[:2]), end(d, c, given and (given[3], given[2]))
+
+    def far(q, p, r):
+        return ((r - p)[0] * (q - p)[:, 1] - (r - p)[1] * (q - p)[:, 0]) / np.hypot(*(r - p))
+
+    def height(q):
+        q = np.asarray(q, float).reshape(-1, 2)
+        share = lambda u, v: np.clip(abs(u) / np.maximum(abs(u) + abs(v), 1e-9), 0, 1)
+        along, beside = share(far(q, a, b), far(q, d, c)), share(far(q, a, d), far(q, b, c))
+        return np.interp(beside, *first) * (1 - along) + np.interp(beside, *last) * along
+    return height
+
+
+def lay(t, kind, polygon, street, given=False, crest=None):
+    """Lays one piece of ground. t: triangles of the ground near it (corners with place, normal, colour and material), street: about how high the street is, crest: how high at its highest corner if that is
+    another height, given: False for a piece as high as the
+    ground around it, or what even() wants for a ramp. Returns them anew, and the height of the piece."""
     shape = shapely.Polygon(polygon)
     foot = t[:, :, 1].min(axis=1)
-    near = (foot < street + HIGH) & (foot > street - HIGH) & shapely.intersects(shape, boxes(t))
+    near = (foot < (crest or street) + HIGH) & (foot > street - HIGH) & shapely.intersects(shape, boxes(t))
     out = cut(t[near], polygon)
     rest = np.concatenate([t[~near], out])
     # The ground of the same kind around it.
     q = rest[(rest[:, 0, 10:] == kind).all(axis=1) & (abs(normals(rest)[0][:, 1]) > .3)].reshape(-1, 12)
-    q = q[(shapely.distance(shape, shapely.points(q[:, [0, 2]])) < AROUND) & (abs(q[:, 1] - street) < HIGH)]
+    q = q[(shapely.distance(shape, shapely.points(q[:, [0, 2]])) < AROUND) & (q[:, 1] < (crest or street) + HIGH) & (q[:, 1] > street - HIGH)]
     places, first, of = np.unique(np.round(q[:, [0, 2]], 2), axis=0, return_index=True, return_inverse=True)
     heights = np.bincount(of.ravel(), q[:, 1]) / np.bincount(of.ravel())
-    height = RBFInterpolator(places, heights, kernel="linear", neighbors=min(60, len(places)))
+    edge = rim(out[abs(normals(out)[0][:, 1]) > .3], polygon)
+    height = RBFInterpolator(places, heights, kernel="linear", neighbors=min(60, len(places))) if given is False else even(polygon, edge, given)
     color = q[first[np.argmin(np.hypot(*(places - np.mean(polygon, axis=0)).T))], 6:10]
     # New triangles between all points on its edge, with one every metre inside.
-    edge = rim(out[abs(normals(out)[0][:, 1]) > .3], polygon)
     x0, z0, x1, z1 = shape.bounds
     inner = np.stack(np.meshgrid(np.arange(x0 + .5, x1), np.arange(z0 + .5, z1)), axis=-1).reshape(-1, 2)
     points = np.concatenate([np.array(polygon, float), edge[:, :, [0, 2]].reshape(-1, 2), inner[shapely.contains_xy(shape.buffer(-.3), inner)]])
@@ -204,16 +306,18 @@ class Files:
 
 def chunks_of(pieces):
     """The chunks that the pieces of a place lie in."""
-    corners = np.concatenate([p for _, p in pieces])
+    corners = np.concatenate([p for _, p, *_ in pieces])
     (x0, z0), (x1, z1) = (np.floor(q / CHUNK).astype(int) for q in (corners.min(axis=0), corners.max(axis=0)))
     return [(i, j) for i in range(x0, x1 + 1) for j in range(z0, z1 + 1)]
 
 
-def opened(name, pieces, files, log):
-    """Lays the pieces of one place in its chunks and in the heights to stand on. Returns whether there was anything to do."""
+def opened(name, pieces, files, log, ramps=False):
+    """Lays the pieces of one place in its chunks and in the heights to stand on. Returns what there was to do: the outline and the height of each ramp, or whether it did anything."""
     stand = files.stand
-    street = np.median([stand(*p) for kind, piece in pieces if kind == ROAD for p in piece])
-    corners = np.concatenate([p for _, p in pieces])
+    level = np.concatenate([given[0] if given else [stand(*p) for p in piece] for kind, piece, *given in pieces if ramps or kind == ROAD])
+    street = level.min() if ramps else np.median(level)             # a ramp may lie below a viaduct
+    crest = level[level < street + BELOW].max() if ramps else street
+    corners = np.concatenate([p for _, p, *_ in pieces])
     box = shapely.box(*corners.min(axis=0) - AROUND - 2, *corners.max(axis=0) + AROUND + 2)
     # Only what is near changes. The other triangles keep their order.
     chunks, here = {}, []
@@ -228,19 +332,23 @@ def opened(name, pieces, files, log):
         here.append(rows[index[near]])
     here = np.concatenate(here)
     before = len(here)
-    # A finished map has nothing upright in the middle of its roadway.
+    # A finished map has nothing upright in the middle of its roadway, and points at the corners of its ramps.
+    if ramps and all((np.hypot(*(here[:, :, [0, 2]].reshape(-1, 2) - p).T) < .005).any() for p in corners):
+        return False
     n, size = normals(here)
     foot, top = here[:, :, 1].min(axis=1), here[:, :, 1].max(axis=1)
     upright = (abs(foot - street) < HIGH) & (top - foot > .1) & (abs(n[:, 1]) < .3) & (size > 1e-6)
-    road = shapely.union_all([shapely.Polygon(p) for kind, p in pieces if kind == ROAD])
-    if shapely.length(shapely.intersection(road.buffer(-.4), shapely.linestrings(here[upright][:, :, [0, 2]]))).sum() < .5:
+    road = shapely.union_all([shapely.Polygon(p) for kind, p, *_ in pieces if kind == ROAD])
+    if not ramps and shapely.length(shapely.intersection(road.buffer(-.4), shapely.linestrings(here[upright][:, :, [0, 2]]))).sum() < .5:
         return False
-    for kind, polygon in pieces:
-        here, height = lay(here, kind, polygon, street)
+    laid = []
+    for kind, polygon, *given in pieces:
+        here, height = lay(here, kind, polygon, street, (given or [None])[0] if ramps else False, crest)
         shape = shapely.Polygon(polygon)
+        laid.append((shape, height, street, crest))
         if kind == ROAD:
             for rows, _, _ in chunks.values():
-                s = (rows[:, 10:] == PAINT).all(axis=1) & (abs(rows[:, 1] - street) < HIGH) & shapely.intersects_xy(shape, rows[:, [0, 2]])
+                s = (rows[:, 10:] == PAINT).all(axis=1) & (rows[:, 1] < crest + HIGH) & (rows[:, 1] > street - HIGH) & shapely.intersects_xy(shape, rows[:, [0, 2]])
                 if s.any():
                     rows[s, 1] = height(rows[s][:, [0, 2]]) + PROUD
         # The heights to stand on: a point every half metre.
@@ -253,6 +361,9 @@ def opened(name, pieces, files, log):
         a, b = np.meshgrid(np.arange(int(x0) - 1, int(x1) + 2), np.arange(int(z0) - 1, int(z1) + 2))
         x, z = left + i * w + (a + .5) / 2, north + j * h + (b + .5) / 2
         s = shapely.intersects_xy(shape, x, z)
+        if ramps:                                                                                   # not what lies above it
+            was = g[np.clip(b, 0, h * 2), np.clip(a, 0, w * 2)] * .01
+            s &= (was < crest + HIGH) & (was > street - HIGH)
         g[b[s], a[s]] = np.round(height(np.column_stack([x[s], z[s]])) * 100)
         sheet["ground"], stand.sheets[i, j] = g.tobytes(), g
         files.changed.add("ground_%d_%d.bin" % (i, j))
@@ -273,7 +384,33 @@ def opened(name, pieces, files, log):
         d["i"], d["ground"] = ("int", rank[number.ravel()]), int((ground & ~near).sum() + len(mine))
         files.changed.add("chunk_%d_%d.bin" % at)
     log("  %s: %d triangles of the ground instead of %d" % (name, len(here), before))
-    return True
+    return laid if ramps else True
+
+
+def follow(net, laid):
+    """Lays the lanes and turns on the ramps, with a place every metre. Returns how many there are."""
+    count = 0
+    for ways in (net.lanes, net.turns):
+        tree = shapely.STRtree(shapely.linestrings(np.concatenate(ways)[:, [0, 2]], indices=np.repeat(np.arange(len(ways)), [len(q) for q in ways])))
+        for shape, height, street, crest in laid:
+            for k in tree.query(shape, predicate="intersects"):
+                q = ways[k]
+                long = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, [0, 2]], axis=0).T))]
+                inside = shapely.intersection(shapely.LineString(q[:, [0, 2]]), shape)
+                if inside.is_empty or inside.length < .1:
+                    continue
+                line = shapely.LineString(q[:, [0, 2]])
+                ends = shapely.line_locate_point(line, shapely.points(shapely.get_coordinates(inside)))
+                s = np.unique(np.round(np.r_[long, np.linspace(ends.min(), ends.max(), max(int(np.ptp(ends)), 1) + 1)], 2))
+                s = s[np.r_[True, np.diff(s) > .1]]
+                s[-1] = long[-1]
+                p = np.column_stack([np.interp(s, long, q[:, i]) for i in range(3)])
+                on = shapely.intersects_xy(shape.buffer(.02), p[:, [0, 2]]) & (p[:, 1] < crest + HIGH) & (p[:, 1] > street - HIGH)
+                if on.any():
+                    p[on, 1] = height(p[on][:, [0, 2]])
+                    ways[k] = p
+                    count += 1
+    return count
 
 
 def through(net, height, name, gate, lanes, log):
@@ -360,16 +497,18 @@ def make(out, write, log=print):
     """Changes the finished map in the folder `out`."""
     files = Files(out)
     done = [name for name, pieces in PLACES.items() if opened(name, pieces, files, log)]
+    laid = [piece for name, pieces in RAMPS.items() for piece in opened(name, pieces, files, log, ramps=True) or ()]
     roads = read(os.path.join(out, "roads.bin"))
-    if any(name in GATES for name in done):
+    if laid or any(name in GATES for name in done):
         net = Network(roads)
+        log("  %d lanes and turns lie on new ramps" % follow(net, laid))
         for name in done:
             if name in GATES:
                 through(net, files.stand, name, log=log, **GATES[name])
         roads = net.packed()
         write("roads.bin", roads)
     files.write(write)
-    log("  walls and curbs across a street taken away at %d of %d places" % (len(done), len(PLACES)))
+    log("  walls and curbs across a street taken away at %d of %d places, %d ramps" % (len(done), len(PLACES), len(laid)))
     warn(roads, files, log)
 
 

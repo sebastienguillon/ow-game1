@@ -150,18 +150,21 @@ class Network:
         base = len(self.turns)
         for a, b, kind, q in ways:
             self.a.append(a), self.b.append(b), self.kind.append(kind), self.turns.append(solid(q)), self.against.append([])
-        for i, (a, b, _, q) in enumerate(ways):
-            for j, (c, d, _, p) in enumerate(ways[:i]):
-                if a == c:
-                    continue
-                gap, clear = np.hypot(*(q[:, None] - p[None]).transpose(2, 0, 1)), CLEAR
-                if self.end[a] == self.end[c]:                      # side by side
-                    clear = min(clear, gap[0, 0] - .15)
-                if self.start[b] == self.start[d]:
-                    clear = min(clear, gap[-1, -1] - .15)
-                if b == d or gap.min() < clear:
-                    self.against[base + i].append(base + j)
-                    self.against[base + j].append(base + i)
+        for i in range(base, len(self.turns)):
+            for j in range(base, i):
+                if self.a[i] != self.a[j] and self.clash(i, j):
+                    self.against[i].append(j)
+                    self.against[j].append(i)
+
+    def clash(self, i, j):
+        """Whether two cars on these turns, from different lanes, would touch."""
+        q, p = self.turns[i], self.turns[j]
+        gap, clear = np.hypot(*(q[:, None] - p[None]).transpose(2, 0, 1)), CLEAR
+        if self.end[self.a[i]] == self.end[self.a[j]]:              # side by side
+            clear = min(clear, gap[0, 0] - .15)
+        if self.start[self.b[i]] == self.start[self.b[j]]:
+            clear = min(clear, gap[-1, -1] - .15)
+        return self.b[i] == self.b[j] or gap.min() < clear
 
     def without_turns(self, nodes):
         """Takes away all ways through these junctions."""

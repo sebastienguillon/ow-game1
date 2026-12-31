@@ -2522,6 +2522,7 @@ func _test_paris_map() -> void:
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
 	_check_across(map)
+	_check_clear_lanes(map)
 	_check_paris_lights(map)
 	_check_circles(map)
 	_check_rond_point(map)
@@ -4102,27 +4103,10 @@ func _check_across(map: ParisMap) -> void:
 		var middle := PLACES[place]
 		middle.y = map.ground_height(middle.x, middle.z)
 		var space := PhysicsServer3D.space_create()
-		var chunks: Array[CityChunk] = []
-		var first := City.chunk_of(middle - Vector3(AROUND, 0.0, AROUND))
-		var last := City.chunk_of(middle + Vector3(AROUND, 0.0, AROUND))
-		for i in range(first.x, last.x + 1):
-			for j in range(first.y, last.y + 1):
-				var ch := CityChunk.new()
-				ch.key = Vector2i(i, j)
-				ch.origin = Vector3(i, 0.0, j) * City.CHUNK
-				ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
-				ch.set_solid(true, space)
-				chunks.append(ch)
-		var ways: Array[PackedVector3Array] = []
-		for l in r.lanes_near(middle, AROUND):
-			if r.lane_fast[l] == 0:
-				ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
-			for t: int in r.turns[l]:
-				if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
-					ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+		var chunks := _solid_around(map, middle, AROUND, space)
 		var state := PhysicsServer3D.space_get_direct_state(space)
 		var before := rays
-		for way in ways:
+		for way in _ways_around(r, middle, AROUND):
 			for i in way.size() - 1:
 				var side := (way[i + 1] - way[i]).cross(Vector3.UP).normalized() * TRACK
 				if Vector2(way[i].x - middle.x, way[i].z - middle.z).length() > AROUND:
@@ -4142,6 +4126,96 @@ func _check_across(map: ParisMap) -> void:
 			ch.set_solid(false, space)
 		PhysicsServer3D.free_rid(space)
 	check(wrong.is_empty(), "nothing stands across the street at %d places where something did (%d rays, wrong: %s)" % [PLACES.size(), rays, wrong])
+
+
+## The chunks around a place as something solid in a space of their own.
+func _solid_around(map: ParisMap, middle: Vector3, reach: float, space: RID) -> Array[CityChunk]:
+	var chunks: Array[CityChunk] = []
+	var first := City.chunk_of(middle - Vector3(reach, 0.0, reach))
+	var last := City.chunk_of(middle + Vector3(reach, 0.0, reach))
+	for i in range(first.x, last.x + 1):
+		for j in range(first.y, last.y + 1):
+			if not map._keys.has(Vector2i(i, j)):
+				continue
+			var ch := CityChunk.new()
+			ch.key = Vector2i(i, j)
+			ch.origin = Vector3(i, 0.0, j) * City.CHUNK
+			ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
+			ch.set_solid(true, space)
+			chunks.append(ch)
+	return chunks
+
+
+## All lanes and turns of ordinary streets near a place, and some a little further away: a turn is only known through the lane it begins at.
+func _ways_around(r: ParisRoads, middle: Vector3, reach: float) -> Array[PackedVector3Array]:
+	var ways: Array[PackedVector3Array] = []
+	for l in r.lanes_near(middle, reach + 25.0):
+		if r.lane_fast[l] == 0:
+			ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
+		for t: int in r.turns[l]:
+			if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
+				ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+	return ways
+
+
+## Lanes led through houses, parapets and piers (tools/paris/clear_lanes.py leads them around those now), and the ground jumped by up to 1.4 m in the middle of a street, mostly at the end of a
+## bridge (RAMPS in across.py). A car goes along every way there: nothing in front of it, and no step below its wheels.
+func _check_clear_lanes(map: ParisMap) -> void:
+	const PLACES: Array[Vector3] = [
+		Vector3(-8527, 2, -866), Vector3(-7325, 11, 652), Vector3(-6584, 12, 791), Vector3(-6295, 6, 2130), Vector3(-6209, 23, -484), Vector3(-5627, 7, 2045), Vector3(-5593, 3, 2122),
+		Vector3(-5566, 4, 2117), Vector3(-5472, 10, 2056), Vector3(-5445, 3, 1492), Vector3(-5282, 19, -1864), Vector3(-5240, 1, 788), Vector3(-5225, 1, 766), Vector3(-5043, 0, -5209),
+		Vector3(-4843, 11, -2588), Vector3(-4748, 9, -2847), Vector3(-4700, 10, -2848), Vector3(-4345, 0, -258), Vector3(-4139, 7, -3529), Vector3(-3983, 6, -3681),
+		Vector3(-3915, 30, 3011), Vector3(-3401, 33, 3183), Vector3(-3336, 9, 1422), Vector3(-3300, 32, 3220), Vector3(-2599, 34, 2928), Vector3(-2594, 3, -4664),
+		Vector3(-2570, 8, 1022), Vector3(-1644, 45, 3794), Vector3(-1608, 16, -4951), Vector3(-1519, 26, -3081), Vector3(-1459, 45, 3859), Vector3(-1351, 10, -5116),
+		Vector3(-1221, 49, 3890), Vector3(-1135, 6, -742), Vector3(-860, 31, -4302), Vector3(-406, 43, 4472), Vector3(-174, 35, 4262), Vector3(-109, 16, -5207), Vector3(-99, 17, 3525),
+		Vector3(-89, 16, -5218), Vector3(-60, 16, -5208), Vector3(-20, 5, -230), Vector3(242, 12, 1950), Vector3(392, 17, 4253), Vector3(440, 8, -401), Vector3(452, 28, 4687),
+		Vector3(465, 28, 4687), Vector3(473, 28, 4679), Vector3(481, 29, 4679), Vector3(500, 14, -5184), Vector3(537, 13, 4107), Vector3(628, 7, -601), Vector3(666, 7, -659),
+		Vector3(746, 23, 4345), Vector3(933, 32, 4297), Vector3(1939, 17, -5173), Vector3(2717, 34, -1793), Vector3(2757, 7, 2482), Vector3(2811, 8, 3358), Vector3(3789, 4, 3897),
+		Vector3(3813, 4, 3909), Vector3(3896, 4, 3951), Vector3(3901, 10, 3971), Vector3(3924, 11, 3666), Vector3(3926, 5, 3684), Vector3(4041, 12, 3752), Vector3(4107, 61, -2782),
+		Vector3(4116, 63, -2748), Vector3(4198, 18, 3562), Vector3(4566, 6, 4485), Vector3(4622, 4, 4487), Vector3(4624, 4, 4460), Vector3(4813, 6, 4050), Vector3(4826, 56, -1162),
+		Vector3(4857, 57, -1217), Vector3(4883, 53, -1093), Vector3(4920, 59, -1306), Vector3(4939, 50, -1040), Vector3(4993, 46, -1110), Vector3(4994, 47, -1022),
+		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210)
+	]
+	const AROUND := 9.0
+	const TRACK := 0.7
+	const STEP := 0.24
+	var bad := {}
+	var rays := 0
+	for middle in PLACES:
+		var space := PhysicsServer3D.space_create()
+		var chunks := _solid_around(map, middle, AROUND, space)
+		var state := PhysicsServer3D.space_get_direct_state(space)
+		var before := rays
+		for way in _ways_around(map.roads, middle, AROUND):
+			for i in way.size() - 1:
+				var a := way[i]
+				var b := way[i + 1]
+				if a.distance_to(b) < 0.05 or Geometry3D.get_closest_point_to_segment(middle, a, b).distance_to(middle) > AROUND:
+					continue
+				var side := (b - a).cross(Vector3.UP).normalized() * TRACK
+				var pieces := maxi(1, ceili(a.distance_to(b) / 0.4))
+				for k in range(-1, 2):
+					var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(a + side * k + Vector3.UP * 0.45, b + side * k + Vector3.UP * 0.45, Layers.WORLD))
+					if not hit.is_empty():
+						bad[middle] = "a wall at %s" % hit["position"].snappedf(0.1)
+					var last := NAN
+					for n in pieces + 1:
+						var p := a.lerp(b, float(n) / pieces) + side * k
+						if p.distance_to(middle) > AROUND + 1.0:
+							last = NAN
+							continue
+						hit = state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.6, Layers.WORLD))
+						rays += 1
+						var y: float = NAN if hit.is_empty() else hit["position"].y
+						if absf(y - last - (b.y - a.y) / pieces) > STEP:
+							bad[middle] = "a step of %.2f m at %s" % [y - last, p.snappedf(0.1)]
+						last = y
+		if rays - before < 50:
+			bad[middle] = "hardly a lane there"
+		for ch in chunks:
+			ch.set_solid(false, space)
+		PhysicsServer3D.free_rid(space)
+	check(bad.is_empty(), "no lane leads through a wall or over a step at %d places where one did (%d rays, wrong: %s)" % [PLACES.size(), rays, bad])
 
 
 ## A parked car in a lane or a turn holds up a whole street.
