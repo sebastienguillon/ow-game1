@@ -1659,6 +1659,8 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Opel Manta B Berlinetta.** The 1.9 S coupé of 1978 with its black vinyl roof ([picture](docs/screenshots/125-opel-manta-b.jpg)), measured in ten photos.
   - Bonnet and boot lid lie on a nose and a tail that lean, so their heights are given where they really are, and `solved` looks for the place on the skin that ends up there.
   - The vinyl stops in the middle of the pressing. `edged` in `mantab.py` splits it along the foot of the rear window and of its pillars: chosen face by face, the edge had teeth.
+  - Its rear pillar is one flat face from the bright strip over the side windows to the rear window (`FLAT`, `corner`). It ends in a straight line from the tip of those windows to the corner of the rear one, and goes on as an even strip beside the boot lid (`EDGE_X`, `EDGE_Z`).
+  - The two folds of the bonnet are crisp at the screen and end in a soft corner beside the lamp (`soft`). A pair of columns lies on each edge of a fold (`across`), or the shading would melt them away.
   - The model name on the boot is a stencil of thirteen pieces, traced in a photo of it.
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
@@ -1700,7 +1702,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
 | Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
 | Ford Taunus 1.6 GL | 66,489 | 22,738 | 2,999 | 1,680 | 8.0 s | 151 km/h |
-| Opel Manta B Berlinetta | 62,635 | 18,863 | 2,969 | 1,689 | 7.5 s | 168 km/h |
+| Opel Manta B Berlinetta | 63,069 | 18,927 | 2,979 | 1,653 | 7.5 s | 168 km/h |
 | Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
 | Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |

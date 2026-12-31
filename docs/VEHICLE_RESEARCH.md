@@ -131,6 +131,10 @@ Each of these has happened, most of them more than once. Check every line by loo
   glass, so its outer edge lies half a rubber further out: keep the crease at the foot of a window clear of that, or the rubber sinks into the metal.
 - **The ends of a joint:** follow the edge of the boot lid and of the bonnet right into their corners. The Taunus's lid has its front corners cut off, which only a close photo of the rear pillar showed. A joint that crosses the facets of the skin at a flat angle wavers: lay it on
   a fine sheet of its own at the same height (`boot_lid` in `taunus.py`).
+- **The foot of a rear pillar:** look at it from behind and from above. Is it flat or round, where does it end, and what goes on from there? The Manta B's was a round shoulder that melted into the wing until 2027-01-01. On the real car it is flat, ends in a straight line, and an even strip
+  runs on beside the boot lid. Draw such an edge as a line of the skin of its own (`EDGE_X` in `mantab.py`): between two smooth curves it comes out round.
+- **The folds of a bonnet:** compare where both of their edges lie, along their whole length, and how crisp they are at each end. A kink where a fold runs out often comes from the mesh: print where the stations lie there. Six of the Manta B's lay within 2 cm, because the middle of its nose leans back
+  so much faster than the rest (`placed`).
 - **Black parts** that shine light grey (upward faces need `TIRE`, not `TRIM`), painted hollows that came out black (`bright`), black panels that are painted on the real car.
 - **Lamps:** outline, size, slope, depth; the bowl at least 1 cm behind the glass; flutes pale and fine, never black and white stripes; colours of each field in the right share. Look from 0.5 m, 1.4 m and 4 m, by day and at night. Headlamps are yellow in the game, by themselves.
   `AMBER`, `TAIL`, `HEAD` and `LAMP` light up: never for a badge, a stripe or a reflector.
