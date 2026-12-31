@@ -26,8 +26,9 @@ Everything else about a vehicle (version, facts, photos, shape) is in the [resea
    unverified colours. When the exact trim chart is missing, record what the evidence supports and
    what remains uncertain. Omit doubtful combinations.
 5. **Preserve each scheme.** Keep police, postal, ambulance, fire and transit liveries out of civilian
-   traffic. The current game renders one body shade. A paired finish needs the matching accent panels.
-   Keep it reference-only until the model and renderer support that pairing. The postal van,
+   traffic. A paired finish needs the matching accent panels: the Espace has them (`TWO_TONE` in `tools/vehicle_colors.py`,
+   part `SECOND` of its model), and the shader pairs brown or grey with the paint. Keep any other pairing
+   reference-only until its model and the shader support it. The postal van,
    the police car and the bus have a dedicated fixed finish (`FLEET` in `tools/vehicle_colors.py`).
    The taxis of Paris had none: each shares the record of its ordinary car and wears any of its paints.
 6. **Let the street decide how common a paint is.** The generator sorts every paint into one of ten colours and makes it as common as that

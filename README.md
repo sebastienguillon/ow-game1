@@ -110,6 +110,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault 20 TS | `--car=renault20` |
 | Renault 30 TX | `--car=renault30` |
 | Renault 25 V6 Injection | `--car=renault25` |
+| Renault Espace 2000 TSE | `--car=espace` |
 | Talbot Horizon GL | `--car=horizon` |
 | Saab 99 GL | `--car=saab99` |
 | Volkswagen Golf Mk I CL | `--car=golf1` |
@@ -1568,6 +1569,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Renault 25 V6 Injection.** The big hatchback of 1984, at the dealers since that spring and still rare ([picture](docs/screenshots/119-renault-25-v6.jpg)). It is measured in photos of three cars at once.
   - Its rear window is bent around both corners. It is one surface worked out from level curves (`Bubble` in `renault25.py`), and the roof, the pillars and the lid are cut from the same one.
   - Lamps, painted slats and grille lie in a single opening below the lip of the bonnet. The black band runs around the whole car and turns into both bumpers.
+- **Renault Espace 2000 TSE.** The first people carrier of 1984, on sale since that summer: hardly anybody had one yet ([picture](docs/screenshots/120-renault-espace.jpg)). It is measured in photos of one car from all four corners.
+  - Bonnet and windscreen fall in almost one line, so the cabin reaches over the front wheels. `Cabin` in `espace.py` leaves their wells standing, as `Family` does with those behind.
+  - It has two paints. Roof, pillars, sills and bumpers wear the second one (`SECOND` in `carkit.py`): the shader makes it brown on a warm colour and grey on a cool one, as Renault paired them.
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
@@ -1666,6 +1670,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Renault 25 V6 Injection | 74,153 | 22,678 | 2,915 | 1,690 | 6.3 s | 192 km/h |
+| Renault Espace 2000 TSE | 57,612 | 16,916 | 2,550 | 1,372 | 7.2 s | 171 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |

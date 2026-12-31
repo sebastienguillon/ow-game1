@@ -59,7 +59,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault 4 F4](#renault-4-f4) | F4 fourgonnette · 1978–84 | `renault4_f4` | 18 | 18 |
 | [Renault 5](#renault-5) | R5 TL phase 2, and the five-door Lauréate TL | `renault5`, `laureate` | 24 | 24 |
 | [Renault 9](#renault-9) | R9 GTL · phase 1 | `renault9` | 19 | 19 |
-| [Renault Espace](#renault-espace) | GTS and TSE · July 1984 launch | Future | 6 | 0 |
+| [Renault Espace](#renault-espace) | 2000 TSE · July 1984 launch | `espace` | 6 | 6 |
 | [Renault Estafette](#renault-estafette) | 1970–1980 | `estafette` | 19 | 15 |
 | [Renault JN 90 FPTL](#renault-jn-90-fptl) | Paris BSPP FPTL 92, Maheu-Labrosse | `jn90` | 1 | 1 |
 | [Renault PR180](#renault-pr180) | PR180.1, Paris RATP | `pr180` | 1 | 1 |
@@ -2040,18 +2040,18 @@ French phase 1 GTL from launch through 1984, covering model years 1982–84.
 
 ## Renault Espace
 
-**Future vehicle** · GTS and TSE · July 1984 launch · Model references
+**Preset `espace`** · 2000 TSE · July 1984 launch · Model references
 
 French GTS and TSE launch, July 1984. Pair Atlas, Cannelle and Cornaline with a brown roof and sills. Yucca, Islande and Titane use grey. Cannelle and Islande were TSE options.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Beige Atlas | `163` | `#e2c98c` | solid | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Vert Yucca | `967` | `#4e7351` | solid | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
-| Brun Cannelle | `174` | `#a3825e` | metallic | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Rouge Cornaline | `742` | `#b93b2f` | metallic | 1984 · 1 | Paired finish · Brown roof and sills `#6d543a` |
-| Bleu Islande | `447` | `#7590b2` | metallic | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
-| Gris Titane | `647` | `#a4aaad` | metallic | 1984 · 1 | Paired finish · Grey roof and sills `#62676b` |
+| Beige Atlas | `163` | `#e2c98c` | solid | 1984 · 1 | **Default** 8% · Brown roof and sills `#6d543a` |
+| Vert Yucca | `967` | `#4e7351` | solid | 1984 · 1 | In game 19% · Grey roof and sills `#62676b` |
+| Brun Cannelle | `174` | `#a3825e` | metallic | 1984 · 1 | In game 8% · Brown roof and sills `#6d543a` |
+| Rouge Cornaline | `742` | `#b93b2f` | metallic | 1984 · 1 | In game 33% · Brown roof and sills `#6d543a` |
+| Bleu Islande | `447` | `#7590b2` | metallic | 1984 · 1 | In game 13% · Grey roof and sills `#62676b` |
+| Gris Titane | `647` | `#a4aaad` | metallic | 1984 · 1 | In game 19% · Grey roof and sills `#62676b` |
 
 **Sources**
 

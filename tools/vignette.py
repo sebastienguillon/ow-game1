@@ -37,7 +37,7 @@ SERIES = {
     "renault4": "A", "hatch205": "A", "laureate": "A", "visa": "A",
     "audi80": "B", "bx": "B", "fiesta": "B", "golf1": "B", "horizon": "B", "peugeot305": "B", "renault9": "B", "renault14": "B", "renault11": "B", "samba": "B", "solara": "B", "talbot1510": "B", "renault20": "B", "rancho": "B",
     "trafic": "B", "trafic_sos": "B",
-    "peugeot505": "C", "talbot1308": "C", "j9": "C",
+    "peugeot505": "C", "talbot1308": "C", "j9": "C", "espace": "C",
     "e21": "D", "ritmo": "D", "saab99": "D", "volvo245": "D", "w123": "D",
     "porsche911": "E", "porsche911_open": "E", "renault30": "E", "renault25": "E",
     "targa": "F", "targa_open": "F", "corniche": "F", "w116": "F", "mulsanne": "F", "f275": "N", "countach": "F", "testarossa": "F", "camargue": "F",

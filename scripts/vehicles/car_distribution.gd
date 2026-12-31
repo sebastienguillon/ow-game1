@@ -44,6 +44,7 @@ const CATALOG := {
 	"audi80":      {"tier": "family",    "weight": 0.25},
 	"renault20":   {"tier": "family",    "weight": 0.36},     # over 600,000 built, and the Renault 25 has only just arrived
 	"rancho":      {"tier": "family",    "weight": 0.08},     # 57,792 built, half of them for France, and none older than seven years
+	"espace":      {"tier": "family",    "weight": 0.03},     # the first ones were sold in the summer, and hardly anybody knew what to make of them
 	"renault4_f4": {"tier": "utility",   "weight": 0.23},
 	"renault4_ptt": {"tier": "utility",  "weight": 0.10},
 	"renault12_police": {"tier": "utility", "weight": 0.09},

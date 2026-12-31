@@ -298,6 +298,10 @@ const PALETTES := {
 		Color("354e7c"), Color("767f87"), Color("b3b8bd"), Color("819476"), Color("c8a96b"),
 		Color("eee9dc"), Color("242528"), Color("c3c3bb"), Color("354966"),
 	],
+	"espace": [
+		Color("e2c98c"), Color("4e7351"), Color("a3825e"), Color("b93b2f"), Color("7590b2"),
+		Color("a4aaad"),
+	],
 	"estafette": [
 		Color("eee9dc"), Color("5598b5"), Color("c63b2e"), Color("b0c9cf"), Color("eae9df"),
 		Color("e6d6af"), Color("8bb6ca"), Color("dfbc36"), Color("cec0a5"), Color("31577c"),
@@ -697,6 +701,10 @@ const PAINT_NAMES := {
 		"Cobalt", "Gris Acier", "Gris Argent", "Vert Mousse", "Curry",
 		"Blanc", "Noir", "Perle", "Bleu Abysse",
 	],
+	"espace": [
+		"Beige Atlas", "Vert Yucca", "Brun Cannelle", "Rouge Cornaline", "Bleu Islande",
+		"Gris Titane",
+	],
 	"estafette": [
 		"Blanc", "Bleu", "Rouge", "Brume", "Blanc",
 		"Crème", "Bleu clair", "Jaune Tournesol", "Beige", "Bleu Touareg",
@@ -850,6 +858,7 @@ const PAINT_SHARES := {
 	"renault5": [2.172, 6.916, 2.457, 11.173, 11.173, 2.172, 5.213, 2.457, 2.457, 2.457, 5.213, 2.172, 6.916, 2.457, 7.524, 2.457, 5.213, 5.213, 5.213, 5.213, 3.762],
 	"laureate": [23.226, 15.16, 8.933, 37.52, 15.16],
 	"renault9": [2.404, 7.654, 2.72, 12.365, 12.365, 2.404, 2.72, 2.72, 7.065, 2.72, 2.72, 5.769, 5.769, 7.065, 2.404, 7.654, 4.996, 5.769, 2.72],
+	"espace": [7.937, 19.048, 7.937, 33.333, 12.698, 19.048],
 	"estafette": [8.578, 3.733, 19.597, 11.198, 8.578, 2.694, 3.733, 6.599, 2.694, 3.733, 7.918, 2.694, 6.599, 3.733, 7.918],
 	"trafic": [16.504, 8.977, 37.703, 16.504, 10.156, 10.156],
 	"camargue": [10.227, 10.847, 10.227, 21.694, 9.039, 37.965],

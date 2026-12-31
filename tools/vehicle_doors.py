@@ -99,6 +99,8 @@ HAND = {
     # The black sill and the bright line round its windows stop the search at the belt.
     "renault25": turned([(.853, .340), (.872, .418), (.886, .515), (.892, .530), (.893, .618), (.892, .698), (.885, .778), (.870, .838), (.852, .875), (.822, .918), (.692, 1.024), (.492, 1.155), (.292, 1.280), (.243, 1.307),
                          (.195, 1.324), (.148, 1.333), (-.100, 1.334), (-.277, 1.335), (-.240, 1.128), (-.206, .933), (-.207, .893), (-.209, .818), (-.205, .738), (-.198, .638), (-.187, .530), (-.196, .515), (-.204, .438), (-.214, .340)]),
+    "espace": turned([(.8370, .3700), (.8700, .5000), (.8895, .6280), (.8895, .7300), (.8860, .8200), (.8810, .9000), (.8760, .9700), (.8710, 1.0200), (.8630, 1.0660), (.7570, 1.2000), (.6860, 1.3500), (.6070, 1.5000),
+                      (.5650, 1.5850), (.4800, 1.6060), (.3500, 1.6170), (.0800, 1.6250), (-.1780, 1.6250), (-.1640, 1.3000), (-.1510, 1.0660), (-.1450, .9700), (-.1400, .9000), (-.1375, .8200), (-.1320, .6400), (-.1390, .5000), (-.1430, .3700)]),
 }
 HAND["targa_open"], HAND["trafic_sos"] = HAND["targa"], HAND["trafic"]
 # Handles that the search can't find, z and y: this one is a lever in the duct.
@@ -368,8 +370,8 @@ def door(model):
     out = small & ((last - first)[:, 0] > .05)[which]
 
     # The skin, painted parts only, so that no handle counts.
-    skin = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38, TRIM, TIRE, 5, 2)) & (side.faces[:, :, 0].max(1) < -.2)]
-    paint = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38)) & (side.faces[:, :, 0].max(1) < -.2)]
+    skin = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38, 42, TRIM, TIRE, 5, 2)) & (side.faces[:, :, 0].max(1) < -.2)]
+    paint = side.faces[~out & np.isin(side.ids, (0, 14, 21, 22, 23, 38, 42)) & (side.faces[:, :, 0].max(1) < -.2)]
     middle = Point(shape.centroid.x, shape.centroid.y)
 
     def x_of(z, y):

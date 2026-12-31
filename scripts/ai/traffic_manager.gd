@@ -45,7 +45,7 @@ const POOL := {
 	"testarossa": 1,
 	"camargue": 1,
 	"renault20": 1,
-	"renault30": 1, "renault25": 1,
+	"renault30": 1, "renault25": 1, "espace": 1,
 	"rancho": 1,
 	"w116": 1,
 	"mulsanne": 1,

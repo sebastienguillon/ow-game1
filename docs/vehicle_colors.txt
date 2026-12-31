@@ -1488,7 +1488,7 @@ paint|Noir|694|242528|S|1982|1||
 paint|Perle|154|c3c3bb|M|1982|1||
 paint|Bleu Abysse|484|354966|M|1982|1||
 
-vehicle|Renault Espace||GTS and TSE · July 1984 launch|Model references
+vehicle|Renault Espace|espace|2000 TSE · July 1984 launch|Model references
 photo|Renault Espace I phase 1 - left side green period.jpg|The photograph shows a green body over grey lower trim. Other examples show contrasting roof and sill colours.
 notes|French GTS and TSE launch, July 1984. Pair Atlas, Cannelle and Cornaline with a brown roof and sills. Yucca, Islande and Titane use grey. Cannelle and Islande were TSE options.
 source|Renault Classic, Espace launch paints and trim, page 18|https://cdn.group.renault.com/ren/master/renault-classic/tools-and-services/RenaultESPACE.pdf.asset.pdf/675a5eb664.pdf#page=18

@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -87,6 +87,7 @@ const DISPLAY_NAMES := {
 	"renault20": "Renault 20 TS",
 	"renault30": "Renault 30 TX",
 	"renault25": "Renault 25 V6 Injection",
+	"espace": "Renault Espace 2000 TSE",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
 const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
@@ -1060,6 +1061,19 @@ const PRESETS := {
 		"idle": 800.0, "redline": 6000.0, "gears": [14.3, 25.0, 36.8, 48.5, 61.5],
 		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
 		"horn": "coupe", "door": "coupe", "starter": "six", "pitch": 0.98, "tone": 4800.0,
+	},
+	# Renault Espace 2000 TSE of 1984: the first car of its kind, plastic panels on a zinc-coated frame, 110 hp from two litres. It is tall but light, and goes like a saloon. 177 km/h, 11.6 s to 100.
+	"espace": {
+		"model": "espace", "seat": Vector3(-0.375, 0.70, -0.23), "lamps": 0.58,
+		"length": 4.25, "body_z": -0.028, "width": 1.77, "body_h": 0.86, "clearance": 0.20,
+		"cabin_front": -1.10, "cabin_rear": 1.86, "cabin_h": 0.59,
+		"wheelbase": 2.58, "track": 1.46, "track_rear": 1.504, "wheel_r": 0.298,
+		"rest": 0.337, "sag": 0.112, "com_h": 0.40, "mass": 1200.0, "engine": 7420.0, "power": 90000.0, "top": 49.4,
+		"front": 0.60, "grip_f": 1.11, "grip_r": 1.09, "slip": 0.120, "hold": 0.94, "traction": 0.84, "handbrake": 0.44, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.4, "level": 0.36, "damp": 0.38, "brake": 9.6, "swing": 1.04,
+		"idle": 800.0, "redline": 5800.0, "gears": [12.8, 22.0, 32.0, 42.5, 53.5],
+		"sound": "tourer4", "loops": [800, 1500, 2600, 4100, 5900],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.98, "tone": 4600.0,
 	},
 	# Renault JN 90 of the early 1980s as an FPTL (light engine with a pump and a tank) of the brigade of Paris, body by Maheu-Labrosse: 8 tonnes with its water, six cylinders of 5.5 litres (those of the SC 10), rear-wheel drive on twin tyres.
 	"jn90": {
