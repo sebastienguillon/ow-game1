@@ -95,6 +95,7 @@ Work in `Vehicles/<name>/Measuring/`. Each script explains itself at its top.
 Lessons that cost most time:
 
 - A side camera needs points on both sides of the car, or it stands too low, and the windscreen lands 7 cm too far back. The bar of a window on the far side, seen through the glass, is such a point: without it the Renault 14's stood 26 cm too high.
+- A camera straight behind or ahead needs marks at different depths, such as the corners of the rear window and the joint of the roof beside those of the tail. With marks on the tail alone the Renault 16's stood 1.3 m too near, and the rear window came out 3 cm off, although every mark fitted.
 - Photos that all look at a corner from 45° can't tell the car's width from its length. Add one from the side and one from straight behind.
 - Let the cameras solve how high the body stands on its wheels (`ride`). Old springs sag, and every car sags differently.
 - What a side photo shows as the outline lies at the side of the car on the roof, and in its middle on the bonnet. On a tailgate that is flat from side to side it is the near edge (the Visa's).

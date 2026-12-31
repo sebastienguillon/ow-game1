@@ -169,7 +169,7 @@ class Coach:
         # "level" is both of the last two: for a long flat edge that hardly dips at all.
         self.valley = False
         self.drape = 0        # With a `valley`: so many rows of the end panel run along the edge of the top, instead of one row of long triangles up to it. For a nose that dips far between its lamps (the Ami 8)
-        self.hollow = False   # True where the top sinks between its edges, as a rear window that curves inwards does: the room then stays below it
+        self.hollow = False   # True where the top sinks between its edges, as a rear window that curves inwards does: the room then stays below it. "ribs": its edges stand up like rails (Renault 16)
 
     def flank(self, y):
         """Half width of the body over the height, at y."""
@@ -373,6 +373,8 @@ class Coach:
             floor = shelf[1] if shelf and y < shelf[0] else base
             x = self.flank(y)
             top = self.edge(y, x) - lid
+            if self.hollow == "ribs":
+                top = min(top, *(self.top(x(top) - wall - d, y) - lid for d in (.03, .05, .08, .12, .20)))
             zs = [floor + (top - floor) * t for t in ((0, .2, .4, .55, .7, .82, .92, 1) if not close else (0, .2, .35, .45, .50, .54, .58, .62, .66, .7, .82, .92, 1))]
             width = (lambda z: min(x(z + d) for d in (-.025, 0, .025))) if close else x
             half = [(width(max(z, floor + .1)) - wall - (.03 if i == len(zs) - 1 else 0), z) for i, z in enumerate(zs)]

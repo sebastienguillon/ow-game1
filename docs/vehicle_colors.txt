@@ -1277,42 +1277,42 @@ paint|Cuivre|700|b46a45|M|1977|1||
 paint|Vert métallisé|920|488865|M|1977|1||
 paint|Jaune Pamplemousse|310|e5b94b|S|1976|1||
 
-vehicle|Renault 16||1965–1980|Model references
+vehicle|Renault 16|renault16|1974–1980|Model references
 photo|1976 Renault 16 TL civilian body reference - side.jpg|The photograph shows pale green. Other references include darker greens and monochrome images.
-notes|French civilian range, 1965–80. Match early Base and Super or later TL colours to the car. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share the same game swatch. When activating the R16, select the code for the chosen year and restrict the other to reference use.
+notes|French civilian range, 1965–80. The game's car is a TL with the black grille of October 1974, so older paints are for reference only. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share a swatch, and the game takes the first.
 source|R16 (1965 - 1980) - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/routi%C3%A8res/r16-1965-1980/
 source|Renault 16 Farben|https://renault16.de/renault-16/farben/
 source|R16 Site, colours|https://www.r16site.com/facts/colors.htm
-paint|Blanc|377|e6e4d7|S|1965|1||
-paint|Bleu métallisé|420|87abc1|M|1965|1||
-paint|Vert foncé|936|365b46|S|1965|1||
-paint|Gris Baltique|654|a7b3bb|M|1965|1||
-paint|Jaune|378|e7d69c|S|1965|1||
-paint|Rouge|719|c82f25|S|1965|1||
-paint|Rouge|717|b63b35|S|1966|1||
-paint|Gris|660|62676a|S|1966|1||
-paint|Prune|723|704454|M|1966|1||
-paint|Beige métallisé|124|c3b498|M|1966|1||
-paint|Bleu Marine|426|273d5d|S|1967|1||
-paint|Bordeaux|721|792b35|S|1967|1||
-paint|Vert foncé|939|344b42|S|1967|1||
-paint|Blanc|322|e9e5d6|S|1968|1||
-paint|Bleu clair|440|9cbacb|S|1968|1||
-paint|Bleu gris métallisé|435|90a3ad|M|1968|1||
-paint|Vert foncé|951|2f5442|S|1968|1||
-paint|Rouge|728|bd3b31|S|1969|1||
-paint|Vert foncé|942|375542|S|1969|1||
-paint|Gris Sauge|645|a3aca1|S|1971|1||
-paint|Noir|699|212324|S|1971|1||
-paint|Bleu Roy|448|345881|S|1971|1||
-paint|Gris métallisé|686|b0b2b1|M|1971|1||
-paint|Crème|340|e6d6af|S|1972|1||
-paint|Bleu RAF|442|586f80|M|1972|1||
-paint|Bleu clair|456|7aaac2|S|1973|1||
-paint|Rouge|733|b73332|S|1973|1||
-paint|Bleu métallisé|457|7298b3|M|1973|1||
-paint|Gris métallisé|651|b6b9bb|M|1973|1||
-paint|Vert Dordogne|947|638473|M|1973|1||
+paint|Blanc|377|e6e4d7|S|1965|1|before the black grille|
+paint|Bleu métallisé|420|87abc1|M|1965|1|before the black grille|
+paint|Vert foncé|936|365b46|S|1965|1|before the black grille|
+paint|Gris Baltique|654|a7b3bb|M|1965|1|before the black grille|
+paint|Jaune|378|e7d69c|S|1965|1|before the black grille|
+paint|Rouge|719|c82f25|S|1965|1|before the black grille|
+paint|Rouge|717|b63b35|S|1966|1|before the black grille|
+paint|Gris|660|62676a|S|1966|1|before the black grille|
+paint|Prune|723|704454|M|1966|1|before the black grille|
+paint|Beige métallisé|124|c3b498|M|1966|1|before the black grille|
+paint|Bleu Marine|426|273d5d|S|1967|1|before the black grille|
+paint|Bordeaux|721|792b35|S|1967|1|before the black grille|
+paint|Vert foncé|939|344b42|S|1967|1|before the black grille|
+paint|Blanc|322|e9e5d6|S|1968|1|before the black grille|
+paint|Bleu clair|440|9cbacb|S|1968|1|before the black grille|
+paint|Bleu gris métallisé|435|90a3ad|M|1968|1|before the black grille|
+paint|Vert foncé|951|2f5442|S|1968|1|before the black grille|
+paint|Rouge|728|bd3b31|S|1969|1|before the black grille|
+paint|Vert foncé|942|375542|S|1969|1|before the black grille|
+paint|Gris Sauge|645|a3aca1|S|1971|1|before the black grille|
+paint|Noir|699|212324|S|1971|1|before the black grille|
+paint|Bleu Roy|448|345881|S|1971|1|before the black grille|
+paint|Gris métallisé|686|b0b2b1|M|1971|1|before the black grille|
+paint|Crème|340|e6d6af|S|1972|1|before the black grille|
+paint|Bleu RAF|442|586f80|M|1972|1|before the black grille|
+paint|Bleu clair|456|7aaac2|S|1973|1|before the black grille|
+paint|Rouge|733|b73332|S|1973|1|before the black grille|
+paint|Bleu métallisé|457|7298b3|M|1973|1|before the black grille|
+paint|Gris métallisé|651|b6b9bb|M|1973|1|before the black grille|
+paint|Vert Dordogne|947|638473|M|1973|1|before the black grille|
 paint|Jaune Citron|301|e2cd45|S|1974|1||
 paint|Bleu clair|410|8bb6ca|S|1974|1||
 paint|Beige métallisé|113|996f54|M|1974|1||
@@ -1328,7 +1328,7 @@ paint|Jaune Pamplemousse|310|e5b94b|S|1976|1||
 paint|Rouge|705|c63b2e|S|1976|1||
 paint|Beige métallisé|151|a37d63|M|1976|1||
 paint|Bleu métallisé|412|76a2ba|M|1976|1||
-paint|Gris métallisé|616|b2b5b3|M|1976|1||
+paint|Gris métallisé|616|b2b5b3|M|1976|1|same swatch as 602|
 paint|Vert métallisé|920|488865|M|1976|1||
 paint|Orange Andalou|318|d65c27|S|1977|1||
 paint|Bleu Royal|421|30568b|S|1977|1||

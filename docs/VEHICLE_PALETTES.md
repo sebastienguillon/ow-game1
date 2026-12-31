@@ -53,7 +53,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault 12 police estate](#renault-12-police-estate) | Renault 12 Break, Paris police | `renault12_police` | 1 | 1 |
 | [Renault 12 Berline](#renault-12-berline) | 1978 model year · phase 2 TL four-door saloon · France | `renault12` | 17 | 12 |
 | [Renault 14](#renault-14) | 1976–1983 | `renault14` | 38 | 38 |
-| [Renault 16](#renault-16) | 1965–1980 | Future | 62 | 0 |
+| [Renault 16](#renault-16) | 1974–1980 | `renault16` | 62 | 31 |
 | [Renault 25](#renault-25) | 1984 | Future | 9 | 0 |
 | [Renault 4](#renault-4) | R4 GTL · 1978–84 | `renault4` | 30 | 24 |
 | [Renault 4 F4](#renault-4-f4) | F4 fourgonnette · 1978–84 | `renault4_f4` | 18 | 18 |
@@ -1768,74 +1768,74 @@ French TL and GTL, 1976–83. Omit the TS-only black finish.
 
 ## Renault 16
 
-**Future vehicle** · 1965–1980 · Model references
+**Preset `renault16`** · 1974–1980 · Model references
 
-French civilian range, 1965–80. Match early Base and Super or later TL colours to the car. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share the same game swatch. When activating the R16, select the code for the chosen year and restrict the other to reference use.
+French civilian range, 1965–80. The game's car is a TL with the black grille of October 1974, so older paints are for reference only. Code 660 here refers to the solid grey listed for 1966. Codes 602 and 616 share a swatch, and the game takes the first.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc | `377` | `#e6e4d7` | solid | 1965 · 1 | Candidate |
-| Bleu métallisé | `420` | `#87abc1` | metallic | 1965 · 1 | Candidate |
-| Vert foncé | `936` | `#365b46` | solid | 1965 · 1 | Candidate |
-| Gris Baltique | `654` | `#a7b3bb` | metallic | 1965 · 1 | Candidate |
-| Jaune | `378` | `#e7d69c` | solid | 1965 · 1 | Candidate |
-| Rouge | `719` | `#c82f25` | solid | 1965 · 1 | Candidate |
-| Rouge | `717` | `#b63b35` | solid | 1966 · 1 | Candidate |
-| Gris | `660` | `#62676a` | solid | 1966 · 1 | Candidate |
-| Prune | `723` | `#704454` | metallic | 1966 · 1 | Candidate |
-| Beige métallisé | `124` | `#c3b498` | metallic | 1966 · 1 | Candidate |
-| Bleu Marine | `426` | `#273d5d` | solid | 1967 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1967 · 1 | Candidate |
-| Vert foncé | `939` | `#344b42` | solid | 1967 · 1 | Candidate |
-| Blanc | `322` | `#e9e5d6` | solid | 1968 · 1 | Candidate |
-| Bleu clair | `440` | `#9cbacb` | solid | 1968 · 1 | Candidate |
-| Bleu gris métallisé | `435` | `#90a3ad` | metallic | 1968 · 1 | Candidate |
-| Vert foncé | `951` | `#2f5442` | solid | 1968 · 1 | Candidate |
-| Rouge | `728` | `#bd3b31` | solid | 1969 · 1 | Candidate |
-| Vert foncé | `942` | `#375542` | solid | 1969 · 1 | Candidate |
-| Gris Sauge | `645` | `#a3aca1` | solid | 1971 · 1 | Candidate |
-| Noir | `699` | `#212324` | solid | 1971 · 1 | Candidate |
-| Bleu Roy | `448` | `#345881` | solid | 1971 · 1 | Candidate |
-| Gris métallisé | `686` | `#b0b2b1` | metallic | 1971 · 1 | Candidate |
-| Crème | `340` | `#e6d6af` | solid | 1972 · 1 | Candidate |
-| Bleu RAF | `442` | `#586f80` | metallic | 1972 · 1 | Candidate |
-| Bleu clair | `456` | `#7aaac2` | solid | 1973 · 1 | Candidate |
-| Rouge | `733` | `#b73332` | solid | 1973 · 1 | Candidate |
-| Bleu métallisé | `457` | `#7298b3` | metallic | 1973 · 1 | Candidate |
-| Gris métallisé | `651` | `#b6b9bb` | metallic | 1973 · 1 | Candidate |
-| Vert Dordogne | `947` | `#638473` | metallic | 1973 · 1 | Candidate |
-| Jaune Citron | `301` | `#e2cd45` | solid | 1974 · 1 | Candidate |
-| Bleu clair | `410` | `#8bb6ca` | solid | 1974 · 1 | Candidate |
-| Beige métallisé | `113` | `#996f54` | metallic | 1974 · 1 | Candidate |
-| Prune | `708` | `#73444f` | metallic | 1974 · 1 | Candidate |
-| Vert Bornéo | `906` | `#4c775b` | metallic | 1974 · 1 | Candidate |
-| Blanc | `355` | `#eae9df` | solid | 1975 · 1 | Candidate |
-| Bleu métallisé | `407` | `#849eb4` | metallic | 1975 · 1 | Candidate |
-| Gris métallisé | `602` | `#b2b5b3` | metallic | 1975 · 1 | Candidate |
-| Vert métallisé | `901` | `#5d9e79` | metallic | 1975 · 1 | Candidate |
-| Blanc | `319` | `#eee9dc` | solid | 1976 · 1 | Candidate |
-| Daim | `111` | `#b49b78` | solid | 1976 · 1 | Candidate |
-| Jaune Pamplemousse | `310` | `#e5b94b` | solid | 1976 · 1 | Candidate |
-| Rouge | `705` | `#c63b2e` | solid | 1976 · 1 | Candidate |
-| Beige métallisé | `151` | `#a37d63` | metallic | 1976 · 1 | Candidate |
-| Bleu métallisé | `412` | `#76a2ba` | metallic | 1976 · 1 | Candidate |
-| Gris métallisé | `616` | `#b2b5b3` | metallic | 1976 · 1 | Candidate |
-| Vert métallisé | `920` | `#488865` | metallic | 1976 · 1 | Candidate |
-| Orange Andalou | `318` | `#d65c27` | solid | 1977 · 1 | Candidate |
-| Bleu Royal | `421` | `#30568b` | solid | 1977 · 1 | Candidate |
-| Bleu foncé | `460` | `#334f6b` | solid | 1977 · 1 | Candidate |
-| Jaune Tournesol | `308` | `#dfbc36` | solid | 1978 · 1 | Candidate |
-| Bleu Touareg | `464` | `#31577c` | solid | 1978 · 1 | Candidate |
-| Saintonge | `118` | `#b5a284` | metallic | 1978 · 1 | Candidate |
-| Marron glacé | `122` | `#886655` | metallic | 1979 · 1 | Candidate |
-| Gris Élysée | `674` | `#696f74` | metallic | 1979 · 1 | Candidate |
-| Vert | `921` | `#529459` | solid | 1979 · 1 | Candidate |
-| Beige | `170` | `#cec0a5` | solid | 1980 · 1 | Candidate |
-| Bleu Océan | `430` | `#397897` | solid | 1980 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1980 · 1 | Candidate |
-| Ardoise | `475` | `#515b68` | metallic | 1980 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1980 · 1 | Candidate |
-| Vert Algue | `977` | `#638765` | metallic | 1980 · 1 | Candidate |
+| Blanc | `377` | `#e6e4d7` | solid | 1965 · 1 | before the black grille |
+| Bleu métallisé | `420` | `#87abc1` | metallic | 1965 · 1 | before the black grille |
+| Vert foncé | `936` | `#365b46` | solid | 1965 · 1 | before the black grille |
+| Gris Baltique | `654` | `#a7b3bb` | metallic | 1965 · 1 | before the black grille |
+| Jaune | `378` | `#e7d69c` | solid | 1965 · 1 | before the black grille |
+| Rouge | `719` | `#c82f25` | solid | 1965 · 1 | before the black grille |
+| Rouge | `717` | `#b63b35` | solid | 1966 · 1 | before the black grille |
+| Gris | `660` | `#62676a` | solid | 1966 · 1 | before the black grille |
+| Prune | `723` | `#704454` | metallic | 1966 · 1 | before the black grille |
+| Beige métallisé | `124` | `#c3b498` | metallic | 1966 · 1 | before the black grille |
+| Bleu Marine | `426` | `#273d5d` | solid | 1967 · 1 | before the black grille |
+| Bordeaux | `721` | `#792b35` | solid | 1967 · 1 | before the black grille |
+| Vert foncé | `939` | `#344b42` | solid | 1967 · 1 | before the black grille |
+| Blanc | `322` | `#e9e5d6` | solid | 1968 · 1 | before the black grille |
+| Bleu clair | `440` | `#9cbacb` | solid | 1968 · 1 | before the black grille |
+| Bleu gris métallisé | `435` | `#90a3ad` | metallic | 1968 · 1 | before the black grille |
+| Vert foncé | `951` | `#2f5442` | solid | 1968 · 1 | before the black grille |
+| Rouge | `728` | `#bd3b31` | solid | 1969 · 1 | before the black grille |
+| Vert foncé | `942` | `#375542` | solid | 1969 · 1 | before the black grille |
+| Gris Sauge | `645` | `#a3aca1` | solid | 1971 · 1 | before the black grille |
+| Noir | `699` | `#212324` | solid | 1971 · 1 | before the black grille |
+| Bleu Roy | `448` | `#345881` | solid | 1971 · 1 | before the black grille |
+| Gris métallisé | `686` | `#b0b2b1` | metallic | 1971 · 1 | before the black grille |
+| Crème | `340` | `#e6d6af` | solid | 1972 · 1 | before the black grille |
+| Bleu RAF | `442` | `#586f80` | metallic | 1972 · 1 | before the black grille |
+| Bleu clair | `456` | `#7aaac2` | solid | 1973 · 1 | before the black grille |
+| Rouge | `733` | `#b73332` | solid | 1973 · 1 | before the black grille |
+| Bleu métallisé | `457` | `#7298b3` | metallic | 1973 · 1 | before the black grille |
+| Gris métallisé | `651` | `#b6b9bb` | metallic | 1973 · 1 | before the black grille |
+| Vert Dordogne | `947` | `#638473` | metallic | 1973 · 1 | before the black grille |
+| Jaune Citron | `301` | `#e2cd45` | solid | 1974 · 1 | **Default** 3% |
+| Bleu clair | `410` | `#8bb6ca` | solid | 1974 · 1 | In game 2% |
+| Beige métallisé | `113` | `#996f54` | metallic | 1974 · 1 | In game 2% |
+| Prune | `708` | `#73444f` | metallic | 1974 · 1 | In game 9% |
+| Vert Bornéo | `906` | `#4c775b` | metallic | 1974 · 1 | In game 3% |
+| Blanc | `355` | `#eae9df` | solid | 1975 · 1 | In game 5% |
+| Bleu métallisé | `407` | `#849eb4` | metallic | 1975 · 1 | In game 2% |
+| Gris métallisé | `602` | `#b2b5b3` | metallic | 1975 · 1 | In game 4% |
+| Vert métallisé | `901` | `#5d9e79` | metallic | 1975 · 1 | In game 3% |
+| Blanc | `319` | `#eee9dc` | solid | 1976 · 1 | In game 5% |
+| Daim | `111` | `#b49b78` | solid | 1976 · 1 | In game 2% |
+| Jaune Pamplemousse | `310` | `#e5b94b` | solid | 1976 · 1 | In game 3% |
+| Rouge | `705` | `#c63b2e` | solid | 1976 · 1 | In game 9% |
+| Beige métallisé | `151` | `#a37d63` | metallic | 1976 · 1 | In game 2% |
+| Bleu métallisé | `412` | `#76a2ba` | metallic | 1976 · 1 | In game 2% |
+| Gris métallisé | `616` | `#b2b5b3` | metallic | 1976 · 1 | same swatch as 602 |
+| Vert métallisé | `920` | `#488865` | metallic | 1976 · 1 | In game 3% |
+| Orange Andalou | `318` | `#d65c27` | solid | 1977 · 1 | In game 5% |
+| Bleu Royal | `421` | `#30568b` | solid | 1977 · 1 | In game 2% |
+| Bleu foncé | `460` | `#334f6b` | solid | 1977 · 1 | In game 2% |
+| Jaune Tournesol | `308` | `#dfbc36` | solid | 1978 · 1 | In game 3% |
+| Bleu Touareg | `464` | `#31577c` | solid | 1978 · 1 | In game 2% |
+| Saintonge | `118` | `#b5a284` | metallic | 1978 · 1 | In game 2% |
+| Marron glacé | `122` | `#886655` | metallic | 1979 · 1 | In game 2% |
+| Gris Élysée | `674` | `#696f74` | metallic | 1979 · 1 | In game 4% |
+| Vert | `921` | `#529459` | solid | 1979 · 1 | In game 3% |
+| Beige | `170` | `#cec0a5` | solid | 1980 · 1 | In game 2% |
+| Bleu Océan | `430` | `#397897` | solid | 1980 · 1 | In game 2% |
+| Noir | `694` | `#242528` | solid | 1980 · 1 | In game 4% |
+| Ardoise | `475` | `#515b68` | metallic | 1980 · 1 | In game 4% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1980 · 1 | In game 4% |
+| Vert Algue | `977` | `#638765` | metallic | 1980 · 1 | In game 3% |
 
 **Sources**
 
