@@ -36,6 +36,9 @@ STEEP = .04                 # and the steepest slope on the way there.
 DEPTH = 22.0                # How far one sees into a tunnel (m).
 ROOM = 4.2                  # From the rails to the street above a mouth, at least (m).
 HALF, WIDE = 4.3, 7.9       # What is dug out of a cutting: from its middle to the side, and where there are platforms (m).
+BESIDE = (30, 90)           # Around each end of a station in the open air the game wants to know how high the street lies: from here to there, from its middle (m),
+ASIDE = (-6, 0, 6)          # and so far to the left of the line.
+ALONG = 48.7                # The wide part of a cutting reaches so far from the middle of the platforms: their stairs end there, below the house (m).
 
 
 class Way:
@@ -196,11 +199,28 @@ def path_of(way, ground):
             cuts = [(min(at, to), max(at, to), HALF)]
             for p, name, _ in ((p, name, is_open) for p, name, is_open in stops if is_open and min(at, to) - 20 < p < max(at, to) + 20):
                 room = wide.get(name, WIDE)
-                lo, hi = max(p - 46, min(at, to)), min(p + 46, max(at, to))
+                lo, hi = max(p - ALONG, min(at, to)), min(p + ALONG, max(at, to))
                 cuts = [(u, v, h) for u, v, h in ((cuts[0][0], lo, HALF), (lo, hi, room), (hi, cuts[0][1], HALF)) if v - u > .5]
             dug += cuts
         seen.append((ends[0] - DEPTH, ends[1] + DEPTH))
     return c, s, seen, stops, mouths, dug
+
+
+def beside(c, s, stops, ground):
+    """The height of the street above the rails around the ends of each station in the open air, every metre: for its first end and its last, along each of ASIDE. The stairs
+    of scripts/rail/rail_station.gd end there. No ground at all (the river): 99 m below."""
+    left = np.column_stack([-np.gradient(c[:, 1], s), np.gradient(c[:, 0], s)])
+    left /= np.hypot(*left.T)[:, None]
+    out = []
+    for at, _, is_open in stops:
+        if is_open:
+            for way in (-1, 1):
+                p = np.clip(at + way * np.arange(BESIDE[0], BESIDE[1] + 1), 0, s[-1])
+                for off in ASIDE:
+                    q = np.array([np.interp(p, s, c[:, k]) + off * np.interp(p, s, left[:, k]) for k in range(2)])
+                    h = ground.at(np.column_stack([q[0] - 652000, 6861800 - q[1]])) + 28 - np.interp(p, s, c[:, 2])
+                    out.append(np.where(np.isnan(h), -99, h))
+    return np.ravel(out)
 
 
 def bends(c, s, step=1.0):
@@ -261,7 +281,7 @@ def make(OUT, write, log=print):
         back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
         everything[name] = {"x": ("vector3", np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
-            "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug),
+            "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)),
             "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, way.turn]),
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}

@@ -1,7 +1,7 @@
 // Every part of a car except its glass, in one material. UV.x is the part (see
 // tools/blender/carkit.py), COLOR.r how much open sky the spot sees (baked). Paint colour
 // (rgb) and lamp state (a: 0 = parked/off, 0.5 = running, 1.0 = braking, 2 more for a taxi with a passenger, 4 more
-// for a fire engine whose beacons turn) arrive in `look`
+// for a fire engine whose beacons turn, 8 more for every step that headlamps have risen) arrive in `look`
 // for a Vehicle, and as custom data for traffic on rails.
 //
 // car.gdshader draws it. While a door is open, car_door.gdshader does, with DOOR defined: see door.gdshaderinc.
@@ -18,7 +18,11 @@ uniform vec2 half_size = vec2(0.8, 2.1);      // half the car's width and length
 uniform bool has_livery = false;              // Signs on the paint: how much red, black and white ink lies where (tools/livery_sos.py).
 uniform sampler2D livery : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D vignettes : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;      // the tax stickers on the windscreens (tools/vignette.py)
+uniform vec3 popup = vec3(0.0);                // Headlamps that rise (tools/blender/popup.py): height and place along the car of their hinge, and by how much they turn (rad). 0: none.
 instance uniform vec4 look : instance_index(0) = vec4(0.0);
+
+const float RISE_STEPS = 60.0;                 // Vehicle.RISE_STEPS
+const vec2 RISE_AT = vec2(0.30, 0.32);         // How dark it is when the lamps of cars on rails rise. Vehicle.LAMPS_UP lies between the two.
 
 varying flat vec3 paint;       // what the sun shines on (see before_film); for a headlamp, the light it gives
 varying flat float lift;       // how much more light the paint gets from everything but the sun
@@ -97,6 +101,19 @@ vec3 ink_at(vec3 p) {
 
 void vertex() {
 	vec4 l = look + INSTANCE_CUSTOM;
+	float rise = 0.0;
+	if (popup.z > 0.0) {
+		float steps = floor(l.a * 0.125 + 0.001);
+		l.a -= steps * 8.0;
+		rise = max(steps / RISE_STEPS, step(0.25, INSTANCE_CUSTOM.a) * smoothstep(RISE_AT.x, RISE_AT.y, night));
+		if (UV.y > 31.5) {
+			float turn = rise * popup.z;
+			vec2 way = vec2(cos(turn), sin(turn));
+			vec2 at = VERTEX.yz - popup.xy;
+			VERTEX.yz = popup.xy + vec2(at.x * way.x - at.y * way.y, at.x * way.y + at.y * way.x);
+			NORMAL.yz = vec2(NORMAL.y * way.x - NORMAL.z * way.y, NORMAL.y * way.y + NORMAL.z * way.x);
+		}
+	}
 	paint = vec3(0.0);
 	lift = 1.0;
 	vivid = 0.0;
@@ -130,6 +147,11 @@ void vertex() {
 			vec2 to_eye = CAMERA_POSITION_WORLD.xz - (MODEL_MATRIX * vec4(0.0, 0.0, VERTEX.z, 1.0)).xz + vec2(1e-4);
 			glow = smoothstep(0.5, 1.0, -dot(normalize(to_eye), normalize(MODEL_MATRIX[2].xz)));
 			paint = YELLOW * mix(YELLOW_FAR, YELLOW_NEAR, glow * smoothstep(-45.0, -12.0, -length(to_eye))) * lights_on * night;
+			if (popup.z > 0.0) {
+				// These are the headlamps. What such a car has in its nose are driving lamps, which stay dark in town.
+				// The mark 40 is the main beam beside the dipped one.
+				paint *= UV.y > 31.5 && UV.y < 39.5 ? smoothstep(0.7, 1.0, rise) : 0.0;
+			}
 		}
 	}
 	local = VERTEX;

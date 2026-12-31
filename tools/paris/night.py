@@ -26,7 +26,7 @@ WAY = {
     # By script.
     "tower_blocks": HOME, "front_de_seine": HOME, "high_rises": HOME, "pioneers": HOME, "cite_universitaire": HOME, "former": WORKS, "warehouses": WORKS, "outskirts": WORKS, "hospitals": (False, .22, .3), "latin": (True, .05, .05),
     "famous_cafes": (False, .3, 1.0), "champs_elysees": (False, .2, 1.0), "monuments_trades": STORE, "stores": STORE, "playhouses": STAGE, "monuments_theatres": STAGE, "monuments_squares": SQUARE,
-    "monuments_modern": OFFICE, "monuments_ring_south": HOME, "chapels_small": DARK_, "fire_stations": (False, .5, .8), "stations_brick": (False, .5, .8), "stations_stone": (False, .5, .8), "stations_modern": (False, .5, .8),
+    "monuments_modern": OFFICE, "barracks": OFFICE, "monuments_ring_south": HOME, "chapels_small": DARK_, "fire_stations": (False, .5, .8), "stations_brick": (False, .5, .8), "stations_stone": (False, .5, .8), "stations_modern": (False, .5, .8),
     "stations_yard": (False, .5, .8), "stations_south": (False, .5, .8), "stations_court": (False, .5, .8), "stations_royal": (False, .5, .8), "stations_brigade": (False, .5, .8), "zoo_rocks": DARK_, "metro_roofs": DARK_,
     # By name: these go first.
     "montparnasse": (False, .14, .8), "gare_du_nord": STATION, "gare_de_l_est": STATION, "gare_saint_lazare": STATION, "gare_de_lyon": STATION, "austerlitz": STATION, "montparnasse_station": (False, .6, .9),

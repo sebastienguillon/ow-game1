@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'docs/vehicle_colors.txt'
 HANDBOOK = ROOT / 'docs/VEHICLE_PALETTES.md'
 RUNTIME = ROOT / 'scripts/vehicles/vehicle_palettes.gd'
-FLEET = {'renault4_ptt', 'renault12_police', 'sc10', 'pr180', 'trafic_sos', 'jn90'}  # presets that exist in one livery only
+FLEET = {'renault4_ptt', 'renault12_police', 'sc10', 'pr180', 'trafic_sos', 'jn90', 'berliet770'}  # presets that exist in one livery only
 # How strongly each colour draws the cars of 1984. A car divides its hundred among the colours it was sold in, and each colour
 # among its paints, unless `share` rows of the catalogue say otherwise. A colour that came in four shades counts twice, or the only
 # lime of a car was as common as all its blues. With these numbers 100 cars of the street in the game (without the fixed liveries)

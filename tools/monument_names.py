@@ -837,6 +837,7 @@ tokyo: Palais de Tokyo | musee art moderne
 unesco: UNESCO | maison
 fabien: Siège du Parti communiste | pcf niemeyer
 doree: Musée des Arts africains et océaniens | palais de la porte doree colonies aquarium
+barracks: Cité administrative du Quai Branly | ministere commerce exterieur baraquements
 internationale: Maison internationale | cite universitaire
 avicenne: Fondation Avicenne | iran cite universitaire
 telegraphe: Château d’eau du Télégraphe | tour reservoir belleville

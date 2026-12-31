@@ -20,7 +20,7 @@ chunks of a sheet as they are seen from afar and is always in memory, sheet_i_j.
 to stand on (in memory near the player), map.bin is for the whole map, overview.bin has the pictures of all sheets in small (overview.py),
 streets.bin where the GPS finds each street (street_list.py), labels.bin where its name stands on the big map (map_names.py), phones.bin where the telephone booths stand (phones.py),
 stops.bin says where cars wait before a junction (stops.py; before that, side_lanes.py finds a way on for lanes that roads.py had to leave out, circles.py gives large roundabouts
-their lanes and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
+their lanes, across.py takes away what stands across a street and walks.py leads footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
 merges.bin where cars on the ring road fall in one behind the other (merges.py),
 buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains run and when (rails.py), and each landmark_N.bin holds one famous building.
 
@@ -42,6 +42,7 @@ import numpy as np
 import shapely
 from scipy import ndimage
 
+import across
 import around as AR
 import buildings as BU
 import buses
@@ -108,6 +109,7 @@ import tower_blocks as TB
 import front_de_seine as FD
 import pioneers as PN
 import warehouses as WH
+import barracks as BA
 import museums as MU
 import famous_cafes as FC
 import mansions as HM
@@ -783,7 +785,7 @@ def laid_bare(b, famous):
 
 def to_build():
     """(module, name) of every landmark."""
-    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, FD, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR) for k in m.PLACES)]
+    out = [(ND, "notre_dame"), *((m, k) for m in (CH, CW, PA, TW, MO) for k in m.PLACES), (LV, "louvre"), *((m, k) for m in (CE, ME, MS, MW, MN, VI, MR, FO, MC, ML, MT, SQ, TH, TR, MX, HM, MY, MZ, LQ, MU, HO, HV, HX, SI, CI, OS, WM, PH, KA, HR, TB, FD, PN, WH, FC, CC, MA, MF, CP, CX, CY, CZ, CU, CB, TE, GA, GR, GM, CQ, BR, WO, SP, MQ, FS, SB, SN, SX, SY, SZ, SC, SR, SG, ZR, BA) for k in m.PLACES)]
     twice = {k for _, k in out if sum(k == q for _, q in out) > 1}
     assert not twice, "two landmarks have the same name, and the second one would never be built: %s" % twice
     return out
@@ -1735,6 +1737,8 @@ def assemble(log):
     side_lanes.make(OUT, write, log, side_lanes.dropped(n, log))
     written()
     circles.make(OUT, write, log)
+    written()
+    across.make(OUT, write, log)
     written()
     walks.make(OUT, write, log)
     written()

@@ -1,0 +1,317 @@
+"""Draws what one reads in the stations and the trains of the métro, in a few seconds:
+
+    tools/paris/.venv/Scripts/python tools/station_signs.py
+
+- assets/trains/station_signs.png: one picture with the enamel plates of all stations of line 6, the directions, SORTIE and the like, the plan of the line above the doors of a
+  train, and the posters on the platforms.
+- scripts/rail/station_signs.gd: where each of them lies in it, and how wide it is for its height. Never edit that file.
+
+The plates follow photos (research folder, Metro/Stations of line 6): white capitals on dark blue enamel with a white line around, a second name in smaller letters below. The posters
+are drawn here, in the manner of the time, for things that one saw in the métro in 1984: the campaign for the ticket (1981), Dubonnet, Perrier ("c'est fou"), the TGV ("gagnez du temps
+sur le temps"), Loto, the electronic directory of the PTT, the motor show of October 1984, and Kandinsky at the Centre Pompidou (from 1 November 1984). Nothing is cut from a picture.
+After a change, import the picture.
+"""
+import math
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+FONTS = ROOT / "assets" / "fonts"
+SIZE = 2048
+SHARP = 2                     # drawn so many times larger
+GAP = 6                       # between two of them, or the smaller copies of the picture run into each other
+
+BLUE = (17, 36, 98)
+WHITE = (236, 236, 228)
+RED = (196, 28, 34)
+YELLOW = (247, 214, 74)
+
+BOLD = "BarlowSemiCondensed-SemiBold.ttf"
+MEDIUM = "BarlowSemiCondensed-Medium.ttf"
+FJALLA = "FjallaOne-Regular.ttf"
+
+# As the plates of 1984 have them: the name, and a second one below.
+STATIONS = {
+    "Charles de Gaulle-Étoile": ("CHARLES DE GAULLE", "ÉTOILE"), "Kléber": ("KLÉBER", ""), "Boissière": ("BOISSIÈRE", ""), "Trocadéro": ("TROCADÉRO", ""), "Passy": ("PASSY", ""),
+    "Bir-Hakeim": ("BIR-HAKEIM", "GRENELLE"), "Dupleix": ("DUPLEIX", ""), "La Motte-Picquet-Grenelle": ("LA MOTTE-PICQUET", "GRENELLE"), "Cambronne": ("CAMBRONNE", ""),
+    "Sèvres-Lecourbe": ("SÈVRES-LECOURBE", ""), "Pasteur": ("PASTEUR", ""), "Montparnasse-Bienvenüe": ("MONTPARNASSE", "BIENVENÜE"), "Edgar Quinet": ("EDGAR QUINET", ""),
+    "Raspail": ("RASPAIL", ""), "Denfert-Rochereau": ("DENFERT-ROCHEREAU", ""), "Saint-Jacques": ("SAINT-JACQUES", ""), "Glacière": ("GLACIÈRE", ""), "Corvisart": ("CORVISART", ""),
+    "Place d'Italie": ("PLACE D’ITALIE", ""), "Nationale": ("NATIONALE", ""), "Chevaleret": ("CHEVALERET", ""), "Quai de la Gare": ("QUAI DE LA GARE", ""), "Bercy": ("BERCY", ""),
+    "Dugommier": ("DUGOMMIER", ""), "Daumesnil": ("DAUMESNIL", "FÉLIX ÉBOUÉ"), "Bel-Air": ("BEL-AIR", ""), "Picpus": ("PICPUS", "COURTELINE"), "Nation": ("NATION", ""),
+}
+# What one changes to there, on the plan above the doors.
+CHANGES = {"Charles de Gaulle-Étoile": "1 2 RER", "Trocadéro": "9", "La Motte-Picquet-Grenelle": "8 10", "Pasteur": "12", "Montparnasse-Bienvenüe": "4 12 13", "Raspail": "4",
+           "Denfert-Rochereau": "4 RER", "Place d'Italie": "5 7", "Bercy": "", "Daumesnil": "8", "Nation": "1 2 9 RER"}
+
+
+def font(name, size):
+    return ImageFont.truetype(str(FONTS / name), int(round(size * SHARP)))
+
+
+class Cell:
+    """A piece of the picture, drawn in its own pixels (from its upper left corner)."""
+
+    def __init__(self, w, h, ground):
+        self.w, self.h = w, h
+        self.image = Image.new("RGB", (w * SHARP, h * SHARP), ground)
+        self.pen = ImageDraw.Draw(self.image)
+
+    def box(self, x0, y0, x1, y1, fill):
+        self.pen.rectangle([x0 * SHARP, y0 * SHARP, x1 * SHARP - 1, y1 * SHARP - 1], fill=fill)
+
+    def disc(self, x, y, r, fill, line=None, width=1):
+        self.pen.ellipse([(x - r) * SHARP, (y - r) * SHARP, (x + r) * SHARP, (y + r) * SHARP], fill=fill, outline=line, width=int(width * SHARP))
+
+    def shape(self, points, fill):
+        self.pen.polygon([(x * SHARP, y * SHARP) for x, y in points], fill=fill)
+
+    def line(self, points, fill, width):
+        self.pen.line([(x * SHARP, y * SHARP) for x, y in points], fill=fill, width=int(round(width * SHARP)), joint="curve")
+
+    def rim(self, inset, width, fill):
+        k = SHARP
+        self.pen.rectangle([inset * k, inset * k, (self.w - inset) * k - 1, (self.h - inset) * k - 1], outline=fill, width=int(width * k))
+
+    def text(self, x, y, words, size, fill, name=BOLD, room=None, anchor="mm", spread=0.0):
+        """Shrinks until it fits into `room`. spread: more space between the letters, in parts of the size."""
+        while True:
+            f = font(name, size)
+            wide = sum(f.getlength(c) for c in words) / SHARP + spread * size * (len(words) - 1) if spread else f.getlength(words) / SHARP
+            if room is None or wide <= room:
+                break
+            size *= .97
+        if not spread:
+            self.pen.text((x * SHARP, y * SHARP), words, font=f, fill=fill, anchor=anchor)
+            return wide
+        at = x - (wide / 2 if anchor[0] == "m" else 0)
+        for c in words:
+            self.pen.text((at * SHARP, y * SHARP), c, font=f, fill=fill, anchor="l" + anchor[1])
+            at += f.getlength(c) / SHARP + spread * size
+        return wide
+
+    def turned(self, x, y, words, size, fill, angle, name=BOLD):
+        f = font(name, size)
+        l, t, r, b = f.getbbox(words)
+        mask = Image.new("L", (r - l + 8, b - t + 8), 0)
+        ImageDraw.Draw(mask).text((4 - l, 4 - t), words, font=f, fill=255)
+        mask = mask.rotate(angle, expand=True, resample=Image.BICUBIC)
+        self.image.paste(Image.new("RGB", mask.size, fill), (int(x * SHARP - mask.width / 2), int(y * SHARP - mask.height / 2)), mask)
+
+
+def plate(name, second, w=504, h=92):
+    c = Cell(w, h, BLUE)
+    c.rim(5, 3, WHITE)
+    if second:
+        c.text(w / 2, h * .37, name, 50, WHITE, BOLD, w - 40, spread=.03)
+        c.text(w / 2, h * .76, second, 25, WHITE, BOLD, w - 60, spread=.05)
+    else:
+        c.text(w / 2, h * .5, name, 64, WHITE, BOLD, w - 40, spread=.03)
+    return c
+
+
+def small(words, ground=BLUE, ink=WHITE, w=248, h=60, size=40):
+    c = Cell(w, h, ground)
+    c.rim(4, 2, ink)
+    c.text(w / 2, h * .5, words, size, ink, BOLD, w - 26, spread=.04)
+    return c
+
+
+def direction(words, w=504, h=92):
+    c = Cell(w, h, WHITE)
+    c.box(0, h - 12, w, h, (72, 142, 96))
+    c.disc(40, 40, 27, WHITE, (40, 42, 48), 3)
+    c.text(40, 40, "M", 34, (40, 42, 48))
+    c.disc(102, 40, 27, (110, 186, 130))
+    c.text(102, 40, "6", 40, (20, 24, 28))
+    c.text(146, 24, "DIRECTION", 17, (40, 42, 48), MEDIUM, anchor="lm")
+    c.text(146, 53, words, 42, (22, 36, 92), BOLD, w - 160, anchor="lm")
+    return c
+
+
+def front(words, w=1016, h=92):
+    """The long enamel above the entrance."""
+    c = Cell(w, h, (226, 216, 160))
+    c.rim(5, 4, (28, 84, 58))
+    c.text(w / 2, h * .5, words, 62, (28, 84, 58), FJALLA, w - 60, spread=.14)
+    return c
+
+
+def plan(w=2036, h=128):
+    """The line as one reads it above the doors."""
+    c = Cell(w, h, (238, 238, 230))
+    names = list(STATIONS)
+    x = [40 + (w - 110) * i / (len(names) - 1) for i in range(len(names))]
+    c.line([(x[0], 100), (x[-1], 100)], (110, 186, 130), 9)
+    for i, name in enumerate(names):
+        change = name in CHANGES and CHANGES[name] != ""
+        c.disc(x[i], 100, 8 if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
+        f = font(BOLD if i in (0, len(names) - 1) else MEDIUM, 14.5)
+        short = name.replace("Charles de Gaulle-", "Ch. de Gaulle-").replace("Montparnasse-", "Montparn.-").replace("La Motte-Picquet-", "La Motte-P.-").replace("'", "’")
+        l, t, r, b = f.getbbox(short)
+        mask = Image.new("L", (r - l + 6, b - t + 6), 0)
+        ImageDraw.Draw(mask).text((3 - l, 3 - t), short, font=f, fill=255)
+        mask = mask.rotate(31, expand=True, resample=Image.BICUBIC)
+        c.image.paste(Image.new("RGB", mask.size, (24, 28, 36)), (int((x[i] + 1) * SHARP), int(90 * SHARP - mask.height)), mask)
+        if change:
+            c.text(x[i], 118, CHANGES[name], 12.5, (24, 28, 36), BOLD)
+    return c
+
+
+# --- Posters: 504 x 370, on the wall 3.0 x 2.2 m ---
+
+def ticket_chic(w=504, h=370):
+    c = Cell(w, h, (30, 30, 34))
+    c.shape([(70, 150), (400, 92), (432, 262), (102, 320)], YELLOW)
+    c.shape([(74, 196), (404, 138), (411, 172), (81, 230)], (92, 48, 32))
+    c.turned(330, 226, "2", 78, (92, 50, 78), 10, FJALLA)
+    c.turned(196, 252, "RATP", 40, (92, 50, 78), 10)
+    c.text(w / 2, 44, "TICKET CHIC", 62, (240, 90, 140), FJALLA, 460, spread=.05)
+    c.text(w / 2, 342, "TICKET CHOC", 50, (90, 200, 220), FJALLA, 460, spread=.05)
+    return c
+
+
+def dubonnet(w=504, h=370):
+    c = Cell(w, h, (196, 34, 30))
+    for i, (word, ground) in enumerate((("DUBO", (26, 52, 118)), ("DUBON", (22, 90, 84)), ("DUBONNET", (24, 26, 34)))):
+        y = 26 + i * 108
+        c.box(26, y, 478, y + 96, ground)
+        c.text(252, y + 48, word, 82, (248, 232, 190), FJALLA, 420, spread=.06)
+    return c
+
+
+def kandinsky(w=504, h=370):
+    c = Cell(w, h, (236, 230, 214))
+    c.disc(150, 150, 92, (24, 30, 70))
+    c.disc(150, 150, 66, (206, 52, 40))
+    c.disc(140, 142, 34, (240, 190, 60))
+    c.shape([(230, 40), (318, 252), (196, 236)], (70, 132, 170))
+    c.shape([(282, 96), (318, 90), (272, 262), (232, 262)], (238, 150, 60))
+    c.line([(30, 262), (330, 26)], (20, 20, 24), 6)
+    c.line([(62, 40), (336, 214)], (20, 20, 24), 3)
+    c.line([(210, 270), (350, 150), (330, 276)], (20, 20, 24), 3)
+    for x, y, r, tint in ((60, 60, 14, (70, 132, 170)), (300, 40, 20, (206, 52, 40)), (330, 250, 12, (24, 30, 70)), (60, 250, 18, (86, 140, 80))):
+        c.disc(x, y, r, tint)
+    c.text(28, 322, "KANDINSKY", 62, (20, 20, 24), FJALLA, 300, "lm")
+    c.text(478, 60, "Centre", 26, (20, 20, 24), BOLD, anchor="rm")
+    c.text(478, 88, "Georges Pompidou", 24, (20, 20, 24), BOLD, 142, anchor="rm")
+    c.text(478, 310, "1er novembre 1984", 21, (20, 20, 24), BOLD, anchor="rm")
+    c.text(478, 336, "28 janvier 1985", 21, (20, 20, 24), BOLD, anchor="rm")
+    return c
+
+
+def perrier(w=504, h=370):
+    c = Cell(w, h, (20, 108, 62))
+    for i in range(60):
+        a = i * 2.399
+        r = 14 * math.sqrt(i + 1)
+        c.disc(140 + r * math.cos(a) * .8, 200 - r * math.sin(a), 3 + (i * 7) % 9, (66, 160, 104))
+    c.shape([(120, 60), (160, 60), (164, 130), (196, 200), (200, 340), (80, 340), (84, 200), (116, 130)], (12, 72, 40))
+    c.box(114, 44, 166, 66, (232, 226, 190))
+    c.box(82, 214, 198, 288, (240, 232, 170))
+    c.text(140, 251, "Perrier", 32, (20, 90, 50), FJALLA, 104)
+    c.text(350, 130, "PERRIER", 66, (246, 240, 200), FJALLA, 250, spread=.02)
+    c.text(350, 212, "c’est fou !", 58, YELLOW, BOLD, 250)
+    return c
+
+
+def tgv(w=504, h=370):
+    c = Cell(w, h, (240, 122, 40))
+    for i in range(9):
+        c.box(0, 96 + i * 15, w, 96 + i * 15 + 1 + i, (250, 176, 96))
+    c.shape([(20, 236), (120, 176), (190, 150), (504, 144), (504, 262), (40, 262)], (222, 74, 26))
+    c.shape([(150, 172), (196, 158), (232, 158), (222, 190), (132, 192)], (26, 28, 34))
+    c.shape([(20, 236), (504, 214), (504, 232), (28, 248)], (236, 236, 230))
+    for x in range(262, 500, 50):
+        c.box(x, 166, x + 34, 188, (26, 28, 34))
+    c.box(0, 262, w, 272, (60, 54, 50))
+    c.text(28, 50, "Gagnez du temps sur le temps.", 37, WHITE, BOLD, 450, "lm")
+    c.text(28, 318, "TGV", 74, WHITE, FJALLA, anchor="lm", spread=.04)
+    c.text(478, 320, "SNCF", 50, WHITE, FJALLA, anchor="rm")
+    return c
+
+
+def loto(w=504, h=370):
+    c = Cell(w, h, (236, 236, 228))
+    for i, n in enumerate((7, 13, 22, 31, 38, 45)):
+        x, y = 66 + (i % 6) * 75, 92 + 34 * math.sin(i * 1.3)
+        c.disc(x, y, 36, (RED, (30, 80, 160), YELLOW, (40, 140, 80), (230, 120, 40), (130, 50, 130))[i])
+        c.disc(x - 3, y - 3, 23, WHITE)
+        c.text(x - 3, y - 3, str(n), 30, (24, 24, 30))
+    c.text(w / 2, 212, "LOTO", 104, RED, FJALLA, spread=.06)
+    c.text(w / 2, 296, "C’est facile, c’est pas cher,", 34, (24, 24, 30), BOLD, 450)
+    c.text(w / 2, 334, "et ça peut rapporter gros !", 34, (24, 24, 30), BOLD, 450)
+    return c
+
+
+def minitel(w=504, h=370):
+    c = Cell(w, h, (24, 46, 92))
+    c.shape([(60, 80), (270, 80), (286, 268), (44, 268)], (166, 140, 112))
+    c.box(80, 98, 250, 226, (18, 20, 20))
+    for i, words in enumerate(("ANNUAIRE", "ÉLECTRONIQUE", "", "nom: DUPONT", "ville: PARIS")):
+        c.text(92, 116 + i * 22, words, 19, (210, 216, 210), MEDIUM, anchor="lm")
+    c.shape([(44, 268), (286, 268), (304, 306), (26, 306)], (140, 116, 92))
+    c.text(396, 104, "Minitel", 54, WHITE, BOLD, 180)
+    c.text(396, 164, "Composez", 27, WHITE, MEDIUM)
+    c.text(396, 206, "le 11", 62, YELLOW, FJALLA)
+    c.text(396, 262, "L’annuaire chez vous.", 23, WHITE, MEDIUM, 190)
+    c.box(0, 326, w, 370, YELLOW)
+    c.text(w / 2, 348, "PTT TÉLÉCOMMUNICATIONS", 30, (24, 46, 92), BOLD, 460, spread=.04)
+    return c
+
+
+def mondial(w=504, h=370):
+    c = Cell(w, h, (214, 214, 208))
+    c.box(0, 0, w, 176, (28, 60, 130))
+    c.shape([(40, 196), (74, 150), (150, 136), (206, 96), (330, 96), (392, 142), (460, 156), (470, 206), (40, 212)], (206, 40, 36))
+    c.shape([(166, 138), (212, 106), (258, 106), (258, 140)], (36, 40, 48))
+    c.shape([(270, 106), (326, 106), (374, 142), (270, 140)], (36, 40, 48))
+    for x in (132, 382):
+        c.disc(x, 206, 35, (26, 26, 30))
+        c.disc(x, 206, 19, (186, 188, 190))
+    c.text(w / 2, 40, "MONDIAL DE L’AUTOMOBILE", 45, WHITE, FJALLA, 460, spread=.02)
+    c.text(w / 2, 280, "PARIS  4-14 OCTOBRE 1984", 40, (24, 24, 30), FJALLA, 450, spread=.03)
+    c.text(w / 2, 332, "PORTE DE VERSAILLES", 30, (24, 24, 30), BOLD, 430, spread=.06)
+    return c
+
+
+POSTERS = [ticket_chic, dubonnet, kandinsky, perrier, tgv, loto, minitel, mondial]
+
+
+def main():
+    cells = {"poster_%d" % i: draw() for i, draw in enumerate(POSTERS)}
+    cells |= {name: plate(*words) for name, words in STATIONS.items()}
+    cells |= {"to Nation": direction("Nation"), "to Charles de Gaulle-Étoile": direction("Ch. de Gaulle-Étoile")}
+    cells |= {"METROPOLITAIN": front("METROPOLITAIN"), "plan": plan()}
+    cells |= {"SORTIE": small("SORTIE"), "ENTRÉE": small("ENTRÉE"), "GUICHET": small("GUICHET", (226, 216, 160), (28, 84, 58)),
+              "PASSAGE INTERDIT": small("PASSAGE INTERDIT", RED, WHITE), "ACCÈS AUX QUAIS": small("ACCÈS AUX QUAIS"),
+              "LIMITE": small("LIMITE DE VALIDITÉ DES BILLETS", (226, 226, 218), (30, 34, 60), 504, 60, 34)}
+    sheet = Image.new("RGB", (SIZE, SIZE), (90, 90, 90))
+    x = y = tall = 0
+    places = {}
+    for name, c in sorted(cells.items(), key=lambda q: (-q[1].h, -q[1].w)):
+        if x + c.w + GAP > SIZE:
+            x, y, tall = 0, y + tall, 0
+        if y + c.h + GAP > SIZE:
+            raise SystemExit("no room for " + name)
+        # Its edge goes on into the gap.
+        picture = c.image.resize((c.w, c.h), Image.LANCZOS)
+        sheet.paste(picture.resize((c.w + GAP, c.h + GAP)), (x, y))
+        sheet.paste(picture, (x + GAP // 2, y + GAP // 2))
+        places[name] = (x + GAP // 2, y + GAP // 2, c.w, c.h)
+        x += c.w + GAP
+        tall = max(tall, c.h + GAP)
+    out = ROOT / "assets" / "trains" / "station_signs.png"
+    sheet.save(out, optimize=True)
+    lines = ["class_name StationSigns", "## Where each sign lies in assets/trains/station_signs.png (0 to 1). Made by tools/station_signs.py: never edit it.", "",
+             "const POSTERS := %d" % len(POSTERS), "const AT := {"]
+    for name in cells:
+        px, py, w, h = places[name]
+        lines.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (name, px / SIZE, py / SIZE, w / SIZE, h / SIZE))
+    lines += ["}", ""]
+    (ROOT / "scripts" / "rail" / "station_signs.gd").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print("%d signs, %d of %d rows used, %.0f KB" % (len(cells), y + tall, SIZE, out.stat().st_size / 1e3))
+
+
+if __name__ == "__main__":
+    main()

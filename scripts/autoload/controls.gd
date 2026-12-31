@@ -26,6 +26,7 @@ func _ready() -> void:
 	_bind("fly", [KEY_V], [JOY_BUTTON_DPAD_UP], [])
 	# Both
 	_bind("interact", [KEY_F], [JOY_BUTTON_Y], [])
+	_bind("skip_ahead", [KEY_N], [JOY_BUTTON_DPAD_RIGHT], [])
 	_bind("look_left", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
 	_bind("look_right", [], [], [[JOY_AXIS_RIGHT_X, 1.0]])
 	_bind("look_up", [], [], [[JOY_AXIS_RIGHT_Y, -1.0]])

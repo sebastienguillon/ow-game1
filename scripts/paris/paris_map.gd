@@ -460,6 +460,7 @@ static func take_detail(key: Vector2i) -> Dictionary:
 ## Lamps up to `reach` from p: where their light comes from; w: how strong it is.
 func lamps_near(p: Vector3, reach: float) -> Array:
 	var out: Array = []
+	RailStation.lamps_near(rails, p, reach, out)
 	if _lamp_grid == null or _lamp_grid.cols == 0:
 		return out
 	var box := _lamp_grid.range_for(p.x, p.z, reach)

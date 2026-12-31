@@ -183,7 +183,7 @@ _flat = {}
 def marked(kind):
     """Marks what a function draws: 1 for emblems, 2 for lettering (UV.y in the game). In the version for 16 to 68 m emblems are simplified by themselves
     and lettering, too small to see from there, is left out (`VehicleFactory._simplify_body`). 6 is left out there too, but is no lettering: fine flutes that lie
-    over a smooth sheet of the same lamp. 7 is for panes: clear glass without the tint of the windows, for the cover of a headlamp."""
+    over a smooth sheet of the same lamp. 7 is for panes: clear glass without the tint of the windows, for the cover of a headlamp. 8 is a lamp in a housing that rises (popup.py) and stays dark at night."""
     def around(draw):
         @wraps(draw)
         def drawn(*args, **how):

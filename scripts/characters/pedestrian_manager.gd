@@ -750,26 +750,33 @@ func _try_spawn(at_start: bool) -> void:
 	_show_new(i)
 
 
-## Somebody with that look joins the crowd at `p`, off the footpaths: they run to `safe`, get over it, and walk to the nearest path.
+## What draws the crowd.
+func view() -> CrowdView:
+	return _view
+
+
+## Somebody with that look joins the crowd at `p`, off the footpaths: they run to `safe`, get over it, and walk to the nearest path. Or they walk there at once (`calm`), if it is no further than `calm` metres away.
 ## Returns their number, or -1. If the city is full, whoever is furthest away makes room.
-func join(p: Vector3, look: int, yaw: float, safe: Vector3) -> int:
-	if _free.is_empty():
-		var far := -1
-		var far_d := 0.0
-		for i in state.size():
-			if state[i] == WALKING and pos[i].distance_squared_to(focus) > far_d:
-				far_d = pos[i].distance_squared_to(focus)
-				far = i
-		if far < 0:
-			return -1
-		_remove(far)
-	var i := _free[_free.size() - 1]
+func join(p: Vector3, look: int, yaw: float, safe: Vector3, calm := 0.0) -> int:
+	var i := _room()
+	if i < 0:
+		return -1
 	var home := _find_path(i, safe)
-	if not home.is_finite():
+	if not home.is_finite() or (calm > 0.0 and Vector2(home.x - p.x, home.z - p.z).length() > calm):
 		return -1
 	_place_person(i, p)
 	_view.dress(i, look)
 	_home[i] = home
+	if calm > 0.0:
+		_aside[i] = 2
+		_go_home(i)
+		_show_new(i)
+		_yaw[i] = yaw
+		_face(i)
+		_write(i, walk_speed[i], 0.0)
+		_view.snap(i)
+		_view.welcome(i)
+		return i
 	_aside[i] = 1
 	var to := safe - p
 	to.y = 0.0
@@ -784,6 +791,21 @@ func join(p: Vector3, look: int, yaw: float, safe: Vector3) -> int:
 	_view.snap(i)
 	_view.welcome(i)
 	return i
+
+
+## A number for somebody new, or -1. If the city is full, whoever is furthest away makes room.
+func _room() -> int:
+	if _free.is_empty():
+		var far := -1
+		var far_d := 0.0
+		for i in state.size():
+			if state[i] == WALKING and pos[i].distance_squared_to(focus) > far_d:
+				far_d = pos[i].distance_squared_to(focus)
+				far = i
+		if far < 0:
+			return -1
+		_remove(far)
+	return _free[_free.size() - 1]
 
 
 ## Whether person `i` has a skeleton, and so is in the very next picture. The light copies wait for the next tick.

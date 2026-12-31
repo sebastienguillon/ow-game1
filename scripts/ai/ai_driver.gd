@@ -152,6 +152,7 @@ func take_wheel(v: Vehicle) -> void:
 		v.rear_view.reset_physics_interpolation()
 	v.brake_reverses = false
 	v.reset_inputs()
+	v.settle_lamps()
 	v.refresh_lights()
 
 

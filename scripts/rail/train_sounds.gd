@@ -15,6 +15,8 @@ const PULLS := -7.0                       ## The gears, against the tyres: when 
 const COASTS := -17.0                     ## and when it only rolls.
 const BEHIND := -9.0                      ## With a house in between (dB).
 const INSIDE := -0.45                     ## For each metre inside the tunnel (dB).
+const ABOARD := -5.0                      ## For whoever sits in it (dB),
+const LOUDER := 4.0                       ## and so much more between the walls of a tunnel.
 const SILENT := -80.0
 const AIR := 0.45                         ## After the train stands (s).
 const BUZZES := 2.9                       ## So long before the doors begin to close.
@@ -23,6 +25,8 @@ const SHUTS := 0.55                       ## After they begin to.
 var camera: Camera3D
 var ear_velocity := Vector3.ZERO
 var trains: Array[Trains.Train]
+var ridden: Trains.Train                  ## The one the player is in: it is heard in the tunnels too.
+var dark := 0.0                           ## 1 if that is in a tunnel.
 var voices: Array[Voice]
 var played: Array[String] = []            ## The latest single sounds, for the tests.
 
@@ -51,6 +55,8 @@ func open(ears: Camera3D) -> void:
 		v.roll = Sound.player_3d(self, Sound.file("metro_roll"), REACH, HEAR * 1.3)
 		v.gears = Sound.player_3d(self, Sound.file("metro_gears"), REACH, HEAR * 1.3)
 		v.single = Sound.player_3d(self, null, 5.0, 90.0)
+		for p: AudioStreamPlayer3D in [v.roll, v.gears, v.single]:
+			p.bus = Sound.TRAINS
 		voices.append(v)
 
 
@@ -75,7 +81,7 @@ func _choose() -> void:
 		var best: Trains.Train = null
 		var near := HEAR
 		for train in trains:
-			if train.piece < 0 or not train.in_service or train.distance > near:
+			if (train.piece < 0 or not train.in_service) and train != ridden or train.distance > near:
 				continue
 			var has := false
 			for v in voices:
@@ -106,7 +112,7 @@ func _choose() -> void:
 
 func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 	var train := v.train
-	var gone := train.piece < 0 or not train.in_service
+	var gone := (train.piece < 0 or not train.in_service) and train != ridden
 	v.level = move_toward(v.level, 1.0 if v.wanted and not gone else 0.0, delta * (4.0 if gone else 1.2))
 	if v.level <= 0.0:
 		if not v.wanted or gone:
@@ -120,7 +126,7 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 		return
 	var line := train.line
 	var off := line.track(train.direction)
-	var room := line.open_air[train.piece]
+	var room := line.open_air[train.piece] if train != ridden else Vector2(-INF, INF)
 	# The nearest place of the train, and of what is outside of the tunnel.
 	var middle := line.at(train.s, off)
 	var way := (line.at(train.s + 6.0, off) - line.at(train.s - 6.0, off)).normalized()
@@ -137,6 +143,8 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 	var speed := train.speed
 	var effort := absf(line.speed(train.direction, train.t + 0.4) - line.speed(train.direction, train.t - 0.4)) / 0.8
 	var common := linear_to_db(v.level) + BEHIND * v.shade + INSIDE * absf(s - out) + 10.0 * log(clampf(d, REACH, LINE) / REACH) / log(10.0)
+	if train == ridden:
+		common += ABOARD + LOUDER * dark
 	var bent := Sound.doppler(at, way * ahead * speed, ear, ear_velocity)
 	var fast := maxf(speed / REFERENCE, 0.001)
 	v.roll.position = at
@@ -153,11 +161,13 @@ func _stand(v: Voice, at: Vector3) -> void:
 	var train := v.train
 	var t := train.t
 	var station := train.line.next_station(train.direction, t)
-	if station >= 0:
+	if station >= 0 and absf(t - v.was) < 2.0:
 		var stop := train.line.stop(train.direction, station)
 		var closes := stop.y - Trains.CLOSES
 		if v.was < stop.x + AIR and t >= stop.x + AIR:
 			_single(v, at, "metro_air")
+		elif train.line.station_open[station] == 0:
+			pass                          # its doors stay shut
 		elif v.was < closes - BUZZES and t >= closes - BUZZES:
 			_single(v, at, "metro_buzzer")
 		elif v.was < closes + SHUTS and t >= closes + SHUTS:

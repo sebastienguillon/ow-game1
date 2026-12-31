@@ -1,5 +1,5 @@
 """Mid-engined flat-twelve coupe with strakes along its doors: a European car as it stood in Paris in October 1984, with one mirror high on its pillar and wheels with a single
-nut. Its lamps are closed. Run as in carkit.py.
+nut. Its lamps rise at night. Run as in carkit.py.
 
 Measured in ten photos whose cameras were solved together. What makes the shape: a low nose in one piece with its bumper; doors that sink in towards the rear behind five blades,
 to an opening for the radiators in the wing; a body that grows wider all the way to the rear wheels; two buttresses that run down from the roof to the tail beside a sunken window;
@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import badges
 from coachwork import *
 from grand_touring import cockpit, loft
+from popup import PopUp, panel
 
 AXLE, TRACK, RADIUS = 1.275, (.759, .830), .324
 FRONT, REAR = 2.304, -2.045
@@ -210,8 +211,6 @@ def bonnet(a, y):
     rise = mid - .009 * flat * min(a / k, 1) ** 2
     if a <= k:
         return rise
-    # The lids of the lamps rise a little towards the front and end in a soft step, which follows the bow of the nose.
-    rise += .0015 * smooth(1.93, 2.12, y) * (1 - smooth(2.158, 2.188, y))
     return z + (rise - z) * (1 - ((a - k) / (x - k)) ** (1.7 + .4 * smooth(2.0, 2.2, y)))
 
 
@@ -256,7 +255,7 @@ def columns(y):
 
 
 STATIONS = [REAR, -2.030, -2.015, -2.0, -1.985, -1.97, -1.95, -1.925, -1.90, -1.882, -1.870, -1.855, -1.840, -1.82, -1.80, *np.linspace(-1.76, -.92, 20), -.895, -.880, CUT - .008, CUT, CUT + .0015, CUT + .005, CUT + .011, -.845, -.81, -.77, -.72, *np.linspace(-.66, .18, 16),
-            *np.linspace(1.18, 1.26, 5), 1.275, 1.295, 1.32, 1.35, *np.linspace(1.40, 2.10, 17), 2.13, 2.155, 2.165, 2.173, 2.181, 2.190, 2.205, 2.225, 2.24, 2.25, 2.262, 2.2725, 2.281, 2.287, 2.292, 2.296, 2.299, 2.301, FRONT]
+            *np.linspace(1.18, 1.26, 5), 1.275, 1.295, 1.32, 1.35, *np.linspace(1.40, 2.10, 17), 2.13, 2.155, 2.180, 2.205, 2.225, 2.24, 2.25, 2.262, 2.2725, 2.281, 2.287, 2.292, 2.296, 2.299, 2.301, FRONT]
 COACH = Coach(STATIONS, LINES, top, corner, columns, ends, .00005, .003, screen=SCREEN)
 COACH.few = {"far": [0, .11, .55, 1], "tiny": [0, .12, 1]}
 COACH.cols = {None: ([.2, .4, .6, .78, .88, .93, .965, .985, 1], [.2, .4, .56, .70, .80, .88, .94, .975, 1]), "far": ([.6, .9, 1], [.5, .88, 1]), "tiny": 0}
@@ -353,6 +352,8 @@ def ironed(hull, at, reach, times=8):
 def shell(parts, panes):
     hull = ironed(COACH.hull(), Vector((.704, 2.206, .486)), .058)
     skin = Skin(hull)
+    whole = hull.copy()
+    whole.data = hull.data.copy()
     # Second colours on the pressing itself: the frame of the side windows, the strips on the buttresses, and all that lies under the tail.
     edge = [(y, EDGE_LINE(y) - .003 - .008 * smooth(.18, .30, y) * (1 - smooth(.50, .66, y))) for y in np.linspace(-.70, .73, 30)]
     black = FRAME + edge
@@ -369,6 +370,7 @@ def shell(parts, panes):
     cuts.append(prism([(-2.3, .5835), (-1.919, .5835), (-1.919, .3740), (-2.3, .3740)], "x", -1.1, 1.1, TIRE))
     cuts += openings()
     cuts.append(pocket(skin, FROM_TOP, rounded(VENT, .006), .020, TIRE, .06))
+    cuts += both([lamps(parts, whole, skin)])
     cuts += both([pocket(skin, SIDE_R, DOOR, lambda p: hollow(p[0]), PAINT, .04, .04), pocket(skin, SIDE_R, rounded(INTAKE, .004, 1), lambda p: hollow(p[0]), PAINT, .03, .04), pocket(skin, SIDE_R, rounded(INTAKE_DEEP, .004, 1), .20, PAINT, .06, .04)])
     # The narrow inner faces of the two lips and the upright end of the roof have no say in the shading beside them, or it smears.
     carve(hull, cuts, under=-.95, crisp="round", but=lambda c, n: c.y > 1.60 and (n.z < -.06 and .432 < c.z < .447 + .06 * max(1.95 - c.y, 0) or n.z > .06 and .3135 < c.z < .358) or n.y < -.7 and -.90 < c.y < -.85 and .90 < c.z < 1.095)
@@ -404,16 +406,100 @@ def shell(parts, panes):
     return skin
 
 
+def stretched(p):
+    """Where a point of the body as it is drawn here lies on the car: the nose is 2 cm longer than the lines above have it (they were read before the photos from the side had points on the far side of the car)."""
+    return Vector((p.x, p.y + .026 * (max(p.y - 1.64, 0) / .664) ** .9, p.z + .0035 * smooth(1.55, 1.90, p.y)))
+
+
+def unstretched(p):
+    """The other way round."""
+    y = p.y
+    for _ in range(30):
+        y = p.y - .026 * (max(y - 1.64, 0) / .664) ** .9
+    return Vector((p.x, y, p.z - .0035 * smooth(1.55, 1.90, y)))
+
+
+def lowered(y):
+    """How far the body comes down at y onto wheels whose hubs are at the same height in front and at the rear. With --flat its height stays as measured, to be laid over the photos."""
+    return 0 if "--flat" in ARGS else RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (y + AXLE) / (2 * AXLE)
+
+
 def settled(*objs):
-    """The last word on a finished body: the nose is 2 cm longer than the lines above have it (they were read before the photos from the side had points on the far side of the car),
-    and it is lowered onto wheels whose hubs are at the same height in front and at the rear. With --flat its height stays as measured, to be laid over the photos."""
+    """The last word on a finished body."""
     for o in objs:
         for v in o.data.vertices:
-            v.co.z += .0035 * smooth(1.55, 1.90, v.co.y)
-            v.co.y += .026 * (max(v.co.y - 1.64, 0) / .664) ** .9
-            if "--flat" not in ARGS:
-                v.co.z += RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (v.co.y + AXLE) / (2 * AXLE)
+            v.co = stretched(v.co)
+            v.co.z += lowered(v.co.y)
     return objs
+
+
+# --- The lamps that rise ---------------------------------------------------------------------------
+# Measured in two photos of cars with their lamps up, from above and from low down in front, whose cameras are solved from the grilles, the lamps and the vent. All of it as it stands there, raised, and in the axes of the finished car.
+HINGE = (1.961, .604, 52.9)
+LID_REAR = [(.381, 1.941), (.7175, 1.890)]                 # the joint behind the lid, as the lines above have it
+LID_FOOT = [(.384, 2.186), (.435, 2.184), (.501, 2.177), (.568, 2.167), (.636, 2.154), (.706, 2.132)]      # where its front edge comes down on the shelf: it follows the bow of the nose
+SHELF = [(.374, 2.170), (.470, 2.160), (.590, 2.138), (.660, 2.120), (.708, 2.094)]        # the painted shelf before the lamps begins under the closed lid
+FACE = ((.3885, 2.142), (.7075, 2.107))                    # the plate around the lamps, from above, at the height of their middle
+LEANING = math.radians(5)                                  # it leans back a little; the lamps look straight ahead
+EYES = ((.631, .637, True), (.473, .634, False))           # the dipped lamp is the outer one, the main beam stays dark in town
+UP = []
+
+
+def lamps(parts, whole, skin):
+    """Lids, housings and lamps, and the painted shelf in front of the lids. Returns the solid that makes room for them."""
+    up = PopUp(*HINGE, skin, stretched, unstretched)
+    UP[:] = [up]
+    side = Curve(*[(y, x) for y, x, z in FOOT if y > 1.0])        # the joint beside the wing
+    rear = lambda x: float(np.interp(x, *zip(*LID_REAR)))
+    foot, shelf = (Curve(*[(x, unstretched(Vector((x, y, 0))).y) for x, y in line_]) for line_ in (LID_FOOT, SHELF))
+    nose_ = lambda x: 2.2545 - NOSE(x)
+    # The opening reaches as far as the joint of the nose, for the shelf is a sheet of its own, a little lower than the bonnet beside it.
+    outer = [(side(y) - .0012, y) for y in np.linspace(1.888, 2.122, 9)]
+    cut_ = up.well([(.3785, rear(.381) - .0024), *[(x, rear(x) - .0024) for x in (.50, .61)], *outer, *[(x, nose_(x) - .001) for x in (.700, .688, .67, .64, .60, .54, .46)], (.3735, nose_(.374) - .001)])
+    k = [.0, .04, .13, .25, .37, .50, .63, .75, .87, .96, 1.0]
+    line = lambda y, x0, x1: [(x0 + (x1 - x0) * t, y(x0 + (x1 - x0) * t)) for t in k]
+    first = line(lambda x: rear(x) + .0026, .3838, side(1.893) - .0045)
+    last = line(foot, .3797, side(2.112) - .0045)
+    # The lid lies level with the bonnet and ends in a fold that comes down onto the shelf.
+    fold = Curve((0, 0), (.5, .0006), (.80, .0020), (.862, .0018), (.886, .0009), (.910, -.0010), (1, -.0052))
+    right = up.lid(whole, first, last, 6, lambda x, y, t: fold(t), (.862, .886, .910), lambda t: .009 if t < .95 else .0015, "round")
+    ahead = line(lambda x: nose_(x) - .0036, .3765, .7030)
+    drop = lambda x, y: -.0088 + .0070 * smooth(foot(x) - .004, nose_(x) - .008, y)
+    right += panel(up, whole, line(shelf, .3775, .7040), ahead, 6, lambda x, y, t: drop(x, y))[0]
+    # The housing, in the colour of the car.
+    (x0, y0), (x1, y1) = FACE
+    r = .006
+    low = lambda x, y: skin_at(up, x, y) - .055
+    turn = lambda x, y, a0, a1: [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(a0, a1, 4)]
+    slope, middle = (y1 - y0) / (x1 - x0), max(z for x, z, lit in EYES)
+    lean = dict(lean=LEANING, middle=middle)
+    house = [up.cheek([*turn(x0 + r, y0 - r, math.pi / 2, math.pi), (x0, 1.985)], low, **lean), up.cheek([(x1, 1.965), *turn(x1 - r, y1 - r, 0, math.pi / 2)], low, **lean)]
+    house.append(up.front(x0 + r, x1 - r, y0, y1, lambda x: low(x, 2.12), [(x, z, .0745) for x, z, lit in EYES], lean=LEANING))
+    at_ = lambda x, z: y0 + slope * (x - x0) - math.tan(LEANING) * (z - middle)
+    for x, z, lit in EYES:
+        house += up.lamp((x, at_(x, z), z), .0625, lit, TRIM, .0040, rim=.0080, sunk=.0065, slope=slope, lean=LEANING)
+        # Two of the clips that hold the glass.
+        for a in (90, 0 if lit else 180):
+            u, v = math.cos(math.radians(a)) * .0735, math.sin(math.radians(a)) * .0735
+            house.append(box((x + u, at_(x + u, z + v) - .001, z + v), (.011, .010, .009), TRIM, .002, 1))
+    right += up.stow(up.under(house))
+    parts += both(right)
+    return cut_
+
+
+def turning_lamps():
+    """What the game must know to raise them, on the body as it stands on its wheels."""
+    y, z, degrees = HINGE
+    (x0, y0), (x1, y1) = FACE
+    x, height, _ = EYES[0]
+    ahead = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return y, z + lowered(y), degrees, (x, ahead, height + lowered(ahead))
+
+
+def skin_at(up, x, y):
+    """The height of the closed bonnet at a place of the finished car."""
+    q = unstretched(Vector((x, y, 0)))
+    return stretched(up.on(q.x, q.y)).z
 
 
 # --- The sides ---------------------------------------------------------------------------------
@@ -462,7 +548,6 @@ def sills(n=12):
 
 
 FRONT_JOINT = [(.797, .765), (.819, .741), (.836, .705), (.849, .652), (.853, .579), (.856, .471), (.855, .363), (.850, .229)]
-LIDS = [(.7175, 1.890), (.381, 1.941), (.374, 2.229)]      # the covers of the lamps, from above
 
 
 def details(parts, skin):
@@ -480,7 +565,6 @@ def details(parts, skin):
     nose = [(x, 2.2545 - NOSE(x)) for x in np.linspace(0, .708, 12)]
     corner_ = [(.7085, 2.13), (.7525, 2.10), (.777, 2.05), (.793, 2.0)]
     right.append(joint(FROM_TOP, [(x, y) for y, x, z in FOOT if 1.02 < y < 2.14], .006, step=.05))
-    right.append(joint(FROM_TOP, LIDS, .0045, step=.04))
     above = on(skin, FROM_TOP)
     crease = Curve(*[(y, x) for y, x, z in FOOT if y < -.60])
     right.append(tube([above(crease(y), y, .0006) for y in np.linspace(-.748, -2.030, 56)], .0032, TIRE, 4))
@@ -829,6 +913,7 @@ def traffic(level):
         right.append(across(front, x0, x1, z0, z1, m, .004, n))
     right.append(across(front, .441, .628, .330, .379, LAMP, .009, n))
     right += sills(5 if far else 3)
+    right += UP[0].light([(.385, 1.946), (.706, 1.896), (.702, 2.110), (.386, 2.158)], .50, 2.120, [(x, z, .064, lit) for x, z, lit in EYES], level)
     # The hump over the engine, and the only mirror.
     rows = [[Vector((s * x, y, z)) for s, x, z in ((-1, x0, z0), (-1, x1, z1), (1, x1, z1), (1, x0, z0))] for y, x1, z1, x0, z0 in (HUMP[0], HUMP[2], HUMP[4])]
     rows.append([Vector((s * .390, -1.545, .870)) for s in (-1, -.9, .9, 1)])
@@ -876,7 +961,7 @@ def least_light(p):
 
 
 def export(name):
-    run(Spec(name, AXLE, RADIUS, .250, TRACK, .2215, lambda p: True, lift=.020, disc=PLATE, bright=least_light, far_only=traffic, far_glass=False, extra=lambda: [wheel(True)]), build)
+    run(Spec(name, AXLE, RADIUS, .250, TRACK, .2215, lambda p: True, lift=.020, disc=PLATE, bright=least_light, far_only=traffic, far_glass=False, extra=lambda: [wheel(True)], popup=turning_lamps()), build)
 
 
 if __name__ == "__main__":

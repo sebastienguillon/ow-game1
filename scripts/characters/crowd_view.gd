@@ -14,6 +14,7 @@ const DISTANT := 52.0        ## People beyond this distance (m) are drawn with 4
 const SEATED_DEPTH := 0.14   ## Someone in a car is drawn down to this far below the hips (m).
 const FRAMES := 16
 const CLIPS := ["walk", "jog"]
+const STILL := [["sit", 0.0], ["chat", 0.3], ["chat", 0.7], ["idle", 0.0]]      ## Clip and moment of the poses for meshes that don't move.
 
 ## One of the models.
 class Model:
@@ -32,9 +33,24 @@ var _kind := PackedInt32Array()    ## Which of _models draws the person...
 var _dye := PackedInt32Array()     ## ...and in which of its colours.
 var _batch: Array[InstanceBatch] = []      ## What draws each person. Null for nobody, and for those with a skeleton.
 var _focus := Vector3.ZERO
+var _most := SKELETONS
+var _twin_of: CrowdView
 
 
 static var _light_indices := {}    ## who -> the triangles of a person far away, for CrowdView and CafeGuests.
+
+
+## Draws other people with the meshes and the skeletons of another view, at most `most` of them with one.
+static func twin(of: CrowdView, most: int) -> CrowdView:
+	var out := CrowdView.new()
+	out._twin_of = of
+	out._most = most
+	return out
+
+
+## The triangles of the version for people far away.
+static func light_triangles(who: String) -> PackedInt32Array:
+	return _light_indices[who]
 
 
 ## The version of a baked `mesh` for people far away: some of its triangles.
@@ -72,6 +88,17 @@ static func fewer_triangles(arrays: Array) -> PackedInt32Array:
 
 func _ready() -> void:
 	assert(CLIPS.size() == 2)      # see set_motion()
+	if _twin_of != null:
+		_cycle = _twin_of._cycle
+		for of in _twin_of._models:
+			var m := Model.new()
+			m.close = InstanceBatch.new(of.close.mm.mesh, String(of.close.node.name), true)
+			m.distant = InstanceBatch.new(of.distant.mm.mesh, String(of.distant.node.name), false)
+			m.idle = of.idle               # the same list
+			add_child(m.close.node)
+			add_child(m.distant.node)
+			_models.append(m)
+		return
 	for who: String in Person.PEOPLE:
 		MetroTicket.tell(_models.size(), Person.PEOPLE.size())
 		var m := Model.new()
@@ -123,6 +150,14 @@ static func bake(who: String, parent: Node, clips: Array, frames: int, sitting :
 		for f in frames:
 			anim.seek(length * f / frames, true)
 			poses.add()
+	# Those who sit are also needed without a texture, and standing (see Passengers).
+	var still: Array[CrowdPoses] = []
+	if sitting:
+		still = [poses.again(turn), poses.again(Transform3D(turn.basis, Vector3.ZERO))]
+		for q: Array in STILL:
+			anim.play(q[0], 0.0)
+			anim.seek(anim.get_animation(q[0]).length * q[1], true)
+			still[0 if q[0] in clips else 1].add()
 	scene.free()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/person_far.gdshader")
@@ -141,6 +176,7 @@ static func bake(who: String, parent: Node, clips: Array, frames: int, sitting :
 	mesh.surface_set_material(0, mat)
 	mesh.set_meta("lengths", lengths)
 	mesh.set_meta("hips", hips)
+	mesh.set_meta("still", still)
 	return mesh
 
 
@@ -271,6 +307,41 @@ func set_motion(i: int, speed: float, running: bool) -> void:
 		batch.set_custom(i, Color(_phase[i], rate, run, _dye[i]))
 
 
+## Person `i` stands, with both feet on the ground, until start_walking().
+func stand_still(i: int) -> void:
+	_phase[i] = Person.FEET_TOGETHER
+	set_motion(i, 0.0, false)
+
+
+## They set out from there.
+func start_walking(i: int, speed: float) -> void:
+	_phase[i] = fposmod(Person.FEET_TOGETHER - Time.get_ticks_msec() * 0.001 * speed / _cycle[_kind[i] * 2], 1.0)
+	set_motion(i, speed, false)
+
+
+## The skeleton of person `i`, or null.
+func person_of(i: int) -> Person:
+	return _near.get(i)
+
+
+## The free skeletons of a model.
+func idle_of(kind: int) -> Array[Person]:
+	return _models[kind].idle
+
+
+## Person `i`, who is new here, goes on with a skeleton that somebody else had...
+func adopt(i: int, p: Person) -> void:
+	_leave_batch(i)
+	_near[i] = p
+
+
+## ...or hands theirs over to somebody else, and is gone.
+func hand_over(i: int) -> Person:
+	var p: Person = _near[i]
+	_near.erase(i)
+	return p
+
+
 ## Fast path: updates position & heading in the MultiMesh buffer without touching custom data or allocating Transform3D.
 func show_flat(i: int, c: float, sn: float, sz: float, p: Vector3, speed: float, turned := true) -> void:
 	var batch := _batch[i]
@@ -328,6 +399,11 @@ func review(i: int, d: float) -> void:
 		_join_batch(i, xf, data)
 
 
+## So many skeletons at most, from the next choice on.
+func allow(most: int) -> void:
+	_most = mini(most, SKELETONS)
+
+
 ## Gives the skeletons to the nearest people. Only those updated every tick (`stride` 1) can be among them.
 func choose_near(state: PackedByteArray, pos: PackedVector3Array, stride: PackedInt32Array, focus: Vector3) -> void:
 	var ranked: Array = []
@@ -359,7 +435,7 @@ func _assign_near(ranked: Array, state: PackedByteArray, pos: PackedVector3Array
 	var want := {}
 	var used := PackedInt32Array()
 	used.resize(_models.size())
-	var left := SKELETONS
+	var left := _most
 	for i: int in _near:
 		if state[i] == PedestrianManager.DOWN:
 			used[_kind[i]] += 1
@@ -405,6 +481,10 @@ func _take(i: int, at: Vector3) -> bool:
 	p.visible = true
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	p.dress(_look[i])
+	if _rate[i] == 0.0:
+		p.start("idle", fmod(i * 0.6180339, 1.0))
+		p.reset_physics_interpolation()
+		return true
 	var cur_phase := fposmod(_phase[i] + Time.get_ticks_msec() * 0.001 * _rate[i], 1.0)
 	p.start("jog" if _run[i] == 1 else "walk", cur_phase)
 	p.reset_physics_interpolation()

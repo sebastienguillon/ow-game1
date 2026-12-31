@@ -219,7 +219,7 @@ static func open() -> ParisRoads:
 	r._link_grid = SpatialGrid.build(lcx, lcz, lids, CELL)
 	ParisPosters.clear_paths(r)
 	PhoneBooths.clear_paths(r)
-	PassyStation.clear_paths(r, RailBed.lines())
+	RailRoom.clear(r, RailBed.lines())
 	FilmRoute.clear_lane(r)
 	return r
 
@@ -421,6 +421,18 @@ func nearest_link(p: Vector3) -> int:
 				if d < best_d:
 					best_d = d
 					best = l
+	return best
+
+
+## The end of a footpath or crosswalk nearest to `p`, a number for `walk`, or -1 if there is none within `reach`.
+func walk_node(p: Vector3, reach: float) -> int:
+	var at := Vector2(p.x, p.z)
+	var best := -1
+	for l in links_near(p, 30.0):
+		for w: int in [links[l], links[l + 1]]:
+			if walk[w].distance_to(at) < reach:
+				reach = walk[w].distance_to(at)
+				best = w
 	return best
 
 

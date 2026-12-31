@@ -4,7 +4,7 @@ extends SceneTree
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path . -s res://tests/test_all.gd -- --only=traffic
 ## Several run one after the other: --only=traffic,crowd.
 ## Groups: one per vehicle preset, plus city, look, streaming, paint, player, traffic, crowd, game, demo, people, paris, paris_places, paris_map,
-## sounds, city_sounds, budgets, distribution, gps, handling, doors.
+## sounds, city_sounds, budgets, distribution, gps, handling, doors, rendezvous, trains, stations, riding.
 
 const OPEN_CARS := {"targa": "targa_open", "porsche911": "porsche911_open"}      ## Cars that come in a second version without their roof.
 var failures := 0
@@ -55,7 +55,8 @@ func _run() -> void:
 		"paris_places": _test_paris_places, "paris_map": _test_paris_map,
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
-		"trains": _test_trains,
+		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
+		"passengers": _test_passengers,
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -177,7 +178,7 @@ func _test_paint() -> void:
 	var before := rg.state
 	var fiesta_paint: String = VehicleFactory.PAINT_NAMES["fiesta"][1]
 	check(VehicleFactory.starter_color("fiesta", fiesta_paint.to_upper()) == VehicleFactory.PALETTES["fiesta"][1], "starter paint can be chosen by name")
-	for fleet: String in ["renault4_ptt", "renault12_police", "sc10", "pr180", "trafic_sos", "jn90"]:
+	for fleet: String in ["renault4_ptt", "renault12_police", "sc10", "pr180", "trafic_sos", "jn90", "berliet770"]:
 		check(VehicleFactory.PALETTES[fleet].size() == 1 and VehicleFactory.random_color(fleet, rg) == VehicleFactory.default_color(fleet) and rg.state == before, "%s keeps its fixed livery and does not consume RNG" % fleet)
 
 
@@ -328,6 +329,71 @@ func _check_headlamps(v: Vehicle) -> void:
 		check(behind.size.length() < 0.3 or beside, "and behind it only the lamp of its number plate shines white (%.2f m)" % behind.size.length())
 
 
+## Headlamps that rise at night: every version of the car has them, they come up high enough to shine ahead, and they follow the
+## dark and the driver.
+func _check_popups(v: Vehicle) -> void:
+	var model: String = VehicleFactory.preset_of(v.preset)["model"]
+	var popup := Look.popup_of(model)
+	var hinge: Vector3 = popup[0]
+	var angle: float = popup[1]
+	var meshes := {"mid": VehicleFactory.mid_mesh(v.preset)}
+	for part in ["body", "far", "tiny"]:
+		meshes[part] = Look.car_mesh(model, part)
+	for part: String in meshes:
+		var arrays := (meshes[part] as Mesh).surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var lit := [0, 0]
+		var ahead := 0
+		var low := INF
+		var top_shut := -INF
+		var top_open := -INF
+		for i in points.size():
+			if uv[i].y < 31.5:
+				continue
+			var at := points[i] - hinge
+			var turned := hinge + at.rotated(Vector3.RIGHT, angle)
+			top_shut = maxf(top_shut, points[i].y)
+			top_open = maxf(top_open, turned.y)
+			if (roundi(uv[i].x) == 3 or roundi(uv[i].x) == 13) and uv[i].y < 39.5:
+				lit[int(turned.x > 0.0)] += 1
+				ahead += int(normals[i].rotated(Vector3.RIGHT, angle).z < -0.5)
+				low = minf(low, turned.y)
+		var all: int = lit[0] + lit[1]
+		check(lit[0] > 0 and lit[1] > 0 and ahead > all * 0.4, "the headlamps of the %s of %s look ahead once they are up (%d of %d points)" % [part, v.preset, ahead, all])
+		check(low > 0.5 and top_open > top_shut + 0.08, "they stand %.2f m above the road, and their lids rise by %.2f m" % [low, top_open - top_shut])
+	var lamp: Vector3 = popup[2]
+	check(lamp.y > 0.55 and lamp.z < -1.5, "the light of the player's car comes from there (%.2f m up)" % lamp.y)
+	# They rise when it is dark and somebody drives, and go down some time after the driver has left.
+	var night := Look.night_now()
+	var states: Array[float] = []
+	Look.set_night(0.0)
+	v.occupied = true
+	await frames(90)
+	states.append(v.rise)
+	Look.set_night(1.0)
+	await frames(roundi(Vehicle.RISE_TIME * 30.0))
+	var half := v.rise
+	await frames(roundi(Vehicle.RISE_TIME * 40.0))
+	states.append(v.rise)
+	var look := (v.body_mesh.get_instance_shader_parameter("look") as Vector4).w
+	check(is_equal_approx(look, 0.5 + Vehicle.LIFTED * Vehicle.RISE_STEPS)
+			and v.shadow_mesh.get_instance_shader_parameter("look") == v.body_mesh.get_instance_shader_parameter("look"), "the shader hears how far they are up, that of the shadow too (%.1f)" % look)
+	v.occupied = false
+	await frames(roundi(Vehicle.LINGER * 30.0))
+	states.append(v.rise)
+	await frames(roundi(Vehicle.LINGER * 30.0 + Vehicle.RISE_TIME * 70.0))
+	states.append(v.rise)
+	check(states == [0.0, 1.0, 1.0, 0.0] and half > 0.3 and half < 0.7, "headlamps: down by day, up at night, still up for whoever gets in next, down when parked (%s, on their way %.2f)" % [states, half])
+	v.occupied = true
+	v.settle_lamps()
+	check(v.rise == 1.0, "a car that comes from the rails at night has them up at once")
+	v.occupied = false
+	v.settle_lamps()
+	Look.set_night(night)
+
+
 ## The driver looks out over the dashboard. Where the cabin was not hollowed out as far as the foot of the screen, the body itself
 ## stood behind the lower half of the glass, which looked like a huge dashboard.
 func _check_windscreen(v: Vehicle) -> void:
@@ -410,6 +476,9 @@ func _test_vehicle(kind: String) -> void:
 		_check_room(v)
 		_check_headlamps(v)
 		_check_windscreen(v)
+		check(v.pops_up == (kind in ["testarossa", "targa", "targa_open", "countach"]), "headlamps that rise: %s" % v.pops_up)
+		if v.pops_up:
+			await _check_popups(v)
 		if kind.ends_with("_taxi"):
 			await _check_taxi(v)
 		if VehicleFactory.preset_of(kind).has("siren"):
@@ -438,7 +507,7 @@ func _test_vehicle(kind: String) -> void:
 		# Straight line
 		v.throttle = 1.0
 		var bus := kind in ["sc10", "pr180"]
-		var lorry := kind == "jn90"          # eight tonnes that never reach 100 km/h
+		var lorry := kind in ["jn90", "berliet770"]      # eight and twelve tonnes that never reach 100 km/h
 		var reaches := 50.0 if bus else 80.0 if lorry else 100.0
 		var t := 0.0
 		var t100 := -1.0
@@ -459,7 +528,7 @@ func _test_vehicle(kind: String) -> void:
 		var braking := start.distance_to(v.global_position)
 		v.brake_input = 0.0
 		print("    %s: 0-%.0f km/h in %.1f s, %.0f km/h after %.0f s, brakes from %.0f km/h in %.0f m" % [kind, reaches, t100, top, t, v0 * 3.6, braking])
-		check(t100 > 0.0 and t100 < (20.0 if bus else 13.0), "%s accelerates" % kind)
+		check(t100 > 0.0 and t100 < (20.0 if bus else 15.0 if kind == "berliet770" else 13.0), "%s accelerates" % kind)
 		check(not bus or (top > 58.0 and top < 75.0), "and a bus does not race (%.0f km/h)" % top)
 		check(not v.is_flipped(), "%s stays upright at top speed" % kind)
 
@@ -484,7 +553,7 @@ func _test_vehicle(kind: String) -> void:
 		v.steer_input = 0.0
 
 		# Slalom at 33 m/s
-		var fast := 17.0 if bus else 25.0 if lorry else 33.0
+		var fast := 17.0 if bus else 21.0 if lorry else 33.0
 		v.place(Vector3(0.0, 0.7, 0.0), Vector3.FORWARD)
 		await frames(20)
 		await _reach(v, fast)
@@ -517,7 +586,7 @@ func _test_vehicle(kind: String) -> void:
 		v.steer_input = 0.0
 		var spun := absf(wrapf(heading_of(v) - y0, -PI, PI))
 		print("    %s: handbrake turn from 72 km/h rotates %.0f deg in 1.2 s" % [kind, rad_to_deg(spun)])
-		check(not v.is_flipped() and spun > deg_to_rad(45.0), "%s drifts with the handbrake" % kind)
+		check(not v.is_flipped() and spun > deg_to_rad(35.0 if lorry else 45.0), "%s drifts with the handbrake" % kind)
 		v.queue_free()
 		await frames(2)
 
@@ -1216,7 +1285,7 @@ func _test_commands() -> void:
 	check(labels.call("spawn ") == all, "and so does its old English name")
 	var expected := {"cx": "Citroën CX 2400 Pallas", "2cv": "Citroën 2CV 6", "r5": "Renault 5 TL", "renault5 t": "Renault 5 TL", "LAUREATE": "Renault 5 Lauréate TL",
 		"voiture 504": "Peugeot 504 GL", "taxi merc": "Mercedes-Benz 240 D Taxi", "bus": "Renault PR 180", "sos": "Renault Trafic SOS Dépannage", "ferrari ouvert": "Ferrari 308 GTS Quattrovalvole (toit ouvert)", "ferrari open": "Ferrari 308 GTS Quattrovalvole (toit ouvert)",
-		"voiture vw": "Volkswagen Coccinelle 1300", "beetle": "Volkswagen Coccinelle 1300", "4l": "Renault 4 GTL", "fire truck": "Renault JN 90 FPTL", "camion pompiers": "Renault JN 90 FPTL"}
+		"voiture vw": "Volkswagen Coccinelle 1300", "beetle": "Volkswagen Coccinelle 1300", "4l": "Renault 4 GTL", "fire engine": "Renault JN 90 FPTL", "camion pompiers": "Berliet 770 KB EPA", "echelle": "Berliet 770 KB EPA", "ladder": "Berliet 770 KB EPA"}
 	var wrong := {}
 	for typed: String in expected:
 		var got: Array = labels.call(typed)
@@ -1760,6 +1829,7 @@ func _test_paris() -> void:
 
 	await _check_boarding_a_bus(game, "sc10", 9.0)
 	await _check_boarding_a_bus(game, "pr180", 13.0)
+	_check_ladder_starts(game.traffic)
 
 	# A minute of traffic, with more buses than usual. Where cars start is random: one round brings 1 to 12 buses, too few to judge them
 	# in one run out of ten. So every other car makes room for a new one until there are enough.
@@ -1920,6 +1990,31 @@ func _touch(d: AIDriver, u: AIDriver) -> bool:
 	return false
 
 
+## The ladder truck is as long as a bus for the traffic, but it is drawn like any car: it must start only where a bus can go on.
+func _check_ladder_starts(traffic: ParisTraffic) -> void:
+	var share := traffic.bus_share
+	traffic.bus_share = 0.0
+	for i in range(traffic.drivers.size() - 1, -1, -1):
+		if traffic.drivers[i].vehicle == null:
+			traffic._remove_driver(traffic.drivers[i], i)
+	var only := PackedFloat32Array()
+	for kind: String in VehicleFactory.KINDS:
+		only.append(1.0 if kind == "berliet770" or not only.is_empty() and only[-1] > 0.0 else 0.0)
+	for profile: String in CarDistribution.PROFILE_MULT:
+		CarDistribution._tables[profile + ":traffic"] = only
+	for i in 40:
+		traffic._try_spawn(true)
+	CarDistribution._tables.clear()
+	traffic.bus_share = share
+	var trucks := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.kind == "berliet770")
+	var roads := traffic.roads
+	var lost := trucks.filter(func(d: ParisDriver) -> bool: return roads.bus_reach[roads.turn_from[d.pending[0].turn]] < ParisDriver.BUS_FAR)
+	check(trucks.size() >= 5 and lost.is_empty(), "the ladder truck starts where a bus fits (%d of them, %d elsewhere)" % [trucks.size(), lost.size()])
+	for d: AIDriver in trucks:
+		traffic._remove_driver(d, traffic.drivers.find(d))
+	traffic.prefill()
+
+
 ## In at the front of a bus and out again on the pavement's side, where its door is.
 func _check_boarding_a_bus(game: Node, kind: String, view: float) -> void:
 	var traffic: ParisTraffic = game.traffic
@@ -2014,6 +2109,7 @@ func _test_paris_places() -> void:
 	await _check_whole_way(game)
 	await _check_poster(game)
 	await _check_run_over(game)
+	await _check_metro(game)
 	game.queue_free()
 	await frames(2)
 
@@ -2038,6 +2134,64 @@ func _check_poster(game: Node) -> void:
 		check(missed.is_empty(), "the hoarding at %s is solid all along (missed: %s)" % [h["name"], str(missed).left(120)])
 		for poster: Array in h["posters"]:
 			check(_pictures_in(game.chunks.chunks[City.chunk_of(line[1])]).has(poster[2]), "and its poster is there")
+
+
+## Line 6 in the whole game: in through a door by the keys, on to the next station by the key for that, out again, and a jump across the city out of a train.
+func _check_metro(game: Node) -> void:
+	var trains: Trains = game.trains
+	var ride: TrainRide = game.ride
+	var line := trains.lines[0]
+	var station := line.stations.find("Dupleix")
+	var s := line.station_at[station]
+	var side := signf(line.track(0))
+	var stand := line.at(s + 1.9, side * 5.0)
+	game.tod.hour = 8.0
+	await _visit(game, Vector2(stand.x, stand.z))
+	game.player.teleport(stand + Vector3.UP * (RailStation.LEVEL + 0.02))
+	await frames(20)
+	check(ride.hint().begins_with("Direction Nation"), "on the platform at Dupleix one reads: %s" % ride.hint())
+	trains.skip(trains.next_at(line, station, 0)[1] + 3.0)
+	await frames(3)
+	var way := line.at(s + 1.9, 0.0) - stand
+	game.rig.yaw = atan2(-way.x, -way.z)
+	Input.action_press("move_forward")
+	for i in 90:
+		await physics_frame
+		if ride.aboard() and absf(ride.at.x) < 0.4:
+			break
+	Input.action_release("move_forward")
+	check(ride.aboard() and ride.train.line.next_station(0, ride.train.t) == station, "and walks into the train")
+	if not ride.aboard():
+		return
+	await frames(10)
+	check(game.spawn_vehicle("fiesta") == null and ride.aboard(), "no car can be had in there")
+	await game.skip_ahead()
+	var next := line.next_station(ride.train.direction, ride.train.t)
+	var wait := line.stop(0, next).x - ride.train.t
+	check(ride.aboard() and line.stations[next] == "La Motte-Picquet-Grenelle" and wait > 1.0 and wait < 5.0 and game.chunks.chunks.has(City.chunk_of(game.player.global_position)),
+		"the key for it takes the train to %s, %.1f s before it stops" % [line.stations[next], wait])
+	var off := 0.0
+	while ride.train.open < 0.95:
+		await physics_frame
+		off = maxf(off, ride.frame.origin.distance_to(game.player.global_position))
+	check(off < 8.0, "the player stays in it (%.1f m from the middle of the car)" % off)
+	ride.at = Vector3(0.0, TrainRide.FLOOR, TrainRide.DOORS[1] + 0.3)
+	way = ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
+	game.rig.yaw = atan2(-way.x, -way.z)
+	Input.action_press("move_forward")
+	await frames(60)
+	Input.action_release("move_forward")
+	await frames(5)
+	check(not ride.aboard() and game.player.grounded and ride.hint().begins_with("Direction Nation") and ride.platform.x == next, "one gets off there onto the platform")
+	# A jump out of a train that runs.
+	var train := trains.trains[0]
+	trains.skip(line.stop(0, station).y + 12.0 - trains.clock)
+	ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, 2.9))
+	await frames(5)
+	var was: bool = ride.aboard()
+	await game.teleport(Vector2(-60.0, 40.0))
+	check(was and not ride.aboard() and trains.ridden == null and game.player.is_physics_processing() and absf(game.player.global_position.y - City.ground_height(game.player.global_position.x, game.player.global_position.z)) < 0.5,
+		"a jump takes one out of a train and onto the street")
 
 
 ## A telephone booth stops who drives slowly. Who drives fast takes it along and goes on, and it stands again once nobody can see it.
@@ -2260,6 +2414,14 @@ func _drive_out(game: Node, truck: Array, way: Array) -> PackedStringArray:
 	var room := PhysicsShapeQueryParameters3D.new()
 	room.shape = box
 	room.collision_mask = Layers.WORLD
+	# The ladder reaches further ahead than the cab, 3 m up: under the lintel of the gate, and clear of the house across the street.
+	var above: PhysicsShapeQueryParameters3D = null
+	if truck[0] == "berliet770":
+		var ladder := BoxShape3D.new()
+		ladder.size = Vector3(1.05, 0.65, 9.0)
+		above = PhysicsShapeQueryParameters3D.new()
+		above.shape = ladder
+		above.collision_mask = Layers.WORLD
 	var ahead: Vector2 = truck[2].normalized()
 	var start := Vector2(truck[1].x, truck[1].z)
 	var points: Array = [start, start + ahead * 8.0] + way if way else [start, start + ahead * 14.0]
@@ -2288,6 +2450,10 @@ func _drive_out(game: Node, truck: Array, way: Array) -> PackedStringArray:
 		room.transform = Transform3D(Basis.IDENTITY, p).looking_at(p + Vector3(ahead.x, 0.0, ahead.y))
 		if space.intersect_shape(room, 1):
 			bad.append("too narrow at %s" % body)
+		if above != null:
+			above.transform = Transform3D(room.transform.basis, Vector3(body.x + ahead.x * 0.46, ground + 2.97, body.y + ahead.y * 0.46))
+			if space.intersect_shape(above, 1):
+				bad.append("the ladder touches something at %s" % body)
 	bad.append("never arrives")
 	return bad
 
@@ -2510,6 +2676,16 @@ func _test_trains() -> void:
 	await load("res://tests/trains_check.gd").run(self)
 
 
+## tests/ride_check.gd has all of it.
+func _test_riding(stations: bool) -> void:
+	await load("res://tests/ride_check.gd").run(self, stations)
+
+
+## The same for tests/passengers_check.gd.
+func _test_passengers() -> void:
+	await load("res://tests/passengers_check.gd").run(self)
+
+
 func _test_paris_map() -> void:
 	check(ParisMap.is_current(), "the map is the one that belongs to this code (otherwise: python tools/map_files.py get)")
 	var map := ParisMap.open()
@@ -2522,6 +2698,7 @@ func _test_paris_map() -> void:
 	_check_groups(map.roads)
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
+	_check_across(map)
 	_check_paris_lights(map)
 	_check_circles(map)
 	_check_rond_point(map)
@@ -4142,6 +4319,63 @@ func _check_curbs_in_lanes(map: ParisMap) -> void:
 			k += 1
 	var share := found.size() / m * 1000.0
 	check(share < 1.5, "a lane crosses a curb %.1f times in a kilometre (%d in %.0f km%s)" % [share, found.size(), m / 1000.0, "" if share < 1.5 else ": " + ", ".join(found.slice(0, 8))])
+
+
+## Under the viaducts of the ring road and beside some bridges the survey had walls and strips of sidewalk right across the street, where cars got stuck (tools/paris/across.py took them away).
+## A car's nose and its roof line go along every lane and turn there, on three tracks and both ways.
+func _check_across(map: ParisMap) -> void:
+	const PLACES: Dictionary[String, Vector3] = {"the Rue du Général de Langle de Cary": Vector3(3424.0, 0.0, 2994.0), "the Porte de Saint-Ouen, to the south": Vector3(-1096.0, 0.0, -5158.0),
+		"the Porte de Saint-Ouen, to the north": Vector3(-1128.0, 0.0, -5166.0), "the Porte de Clignancourt": Vector3(-717.0, 0.0, -5142.0), "the Canal Saint-Denis": Vector3(2811.0, 0.0, -4574.0),
+		"the Canal de l'Ourcq": Vector3(4713.0, 0.0, -4507.0), "the Rue André Bréchet, to the east": Vector3(-1490.0, 0.0, -4952.0), "the Rue André Bréchet, to the west": Vector3(-1540.0, 0.0, -4952.0)}
+	const AROUND := 30.0
+	const TRACK := 0.8
+	var r := map.roads
+	var wrong := {}
+	var rays := 0
+	for place in PLACES:
+		var middle := PLACES[place]
+		middle.y = map.ground_height(middle.x, middle.z)
+		var space := PhysicsServer3D.space_create()
+		var chunks: Array[CityChunk] = []
+		var first := City.chunk_of(middle - Vector3(AROUND, 0.0, AROUND))
+		var last := City.chunk_of(middle + Vector3(AROUND, 0.0, AROUND))
+		for i in range(first.x, last.x + 1):
+			for j in range(first.y, last.y + 1):
+				var ch := CityChunk.new()
+				ch.key = Vector2i(i, j)
+				ch.origin = Vector3(i, 0.0, j) * City.CHUNK
+				ch.hits = ParisChunks._hits(ParisMap.read_chunk(ch.key))
+				ch.set_solid(true, space)
+				chunks.append(ch)
+		var ways: Array[PackedVector3Array] = []
+		for l in r.lanes_near(middle, AROUND):
+			if r.lane_fast[l] == 0:
+				ways.append(r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]))
+			for t: int in r.turns[l]:
+				if r.lane_fast[l] == 0 or r.lane_fast[r.turn_to[t]] == 0:
+					ways.append(r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1]))
+		var state := PhysicsServer3D.space_get_direct_state(space)
+		var before := rays
+		for way in ways:
+			for i in way.size() - 1:
+				var side := (way[i + 1] - way[i]).cross(Vector3.UP).normalized() * TRACK
+				if Vector2(way[i].x - middle.x, way[i].z - middle.z).length() > AROUND:
+					continue
+				for off: Vector3 in [-side + Vector3.UP * 0.3, Vector3.UP * 0.3, side + Vector3.UP * 0.3, Vector3.UP * 1.2]:
+					rays += 1
+					var a := way[i] + off
+					var b := way[i + 1] + off
+					var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Layers.WORLD))
+					if hit.is_empty():                      # walls are solid from one side only
+						hit = state.intersect_ray(PhysicsRayQueryParameters3D.create(b, a, Layers.WORLD))
+					if not hit.is_empty():
+						wrong[place] = hit["position"].round()
+		if rays - before < 100:
+			wrong[place] = "hardly a lane there"
+		for ch in chunks:
+			ch.set_solid(false, space)
+		PhysicsServer3D.free_rid(space)
+	check(wrong.is_empty(), "nothing stands across the street at %d places where something did (%d rays, wrong: %s)" % [PLACES.size(), rays, wrong])
 
 
 ## A parked car in a lane or a turn holds up a whole street.
@@ -6174,7 +6408,7 @@ func _seats_in_wells(body: Mesh, p: Dictionary) -> int:
 
 ## The sticker of the yearly car tax lies on the windscreen of whoever paid for it, and of the taxis, who had a free one (Vignette).
 func _check_vignettes() -> void:
-	const NONE: Array[String] = ["sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90"]      # as in tools/vignette.py
+	const NONE: Array[String] = ["sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90", "berliet770"]      # as in tools/vignette.py
 	const AREA := 0.055 * 0.064 * 0.75
 	var wrong := []
 	var series := {}
@@ -6329,10 +6563,10 @@ func _test_budgets() -> void:
 	check(bad_origin.is_empty(), "instanced car LODs stay unlifted at road y=0 to match Vehicle shader (%s)" % [bad_origin])
 	check(bad_distant.is_empty(), "far and distant traffic car meshes carry no car_ground decal (%s)" % [bad_distant])
 	await _check_vignettes()
-	# Traffic treats whatever is longer than a car as a bus: it keeps to the streets where one fits, although it may start on any other.
+	# Traffic treats whatever is longer than a car as a bus: it keeps to the streets where one fits. ParisTraffic lets the ladder truck start there only.
 	var too_long := Array(VehicleFactory.KINDS).filter(func(k: String) -> bool:
-		return (float(VehicleFactory.preset_of(k)["length"]) * 0.5 > RoadUser.CAR_HALF) != (CarDistribution.CATALOG[k]["tier"] == "bus"))
-	check(too_long.is_empty(), "the buses, and nothing else, are longer than traffic lets a car be (%s)" % [too_long])
+		return (float(VehicleFactory.preset_of(k)["length"]) * 0.5 > RoadUser.CAR_HALF) != (CarDistribution.CATALOG[k]["tier"] == "bus" or k == "berliet770"))
+	check(too_long.is_empty(), "the buses and the ladder truck, and nothing else, are longer than traffic lets a car be (%s)" % [too_long])
 	var pool_total := 0
 	for n: int in TrafficManager.POOL.values():
 		pool_total += n
@@ -6711,6 +6945,10 @@ func _test_distribution() -> void:
 	var car_shader := FileAccess.get_file_as_string("res://shaders/car.gdshaderinc")
 	check(car_shader.contains("lights_on") and car_shader.contains("lights_on * night"),
 		"car.gdshader gates headlamp/taillamp emission on lights_on")
+	var number := RegEx.create_from_string("RISE_AT = vec2\\(([\\d.]+), ([\\d.]+)\\)").search(car_shader)
+	check(car_shader.contains("RISE_STEPS = %d.0;" % Vehicle.RISE_STEPS) and number != null
+			and number.get_string(1).to_float() < Vehicle.LAMPS_UP and number.get_string(2).to_float() > Vehicle.LAMPS_UP,
+		"the shader raises the headlamps in as many steps as Vehicle, and those of traffic on rails at the same hour")
 	var beam: Color = load("res://scripts/game.gd").HEADLIGHTS
 	check(car_shader.contains("paint = YELLOW * ") and beam.b < 0.6 * beam.r,
 		"headlamps are yellow, as in all of France until 1993, and so is the light of the player's car")

@@ -2,7 +2,7 @@ class_name RailBed
 ## What lies on the viaducts below the trains, and on the floor of their cuttings: ballast, sleepers, the steel treads that the tyres run on, and the bars at the sides that guide them.
 ## The baked map has only the decks and the old rails (tools/paris/metro.py). Like the roof over the ring road (RingRoof), all this goes into the chunks when they are read, on
 ## worker threads. It also keeps the trees out of the stations: the survey has them where they stand, but crowns of the usual width reach through walls and platforms.
-## RailCut digs the cuttings and opens the tunnels, PassyStation draws the one station that metro.py has not.
+## RailCut digs the cuttings and opens the tunnels, RailStation draws the stations anew with the stairs that lead there, and PassyStation the one that metro.py has not.
 
 const HALF := 4.02                        ## The ballast lies between the parapets (m from the middle of the line).
 const TOP := -0.10                        ## Its height; all heights count from the top of the rails.
@@ -15,9 +15,9 @@ const BAR_FOOT := 0.13
 const BAR_TOP := 0.31
 const SLEEPERS := 0.75                    ## From one to the next (m).
 const FEET := 2.25                        ## From one foot of a bar to the next.
-const STATION := 8.1                      ## So far from the middle of the line no tree may reach in a station (m),
-const DECK := 4.8                         ## and elsewhere.
-const BELOW := 1.4                        ## What stays so far below the rails passes under the deck.
+const DECK := Vector2(4.8, 1.4)           ## So far from the middle of the line no tree may reach (m), but what stays so far below the rails passes under the deck. Stations need more (RailStation.room).
+const PARAPET := 1.35                     ## Nobody climbs over the railing of a viaduct (m above the rails).
+const SPAN := 9                           ## Numbers per piece in _spans.
 const NARROWEST := 0.55                   ## A crown with less than this part of its width looks silly: then the tree goes.
 
 const STONES := Color(0.62, 0.55, 0.49, 1.0)
@@ -32,6 +32,8 @@ static var _holes := {}                   ## What to dig out of it (RailCut.Hole
 static var _clear := {}                   ## What to take away, see RailCut.clear.
 static var _mouths := {}                  ## Line and mouth.
 static var _bays := {}                    ## Line and bay of the station Passy.
+static var _parts := {}                   ## Line, station and piece of the others.
+static var _rooms := {}                   ## Where nothing may stand on the sidewalk: RailRoom.Box.
 
 
 static func lines() -> Array[RailLine]:
@@ -41,7 +43,7 @@ static func lines() -> Array[RailLine]:
 ## Before the first chunk is read.
 static func lay(lines: Array[RailLine]) -> void:
 	_lines = lines
-	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays]:
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _rooms]:
 		table.clear()
 	for n in lines.size():
 		var line := lines[n]
@@ -62,6 +64,13 @@ static func lay(lines: Array[RailLine]) -> void:
 				var s := line.station_at[i]
 				# The railing of the viaduct, before the edges of the platforms.
 				_take_away([n, s - 38.2, s + 38.2 + (PassyStation.RAILING if line.stations[i] == "Passy" else 0.0), 3.85, 4.45, -1.4, 1.25])
+			if RailStation.has(line, i):
+				for row: Array in RailStation.in_the_way(line, n, i):
+					_take_away(row)
+				var parts := RailStation.pieces(line, i)
+				var pen := RailStation.pen(line, i, Vector3.ZERO)
+				for k in parts.size():
+					_list(_parts, City.chunk_of(pen.at((parts[k].x + parts[k].y) * 0.5, 0.0, 0.0)), [n, i, k])
 		for board in line.boards:
 			_take_away([n, board - 0.1, board + 0.1, -1.0, 3.75, -0.25, 4.0])
 		for m in line.mouths:
@@ -70,6 +79,14 @@ static func lay(lines: Array[RailLine]) -> void:
 			var bays := PassyStation.bays(line)
 			for i in bays.size():
 				_list(_bays, City.chunk_of(line.at((bays[i].x + bays[i].y) * 0.5, 0.0)), [n, i])
+	for box in RailRoom.boxes(lines):
+		var there := {}
+		for at: float in [0.0, 0.5, 1.0]:
+			for aside: float in [-box.half, box.half]:
+				var p := box.from + box.way * box.long * at + box.way.orthogonal() * aside
+				there[City.chunk_of(Vector3(p.x, 0.0, p.y))] = true
+		for key: Vector2i in there:
+			_list(_rooms, key, box)
 
 
 ## Pieces that end where a cutting does. Its floor would begin up to 2 m too late otherwise, with nothing at all below one's feet.
@@ -104,7 +121,7 @@ static func _take_away(what: Array) -> void:
 		_list(_clear, key, what)
 
 
-static func _list(to: Dictionary, key: Vector2i, what: Array) -> void:
+static func _list(to: Dictionary, key: Vector2i, what: Variant) -> void:
 	if not to.has(key):
 		to[key] = []
 	to[key].append(what)
@@ -130,6 +147,8 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		RailCut.add_mouth(_lines[m[0]], m[1], shift, mb, solid)
 	for bay: Array in _bays.get(key, []):
 		PassyStation.add_bay(_lines[bay[0]], bay[1], shift, mb, solid)
+	for part: Array in _parts.get(key, []):
+		RailStation.add(_lines[part[0]], part[1], part[2], shift, mb, solid)
 	for i in range(0, row.size(), 3):
 		var line := _lines[int(row[i])]
 		var a := row[i + 1]
@@ -140,6 +159,12 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		_strip(mb, line, shift, a, b, -half, half, TOP, TOP, STONES * light, Vector2(ParisLook.GRAVEL, ParisDetail.SURFACE))
 		if wide > 0.0:
 			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
+		elif light == 1.0:
+			# Whoever climbs down from a platform walks on the viaduct, between its railings.
+			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
+			if not line.in_station((a + b) * 0.5, 38.0):
+				for side: float in [-1.0, 1.0]:
+					_beam(solid, line, shift, a, b, minf(side * 3.98, side * 4.26), maxf(side * 3.98, side * 4.26), -1.3, PARAPET, STONES, Vector2.ZERO)
 		for track: float in [-line.apart, line.apart]:
 			for side: float in [-1.0, 1.0]:
 				var c := track + side * TREAD
@@ -151,6 +176,19 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		mb.add_to_chunk(d)
 	if not solid.is_empty():
 		solid.add_to_hits(d["hit"])
+
+
+## What one sees of the stations from close by only, or null.
+static func fittings(key: Vector2i) -> ArrayMesh:
+	if not _parts.has(key) and not _bays.has(key):
+		return null
+	var mb := MeshBuilder.new()
+	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	for part: Array in _parts.get(key, []):
+		RailStation.add_fittings(_lines[part[0]], part[1], part[2], shift, mb)
+	for bay: Array in _bays.get(key, []):
+		PassyStation.add_fittings(_lines[bay[0]], bay[1], shift, mb)
+	return null if mb.is_empty() else mb.commit(null, RailStation.material())
 
 
 ## What one sees from close by only: sleepers, and the feet of the bars.
@@ -220,6 +258,8 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			if free:
 				out.append_array(things.slice(i, i + ParisDetail.THING))
 		d["things"] = out
+	if _rooms.has(key):
+		d["things"] = RailRoom.without_things(d["things"], origin, _rooms[key])
 	for m: Array in _mouths.get(key, []):
 		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):
 			var row: PackedFloat32Array = PassyStation.railing(_lines[m[0]], m[1], -origin)
@@ -228,7 +268,8 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			d["rails"] = rails
 
 
-## The pieces of `near` as numbers to reckon with: where each begins (3), its way (3), 1 / its length squared, and how much room it needs to each side.
+## The pieces of `near` as numbers to reckon with: where each begins (3), its way (3), 1 / its length squared, how much room it needs to each side,
+## and how far below the rails that begins.
 static func _spans(near: PackedFloat32Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for k in range(0, near.size(), 3):
@@ -242,7 +283,9 @@ static func _spans(near: PackedFloat32Array) -> PackedFloat32Array:
 		out.append(way.y)
 		out.append(way.z)
 		out.append(1.0 / maxf(way.x * way.x + way.z * way.z, 0.0001))
-		out.append(STATION if line.in_station((near[k + 1] + near[k + 2]) * 0.5) else DECK)
+		var room := RailStation.room(line, (near[k + 1] + near[k + 2]) * 0.5)
+		out.append(room.x)
+		out.append(room.y)
 	return out
 
 
@@ -260,12 +303,12 @@ static func clear_trees(rows: PackedFloat32Array, origin: Vector3, keep := false
 			known[key] = _spans(_near[key])
 		var spans: PackedFloat32Array = known[key]
 		var room := INF
-		for k in range(0, spans.size(), 8):
+		for k in range(0, spans.size(), SPAN):
 			var dx := p.x - spans[k]
 			var dz := p.z - spans[k + 2]
 			var way := Vector2(spans[k + 3], spans[k + 5])
 			var f := clampf((dx * way.x + dz * way.y) * spans[k + 6], 0.0, 1.0)
-			if p.y + rows[i + 3] > spans[k + 1] + spans[k + 4] * f - BELOW:
+			if p.y + rows[i + 3] > spans[k + 1] + spans[k + 4] * f - spans[k + 8]:
 				room = minf(room, Vector2(dx - way.x * f, dz - way.y * f).length() - spans[k + 7])
 		if room < rows[i + 4]:
 			if room >= rows[i + 4] * NARROWEST:

@@ -1,0 +1,380 @@
+extends RefCounted
+## The checks of the people who take the métro, for the group "passengers" of test_all.gd (`t`): they sit in the cars and not in the walls, come and go at the stations by the stairs and the open doors, never appear or
+## jump before the player's eyes, and all skeletons are back in the store at the end.
+
+const DT := 1.0 / 60.0
+
+
+## All that has a tick, one after the other as in the game.
+class Crew:
+	var trains: Trains
+	var ride: TrainRide
+	var player: Player
+	var people: Passengers
+	var peds: PedestrianManager
+	var line: RailLine
+	var took := PackedFloat32Array()      # ms per tick
+
+	func tick() -> void:
+		trains.focus = player.global_position
+		peds.focus = player.global_position
+		trains.step(DT)
+		ride._physics_process(DT)
+		people.step(DT)
+		took.append(people.last_ms)
+
+	## Turns the clock so that the first train is at a moment of its way in one direction.
+	func bring(at: float, direction: int) -> void:
+		trains.skip(at + direction * (line.ride + line.turn) - trains.clock)
+		if ride.aboard():
+			ride.catch_up()
+		people.skipped()
+
+	func in_state(state: int) -> int:
+		var n := 0
+		for s in people._all:
+			n += 1 if s.state == state else 0
+		return n
+
+
+static func run(t: SceneTree) -> void:
+	var map := ParisMap.open()
+	City.paris = map
+	Sound.prepare()
+	var began := Time.get_ticks_msec()
+	var peds := ParisPeds.new()
+	peds.target_count = 60
+	t.world.add_child(peds)
+	var guests := CafeGuests.new()
+	t.world.add_child(guests)
+	var trains := Trains.new()
+	trains.hour = 8.0
+	t.world.add_child(trains)
+	var game: Node = load("res://tests/ride_check.gd").Stub.new()
+	t.world.add_child(game)
+	var player := Player.new()
+	t.world.add_child(player)
+	player.set_physics_process(false)
+	var rig := CameraRig.new()
+	t.world.add_child(rig)
+	rig.target = player
+	var ride := TrainRide.new()
+	ride.game = game
+	ride.trains = trains
+	ride.rig = rig
+	ride.player = player
+	t.world.add_child(ride)
+	var people := Passengers.new(trains, peds, guests)
+	people.ride = ride
+	people.player = player
+	people.camera = rig.camera
+	ride.passengers = people
+	t.world.add_child(people)
+	t.paused = true                        # the ticks are ours
+	var w := Crew.new()
+	w.trains = trains
+	w.ride = ride
+	w.player = player
+	w.people = people
+	w.peds = peds
+	w.line = trains.lines[0]
+	var free := _free_skeletons(people)
+	print("       ready after %.1f s" % ((Time.get_ticks_msec() - began) * 0.001))
+	_loads(t, w)
+	_rush_hour(t, w)
+	_full_car(t, w)
+	_ways(t, w)
+	# Far away nothing of it is left.
+	ride.finish_now()
+	player.global_position = Vector3(0.0, 40.0, -3000.0)
+	for i in 100:
+		w.tick()
+	t.check(people.count() == Vector3i.ZERO and people.sides.is_empty() and people.looked_at == null, "far from the line there is nobody (%s)" % people.count())
+	t.check(_free_skeletons(people) == free, "and every skeleton is back in the store (%d of %d)" % [_free_skeletons(people), free])
+	t.paused = false
+	Sound.in_train(0.0, 0.0)
+	for n: Node in [people, ride, rig, player, trains, game, guests, peds]:
+		n.queue_free()
+	await t.frames(3)
+	map.close()
+	City.paris = null
+
+
+static func _free_skeletons(people: Passengers) -> int:
+	var n := 0
+	for k in Person.PEOPLE.size():
+		n += people.view.idle_of(k).size() + people.guests.models()[k].idle.size()
+	return n
+
+
+## The meshes of those in the cars that pass by.
+static func _loads(t: SceneTree, w: Crew) -> void:
+	var from := Time.get_ticks_msec()
+	WorkerThreadPool.wait_for_task_completion(w.people._task)
+	w.people._task = -1
+	var out := []
+	var most := 0
+	var seats := {}
+	for l in w.people._loads:
+		var v: PackedVector3Array = l.arrays[Mesh.ARRAY_VERTEX]
+		most = maxi(most, (l.arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+		var box := AABB(v[0], Vector3.ZERO)
+		for p in v:
+			box = box.expand(p)
+		if box.position.x < -1.17 or box.end.x > 1.17 or box.position.y < TrainRide.FLOOR - 0.06 or box.end.y > 3.32 or box.position.z < -7.1 or box.end.z > 7.1:
+			out.append(box)
+		if box.end.y < 2.3:
+			out.append("too low: %.2f" % box.end.y)
+		for k in l.seats:
+			seats[k] = true
+	t.check(w.people._loads.size() == 9 and out.is_empty(), "those in the cars are inside of them (wrong: %s)" % [out])
+	t.check(most < 14000, "a full car has %d triangles of people at most" % most)
+	t.check((Time.get_ticks_msec() - from) < 8000, "they are put together in %.1f s more on a worker" % ((Time.get_ticks_msec() - from) * 0.001))
+	for i in 12:
+		w.people._show_loads()
+
+
+## Three trains, with the player on the platform.
+static func _rush_hour(t: SceneTree, w: Crew) -> void:
+	var line := w.line
+	var station := line.stations.find("Dupleix")
+	var s := line.station_at[station]
+	var side := signf(line.track(0))
+	w.player.global_position = line.at(s + 8.0, side * 5.2) + Vector3.UP * RailStation.LEVEL
+	w.bring(line.stop(0, station).x - 30.0, 0)
+	w.took.clear()
+	var people := w.people
+	var before := {}                       # of everybody: state and place in the last tick
+	var steps := 0.0
+	var fast := []
+	var fell := []
+	var in_way := 0.0
+	var seen := {"in": 0, "out": 0, "up": 0, "waiting": 0, "street": 0}
+	var level := line.at(s, 0.0).y + RailStation.LEVEL
+	for i in roundi(130.0 / DT):
+		w.tick()
+		seen["waiting"] = maxi(seen["waiting"], w.in_state(Passengers.WAITS))
+		for x in people._all:
+			if x.state == Passengers.AWAY:
+				if before.has(x.n) and before[x.n][0] == Passengers.GETS_OUT:
+					seen["street"] += 1
+				before.erase(x.n)
+				continue
+			var was: Variant = before.get(x.n)
+			if was != null:
+				if was[0] != x.state:
+					if x.state == Passengers.ABOARD and was[0] == Passengers.GETS_IN:
+						seen["in"] += 1
+					elif x.state == Passengers.GETS_OUT:
+						seen["out"] += 1
+					elif was[0] == Passengers.GOES:
+						seen["up"] += 1
+				if not x.state in [Passengers.ABOARD, Passengers.MOVES] and not was[0] in [Passengers.ABOARD, Passengers.MOVES]:
+					var far: float = x.pos.distance_to(was[1])
+					steps = maxf(steps, far)
+					if far > 0.09 and fast.size() < 6:
+						fast.append([x.state, was[0], "%.2f" % far, x.pos])
+			before[x.n] = [x.state, x.pos]
+			if x.state == Passengers.WAITS:
+				# On the platform, behind its edge.
+				var z := absf((x.pos - line.at(_along(line, s, x.pos), 0.0)).dot(_left(line, _along(line, s, x.pos))))
+				if absf(x.pos.y - level) > 0.6 or z < RailStation.EDGE + 0.25 or z > RailStation.INSIDE - 0.1:
+					if fell.size() < 6:
+						fell.append(["%.2f" % z, "%.2f" % (x.pos.y - level)])
+				in_way += DT if x.pos.distance_to(w.player.global_position) < 0.35 else 0.0
+			elif x.state == Passengers.GETS_IN and absf(x.pos.y - x.side.middle.y - RailStation.LEVEL) > 1.1 and fell.size() < 6:
+				fell.append("getting in, %.2f" % (x.pos.y - x.side.middle.y - RailStation.LEVEL))
+	t.check(seen["waiting"] >= 6, "in the rush hour up to %d people wait at Dupleix" % seen["waiting"])
+	t.check(seen["up"] >= 5 and seen["in"] >= 6 and seen["out"] >= 6 and seen["street"] >= 1, "within 130 s %d come up the stairs, %d get in, %d get out, and %d have gone their way below the viaduct" % [seen["up"], seen["in"], seen["out"], seen["street"]])
+	t.check(fell.is_empty(), "who waits stands on the platform, and gets in from there (wrong: %s)" % [fell])
+	t.check(fast.is_empty(), "nobody jumps (%.3f m in a tick at most; wrong: %s)" % [steps, fast])
+	t.check(in_way < 1.0, "nor stands in the player (%.1f s)" % in_way)
+	# The slowest ones belong to other programs, and to the tests beside this one: 1.9 ms on a quiet PC, 6 on a busy one.
+	w.took.sort()
+	var usual := w.took[w.took.size() / 2]
+	var slow := w.took[int(w.took.size() * 0.99)]
+	t.check(usual < 1.2, "a tick takes %.2f ms, and one in a hundred more than %.1f" % [usual, slow])
+
+
+static func _along(line: RailLine, s: float, p: Vector3) -> float:
+	for k in 4:
+		var way := (line.at(s + 1.0, 0.0) - line.at(s - 1.0, 0.0)).normalized()
+		s += (p - line.at(s, 0.0)).dot(way)
+	return s
+
+
+static func _left(line: RailLine, s: float) -> Vector3:
+	return (line.at(s, 1.0) - line.at(s, 0.0)).normalized()
+
+
+## The player in a car, over three stations and the tunnel behind them.
+static func _full_car(t: SceneTree, w: Crew) -> void:
+	var line := w.line
+	var people := w.people
+	var station := line.stations.find("Bir-Hakeim")
+	w.bring(line.stop(0, station).x + 3.0, 0)
+	var train := w.trains.trains[0]
+	w.ride._board(train, 2, Trains.frame_of(train, 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
+	for i in 14:
+		w.tick()
+	t.check(people.looked_at == train and people.looked_car == 2, "the people in the player's car are there one by one")
+	var first := people.count()
+	var seats := {}
+	var laps := 0
+	for q in people._sitters:
+		if q.seat >= 0:
+			laps += 1 if seats.has(q.seat) else 0
+			seats[q.seat] = true
+	t.check(laps == 0, "nobody sits on somebody's lap")
+	# One seat after the other, as the player would try them.
+	var free := 0
+	var wrong := 0
+	for k in Passengers.SEAT_COUNT:
+		var o := Passengers.seat_of(k).origin
+		w.ride.at = Vector3(signf(o.x) * TrainRide.AISLE, TrainRide.FLOOR, o.z)
+		var got := w.ride.free_seat()
+		if got != Vector3.INF:
+			free += 1
+			wrong += 1 if people.is_taken(train, 2, got) else 0
+	t.check(free > 0 and wrong == 0, "the player is offered free seats only (%d taken)" % seats.size())
+	w.ride.at = Vector3(0.0, TrainRide.FLOOR, 1.4)
+	var outside := []
+	var rose := 0
+	var sat := 0
+	var came := 0
+	var left := 0
+	var jumps := []
+	var before := {}
+	var asked := {}
+	var leaves := line.stop(0, line.stations.find("Cambronne")).y + 4.0
+	while train.t < leaves:
+		# Between the stations, where nothing happens, the clock goes on at once.
+		var next := line.next_station(0, train.t)
+		if line.stop(0, next).x - train.t > 14.0 and train.t - line.stop(0, next - 1).y > 6.0 and w.in_state(Passengers.MOVES) == 0:
+			w.trains.skip(line.stop(0, next).x - train.t - 12.0)
+			w.ride.catch_up()
+			people.skipped()
+			before.clear()
+		for side in people.sides:
+			if side.train == train and side.soon < 5.0 and side.soon > 0.5 and not asked.has(side.station):
+				# At each station one waits at a door of the player's car where there is room, whoever else does.
+				asked[side.station] = 0
+				var full := {}
+				for x in people._all:
+					if x.train == train and x.car == 2 and x.place >= 0 and x.state in [Passengers.ABOARD, Passengers.MOVES] and x.gets_off != side.station:
+						full[x.place] = true
+				for d in 4:
+					if asked[side.station] == 0 and not (full.has(d * 4 + 2) and full.has(d * 4 + 3)):
+						asked[side.station] = 1
+						var x := people._new()
+						x.side = side
+						x.pos = side.doors[2 * 4 + d] * Vector3(0.9, 0.0, 0.9)
+						people._show(x, 0.0, true)
+		var was_seated := {}
+		for q in people._sitters:
+			was_seated[q] = true
+		w.tick()
+		for q in people._sitters:
+			sat += 1 if q.seat >= 0 and not was_seated.has(q) else 0
+		for x in people._all:
+			if x.state in [Passengers.ABOARD, Passengers.MOVES] and x.train == train and x.car == 2:
+				if absf(x.at.x) > 1.0 or absf(x.at.z) > 6.8 or absf(x.at.y - TrainRide.FLOOR) > 0.05:
+					if outside.size() < 6:
+						outside.append(x.at)
+				var was: Variant = before.get(x.n)
+				if was != null and was[0] in [Passengers.ABOARD, Passengers.MOVES]:
+					rose += 1 if x.state == Passengers.MOVES and was[0] == Passengers.ABOARD and x.seat < 0 else 0
+					if (was[1] as Vector3).distance_to(x.at) > 0.05 and jumps.size() < 6:
+						jumps.append([x.state, was[0], was[1], x.at])
+				elif was != null and was[0] == Passengers.GETS_IN:
+					came += 1
+				elif was == null and x.state == Passengers.MOVES:
+					rose += 1
+				before[x.n] = [x.state, x.at]
+			else:
+				if x.state == Passengers.GETS_OUT and before.has(x.n) and before[x.n][0] in [Passengers.ABOARD, Passengers.MOVES] and x.train == train and x.car == 2:
+					left += 1
+				if x.state == Passengers.AWAY:
+					before.erase(x.n)
+				else:
+					before[x.n] = [x.state, x.at]
+	var asks := 0
+	for k in asked.values():
+		asks += k
+	t.check(outside.is_empty(), "everybody stays in the car (wrong: %s)" % [outside])
+	t.check(jumps.is_empty(), "and nobody jumps in it (wrong: %s)" % [jumps])
+	t.check(rose >= 2 and left >= 3 and came >= asks and asked.size() == 3, "over three stations %d get up, %d leave, %d get in (%d had to), and %d of them sit down (first %s, then %s)" % [rose, left, came, asks, sat, first, people.count()])
+	w.bring(line.stop(0, line.stations.find("Pasteur")).y + 25.0, 0)
+	for i in 14:
+		w.tick()
+	t.check(w.trains.tunnel.dark > 0.9 and people.count().y > 8 and people._shown.size() == 4, "they are there in the tunnel, too, and those in the other cars (%s)" % people.count())
+	w.ride.finish_now()
+
+
+## The way from the doors to the street and back, on both sides of every station: clear of the cars there, and to its end.
+static func _ways(t: SceneTree, w: Crew) -> void:
+	var line := w.line
+	var people := w.people
+	var roads := City.paris.roads
+	var wrong := []
+	var joined := 0
+	var longest := 0.0
+	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
+	w.peds.clear()
+	for i in line.stations.size():
+		if line.station_open[i] == 0:
+			continue
+		for direction in 2:
+			var side := people._open(line, i, direction)
+			side.soon = 10.0              # nobody sits down on a bench
+			var title := "%s %d" % [line.stations[i], direction]
+			var last := side.way_up[0]
+			for k in side.street + 1:
+				var p := side.way_up[k]
+				if absf(p.y - last.y) > 0.9:
+					wrong.append("%s: a step of %.1f m" % [title, p.y - last.y])
+				last = p
+				if side.node >= 0 and k == 0:
+					continue              # the end of a crosswalk lies at the curb
+				for l in roads.lanes_near(p, 12.0):
+					for n in range(roads.lane_at[l], roads.lane_at[l + 1] - 1):
+						if Geometry3D.get_closest_point_to_segment(p, roads.lane_points[n], roads.lane_points[n + 1]).distance_to(p) < 2.0:
+							wrong.append("%s: point %d lies in a lane" % [title, k])
+							break
+			if side.node < 0 and not side.fades and line.stations[i] != "Passy":
+				wrong.append("%s ends nowhere" % title)
+			# One gets out, and another comes.
+			var train := Trains.Train.new()
+			train.line = line
+			train.direction = direction
+			train.s = line.station_at[i]
+			train.open = 1.0
+			var out := people._new()
+			out.train = train
+			out.car = 1
+			out.at = Passengers.stand_of(6, Trains.door_side(train, 1))
+			people._get_out(out, side)
+			people._comes_up(side)
+			var up: Passengers.Someone = null
+			for x in people._all:
+				up = x if x.state == Passengers.GOES else up
+			var alive := w.peds.alive
+			var ticks := 0
+			while ticks < 150 * 60 and (out.state == Passengers.GETS_OUT or up.state == Passengers.GOES):
+				ticks += 1
+				people._tick += 1
+				for x: Passengers.Someone in [out, up]:
+					if x.state in [Passengers.GETS_OUT, Passengers.GOES]:
+						w.peds.focus = x.pos
+						people._go_on(x, DT, w.player.global_position)
+			longest = maxf(longest, ticks * DT)
+			if up.state != Passengers.WAITS or absf(up.pos.y - side.middle.y - RailStation.LEVEL) > 0.5:
+				wrong.append("%s: nobody gets up to the platform (%d)" % [title, up.state])
+			if out.state != Passengers.AWAY or w.peds.alive != alive + (0 if side.fades else 1):
+				wrong.append("%s: nobody gets down to the street (%d, %d more there)" % [title, out.state, w.peds.alive - alive])
+			joined += w.peds.alive - alive
+			for x: Passengers.Someone in [out, up]:
+				if x.state != Passengers.AWAY:
+					people._drop(x)
+	w.peds.clear()
+	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of 24 ways the crowd takes them over (wrong: %s)" % [longest, joined, wrong])

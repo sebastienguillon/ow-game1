@@ -8,7 +8,7 @@ extends SceneTree
 ## Views: front rear side left; quarter quarterl (from behind) nose nosel (from ahead); above aboveb top; face faceq lampq prof badge (the nose); tail deck low br bq (the tail);
 ##   flank door wing pillar pillarf sail roofb (parts of the side and the roof); hub hubr (wheels); inside.
 ## After a dash, in any order: night; mid (16 to 68 m), far (68 to 105 m), tiny (beyond, and the shadow of the near car); noshadow (what stays then on a pane is a reflection
-##   or the model); red, navy, white, yellow (otherwise the car's own paint); brake.
+##   or the model); red, navy, white, yellow (otherwise the car's own paint); brake; lit (somebody is at the wheel); up, half (headlamps that rise).
 ## --models takes a model from there instead of assets/vehicles, without importing it. --extra has views of your own: {"grille": [[right, up, back], distance, [right, up, back], angle]}:
 ##   which way the camera lies, how far (m), what it looks at (m from the middle of the car on the road; the nose is at negative "back"), and its angle (degrees).
 
@@ -72,6 +72,7 @@ func _take(model: String) -> void:
 		parts[String(n.name)] = n.mesh
 	for n: ImporterMeshInstance3D in scene.find_children("*", "ImporterMeshInstance3D", true, false):
 		parts[String(n.name)] = n.mesh.get_mesh()
+	Look.read_popup(model, scene)
 	for part: String in parts:
 		parts[part].surface_set_material(0, Look.glass_material() if part == "glass" else Look.car_material(model))
 	scene.free()
@@ -118,10 +119,11 @@ func _pictures(kind: String) -> void:
 		light.visible = version != ""
 		if version != "":
 			light.mesh = VehicleFactory.mid_mesh(kind) if version == "mid" else Look.car_mesh(p["model"], version)
+		car.rise = 1.0 if "up" in how else 0.5 if "half" in how else 0.0
 		car.set_paint(paint)
-		var look := Vector4(paint.r, paint.g, paint.b, 1.0 if "brake" in how else 0.0)
+		var look := Vector4(paint.r, paint.g, paint.b, (1.0 if "brake" in how else 0.5 if "lit" in how else 0.0) + Vehicle.LIFTED * car.rise * Vehicle.RISE_STEPS)
 		light.set_instance_shader_parameter("look", look)
-		if "brake" in how:
+		if "brake" in how or "lit" in how:
 			car.body_mesh.set_instance_shader_parameter("look", look)
 		game.tod.hour = 22.0 if "night" in how else 14.2
 		game.tod.apply()
