@@ -14,9 +14,12 @@ sinks any more. If two rules contradict each other, lines sink without end: `sol
 
 A line can part (13 at La Fourche, 7 at Maison Blanche) or go round one way (7bis, 10 at Auteuil). So it is made of pieces from fork to fork, which share the point where they meet, and a train's way is a list of stations (WAYS).
 """
+import hashlib
+import inspect
 import itertools
 import math
 import os
+import pickle
 import sys
 import time
 
@@ -41,7 +44,8 @@ CROWN, VAULT = 4.45, 5.9            # and how far they reach above the rails, wi
 BELOW = 1.0                         # What a tunnel needs below its rails,
 EARTH = .5                          # and what is left between two of them.
 ROOMS = 8.1                         # Over the tunnel at the end of a station lies a room from which the stairs lead to both platforms (UnderStation.FORK): up to here above the rails,
-FORK = (38.0, 58.0)                 # and from here to there from the middle of the station (m).
+FORK = (38.0, 60.0)                 # and from here to there from the middle of the station (m),
+FORK_WIDE = 7.5                     # and it is wider than the tunnel: half of it (m).
 WIDE = 1.0                          # Tunnels side by side have so much between them.
 FALLS = 90.0                        # Nobody digs deeper than that (m): rules that contradict each other.
 LOOP = 60.0                         # The radius of the loop behind the last station.
@@ -159,6 +163,19 @@ def data_of(line, land):
         if len(out) == len(chains):
             return [(a, b, c, loose(a), loose(b)) for a, b, c in out], lines, np.array(years), {name: stations[name] for name in on_it}
         chains = out
+
+
+def street_at(ground, q):
+    """The height of the street at places in the game (x, z). All water has the bed of the Seine there: over a canal it is its own bed."""
+    h = ground.at(q)
+    wet = np.flatnonzero(h < BED)
+    if len(wet):
+        around = [np.array([math.cos(a), math.sin(a)]) * r for r in (12, 24, 36) for a in np.arange(12) * math.pi / 6]
+        banks = np.array([ground.at(q[wet] + d) for d in around])
+        banks[banks < BED] = np.nan
+        bank = np.nanmedian(np.vstack([banks, np.where(np.isnan(banks).all(axis=0), BED, np.nan)]), axis=0)
+        h[wet] = np.where(bank > CANAL, bank - LOCK, h[wet])
+    return h
 
 
 def loop(c, radius):
@@ -301,18 +318,8 @@ class Network:
 
     def caps(self):
         """How high the rails may lie: DEEP below the street, and below everything solid that the map has under it."""
-        def at(q):
-            q = np.column_stack([q[:, 0] - 652000, 6861800 - q[:, 1]])
-            h = self.ground.at(q)
-            wet = np.flatnonzero(h < BED)
-            if len(wet):
-                around = [np.array([math.cos(a), math.sin(a)]) * r for r in (12, 24, 36) for a in np.arange(12) * math.pi / 6]
-                banks = np.array([self.ground.at(q[wet] + d) for d in around])
-                banks[banks < BED] = np.nan
-                bank = np.nanmedian(np.vstack([banks, np.where(np.isnan(banks).all(axis=0), BED, np.nan)]), axis=0)
-                h[wet] = np.where(bank > CANAL, bank - LOCK, h[wet])
-            return h + 28
-        across = np.array([at(self.beside(self.half * k)) for k in (-1, -.5, 0, .5, 1)])
+        at = lambda q: street_at(self.ground, np.column_stack([q[:, 0] - 652000, 6861800 - q[:, 1]])) + 28
+        across = np.array([at(self.beside(np.where(self.fork, np.maximum(self.half, FORK_WIDE), self.half) * k)) for k in (-1, -.5, 0, .5, 1)])
         there = shapely.contains_xy(self.land, *self.xy.T)
         across[:, ~there] = np.nan
         with np.errstate(all="ignore"):
@@ -575,6 +582,35 @@ def search(net, least=8, seconds=50):
     OVER = tuple(got)
     net.settle()
     print("OVER = (%s)" % ", ".join("(\"%s\", \"%s\", \"%s\")" % q for q in got))
+
+
+def solved(folder, six=None):
+    """The solved network, without the ground and what is solid. It is kept in raw/ until the map or one of the scripts changes: working it out takes 40 s. six: line 6, if rails.py has just made it."""
+    key = hashlib.sha1()
+    for name in ("network.py", "metro.py", "extent.py", "walks.py", "metro_entrances.py", "metro_entrances.txt"):
+        with open(os.path.join(os.path.dirname(sources.RAW), name), "rb") as f:
+            key.update(f.read())
+    # Of rails.py only what is used here, and line 6.
+    key.update(repr([getattr(rails, name) for name in ("DEEP", "STEEP", "LEVEL", "BENDS", "OVER", "FILL", "BEYOND", "STRAIGHT")]).encode())
+    for what in (rails.features, rails.long_of, rails.rounded, rails.filled):
+        key.update(inspect.getsource(what).encode())
+    six = six or packed.read(os.path.join(folder, "rails.bin"))["6"]
+    key.update(np.asarray(six["x"], np.float32).tobytes())
+    for e in sorted(os.scandir(folder), key=lambda e: e.name):
+        if e.name.startswith(("chunk_", "landmark_", "ground_")):
+            key.update(("%s %d %d" % (e.name, e.stat().st_size, e.stat().st_mtime_ns)).encode())
+    path = os.path.join(sources.RAW, "network.pickle")
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            known, net = pickle.load(f)
+        if known == key.hexdigest():
+            return net
+    net = Network(folder, six).solve()
+    net.smooth()
+    net.ground, net.solid = None, None
+    with open(path, "wb") as f:
+        pickle.dump((key.hexdigest(), net), f)
+    return net
 
 
 def report(net):

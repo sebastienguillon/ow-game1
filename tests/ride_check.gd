@@ -34,15 +34,15 @@ class Walker:
 static func run(t: SceneTree, stations: bool) -> void:
 	var map := ParisMap.open()
 	City.paris = map
-	var line := map.rails[0]
-	var body := await _build(t, line)
-	if stations:
-		await _stairs(t, line, body.get_meta("things"))
-		await _climb(t, line)
-	else:
-		await _ride(t, line)
-	body.queue_free()
-	await t.frames(2)
+	for line in map.rails:
+		var body := await _build(t, line)
+		if stations:
+			await _stairs(t, line, body.get_meta("things"))
+			await _climb(t, line)
+		else:
+			await _ride(t, line)
+		body.queue_free()
+		await t.frames(2)
 	map.close()
 	City.paris = null
 
@@ -168,7 +168,12 @@ static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) ->
 	for w in all:
 		w.player.queue_free()
 	t.check(close.is_empty(), "nothing stands on the ways to the street %s" % [close])
-	t.check(all.size() == 52 and lost.is_empty(), "one gets from the street to every platform and back (%d ways) %s" % [all.size(), lost])
+	t.check(all.size() == _outdoors(line) * 4 and lost.is_empty(), "one gets from the street to every platform of line %s and back (%d ways) %s" % [line.name, all.size(), lost])
+
+
+## How many stations of a line lie in the open air.
+static func _outdoors(line: RailLine) -> int:
+	return Array(line.station_open).count(1)
 
 
 ## Whoever is on the tracks gets back onto either platform by a jump. The platforms are closed everywhere else: no way through a wall.
@@ -205,7 +210,7 @@ static func _climb(t: SceneTree, line: RailLine) -> void:
 		if off.dot(w.points[1]) > RailStation.INSIDE - 0.25:
 			through.append(w.title)
 		w.player.queue_free()
-	t.check(all.size() == 26 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
+	t.check(all.size() == _outdoors(line) * 2 and below.is_empty(), "from the tracks one jumps back onto every platform %s" % [below])
 	t.check(through.is_empty(), "and its wall holds whoever runs against it %s" % [through])
 
 
@@ -248,7 +253,6 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	ride.set_physics_process(false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
-	line = trains.lines[0]
 	var w := Crew.new()
 	w.trains = trains
 	w.ride = ride
@@ -257,12 +261,16 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	w.line = line
 	# The engine must not give the player ticks of its own beside ours.
 	t.paused = true
-	_inside(t, w, rng, game)
+	# Line 6 stands for the others: there are only its trains, or only those of the other line.
+	trains.trains.assign(trains.trains.filter(func(train: Trains.Train) -> bool: return train.line == line))
+	trains.wake_up()
+	if line.name == "6":
+		_inside(t, w, rng, game)
 	# One train is enough for the rest, and quicker.
 	trains.trains.resize(1)
-	_at_the_doors(t, w, "Dupleix")
-	_at_the_doors(t, w, "Edgar Quinet")
-	_at_the_doors(t, w, "Bercy")
+	trains.wake_up()
+	for title: String in (["Dupleix", "Edgar Quinet", "Bercy"] if line.name == "6" else ["Stalingrad", "Blanche"]):
+		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
 	_on_the_tracks(t, w)
 	t.paused = false

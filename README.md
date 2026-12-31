@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards and métro line 2 are scenery, while trains run on [line 6](#line-6-of-the-métro). Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro) and [line 2](#line-2-of-the-métro) of the métro. The other thirteen lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -515,6 +515,18 @@ The passengers cost about 1 ms of the main thread per frame, half of it for the 
 | without | 10.7 / 13.1 ms | 20.1 / 28.7 ms | 8.6 / 8.7 ms | 4.9 / 6.3 ms | 2,042 MB |
 
 Their own share of a tick is 0.5 ms at Dupleix in the rush hour (1.9 ms in the slowest of a hundred).
+
+### Line 2 of the métro
+
+The second line that one can ride (2026-12-31): 12.8 km with 25 stations, from the Porte Dauphine by way of Pigalle, Barbès and Belleville to the Nation, in 30 minutes. Everything said above of riding, the people and the timetable holds here too.
+
+- **The trains** are MF 67, five cars on wheels of steel, in the same blue and white as those of line 6 but for the badge on their nose. They sound different: steel roars where tyres hiss, and the gears sing lower (`metro_gears_steel` and `metro_roll_steel`, from recordings of line 7).
+- **Over the boulevards.** Between Anvers and Barbès the line comes up into the open, between low walls with railings, and runs on its viaduct above the Boulevard de la Chapelle to Jaurès. It crosses the tracks of the Gare du Nord and the Gare de l'Est on the truss bridges of 1902, between four towers of stone each.
+  Until then the towers stood in the map as houses, and parts of the viaduct lay up to 3.4 m too high. Between their columns both viaducts, this one and that of line 6, now have the lattice girders that rise in a low bow above the deck.
+- **Barbès-Rochechouart, La Chapelle, Stalingrad and Jaurès** are three years older than the stations of line 6 and look it: a roof of glass over each platform with the sky above the tracks, arched windows, curtains of glass with a scalloped edge, and piers of stone below.
+- **Below the ground** each station looks as it did in 1984, as far as anybody has written it down: the cream tiles that were tried in 1900 at the Porte Dauphine, white bevelled ones in most, sheet metal with gilt frames for the posters at Ternes, Courcelles, Blanche and Anvers, orange at the Étoile, Belleville, Père Lachaise and Nation, blue at the
+  Place de Clichy, and at Rome a level ceiling of iron and brick, because the station lies right below the street. The corridors are made up, as on line 6.
+- **Changing trains.** At the Étoile and at the Nation corridors lead to the platforms of line 6 and back, with signs that say so.
 
 ### The invented city
 
@@ -660,7 +672,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by), stations.gd and ride.gd (pictures of the stations of line 6 and of a ride),
+                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` for the other line),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -732,7 +744,7 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   to you someone says a sentence in French. Blackbirds sing at dawn and at dusk, sparrows chirp by day, swifts race over the
   roofs in the evening, and at night all of them are silent. Leaves rustle in the wind, the river laps at the quays, fountains
   splash. Traffic too far away to be heard car by car is a rumble from where most of it drives.
-- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. The whine of its gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
+- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. Line 2 has the sound of two trains on steel wheels at Jussieu. The whine of the gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
 - **Bells ring in fourteen real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
@@ -2678,7 +2690,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other thirteen lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

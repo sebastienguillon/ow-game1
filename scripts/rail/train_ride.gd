@@ -468,7 +468,7 @@ func _sit(delta: float, yaw: float) -> void:
 func _keep_out() -> void:
 	var p := player.global_position
 	_beside.clear()
-	for t in trains.trains:
+	for t in trains.awake:
 		if t.piece < 0 or not t.in_service or t.distance > NEAR or absf(t.middle.y - p.y) > 6.0:
 			continue
 		_beside.append(t)

@@ -158,19 +158,23 @@ static func _rim(p: RailPen, side: float, a: float, b: float, seen: MeshBuilder,
 ## The railings on it: rows of a chunk's "rails".
 static func railing(line: RailLine, station: int, part: Vector4, shift: Vector3) -> PackedFloat32Array:
 	var p := pen(line, station, shift)
+	if int(part.x) == RIM:
+		return rim_railing(p, part.y, part.z, part.w)
 	var out := PackedFloat32Array()
-	for side: float in ([part.y] if int(part.x) == RIM else [-1.0, 1.0]):
-		var ends: Array[Vector3] = []
-		for k in 2:
-			if int(part.x) == RIM:
-				var x := part.z if k == 0 else part.w
-				ends.append(p.at(x, rel(p, x, crest(p, x, side)), side * (NEAR + 0.18)))
-			else:
-				var x := BRIDGE + side * (BRIDGE_HALF - 0.08)
-				var z := -FAR if k == 0 else FAR
-				ends.append(p.at(x, rel(p, x, street(p, x, z) + 0.10), z))
-		out.append_array([ends[0].x, ends[0].y, ends[0].z, ends[1].x, ends[1].y, ends[1].z, RAILING if int(part.x) == RIM else 1.15])
+	for side: float in [-1.0, 1.0]:
+		var x := BRIDGE + side * (BRIDGE_HALF - 0.08)
+		_rail(out, p.at(x, rel(p, x, street(p, x, -FAR) + 0.10), -FAR), p.at(x, rel(p, x, street(p, x, FAR) + 0.10), FAR), 1.15)
 	return out
+
+
+static func rim_railing(p: RailPen, side: float, a: float, b: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	_rail(out, p.at(a, rel(p, a, crest(p, a, side)), side * (NEAR + 0.18)), p.at(b, rel(p, b, crest(p, b, side)), side * (NEAR + 0.18)), RAILING)
+	return out
+
+
+static func _rail(out: PackedFloat32Array, a: Vector3, b: Vector3, high: float) -> void:
+	out.append_array([a.x, a.y, a.z, b.x, b.y, b.z, high])
 
 
 ## The sidewalk that is left between the station and the curb.
@@ -355,7 +359,7 @@ static func add_fittings(line: RailLine, station: int, part: Vector4, shift: Vec
 			p.sign_at(mb, "PASSAGE INTERDIT", x - 0.07, RailStation.LEVEL + 1.28, side * 3.85, 0.95, 0.23, Vector2(-1.0, 0.0), 0.8, RailStation.SIGN)
 			p.sign_at(mb, RailStation._bound_for(p, side), x + 0.62, at.call(x, top - 0.24), side * 5.95, 1.75, 0.32, Vector2(1.0, 0.0), 0.8, RailStation.SIGN)
 			p.sign_at(mb, "GUICHET", (OFFICE.x + OFFICE.y) * 0.5, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 2.135), side * (OFFICE_TO + 0.062), 1.2, 0.29, Vector2(0.0, side), 0.8, RailStation.SIGN)
-			p.sign_at(mb, "plan", OFFICE.x - 0.2, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 1.35), side * (OUT - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, RailStation.SIGN)
+			p.sign_at(mb, "plan " + p.line.name, OFFICE.x - 0.2, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 1.35), side * (OUT - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, RailStation.SIGN)
 		return
 	var x := part.w
 	var y := floor_at(p, side, x)

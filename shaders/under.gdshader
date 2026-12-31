@@ -13,6 +13,7 @@ const int ASPHALT = 6;
 const int STEP = 7;
 const int STONES = 8;
 const int STEEL = 9;
+const int SHEETS = 10;          // panels of sheet metal, of the 1960s
 const float MOST = 2.0;         // UnderSkin.MOST
 const vec3 TUBES = vec3(1.0, 0.96, 0.84);
 
@@ -103,6 +104,17 @@ void fragment() {
 		c = mix(c, c * vec3(0.45, 0.43, 0.40), t.z);
 		// Older dirt low on the wall.
 		c *= 0.90 + 0.10 * smoothstep(0.0, 0.5, UV.y) - 0.05 * noise(UV * vec2(1.3, 0.6));
+	} else if (part == SHEETS) {
+		// Panels 1.875 m long, held by bars the green of water. Folded edges catch the light above and lie in the shade below.
+		float w = fwidth(UV.y);
+		float y = fract(UV.y / 0.52) * 0.52 - 0.26;
+		float bar = smoothstep(0.034 + w, 0.034 - w, abs(y));
+		float joint = smoothstep(0.006 + fwidth(UV.x), 0.004, abs(fract(UV.x / 1.875 + 0.5) - 0.5) * 1.875) * (1.0 - bar);
+		c = mix(c * (0.97 + 0.05 * noise(UV * vec2(0.8, 3.0))), vec3(0.150, 0.300, 0.225), bar);
+		c *= 1.0 - 0.55 * joint;
+		light *= 1.0 + 0.35 * bar * clamp(y / 0.034, -1.0, 1.0) - 0.22 * smoothstep(0.075, 0.034, -y) * step(y, -0.034);
+		ROUGHNESS = 0.34;
+		SPECULAR = 0.5;
 	} else if (part == PAINT) {
 		// Patches where water came through, and where somebody has painted over them.
 		float old = noise(UV * 0.42 + 11.0) * 0.6 + noise(UV * 1.9) * 0.4;

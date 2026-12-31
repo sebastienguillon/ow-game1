@@ -32,6 +32,7 @@ const AT_THE_LAST := 4.0                  ## and stand at the doors before the l
 const GETS_READY := 9.0                   ## So long before a station they get up (s).
 const COMES_OUT := 14.0                   ## So long before a train arrives, those who will get out of it are there (s).
 const EVERY := 3                          ## They look where they go in every third tick only, and walk straight on in between.
+const BEND := 0.15                        ## So far at most they walk beside the bend of a platform (m).
 const FAR := 26.0                         ## From here on in every ninth, and they mind nobody.
 const STREET := 6.0                       ## The next footpath may be this far from the door of Passy (m).
 const LENS := 0.75                        ## Whoever is closer than this to the camera is not drawn, or a head fills the picture over the player's shoulder (m),
@@ -417,7 +418,7 @@ func _show_loads() -> void:
 	if _ready_loads < _loads.size():
 		_take_loads()
 		return
-	for train in trains.trains:
+	for train in trains.awake:
 		var there := train.distance < Trains.NEAR + 50.0 and (train.piece >= 0 and train.in_service or train == trains.ridden)
 		if not there and train.loads == 0:
 			continue
@@ -456,8 +457,11 @@ func _process(_delta: float) -> void:
 
 ## The people nearest to the camera all have a skeleton (_give_skeletons), so it is enough to look at those.
 func clear_lens(eye: Vector3) -> void:
-	var of_player := player.visual.get_global_transform_interpolated().origin
-	var limit := EYE if Vector2(eye.x - of_player.x, eye.z - of_player.z).length() < 0.5 else LENS
+	var limit := LENS
+	if player.visual.is_inside_tree():                # not while the player sits in a car
+		var of_player := player.visual.get_global_transform_interpolated().origin
+		if Vector2(eye.x - of_player.x, eye.z - of_player.z).length() < 0.5:
+			limit = EYE
 	for i in range(_unseen.size() - 1, -1, -1):
 		if not _is_at(_unseen[i], eye, limit + 0.1, 1.75):
 			_unseen[i].show_body(true)
@@ -534,7 +538,7 @@ func settle() -> void:
 ## All trains have gone on at once (Trains.skip): nobody is where they were, except those in the player's car.
 func skipped() -> void:
 	_tick += 1
-	for train in trains.trains:
+	for train in trains.awake:
 		for car in Trains.CARS:
 			_hide_load(train, train.id + car)
 	for s in _all:
@@ -690,7 +694,7 @@ func _mind(side: Platform, delta: float) -> void:
 	var much := Trains.share(trains.hour)
 	if side.train == null or much == 0.0:
 		return                            # those who are still there leave with the last train, or when the platform is closed
-	var gap := 2.0 * (side.line.ride + side.line.turn) / Trains.SLOTS / much
+	var gap := 2.0 * (side.line.ride + side.line.turn) / side.line.slots / much
 	var wanted := (3.0 + 9.0 * much) * (AT_THE_FIRST if side.starts else 1.0)
 	if side.ends:
 		pass                              # nobody waits here
@@ -812,6 +816,24 @@ func _spot(side: Platform) -> Vector3:
 	return best
 
 
+## Adds the way along the platform to `to`, from where the path ends so far. Many stations lie in a bend, the tightest of 126 m: straight from one end to the other one would walk across the tracks.
+static func walk_along(line: RailLine, station: int, path: PackedVector3Array, to: Vector3) -> void:
+	var middle := line.station_at[station]
+	var from := path[-1]
+	var a := line.beside(from, middle)
+	var b := line.beside(to, middle)
+	var bend := line.at((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+	bend.x -= (from.x + to.x) * 0.5
+	bend.z -= (from.z + to.z) * 0.5
+	var steps := ceili(sqrt(Vector2(bend.x, bend.z).length() / BEND)) if a.x != b.x else 1
+	for k in range(1, mini(steps, 8)):
+		var on := a.lerp(b, float(k) / steps)
+		var p := line.at(on.x, on.y)
+		p.y = lerpf(from.y, to.y, float(k) / steps)
+		path.append(p)
+	path.append(to)
+
+
 static func _towards_track(side: Platform) -> float:
 	return side.doors[side.doors.size() / 2].basis.get_euler().y
 
@@ -845,7 +867,7 @@ func _comes_up(side: Platform) -> bool:
 	s.pos = from
 	s.state = GOES
 	s.path = up.points.slice(first)
-	s.path.append(_spot(side))
+	walk_along(side.line, side.station, s.path, _spot(side))
 	s.leg = 1
 	s.off = _rng.randf_range(-0.3, 0.3)
 	var way := s.path[1] - from
@@ -967,7 +989,8 @@ func _get_out(s: Someone, side: Platform) -> void:
 	s.outside = s.path.size()
 	s.path.append(door * Vector3(_rng.randf_range(-0.4, 0.4), 0.0, 0.8 + _rng.randf()))
 	s.up = side.ups[_rng.randi() % side.ups.size()]
-	for k in range(s.up.points.size() - 1, (_rng.randi() % (s.up.street / 2 + 1) if s.up.fades else 0) - 1, -1):
+	walk_along(side.line, side.station, s.path, s.up.points[-1])
+	for k in range(s.up.points.size() - 2, (_rng.randi() % (s.up.street / 2 + 1) if s.up.fades else 0) - 1, -1):
 		s.path.append(s.up.points[k])
 	s.off = _rng.randf_range(-0.3, 0.3)
 	s.pos = s.path[0]
@@ -1093,7 +1116,8 @@ func _walk(s: Someone, delta: float, from: Vector3) -> void:
 		s.state = GOES
 		s.train = null
 		s.place = -1
-		s.path = PackedVector3Array([s.pos, _spot(s.side)])
+		s.path = PackedVector3Array([s.pos])
+		walk_along(s.side.line, s.side.station, s.path, _spot(s.side))
 		s.leg = 1
 		s.shift = 0.0
 	elif s.state == GETS_OUT and s.train != null:
@@ -1223,7 +1247,12 @@ func _make_room(s: Someone, delta: float, from: Vector3) -> void:
 		off.y = 0.0
 		var away := off.normalized() if off.length() > 0.02 else Vector3.RIGHT
 		# Never towards the edge: along the platform there.
-		var door := s.side.doors[s.side.doors.size() / 2].basis
+		var door := s.side.doors[0].basis
+		var near := INF
+		for d in s.side.doors:
+			if d.origin.distance_squared_to(s.pos) < near:
+				near = d.origin.distance_squared_to(s.pos)
+				door = d.basis
 		if away.dot(door.z) < 0.0:
 			away -= door.z * away.dot(door.z)
 			away = away.normalized() if away.length() > 0.1 else door.x
@@ -1278,7 +1307,7 @@ func _look_at_car() -> void:
 	if train == null:
 		var from := player.global_position
 		var near := LOOKED_AT
-		for t in trains.trains:
+		for t in trains.awake:
 			if t.piece < 0 or not t.in_service or t.distance > 60.0 or t.speed > (5.0 if t == looked_at else 2.5):
 				continue
 			for c in Trains.CARS:
