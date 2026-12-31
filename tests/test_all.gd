@@ -1295,7 +1295,8 @@ func _test_commands() -> void:
 		if got.is_empty() or got[0] != expected[typed]:
 			wrong[typed] = got.slice(0, 3)
 	check(wrong.is_empty(), "a few letters find a vehicle, without accents and in any order %s" % wrong)
-	check(labels.call("voiture citroen").size() == 5 and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
+	var citroens := VehicleFactory.DISPLAY_NAMES.values().filter(func(l: String) -> bool: return l.begins_with("Citroën")).size()
+	check(citroens > 5 and labels.call("voiture citroen").size() == citroens and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
 	var lost := all.filter(func(l: String) -> bool: return labels.call("voiture " + l)[0] != l)
 	check(lost.is_empty(), "a completed line suggests its own vehicle first %s" % [lost])
 

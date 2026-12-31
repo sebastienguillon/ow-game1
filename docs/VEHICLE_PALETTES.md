@@ -22,7 +22,7 @@ The counts include all documented options, even those excluded from the current 
 | [Citroën CX](#citroën-cx) | CX 2400 Pallas · 1976–80 saloon | `cx` | 42 | 24 |
 | [Citroën GS](#citroën-gs) | GS 1220 Club · early saloon | `gs` | 41 | 11 |
 | [Citroën Type H](#citroën-type-h) | 1948–1981 | `typeh` | 8 | 8 |
-| [Citroën Visa](#citroën-visa) | 1979–1984 | Future | 29 | 0 |
+| [Citroën Visa](#citroën-visa) | 1981–1984 · Visa Club, with the face of March 1981 | `visa` | 29 | 26 |
 | [Ferrari 275 GTB](#ferrari-275-gtb) | 1965 · Series I short-nose road berlinetta · two-cam | `f275` | 9 | 7 |
 | [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa`, `targa_open` | 44 | 17 |
 | [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | `testarossa` | 18 | 17 |
@@ -552,41 +552,41 @@ H/HY commercial body colours. Agency-specific PTT, EDF, DDE and forest service p
 
 ## Citroën Visa
 
-**Future vehicle** · 1979–1984 · Model references
+**Preset `visa`** · 1981–1984 · Visa Club, with the face of March 1981 · Model references
 
-Visa I and II model chart. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
+Visa I and II model chart. The game shows the second one: paints that ended in 1980 are out. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blanc Meije | `AC088` | `#e9e6d9` | solid | 1980–1984 · 1 | Candidate |
-| Beige Colorado | `AC069` | `#c6b38c` | solid | 1980–1982 · 1 | Candidate |
-| Beige Daim | `AC063` | `#b7a080` | solid | 1981–1982 · 1 | Candidate |
-| Beige Impala | `EDY` | `#b6a58a` | solid | 1983–1984 · 1 | Candidate |
-| Beige Nevada | `AC074` | `#cbbfa1` | solid | 1979–1980 · 1 | Candidate |
-| Beige Sloughi | `GDH` | `#b5a28a` | metallic | 1983 · 1 | Candidate |
-| Beige Sphinx | `ECD` | `#bab19b` | metallic | 1984 · 1 | Candidate |
-| Blanc Crémant | `EWA` | `#e6e1d4` | solid | 1984 · 1 | Candidate |
-| Bleu Argenté | `AC658` | `#9baeb9` | metallic | 1982 · 1 | Candidate |
-| Bleu Azurite | `AC650` | `#3b6499` | solid | 1980–1981 · 1 | Candidate |
-| Bleu Camargue | `AC635` | `#87b1c9` | solid | 1983 · 1 | Candidate |
-| Bleu Lagune | `AC639` | `#269ca9` | solid | 1980–1981 · 1 | Candidate |
-| Bleu Myosotis | `AC645` | `#7ca2bf` | solid | 1979–1980 · 1 | Candidate |
-| Bleu Régate | `AC644` | `#47728f` | metallic | 1979–1981 · 1 | Candidate |
-| Bleu Romantique | `EPT` | `#637f99` | metallic | 1983–1984 · 1 | Candidate |
-| Bleu Uzès | `ELB` | `#44678a` | metallic | 1984 · 1 | Candidate |
-| Brun Vésuve | `AC438` | `#75513c` | solid | 1980 · 1 | Candidate |
-| Brun Vison | `EEZ` | `#765b51` | metallic | 1984 · 1 | Candidate |
-| Cuivre Pargas | `AC447` | `#a66644` | metallic | 1982 · 1 | Candidate |
-| Cuivre Tammela | `AC440` | `#ab633f` | metallic | 1980–1982 · 1 | Candidate |
-| Gris Perlé | `EVE` | `#b9bdc0` | metallic | 1982–1984 · 1 | Candidate |
-| Jaune Cédrat | `AC331` | `#e5db3a` | solid | 1982 · 1 | Candidate |
-| Rouge Delage | `EKA` | `#822833` | solid | 1983–1984 · 1 | Candidate |
-| Rouge Géranium | `AC435` | `#bd3b30` | solid | 1980–1981 · 1 | Candidate |
-| Rouge Vallelunga | `AC448` | `#bd2928` | solid | 1982–1984 · 1 | Candidate |
-| Vert Cali | `ERA` | `#57745e` | metallic | 1984 · 1 | Candidate |
-| Vert Chartreuse | `AC544` | `#8f996a` | metallic | 1982–1983 · 1 | Candidate |
-| Vert Iroise | `AC534` | `#4a7864` | metallic | 1980 · 1 | Candidate |
-| Vert Tamaris | `AC540` | `#5a8370` | metallic | 1980–1981 · 1 | Candidate |
+| Blanc Meije | `AC088` | `#e9e6d9` | solid | 1980–1984 · 1 | **Default** 6% |
+| Beige Colorado | `AC069` | `#c6b38c` | solid | 1980–1982 · 1 | In game 2% |
+| Beige Daim | `AC063` | `#b7a080` | solid | 1981–1982 · 1 | In game 2% |
+| Beige Impala | `EDY` | `#b6a58a` | solid | 1983–1984 · 1 | In game 2% |
+| Beige Nevada | `AC074` | `#cbbfa1` | solid | 1979–1980 · 1 | first face only |
+| Beige Sloughi | `GDH` | `#b5a28a` | metallic | 1983 · 1 | In game 2% |
+| Beige Sphinx | `ECD` | `#bab19b` | metallic | 1984 · 1 | In game 2% |
+| Blanc Crémant | `EWA` | `#e6e1d4` | solid | 1984 · 1 | In game 6% |
+| Bleu Argenté | `AC658` | `#9baeb9` | metallic | 1982 · 1 | In game 6% |
+| Bleu Azurite | `AC650` | `#3b6499` | solid | 1980–1981 · 1 | In game 2% |
+| Bleu Camargue | `AC635` | `#87b1c9` | solid | 1983 · 1 | In game 2% |
+| Bleu Lagune | `AC639` | `#269ca9` | solid | 1980–1981 · 1 | In game 2% |
+| Bleu Myosotis | `AC645` | `#7ca2bf` | solid | 1979–1980 · 1 | first face only |
+| Bleu Régate | `AC644` | `#47728f` | metallic | 1979–1981 · 1 | In game 2% |
+| Bleu Romantique | `EPT` | `#637f99` | metallic | 1983–1984 · 1 | In game 2% |
+| Bleu Uzès | `ELB` | `#44678a` | metallic | 1984 · 1 | In game 2% |
+| Brun Vésuve | `AC438` | `#75513c` | solid | 1980 · 1 | first face only |
+| Brun Vison | `EEZ` | `#765b51` | metallic | 1984 · 1 | In game 2% |
+| Cuivre Pargas | `AC447` | `#a66644` | metallic | 1982 · 1 | In game 2% |
+| Cuivre Tammela | `AC440` | `#ab633f` | metallic | 1980–1982 · 1 | In game 2% |
+| Gris Perlé | `EVE` | `#b9bdc0` | metallic | 1982–1984 · 1 | In game 6% |
+| Jaune Cédrat | `AC331` | `#e5db3a` | solid | 1982 · 1 | In game 7% |
+| Rouge Delage | `EKA` | `#822833` | solid | 1983–1984 · 1 | In game 8% |
+| Rouge Géranium | `AC435` | `#bd3b30` | solid | 1980–1981 · 1 | In game 8% |
+| Rouge Vallelunga | `AC448` | `#bd2928` | solid | 1982–1984 · 1 | In game 8% |
+| Vert Cali | `ERA` | `#57745e` | metallic | 1984 · 1 | In game 4% |
+| Vert Chartreuse | `AC544` | `#8f996a` | metallic | 1982–1983 · 1 | In game 4% |
+| Vert Iroise | `AC534` | `#4a7864` | metallic | 1980 · 1 | In game 4% |
+| Vert Tamaris | `AC540` | `#5a8370` | metallic | 1980–1981 · 1 | In game 4% |
 
 **Sources**
 

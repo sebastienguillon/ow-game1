@@ -19,6 +19,7 @@ const CATALOG := {
 	"cinquecento": {"tier": "economy",   "weight": 0.10},
 	"beetle":      {"tier": "economy",   "weight": 0.20},
 	"samba":       {"tier": "economy",   "weight": 0.24},     # new in 1982, a good seller for two years
+	"visa":        {"tier": "economy",   "weight": 0.36},     # this face since 1981: many still have the one of 1978
 	"golf1":       {"tier": "compact",   "weight": 0.57},
 	"renault9":    {"tier": "compact",   "weight": 0.60},
 	"renault14":   {"tier": "compact",   "weight": 0.45},     # a million built until 1983, never much loved

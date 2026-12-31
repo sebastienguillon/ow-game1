@@ -60,6 +60,14 @@ const PALETTES := {
 		Color("999d9c"), Color("a3a6a4"), Color("e6e1cf"), Color("e4c256"), Color("a8c4c7"),
 		Color("8d2928"), Color("50869e"), Color("e9e6d9"),
 	],
+	"visa": [
+		Color("e9e6d9"), Color("c6b38c"), Color("b7a080"), Color("b6a58a"), Color("b5a28a"),
+		Color("bab19b"), Color("e6e1d4"), Color("9baeb9"), Color("3b6499"), Color("87b1c9"),
+		Color("269ca9"), Color("47728f"), Color("637f99"), Color("44678a"), Color("765b51"),
+		Color("a66644"), Color("ab633f"), Color("b9bdc0"), Color("e5db3a"), Color("822833"),
+		Color("bd3b30"), Color("bd2928"), Color("57745e"), Color("8f996a"), Color("4a7864"),
+		Color("5a8370"),
+	],
 	"f275": [
 		Color("b2b7bb"), Color("ba2826"), Color("255547"), Color("7192a9"), Color("99afbf"),
 		Color("26384f"), Color("222326"),
@@ -427,6 +435,14 @@ const PAINT_NAMES := {
 		"Gris Métal Irisé", "Gris Matinal", "Blanc Paros", "Jaune Pastis", "Bleu Névé",
 		"Rouge Masséna", "Bleu Week-end", "Blanc Meije",
 	],
+	"visa": [
+		"Blanc Meije", "Beige Colorado", "Beige Daim", "Beige Impala", "Beige Sloughi",
+		"Beige Sphinx", "Blanc Crémant", "Bleu Argenté", "Bleu Azurite", "Bleu Camargue",
+		"Bleu Lagune", "Bleu Régate", "Bleu Romantique", "Bleu Uzès", "Brun Vison",
+		"Cuivre Pargas", "Cuivre Tammela", "Gris Perlé", "Jaune Cédrat", "Rouge Delage",
+		"Rouge Géranium", "Rouge Vallelunga", "Vert Cali", "Vert Chartreuse", "Vert Iroise",
+		"Vert Tamaris",
+	],
 	"f275": [
 		"Grigio Argento", "Rosso Cina", "Verde Pino", "Azzurro", "Celeste",
 		"Blu Scuro", "Nero",
@@ -747,6 +763,7 @@ const PAINT_SHARES := {
 	"cx": [9.756, 1.876, 1.876, 1.876, 1.876, 2.685, 2.685, 2.685, 2.685, 2.685, 2.166, 2.166, 2.166, 4.503, 4.503, 4.503, 4.503, 4.503, 11.144, 11.144, 4.503, 4.503, 4.503, 4.503],
 	"gs": [18.056, 3.472, 3.472, 3.472, 3.472, 29.167, 16.667, 5.556, 5.556, 5.556, 5.556],
 	"typeh": [8.863, 8.863, 11.76, 12.793, 8.863, 26.865, 10.234, 11.76],
+	"visa": [6.332, 1.54, 1.54, 1.54, 1.54, 1.54, 6.332, 5.845, 2.25, 2.25, 2.25, 2.25, 2.25, 2.25, 1.989, 1.989, 1.989, 5.845, 6.889, 8.352, 8.352, 8.352, 4.133, 4.133, 4.133, 4.133],
 	"f275": [6.0, 85.0, 1.0, 2.0, 1.0, 3.0, 2.0],
 	"targa": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"targa_open": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],

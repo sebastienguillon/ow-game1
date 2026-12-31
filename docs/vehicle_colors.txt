@@ -349,15 +349,15 @@ paint|Rouge Masséna|AC423|8d2928|S|1975–1981|1||
 paint|Bleu Week-end|AC625|50869e|S|1975–1980|2||
 paint|Blanc Meije|AC088|e9e6d9|S|1975–1981|1||
 
-vehicle|Citroën Visa||1979–1984|Model references
+vehicle|Citroën Visa|visa|1981–1984 · Visa Club, with the face of March 1981|Model references
 photo|1983 Citroen Visa Club - left side.jpg|The photograph shows white paint with black trim. Other references show blue, beige, red and brown.
-notes|Visa I and II model chart. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
+notes|Visa I and II model chart. The game shows the second one: paints that ended in 1980 are out. The chart uses AC 635 for two blue names, so only Bleu Camargue is retained under that code.
 source|autoEncyclopédie, Citroën Visa colours and years|https://www.autoencyclopedie.com/coloris-citroen-visa
 paint|Blanc Meije|AC088|e9e6d9|S|1980–1984|1||
 paint|Beige Colorado|AC069|c6b38c|S|1980–1982|1||
 paint|Beige Daim|AC063|b7a080|S|1981–1982|1||
 paint|Beige Impala|EDY|b6a58a|S|1983–1984|1||
-paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1||
+paint|Beige Nevada|AC074|cbbfa1|S|1979–1980|1|first face only|
 paint|Beige Sloughi|GDH|b5a28a|M|1983|1||
 paint|Beige Sphinx|ECD|bab19b|M|1984|1||
 paint|Blanc Crémant|EWA|e6e1d4|S|1984|1||
@@ -365,11 +365,11 @@ paint|Bleu Argenté|AC658|9baeb9|M|1982|1||
 paint|Bleu Azurite|AC650|3b6499|S|1980–1981|1||
 paint|Bleu Camargue|AC635|87b1c9|S|1983|1||
 paint|Bleu Lagune|AC639|269ca9|S|1980–1981|1||
-paint|Bleu Myosotis|AC645|7ca2bf|S|1979–1980|1||
+paint|Bleu Myosotis|AC645|7ca2bf|S|1979–1980|1|first face only|
 paint|Bleu Régate|AC644|47728f|M|1979–1981|1||
 paint|Bleu Romantique|EPT|637f99|M|1983–1984|1||
 paint|Bleu Uzès|ELB|44678a|M|1984|1||
-paint|Brun Vésuve|AC438|75513c|S|1980|1||
+paint|Brun Vésuve|AC438|75513c|S|1980|1|first face only|
 paint|Brun Vison|EEZ|765b51|M|1984|1||
 paint|Cuivre Pargas|AC447|a66644|M|1982|1||
 paint|Cuivre Tammela|AC440|ab633f|M|1980–1982|1||

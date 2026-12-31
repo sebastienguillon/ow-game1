@@ -149,6 +149,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot 1308 GT | `--car=talbot1308` |
 | Talbot 1510 GLS | `--car=talbot1510` |
 | Talbot Samba GLS | `--car=samba` |
+| Citroën Visa Club | `--car=visa` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
@@ -1576,6 +1577,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The number at the front is painted on the bumper, as on the car in the photos.
   - The doors are drawn in towards the sill. From 16 m on the simplifier laid straight faces across that hollow, and the joint between the doors vanished under the paint. The rows of points along the doors are as good as straight now, and the joints count as emblems, which are simplified apart.
   - The version for shadows has long straight faces as well, and lay outside the hollow: in low sun the car threw patches of shade onto its own doors. It is 1.5% narrower than the car now.
+- **Citroën Visa Club.** The car of 1983 with the second face, which it had since March 1981 ([picture](docs/screenshots/112-citroen-visa.jpg)): lamps, indicators and grille in one band of grey plastic. Two cylinders and 652 cc from the family of the 2CV, whose sounds it borrows: 11 s to 100 km/h in the game, 26 in life.
+  Measured in nine photos whose cameras were solved together; wheelbase, tracks and widths come from the papers that Citroën handed in for motor sport. There is one mirror, on the driver's side, as the Club had it.
+  - A ledge 8 mm deep runs along the flank from the nose to the tail. Shaded together with the broad panels above and below it, it could not be seen at all. Each of its three faces has the light of its own triangles only (`crisp` in `visa.py`).
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
@@ -1603,6 +1607,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 14 TL | 62,023 | 18,688 | 2,932 | 1,764 | 8.2 s | 142 km/h |
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
+| Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
