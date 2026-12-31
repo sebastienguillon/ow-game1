@@ -94,10 +94,10 @@ Work in `Vehicles/<name>/Measuring/`. Each script explains itself at its top.
 
 Lessons that cost most time:
 
-- A side camera needs points on both sides of the car, or it stands too low, and the windscreen lands 7 cm too far back.
+- A side camera needs points on both sides of the car, or it stands too low, and the windscreen lands 7 cm too far back. The bar of a window on the far side, seen through the glass, is such a point: without it the Renault 14's stood 26 cm too high.
 - Photos that all look at a corner from 45° can't tell the car's width from its length. Add one from the side and one from straight behind.
 - Let the cameras solve how high the body stands on its wheels (`ride`). Old springs sag, and every car sags differently.
-- What a side photo shows as the outline lies at the side of the car on the roof, and in its middle on the bonnet.
+- What a side photo shows as the outline lies at the side of the car on the roof, and in its middle on the bonnet. On a tailgate that is flat from side to side it is the near edge (the Visa's).
 - Side photos don't tell how the roof falls away towards its edges. Compare its outline on the far side in both quarter photos, and from the front and behind. The roof of the 450 SEL 6.9 lay 2 to 4 cm too low there, while its middle was right: the rail over the doors stood in the air, and the joint below it ran 10 cm across the roof in a hook.
 - A photo that was cropped has its middle elsewhere: `loose`.
 - A number plate gives the scale only if one knows its country: 520 × 110 mm in France, but 300 × 80 mm in front on a Swiss car. Taken for a wider one, it pulled the nose of the Rancho 5 cm back.
@@ -122,7 +122,7 @@ Lessons that cost most time:
 
 Each of these has happened, most of them more than once. Check every line by looking at a picture of it.
 
-- **Shape:** boxy or puffy; a flat bonnet; panels that look pinched from behind or above (look in dark paint: `quarter-navy`, `above-navy`, `aboveb-navy`); lost creases; arches too large or of the wrong shape; folds at the corners of nose and tail.
+- **Shape:** boxy or puffy; a flat bonnet; panels that look pinched from behind or above (look in dark paint: `quarter-navy`, `above-navy`, `aboveb-navy`); lost creases (look at a ledge or a fold in sun and in shade); arches too large or of the wrong shape; folds at the corners of nose and tail.
 - **Windows:** the front edge of the side window not parallel to the windscreen; rubber too thick (it is 2 to 3 cm); glass that floats or sinks; dark patches (holes in the glass); round corners where they are square; the body showing through the lower part of the screen.
 - **Black parts** that shine light grey (upward faces need `TIRE`, not `TRIM`), painted hollows that came out black (`bright`), black panels that are painted on the real car.
 - **Lamps:** outline, size, slope, depth; the bowl at least 1 cm behind the glass; flutes pale and fine, never black and white stripes; colours of each field in the right share. Look from 0.5 m, 1.4 m and 4 m, by day and at night. Headlamps are yellow in the game, by themselves.
@@ -136,6 +136,7 @@ Each of these has happened, most of them more than once. Check every line by loo
 - **Below the bumpers**, from as low as a camera behind the car goes (`low`, `hubr`, `rear`; black parts only show in a brightened picture): nothing may hang in the air or begin there. `blender --background --factory-startup --python tools/blender/loose.py -- <kind> --below=0.5` lists every part down there that touches no other, and in which direction the nearest one lies.
   Without `--below` it goes through the cabin as well, where much hangs free on purpose.
 - **Wheel wells**, in the sun, from the side and past the tyre (`hub`, `hubr`): black all around, without a pale strip behind the lip and without a piece of the bench in them. Where a bumper ends beside an arch, no scrap of paint may show between the two.
+- **Low sun:** both flanks at `--hour=18.5`. `tiny` casts the near car's shadow: where it reaches out over a hollow in the doors, they get patches of shade.
 - **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only.
 - **Behind the glass:** look through every side window and the windscreen from close by, from both corners, in a bright picture. The room's cutter folded over itself behind the ladder truck's leaning screen, and black ragged sheets of the solid cab were left standing inside the front windows. Blender said nothing.
 - **The driver:** `--driver` shows whether the head is below the roof and the hands are at the wheel. If not, move the seat, never the roof.

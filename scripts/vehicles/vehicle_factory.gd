@@ -8,9 +8,9 @@ extends RefCounted
 const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau",
 	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
-	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi",
+	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -69,8 +69,12 @@ const DISPLAY_NAMES := {
 	"mulsanne": "Bentley Mulsanne",
 	"f275": "Ferrari 275 GTB",
 	"talbot1308": "Talbot 1308 GT",
+	"talbot1510": "Talbot 1510 GLS",
+	"talbot1510_taxi": "Talbot 1510 GL Taxi",
 	"horizon": "Talbot Horizon GL",
+	"renault14": "Renault 14 TL",
 	"samba": "Talbot Samba GLS",
+	"visa": "Citroën Visa Club",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
@@ -230,6 +234,19 @@ const PRESETS := {
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "coupe", "pitch": 0.94, "tone": 4300.0,
 	},
+	# Renault 14 TL of 1981: the 1.2 litres of the Peugeot 104 with 58 hp, lying far down in the nose; soft and roomy. 143 km/h, 14.8 s to 100.
+	"renault14": {
+		"model": "renault14", "seat": Vector3(-0.332, 0.467, 0.115), "lamps": 0.485,
+		"length": 4.03, "body_z": -0.03, "width": 1.64, "body_h": 0.68, "clearance": 0.2,
+		"cabin_front": -0.62, "cabin_rear": 1.45, "cabin_h": 0.52,
+		"wheelbase": 2.514, "track": 1.352, "track_rear": 1.378, "wheel_r": 0.275,
+		"rest": 0.32, "sag": 0.115, "com_h": 0.37, "mass": 865.0, "engine": 5250.0, "power": 60500.0, "top": 40.2,
+		"front": 0.61, "grip_f": 1.07, "grip_r": 1.05, "slip": 0.13, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.4, "level": 0.28, "damp": 0.36, "brake": 9.2, "swing": 1.05,
+		"idle": 820.0, "redline": 6100.0, "gears": [11.7, 19.8, 30.3, 43.7],
+		"sound": "small4", "loops": [850, 1600, 2700, 4100, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 0.97, "tone": 4300.0,
+	},
 	# Talbot Samba GLS of 1983: a Peugeot 104 in a new coat, short, light and keen, with 72 hp and five gears.
 	"samba": {
 		"model": "samba", "seat": Vector3(-0.325, 0.43, 0.14), "lamps": 0.468,
@@ -242,6 +259,19 @@ const PRESETS := {
 		"idle": 900.0, "redline": 6500.0, "gears": [10.5, 17.8, 26.0, 35.5, 46.5],
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.03, "tone": 5600.0,
+	},
+	# Citroën Visa Club of 1983: two cylinders and 652 cc in a grown-up body, 34 hp. As soft as a 2CV and hardly faster. 124 km/h, 26 s to 100.
+	"visa": {
+		"model": "visa", "seat": Vector3(-0.325, 0.47, 0.085), "lamps": 0.465,
+		"length": 3.69, "body_z": -0.033, "width": 1.51, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.6, "cabin_rear": 1.5, "cabin_h": 0.5,
+		"wheelbase": 2.43, "track": 1.292, "track_rear": 1.241, "wheel_r": 0.267,
+		"rest": 0.33, "sag": 0.125, "com_h": 0.35, "mass": 745.0, "engine": 3700.0, "power": 41000.0, "top": 34.4,
+		"front": 0.61, "grip_f": 1.05, "grip_r": 1.03, "slip": 0.145, "hold": 0.94, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.3, "level": 0.22, "damp": 0.33, "brake": 8.8, "swing": 1.02,
+		"idle": 850.0, "redline": 6000.0, "gears": [8.8, 16.0, 24.4, 34.9],
+		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
+		"horn": "small", "door": "light", "starter": "rolltop", "pitch": 0.95, "tone": 4500.0,
 	},
 	# Opel Manta A GT/E of 1974: a light four with petrol injection, 105 hp at the rear wheels, and black stripes.
 	"manta": {
@@ -414,7 +444,7 @@ const PRESETS := {
 		"sound": "tourer4", "loops": [800, 1500, 2300, 3300, 5400],
 		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.97, "tone": 4800.0,
 	},
-	# The taxis of Paris (tools/blender/taxi.py), all three Diesels: heavy in front, slow to pull away and out of breath early. "back_seat": the hips of the passenger.
+	# The taxis of Paris (tools/blender/taxi.py), three of them Diesels: heavy in front, slow to pull away and out of breath early. "back_seat": the hips of the passenger.
 	# Peugeot 504 GLD, 2.3 litres and 70 hp: 141 km/h, 20 s to 100.
 	"peugeot504_taxi": {
 		"model": "peugeot504_taxi", "seat": Vector3(-0.36, 0.47, 0.12), "back_seat": Vector3(0.33, 0.43, 0.90), "lamps": 0.55,
@@ -908,6 +938,32 @@ const PRESETS := {
 		"idle": 900.0, "redline": 6300.0, "gears": [12.6, 21.6, 32.0, 47.5],
 		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
 		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 1.0, "tone": 5000.0, "crackle": 0.2,
+	},
+	# Talbot 1510 GLS of 1981: the 1308 with the front of the Solara, its 1.6 litres of 88 hp and five gears. 166 km/h, 12.7 s to 100.
+	"talbot1510": {
+		"model": "talbot1510", "seat": Vector3(-0.345, 0.46, 0.09), "lamps": 0.466,
+		"length": 4.279, "body_z": 0.003, "width": 1.68, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.60, "cabin_rear": 1.50, "cabin_h": 0.49,
+		"wheelbase": 2.604, "track": 1.415, "track_rear": 1.39, "wheel_r": 0.298,
+		"rest": 0.32, "sag": 0.105, "com_h": 0.36, "mass": 1080.0, "engine": 5760.0, "power": 75900.0, "top": 46.1,
+		"front": 0.60, "grip_f": 1.12, "grip_r": 1.09, "slip": 0.12, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 34.0, "wheel": 2.3, "level": 0.42, "damp": 0.4, "brake": 9.5, "swing": 1.0,
+		"idle": 850.0, "redline": 6100.0, "gears": [12.0, 21.0, 30.5, 41.5, 54.5],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.95, "tone": 4500.0,
+	},
+	# The same as a taxi of 1980, a plain GL with 1.4 litres and four gears: the only one of the taxis that runs on petrol. 162 km/h, 13.5 s to 100 with nobody in the back.
+	"talbot1510_taxi": {
+		"model": "talbot1510_taxi", "seat": Vector3(-0.345, 0.46, 0.09), "back_seat": Vector3(0.32, 0.44, 0.86), "lamps": 0.466,
+		"length": 4.279, "body_z": 0.003, "width": 1.68, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.60, "cabin_rear": 1.50, "cabin_h": 0.49,
+		"wheelbase": 2.604, "track": 1.415, "track_rear": 1.39, "wheel_r": 0.298,
+		"rest": 0.32, "sag": 0.11, "com_h": 0.365, "mass": 1110.0, "engine": 5500.0, "power": 72000.0, "top": 44.5,
+		"front": 0.59, "grip_f": 1.10, "grip_r": 1.07, "slip": 0.12, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 34.0, "wheel": 2.25, "level": 0.38, "damp": 0.38, "brake": 9.4, "swing": 1.0,
+		"idle": 850.0, "redline": 6000.0, "gears": [12.4, 21.2, 31.5, 46.5],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.98, "tone": 4300.0,
 	},
 	# Renault 20 TS of 1981: the large five-door hatchback, soft and roomy, with the two-litre four it shares with the CX and five gears.
 	"renault20": {
