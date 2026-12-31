@@ -122,6 +122,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Ferrari Testarossa | `--car=testarossa` |
 | Citroën BX 14 RE | `--car=bx` |
 | Fiat 500 L | `--car=cinquecento` |
+| Mini 1000 | `--car=mini` |
 | Aston Martin V8 Vantage | `--car=v8gt` |
 | Peugeot 205 GL | `--car=hatch205` |
 | Peugeot 504 GL | `--car=peugeot504` |
@@ -1630,6 +1631,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in seven photos of four cars at once.
   - Its rear corners are cut off at 45°, and the lamps lie on that bevel. They are a surface of their own between four measured points (`on_lamp` in `supercinq.py`): laid on the skin, their edges followed its rows.
   - The edges of the dark panels are painted on the pressing itself. The lip of an arch that is half painted and half dark is one piece with the border as a row of its own: two pieces that meet there stood up in a spike.
+- **Mini 1000.** The Mark IV as France bought it at the end of the 1970s ([picture](docs/screenshots/122-mini-1000.jpg)). It is measured in photos of three cars.
+  - The wings come forward to meet the rings of the lamps. The skin of the body has no room for that: a painted collar (`collar` in `mini.py`) leaves it evenly all around and ends under the ring.
+  - The seams of its body stand outside, as flanges of two sheets of metal (`fin`), and the bright strip along the arches and the sill is one piece from front to rear (`edging`).
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
   - The real car is 7 cm longer between its wheels on the left than on the right, because the bars of the rear springs lie one behind the other. The model has the left side's 2.72 m on both.
@@ -1666,7 +1670,8 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Citroën Ami 8 | 59,864 | 18,358 | 2,588 | 1,480 | 12.1 s | 121 km/h |
 | Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
-| Renault Supercinq GTL | 54,541 | 16,632 | 2,902 | 1,695 | 7.7 s | 154 km/h |
+| Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
+| Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
 | Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
 | Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |

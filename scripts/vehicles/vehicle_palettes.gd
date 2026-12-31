@@ -72,6 +72,11 @@ const PALETTES := {
 		Color("bd3b30"), Color("bd2928"), Color("57745e"), Color("8f996a"), Color("4a7864"),
 		Color("5a8370"),
 	],
+	"mini": [
+		Color("325684"), Color("e9e5d7"), Color("91ae46"), Color("254838"), Color("417572"),
+		Color("c63928"), Color("ebb22d"), Color("754735"), Color("c6a05e"), Color("cfbd9e"),
+		Color("627f95"), Color("5a8869"),
+	],
 	"f275": [
 		Color("b2b7bb"), Color("ba2826"), Color("255547"), Color("7192a9"), Color("99afbf"),
 		Color("26384f"), Color("222326"),
@@ -480,6 +485,11 @@ const PAINT_NAMES := {
 		"Rouge Géranium", "Rouge Vallelunga", "Vert Cali", "Vert Chartreuse", "Vert Iroise",
 		"Vert Tamaris",
 	],
+	"mini": [
+		"Pageant Blue", "Ermine White", "Applejack", "Brooklands Green", "Java",
+		"Vermilion", "Snapdragon", "Russett Brown", "Sand Glow", "Champagne Beige",
+		"Denim Blue", "Tara Green",
+	],
 	"f275": [
 		"Grigio Argento", "Rosso Cina", "Verde Pino", "Azzurro", "Celeste",
 		"Blu Scuro", "Nero",
@@ -831,6 +841,7 @@ const PAINT_SHARES := {
 	"gs": [18.056, 3.472, 3.472, 3.472, 3.472, 29.167, 16.667, 5.556, 5.556, 5.556, 5.556],
 	"typeh": [8.863, 8.863, 11.76, 12.793, 8.863, 26.865, 10.234, 11.76],
 	"visa": [6.332, 1.54, 1.54, 1.54, 1.54, 1.54, 6.332, 5.845, 2.25, 2.25, 2.25, 2.25, 2.25, 2.25, 1.989, 1.989, 1.989, 5.845, 6.889, 8.352, 8.352, 8.352, 4.133, 4.133, 4.133, 4.133],
+	"mini": [6.19, 14.226, 6.566, 6.566, 6.566, 22.98, 10.943, 5.471, 3.869, 3.869, 6.19, 6.566],
 	"f275": [6.0, 85.0, 1.0, 2.0, 1.0, 3.0, 2.0],
 	"targa": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"targa_open": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],

@@ -1435,6 +1435,31 @@ def testarossa(place, w, metal=RIM, dark=TRIM):
     return out
 
 
+@emblem
+def leyland(place, r, z0, z, ground=BLUE, wheel=PLATE):
+    """British Leyland: a disc that seven curved spokes turn into a wheel, with a ring around it."""
+    out = [plate(place, circle(r, 24), wheel, 0, z0), plate(place, [circle(r, 24), circle(r * .84, 24)], ground, 0, z)]
+    for k in range(6):
+        a = TAU * k / 6
+        out.append(plate(place, [(r * d * math.cos(a + b), r * d * math.sin(a + b)) for d, b in ((.24, -.30), (.78, -.02), (.78, .52), (.52, .66), (.24, .60))], ground, 0, z))
+    return out
+
+
+@emblem
+def mini_shield(place, h, z=.0032):
+    """The shield on a Mini's bonnet: a bright edge, a dark field with the maker's wheel, and the name above that."""
+    w = h * .76
+    line = [(-w * .50, h * .46), (-w * .30, h * .50), (w * .30, h * .50), (w * .50, h * .46), (w * .46, -h * .22), (w * .34, -h * .37), (0, -h * .50), (-w * .34, -h * .37), (-w * .46, -h * .22)]
+    inner = grown(line, -h * .055)
+    return [plate(place, grown(line, .0008), TRIM, -.004, z * .6), plate(place, [line, inner], CHROME, 0, z), plate(place, line, INK, 0, z * .7), *leyland(place.moved(0, -h * .10), h * .235, z * .8, z), word(place.moved(0, h * .295), "MINI", h * .15, PLATE, w * .60, z * .6, z * .95, .03)]
+
+
+def mini_1000(place, w, h, z=.0040):
+    """The name on the boot: MINI in white on black behind the maker's wheel, the size of the engine in black on silver."""
+    return [*emblem(lambda: [plate(place, slab_of(w + .0024, h + .0024, .0016), RIM, -.002, z * .8), plate(place.moved(-w * .245), slab_of(w * .50, h, .001), TRIM, 0, z), plate(place.moved(w * .25), slab_of(w * .49, h, .001), RIM, 0, z)])(),
+            *leyland(place.moved(-w * .435), h * .30, z + .0002, z + .0006, TRIM), word(place.moved(-w * .215), "MINI", h * .52, PLATE, w * .27, z - .0002, z + .0008, .035), word(place.moved(w * .25), "1000", h * .52, TRIM, w * .36, z - .0002, z + .0008, .02)]
+
+
 def sheet_of_all(path):
     """Every emblem on a grey wall, to look at."""
     bpy.ops.wm.read_homefile(use_empty=True)

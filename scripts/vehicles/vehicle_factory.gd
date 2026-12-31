@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -79,6 +79,7 @@ const DISPLAY_NAMES := {
 	"visa": "Citroën Visa Club",
 	"peugeot104": "Peugeot 104 ZS",
 	"supercinq": "Renault Supercinq GTL",
+	"mini": "Mini 1000",
 	"ami8": "Citroën Ami 8",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
@@ -331,6 +332,19 @@ const PRESETS := {
 		"idle": 800.0, "redline": 5900.0, "gears": [11.2, 20.0, 29.5, 38.5, 49.0],
 		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.0, "tone": 4900.0,
+	},
+	# Mini 1000 of 1978: 41 hp in a car of 640 kg with a wheel in each corner and rubber for springs. Slow on paper, but it turns in like a kart. 132 km/h, 20 s to 100.
+	"mini": {
+		"model": "mini", "seat": Vector3(-0.29, 0.4, 0.075), "lamps": 0.512,
+		"length": 3.04, "body_z": 0.01, "width": 1.41, "body_h": 0.65, "clearance": 0.17,
+		"cabin_front": -0.38, "cabin_rear": 1.12, "cabin_h": 0.48,
+		"wheelbase": 2.036, "track": 1.205, "track_rear": 1.164, "wheel_r": 0.24,
+		"rest": 0.27, "sag": 0.07, "com_h": 0.262, "mass": 640.0, "engine": 3000.0, "power": 36500.0, "top": 36.7,
+		"front": 0.62, "grip_f": 1.24, "grip_r": 1.21, "slip": 0.1, "hold": 0.95, "traction": 0.86, "handbrake": 0.38, "drive": "fwd",
+		"steer": 37.0, "wheel": 4.0, "level": 0.72, "damp": 0.55, "brake": 9.6, "swing": 1.06,
+		"idle": 850.0, "redline": 5800.0, "gears": [10.5, 17.5, 27.5, 40.5],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.02, "tone": 5200.0,
 	},
 	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
 	"ami8": {

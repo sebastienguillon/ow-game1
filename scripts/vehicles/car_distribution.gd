@@ -18,6 +18,7 @@ const CATALOG := {
 	"fiesta":      {"tier": "economy",   "weight": 0.34},
 	"hatch205":    {"tier": "economy",   "weight": 0.40},
 	"cinquecento": {"tier": "economy",   "weight": 0.10},
+	"mini":        {"tier": "economy",   "weight": 0.30},     # the English one that Paris took to: short enough for any gap
 	"beetle":      {"tier": "economy",   "weight": 0.20},
 	"samba":       {"tier": "economy",   "weight": 0.24},     # new in 1982, a good seller for two years
 	"visa":        {"tier": "economy",   "weight": 0.36},     # this face since 1981: many still have the one of 1978

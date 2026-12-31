@@ -399,6 +399,26 @@ paint|Vert Chartreuse|AC544|8f996a|M|1982–1983|1||
 paint|Vert Iroise|AC534|4a7864|M|1980|1||
 paint|Vert Tamaris|AC540|5a8370|M|1980–1981|1||
 
+vehicle|Classic Mini|mini|1978–1979 · Mini 1000, fourth series, two-door saloon, left-hand drive|Mini colour chronology, Mk IV register and continental cars
+photo|1978 Mini 1000 Mk IV Netherlands - front three-quarter and slim bumpers.jpg|The Dutch car wears Pageant Blue according to its seller. The gold tape along its doors is not on the other cars.
+notes|Colours of the dated Mini charts that the register also gives for the Mk IV 1000. Which of them French dealers offered remains open. Black, the stripes of the Super and the metallic paints of the 1980s are left out.
+source|autoEncyclopédie · Austin Mini paint codes and years|https://www.autoencyclopedie.com/coloris-mini-austin
+source|Classic Mini DIY · Mk IV 1000, 1000 GL and Super specifications and factory colours|https://www.classicminidiy.com/archive/variants/austin-rover-mini-1000-mk4
+source|Hofman Leek via ClassicDigest · Dutch 1978 Mini 1000 in original Pageant Blue|https://www.classicdigest.com/cars/austin/mini/196020
+source|LesAnciennes · French 1979 Mini 1000 automatic|https://www.lesanciennes.com/annonce/austin-mini-1000-1979-a902340
+paint|Pageant Blue|BLVC224|325684|S|1978|3||
+paint|Ermine White|BLVC243|e9e5d7|S|1978–1979|1||
+paint|Applejack|BLVC228|91ae46|S|1978–1979|1||
+paint|Brooklands Green|BLVC169|254838|S|1978–1979|1||
+paint|Java|BLVC208|417572|S|1978–1979|1||
+paint|Vermilion|BLVC118|c63928|S|1978–1979|1||
+paint|Snapdragon|BLVC235|ebb22d|S|1978–1979|1||
+paint|Russett Brown|BLVC205|754735|S|1978–1979|1||
+paint|Sand Glow|BLVC63|c6a05e|S|1978–1979|1||
+paint|Champagne Beige|BLVC248|cfbd9e|S|1979|1||
+paint|Denim Blue|BLVC249|627f95|M|1978–1979|1||
+paint|Tara Green|BLVC148|5a8869|M|1978–1979|1||
+
 vehicle|Ferrari 275 GTB|f275|1965 · Series I short-nose road berlinetta · two-cam|Factory paint samples and dated customer deliveries
 photo|1965 Ferrari 275 GTB - front-left three-quarter - Artcurial.jpg|Paris-delivered chassis 07555 after restoration to Grigio Argento. It shows the compact nose, small rear window, split front bumpers and Campagnolo cast wheels.
 notes|The reference body is the 1965 short-nose road coupé. Two Paris deliveries document Grigio Argento. Italver code 18940 M is confirmed on the Italian-delivered chassis 06899. The Azzurro, Celeste and Nero codes come from the Scaglietti chip book. The car histories record their paint names. The Artcurial reference gained six carburettors later in its life. The engine photo of chassis 06897 shows the three-Weber layout. The swatches are approximate. The shares are a choice for the game, as with the 308: 85% of its Ferraris are red, in a single red, here Rosso Cina. Among the others the silver of the two Paris deliveries leads.
