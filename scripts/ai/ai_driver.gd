@@ -145,6 +145,7 @@ func take_wheel(v: Vehicle) -> void:
 	v.controller = self
 	v.hired = hired
 	v.on_call = false
+	v.lamp_switch = Vehicle.Lamps.AUTO
 	if rear != null:
 		v.rear = rear
 		rear.vehicle = v

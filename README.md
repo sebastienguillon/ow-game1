@@ -504,6 +504,7 @@ In the air the left stick points the nose as well (forward is down), and the tri
 | F | walk to the door of the nearest vehicle and get in (any car, including traffic) | get out |
 | R | | flip your car back on its wheels |
 | H | | horn (on a gamepad: click the left stick); in the fire engine it switches the two-tone horn and the beacons on, and off again. While they are on, traffic makes way |
+| E | | headlamps: automatic, on, off (see below; on a gamepad: left on the cross) |
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
@@ -524,6 +525,9 @@ In the air the left stick points the nose as well (forward is down), and the tri
 **Getting in and out.** After F the player walks to the driver's door by themselves, opens it, gets in and shuts it. Any step of your own on the way calls it off. If a wall blocks that door, they take the
 other one and slide over. In traffic the driver stops, is pulled out and walks away. You can drive off as soon as the player sits, and walk off as soon as both feet are on the ground: the door falls shut behind you.
 Buses have their door at the front on the right. From a car that rolls faster than 11 km/h the player jumps, and where no door can open they get in or out at once.
+
+**Headlamps.** They come on by themselves when it gets dark. E is their switch, and the first press always changes what you see: by day it switches them on, at night off. The second press does the opposite, and the third one makes them automatic again. Side lamps, tail lamps and the lamp of the number plate go along,
+brake lamps and a taxi's sign don't. Lamps under a lid (Testarossa, 308, Countach) rise by day too, and go down at night. The switch stays with the car: get out and in again, and it is as you left it. Parked cars are always dark.
 
 **Flying.** In the air the car flies like a plane: it goes where its nose points. W (Z on an AZERTY keyboard, or the up arrow) points the nose down, S (or the down arrow) pulls it up, up to 70° either way, and it stays where you let it go.
 Close to level it levels itself. Left and right bank it into a turn. The mouse wheel sets the speed, from 0 to 300 km/h in 13 clicks: at 0 the car hovers, and left and right turn it on the spot. Shift and Ctrl do the same as long as you hold them.
@@ -1448,6 +1452,8 @@ By day the bulb shows as a tint of the lamp, strong from in front and gone at 60
 The colour of a lamp is worked out per corner of its glass and handed over in the value that carries the paint of other parts, so the part of the shader that runs for each pixel only got shorter. Measured with six cars
 side by side filling a picture of 1920 × 1080 at night, on the slow graphics chip of a small PC (Intel UHD, 88 ms a frame), three shaders taking turns, 9 rounds each: 88.6 ms, against 88.2 ms with the old one and
 88.0 ms with a copy of the old one. Worked out per pixel it had been 0.8 ms more. A test looks for headlamps on all versions of every vehicle. It found that the Ferrari had none from 105 m on and drove in the dark there.
+
+The switch of the player's car (E) travels in the number that already says whether the brake lamps are on, so it costs nothing. Sixteen cars that fill a picture of 1280 × 720 at night, on the same chip, both shaders taking turns, 7 rounds each: 72.4 ms with the old one, 72.6 and 72.4 ms with the new one.
 
 ### Headlamps that rise at night
 

@@ -27,6 +27,7 @@ const START_HOUR := 6.0                 ## The sun is just coming up.
 const SEA_LEVEL := -1.2
 const LIFE_BELOW := 60.0                ## From higher up, the streets below are as busy as from here (m).
 const HINT_TIME := 8.0                  ## How long the keys for flying are shown (s).
+const LAMPS := ["Phares automatiques", "Phares allumés", "Phares éteints"]      ## Vehicle.Lamps
 const LEVER := 5.0                      ## In the air, a key that is held moves the speed by so many notches per second.
 const HEADLIGHTS := Color(1.0, 0.85, 0.42)   ## Yellow, as in all of France until 1993 (YELLOW in car.gdshaderinc).
 
@@ -401,7 +402,7 @@ func _help_text() -> String:
 		"%s%s%s%s  marcher / conduire      Souris  regarder" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")],
 		"%s  courir      %s  sauter / frein à main" % [k.call("sprint"), k.call("jump")],
 		"%s  monter / descendre de voiture (de n’importe laquelle : approchez-vous)" % k.call("interact"),
-		"%s  klaxon      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("reset_vehicle"), k.call("time_forward")],
+		"%s  klaxon      %s  phares      %s  remettre la voiture sur ses roues      %s  +1 heure" % [k.call("horn"), k.call("lamps"), k.call("reset_vehicle"), k.call("time_forward")],
 		"%s  distance de la caméra      %s  vue de derrière la voiture" % [k.call("camera_distance"), k.call("center_camera")],
 		"Métro : %s  station suivante ou prochain train      %s  s’asseoir      %s  changer de vue" % [k.call("skip_ahead"), k.call("interact"), k.call("camera_distance")],
 		"%s  plan / GPS      %s  pause / réglages / quitter" % [k.call("toggle_map"), k.call("pause")],
@@ -625,6 +626,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_back_to_street(vehicle)      # from the air or a roof: below it may be a house
 		else:
 			vehicle.reset_upright()
+	elif event.is_action_pressed("lamps") and vehicle != null and not demo:
+		vehicle.turn_lamp_switch()
+		hud.tell(LAMPS[vehicle.lamp_switch])
 	elif event.is_action_pressed("fly"):
 		_toggle_flight()
 	elif event.is_action_pressed("skip_ahead"):
@@ -997,7 +1001,7 @@ func _check_falls() -> void:
 func _update_headlights() -> void:
 	# Headlamps that rise shine once they are up.
 	var popup := Look.popup_of(VehicleFactory.preset_of(vehicle.preset)["model"]) if vehicle != null and vehicle.pops_up else []
-	var want := vehicle != null and tod.night > 0.35 and (popup.is_empty() or vehicle.rise > 0.95)
+	var want := vehicle != null and vehicle.lamps_lit() and (popup.is_empty() or vehicle.rise > 0.95)
 	if _headlights == null:
 		if not want:
 			return

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_bind("camera_distance", [KEY_C], [JOY_BUTTON_DPAD_DOWN], [])
 	_bind("center_camera", [KEY_X], [JOY_BUTTON_RIGHT_STICK], [])
 	_bind("horn", [KEY_H], [JOY_BUTTON_LEFT_STICK], [])
+	_bind("lamps", [KEY_E], [JOY_BUTTON_DPAD_LEFT], [])
 	_bind("fly", [KEY_V], [JOY_BUTTON_DPAD_UP], [])
 	# In the air. The mouse wheel sets the speed, too (Game).
 	_bind("nose_down", [KEY_W, KEY_UP], [], [[JOY_AXIS_LEFT_Y, -1.0]])
