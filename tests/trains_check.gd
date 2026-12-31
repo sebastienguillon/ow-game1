@@ -195,7 +195,7 @@ static func _cuttings(t: SceneTree, line: RailLine) -> void:
 	var shut := []
 	for m in line.mouths:
 		var highest := 0.0
-		var s := m.x - m.y * 2.0
+		var s := m.x - m.y * 2.13             # not right on the seams either
 		var was: float = below.call(s, 0.05)
 		while line.dug_at(s) > 0.0 and highest < 9.0:
 			for k in 8:

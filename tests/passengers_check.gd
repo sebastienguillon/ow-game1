@@ -83,6 +83,7 @@ static func run(t: SceneTree) -> void:
 	_loads(t, w)
 	_rush_hour(t, w)
 	_full_car(t, w)
+	_ends(t, w)
 	_ways(t, w)
 	# Far away nothing of it is left.
 	ride.finish_now()
@@ -393,3 +394,76 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 						people._drop(x)
 	w.peds.clear()
 	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
+
+
+## At both ends of the line: everybody gets out at the last station, nobody waits there, the train rolls out of sight before it stops, and comes back empty to the other platform, where others get in.
+static func _ends(t: SceneTree, w: Crew) -> void:
+	var line := w.line
+	var people := w.people
+	for direction in 2:
+		var last := line.stations.size() - 1 if direction == 0 else 0
+		var stop := line.stop(direction, last)
+		w.ride.finish_now()
+		w.player.global_position = line.at(line.station_at[last], line.track(direction) * 2.4) + Vector3.UP * RailStation.LEVEL
+		w.bring(line.stop(direction, absi(last - 1)).y + 5.0, direction)
+		var train := w.trains.trains[0]
+		w.ride._board(train, 2, Trains.frame_of(train, 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
+		for i in 14:
+			w.tick()
+		var there := people.count().y
+		w.trains.skip(stop.x - 20.0 - train.t)
+		w.ride.catch_up()
+		people.skipped()
+		var jumps := []
+		var before := {}
+		var out := {}
+		var waits := 0
+		while train.t < stop.y + 0.5:
+			w.tick()
+			for x in people._all:
+				if x.train == train and x.state == Passengers.GETS_OUT:
+					out[x.n] = true
+				if x.state == Passengers.WAITS and x.side != null and x.side.direction == direction and x.side.station == last:
+					waits += 1
+				if x.train != train or x.state == Passengers.AWAY:
+					before.erase(x.n)
+				else:
+					if before.has(x.n) and before[x.n][0] == x.state and (before[x.n][1] as Vector3).distance_to(x.pos) > 0.06 + train.speed / 50.0 and jumps.size() < 6:
+						jumps.append([x.state, before[x.n][1], x.pos])
+					before[x.n] = [x.state, x.pos]
+		var sits := 0
+		for q in people._sitters:
+			sits += 1 if q.seat >= 0 else 0
+		var stays := 0
+		for x in people._all:
+			stays += 1 if x.train == train and x.state in [Passengers.ABOARD, Passengers.MOVES] else 0
+		var title := line.stations[last]
+		t.check(there >= 8 and out.size() >= 14 and sits + stays == 0 and waits == 0 and people._shown.is_empty(), "%s: of the %d in the player's car and all others %d get out, %d stay, and %d wait for a train that goes nowhere" % [title, there, out.size(), sits + stays, waits])
+		t.check(jumps.is_empty(), "%s: nobody jumps on their way out (wrong: %s)" % [title, jumps])
+		# Whoever stays aboard rolls into the loop with it, and then the game goes on to the other platform.
+		var asked: int = w.ride.game.asked
+		while train.t > 0.0 and w.ride.game.asked == asked:
+			w.tick()
+		w.tick()
+		var next := w.ride.next_stop()
+		t.check(w.ride.game.asked > asked and absf(train.s - line.station_at[last]) > 140.0 and next["station"] == last and next["direction"] == 1 - direction,
+			"%s: the train stops %.0f m behind it, and goes on to the other platform (%s)" % [title, absf(train.s - line.station_at[last]), next])
+		w.ride.finish_now()
+		stop = line.stop(1 - direction, last)
+		w.player.global_position = line.at(line.station_at[last], line.track(1 - direction) * 2.4) + Vector3.UP * RailStation.LEVEL
+		w.bring(stop.x - 8.0, 1 - direction)
+		var off := 0
+		var on := {}
+		var loads := 0
+		while train.t < stop.y + 1.0:
+			w.tick()
+			for x in people._all:
+				if x.train == train and x.state == Passengers.GETS_IN:
+					on[x.n] = true
+				off += 1 if x.train == train and x.state == Passengers.GETS_OUT else 0
+			for c in Trains.CARS:
+				loads += 1 if people._shown.has(train.id + c) else 0
+		t.check(on.size() >= 8 and off == 0 and loads == 0, "%s: it comes back empty (%d, %d get out), and %d get in" % [title, loads, off, on.size()])
+	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
+	for i in 100:
+		w.tick()

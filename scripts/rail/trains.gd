@@ -24,6 +24,8 @@ const OPENS := 0.7                        ## After it stands (s),
 const CLOSES := 3.2                       ## and before it leaves.
 const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
+const ALL_CARS := (1 << CARS) - 1
+const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
 const FIRST_NUMBER := 601                 ## On the front of the train in the first slot.
 
 var focus := Vector3.ZERO
@@ -51,7 +53,7 @@ class Train:
 	var number := 0
 	var id := 0                           ## Of its first car, in the batches.
 	var direction := 0
-	var t := 0.0                          ## s since it arrived at the first station of its direction. Negative while it turns round.
+	var t := 0.0                          ## s since it set out from the loop before the first station of its direction. Negative while it stands in there.
 	var s := 0.0                          ## Where its middle is along the line,
 	var middle := Vector3.ZERO            ## and in the city.
 	var speed := 0.0
@@ -66,6 +68,7 @@ class Train:
 	var full := 1                         ## How many people are in it, 0 to 2 (Passengers.level),
 	var trip := 0                         ## and which: another number after every tunnel.
 	var loads := 0                        ## Of its cars, how many show them.
+	var empty := 0                        ## A bit for each car without any: before the first station, and after the last but one, where Passengers has them at the doors.
 
 
 ## How many trains of a line are on their way at an hour, of all SLOTS. They stay equally far apart.
@@ -237,17 +240,31 @@ func _look_up(train: Train) -> void:
 	if train.t >= 0.0:
 		train.s = line.where(train.direction, train.t)
 		piece = piece_at(line, train.s)
+	if piece >= 0 or train == ridden:
+		_empty(train)
 	if piece == train.piece:
 		return
 	var there := train.piece >= 0
-	if train != ridden and there and train.in_service and piece < 0:
-		_hide(train)
+	if train != ridden and there and piece < 0:
+		train.empty = 0
+		if train.in_service:
+			_hide(train)
 	train.piece = piece
 	if piece >= 0 and not there and train != ridden:
 		train.in_service = _runs(train.slot, share(hour))
 		train.distance = 0.0
 		train.full = Passengers.level(hour)
 		train.trip += 1
+
+
+func _empty(train: Train) -> void:
+	var line := train.line
+	var last := line.stations.size() - 1
+	var first := 0 if train.direction == 0 else last
+	if train.t < line.stop(train.direction, first).y + FILLS or train.t > line.stop(train.direction, absi(last - first - 1)).y + FILLS:
+		train.empty = ALL_CARS
+	elif train.empty == ALL_CARS:
+		train.empty = 1 << ridden_car if train == ridden else 0      # in the player's car there are only those who got in
 
 
 ## The piece in the open air that a train is in whose middle is there, BELOW, or -1.

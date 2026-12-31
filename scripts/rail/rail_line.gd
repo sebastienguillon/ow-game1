@@ -24,9 +24,9 @@ var side: float                           ## Where a train runs, seen in its dir
 var apart: float                          ## From the middle to that of a track (m).
 var train_long: float
 var stay: float                           ## In each station (s).
-var turn: float                           ## At each end, before it goes back (s).
+var turn: float                           ## So long it stands in the loop behind each end of the line (s), where nobody sees it. The way there and back is part of `ride`.
 var length: float
-var ride: float                           ## How long a train takes from the first arrival to the last departure (s).
+var ride: float                           ## How long a train takes from one loop to the other (s).
 
 var _beside: PackedFloat32Array           ## See street_beside.
 var _step: float
@@ -209,6 +209,11 @@ func next_station(direction: int, t: float) -> int:
 		else:
 			hi = m
 	return -1 if lo == n else (lo if direction == 0 else n - 1 - lo)
+
+
+## Whether a station is the last one of a direction: everybody gets out there, and the train goes around a loop to the other platform.
+func is_last(direction: int, station: int) -> bool:
+	return station == (stations.size() - 1 if direction == 0 else 0)
 
 
 ## When a train arrives there and leaves again (s, as `t` above).

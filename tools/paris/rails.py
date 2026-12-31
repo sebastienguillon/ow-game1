@@ -36,8 +36,10 @@ STEP = .5                   # The timetable has a line for each so many seconds.
 FILL = 5.0                  # From point to point in the tunnels (m).
 OVER = 120.0                # So much room has one path to go over into the other (m).
 DEEP = 8.4                  # How far the rails lie below the street in a tunnel (m): the stairs in the sidewalk go down 3.3 m, and the tunnel below their hall needs 5,
-BEYOND = 60.0                # The path goes on so far behind the last station (m).
+BEYOND = 200.0               # The path goes on so far behind the last station (m),
+AWAY = 155.0                 # and a train rolls so far away from it (its middle): out of sight behind the bend, until it comes back on the other track.
 STEEP = .04                 # and the steepest slope on the way there.
+STRAIGHT = 48.0              # Behind the last station the loop begins so far from its middle (m).
 LEVEL = 45.0                # In a station below the ground they are level so far from its middle (m),
 BENDS = 5.0                 # and go over into a slope along so many metres.
 DEPTH = 22.0                # How far one sees into a tunnel (m).
@@ -52,14 +54,16 @@ ALONG = 48.7                # The wide part of a cutting reaches so far from the
 class Way:
     """name: as the open data calls it. track: metro.LINES with its pieces in the open air. side: where a train runs, seen in its direction (-1: on the right),
     apart: from the middle of the line to that of a track (m). long: a train, over its couplings (m). fast: its top speed (m/s). pull, brake: m/s². lean: the most
-    it takes in a bend (m/s²). stay: the time in a station. turn: the time at an end of the line until it leaves again (s).
+    it takes in a bend (m/s²). stay: the time in a station. turn: the time from leaving the last station until it arrives there again on the other track (s).
     moved: stations below the ground that lie so far further along than the open data says (m), clear of a mouth. deep: those that lie so far below the street (m), if DEEP leaves no room between
     their vault and the foot of the stairs.
+    loops: the radius of the bend that begins behind the first station and behind the last (m), positive for one to the left as one goes there. Those of 1984 were loops under the squares, which nobody has published.
     ours: stations in the open air that the game draws and not metro.py: the middle of the platforms (x and z in the game), so far before the first piece of `track` that the rails
     lie level (m), and half the width of what is dug out."""
 
-    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), ours=()):
+    def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=()):
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
+        self.loops = loops
         self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
 
 
@@ -129,11 +133,15 @@ def path_of(way, ground):
     """The points of the whole line (x, y, height of the rails above the sea), where one can see its trains (m along it), its stations, its mouths (place, 1 if the tunnel lies
     towards the end of the line or else -1, how far one sees in, height of the street, where metro.py ends) and what is dug out (from, to, half the width)."""
     flat, stations = on_the_map(way)
-    # The middle of a train stands at the ends of the line: carry them on for its other half.
-    for end, next_ in ((0, 1), (-1, -2)):
+    # The middle of a train stands at the ends of the line: carry them on, straight for its other half and then around the loop.
+    for end, next_, radius in ((0, 1, way.loops[0]), (-1, -2, way.loops[1])):
         d = flat[end] - flat[next_]
-        more = flat[end] + d / np.hypot(*d) * BEYOND
-        flat = np.vstack([more, flat] if end == 0 else [flat, more])
+        d /= np.hypot(*d)
+        angle = np.linspace(0, (BEYOND - STRAIGHT) / abs(radius), 24)
+        ahead = STRAIGHT + abs(radius) * np.sin(angle)
+        aside = radius * (1 - np.cos(angle))
+        more = flat[end] + ahead[:, None] * d + aside[:, None] * np.array([-d[1], d[0]])
+        flat = np.vstack([more[::-1], flat] if end == 0 else [flat, more])
     line = LineString(flat)
     stations = [(name, *line.interpolate(line.project(Point(x, y)) + way.moved[name]).coords[0]) if name in way.moved else (name, x, y) for name, x, y in stations]
     pieces = []
@@ -163,12 +171,15 @@ def path_of(way, ground):
         lead = long_of(q)
         # As deep as usual, but no steeper than a train can climb from the mouths.
         z = ground.at(np.column_stack([q[:, 0] - 652000, 6861800 - q[:, 1]])) + 28
+        here = LineString(q)
+        halts = [here.project(Point(x, y)) for _, x, y in stations if here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
+        if not before or not after:
+            # The loops lie as deep as their stations, whatever the street above them does.
+            z[(lead < min(halts) - LEVEL) if not before else (lead > max(halts) + LEVEL)] = np.nan
         z = np.interp(lead, lead[~np.isnan(z)], z[~np.isnan(z)]) - DEEP
         soft = np.exp(-(np.subtract.outer(lead, lead) / 60) ** 2 / 2)
         z = soft @ z / soft.sum(axis=1)
         # From place to place it may rise and fall by STEEP for each metre between them, but not for those in a station.
-        here = LineString(q)
-        halts = [here.project(Point(x, y)) for _, x, y in stations if here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
         low = [(here.project(Point(x, y)), way.deep[name]) for name, x, y in stations if name in way.deep and here.distance(Point(x, y)) < 30 and 0 < here.project(Point(x, y)) < here.length]
         slopes = lambda at: at - sum(np.clip(at - p + LEVEL, 0, 2 * LEVEL) for p in halts)
         free = slopes(lead)
@@ -290,7 +301,7 @@ def bends(c, s, step=1.0):
 
 
 def timetable(way, c, s, stops):
-    """One direction: where the middle of the train is every STEP seconds and how fast, and when it arrives and leaves at each stop."""
+    """One direction, from the loop behind its first stop to the loop behind its last: where the middle of the train is every STEP seconds and how fast, and when it arrives and leaves at each stop."""
     at, turn = bends(c, s)
     step = at[1]
     limit = np.minimum(way.fast, np.sqrt(way.lean / np.maximum(turn, 1e-5)))
@@ -299,24 +310,26 @@ def timetable(way, c, s, stops):
     limit = -np.array([(-limit)[max(i - half, 0):i + half + 1].max() for i in range(len(limit))])
     ticks, times, where = [], [], []
     clock = 0.0
-    for (a, _, _), (b, _, _) in zip(stops, stops[1:]):
+    halts = [stops[0][0] - AWAY] + [q[0] for q in stops] + [stops[-1][0] + AWAY]
+    for i, (a, b) in enumerate(zip(halts, halts[1:])):
+        stay = way.stay if i else 0.0
         k = np.arange(int(round(a / step)), int(round(b / step)) + 1)
         room = np.linspace(0, b - a, len(k))
         d = room[1]
         v2 = limit[k] ** 2
         v2[0] = v2[-1] = 0
-        for i in range(1, len(k)):
-            v2[i] = min(v2[i], v2[i - 1] + 2 * way.pull * max(1 - v2[i - 1] / 700, .25) * d)       # The faster it runs, the less its motors pull.
-        for i in range(len(k) - 2, -1, -1):
-            v2[i] = min(v2[i], v2[i + 1] + 2 * way.brake * d)
+        for j in range(1, len(k)):
+            v2[j] = min(v2[j], v2[j - 1] + 2 * way.pull * max(1 - v2[j - 1] / 700, .25) * d)       # The faster it runs, the less its motors pull.
+        for j in range(len(k) - 2, -1, -1):
+            v2[j] = min(v2[j], v2[j + 1] + 2 * way.brake * d)
         v = np.sqrt(v2)
-        t = clock + way.stay + np.append(0, np.cumsum(2 * d / (v[1:] + v[:-1])))
-        ticks.append((clock, t[0]))
+        t = clock + stay + np.append(0, np.cumsum(2 * d / (v[1:] + v[:-1])))
+        if i:
+            ticks.append((clock, t[0]))
         times += [[clock], t]
         where += [[a], a + room]
         clock = t[-1]
-    ticks.append((clock, clock + way.stay))
-    times, where = np.concatenate(times + [[clock + way.stay]]), np.concatenate(where + [[stops[-1][0]]])
+    times, where = np.concatenate(times), np.concatenate(where)
     # Nobody opens the throttle in an instant.
     fine = np.arange(0, times[-1] + STEP, .1)
     p = np.interp(fine, times, where)
@@ -335,15 +348,17 @@ def make(OUT, write, log=print):
         there = timetable(way, c, s, stops)
         back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
         entrances = doors(c, s, stops, OUT)
+        # What the way through the loop takes is part of the time at the end of the line.
+        turn = way.turn - there[2][0, 0] - (len(there[0]) * STEP - there[2][-1, 1])
         everything[name] = {"x": ("vector3", np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
             "doors": ("float", np.ravel(entrances)), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)),
-            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, way.turn]),
+            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn]),
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
-            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1]) / 60, (back[2][-1, 1]) / 60, there[1].max() * 3.6, climb.max() * 100))
+            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1] - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
         log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({q[0] for q in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
     write("rails.bin", everything)

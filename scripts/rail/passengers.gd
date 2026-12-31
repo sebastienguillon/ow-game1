@@ -27,6 +27,8 @@ const PACE := 1.25                        ## m/s, and up to 0.35 more.
 const ABOARD_PACE := 0.9
 const OPEN := 0.85                        ## The doors are open enough to walk through.
 const SHY := 0.55                         ## They make room for the player from here on (m).
+const AT_THE_FIRST := 1.8                 ## So many times as many people as elsewhere wait at the first station,
+const AT_THE_LAST := 4.0                  ## and stand at the doors before the last.
 const GETS_READY := 9.0                   ## So long before a station they get up (s).
 const COMES_OUT := 14.0                   ## So long before a train arrives, those who will get out of it are there (s).
 const EVERY := 3                          ## They look where they go in every third tick only, and walk straight on in between.
@@ -117,6 +119,8 @@ class Platform:
 	var ready := false                    ## Those who get out here are at the doors,
 	var called := false                   ## and are on their way out, the others in.
 	var filled := false
+	var starts := false                   ## The first station of its direction: trains come in empty.
+	var ends := false                     ## The last one: everybody gets out.
 
 
 var trains: Trains
@@ -135,6 +139,7 @@ static var _backs := PackedFloat32Array() ## See back_of.
 
 var _all: Array[Someone] = []
 var _loads: Array[Load] = []
+var _nobody := Load.new()
 var _shown := {}                          ## Number of a car -> the load that is drawn in it.
 var _sitters: Array[Sitter] = []
 var _sit: Array[InstanceBatch] = []
@@ -233,6 +238,8 @@ static func stand_of(k: int, out: float) -> Vector3:
 
 ## Which load a car has.
 func load_of(train: Trains.Train, car: int) -> Load:
+	if train.empty >> car & 1:
+		return _nobody
 	return _loads[train.full * KINDS + (train.slot * 7 + train.trip * 5 + car * 2) % KINDS]
 
 
@@ -414,6 +421,8 @@ func _show_loads() -> void:
 			var id := train.id + car
 			var was: Load = _shown.get(id)
 			var now: Load = load_of(train, car) if there and train.version[car] == 0 and not (train == looked_at and car == looked_car) else null
+			if now == _nobody:
+				now = null
 			if was != now:
 				if was != null:
 					_hide_load(train, id)
@@ -514,6 +523,7 @@ func turn_round() -> void:
 		if s.state != AWAY and s.train == trains.ridden and s.train != null:
 			_drop(s)
 	trains.ridden.trip += 1
+	trains.ridden.empty = Trains.ALL_CARS
 	_tick += 1
 	_look_at_car()
 
@@ -547,6 +557,8 @@ func _open(line: RailLine, station: int, direction: int) -> Platform:
 	side.direction = direction
 	side.middle = line.at(line.station_at[station], line.track(direction) * 3.0)
 	side.below = line.station_open[station] == 2
+	side.starts = line.is_last(1 - direction, station)
+	side.ends = line.is_last(direction, station)
 	var z := signf(line.track(direction))
 	for k in UnderStation.layout(line, station).doors.size() if side.below else 1:
 		side.ups.append(_way(line, station, z, k))
@@ -642,17 +654,19 @@ func _mind(side: Platform, delta: float) -> void:
 	if side.train == null or much == 0.0:
 		return                            # those who are still there leave with the last train, or when the platform is closed
 	var gap := 2.0 * (side.line.ride + side.line.turn) / Trains.SLOTS / much
-	var wanted := 3.0 + 9.0 * much
-	if not side.filled:
+	var wanted := (3.0 + 9.0 * much) * (AT_THE_FIRST if side.starts else 1.0)
+	if side.ends:
+		pass                              # nobody waits here
+	elif not side.filled:
 		side.filled = true
 		side.timer = gap / wanted * _rng.randf()
 		for n in roundi(wanted * clampf(1.0 - side.soon / gap, 0.0, 1.0)):
 			_wait_there(side)
 	side.timer -= delta
-	if side.timer <= 0.0:
+	if side.timer <= 0.0 and not side.ends:
 		side.timer = gap / wanted * _rng.randf_range(0.5, 1.5) if _comes_up(side) else 1.0
-	if not side.ready and side.soon < COMES_OUT and side.soon > 0.5:
-		_get_ready(side, wanted)
+	if not side.ready and side.soon < COMES_OUT and side.soon > 0.5 and not side.starts:
+		_get_ready(side, wanted * (AT_THE_LAST if side.ends else 1.0))
 	if side.soon <= 0.0 and side.train.open > OPEN and side.train.direction == side.direction and not side.called:
 		side.called = true
 		_change(side)
@@ -660,8 +674,15 @@ func _mind(side: Platform, delta: float) -> void:
 
 ## The doors are open.
 func _change(side: Platform) -> void:
+	if side.ends and side.train == looked_at:
+		for i in range(_sitters.size() - 1, -1, -1):
+			if _sitters[i].seat >= 0:     # who found no room at the doors
+				var s := _rise(_sitters[i])
+				if s == null:
+					break
+				s.gets_off = side.station
 	for s in _all:
-		if s.state in [ABOARD, MOVES] and s.train == side.train and s.gets_off == side.station:
+		if s.state in [ABOARD, MOVES] and s.train == side.train and (s.gets_off == side.station or side.ends):
 			_get_out(s, side)
 	for i in range(_sitters.size() - 1, -1, -1):
 		var q := _sitters[i]
@@ -845,10 +866,10 @@ func _get_ready(side: Platform, wanted: float) -> void:
 
 func _get_up(side: Platform, taken: PackedByteArray) -> void:
 	for s in _all:
-		if s.state == ABOARD and s.of_load and s.train == looked_at and _rng.randf() < 0.2:
+		if s.state == ABOARD and s.of_load and s.train == looked_at and (side.ends or _rng.randf() < 0.2):
 			s.gets_off = side.station
 			s.of_load = false
-	var left := 1 + _rng.randi() % 2      # of those who sit
+	var left := 1 + _rng.randi() % 2 if not side.ends else SEAT_COUNT      # of those who sit
 	var out := Trains.door_side(looked_at, looked_car)
 	var order := range(_sitters.size())
 	order.shuffle()
@@ -889,11 +910,18 @@ func _get_out(s: Someone, side: Platform) -> void:
 	var out := Trains.door_side(s.train, s.car)
 	var beside := z + (0.3 if s.at.z > z else -0.3)
 	s.side = side
+	var rises := s.state == MOVES
 	s.state = GETS_OUT
 	s.delay = _rng.randf_range(0.0, 1.8)
 	s.place = -1
 	s.path = PackedVector3Array([f * s.at])
-	if s.at.x * out < 0.0:
+	if rises and absf(s.at.z - z) > 1.0:
+		# From a bench into the aisle first.
+		s.delay = _rng.randf_range(0.5, 5.0)
+		var middle := roundf(s.at.z / TrainRide.PANES[2]) * TrainRide.PANES[2]
+		s.path.append(f * Vector3(signf(s.at.x) * 0.08, TrainRide.FLOOR, middle + (s.at.z - middle) * 0.5))
+		s.path.append(f * Vector3(out * 0.10, TrainRide.FLOOR, lerpf(s.at.z, z, 0.8)))
+	elif s.at.x * out < 0.0:
 		s.path.append(f * Vector3(-out * 0.35, TrainRide.FLOOR, beside))      # around the pole
 	s.path.append(f * Vector3(out * 0.50, TrainRide.FLOOR, beside))
 	s.path.append(door.origin)
@@ -934,7 +962,7 @@ func _get_in(s: Someone, taken: PackedByteArray) -> void:
 	s.place = place
 	s.at = stand_of(place, out)
 	s.turn = _rng.randf_range(-PI, PI)
-	s.gets_off = _next_open(side, 1 + _rng.randi() % 2) if _rng.randf() < 0.6 else -1
+	s.gets_off = _next_open(side, 1 + _rng.randi() % 2 + (2 if side.starts else 0)) if _rng.randf() < 0.6 else -1
 	s.delay = 2.0 + near * 0.15 + _rng.randf() * 2.2
 	s.off = 0.0
 	s.path = PackedVector3Array([s.pos, side.doors[best] * Vector3(_rng.randf_range(-0.2, 0.2), 0.0, 0.35), f * Vector3(out * 0.6, TrainRide.FLOOR, TrainRide.DOORS[best % 4]), f * s.at])

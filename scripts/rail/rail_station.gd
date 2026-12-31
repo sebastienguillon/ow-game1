@@ -602,6 +602,8 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 
 ## The end of the line that the trains at a platform go to: they keep to the right.
 static func _bound_for(p: RailPen, side: float) -> String:
+	if p.middle == p.line.station_at[0 if side != p.line.side else -1]:
+		return "terminus"
 	return "to Nation" if side == p.line.side else "to Charles de Gaulle-Étoile"
 
 

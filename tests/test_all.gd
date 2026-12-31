@@ -1962,7 +1962,12 @@ func _check_siren_in_paris(game: Node) -> void:
 
 ## On rails and near, each part of an articulated bus has a dark patch of its own on the road, which moves with it and goes when it leaves.
 func _check_patches(traffic: ParisTraffic) -> void:
-	var on_rails := traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+	var on_rails := []
+	for k in 40:                         # now and then all of them are near, and have a body
+		on_rails = traffic.drivers.filter(func(d: AIDriver) -> bool: return d.rear != null and d.vehicle == null)
+		if not on_rails.is_empty():
+			break
+		await frames(15)
 	if on_rails.is_empty():
 		check(false, "an articulated bus is on rails somewhere")
 		return

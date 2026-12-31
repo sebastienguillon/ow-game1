@@ -28,6 +28,7 @@
   3. The rest of line 6: its tunnels and the stations below the ground. The entrances in the streets are there (`tools/paris/metro_entrances.txt`). Bel-Air, in the open air, is still in the tunnel for `rails.py` and has a model of its own.
      Fourteen of the sixteen stations below ground are open since 2026-12-31. Their frame times are still to be measured on the Windows PC with the RTX 2060 Super. Picpus is missing (its stairs are not on the map), and so is Bel-Air.
      Simpler than it was: Kléber has two tracks instead of four, the Étoile two tracks with a platform each instead of a single one between two platforms, and Nation two platforms at the sides instead of an island.
+     Behind both ends of the line the trains roll into a loop whose place is made up (`loops` in `rails.py`): nobody has published where those of 1984 ran.
   4. The other lines with the same tools, then the connections between them. In 1984 there were 15 lines with 194 km, of which 176 km and some 260 stations lie on the map. Lines 2 and 5 have viaducts in `metro.py` already: they only need an entry in `rails.LINES` and their own trains
      (MF 67). What is known about 1984, with the sources, is in the research folder, `Metro/`.
 - **The railway, with its main stations and trains** (the owner's wish, 2026-12-30). Build Montparnasse, Saint-Lazare, the Nord, the Est, Austerlitz and the Gare de Lyon whole, with halls, platforms and signs, and let trains run that vanish beyond the edge of the map.

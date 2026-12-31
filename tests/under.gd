@@ -3,7 +3,7 @@ extends SceneTree
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 160x90 -s res://tests/under.gd -- --station="Edgar Quinet" --out=C:/some/folder --hour=15
 ## The game draws into a picture of its own (`--size=1600x900`), so that the window can be tiny. `--stairs=1` takes the second stairs in the street, `--side=-1` the other platform.
 ## Views of one's own: `--own=name:x,y,z>x,y,z;...`, from where and towards what, in the axes of UnderStation.pen (metres from the middle of the station towards its hall, up from the rails, to the left).
-## `--train` brings a train to the platform for them. `--every=3` takes a picture each so many seconds of the walk.
+## `--train` brings a train to the platform for them, of `--direction=1` and `--before=8` seconds before it arrives. `--film=10` takes so many pictures of the first view, `--every=4` seconds apart. `--every=3` takes a picture each so many seconds of the walk.
 
 var game: Node
 var vp: SubViewport
@@ -91,7 +91,8 @@ func _own(station: int) -> void:
 	game.trains.tunnel.inside = true
 	game.trains.tunnel.build_now(line, line.station_at[station])
 	if args.has("train"):
-		game.trains.skip(line.stop(0, station).x - 1.0 - game.trains.clock)
+		var direction := int(args.get("direction", "0"))
+		game.trains.skip(line.stop(direction, station).x + direction * (line.ride + line.turn) - float(args.get("before", "1")) - game.trains.clock)
 		game.passengers.skipped()
 	await create_timer(float(args.get("wait", "3"))).timeout
 	for one in String(args["own"]).split(";"):
@@ -101,7 +102,10 @@ func _own(station: int) -> void:
 		var to := (pen.at(l[0], l[1], l[2]) - eye).normalized()
 		game.rig.fix("%f,%f,%f,%f,%f,%f" % [eye.x, eye.y, eye.z, rad_to_deg(atan2(-to.x, -to.z)), rad_to_deg(asin(to.y)), 70.0])
 		await create_timer(0.5).timeout
-		await _shot(one.get_slice(":", 0))
+		for k in int(args.get("film", "1")):
+			await _shot(one.get_slice(":", 0))
+			if args.has("film"):
+				await create_timer(float(args["every"])).timeout
 	game.rig.fix("")
 
 
