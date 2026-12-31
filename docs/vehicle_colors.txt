@@ -1537,7 +1537,7 @@ source|RATP · introduction of the PR180, 1983|https://ratp.histolab.fr/uploads/
 source|Médiathèque Fleurus · line 91, vehicle 4501|https://www.mediatheque-fleurus.fr/photos/bus-ratp-91
 paint|RATP · blanc et vert||e8e7df|L|1984|2||Lower panels:326049,Window surrounds:333b39,Light green band:6c8e39
 
-vehicle|Renault Supercinq||Three-door · October 1984 launch|Model references
+vehicle|Renault Supercinq|supercinq|Renault 5 GTL, three doors · October 1984 launch|Model references
 photo|October 1984 Renault Supercinq TSE - front.jpg|The photograph shows turquoise paint. Other photos include red and blue cars.
 notes|The three-door L, TL, GTL, GTS and TSE went on sale in France in October 1984 under the 1985 model year. Only the initial palette is included. The May 1985 replacements and GT Turbo are excluded.
 source|Année-Modèle 1985 - Les teintes de carrosserie Renault|https://www.50nuancesdeteintesrenault.fr/teintes-par-mill%C3%A9sime/france/ann%C3%A9e-mod%C3%A8le-1985/

@@ -313,6 +313,11 @@ const PALETTES := {
 	"pr180": [
 		Color("e8e7df"),
 	],
+	"supercinq": [
+		Color("c63b2e"), Color("63b5bc"), Color("c9c1af"), Color("eae9df"), Color("242528"),
+		Color("792b35"), Color("bba88c"), Color("596f84"), Color("b3b8bd"), Color("a7a9a8"),
+		Color("913642"),
+	],
 	"trafic_sos": [
 		Color("e8eae4"),
 	],
@@ -716,6 +721,11 @@ const PAINT_NAMES := {
 	"pr180": [
 		"RATP · blanc et vert",
 	],
+	"supercinq": [
+		"Rouge", "Turquoise", "Grège", "Blanc", "Noir",
+		"Bordeaux", "Beige Aurore", "Schiste", "Gris Argent", "Gris Nuage",
+		"Grenade",
+	],
 	"trafic_sos": [
 		"SOS Dépannage",
 	],
@@ -860,6 +870,7 @@ const PAINT_SHARES := {
 	"renault9": [2.404, 7.654, 2.72, 12.365, 12.365, 2.404, 2.72, 2.72, 7.065, 2.72, 2.72, 5.769, 5.769, 7.065, 2.404, 7.654, 4.996, 5.769, 2.72],
 	"espace": [7.937, 19.048, 7.937, 33.333, 12.698, 19.048],
 	"estafette": [8.578, 3.733, 19.597, 11.198, 8.578, 2.694, 3.733, 6.599, 2.694, 3.733, 7.918, 2.694, 6.599, 3.733, 7.918],
+	"supercinq": [13.363, 6.235, 3.897, 14.328, 6.613, 13.363, 3.897, 6.235, 9.352, 9.352, 13.363],
 	"trafic": [16.504, 8.977, 37.703, 16.504, 10.156, 10.156],
 	"camargue": [10.227, 10.847, 10.227, 21.694, 9.039, 37.965],
 	"corniche": [9.87, 20.937, 36.64, 9.87, 22.682],

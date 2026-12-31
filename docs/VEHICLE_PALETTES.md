@@ -63,7 +63,7 @@ The counts include all documented options, even those excluded from the current 
 | [Renault Estafette](#renault-estafette) | 1970–1980 | `estafette` | 19 | 15 |
 | [Renault JN 90 FPTL](#renault-jn-90-fptl) | Paris BSPP FPTL 92, Maheu-Labrosse | `jn90` | 1 | 1 |
 | [Renault PR180](#renault-pr180) | PR180.1, Paris RATP | `pr180` | 1 | 1 |
-| [Renault Supercinq](#renault-supercinq) | Three-door · October 1984 launch | Future | 11 | 0 |
+| [Renault Supercinq](#renault-supercinq) | Renault 5 GTL, three doors · October 1984 launch | `supercinq` | 11 | 11 |
 | [SOS Dépannage breakdown van](#sos-dépannage-breakdown-van) | Renault Trafic T1000, SOS Dépannage, Paris | `trafic_sos` | 1 | 1 |
 | [Renault Trafic I](#renault-trafic-i) | Phase 1 · utility van | `trafic` | 10 | 6 |
 | [Rolls-Royce Camargue](#rolls-royce-camargue) | 1984 · late-series Pininfarina two-door coupé · left-hand drive | `camargue` | 9 | 6 |
@@ -2129,23 +2129,23 @@ The RATP put articulated buses on line 91 in May 1983. Glazing surrounds stay da
 
 ## Renault Supercinq
 
-**Future vehicle** · Three-door · October 1984 launch · Model references
+**Preset `supercinq`** · Renault 5 GTL, three doors · October 1984 launch · Model references
 
 The three-door L, TL, GTL, GTS and TSE went on sale in France in October 1984 under the 1985 model year. Only the initial palette is included. The May 1985 replacements and GT Turbo are excluded.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | Candidate |
-| Turquoise | `443` | `#63b5bc` | metallic | 1984 · 1 | Candidate |
-| Grège | `159` | `#c9c1af` | solid | 1984 · 1 | Candidate |
-| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | Candidate |
-| Noir | `694` | `#242528` | solid | 1984 · 1 | Candidate |
-| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | Candidate |
-| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | Candidate |
-| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | Candidate |
-| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | Candidate |
-| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | Candidate |
-| Grenade | `761` | `#913642` | metallic | 1984 · 1 | Candidate |
+| Rouge | `705` | `#c63b2e` | solid | 1984 · 1 | **Default** 13% |
+| Turquoise | `443` | `#63b5bc` | metallic | 1984 · 1 | In game 6% |
+| Grège | `159` | `#c9c1af` | solid | 1984 · 1 | In game 4% |
+| Blanc | `355` | `#eae9df` | solid | 1984 · 1 | In game 14% |
+| Noir | `694` | `#242528` | solid | 1984 · 1 | In game 7% |
+| Bordeaux | `721` | `#792b35` | solid | 1984 · 1 | In game 13% |
+| Beige Aurore | `116` | `#bba88c` | metallic | 1984 · 1 | In game 4% |
+| Schiste | `402` | `#596f84` | metallic | 1984 · 1 | In game 6% |
+| Gris Argent | `620` | `#b3b8bd` | metallic | 1984 · 1 | In game 9% |
+| Gris Nuage | `624` | `#a7a9a8` | metallic | 1984 · 1 | In game 9% |
+| Grenade | `761` | `#913642` | metallic | 1984 · 1 | In game 13% |
 
 **Sources**
 

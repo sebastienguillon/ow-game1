@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "lan
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "ami8", "jn90", "manta", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -78,6 +78,7 @@ const DISPLAY_NAMES := {
 	"samba": "Talbot Samba GLS",
 	"visa": "Citroën Visa Club",
 	"peugeot104": "Peugeot 104 ZS",
+	"supercinq": "Renault Supercinq GTL",
 	"ami8": "Citroën Ami 8",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
@@ -317,6 +318,19 @@ const PRESETS := {
 		"idle": 900.0, "redline": 6400.0, "gears": [12.1, 21.1, 32.6, 47.0],
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0, "crackle": 0.1,
+	},
+	# Renault 5 GTL of October 1984, the Supercinq: the engine of the Renault 9 set across a car of 730 kg, 60 hp and five gears. Soft and sure of itself. 158 km/h, 13.8 s to 100.
+	"supercinq": {
+		"model": "supercinq", "seat": Vector3(-0.325, 0.455, 0.165), "lamps": 0.53,
+		"length": 3.59, "body_z": -0.03, "width": 1.584, "body_h": 0.69, "clearance": 0.19,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.49,
+		"wheelbase": 2.407, "track": 1.323, "track_rear": 1.291, "wheel_r": 0.275,
+		"rest": 0.314, "sag": 0.1, "com_h": 0.318, "mass": 745.0, "engine": 4550.0, "power": 50000.0, "top": 43.9,
+		"front": 0.62, "grip_f": 1.18, "grip_r": 1.14, "slip": 0.11, "hold": 0.93, "traction": 0.83, "handbrake": 0.4, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.8, "level": 0.46, "damp": 0.42, "brake": 9.8, "swing": 0.96,
+		"idle": 800.0, "redline": 5900.0, "gears": [11.2, 20.0, 29.5, 38.5, 49.0],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.0, "tone": 4900.0,
 	},
 	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
 	"ami8": {

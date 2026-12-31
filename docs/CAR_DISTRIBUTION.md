@@ -31,7 +31,7 @@ Use these base-weight bands when classifying existing and newly added cars:
 
 | Tier | Description | Typical Base Weight | Examples (current & future) |
 |---|---|---:|---|
-| `economy` | Mass-market small cars and superminis | `0.55 – 1.05` (`0.20` for one long out of production, like the Fiat 500) | Renault 5 TL, Citroën 2CV 6, Ford Fiesta 1.1 L, Peugeot 205, Talbot Samba GLS, Citroën Visa Club, Citroën Ami 8, Peugeot 104 ZS |
+| `economy` | Mass-market small cars and superminis | `0.55 – 1.05` (`0.20` for one long out of production, like the Fiat 500) | Renault 5 TL, Citroën 2CV 6, Ford Fiesta 1.1 L, Peugeot 205, Talbot Samba GLS, Citroën Visa Club, Citroën Ami 8, Peugeot 104 ZS, Renault Supercinq GTL |
 | `compact` | Everyday hatchbacks and small saloons | `0.42 – 0.60` (`0.35` for one no longer built, like the Simca 1100) | VW Golf I CL, Renault 9 GTL, Renault 11 GTL, Renault 14 TL, Peugeot 305, Talbot Horizon GL, Simca 1100 GLS |
 | `family` | Mid-size French & European saloons | `0.50 – 1.00` | Peugeot 504 GL, Peugeot 505 GR, Citroën GS 1220 Club, Talbot Solara, Talbot 1308 GT, Talbot 1510 GLS, Renault 12 TL, Renault 18, Citroën CX, Renault 16 TL, Simca 1301 GL, Renault Espace 2000 TSE |
 | `utility` | Delivery vans, commercial & tradesman vehicles | `0.40 – 0.70` (`0.10 – 0.15` for a fleet like the post or the police) | Peugeot J7, Citroën H Van, Renault Estafette, Renault 4 F4, police cars |
@@ -87,16 +87,16 @@ Each of the 20 arrondissements in `ParisDistricts.INFO` maps to one of three wea
 
 ---
 
-## 4. Current Fleet Shares (74 Models)
+## 4. Current Fleet Shares (75 Models)
 
 Effective traffic shares across the three Paris neighborhood profiles:
 
 | Preset | Make & Model | Tier | Base | `affluent` | `historic` | `popular` |
 |---|---|---|---:|---:|---:|---:|
-| `renault4` | Renault 4 GTL | `economy` | 0.79 | 2.9% | 4.6% | 6.1% |
+| `renault4` | Renault 4 GTL | `economy` | 0.79 | 2.9% | 4.5% | 6.0% |
 | `rolltop` | Citroën 2CV 6 | `economy` | 0.73 | 2.6% | 4.2% | 5.6% |
 | `ami8` | Citroën Ami 8 | `economy` | 0.24 | 0.9% | 1.4% | 1.8% |
-| `renault5` | Renault 5 TL | `economy` | 0.67 | 2.4% | 3.9% | 5.2% |
+| `renault5` | Renault 5 TL | `economy` | 0.67 | 2.4% | 3.9% | 5.1% |
 | `laureate` | Renault 5 Lauréate TL | `economy` | 0.33 | 1.2% | 1.9% | 2.5% |
 | `fiesta` | Ford Fiesta 1.1 L | `economy` | 0.34 | 1.2% | 2.0% | 2.6% |
 | `hatch205` | Peugeot 205 GL | `economy` | 0.40 | 1.4% | 2.3% | 3.1% |
@@ -104,20 +104,21 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `beetle` | Volkswagen Coccinelle 1300 | `economy` | 0.20 | 0.7% | 1.2% | 1.5% |
 | `samba` | Talbot Samba GLS | `economy` | 0.24 | 0.9% | 1.4% | 1.8% |
 | `peugeot104` | Peugeot 104 ZS | `economy` | 0.2 | 0.7% | 1.2% | 1.5% |
+| `supercinq` | Renault Supercinq GTL | `economy` | 0.07 | 0.3% | 0.4% | 0.5% |
 | `visa` | Citroën Visa Club | `economy` | 0.36 | 1.3% | 2.1% | 2.8% |
-| `golf1` | Volkswagen Golf I CL | `compact` | 0.57 | 2.7% | 3.5% | 3.7% |
+| `golf1` | Volkswagen Golf I CL | `compact` | 0.57 | 2.7% | 3.4% | 3.7% |
 | `renault9` | Renault 9 GTL | `compact` | 0.60 | 2.8% | 3.6% | 3.9% |
 | `renault11` | Renault 11 GTL | `compact` | 0.48 | 2.3% | 2.9% | 3.1% |
-| `renault14` | Renault 14 TL | `compact` | 0.45 | 2.1% | 2.7% | 3.0% |
-| `peugeot305` | Peugeot 305 GL | `compact` | 0.56 | 2.7% | 3.4% | 3.7% |
-| `horizon` | Talbot Horizon GL | `compact` | 0.42 | 2.0% | 2.5% | 2.8% |
+| `renault14` | Renault 14 TL | `compact` | 0.45 | 2.1% | 2.7% | 2.9% |
+| `peugeot305` | Peugeot 305 GL | `compact` | 0.56 | 2.6% | 3.4% | 3.7% |
+| `horizon` | Talbot Horizon GL | `compact` | 0.42 | 2.0% | 2.5% | 2.7% |
 | `alfasud` | Alfa Romeo Alfasud Super 1.3 | `compact` | 0.22 | 1.0% | 1.3% | 1.4% |
 | `simca1100` | Simca 1100 GLS | `compact` | 0.35 | 1.7% | 2.1% | 2.3% |
 | `gs` | Citroën GS 1220 Club | `family` | 0.53 | 3.1% | 3.2% | 2.6% |
-| `peugeot504` | Peugeot 504 GL | `family` | 0.57 | 3.3% | 3.5% | 2.8% |
+| `peugeot504` | Peugeot 504 GL | `family` | 0.57 | 3.3% | 3.4% | 2.7% |
 | `peugeot505` | Peugeot 505 GR | `family` | 0.45 | 2.6% | 2.7% | 2.2% |
 | `cx` | Citroën CX 2400 Pallas | `family` | 0.38 | 2.2% | 2.3% | 1.8% |
-| `solara` | Talbot Solara 1.6 GLS | `family` | 0.32 | 1.9% | 1.9% | 1.6% |
+| `solara` | Talbot Solara 1.6 GLS | `family` | 0.32 | 1.9% | 1.9% | 1.5% |
 | `talbot1308` | Talbot 1308 GT | `family` | 0.36 | 2.1% | 2.2% | 1.7% |
 | `talbot1510` | Talbot 1510 GLS | `family` | 0.22 | 1.3% | 1.3% | 1.1% |
 | `bx` | Citroën BX 14 RE | `family` | 0.38 | 2.2% | 2.3% | 1.8% |
@@ -146,7 +147,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `renault25` | Renault 25 V6 Injection | `executive` | 0.09 | 1.2% | 0.5% | 0.2% |
 | `espace` | Renault Espace 2000 TSE | `family` | 0.03 | 0.2% | 0.2% | 0.1% |
 | `coupe` | Renault 17 TS | `sports` | 0.23 | 2.8% | 1.2% | 0.5% |
-| `ritmo` | Fiat Ritmo Abarth 130 TC | `sports` | 0.11 | 1.3% | 0.6% | 0.3% |
+| `ritmo` | Fiat Ritmo Abarth 130 TC | `sports` | 0.11 | 1.3% | 0.6% | 0.2% |
 | `manta` | Opel Manta A GT/E | `sports` | 0.06 | 0.7% | 0.3% | 0.1% |
 | `landau` | Lincoln Town Car | `luxury` | 0.01 | 0.2% | — | — |
 | `corniche` | Rolls-Royce Corniche | `luxury` | 0.02 | 0.4% | 0.1% | 0.02% |
@@ -168,12 +169,12 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `jn90` | Renault JN 90 FPTL | `rescue` | 0.05 | 0.3% | 0.3% | 0.3% |
 | `berliet770` | Berliet 770 KB EPA | `rescue` | 0.02 | 0.1% | 0.1% | 0.1% |
 
-Combined `executive + sports + luxury + exotic` share: **~28.9%** in affluent arrondissements, **~10.0%** in historic central quarters, and **~3.8%** in popular districts.
+Combined `executive + sports + luxury + exotic` share: **~28.8%** in affluent arrondissements, **~10.0%** in historic central quarters, and **~3.8%** in popular districts.
 
 **The Lincoln** (the owner's decision, 27 December 2026): now that the map is Paris, an American car must be a great rarity and belong to the wealthy districts. Of the 82,500 cars
 parked in the whole map 67 were Lincolns after that, all in the six affluent arrondissements (before: 1,478, everywhere). One that drives may leave them.
 
-**The taxis** (27 December 2026) are 5.5% of the traffic in the affluent arrondissements, 5.1% in the historic ones and 2.8% in the popular ones. Paris had about
+**The taxis** (27 December 2026) are 5.5% of the traffic in the affluent arrondissements, 5.0% in the historic ones and 2.8% in the popular ones. Paris had about
 [14,000 of them](https://fr.wikipedia.org/wiki/Taxis_parisiens), which drive for most of the day while other cars stand at the curb. How large their share of the traffic was, and how the makes were
 divided, are guesses. They wear the colours of the ordinary car, because the taxis of Paris had no livery. The yellow
 Lincoln that the game had before was a cab of New York (a search found no trace of one in Paris).

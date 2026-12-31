@@ -14,6 +14,7 @@ const CATALOG := {
 	"rolltop":     {"tier": "economy",   "weight": 0.73},
 	"renault5":    {"tier": "economy",   "weight": 0.67},
 	"laureate":    {"tier": "economy",   "weight": 0.33},
+	"supercinq":   {"tier": "economy",   "weight": 0.07},     # on sale since October: one sees the first ones, and people turn round
 	"fiesta":      {"tier": "economy",   "weight": 0.34},
 	"hatch205":    {"tier": "economy",   "weight": 0.40},
 	"cinquecento": {"tier": "economy",   "weight": 0.10},
