@@ -24,6 +24,7 @@ var points: PackedVector3Array            ## The middle between the two tracks, 
 var along: PackedFloat32Array             ## How far along each point lies (m).
 var open_air: PackedVector2Array          ## From where to where one can see the trains, with the pieces of tunnel that one sees into.
 var in_sight: PackedVector2Array          ## The same for a train in each of them: between two that lie closer together than it is long, it is seen in both at once (before the Quai de la Rapée).
+var edge := 0.0                           ## Where the line comes from beyond the map under the open sky (line 13 at Malakoff), or 0.
 var mouths: Array[Vector4]                ## Where the tunnels begin: how far along, 1 if the tunnel lies towards the end of the line or else -1, how far one sees in, height of the street.
 var boards: PackedFloat32Array            ## Where metro.py has put a black board before each of them.
 var dug: PackedVector3Array               ## What is dug out of the ground: from, to, half its width.
@@ -121,6 +122,8 @@ func _init(title: String, d: Dictionary) -> void:
 	for i in range(0, m.size(), 5):
 		mouths.append(Vector4(m[i], m[i + 1], m[i + 2], m[i + 3]))
 		boards.append(m[i + 4])
+	if not open_air.is_empty() and not mouths.any(func(q: Vector4) -> bool: return q.y < 0.0 and q.x < open_air[0].y):
+		edge = open_air[0].x
 	_beside = d.get("beside", PackedFloat32Array())
 	var rims: PackedFloat32Array = d.get("trench", PackedFloat32Array())
 	var from := 0
@@ -204,8 +207,8 @@ func _init(title: String, d: Dictionary) -> void:
 				left = stop(i, to).y if to >= 0 else 0.0
 				to = n_
 		# Around a ring they come and go with everybody in them, and to an end beyond the map without a station of its own here.
-		firsts.append(-1 if i == 1 and has_ring() or i == 3 and _is_beyond() else first)
-		lasts.append(-1 if i == 0 and has_ring() or i == 2 and _is_beyond() else to)
+		firsts.append(-1 if i == 1 and has_ring() or i == 3 and _is_beyond() or i % 2 == 0 and edge > 0.0 else first)
+		lasts.append(-1 if i == 0 and has_ring() or i == 2 and _is_beyond() or i % 2 == 1 and edge > 0.0 else to)
 		last_but_one.append(left if lasts[-1] >= 0 else INF)
 		shown.append(maxi(Trains.ENDS.find(goes_to(i)), 0))
 	whole = begin(1) + rides[1] + turn

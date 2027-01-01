@@ -269,6 +269,122 @@ static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Ve
 	d["hit"] = left
 
 
+## Cuts whatever stands above the ground along the sides of these boxes, and takes away what is inside: a deck or a track that reaches across the wall beside a line, of which `clear` leaves every triangle alone. What is solid is cut as well.
+## Each of `where`: line, from, to, half the width, from which height to which.
+static func split(d: Dictionary, where: Array, lines: Array[RailLine], shift: Vector3) -> void:
+	var places: Array[Transform3D] = []
+	var back: Array[Transform3D] = []
+	var boxes: Array[Array] = []
+	var around: Array[AABB] = []
+	var all := AABB()
+	for w: Array in where:
+		for piece in lines[w[0]].pieces(w[1], w[2]):
+			var a := lines[w[0]].at(piece.x, 0.0) + shift
+			var b := lines[w[0]].at(piece.y, 0.0) + shift
+			var ahead := Vector3(b.x - a.x, 0.0, b.z - a.z)
+			var long := ahead.length()
+			ahead /= long
+			var at := Transform3D(Basis(ahead, Vector3.UP, ahead.cross(Vector3.UP)), a)
+			# In a bend two boxes side by side would leave a wedge.
+			var box := [Vector3(-0.2, w[4] + minf(b.y - a.y, 0.0), -w[3]), Vector3(long + 0.2, w[5] + maxf(b.y - a.y, 0.0), w[3])]
+			places.append(at)
+			back.append(at.affine_inverse())
+			boxes.append(box)
+			around.append(at * AABB(box[0], box[1] - box[0]))
+			all = around[-1] if places.size() == 1 else all.merge(around[-1])
+	var v: PackedVector3Array = d["v"]
+	var n: PackedVector3Array = d["n"]
+	var c: PackedColorArray = d["c"]
+	var u: PackedVector2Array = d["u"]
+	var index: PackedInt32Array = d["i"]
+	var out := index.slice(0, int(d["ground"]) * 3)
+	for i in range(int(d["ground"]) * 3, index.size(), 3):
+		var a := v[index[i]]
+		var b := v[index[i + 1]]
+		var e := v[index[i + 2]]
+		var parts := _cut_up(a, b, e, all, around, places, back, boxes)
+		if parts.size() == 1 and parts[0].is_empty():
+			out.append_array([index[i], index[i + 1], index[i + 2]])
+			continue
+		for p in parts:
+			var first := v.size()
+			for q in p:
+				var w := _shares(q, a, b, e)
+				v.append(q)
+				n.append((n[index[i]] * w.x + n[index[i + 1]] * w.y + n[index[i + 2]] * w.z).normalized())
+				c.append(c[index[i]] * w.x + c[index[i + 1]] * w.y + c[index[i + 2]] * w.z)
+				u.append(u[index[i]])
+			for k in range(1, p.size() - 1):
+				if (p[k] - p[0]).cross(p[k + 1] - p[0]).length_squared() > 0.000004:
+					out.append_array([first, first + k, first + k + 1])
+	d["i"] = out
+	d["v"] = v
+	d["n"] = n
+	d["c"] = c
+	d["u"] = u
+	var hits: PackedVector3Array = d["hit"]
+	var left := PackedVector3Array()
+	for i in range(0, hits.size(), 3):
+		var parts := _cut_up(hits[i], hits[i + 1], hits[i + 2], all, around, places, back, boxes)
+		if parts.size() == 1 and parts[0].is_empty():
+			left.append_array(hits.slice(i, i + 3))
+		else:
+			for p in parts:
+				for k in range(1, p.size() - 1):
+					left.append_array([p[0], p[k], p[k + 1]])
+	d["hit"] = left
+
+
+## What of a triangle lies outside all of these boxes. A single empty piece means: it touches none.
+static func _cut_up(a: Vector3, b: Vector3, e: Vector3, all: AABB, around: Array[AABB], places: Array[Transform3D], back: Array[Transform3D], boxes: Array[Array]) -> Array[PackedVector3Array]:
+	var whole: Array[PackedVector3Array] = [PackedVector3Array()]
+	var low := a.min(b).min(e)
+	var its := AABB(low, a.max(b).max(e) - low).grow(0.001)
+	if not all.intersects(its):
+		return whole
+	var was_cut := false
+	var parts: Array[PackedVector3Array] = [PackedVector3Array([a, b, e])]
+	for m in places.size():
+		if not around[m].intersects(its):
+			continue
+		var next: Array[PackedVector3Array] = []
+		for p in parts:
+			var t := back[m] * p
+			if not _reaches(t, boxes[m]):
+				next.append(p)
+				continue
+			was_cut = true
+			for q in RailGallery._without(t, boxes[m]):
+				next.append(places[m] * q)
+		parts = next
+	return parts if was_cut else whole
+
+
+## Whether something of a flat piece lies within a box.
+static func _reaches(t: PackedVector3Array, box: Array) -> bool:
+	if not RailGallery._touches(t, box):
+		return false
+	var rest := t
+	for axis: int in 3:
+		for k in 2:
+			var edge: float = box[k][axis]
+			var sign_ := 1.0 if k == 0 else -1.0
+			var within := PackedVector3Array()
+			var last := rest[-1]
+			for q in rest:
+				var was := (last[axis] - edge) * sign_
+				var is_ := (q[axis] - edge) * sign_
+				if (was > 0.0) != (is_ > 0.0):
+					within.append(last.lerp(q, was / (was - is_)))
+				if is_ > 0.0:
+					within.append(q)
+				last = q
+			if within.size() < 3:
+				return false
+			rest = within
+	return true
+
+
 ## The pieces of a line between two places, as _in_one wants them. room: the least and the greatest distance from its middle, from which height to which.
 static func boxes_of(line: RailLine, from: float, to: float, room: PackedFloat32Array, shift: Vector3) -> Array[PackedFloat32Array]:
 	var out: Array[PackedFloat32Array] = []

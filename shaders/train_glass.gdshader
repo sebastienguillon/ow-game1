@@ -5,6 +5,7 @@ render_mode blend_premul_alpha, cull_back, depth_draw_never, diffuse_burley, spe
 #include "res://shaders/city_light.gdshaderinc"
 
 uniform vec2 door = vec2(0.63, 0.0);
+uniform float ends = 1.0e9;
 
 void vertex() {
 	int mark = int(UV.y + 0.5);
@@ -12,6 +13,10 @@ void vertex() {
 		float open = mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g;
 		VERTEX.z += (mark == 1 || mark == 3 ? -door.x : door.x) * open;
 		VERTEX.x += sign(VERTEX.x) * door.y * smoothstep(0.0, 0.12, open);
+	}
+	float over = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z - ends;
+	if (over > 0.0) {
+		VERTEX.z -= over / MODEL_MATRIX[2].z;
 	}
 }
 

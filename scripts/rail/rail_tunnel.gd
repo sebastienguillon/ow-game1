@@ -681,6 +681,8 @@ func _process(_delta: float) -> void:
 
 ## How far a place on the line is in a tunnel: 0 in the open, 1 from where the mouths end.
 static func darkness(line: RailLine, s: float) -> float:
+	if s < line.edge:
+		return smoothstep(0.0, 22.0, line.edge - s)
 	for room in line.open_air:
 		if s > room.x and s < room.y:
 			for m in line.mouths:
@@ -822,7 +824,7 @@ func _point(skin: Sheath, line: RailLine, origin: Vector3, s: float, q: Vector2,
 
 ## How bright the bulbs are: not yet right behind a mouth.
 static func _bright(line: RailLine, s: float) -> float:
-	var out := 1.0
+	var out := clampf((line.edge - s) / NEAR_MOUTH, 0.0, 1.0) if s < line.edge else 1.0
 	for m in line.mouths:
 		var deep := (s - m.x) * m.y - m.z
 		if deep > -1.0 and deep < NEAR_MOUTH:
