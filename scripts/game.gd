@@ -1056,6 +1056,8 @@ func _update_hud(delta := 0.0) -> void:
 	hud.show_time(tod.clock_text())
 	hud.set_night(tod.night)
 	hud.dial.visible = vehicle != null
+	# In the demo the AI drives without shift cuts, but the engine can still be heard.
+	hud.update_tires(vehicle, sounds.own.drivetrain, delta)
 	if vehicle != null:
 		var flies := vehicle.flight != null
 		if vehicle != _on_dial or flies != _dial_flies:

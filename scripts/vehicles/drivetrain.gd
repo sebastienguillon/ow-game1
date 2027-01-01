@@ -58,7 +58,7 @@ func settle(speed: float) -> void:
 
 
 ## One tick. `throttle` 0..1; `airborne`: the wheels turn freely.
-func step(delta: float, speed: float, throttle: float, backwards := false, airborne := false) -> void:
+func step(delta: float, speed: float, throttle: float, backwards := false, airborne := false, wheelspin := 0.0) -> void:
 	_since_shift += delta
 	pull = 1.0
 	shifted = 0
@@ -97,6 +97,9 @@ func step(delta: float, speed: float, throttle: float, backwards := false, airbo
 			target = maxf(turning, lerpf(idle, redline * 0.42, throttle))
 			if target > turning:
 				quick = 6.0         # only the crank and its flywheel, but they are heavy
+		# Add driven tire slip (m/s) above the clutch floor, even at launch. Shift on road speed alone.
+		if wheelspin > 0.0 and throttle > 0.0:
+			target += redline * wheelspin / tops[maxi(gear - 1, 0)]
 		_choose_gear(turning, throttle)
 	if target < rpm and turning < idle:
 		quick = 4.0                 # nothing but its own friction slows the engine

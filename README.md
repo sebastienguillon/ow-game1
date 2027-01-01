@@ -694,7 +694,7 @@ In the air the left stick points the nose as well (forward is down), and the tri
 | R, on the map | teleport to a random place | teleport to a random place, with the car |
 | F2, or the key below Esc | directory: get any vehicle, or set the GPS (see below) | directory: change to any vehicle, or set the GPS |
 | Esc | pause menu: resume, map, settings, fullscreen, quit | |
-| F1 / F3 / F11 | help / stats / fullscreen | |
+| F1 / F3 / F11 | help / stats / fullscreen | F3 also shows [tire readings](#engine-revs-skids-and-tire-readings-1-january-2027) |
 | F12 | debug screenshot: the picture with its coordinates (see below) | the same |
 
 **Getting in and out.** After F the player walks to the driver's door by themselves, opens it, gets in and shuts it. Any step of your own on the way calls it off. If a wall blocks that door, they take the
@@ -1552,6 +1552,29 @@ Timing the 32 cars together for 600 ticks twice each, the median rose from 2.33 
 
 On the rendered Paris drive (16 s, 2560 × 1421, RTX 2060 Super), p99 frame time was 26.5 and 35.6 ms before and 18.5 ms after.
 The worst frames took 41.2, 44.1 and 28.5 ms respectively. Other tests ran at the same time, so these runs cannot establish a speedup.
+
+### Engine revs, skids and tire readings (1 January 2027)
+
+Press **F3** while driving to see the engine speed and all four tires under the clock. The readings update up to ten times a second.
+Each row gives the road speed along the wheel (Sol), tread speed (Roue), sideways slip angle (Dérive) and the share of the tire's grip in use.
+Both speeds are signed and in km/h. A locked wheel reads zero while the road keeps moving. A tire without load reads *Sans appui*.
+The tread speed turns amber when it differs from the road speed by more than 2 km/h. The grip bar turns amber at 95%.
+
+The engine note rises with the average excess tread speed of the driven wheels. The gearbox still chooses its shifts by road speed.
+The squeal blends three pitches according to how much the tires slide under braking, sideways and under power.
+The readings, animation and sounds use the same estimate of slip. This includes the drive force a tire loses when it runs out of grip in a turn.
+The forces on the car stay the same. Only the player's car needs the four readings. Traffic keeps its usual sounds.
+
+In a full-throttle turn from 14 m/s for 2.5 seconds, the revs rose by up to 307 rpm in the Ferrari 308 and 458 rpm in the BMW 320 compared with the same run without the effect.
+Across seven cars the effect added no revs on a straight launch. All shifts and cuts in power came on the same ticks in both tests.
+
+Headless, the Golf took 52 → 54 µs per call to `Vehicle._simulate` on a straight and 52 → 59 µs with steering and sideways motion.
+A traffic car on the straight took 50 µs in both versions (median of four runs each, alternating with revision `1cac275a8`).
+
+On a 24 s drive in Paris at 2560 × 1421, with no other Godot instance running, p99 frame time went from 20.6 to 21.4 ms.
+The worst frame went from 37.2 to 53.9 ms. Both runs hit their longest frame about 12.5 s after starting, with F3 off.
+On the second run F3 changed every four seconds, with a p99 of 34.4 ms while off and 17.8 ms while on.
+The car covered different stretches of road during those intervals, so this comparison cannot isolate the cost of F3.
 
 ### People who keep out of the way (27 December 2026)
 
