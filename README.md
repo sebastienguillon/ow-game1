@@ -1643,6 +1643,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Between two creases along the flank lies a shallow hollow, which runs out over both wheel arches. It only shows in the light, because each of its walls has normals of its own.
   - The black panel behind the side window is painted on the pressing itself, and the bright drip rail runs past it and ends in the air.
   - One mirror, on the driver's side; the wiper of the hatch rests to the right.
+  - The panel below the rear bumper leans in under the car (`TUCK`), with a notch in its edge on the left (`NOTCH`). The silencer lies lengthwise behind it, and its pipe turns out to the side through the notch, open and dark inside.
 - **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in seven photos of four cars at once.
   - Its rear corners are cut off at 45°, and the lamps lie on that bevel. They are a surface of their own between four measured points (`on_lamp` in `supercinq.py`): laid on the skin, their edges followed its rows.
   - The edges of the dark panels are painted on the pressing itself. The lip of an arch that is half painted and half dark is one piece with the border as a row of its own: two pieces that meet there stood up in a spike.
@@ -1697,7 +1698,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Citroën Ami 8 | 60,624 | 18,678 | 2,685 | 1,528 | 12.1 s | 121 km/h |
-| Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
+| Peugeot 104 ZS | 49,396 | 16,234 | 2,597 | 1,407 | 7.4 s | 155 km/h |
 | Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
 | Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
 | Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
