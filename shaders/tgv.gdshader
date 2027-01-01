@@ -9,13 +9,11 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/city_light.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
+#include "res://shaders/shed.gdshaderinc"
 
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 wheels = vec2(0.46, 1.5);                    // their radius, and how far an axle is from the middle of its bogie (m)
 uniform vec2 door = vec2(0.92, 0.09);                     // how far a door slides, and before that how far it comes out of the wall (m)
-uniform vec3 station_corner = vec3(0.0, -1.0e6, 0.0);              // where the axes of the station begin, and the way they go (see terminus.gdshader; `across` is a name that CITY_LIGHT_MIRROR uses)
-uniform vec3 station_along = vec3(1.0, 0.0, 0.0);
-uniform vec3 station_across = vec3(0.0, 0.0, 1.0);
 uniform float ends = 1.0e9;                               // the edge of the map (z), see train.gdshader
 
 varying flat vec4 paint;       // the paint in the sun, and how much more light it gets from everything else
@@ -56,28 +54,6 @@ int paint_of(int part) {
 	return part < 4 ? part : part >= OTHERS && part < OTHERS + PAINTS ? part - OTHERS + 4 : -1;
 }
 
-// What the paint mirrors below the glass of the sheds, where the map has no houses: the windows in their walls, the glass in the roof, the floor.
-vec3 in_the_shed(vec3 p, vec3 back) {
-	vec3 d = vec3(dot(back, station_along), dot(back, station_across), back.y);
-	vec3 glass = city_sky_color.rgb * 0.60 + city_sun_color.rgb * 0.11 * max(city_sun_dir.y, 0.0);
-	vec3 stone = glass * vec3(0.30, 0.25, 0.19) + vec3(0.060, 0.046, 0.030) * night;
-	float far = (d.y > 0.0 ? 82.0 - p.y : p.y) / max(abs(d.y), 1e-3);
-	float h = p.z + d.z * far;
-	float blur = 0.3 + far * 0.01;
-	if (h < 11.4) {
-		return stone * 0.8;
-	}
-	if (h < 24.85) {
-		float u = abs(fract((p.x + d.x * far - 26.0) / 6.1667) - 0.5) * 6.1667;
-		float pane = smoothstep(14.6 - blur, 14.6 + blur, h) * (1.0 - smoothstep(18.2 - blur, 18.2, h) * smoothstep(20.2 + blur, 20.2, h)) * smoothstep(2.65 + blur, 2.65 - blur, u);
-		return mix(stone * (h < 14.6 ? 0.35 : 1.0), city_sky_color.rgb * 0.75, pane);
-	}
-	vec2 q = p.xy + d.xy / max(d.z, 1e-3) * (29.0 - p.z);
-	float x = abs(abs(q.y - 41.0) - 20.5);
-	float bay = abs(fract((q.x - 26.0) / 12.3333) - 0.5) * 12.3333;
-	return mix(stone * 0.2, glass, smoothstep(1.5, 2.5, x) * smoothstep(16.0, 14.8, x) * smoothstep(5.1, 4.2, bay));
-}
-
 void vertex() {
 	int part = int(UV.x + 0.5);
 	int mark = int(UV.y + 0.5);
@@ -110,8 +86,7 @@ void vertex() {
 	if (over > 0.0) {
 		VERTEX.z -= over / MODEL_MATRIX[2].z;
 	}
-	vec3 q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - station_corner;
-	at = vec3(dot(q, station_along), dot(q, station_across), q.y);
+	at = in_station((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	paint = vec4(1.0);
 	vivid = 0.0;
 	int painted = paint_of(part);
@@ -162,10 +137,10 @@ void fragment() {
 	} else if (id == 11) {
 		EMISSION = vec3(1.0, 0.03, 0.02) * step(1.5, lamps) * step(local.z, 0.0) * pulls * 2.6;
 	}
-	if (at.x > 26.0 && at.x < 211.0 && at.y > 0.0 && at.y < 82.0) {
+	if (is_in_shed(at)) {
 		CITY_LIGHT
 		vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-		RADIANCE = vec4(in_the_shed(at, reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, n)), 1.0);
+		RADIANCE = vec4(in_the_shed(at, reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, n), ROUGHNESS), 1.0);
 	} else {
 		CITY_LIGHT_MIRROR(0.3)
 	}

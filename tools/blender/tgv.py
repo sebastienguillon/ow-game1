@@ -150,24 +150,26 @@ def end_wall(s, y, way, part=RUBBER, high=3.485):
 # --- The car that pulls ---------------------------------------------------------------------------------
 
 def loft(s, rows, part, out):
-    """A skin over rows of points, all with as many. out(p): the side it is seen from."""
+    """A skin over rows of points, all with as many. out(p): the side it is seen from. Its faces share their corners: each with its own, they were all shaded flat."""
+    verts, faces, known = [], [], {}
+
+    def corner(p):
+        key = tuple(round(c, 5) for c in p)
+        if key not in known:
+            known[key] = len(verts)
+            verts.append(Vector(p))
+        return known[key]
     for a, b in zip(rows[:-1], rows[1:]):
         for i in range(len(a) - 1):
-            q = [Vector(p) for p in (a[i], a[i + 1], b[i + 1], b[i])]
-            m = sum(q, Vector()) / 4
-            if (q[1] - q[0]).cross(q[3] - q[0]).length + (q[2] - q[1]).cross(q[3] - q[1]).length < 1e-9:
+            keep = list(dict.fromkeys(corner(p) for p in (a[i], a[i + 1], b[i + 1], b[i])))
+            if len(keep) < 3:
                 continue
-            o = Vector(out(m))
-            keep = []
-            for p in q:
-                if not any((p - r).length < 1e-5 for r in keep):
-                    keep.append(p)
-            if len(keep) == 4:
-                n = (q[2] - q[0]).cross(q[3] - q[1])
-                s.add(q if n.dot(o) > 0 else q[::-1], [(0, 1, 2, 3)], part)
-            elif len(keep) == 3:
-                n = (keep[1] - keep[0]).cross(keep[2] - keep[0])
-                s.add(keep if n.dot(o) > 0 else keep[::-1], [(0, 1, 2)], part)
+            q = [verts[k] for k in keep]
+            n = (q[2] - q[0]).cross(q[3] - q[1]) if len(q) == 4 else (q[1] - q[0]).cross(q[2] - q[0])
+            if n.length < 1e-9:
+                continue
+            faces.append(tuple(keep if n.dot(Vector(out(sum(q, Vector()) / len(q)))) > 0 else keep[::-1]))
+    s.add(verts, faces, part)
 
 
 def along(curve, n):
@@ -373,7 +375,8 @@ def cab_roof(s, head, level):
             target = Vector((0, min(y - .95 * (1 - abs(x) / 1.268), MID - 4.1), 3.485))
             a = abs(x) / 1.268
             d = t * 1.268
-            z_ = 3.255 + float(np.interp(d * (.55 + .45 * a) if t < 1 else 1.268, rise[:, 0], rise[:, 1]))
+            k = .55 + .45 * a                      # flatter at the front, and as high everywhere in the middle
+            z_ = 3.255 + float(np.interp(d * (k + (1 - k) * t), rise[:, 0], rise[:, 1]))
             p = Vector((x, y, 0)).lerp(Vector((0, target.y, 0)), t)
             row.append((p.x, p.y, z_))
         rows.append(row)
@@ -523,7 +526,7 @@ def fairing(s, level):
     for side in (-1, 1):
         q = [(1.17, -5.55, 3.39), (1.05, -6.50, 3.905), (1.17, -6.55, 3.39)]
         q = [(side * x, at(y), z) for x, y, z in q]
-        s.add(q if side < 0 else q[::-1], [(0, 1, 2)], ROOF)
+        s.add(q if (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])).x * side > 0 else q[::-1], [(0, 1, 2)], ROOF)
         # The louvres, between fins.
         a, b = -6.50, -12.75
         s.quad((side * 1.155, at(a), 3.395), (side * 1.155, at(b), 3.395), (side * 1.02, at(b), 3.86), (side * 1.02, at(a), 3.86), (side, 0, .3), PANEL)
@@ -867,6 +870,25 @@ def bogie(level, name, pulls):
     return finish(s, g, 1, name)
 
 
+# Which way the straight walls lean at a height: half the width changes by so much per metre. The heights are the borders of the stripes, where every triangle ends.
+LEANS = np.array([(FOOT, .60), (L.WHITE[0], 0), (L.WHITE[1], 0), (L.BAND[1], -.08), (L.LINE[1], -.12), (L.ORANGE, -.30)])
+
+
+def even_walls(o, end):
+    """Gives the straight walls the slope of their cross-section. Worked out from the triangles, which lie as the windows and doors ask for, it made waves of whatever they mirror. end: where the walls begin (y)."""
+    me = o.data
+    normals = [Vector(c.vector) for c in me.corner_normals]
+    for p in me.polygons:
+        if abs(p.normal.x) < .8:
+            continue
+        side = math.copysign(1, p.normal.x)
+        for k in p.loop_indices:
+            x, y, z = me.vertices[me.loops[k].vertex_index].co
+            if x * side > 1.1 and y < end and abs(x * side - float(L.half(z))) < .015:
+                normals[k] = Vector((side, 0, -float(np.interp(z, LEANS[:, 0], LEANS[:, 1])))).normalized()
+    me.normals_split_custom_set(normals)
+
+
 def finish(s, g, level, name):
     o = s.object(name)
     return (o, g.object(name + "_glass")) if level == 0 else (o,)
@@ -898,11 +920,13 @@ def paints():
         kit.MATS[i] = m
 
 
-def export(objects, light, name):
-    """light(name of an object): the least light at a place on it."""
+def export(objects, light, name, walls=None):
+    """light(name of an object): the least light at a place on it. walls: the models with the walls of `even_walls`, and where these begin."""
     for o in objects:
         if not o.name.endswith("_glass"):
             kit.shade_open_sky(o, .006, bright=light(o.name) if "_far" not in o.name and "_tiny" not in o.name else None)
+        if walls and o.name.split("_")[0] in walls:
+            even_walls(o, walls[o.name.split("_")[0]])
         kit.tag(o)
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
@@ -925,7 +949,7 @@ def main():
     if "--preview" in kit.ARGS:
         pictures(objects, kit.option("--preview"), kit.option("--shots", "front,side,nose").split(","))
         return
-    export(objects, light_of, "tgv.glb")
+    export(objects, light_of, "tgv.glb", {"motor": L.CAB + MID - .01, "end": 99, "middle": 99})
 
 
 def pictures(objects, folder, shots):
