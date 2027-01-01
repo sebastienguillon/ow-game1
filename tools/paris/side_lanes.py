@@ -30,7 +30,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 import circles
-from circles import BACK as FURTHEST, CHUNK, CLEAR, LEFT, PAINT, RIGHT, STRAIGHT
+from circles import BACK as FURTHEST, CHUNK, CLEAR, LEFT, PAINT, RIGHT, STRAIGHT, thinned
 from lights import CHOICE
 from packed import read
 from roads import ASIDE, TIGHT, curve, sharpest
@@ -570,28 +570,10 @@ def painted(out):
         return np.concatenate(list(pool.map(dashes, chunks)))
 
 
-def thinned(q):
-    """The points of a way (x, height, z) that it needs: straight from one to the next, it passes the others within THIN, or a lane goes through the top of a rise or hangs over a dip."""
-    keep, todo = {0, len(q) - 1}, [(0, len(q) - 1)]
-    while todo:
-        i, j = todo.pop()
-        if j - i < 2:
-            continue
-        way, off = q[j] - q[i], q[i + 1:j] - q[i]
-        t = np.clip(off[:, [0, 2]] @ way[[0, 2]] / max(way[[0, 2]] @ way[[0, 2]], 1e-9), 0, 1)
-        off = abs(off - t[:, None] * way)
-        worst = np.maximum(np.hypot(off[:, 0], off[:, 2]) / THIN[0], off[:, 1] / THIN[1])
-        if worst.max() > 1:
-            k = i + 1 + int(worst.argmax())
-            keep.add(k)
-            todo += [(i, k), (k, j)]
-    return q[sorted(keep)]
-
-
 def add(net, lost):
     """Appends lanes: entries like those of find()."""
     for (a, b, speed), q in lost:
-        net.lanes.append(thinned(q))
+        net.lanes.append(thinned(q, THIN))
         net.start.append(a), net.end.append(b), net.speed.append(speed), net.fast.append(0)
 
 
