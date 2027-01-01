@@ -17,6 +17,7 @@ const MAX_SLOPE := 0.22         ## Reject impossible steep stairs/retaining-wall
 const ONE_OF_A_KIND := [
 	["trafic_sos", Vector3(-189.0, 0.0, -2028.0)],    # 17 rue du Faubourg-Montmartre, Paris 9e
 	["trafic_sos", Vector3(4985.0, 0.0, 2391.0)],     # the main gate of the zoo of Vincennes
+	["mustang_marginal", Vector3(-855.0, 0.0, -3349.0)], # 6 rue Puget, Paris 18e (Le Marginal, 9 TL 75)
 ]
 const AROUND := 60.0            ## They stand no further than this from there (m).
 

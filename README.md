@@ -164,6 +164,8 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
+| Ford Mustang 289 (1967) | `--car=mustang` |
+| Ford Mustang 289 (*Le Marginal*, parked near 6 rue Puget in the 18e) | `--car=mustang_marginal` |
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
 `blender --background --python tools/blender/golf1.py -- assets/vehicles`. Both Renault 5s come from

@@ -46,7 +46,7 @@ SERIES = {
     "coupe": "K", "w115": "K", "j7": "K", "typeh": "K", "taunus": "K", "renault16": "K",
     "peugeot504": "L", "manta": "L", "sg2": "L", "mantab": "L",
     "cx": "M",
-    "v8gt": "N",
+    "v8gt": "N", "mustang": "N", "mustang_marginal": "N",
     # Taxis paid no tax.
     "peugeot504_taxi": "G", "peugeot505_taxi": "G", "w123_taxi": "G", "talbot1510_taxi": "G"}
 # Buses paid none either, the Lincoln wears American plates, and nobody says whether the State, the post and the fire brigade had stickers on theirs.
