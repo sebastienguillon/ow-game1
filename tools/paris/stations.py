@@ -57,6 +57,7 @@ CELL, RISE = .5, .25                        # What is free is known for every so
 NODE = 2                                    # Corridors are looked for on every second of these points.
 HALF = 1.60                                 # Half the width of a corridor,
 NARROW = 1.40                               # and of one that has less room.
+TIGHT = 1.20                                # A corridor to another line may be as narrow as this, if there is no other way.
 WALL = .20                                  # So much stays between a corridor and what stands beside it (m).
 SHELL = .30                                 # The walls of a room or a corridor, for the others.
 STUB = 2.5                                  # A corridor leaves a wall at a right angle for so long (m).
@@ -684,9 +685,14 @@ class Ways:
         start = min((starts[k][3], k) for i, k in from_ if i == chain[-1])[1]
         rough = self.path(chain[::-1], starts[start], goals[goal])
         got = self.tidied(starts, goals, start, goal, rough)
-        if got or not firm(rough, self.half) or not self.clear(rough):
+        if got or not firm(rough, self.half):
             return got
-        return start, goal, rough, float(cost) + 25
+        # As it is, or sloping by a few centimetres in its first and last metres to a height at which it is known what is free.
+        b = self.below
+        for way in (rough, [rough[0], *(np.array([p[0], b.height(round((p[1] - b.y0) / RISE)), p[2]]) for p in rough[1:-1]), rough[-1]]):
+            if self.clear(way):
+                return start, goal, way, float(cost) + 25
+        return None
 
     def tidied(self, starts, goals, start, goal, rough):
         """A corridor as somebody would draw it: straight out of both doors, with few bends, and its stairs in the middle of straight pieces. (Number of the start, of the goal, points of its floor, cost.)"""
@@ -1151,17 +1157,20 @@ class Planner:
             b.add(d)
         starts, goals = behind_gates(p), behind_gates(q)
         why = "no way between them"
-        for half in (HALF, NARROW):
-            got = b.graph(b.levels(*(r.middle[1] for r, *_ in starts + goals)), half).route([r.door(w, z) + (c,) for r, w, z, c in starts], [r.door(w, z) + (c,) for r, w, z, c in goals])
-            if got:
-                (a, w, z, _), (c, u, v, _) = starts[got[0]], goals[got[1]]
-                one = Way(((a.title, w, z), (c, u, v, q.stop.line, c.title, list(q.rooms).index(c.title))), half, got[2], a.door(w, z)[1], c.door(u, v)[1])
-                p.ways.append(one)
-                wrong = faults(p, b, [q, *others, *(d for d in doors if d.number not in p.doors)])
-                if not wrong:
-                    return one
-                p.ways.remove(one)
-                why = wrong[0]
+        # The cheapest pair of doors first. If that way can't be drawn, each pair by itself.
+        graphs = {half: b.graph(b.levels(*(r.middle[1] for r, *_ in starts + goals)), half) for half in (HALF, NARROW, TIGHT)}
+        for which in [(starts, goals)] + [([s], [g]) for s in starts for g in goals]:
+            for half, graph in graphs.items():
+                got = graph.route(*([r.door(w, z) + (c,) for r, w, z, c in those] for those in which))
+                if got:
+                    (a, w, z, _), (c, u, v, _) = which[0][got[0]], which[1][got[1]]
+                    one = Way(((a.title, w, z), (c, u, v, q.stop.line, c.title, list(q.rooms).index(c.title))), half, got[2], a.door(w, z)[1], c.door(u, v)[1])
+                    p.ways.append(one)
+                    wrong = faults(p, b, [q, *others, *(d for d in doors if d.number not in p.doors)])
+                    if not wrong:
+                        return one
+                    p.ways.remove(one)
+                    why = wrong[0]
         return why
 
     def through(self, stop, q, doors, others):
@@ -1365,8 +1374,8 @@ def plain(name):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", name).split())
 
 
-SAME = {"pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
-        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul"}
+SAME = {"gare d orleans austerlitz": "gare d austerlitz", "pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
+        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul", "louvre": "louvre rivoli", "saint mande tourelle": "saint mande"}
 
 
 def all_doors(folder, more=(), near=lambda x, z: True):
@@ -1608,6 +1617,14 @@ def through(k, line, name):
     return stop, p
 
 
+def served(p):
+    """A plan for the file. Where trains go one way only, the other platform is out of use, and no stairs lead there: trains keep to the right."""
+    out = p.write()
+    if p.stop.only is not None:
+        out["ways"] = [w for w in out["ways"] if w[1][:2] != ["platform", 1.0 if p.stop.only == 0 else -1.0]]
+    return out
+
+
 def main(args):
     import network
     import rails
@@ -1647,7 +1664,7 @@ def main(args):
             for stop, p in pool.map(through, *zip(*those)) if those else ():
                 if isinstance(p, Plan):
                     drawn.append(p)
-                    plans.append(p.write())
+                    plans.append(served(p))
                 print("  %s, through line %s: %s" % (stop, by, "%.0f m" % sum(flat(a, b) for a, b in zip(p.ways[-1].path, p.ways[-1].path[1:])) if isinstance(p, Plan) else p))
         if not dry:
             save(plans)
@@ -1690,10 +1707,7 @@ def main(args):
         for (line, name), [(p, said)] in sorted(made.items()):
             if isinstance(p, Plan):
                 drawn.append(p)
-                plans.append(p.write())
-                if p.stop.only is not None:
-                    # The other platform is out of use, and no stairs lead there: trains keep to the right.
-                    plans[-1]["ways"] = [w for w in plans[-1]["ways"] if w[1][:2] != ["platform", 1.0 if p.stop.only == 0 else -1.0]]
+                plans.append(served(p))
                 print("  %s: %d of %d stairs, %.0f%s" % (p.stop, len(p.doors), len(p.near), p.cost, "".join("; " + q for q in p.notes)))
             else:
                 bad += 1

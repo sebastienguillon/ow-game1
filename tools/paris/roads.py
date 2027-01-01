@@ -72,8 +72,8 @@ NOT_FOR_CARS = (*("TRONROUT%016d" % k for k in (190557, 190559, 2006821242, 1964
     # Rue Escoffier; into the hospital on Boulevard de Port-Royal.
     "TRONROUT0000000357502610", "TRONROUT0000000000201112", "TRONROUT0000002008148476", "TRONROUT0000000000188414", "TRONROUT0000000000187418",
     "TRONROUT0000002206766360", "TRONROUT0000000000184892", "TRONROUT0000000000191067", "TRONROUT0000002292240955", "TRONROUT0000000290538187",
-    # The Quai de Bercy under the Pont National, and the roadways that end at arches on both sides of the Pont du Garigliano.
-    "TRONROUT0000000000205656", "TRONROUT0000000000202227", "TRONROUT0000002276050880",
+    # The Quai de Bercy under the Pont National.
+    "TRONROUT0000000000205656",
     # The outer lane of the Avenue de Neuilly toward the Porte Maillot: it only turned round into the one beside it.
     "TRONROUT0000002333972370", "TRONROUT0000002218421751",
     # Bus lanes of today on the roadway of a wider street: Boulevard Saint-Marcel, Avenue George V, Rue Bignon, Boulevard des Invalides.

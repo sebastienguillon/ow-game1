@@ -33,6 +33,7 @@ var _singles: Array[AudioStreamPlayer3D] = []
 var _next_single := 0
 var _scraping := 0.0
 var _gliding := 0.0                     ## 1 in the air, with the engine off.
+var _below := false                     ## The player's car is in a tunnel of the métro.
 var _quiet := 0.0                       ## Time until the next knock may sound.
 var _tick := 0
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -102,6 +103,17 @@ func leave(v: Vehicle, with_door := true) -> void:
 	own.drivetrain.stop()
 	if with_door:
 		latch(v, true)
+
+
+## In a tunnel of the métro one hears nothing of the streets (Sound.in_train), but the own car all the more: what it is heard by goes over to the trains, which have an echo down there.
+func in_tunnel(on: bool) -> void:
+	if on == _below:
+		return
+	_below = on
+	var bus := Sound.TRAINS if on else Sound.WORLD
+	_wind.bus = bus
+	for p: AudioStreamPlayer3D in [_scrape, _horn] + _singles + own.players():
+		p.bus = bus
 
 
 func _let_go() -> void:

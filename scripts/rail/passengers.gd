@@ -151,6 +151,7 @@ var _ready_loads := 0                     ## So many of the loads have their mes
 var _asked_loads := 0                     ## and so many are ready or being made. Those of the white trains are made once somebody comes near one.
 var _task := -1
 var _tick := 0
+var _by_car := false                      ## The player drives through the tunnels.
 var _unseen: Array[Person] = []           ## See LENS.
 var _next_id := 0
 var _rng := RandomNumberGenerator.new()
@@ -250,7 +251,7 @@ func load_of(train: Trains.Train, car: int) -> Load:
 
 ## The last car is the first one turned round, and so are the people in it, unless that kind of train has loads of its own for it.
 static func _turned(train: Trains.Train, car: int) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if car == train.line.cars - 1 and train.line.kind.layout(car, train.line.cars) == 0 else Transform3D.IDENTITY
+	return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if train.line.turned[car] == 1 and train.line.kind.layout(car, train.line.cars) == 0 else Transform3D.IDENTITY
 
 
 ## Whether somebody sits where the player would like to, in a car's axes.
@@ -290,7 +291,7 @@ func _choose_loads() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
 	for way in TrainKind.LAYOUTS:
-		var kind := TrainKind.of("mp73" if way == 0 else "mf77")
+		var kind := TrainKind.kind_of(way)
 		var stands: Array[int] = []
 		for d in kind.doors.size():
 			stands.append_array([d * 4, d * 4 + 1])
@@ -302,9 +303,9 @@ func _choose_loads() -> void:
 func _choose_load(rng: RandomNumberGenerator, kind: TrainKind, way: int, much: int, stands: Array[int]) -> Load:
 	var l := Load.new()
 	l.kind = kind
-	l.out = -1.0 if way == 3 else 1.0
+	l.out = TrainKind.side_of(way)
 	var free := range(kind.seats_in(way))
-	for n in SEATED[much] + rng.randi_range(-1, 1):
+	for n in mini(SEATED[much] + rng.randi_range(-1, 1), free.size() - 2):
 		l.seats.append(free.pop_at(rng.randi() % free.size()))
 	free = stands.duplicate()
 	for n in mini(UPRIGHT[much], free.size()):
@@ -435,8 +436,8 @@ func _show_loads() -> void:
 	if _ready_loads < _asked_loads:
 		_take_loads()
 	for train in trains.awake:
-		if _asked_loads < _loads.size() and _task < 0 and _ready_loads == _asked_loads and train.line.kind.lounge.has_area():
-			_ask_loads(_loads.size())
+		if _task < 0 and _ready_loads == _asked_loads and _asked_loads < (train.line.kind.last_layout() + 1) * 3 * KINDS:
+			_ask_loads((train.line.kind.last_layout() + 1) * 3 * KINDS)
 		var there := train.distance < Trains.NEAR + 50.0 and (train.piece >= 0 and train.in_service or train == trains.ridden)
 		if not there and train.loads == 0:
 			continue
@@ -509,8 +510,14 @@ func _physics_process(delta: float) -> void:
 
 
 func step(delta: float) -> void:
-	if player == null or not player.is_inside_tree() and trains.ridden == null:
+	if player == null:
 		return
+	if not _goes_on():
+		if _by_car:
+			_by_car = false
+			_leave_all()
+		return
+	_by_car = not player.is_inside_tree() and trains.ridden == null
 	var began := Time.get_ticks_usec()
 	_tick += 1
 	_show_loads()
@@ -521,7 +528,7 @@ func step(delta: float) -> void:
 	for i in sides.size():
 		if (_tick + i * 3) % 12 == 0:
 			_mind(sides[i], delta * 12.0)
-	var from := player.global_position
+	var from := here()
 	for s in _all:
 		if s.state != AWAY:
 			_go_on(s, delta, from)
@@ -532,6 +539,30 @@ func step(delta: float) -> void:
 	for b in _sit:
 		b.flush()
 	last_ms = (Time.get_ticks_usec() - began) * 0.001
+
+
+## In a car nothing goes on here until the player gets out, unless they drive through a tunnel (RailTunnel).
+func _goes_on() -> bool:
+	return player.is_inside_tree() or trains.ridden != null or trains.tunnel.inside and trains.tunnel.car != null
+
+
+## Where the player is, on foot or in a car.
+func here() -> Vector3:
+	return player.global_position if player.is_inside_tree() or trains.tunnel.car == null else trains.tunnel.car.global_position
+
+
+## The player has driven out of the tunnels again: nobody sees the people down there any more, and the crowd in the street gets its skeletons back.
+func _leave_all() -> void:
+	_look_away()
+	while not sides.is_empty():
+		_close(sides[-1])
+	for s in _all:
+		if s.state != AWAY:
+			_drop(s)
+	view.flush()
+	for b in _sit:
+		b.flush()
+	peds.view().allow(CrowdView.SKELETONS)
 
 
 ## How many there are around the player: standing and walking, sitting one by one, and cars with the others.
@@ -545,8 +576,8 @@ func count() -> Vector3i:
 
 ## The player has come here at once: nobody was here a moment ago, and everybody is where they would be.
 func settle() -> void:
-	if not player.is_inside_tree() and trains.ridden == null:
-		return      # in a car: nothing goes on here until the player gets out
+	if not _goes_on():
+		return
 	_tick += 1
 	_look_at_car()
 	look_around()
@@ -591,7 +622,7 @@ func turn_round() -> void:
 
 ## The platforms near the player.
 func look_around() -> void:
-	var from := player.global_position if trains.ridden == null else trains.ridden.middle
+	var from := here() if trains.ridden == null else trains.ridden.middle
 	for i in range(sides.size() - 1, -1, -1):
 		if sides[i].middle.distance_to(from) > STATION + 25.0 or sides[i].below and not _is_built(sides[i].line, sides[i].station) and not _is_watched(sides[i]):
 			_close(sides[i])
@@ -691,7 +722,7 @@ func _begin(side: Platform, up: Up) -> int:
 
 ## Whether the player is far away from a piece of a corridor and sees nobody at its end.
 func _is_far(a: Vector3, b: Vector3) -> bool:
-	var from := player.global_position
+	var from := here()
 	return Geometry3D.get_closest_point_to_segment(from, a, b).distance_to(from) > CORRIDOR and not _is_seen(b)
 
 
@@ -750,7 +781,7 @@ func _change(side: Platform) -> void:
 	for i in range(_sitters.size() - 1, -1, -1):
 		var q := _sitters[i]
 		# Whoever sits near the player stays there and waits for the next one: getting up from a bench would show.
-		if q.side == side and q.feet.origin.distance_to(player.global_position) > 12.0:
+		if q.side == side and q.feet.origin.distance_to(here()) > 12.0:
 			var s := _new(q.look)
 			if s != null:
 				s.side = side
@@ -799,7 +830,7 @@ func _new(look := -1) -> Someone:
 
 ## A look that nobody here has, if possible.
 func _somebody() -> int:
-	var at := player.global_position
+	var at := here()
 	var look := 0
 	for again in 5:
 		look = PeopleDistribution.pick(at.x, at.z, _rng.randf(), _rng.randf())
@@ -832,7 +863,7 @@ func _spot(side: Platform) -> Vector3:
 		best = door * Vector3((0.9 + _rng.randf() * 0.95) * (1.0 if _rng.randf() < 0.5 else -1.0), 0.0, low - 0.9 + _rng.randf() * 1.9)
 		if narrow < INF and _is_far_out(side, best, narrow):
 			best = door * Vector3(0.9 + _rng.randf() * 0.95, 0.0, 0.7 + _rng.randf() * 0.7)
-		var near := best.distance_to(player.global_position)
+		var near := best.distance_to(here())
 		for s in _all:
 			if s.side == side and (s.state == WAITS or s.state == GOES):
 				near = minf(near, (s.pos if s.state == WAITS else s.path[-1]).distance_to(best))
@@ -1314,7 +1345,7 @@ func _make_room_aboard(s: Someone, delta: float, from: Vector3) -> void:
 
 func _give_skeletons() -> void:
 	_near.clear()
-	var from := camera.global_position if camera != null and camera.is_inside_tree() else player.global_position
+	var from := camera.global_position if camera != null and camera.is_inside_tree() else here()
 	var low := from.y - 7.5 if not trains.tunnel.inside and trains.ridden == null else -INF      # nobody sees the platforms from the street above
 	for s in _all:
 		if s.state != AWAY and s.pos.distance_squared_to(from) < 24.0 * 24.0 and s.pos.y > low:
@@ -1345,7 +1376,7 @@ func _look_at_car() -> void:
 	var train := trains.ridden
 	var car := trains.ridden_car
 	if train == null:
-		var from := player.global_position
+		var from := here()
 		var near := LOOKED_AT
 		for t in trains.awake:
 			if t.piece < 0 or not t.in_service or t.distance > 60.0 or t.speed > (5.0 if t == looked_at else 2.5):
@@ -1369,7 +1400,7 @@ func _look_at_car() -> void:
 	_hide_load(train, train.id + car)
 	var l := load_of(train, car)
 	var turned := _turned(train, car)
-	var me := _frame(train, car).affine_inverse() * player.global_position
+	var me := _frame(train, car).affine_inverse() * here()
 	for n in l.seats.size():
 		if l.seats[n] >= 100:
 			var s := _new(l.looks[n])

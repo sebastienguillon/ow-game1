@@ -42,7 +42,7 @@ The numbers for driving in the preset are not the real ones: they are tuned so t
 
 - from the left and from the right (a filler cap, an exhaust or a badge is on one side only), from the front, from behind;
 - a front quarter and a rear quarter, from both sides if there are any: the car is symmetrical, so two quarters of the same corner give its depth;
-- from above, if there is one: where the foot of the windscreen bends and how wide the roof is shows nowhere else;
+- from above, if there is one: where the foot of the windscreen bends, how wide the roof is and how far back it reaches shows nowhere else. If there is none, look for the gallery of a good 1:18 model: makers show it from high in front and behind (to look at only; check its proportions against the real car);
 - from close by: a headlamp, a tail lamp, the grille, a wheel, every badge, a door handle, the seats and the dashboard;
 - with headlamps that rise: two photos of them raised, from different sides, or their hinge is a guess of several centimetres.
 
@@ -161,7 +161,8 @@ Each of these has happened, most of them more than once. Check every line by loo
   Compare the panel under the bumper with a photo from there, too: how far it leans in, where its edge lies, and whether the exhaust has a cut-out of its own. The Peugeot 104's stood upright and whole until 2027-01-01, with a straight pipe below it that no photo shows.
 - **Wheel wells**, in the sun, from the side and past the tyre (`hub`, `hubr`): black all around, without a pale strip behind the lip and without a piece of the bench in them. Where a bumper ends beside an arch, no scrap of paint may show between the two.
 - **Low sun:** both flanks at `--hour=18.5`. `tiny` casts the near car's shadow: where it reaches out over a hollow in the doors, they get patches of shade.
-- **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only.
+- **Mirrored or not:** filler cap, exhaust, wipers, mirror and most badges are on one side only. Ask of each wiper where its pivot stands, in a photo of a car with the wheel on the left: the Renault 25 had its rear one in the middle and both front ones at the wrong end.
+- **From the player's camera:** 5 m above the street and behind the car, and steeply from above, in green or blue as well as white. The bright lines on the roof, the rear window's upper edge and the panel below the windscreen are what one sees there all the time.
 - **Behind the glass:** look through every side window and the windscreen from close by, from both corners, in a bright picture. The room's cutter folded over itself behind the ladder truck's leaning screen, and black ragged sheets of the solid cab were left standing inside the front windows. Blender said nothing.
 - **The driver:** `--driver` shows whether the head is below the roof and the hands are at the wheel. If not, move the seat, never the roof.
 - **Far versions:** `mid`, `far` and `tiny` from quarter, front, rear and side. No paint through lamps, grille or windows; handles, mirror and plate still there; nothing jumps.

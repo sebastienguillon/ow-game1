@@ -42,7 +42,8 @@ enum { EARTH = 20, QUAY, BRIDGE, PIER, END, COVER }
 const COVER_HALF := 5.15                  ## Half its width,
 const COVER_HIGH := Vector2(4.72, 5.10)   ## and how high it lies at both ends: a little above the street.
 const VAULT := 4.25                       ## Its lower side, right above the vault.
-const FEET := 4.6                         ## The walls of the house stand on it, and not in the tunnel.
+const FEET := 4.6                         ## The walls of the house stand on it, and not in the tunnel,
+const INTO := 4.45                        ## and end in the middle of it.
 ## The survey has the parapet of the quay lead across the tracks: what goes, counted from the end of the bridge.
 const ACROSS := [Vector3(-4.4, -0.75, -4.28), Vector3(0.3, 1.7, 4.28)]
 
@@ -155,6 +156,7 @@ static func lift(line: RailLine, part: Vector4, d: Dictionary, origin: Vector3) 
 	if int(part.x) != COVER:
 		return
 	var walls: PackedFloat32Array = d["walls"]
+	var on_it: Array[Vector2] = []
 	for i in range(0, walls.size(), ParisFacades.WALL):
 		var a := Vector3(walls[i], walls[i + 1], walls[i + 2])
 		var b := Vector3(walls[i + 3], walls[i + 4], walls[i + 5])
@@ -180,7 +182,12 @@ static func lift(line: RailLine, part: Vector4, d: Dictionary, origin: Vector3) 
 		for k in 2:
 			if over[k]:
 				walls[i + k * 3 + 1] = maxf(walls[i + k * 3 + 1], line.at(on[k].x, 0.0).y - origin.y + FEET)
+		if over[0] and over[1]:
+			on_it.append(Vector2(i / ParisFacades.WALL, maxf(line.at(on[0].x, 0.0).y, line.at(on[1].x, 0.0).y) - origin.y + INTO))
 	d["walls"] = walls
+	# The floor of the house lies lower than the slab, and its walls reach down below that.
+	for one in on_it:
+		ParisFacades.lift(d, int(one.x), one.y)
 
 
 ## The fence along the bank and the slab: rows of a chunk's "rails".

@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro) and [line 4](#line-4-of-the-métro) of the métro. Lines 1 and 10 are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro), [line 4](#line-4-of-the-métro), [line 1](#line-1-of-the-métro) and [line 10](#line-10-of-the-métro) of the métro: all fifteen. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -399,8 +399,8 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   The Pont de Bercy has its width of today.
 - In the west, the car works of Javel stand where a park, a hospital and offices are today: closed in 1975 and half torn down by 1984, with halls in the north and waste ground in
   the south. The halls are invented, and so are the sheds of the goods station beside them. The railway to Auteuil still lies in its cutting. Quays and the expressway
-  by the river pass under the bridges there. The streets below the boulevard around La Défense and one at Joinville lead through as well.
-  Elsewhere, a street ends at a dark arch where another one lies above it. Of the rest, only the ring road, its slip roads and the motorways go on in tunnels.
+  by the river pass under the bridges there. So do the streets below the boulevard around La Défense and 14 others, such as Rue Pascal, Boulevard Exelmans and the underpass of the Porte Maillot.
+  Dark arches are left at the Porte de Pantin, before the garages under the slab of La Défense and where the A6b leaves the map. Of the rest, only the ring road, its slip roads and the motorways go on in tunnels.
 - In the north, the goods stations of the Batignolles and la Chapelle, the Citroën works of Levallois and the warehouses of Aubervilliers are back, with halls and tracks drawn from a map of 1979 and aerial
   photos. The museum of La Villette and the Géode are shown finished, although they opened in 1986 and 1985: in 1984 both were still being built. The Seine lies 3 m lower at Neuilly and Levallois than in the city, because of the dam at Suresnes.
 - In the woods, roads that were closed to cars since are open again. Roland-Garros has the stadium of 1928 and the court of 1980, without a roof, and Longchamp the two stands of the 1960s. The zoo and the Parc des Princes
@@ -474,7 +474,8 @@ From the street one sees them come out of their tunnels, stop at the stations wi
   on along the street. In the rush hours the cars are full and up to twelve people wait for each train, in the evening there are a few. They make room for the player, who is only offered seats that nobody has.
 - **The trains** are MP 73, five cars on rubber tyres, 75 m long. They take 31 minutes from the Étoile to the Nation, as they did, and up to 68 km/h. There everybody gets out ("Terminus. Tous les voyageurs sont invités à descendre"), and the empty train rolls away around the bend, to come in again on the other platform. In the rush hours (7 to 9:30 and 16:30 to 19:30) one comes every 100 seconds in each direction, by day half as many, in the evening a quarter, and none from 1:15 to 5:30.
 - **The station Passy** ([picture](docs/screenshots/109-metro-passy.jpg)), half in the hill and half above the street, was a lawn on the map. It stands again with its walls of brick with yellow diamonds. Start with `--at=-4350,-345`.
-- **The tunnels** open where they do in the city. From the street above one looks down into the cuttings.
+- **The tunnels** open where they do in the city. From the street above one looks down into the cuttings. One gets into them from there on foot and by car, too, and through to the next mouth: the headlamps light the walls, and the engine echoes.
+  Nothing stops a train. It pushes a car aside onto the other track, and where there is no room for that it runs through it. A car left in a tunnel waits there until one comes back.
 - **What one hears**: tyres on steel, the gears that whine higher the faster the train goes, compressed air, the buzzer and the doors.
 
 What it costs, measured on the development PC on 2026-12-30 (2560 × 1440, vsync off, 8:12 in the morning on the Boulevard de Grenelle, 120 cars and 400 people, two runs each in turns, browsers open): nothing that stands out from the spread between two runs.
@@ -538,7 +539,7 @@ The third line that one can ride (2026-12-31), with the MF 67 as on line 2: 11.5
 - **Quai de la Rapée** lies in the open air in a cutting between the Place Mazas and the Seine, with a roof of sheet metal over each platform and a flat ticket hall of ribbed concrete on the square. North of it the line crosses the mouth of the Canal Saint-Martin between two lattice girders.
 - **Below the ground** more stations wear the colours of the late 1970s than on the other lines: yellow at the Place d'Italie and Bréguet-Sabin, green at Richard-Lenoir and Laumière, blue at Stalingrad, orange at the Gare du Nord and Église de Pantin, two oranges at the Bastille and Oberkampf. Hoche keeps its brown frames of the 1940s, and
   Bréguet-Sabin and Richard-Lenoir have a level ceiling of iron and brick, because they lie right below the street.
-- **Changing trains.** At the Place d'Italie a corridor leads to line 6 and back.
+- **Changing trains.** Corridors lead to line 6 at the Place d'Italie and to line 8 at the Bastille.
 
 ### Lines 3 and 3bis of the métro
 
@@ -556,7 +557,7 @@ The fourth line that one can ride (2026-12-31), again with the MF 67: 12.1 km wi
 
 Two long lines right through the city (2026-12-31), with the MF 67 and below the ground all the way.
 
-- **Line 9** runs for 15.3 km with 31 stations, from the Porte de Montreuil by way of the Nation, République, the Grands Boulevards, Saint-Augustin, the Trocadéro and the Rue de la Pompe to the Porte de Saint-Cloud, in 35 minutes. Beyond both ends the real one goes on, outside the map.
+- **Line 9** runs for 19.9 km with 37 stations, the longest one here: from the Mairie de Montreuil by way of the Nation, République, the Grands Boulevards, Saint-Augustin, the Trocadéro and the Rue de la Pompe to the Pont de Sèvres in Boulogne, in 43 minutes. Until 2027-01-01 it ended at the city's gates, the Porte de Montreuil and the Porte de Saint-Cloud.
 - **Line 12** runs for 14.1 km with 28 stations, from the Porte de la Chapelle over Montmartre, Saint-Lazare, the Concorde and Montparnasse to the Mairie d'Issy, in 33 minutes. Abbesses and Lamarck-Caulaincourt lie deep below the hill: many stairs to climb.
 - **The Nord-Sud.** Another company built line 12, in 1910, and was richer than the first. In its stations a double line of coloured tiles runs around a field of the vault over each bay, brown, or green where one changes and at the ends. The name stands in large white letters on blue tiles, and over the mouth of each tunnel one still reads in which direction it leads: Montmartre or Montparnasse, once the ends of the line.
   In 1984 one sees little of that below the vault: in 1959 and 1960 the walls of nearly all its stations went behind sheets of metal with bars in the green of water and golden frames for the posters. Only Porte de la Chapelle and Solférino have always shown their tiles.
@@ -571,7 +572,7 @@ The shortest but one (2026-12-31), and the only one so far that goes round: 4.3 
 - **On the ring nobody turns round.** Whoever stays in the train at Pré-Saint-Gervais comes back to Louis Blanc in the same seat. The stations there have one platform with trains. The other one lies in the dark, without lamps or signs.
 - **Deep in the hill.** The old quarries of the Buttes-Chaumont are soft ground. So at Buttes-Chaumont, Botzaris and Danube a wall with twelve arches stands between the two tracks and carries the vault, and one sees the other platform through the arches.
 - **Buttes-Chaumont** has the lifts of its small house shut, as on line 3bis: one goes down the stairs beside it.
-- **Changing trains.** Jaurès and Louis Blanc have no corridors to other lines yet: one goes up to the street.
+- **Changing trains.** At Louis Blanc one changes to line 7, at Jaurès to line 5 and at the Place des Fêtes to line 11. To line 2 at Jaurès one goes up to the street: its hall lies below the viaduct.
 
 ### Line 8 of the métro
 
@@ -582,7 +583,8 @@ The real one goes on to Créteil, which lies outside the map: so the signs say C
 - **The bridge over the Marne** is of 1970: two plate girders of steel between the tracks that carry a slab of concrete, on three piers with legs that spread, one of them in the river and one between the carriageways of the motorway. It falls by 4 m in 100 from Charenton to Maisons-Alfort. Until then a plain deck lay there, up to 1.8 m too high.
 - **The stations.** The Opéra was called "the swimming pool" for its blue mosaic. École Militaire was the only one clad in green sheet metal, the Concorde had violet ends below a gilt ceiling, and Commerce, La Motte-Picquet, Liberté and others the orange tiles of the 1970s. Some fifteen still have the frames of honey-coloured tiles that the line got when it was built.
 - **Two stations have no stairs of their own.** The other lines have all those that the city has there. So one gets to the platforms of the Opéra through line 3, and to those of the Madeleine through line 12.
-- **Changing trains.** Corridors lead to line 12 at the Concorde, to line 9 at Richelieu-Drouot and République, and to line 6 at Daumesnil. The others are missing: one goes up to the street.
+- **Changing trains.** Corridors lead to line 12 at the Concorde, to line 9 at Richelieu-Drouot, Rue Montmartre, Bonne Nouvelle, Strasbourg-Saint-Denis and République, to line 5 at the Bastille, and to line 6 at Daumesnil.
+  Lines 8 and 9 run side by side from Richelieu-Drouot to République, so five stations in a row have such a corridor.
 
 ### Line 7 of the métro
 
@@ -607,7 +609,7 @@ All three ends of 1984 lie outside the map: Châtillon-Montrouge, Gabriel Péri 
 - **The stations.** Champs-Élysées-Clemenceau, Miromesnil and Plateau de Vanves, of 1973 to 1976, are boxes with a black ceiling. Varenne is grey-blue and brown, though without the copies of Rodin's statues. North of Saint-Lazare the line is the Nord-Sud's second one: Liège, the Place de Clichy and the Porte de Clichy wear its tiles,
   and La Fourche, Brochant, Guy Môquet and Porte de Saint-Ouen the sheet metal of the 1960s with its green bars.
 - **Two stations have no stairs of their own:** one gets to the Invalides through line 8 and to Montparnasse through line 6.
-- **Changing trains.** Corridors lead to line 9 at Miromesnil and to line 12 at Saint-Lazare, and from there on to line 3.
+- **Changing trains.** Corridors lead to line 2 at the Place de Clichy, to line 9 at Miromesnil and to line 12 at Saint-Lazare, and from there on to line 3.
 
 ### Line 11 of the métro
 
@@ -617,7 +619,7 @@ The line up to Belleville and Les Lilas (2027-01-01): 6.6 km with 13 stations, f
 - **The stations** are of 1935, in white tiles with honey-coloured frames around the posters. Châtelet has blue lamps and benches, République red and Belleville green ones. Télégraphe and Porte des Lilas have a wall with arches between their tracks, because the ground is soft there.
   Arts et Métiers looks like its neighbours: its copper is of 1994.
 - **Two stations have no stairs of their own:** one gets to République through line 3 and to the Place des Fêtes through line 7bis.
-- **Changing trains.** Corridors lead to line 7 at the Châtelet (150 m), to line 3 at Arts et Métiers, to line 2 at Belleville, and to line 3bis at the Porte des Lilas.
+- **Changing trains.** Corridors lead to line 7 at the Châtelet (150 m), to line 3 at Arts et Métiers, to line 2 at Belleville, to line 3bis at the Porte des Lilas, and to line 1 at the Hôtel de Ville.
 - **Getting out far below the street.** At 22 stations, 18 of them on lines 5, 8, 9, 12 and 13, whoever got out of a train stood in the street above at once: the game took them for somebody who had fallen through the ground.
 
 ### Line 4 of the métro
@@ -629,6 +631,31 @@ The line that crosses the whole city from north to south (2027-01-01): 11.1 km w
   Odéon, Denfert-Rochereau and Alésia are clad in the sheet metal of the 1960s, and the Porte d'Orléans and Château d'Eau lie right below the street under beams of iron.
 - **Three stations have no stairs of their own:** one gets to the Gare de l'Est through line 7, to Réaumur-Sébastopol through line 3 and to Raspail through line 6.
 - **Changing trains.** Corridors lead to line 12 at Marcadet-Poissonniers and at Montparnasse (and from there on to lines 6 and 13), to line 5 at the Gare du Nord, to line 8 at Strasbourg-Saint-Denis (and from there on to line 9), and to line 6 at Denfert-Rochereau.
+
+### Line 1 of the métro
+
+The oldest line, of 1900 (2027-01-01): 15.3 km with 23 stations, from the Pont de Neuilly below the Champs-Élysées, past the Louvre and the Hôtel de Ville, over the canal at the Bastille and on to the Château de Vincennes, in 30 minutes.
+
+- **The trains** are the MP 59 with six cars, as on line 4.
+- **Bastille** is the one place where it sees the sky: two platforms in a cutting at the end of the basin, across the canal, half of them in a sharp bend. A roof of sheet metal hangs over each, a row of windows looks out on the boats, and from Boulevard Bourdon one looks down on the trains. The walls wear the sheet metal and the red seats of the 1960s.
+- **Louvre** has been a small museum since 1968: walls of pale stone below a dark ceiling, and lit showcases and niches with copies instead of posters. The pieces in ours are made up.
+- **The other stations.** Seven wear the sheet metal of the 1960s (Les Sablons, Argentine, George V, Saint-Paul, Saint-Mandé-Tourelle...), each with bars of its own colour. Concorde, Tuileries, the Hôtel de Ville and the Gare de Lyon lie right below the street under beams of iron.
+- **Two stations have no stairs of their own:** one gets to Concorde through line 12 and to the Nation through line 2.
+- **Changing trains.** Corridors lead to line 2 at the Étoile, to line 13 at Champs-Élysées-Clemenceau, to line 9 at Franklin D. Roosevelt, to line 7 at Palais-Royal, to lines 4 and 11 at the Châtelet (126 and 254 m: the longest walk of the network, as it was then) and to line 8 at Reuilly-Diderot.
+  At the Hôtel de Ville the corridor comes from line 11. At the Bastille, whose station lies in the open over the canal, one changes through the street.
+
+### Line 10 of the métro
+
+The last of the fifteen (2027-01-01): 13.7 km with 22 stations, from the Gare d'Austerlitz through the Latin Quarter and the 15th arrondissement, below the Seine at Mirabeau and on to Boulogne, in 25 minutes, below the ground all the way.
+
+- **The trains** are the MA 51 of 1952, the only articulated ones: three bodies on four bogies, two of them below the joints, and two such elements in a train. One walks from body to body through a wide opening, but not from one element to the other. They wear a deeper blue than the others and are as loud as people remember them.
+- **Auteuil.** Behind Mirabeau each direction goes its own way. Trains to Boulogne stop at Église d'Auteuil, Michel-Ange-Auteuil and Porte d'Auteuil, those to Austerlitz at Michel-Ange-Molitor and Chardon-Lagache, and only the latter at Mirabeau.
+  These stations have one platform in use, and whoever gets on at the wrong one of them goes around by Boulogne.
+- **The stations.** Most wear white tiles with honey-coloured frames. Austerlitz and Jussieu have the red and the blue of the 1970s, the walls of Odéon were sprayed pink, and Charles Michels is clad in sheet metal below beams of iron. Both stations of Boulogne were new then, of 1980 and 1981:
+  the first is pale concrete and dark red below a black ceiling, and the walls of the last one go from cream over yellow and orange to dark red along the platform.
+- **Cluny** was shut from 1939 to 1988, and trains only passed through: there is a plain tunnel in ours.
+- **Five stations have no stairs of their own:** one gets to Jussieu through line 7, to Odéon through line 4, to La Motte-Picquet through line 8 and to both Michel-Ange through line 9.
+- **Changing trains.** Corridors lead to line 12 at Sèvres-Babylone (100 m) and to line 13 at Duroc. At the Gare d'Austerlitz one changes to line 5 through the station.
 
 ### The invented city
 
@@ -667,7 +694,7 @@ In the air the left stick points the nose as well (forward is down), and the tri
 | R, on the map | teleport to a random place | teleport to a random place, with the car |
 | F2, or the key below Esc | directory: get any vehicle, or set the GPS (see below) | directory: change to any vehicle, or set the GPS |
 | Esc | pause menu: resume, map, settings, fullscreen, quit | |
-| F1 / F3 / F11 | help / stats / fullscreen | |
+| F1 / F3 / F11 | help / stats / fullscreen | F3 also shows [tire readings](#engine-revs-skids-and-tire-readings-1-january-2027) |
 | F12 | debug screenshot: the picture with its coordinates (see below) | the same |
 
 **Getting in and out.** After F the player walks to the driver's door by themselves, opens it, gets in and shuts it. Any step of your own on the way calls it off. If a wall blocks that door, they take the
@@ -757,7 +784,7 @@ scripts/
   ai/road_user.gd         What drivers need to know about anything on the road
   characters/             Player, crowd (pedestrian_manager.gd), lifelike people (person.gd, crowd_view.gd), getting in and out (boarding_act.gd, puppet.gd), an embrace (embrace.gd, sweetheart.gd)
   paris/                  The map of Paris: reads assets/paris, builds its facades, traffic, lights, people and cafe guests, and the holodeck at its edge; finds places and streets by name (paris_places.gd), and puts up hoardings with posters (paris_posters.gd); the drive against the clock at dawn (rendezvous.gd, its way in film_route.gd)
-  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), riding them (train_ride.gd), their sounds, and what the map lacks: the track bed, cuttings, tunnels, and the stations (rail_station.gd, passy_station.gd; rail_pen.gd draws them)
+  rail/                   The trains: a line with its timetable (rail_line.gd), all trains on it (trains.gd), riding them (train_ride.gd), their sounds, and what the map lacks: the track bed, cuttings, tunnels, and the stations (rail_station.gd, passy_station.gd; rail_pen.gd draws them); what makes a train solid for a car (train_bodies.gd)
   systems/                Camera rig, time of day, GPS router, saved settings, commands (commands.gd), the way to a car's door and through it (boarding.gd)
   ui/                     HUD with the street's plate, the direction sign of the GPS, the time and the speedometer (their look is in enamel.gd), minimap, full city map with the names of the streets (map_names.gd), the look of both as printed paper (paper.gd), the Minitel (minitel.gd) with the pages of its menus (minitel_menu.gd, pause_menu.gd, settings_menu.gd) and its directory (command_line.gd), the métro ticket of the loading screen (metro_ticket.gd)
   look.gd                 The look of the game: materials, models and light
@@ -771,7 +798,7 @@ tools/vehicle_doors.py    Finds the doors in the finished models of the vehicles
 tools/research.py         Knows where the research folder is, which holds all photos, notes and measurements and is not in Git (see CLAUDE.md, "Research")
 tools/vehicle_photos/     Finds photos of a vehicle, solves where their cameras stood and lays the model over them (see docs/VEHICLE_RESEARCH.md)
 tools/vignette.py         Draws the tax stickers of 1984 and finds their place on the windscreens
-tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
+tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), metro_drive.gd (by car through the tunnels of the métro), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
                           record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` and so on for another line),
@@ -1499,7 +1526,55 @@ Measured with `tests/handling.gd`, headless, before → after:
 
 Drivers of the traffic still turn the wheel at 3 rad/s in every vehicle, because the lanes a bus may use were worked out that way (`buses.py`).
 The traffic drives these cars too, and flows better (`tests/flow.gd` from nine places, one run each): the cars move at 4.2 instead of 3.8 m/s on average, and 1.7% instead of 4.9% wait for more than 30 s.
-The processor time per car has not been measured yet.
+
+### Braking, wheel rotation and handling tests (1 January 2027)
+
+At a red light the foot brake and rolling resistance could each stop the car in one tick. Together they could push it back the other way.
+They now share one stopping force. Below 0.5 m/s the tires also counter the pull of gravity and the springs along the road, within the available brake force and grip.
+The handbrake and the player's switch from braking to reverse work as before.
+
+- With the foot brake down and automatic reverse off, a Golf facing up a 10° slope moved 169 mm in ten seconds. It now moves less than 1 mm.
+  Across 183 stops on the level and on slopes up to 18° with a Golf, a Lincoln and a Ferrari, the largest movement in ten seconds went from 1.26 m to under 0.3 mm.
+- Each wheel of the player's car turns according to the road speed under that wheel. In a tight right turn the Golf's rear tires roll 5.45 m on the outside and 3.86 m on the inside in a second.
+  Both used to roll 4.66 m. The same estimate that makes the tires squeal slows their rotation under braking or speeds up a driven wheel under power.
+  This changes only the animation. Traffic still uses one speed for all four wheels.
+- The handling tests now steer and brake together. From about 90 km/h the Golf moves 1.89 m sideways in 15 m forward when coasting, 1.87 m on 20% brake and 1.40 m on full brake.
+- [The test track](tests/handling.gd) times launches with uninterrupted pull and with the player's gear changes. The Golf takes 7.92 and 8.33 s respectively to reach 100 km/h.
+  The rear axle's speed now accounts for the position of the centre of mass. After a powered turn the test measures rear slip for three seconds from the moment the driver lets go of the wheel and throttle.
+  It reports the angle at 1.5 s and the time it took to settle below 5°.
+
+The same three cars stopped 8 m apart on Rue Ravignan in Montmartre, where the road rises 3.05 m in 24 m.
+They drifted 10 to 15 cm in ten seconds before this change and less than 0.1 mm afterwards. All three pulled away at 65% throttle.
+
+The extra work is greatest for stopped cars. Headless, a Golf under full brake at rest took 59 → 72 µs per call to `Vehicle._simulate`
+(median of four runs each). In a queue of 32 physical cars on ±5° and ±10° slopes, with a 2° fall to each side, the worst drift fell from 173 to 0.28 mm.
+Timing the 32 cars together for 600 ticks twice each, the median rose from 2.33 to 2.77 ms. The two p99 times were 3.32 and 3.41 ms before, 5.03 and 3.87 ms after.
+
+On the rendered Paris drive (16 s, 2560 × 1421, RTX 2060 Super), p99 frame time was 26.5 and 35.6 ms before and 18.5 ms after.
+The worst frames took 41.2, 44.1 and 28.5 ms respectively. Other tests ran at the same time, so these runs cannot establish a speedup.
+
+### Engine revs, skids and tire readings (1 January 2027)
+
+Press **F3** while driving to see the engine speed and all four tires under the clock. The readings update up to ten times a second.
+Each row gives the road speed along the wheel (Sol), tread speed (Roue), sideways slip angle (Dérive) and the share of the tire's grip in use.
+Both speeds are signed and in km/h. A locked wheel reads zero while the road keeps moving. A tire without load reads *Sans appui*.
+The tread speed turns amber when it differs from the road speed by more than 2 km/h. The grip bar turns amber at 95%.
+
+The engine note rises with the average excess tread speed of the driven wheels. The gearbox still chooses its shifts by road speed.
+The squeal blends three pitches according to how much the tires slide under braking, sideways and under power.
+The readings, animation and sounds use the same estimate of slip. This includes the drive force a tire loses when it runs out of grip in a turn.
+The forces on the car stay the same. Only the player's car needs the four readings. Traffic keeps its usual sounds.
+
+In a full-throttle turn from 14 m/s for 2.5 seconds, the revs rose by up to 307 rpm in the Ferrari 308 and 458 rpm in the BMW 320 compared with the same run without the effect.
+Across seven cars the effect added no revs on a straight launch. All shifts and cuts in power came on the same ticks in both tests.
+
+Headless, the Golf took 52 → 54 µs per call to `Vehicle._simulate` on a straight and 52 → 59 µs with steering and sideways motion.
+A traffic car on the straight took 50 µs in both versions (median of four runs each, alternating with revision `1cac275a8`).
+
+On a 24 s drive in Paris at 2560 × 1421, with no other Godot instance running, p99 frame time went from 20.6 to 21.4 ms.
+The worst frame went from 37.2 to 53.9 ms. Both runs hit their longest frame about 12.5 s after starting, with F3 off.
+On the second run F3 changed every four seconds, with a p99 of 34.4 ms while off and 17.8 ms while on.
+The car covered different stretches of road during those intervals, so this comparison cannot isolate the cost of F3.
 
 ### People who keep out of the way (27 December 2026)
 
@@ -2655,6 +2730,18 @@ The slab beside the CNIT, and the three streets side by side east of it, have up
 
 The most waiting is beside the roundabout at Puteaux (from -7650, -3850): 3.4%.
 
+### Below other streets, all over the map (1 January 2027)
+
+Painted arches closed 14 more places where a street dives below another one. They lead through now (`tools/paris/underways.py`): Rue Pascal and Rue Broca below Boulevard de Port-Royal, Rue du Chevaleret below Rue de Tolbiac, Rue de Rambouillet below the tracks of the Gare de Lyon, Boulevard Exelmans,
+both quays at the Pont du Garigliano, the quays at Levallois, Courbevoie (two roadways), Neuilly and the Pont de Neuilly, Rue des Pommiers at Les Lilas, and the Porte Maillot.
+`tests/flow.gd` with 120 cars, 150 s each, beside 13 of them, two runs each:
+
+| | Around these ways through | Older parts of the city |
+|---|---|---|
+| Mean speed | 5.96 m/s | 5.61 m/s |
+| Wait for more than 30 s | 0.98% | 1.58% |
+| All cars together stand on junctions | 116 s | 156 s |
+
 ### Two lights in a row (30 December 2026)
 
 Cars drove past red lights, sometimes into others who had green. At the start of the game it happened within seconds. The register makes several junctions out of a wide one, and the pieces of street between them are often only 2 m long: 2,061 of those between two lights.
@@ -2855,7 +2942,7 @@ Saint-Cloud, Sèvres and Billancourt with the works of Renault, on both sides of
 What cost most time was found by looking, not by a table: lanes under the ends of bridges that met the street with a step, a street on a bridge without heights at its ends, new roads that the register draws beside those they replaced, and the parapets of slip roads that ran on across the bridge they join.
 The names of the streets no longer fit into one picture (7,936 plates), so there is a second.
 
-What is missing: the stations of the métro out there have no stairs, because no survey of the streets reaches beyond Paris. How fast it runs has not been measured on the Windows PC yet. Nothing that is drawn or computed in each frame depends on the size of the map, except the light version of the distant city.
+No survey of the streets reaches beyond Paris, so the stairs of the métro stations out there are read off the photo of today. How fast it runs has not been measured on the Windows PC yet. Nothing that is drawn or computed in each frame depends on the size of the map, except the light version of the distant city.
 
 ## Making the invented city bigger
 
@@ -2867,7 +2954,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other seven lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

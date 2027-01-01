@@ -129,8 +129,9 @@ static func _loads(t: SceneTree, w: Crew) -> void:
 		for p in v:
 			box = box.expand(p)
 		# An elbow on the sofa goes into the end of a white car, which is 0.3 m thick.
+		# In the articulated train the last bench leans against the wall behind the driver, 5.62 m from the middle, and nobody can walk as far as that.
 		var end: float = l.kind.end + (0.12 if l.kind.lounge.has_area() else 0.0)
-		if box.position.x < -1.17 or box.end.x > 1.17 or box.position.y < TrainRide.FLOOR - 0.06 or box.end.y > 3.32 or box.position.z < -end or box.end.z > end:
+		if box.position.x < -1.17 or box.end.x > 1.17 or box.position.y < TrainRide.FLOOR - 0.06 or box.end.y > 3.32 or box.position.z < -maxf(end, l.kind.cab + 0.1 if l.kind.strung.size() > 0 else 0.0) or box.end.z > end:
 			out.append(box)
 		if box.end.y < 2.3:
 			out.append("too low: %.2f" % box.end.y)

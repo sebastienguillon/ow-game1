@@ -32,9 +32,9 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Town halls | 25 | 33 | 0 | – | – | – | – |
 | Theatres and cinemas | 18 | 31 | 0 | – | – | – | – |
 | Department stores, hotels, banks, cafes | 18 | 34 | 0 | – | – | – | – |
-| Buildings of the 20th century | 49 | 146 | 0 | – | – | – | – |
+| Buildings of the 20th century | 49 | 146 | 1 | – | 0.3 h | – | 0.3 h |
 | Stations, sport, industry, markets | 29 | 44 | 0 | – | – | – | – |
-| **All** | 556 | 945 | 0 | – | – | – | – |
+| **All** | 556 | 945 | 1 | – | 0.3 h | – | 0.3 h |
 <!-- /totals -->
 
 ## What is invented
@@ -644,6 +644,10 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - The towers of 1960 to 1984, with those that make room for what is newer `towers_massena` (1225, 3800), `towers_ivry` (1500, 3680), `towers_cheops` (1500, 2330), `towers_dunois` (1420, 2390), `towers_nationale` (1260, 2650), `towers_chateau` (845, 2722), `tower_clisson` (1347, 3045), `towers_glaciere` (188, 2381), `tower_tolbiac` (207, 3722), `tower_choisy` (932, 3359), `tower_italie` (767, 3763), `towers_vitruve` (4590, -483), `tower_vitruve` (4621, -320), `towers_fetes` (3605, -2576), `towers_compans` (3490, -2630), `tower_belleville` (3811, -1813), `tower_borrego` (4337, -2133), `towers_sabliere` (1017, -4813), `tower_boucry` (1288, -4456), `tower_tristan` (1096, -4511), `tower_paris_seine` (2382, -3790), `tower_riquet` (2354, -4175), `tower_jaures` (2847, -3477), `towers_michelet_w` (2170, -4560), `towers_michelet_e` (2355, -4540), `tower_villette` (3115, -5224), `towers_quatre_chemins` (2965, -5411), `tower_mars` (-4351, 256), `tower_evasion` (-4300, 340), `tower_panorama` (-4404, 274), `blocks_grenelle` (-4322, 360), `tower_bagnolet` (5169, -954), `hotel_bagnolet` (5184, -1053), `towers_procession` (-2583, 2150), `towers_alleray` (-2450, 2349), `tower_falguiere` (-2712, 1866), `towers_vaugirard` (-2336, 1700), `towers_vanves` (-2634, 2965), `tower_lacretelle` (-3845, 2332), `tower_mirabeau` (-4893, 815), `tower_convention` (-5086, 1053), `tower_maine` (-1806, 1674), `tower_levallois` (-3524, -4306), `towers_levallois` (-3602, -4147), `towers_boulogne` (-6340, 4100), `crescent_boulogne` (-6359, 3988), `tower_charenton` (4580, 3950), `towers_rapee` (1820, 1100), `towers_gamma` (1950, 1240), `towers_charolais` (2875, 955), `tower_essor` (3919, -4134), `blocks_essor` (3946, -4100), `tower_cambronne` (-2870, 1033), `crescent_malakoff` (-2870, 3640), `tower_pyrenees` (3897, -115), `hospital_bichat` (-932, -5020), `later_sequana` (-5665, 2289), `later_ivry` (2897, 3104), `later_duo` (2662, 3282), `later_clichy` (-2033, -5028), `later_orion` (5118, 29), `later_plaza` (-3578, -4108)
 - CNIT, La Défense `cnit` (-7780, -4330)
 - La Défense, the slab of Esso and the towers of the first two generations `defense_corolles` (-7310, -4160), `defense_vosges` (-7234, -4272), `defense_reflets` (-7203, -4073), `defense_manhattan` (-7109, -3999), `defense_gan` (-7003, -3894), `defense_uap` (-6871, -3882), `defense_nobel` (-6888, -3690), `defense_neptune` (-6697, -3957), `defense_pyramide` (-7554, -3982), `defense_ariane` (-7458, -3945), `defense_franklin` (-7694, -3913), `defense_boieldieu` (-7808, -3941), `defense_fiat` (-7586, -4298), `defense_villon` (-7612, -3782), `defense_2000` (-7352, -3825), `defense_eve` (-7050, -3747), `defense_alsace` (-7046, -4073), `towers_charras` (-6863, -4525), `defense_esso` (-7419, -4110)
+
+| | | | | | |
+|---|---|---|---|---|---:|
+| B | Total petrol station, 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*) | 1092, -3398 | house | Post-2005 CROUS residence (`227996552`) stands where the 1984 Total station stood; replace with forecourt, canopy, glass-block office, pumps and 1984 prices | 20 |
 
 ## Places: Stations, sport, industry, markets
 

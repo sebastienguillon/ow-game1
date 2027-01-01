@@ -313,7 +313,7 @@ PLANES = [(PYRAMID, lambda x, y: np.full(np.shape(x), 33.95)), (INSURGES, lambda
     (Polygon(here((-955.5, 3947.5), (-971.5, 3981), (-962, 3986), (-950, 3993), (-938, 3993), (-928, 3986), (-919, 3970), (-919, 3960), (-930, 3950), (-945, 3947))), lambda x, y: np.full(x.shape, 81.3)),
     (branly.WHOLE, branly.height), (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS, *outer_towns.SLIPS]
 # The metro of line 6 comes out of the ground between walls, which metro.py draws.
-PLANES += outer_towns.slab.PLANES
+PLANES += outer_towns.slab.PLANES + outer_towns.underways.PLANES
 LEVELLED += [LineString(here(a, b)).buffer(6.5, cap_style="flat") for a, b in (((-2573, 1020), (-2504, 1154)), ((-545, 2440), (-245, 2567.5)), ((1035, 2468.6), (1124, 2424.5)), ((2251, 1731), (2340, 1658.5)))]
 # A landing of today between two walls at the end of the Pont National: one saw the river through it, under the deck.
 LEVELLED.append(Polygon(here((3079.6, 2934.4), (3085.3, 2929.6), (3088.3, 2933.8), (3092.4, 2938.5), (3097.4, 2948.6), (3096, 2950), (3085.8, 2941.2))))
@@ -329,13 +329,10 @@ RETAINING = [LineString([(652000 + x, 6861800 - z) for x, z in line]) for line i
     ((-426.3, -3588.3), (-426.95, -3582), (-427.9, -3574), (-428.2, -3563.5), (-421, -3559.5), (-414, -3553.5), (-412.8, -3547.5), (-406, -3544.5)),  # Place Marcel-Aymé
     ((-428.2, -3563.5), (-430.4, -3557.5), (-430, -3553), (-426, -3550), (-419.5, -3546.8), (-414.6, -3547.6), (-412.8, -3547.5)))]
 RETAINING += former.WALLS
-# Rue Pascal and Rue Broca pass under Boulevard de Port-Royal: here they end at the arch, which overpasses.py draws. The street lies to the left of
-# the line; then the width and height of the arch, and the height of the street.
-# Rue du Chevaleret ends in the same way below Rue de Tolbiac, and Rue de Rambouillet below the tracks of the Gare de Lyon.
-MOUTHS = [(LineString(here(a, b)), *more) for a, b, *more in (((213.5, 1912.1), (230, 1914.8), 8.0, 4.3, 35.2), ((217.5, 1953.4), (201.0, 1951.0), 8.0, 4.3, 35.3),
-    ((77, 1886.8), (95, 1890.8), 6.4, 4.2, 36.2), ((80, 1928.5), (64, 1925.1), 6.4, 4.2, 36.8),
-    ((2143.3, 2744.7), (2153.7, 2736.8), 6.6, 4.4, 36.2), ((2164.3, 2753.8), (2153.7, 2763), 6.6, 4.4, 36.1), ((2438.5, 1237.7), (2447.5, 1253.3), 6.4, 4.2, 33.4))]
-MOUTHS += west.MOUTHS + north_east.MOUTHS + south.MOUTHS + woods.MOUTHS + outer_towns.MOUTHS
+# Streets that end at an arch in the wall of the one above, which overpasses.py draws. The street lies to the left of the line; then the width and height of the arch, and the height of the street.
+# Where it goes on below (outer_towns.THROUGH) there is none.
+MOUTHS = west.MOUTHS + north_east.MOUTHS + south.MOUTHS + woods.MOUTHS + outer_towns.MOUTHS
+MOUTHS = [m for m in MOUTHS if not any(m[0].distance(line) < 1 for row in outer_towns.THROUGH for _, _, line in row)]
 RETAINING += [m[0] for m in MOUTHS] + west.WALLS + north_east.WALLS + south.WALLS + woods.WALLS + outer_towns.WALLS
 RETAINING += [LineString(here(*line)) for line in (
     ((1989, 1805), (1992.3, 1812), (1995.8, 1820.4), (2005, 1833), (2014.2, 1846.6), (2023, 1859.5), (2033.4, 1872.2), (2036, 1875.5)),   # between the Quai d'Austerlitz and its port
@@ -795,8 +792,8 @@ CLOSED |= {tuple(here(*pair)) for pair in (
     ((1271, 1417), (1534, 1638)), ((3029, 2165), (3088, 2118)), ((3088, 2118), (3103, 2093)), ((3103, 2093), (3088, 2118)),
     # The Avenue du Maine in the same way, and what is left of Rue Watt.
     ((-1711, 1794), (-1765, 1605)), ((-1772, 1606), (-1716, 1813)), ((2344, 3152), (2376, 3136)),
-    # Rue du Chevaleret under Rue de Tolbiac, and the new bridge of Rue des Grands Moulins.
-    ((2148, 2738), (2161, 2763)), ((2276, 2980), (2251, 2994)))}
+    # The new bridge of Rue des Grands Moulins.
+    ((2276, 2980), (2251, 2994)))}
 CLOSED |= set(west.CLOSED)
 GONE = {"TRONROUT%016d" % n for n in north_east.GONE | north_east.EMPTY | south.GONE | south.EMPTY | outer_towns.GONE | outer_towns.EMPTY} | branly.LATER
 # The slip roads of the ring road, and the drives between the halls of the Parc des expositions.
@@ -804,7 +801,7 @@ SLIPS = shapely.box(647500, 6858400, 648700, 6858900).union(shapely.box(654850, 
 FAIR = Polygon(here((-4480, 2560), (-4283, 2430), (-4200, 2425), (-3962, 2600), (-3962, 2950), (-3995, 2985), (-4128, 3095), (-4185, 3150), (-4330, 3130), (-4480, 3130)))
 # Streets that stop before the mouth of a tunnel, by their point there: m.
 SHORTER = {(653835, 6860513): 14.0, (653826, 6860505): 14.0}
-SHORTER |= {tuple(here(p)[0]): m for p, m in (((3096, 2921), 38.0), ((2432, 1252), 13.0), ((-1842, 1316), 8.0), ((2251, 2994), 5.0), ((-3295, -1114), 9.0))}
+SHORTER |= {tuple(here(p)[0]): m for p, m in (((3096, 2921), 38.0), ((-1842, 1316), 8.0), ((2251, 2994), 5.0), ((-3295, -1114), 9.0))}
 CANAL_BRIDGES |= north_east.CANAL_BRIDGES
 UNNAMED |= north_east.UNNAMED | south.UNNAMED | outer_towns.UNNAMED
 SEINE = west.SEINE | north_east.SEINE | south.SEINE | woods.SEINE | outer_towns.SEINE

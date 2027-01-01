@@ -186,6 +186,10 @@ static func crossings(line: RailLine) -> PackedStringArray:
 				var whose := "" if m == l else " of line " + m.line.name
 				if what != "":
 					break
+				# `beside` finds nothing that is further away than some 60 m: it gave a place on the platforms for a corridor 125 m from them, in the loop behind the Châtelet.
+				var there := m.line.at(on.x, on.y)
+				if Vector2(there.x - p.x, there.z - p.z).length() > 3.0:
+					on.x = -1e6
 				if absf(on.x - at) < m.line.half + tight:
 					if absf(on.y) < UnderStation.INSIDE + tight and y > -0.4 and y < UnderStation.vault_at(on.y, UnderStation.crown_of(m.line, m.station)) + 0.2 and not (one[3] and m == l):
 						what = "the vault" + whose
@@ -393,9 +397,10 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 				var x := end * (m.line.half + 0.02)
 				_lid(faces, its.at(x, RailBed.TOP - 0.1, -4.0), its.at(x, RailBed.TOP - 0.1, 4.0), its.at(x, 5.4, 4.0), its.at(x, 5.4, -4.0))
 			for d in m.doors:
-				var foot := d.foot() - l.middle - d.down * 0.02
-				var left := Vector3(d.down.z, 0.0, -d.down.x) * (d.half + 0.3)
-				_lid(faces, foot - left - Vector3.UP, foot + left - Vector3.UP, foot + left + Vector3.UP * 2.8, foot - left + Vector3.UP * 2.8)
+				# No larger than the gate: a larger one hid a strip of 0.2 m beside it that was open.
+				var foot := d.foot() - l.middle
+				var left := Vector3(d.down.z, 0.0, -d.down.x) * (d.gate + 0.01)
+				_lid(faces, foot - left - Vector3.UP * 0.01, foot + left - Vector3.UP * 0.01, foot + left + Vector3.UP * (UnderStation.GATE_HIGH + 0.01), foot - left + Vector3.UP * (UnderStation.GATE_HIGH + 0.01))
 		var shape := ConcavePolygonShape3D.new()
 		shape.set_faces(faces)
 		var body := PhysicsServer3D.body_create()

@@ -102,6 +102,9 @@ var changing := false:          ## The same, as long as a BoardingAct draws whoe
 var driver_look := 0            ## Who drives it in the traffic (see Wardrobe).
 var animate_wheels := true      ## Off for traffic too far away for it to show.
 var flight: Flight = null       ## Only while the car flies (see fly).
+var below := false              ## The player drives it in a tunnel of the métro.
+var stored := false             ## It was left in one that isn't there now (RailTunnel),
+var tunnel_at := -1.0           ## and this is its place along the line (m). -1 if it stands in none.
 
 # For the sounds (see CarSounds).
 var drivetrain: Drivetrain = null       ## Only while the player drives: its shifts are felt.
@@ -109,6 +112,7 @@ var heard := false                      ## Whether to work out `knock`.
 var knock := 0.0                        ## Biggest change of speed from hitting something, since last read (m/s).
 var thump := 0.0                        ## How far the suspension went past its stop, since last read (m).
 var slide := 0.0                        ## How much the tires slide, 0..1.
+var tires: TireFeedback                  ## Only for the player, after a tick on the road.
 var _driven_count := 2
 var _axle_mass := PackedFloat32Array([250.0, 250.0])        ## What one wheel carries, front and rear (kg).
 var _brake_shown := -1.0
@@ -117,10 +121,33 @@ var _left_time := 0.0           ## How long nobody has been at the wheel (s), fo
 var _expected := Vector3.INF    ## Velocity at the next tick, if the car hits nothing.
 var _at_stop := false
 var _dropped := false           ## Falling after a flight.
-var _rolling := 0.0             ## How fast the wheels turn (m/s at the tread).
+var tread_speed := Vector4.ZERO    ## Signed tread speeds for the four wheel meshes (m/s).
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 static var ray: PhysicsRayQueryParameters3D     ## Hits the world only. Shared, to save memory: set both ends before every use.
+
+
+## One sample per tick, shared by the engine sound, tire squeal and F3. Wheel order is FL, FR, RL, RR.
+class TireFeedback:
+	var road := Vector4.ZERO       ## Speeds at the contact along and across each wheel (m/s).
+	var lateral := Vector4.ZERO
+	var grip := -Vector4.ONE       ## Fraction of available force used, or -1 without load.
+	var brake := 0.0               ## Sliding speeds summed over the tires, for mixing the squeal.
+	var corner := 0.0
+	var power := 0.0
+
+	func clear() -> void:
+		road = Vector4.ZERO
+		lateral = Vector4.ZERO
+		grip = -Vector4.ONE
+		brake = 0.0
+		corner = 0.0
+		power = 0.0
+
+
+## Excess tread speed averaged over the driven wheels. A tight turn alone cannot raise the revs.
+func wheelspin_speed() -> float:
+	return tires.power / _driven_count if tires != null else 0.0
 
 
 ## Call once the tuning, the shapes and the wheels are set.
@@ -146,6 +173,13 @@ func current_steer_lock() -> float:
 	return minf(max_steer, wheelbase * grip_front * _gravity / maxf(forward_speed * forward_speed, 1.0) + slip * OVERSTEP)
 
 
+## Angle in degrees between the car's heading and the motion of the rear axle, for forward handling tests.
+func rear_slip_angle() -> float:
+	var b := global_basis
+	var rear := linear_velocity + angular_velocity.cross(b.z * (wheelbase * front_weight))
+	return rad_to_deg(atan2(absf(rear.dot(b.x)), maxf(-rear.dot(b.z), 0.1)))
+
+
 func is_flipped() -> bool:
 	return global_transform.basis.y.y < 0.3
 
@@ -165,6 +199,9 @@ func place(pos: Vector3, dir: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	steer_angle = 0.0
 	forward_speed = 0.0
+	tread_speed = Vector4.ZERO
+	tires = null
+	slide = 0.0
 	_expected = Vector3.INF
 	wheel_dist.fill(ride_height)
 	if rear != null:
@@ -209,6 +246,7 @@ func fly(on: bool) -> void:
 	_dropped = not on
 	gravity_scale = 0.0 if on else 1.0
 	grounded_wheels = 0
+	tires = null
 	slide = 0.0
 	braking = false
 	reversing = false
@@ -218,10 +256,13 @@ func fly(on: bool) -> void:
 ## Back to a neutral state, for reuse.
 func reset_inputs(parked := false) -> void:
 	fly(false)
+	tires = null
+	slide = 0.0
 	throttle = 0.0
 	brake_input = 0.0
 	steer_input = 0.0
 	handbrake = parked
+	below = false
 	braking = false
 	reversing = false
 	drivetrain = null
@@ -360,6 +401,8 @@ func _simulate(delta: float) -> void:
 	# The front brakes do more than their share of the weight, so that the rear wheels never lock first.
 	var front_brakes := minf(front_weight + 0.06, 0.9) * 0.5 * brake_force * brake_amount
 	var rear_brakes := 0.5 * brake_force * brake_amount - front_brakes
+	# Ease into static grip over the last half metre per second of a stop.
+	var holding := 1.0 - smoothstep(0.1, 0.5, speed) if brake_amount > 0.0 and speed < 0.5 else 0.0
 
 	var space := get_world_3d().direct_space_state
 	var ray_len := rest_length + wheel_radius
@@ -373,6 +416,16 @@ func _simulate(delta: float) -> void:
 	var on_ground := 0
 	var rub := 0.0              # speed of the tire that slides fastest over the road
 	var at_stop := false
+	# Traffic and unloaded wheels roll at body speed. In flight the wheels run down separately.
+	if occupied and not _dropped:
+		if tires == null:
+			tires = TireFeedback.new()
+		else:
+			tires.clear()
+	else:
+		tires = null
+	if not _dropped:
+		tread_speed = Vector4.ONE * forward_speed
 	for i in WHEELS:
 		var mount := xf * wheel_mounts[i]
 		ray.from = mount
@@ -437,16 +490,48 @@ func _simulate(delta: float) -> void:
 				f_long = clampf(engine, -limit * traction, limit * traction)
 				wheelspin = absf(engine) / limit - 1.0
 			var brakes := front_brakes if front else rear_brakes
-			if brakes > 0.0:
-				f_long -= signf(v_long) * minf(stop, brakes)
 			if drive == 0.0:
-				# Rolling resistance and engine braking; holds the car when stopped.
-				f_long -= signf(v_long) * minf(stop, carried * (0.7 + absf(v_long) * 0.06))
+				# Brakes and rolling resistance share a single stopping force.
+				var available := brakes + carried * (0.7 + absf(v_long) * 0.06)
+				var demand := -v_long * stop_gain
+				if holding > 0.0:
+					# Hold against gravity and the component of the spring force along the road.
+					var hold_force := Vector3.UP * (carried * _gravity) - suspension
+					demand += holding * hold_force.dot(wf)
+					var across := hold_force.dot(wr) - v_lat * stop_gain
+					f_lat = lerpf(f_lat, clampf(across, -limit, limit), holding)
+				f_long = clampf(demand, -available, available)
+			elif brakes > 0.0:
+				f_long -= signf(v_long) * minf(stop, brakes)
 		var size := sqrt(f_long * f_long + f_lat * f_lat)
-		if angle > 1.0 or wheelspin > 0.0 or size > limit:
-			# Too much brake locks the wheel; too much engine only makes it spin a little.
-			rub = maxf(rub, absf(v_lat) + (absf(v_long) * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6) if braking \
-				else clampf(wheelspin * 12.0 - 2.0, 0.0, 4.0)))
+		var skid := 0.0
+		var slipping := angle > 1.0 or wheelspin > 0.0 or size > limit
+		if slipping:
+			# The same excess demand that makes the tire squeal slows its tread under braking or spins it under power.
+			if braking:
+				skid = -v_long * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6)
+			elif drive != 0.0:
+				var excess := wheelspin * 12.0 - 2.0
+				if tires != null and size > limit and brake_amount == 0.0 and (front or not handbrake):
+					# Cornering also takes grip. Count drive force lost to the combined limit beyond 2% of grip.
+					var lost := absf(f_long) / limit * (1.0 - limit / size)
+					excess = maxf(excess, (lost - 0.02) * 12.0)
+				skid = signf(drive) * clampf(excess, 0.0, 4.0)
+			rub = maxf(rub, absf(v_lat) + absf(skid))
+		if tires != null:
+			var locked := handbrake and not front
+			tread_speed[i] = 0.0 if locked else v_long + skid
+			tires.road[i] = v_long
+			tires.lateral[i] = v_lat
+			tires.grip[i] = minf(size / limit, 1.0)
+			if slipping or locked:
+				tires.corner += absf(v_lat)
+			if locked:
+				tires.brake += absf(v_long)
+			elif braking:
+				tires.brake += absf(skid)
+			else:
+				tires.power += absf(skid)
 		if size > limit:
 			f_long *= limit / size
 			f_lat *= limit / size
@@ -472,18 +557,18 @@ func _simulate(delta: float) -> void:
 
 
 func _update_visuals(delta: float) -> void:
-	if flight != null:
-		_rolling = move_toward(_rolling, 0.0, 15.0 * delta)               # they run down
-	elif _dropped:
-		_rolling = move_toward(_rolling, forward_speed, 40.0 * delta)     # the engine is back
-	else:
-		_rolling = forward_speed
 	if animate_wheels:
-		var roll := _rolling / wheel_radius * delta
+		var step := delta / wheel_radius
 		for i in WHEELS:
 			var front := i < 2
+			if flight != null:
+				tread_speed[i] = move_toward(tread_speed[i], 0.0, 15.0 * delta)
+			elif _dropped:
+				tread_speed[i] = move_toward(tread_speed[i], forward_speed, 40.0 * delta)
 			if front or not handbrake:
-				wheel_spin[i] = fmod(wheel_spin[i] - roll, TAU)
+				wheel_spin[i] = fmod(wheel_spin[i] - tread_speed[i] * step, TAU)
+			else:
+				tread_speed[i] = 0.0      # locked wheels stay still if the car takes off
 			var m := wheel_mounts[i]
 			m.y -= clampf(wheel_dist[i] - wheel_radius, 0.0, rest_length)
 			var b := Basis(Vector3.RIGHT, wheel_spin[i])
@@ -506,19 +591,19 @@ func _move_lamps(delta: float) -> void:
 		_left_time = LINGER
 	else:
 		_left_time += delta
-	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04))
+	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and (below or Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04)))
 	var to := 1.0 if wanted and _left_time < LINGER and (rise > 0.0 or _left_time == 0.0) else 0.0
 	rise = to if delta == 0.0 else move_toward(rise, to, delta / RISE_TIME)
 
 
 ## Whether the lamps of a car that somebody drives shine.
 func lamps_lit() -> bool:
-	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > DARK)
+	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and (below or Look.night_now() > DARK))
 
 
 ## Turns the switch to its next position. The first turn always changes what one sees: off at night, on by day. Then come the other one, and the lamps that see to themselves.
 func turn_lamp_switch() -> void:
-	var first := Lamps.OFF if Look.night_now() > DARK else Lamps.ON
+	var first := Lamps.OFF if below or Look.night_now() > DARK else Lamps.ON
 	if lamp_switch == Lamps.AUTO:
 		lamp_switch = first
 	elif lamp_switch == first:
@@ -551,7 +636,7 @@ func refresh_lights() -> void:
 	var is_braking := active and (braking or (handbrake and absf(forward_speed) > 1.0))
 	var lit := 1.0 if is_braking else (0.5 if active else 0.0)
 	if active:
-		lit += SWITCHED * lamp_switch
+		lit += SWITCHED * (Lamps.ON if below and lamp_switch == Lamps.AUTO else lamp_switch)      # the shader knows only how dark it is in the street
 	if hired:
 		lit += HIRED
 	if on_call:

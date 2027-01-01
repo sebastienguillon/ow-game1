@@ -20,6 +20,7 @@ var countdown: Label           ## What is left of the time, below the clock, as 
 var time := ""                 ## The same as "18:04", for the map and the Minitel.
 var prompt_label: Label        ## What a key does right now, or a message.
 var stats_label: Label
+var tire_stats: TireStats
 var help_label: Label
 var plate: StreetPlate         ## The street and its arrondissement, above the minimap.
 var place := ""                ## The same in one line, for the margin of the big map.
@@ -247,6 +248,19 @@ func set_night(to: float) -> void:
 	plate.modulate = lamps
 	direction.self_modulate = lamps      # `modulate` fades it
 	dial.set_night(night)
+
+
+## Below the clock and the optional countdown, clear of the help at the left.
+func update_tires(v: Vehicle, engine: Drivetrain, delta: float) -> void:
+	if not show_stats or v == null or v.tires == null:
+		if tire_stats != null and tire_stats.visible:
+			tire_stats.hide()
+		return
+	if tire_stats == null:
+		tire_stats = TireStats.new()
+		tire_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pin(tire_stats, clock.get_parent(), Control.PRESET_TOP_RIGHT, TireStats.SIZE, Vector2(-EDGE, 104.0))
+	tire_stats.sample(v, engine, delta)
 
 
 func toggle_help() -> void:

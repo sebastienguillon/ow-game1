@@ -16,10 +16,24 @@ const GONE := {
 	# The station at Malakoff with its hall: RailMalakoff draws it.
 	"13": [Vector4(634.6, 716.8, -12.9, 7.3)],
 }
+## The same for a house that stands askew, in parts that hold its outline together: the middle of both ends in the game, and half the width (m). What lies lower than that at their feet stays.
+## The station at the Bastille: one roof of today over the cutting and the corner behind it. The canal goes on below. RailBastille draws it, and everything that comes in its place.
+const ASKEW := {
+	"1": [[Vector3(1631.42, 2.0, 266.34), Vector3(1709.32, 2.0, 291.92), 13.475], [Vector3(1690.83, 2.0, 287.35), Vector3(1709.35, 2.0, 293.43), 14.9]],
+}
 ## Stairs in the street that would end inside a station's vault, right above its platform: they and their ironwork go, and these four corners of the sidewalk, in the order of the outline, close the hole.
 ## Saint-Marcel lies hardly 6 m below the street, because the line comes up into the open right behind it. One goes in by the other stairs, across the boulevard.
 ## At Buttes-Chaumont the survey has six steps that end at the wall of the house with the lifts, 1.4 m below the sidewalk. Ours begin in the same place and lead the other way.
+## At the Château de Vincennes it has the real stairs as if they were any outdoors: some steps down into a pit with a parapet. Beside it the ground dips by 0.8 m in front of a low wall, which VINCENNES fills up.
+## At the Bastille four of them make the sidewalk towards the Place as it was: today flower beds stand there, and a window in the ground over the canal.
 const LIDS := {
+	"1": [
+		[Vector3(1641.9, 10.5703, 255.4), Vector3(1672.0, 10.7792, 245.5), Vector3(1664.5, 10.83, 281.6), Vector3(1638.9, 10.55, 260.2)],
+		[Vector3(1672.0, 10.7792, 245.5), Vector3(1696.0, 10.7917, 251.8), Vector3(1692.0, 10.7633, 291.0), Vector3(1664.5, 10.83, 281.6)],
+		[Vector3(1693.300, 10.7725, 278.265), Vector3(1712.234, 10.7211, 284.482), Vector3(1709.238, 10.9057, 293.497), Vector3(1692.312, 10.7656, 287.939)],
+		[Vector3(1709.238, 10.9057, 293.497), Vector3(1704.665, 10.9108, 307.257), Vector3(1703.530, 10.91, 306.880), Vector3(1708.099, 10.90, 293.119)],
+		[Vector3(6900.88, 23.32, 1180.42), Vector3(6898.45, 23.42, 1182.67), Vector3(6894.85, 23.29, 1178.47), Vector3(6897.40, 23.30, 1176.34)],                     # Château de Vincennes
+	],
 	"5": [[Vector3(1091.96, 18.05, 1786.12), Vector3(1088.43, 17.94, 1784.38), Vector3(1086.31, 18.15, 1788.70), Vector3(1089.85, 18.26, 1790.43)]],
 	"7bis": [[Vector3(2625.60, 64.76, -2605.60), Vector3(2620.30, 64.74, -2609.20), Vector3(2625.00, 65.14, -2617.10), Vector3(2630.50, 65.22, -2614.10)]],
 }
@@ -27,6 +41,9 @@ const LIDS := {
 const BARRED := {
 	"13": [[Vector3(-1466.0, 33.355, -3705.0), Vector3(-1466.0, 33.372, -3706.45), Vector3(-1458.4, 33.297, -3708.2), Vector3(-1458.2, 33.309, -3706.7)]],       # La Fourche
 }
+## Where the map has nothing below a house that is gone, and no lid lies either: outlines that are filled up as they are, with whatever is dug out there left open.
+const FILLED := {"1": [RailBastille.TERRACE, VINCENNES]}
+const VINCENNES: Array[Vector3] = [Vector3(6894.85, 23.29, 1178.47), Vector3(6898.45, 23.42, 1182.67), Vector3(6900.0, 23.39, 1187.0), Vector3(6893.41, 23.09, 1178.90)]
 const BEHIND := {"5": 4.6, "7bis": 2.9}          ## The corridor at the foot of such stairs reaches so far beyond the hole (m).
 const SPACED := 0.5                      ## From one point along the edge of a pavement to the next (m).
 const PAVED := Color(0.117, 0.115, 0.110, 0.0)
@@ -38,6 +55,13 @@ static func boxes(line: RailLine) -> Array[RailRoom.Box]:
 	for row: Vector4 in GONE.get(line.name, []):
 		var middle := (row.z + row.w) * 0.5
 		out.append(RailRoom.Box.new(line.at(row.x, middle), line.at(row.y, middle), (row.w - row.z) * 0.5, false))
+	var last: RailRoom.Box
+	for row: Array in ASKEW.get(line.name, []):
+		var part := RailRoom.Box.new(row[0], row[1], row[2], false)
+		part.low = row[0].y
+		part.also = last
+		last = part
+		out.append(part)
 	for one in line.stairs:
 		if one.house != null:
 			out.append(one.house)
@@ -57,13 +81,25 @@ static func lids(line: RailLine) -> Array[RailRoom.Box]:
 		var top := (c[0] + c[1]) * 0.5 as Vector3
 		var foot := (c[2] + c[3]) * 0.5 as Vector3
 		var down := (foot - top).normalized()
-		out.append(RailRoom.Box.new(top - down * 0.4, foot + down * BEHIND[line.name], c[0].distance_to(c[1]) * 0.5 + 0.4, false))
+		if BEHIND.has(line.name):
+			out.append(RailRoom.Box.new(top - down * 0.4, foot + down * BEHIND[line.name], c[0].distance_to(c[1]) * 0.5 + 0.4, false))
+			continue
+		# No stairs, only a piece of ground, of any shape: the box holds its corners.
+		var on := Vector2.ZERO
+		var wide := 0.0
+		for p: Vector3 in c:
+			var at := (p - top).dot(down)
+			on = Vector2(minf(on.x, at), maxf(on.y, at))
+			wide = maxf(wide, (p - top - down * at).length())
+		var box := RailRoom.Box.new(top + down * (on.x - 0.4), top + down * (on.y + 0.4), wide + 0.4, false)
+		box.low = top.y - 2.0
+		out.append(box)
 	return out
 
 
 ## The heights to stand on of a sheet, as in RailStairs.settle: level again where these stairs led down.
 static func settle(line: RailLine, heights: PackedByteArray, from: Vector2, row: int) -> void:
-	for c: Array in LIDS.get(line.name, []):
+	for c: Array in LIDS.get(line.name, []) + FILLED.get(line.name, []):
 		var corners := PackedVector3Array(c)
 		var plan := PackedVector2Array()
 		var box := Rect2(Vector2(corners[0].x, corners[0].z), Vector2.ZERO)
@@ -98,8 +134,9 @@ static func clear(d: Dictionary, those: Array, shift: Vector3) -> void:
 	d["hit"] = left
 
 
-## The outlines of these houses, as long as their walls are there.
-static func outlines(d: Dictionary, those: Array, shift: Vector3) -> Array[PackedVector3Array]:
+## The outlines of these houses, as long as their walls are there. Those of ASKEW get no pavement of their own.
+static func outlines(d: Dictionary, all: Array, shift: Vector3) -> Array[PackedVector3Array]:
+	var those := all.filter(func(box: RailRoom.Box) -> bool: return box.low == -INF)
 	var walls: PackedFloat32Array = d["walls"]
 	var from := PackedVector3Array()
 	var to := PackedVector3Array()
@@ -117,6 +154,7 @@ static func outlines(d: Dictionary, those: Array, shift: Vector3) -> Array[Packe
 ## Takes the ground out where the lids go. They are returned with every point of the ground that is left along their edges: so no slit stays open between the two, and no step.
 static func open_lids(d: Dictionary, those: Array, shift: Vector3) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
+	var here := []                        # all of them are dug out before the first one is measured: two can share an edge
 	for all: Array in LIDS.values() + BARRED.values():
 		for c: Array in all:
 			if those.any(func(box: RailRoom.Box) -> bool: return c.all(func(p: Vector3) -> bool: return box.has(p.x, p.z))):
@@ -129,7 +167,13 @@ static func open_lids(d: Dictionary, those: Array, shift: Vector3) -> Array[Pack
 					hole.corners.append(Vector2(p.x, p.z))
 					hole.box = hole.box.expand(hole.corners[-1])
 				RailCut.dig(d, [hole] as Array[RailCut.Hole], shift, [MeshBuilder.new(), MeshBuilder.new()])
-				out.append(_rim(d, PackedVector3Array(c), shift))
+				here.append(c)
+	for all: Array in FILLED.values():
+		for c: Array in all:
+			if those.any(func(box: RailRoom.Box) -> bool: return box.has(c[1].x, c[1].z)):
+				here.append(c)
+	for c: Array in here:
+		out.append(_rim(d, PackedVector3Array(c), shift))
 	return out
 
 
@@ -138,9 +182,9 @@ static func _rim(d: Dictionary, corners: PackedVector3Array, shift: Vector3) -> 
 	var index: PackedInt32Array = d["i"]
 	var ground := int(d["ground"]) * 3
 	var out := PackedVector3Array()
-	for k in 4:
+	for k in corners.size():
 		var a := corners[k] + shift
-		var b := corners[(k + 1) % 4] + shift
+		var b := corners[(k + 1) % corners.size()] + shift
 		var way := Vector2(b.x - a.x, b.z - a.z)
 		var long := way.length()
 		way /= long
@@ -278,6 +322,6 @@ static func rings(from: PackedVector3Array, to: PackedVector3Array, home: Packed
 
 static func _inside(those: Array, a: Vector3, b: Vector3, c: Vector3, shift: Vector3) -> bool:
 	for box: RailRoom.Box in those:
-		if box.has(a.x - shift.x, a.z - shift.z) and box.has(b.x - shift.x, b.z - shift.z) and box.has(c.x - shift.x, c.z - shift.z):
+		if box.takes(a - shift) and box.takes(b - shift) and box.takes(c - shift):
 			return true
 	return false

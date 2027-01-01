@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 
+#include "beam.gdshaderinc"
+
 const int PLAIN = 0;
 const int TILE = 1;             // white, with a bevel, 15 x 7.5 cm, as in every old station
 const int MOUTON = 2;           // orange, of about 1970
@@ -15,9 +17,10 @@ const int STONES = 8;
 const int STEEL = 9;
 const int SHEETS = 10;          // panels of sheet metal, of the 1960s. UV2.y: the colour of their bars
 const int NORD = 11;            // a vault of the Nord-Sud company: white tiles, and in COLOR.rgb the double line around the field over each bay. UV.y counts from the nearer wall
+const int SLABS = 12;           // of pale stone (Louvre)
 const float BAY = 4.0;          // RailStation.BAY
 const vec3 WHITE = vec3(0.70, 0.695, 0.65);
-const vec3 BARS[4] = { vec3(0.150, 0.300, 0.225), vec3(0.030, 0.090, 0.300), vec3(0.550, 0.330, 0.020), vec3(0.330, 0.020, 0.013) };
+const vec3 BARS[5] = { vec3(0.150, 0.300, 0.225), vec3(0.030, 0.090, 0.300), vec3(0.550, 0.330, 0.020), vec3(0.330, 0.020, 0.013), vec3(0.120, 0.045, 0.190) };
 const float MOST = 2.0;         // UnderSkin.MOST
 const vec3 TUBES = vec3(1.0, 0.96, 0.84);
 
@@ -120,6 +123,15 @@ void fragment() {
 		c = mix(c, c * vec3(0.45, 0.43, 0.40), t.z);
 		// Older dirt low on the wall.
 		c *= 0.90 + 0.10 * smoothstep(0.0, 0.5, UV.y) - 0.05 * noise(UV * vec2(1.3, 0.6));
+	} else if (part == SLABS) {
+		// A metre and a half long, each with a shade and a grain of its own. No tile, so no gloss.
+		vec2 q = UV / vec2(1.50, 0.75);
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 away = abs(fract(q + 0.5) - 0.5) * vec2(1.50, 0.75);
+		float joint = 1.0 - smoothstep(0.003, 0.004 + max(fwidth(UV.x), fwidth(UV.y)), min(away.x, away.y));
+		c *= 0.90 + 0.14 * one(floor(q)) + 0.10 * (noise(UV * vec2(2.2, 9.0) + floor(q) * 7.0) - 0.5) + 0.06 * (noise(UV * 31.0) - 0.5);
+		c *= 1.0 - 0.45 * joint;
+		ROUGHNESS = 0.55;
 	} else if (part == SHEETS) {
 		// Panels 1.875 m long, held by bars, most of them the green of water. Folded edges catch the light above and lie in the shade below.
 		float w = fwidth(UV.y);
@@ -170,6 +182,9 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = c;
 	IRRADIANCE = vec4(TUBES * light, 1.0);
+	if (beam_from.w > 0.0) {
+		IRRADIANCE.rgb += headlamps((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	}
 	// What shines in it: the tubes overhead, and the pale walls around.
 	RADIANCE = vec4(TUBES * light * (0.40 + 2.6 * smoothstep(0.55, 0.95, mirrored.y)), 1.0);
 }

@@ -38,6 +38,7 @@ var _road: AudioStreamPlayer3D
 var _skid: AudioStreamPlayer3D
 var _reverse: AudioStreamPlayer3D
 var _slide := 0.0
+var _skid_bias := 0.0           ## Lower for dragging a wheel, higher for spinning it.
 var _pitch_trim := 1.0          ## Subtle per-car pitch character around the family loop.
 var _tone_hz := 5000.0          ## Per-car brightness cutoff when unoccluded.
 var _crackle := 0.0             ## Overrun exhaust pop intensity (0 = quiet, 1 = exotic).
@@ -68,6 +69,13 @@ func _ready() -> void:
 			_streams[samples] = _engine_stream(samples, preset["loops"])
 
 
+func players() -> Array[AudioStreamPlayer3D]:
+	var out: Array[AudioStreamPlayer3D] = [_engine, _road, _skid]
+	if _reverse != null:
+		out.append(_reverse)
+	return out
+
+
 func in_use() -> bool:
 	return kind != ""
 
@@ -87,6 +95,7 @@ func take(car_kind: String, ai: AIDriver, v: Vehicle, speed: float) -> void:
 	last_speed = speed
 	_throttle = 0.0
 	_slide = 0.0
+	_skid_bias = 0.0
 	sound_set = preset.get("sound", kind)
 	horn_set = preset.get("horn", sound_set)
 	siren_set = preset.get("siren", horn_set)
@@ -135,7 +144,8 @@ func _engine_stream(engine: String, speeds: Array) -> AudioStreamSynchronized:
 ## One tick, once `position` and `velocity` are set. `pitch`: from Doppler; `slide`: 0..1.
 func play(delta: float, speed: float, throttle: float, backwards: bool, airborne: bool, slide: float, pitch: float) -> void:
 	_age += delta
-	drivetrain.step(delta, speed, throttle, backwards, airborne)
+	var player := _full and vehicle != null and vehicle.occupied
+	drivetrain.step(delta, speed, throttle, backwards, airborne, vehicle.wheelspin_speed() if player else 0.0)
 	level = move_toward(level, 0.0 if leaving else 1.0, delta * (6.0 if leaving else 5.0))
 	_behind = move_toward(_behind, 1.0 if blocked else 0.0, delta * 3.0)
 	var muffled := -9.0 * _behind
@@ -155,11 +165,24 @@ func play(delta: float, speed: float, throttle: float, backwards: bool, airborne
 	var fast := absf(speed)
 	loop(_road, pow(fast / 30.0, 1.4) * level * (0.0 if airborne else 1.0), muffled)
 	_road.pitch_scale = (0.62 + 0.38 * fast / 20.0) * pitch
-	_slide = lerpf(_slide, slide, 1.0 - exp(-(22.0 if slide > _slide else 9.0) * delta))
+	if _full and airborne:
+		_slide = 0.0
+		_skid_bias = 0.0
+	else:
+		_slide = lerpf(_slide, slide, 1.0 - exp(-(22.0 if slide > _slide else 9.0) * delta))
+		if player and vehicle.tires != null:
+			# One continuous loop. Blend the three kinds of slip when braking or accelerating in a corner.
+			var tires := vehicle.tires
+			var total := tires.brake + tires.corner + tires.power
+			if total > 0.0:
+				var bias := (0.24 * tires.power - 0.21 * tires.brake) / total
+				_skid_bias = lerpf(_skid_bias, bias, 1.0 - exp(-18.0 * delta))
+			elif _slide < 0.22:
+				_skid_bias = 0.0
 	var squeal := pow(clampf((_slide - 0.22) / 0.78, 0.0, 1.0), 1.5)
 	loop(_skid, squeal * level, muffled)
 	if _skid.playing:
-		_skid.pitch_scale = (0.92 + 0.14 * squeal + 0.003 * fast) * pitch
+		_skid.pitch_scale = (0.92 + 0.14 * squeal + 0.003 * fast) * (1.0 + _skid_bias) * pitch
 	if _reverse != null:
 		var rev := clampf(fast / 8.0, 0.0, 1.0) if backwards and fast > 0.35 else 0.0
 		loop(_reverse, rev * 0.45 * level, muffled)

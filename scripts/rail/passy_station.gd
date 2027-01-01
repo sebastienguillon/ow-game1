@@ -41,6 +41,11 @@ static func extent(line: RailLine) -> Vector2:
 	return Vector2(line.mouths[0].x, line.station_at[i] + REACH)
 
 
+## Whether this mouth of a tunnel is the one that its platforms end at.
+static func has_mouth(line: RailLine, mouth: Vector4) -> bool:
+	return extent(line) != Vector2.ZERO and line.in_station(mouth.x - mouth.y * 6.0)
+
+
 static func bays(line: RailLine) -> PackedVector2Array:
 	var from := extent(line)
 	var out := PackedVector2Array()
@@ -61,7 +66,7 @@ static func add_bay(line: RailLine, i: int, shift: Vector3, seen: MeshBuilder, s
 	var paint := Vector2(0.55, ParisDetail.PAINTED)
 	var lime := Vector2(ParisLook.LIMESTONE, ParisDetail.SURFACE)
 	var brick := Vector2(ParisLook.BRICK, ParisDetail.SURFACE)
-	var end := END if last else 0
+	var end := (END if last else 0) | (START if i == 0 else 0)      # the platforms end at the mouth of the tunnel, which goes on as wide as they are
 	var m := (a + b) * 0.5
 	for side: float in [-1.0, 1.0]:
 		var box := func(mb: MeshBuilder, near: float, far: float, low: float, high: float, tint: Color, finish: Vector2, faces: int, from := a, to := b) -> void:

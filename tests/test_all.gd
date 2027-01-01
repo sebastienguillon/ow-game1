@@ -56,8 +56,8 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
-		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"),
+		"passengers": _test_passengers, "metro_drive": _test_metro_drive, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"), "under_1": _test_under.bind("1"), "under_10": _test_under.bind("10"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -713,7 +713,170 @@ func _check_views() -> void:
 	check(alike.is_empty(), "near, medium and far are clearly different for every vehicle %s" % [alike])
 
 
+## A driver waiting at a light holds the foot brake, without shifting into reverse.
+func _check_foot_brake() -> void:
+	var road := StaticBody3D.new()
+	road.collision_layer = Layers.WORLD
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60.0, 2.0, 60.0)
+	cs.shape = box
+	cs.position.y = -1.0
+	road.add_child(cs)
+	world.add_child(road)
+	var v := VehicleFactory.create("landau", Color.WHITE)
+	world.add_child(v)
+	v.brake_reverses = false
+	for slope: float in [0.0, 10.0, 18.0]:
+		road.rotation.x = deg_to_rad(slope)
+		var b := road.global_basis
+		var across := slope == 18.0
+		var attitude := b * Basis(Vector3.UP, PI * 0.5) if across else b
+		v.place(b.y * v.ride_height, Vector3.FORWARD)
+		v.global_basis = attitude
+		v.reset_inputs(true)
+		await frames(180)
+		v.reset_inputs()
+		v.sleeping = false
+		v.brake_input = 1.0
+		v.steer_input = 0.3 if across else 0.0
+		v.linear_velocity = Vector3.ZERO if across else -attitude.z * 5.0
+		await frames(180)
+		var from := v.global_position
+		var fastest := 0.0
+		for i in 120:
+			await physics_frame
+			fastest = maxf(fastest, v.linear_velocity.length())
+		var drift := from.distance_to(v.global_position)
+		check(v.grounded_wheels == 4 and drift < 0.002 and fastest < 0.002,
+			"foot brake holds at %.0f degrees without oscillating (%.2f mm, peak %.4f m/s)" % [slope, drift * 1000.0, fastest])
+		if slope == 10.0:
+			v.brake_input = 0.03
+			await frames(60)
+			check(v.forward_speed < -0.3, "a light touch of the brake cannot hold the car on a steep hill")
+	v.queue_free()
+	road.queue_free()
+	await frames(2)
+
+
+## Signed distance travelled by a tire's tread during one tick, including when its angle wraps.
+func _tread_step(v: Vehicle, i: int, before: PackedFloat32Array) -> float:
+	return angle_difference(v.wheel_spin[i], before[i]) * v.wheel_radius
+
+
+func _check_wheel_motion() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	v.occupied = true
+	await _roll_at(v, 5.0)
+	v.steer_input = 1.0
+	var left := 0.0
+	var right := 0.0
+	for i in 180:
+		v.throttle = clampf((5.0 - v.forward_speed) * 0.5, 0.0, 1.0)
+		var before := v.wheel_spin.duplicate()
+		await physics_frame
+		if i >= 120:
+			left += _tread_step(v, 2, before)
+			right += _tread_step(v, 3, before)
+	check(v.tires.road.z > v.tires.road.w and v.wheelspin_speed() == 0.0, "the outside wheel rolls faster in a turn without revving the engine")
+	check(left > 5.0 and right > 3.0 and right < 4.3,
+		"in a tight right turn the outside rear wheel rolls farther (%.2f m against %.2f m in one second)" % [left, right])
+
+	await _roll_at(v, -5.0)
+	var was := v.wheel_spin.duplicate()
+	await physics_frame
+	check(_tread_step(v, 0, was) < -0.07 and _tread_step(v, 3, was) < -0.07, "front and rear wheels turn backwards in reverse")
+	await _roll_at(v, 15.0)
+	v.handbrake = true
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(v.tires.brake > 25.0 and v.tires.power == 0.0 and v.tread_speed.z == 0.0 and v.tires.road.z > 14.0, "the handbrake drags both rear tires over the road")
+	check(_tread_step(v, 0, was) > 0.2 and v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "handbrake locks just the rear wheels")
+	v.fly(true)
+	v.handbrake = false
+	await physics_frame
+	check(v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "locked wheels stay still on takeoff")
+	check(v.tires == null and v.wheelspin_speed() == 0.0, "flight clears the tire readings")
+
+	await _roll_at(v, 25.0)
+	v.brake_input = 1.0
+	var skids := false
+	for i in 30:
+		was = v.wheel_spin.duplicate()
+		await physics_frame
+		if v.slide > 0.4 and v.tires.brake > 0.0 and v.wheelspin_speed() == 0.0:
+			for wheel in Vehicle.WHEELS:
+				var speed := _tread_step(v, wheel, was) * 60.0
+				if speed > 0.0 and speed < v.forward_speed * 0.85:
+					skids = true
+	check(skids, "during a straight braking skid a wheel falls behind the road speed")
+
+	# Make the driven axle break traction on demand, without retuning a production preset.
+	await _roll_at(v, 0.0)
+	v.engine_force *= 3.0
+	v.throttle = 1.0
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(v.slide > 0.25 and _tread_step(v, 0, was) > _tread_step(v, 2, was) + 0.04, "only the driven axle spins under power")
+	var excess := v.tread_speed - v.tires.road
+	check(v.wheelspin_speed() > 2.0 and is_equal_approx(v.wheelspin_speed(), (excess.x + excess.y) * 0.5),
+		"engine revs follow excess tread speed on the driven axle")
+	v.place(Vector3.UP * 10.0, Vector3.FORWARD)
+	await frames(2)
+	check(v.tires.grip == -Vector4.ONE and v.wheelspin_speed() == 0.0, "no grip readings or leftover wheelspin off the road")
+	v.occupied = false
+	await frames(2)
+	check(v.tires == null, "traffic keeps no player tire readings")
+	v.queue_free()
+	await frames(2)
+
+	# With the stock Ferrari the engine alone cannot overwhelm the rear tires on the straight.
+	# In a powered turn a portion of the available grip goes into cornering.
+	var ferrari := VehicleFactory.create("targa", Color.WHITE)
+	world.add_child(ferrari)
+	ferrari.occupied = true
+	await _roll_at(ferrari, 14.0)
+	ferrari.throttle = 1.0
+	await frames(12)
+	check(ferrari.wheelspin_speed() == 0.0, "the Ferrari pulls cleanly on a straight road")
+	ferrari.steer_input = 1.0
+	var peak := 0.0
+	for i in 90:
+		await physics_frame
+		if ferrari.tires.corner > 0.0:
+			peak = maxf(peak, ferrari.wheelspin_speed())
+	check(peak > 0.5, "under power in a turn the Ferrari spins its rear tires by up to %.2f m/s" % peak)
+	ferrari.queue_free()
+	await frames(2)
+
+
+## How much room is there to miss an obstacle 15 m ahead? Compare at the same distance, even when braking.
+func _check_swerve() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	var offsets := PackedFloat32Array()
+	for pedal: float in [0.0, 0.2, 1.0]:
+		await _roll_at(v, 25.0)
+		var start := v.global_position
+		var prev := Vector3.ZERO
+		v.steer_input = 1.0
+		v.brake_input = pedal
+		for i in 60:
+			await physics_frame
+			var pos := v.global_position - start
+			if pos.z <= -15.0:
+				offsets.append(lerpf(prev.x, pos.x, (-15.0 - prev.z) / (pos.z - prev.z)))
+				break
+			prev = pos
+	check(offsets.size() == 3 and offsets[0] > 1.5 and offsets[1] > offsets[0] * 0.9 and offsets[2] < offsets[1] * 0.9 and offsets[2] > 1.0,
+		"the Golf can still steer under full braking and avoids better at 20%% brake (coast, light, full in m %s)" % [offsets])
+	v.queue_free()
+	await frames(2)
+
+
 func _test_handling() -> void:
+	await _check_foot_brake()
 	for kind: String in VehicleFactory.PRESETS:
 		var p: Dictionary = VehicleFactory.PRESETS[kind]
 		var weakest := minf(p["grip_f"], p["grip_r"])
@@ -721,6 +884,8 @@ func _test_handling() -> void:
 			"%s: full brakes leave some grip to steer with, and its tail is not loose by itself" % kind)
 	_check_views()
 	_add_ground()
+	await _check_wheel_motion()
+	await _check_swerve()
 	var brake := {}
 	var held := {}
 	var lean := {}
@@ -756,12 +921,15 @@ func _test_handling() -> void:
 			v.steer_input = 1.0
 			v.throttle = 1.0
 			await physics_frame
-			widest = maxf(widest, _tail_out(v))
+			widest = maxf(widest, v.rear_slip_angle())
 		tail[kind] = widest
 		v.steer_input = 0.0
 		v.throttle = 0.0
-		await frames(120)
-		check(_tail_out(v) < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
+		await frames(90)
+		if kind == "targa":
+			check(v.rear_slip_angle() < 9.0, "the Ferrari has caught its slide after 1.5 s (%.1f degrees)" % v.rear_slip_angle())
+		await frames(30)
+		check(v.rear_slip_angle() < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
 		v.queue_free()
 		await frames(2)
 	await _check_drops()
@@ -772,13 +940,6 @@ func _test_handling() -> void:
 	check(held["targa"] > held["golf1"] * 1.08 and held["golf1"] > held["rolltop"] * 1.15 and held["golf1"] > held["landau"] * 1.15, "they corner in the same order")
 	check(lean["rolltop"] > lean["golf1"] * 2.5 and lean["landau"] > lean["targa"] * 4.0, "soft cars lean, firm ones don't")
 	check(tail["e21"] > 12.0 and tail["v8gt"] > 12.0 and tail["golf1"] < 6.0 and tail["rolltop"] < 8.0, "the gas swings out the tail of a strong rear-wheel drive car only")
-
-
-## Angle between where a car points and where its rear axle goes, in degrees.
-func _tail_out(v: Vehicle) -> float:
-	var b := v.global_transform.basis
-	var rear := v.linear_velocity + v.angular_velocity.cross(b.z * v.wheelbase * 0.5)
-	return rad_to_deg(absf(atan2(rear.dot(b.x), maxf(-rear.dot(b.z), 0.1))))
 
 
 ## On its wheels at the start of the test track, already moving.
@@ -1193,6 +1354,16 @@ func _test_game() -> void:
 	Input.action_release("accelerate")
 	var v: Vehicle = game.vehicle
 	check(v.forward_speed > 11.0, "the player drives away (%.0f km/h after 2.5 s)" % (v.forward_speed * 3.6))
+	var hud: Hud = game.hud
+	check(hud.tire_stats == null, "no tire display is built before F3")
+	hud.show_stats = true
+	game._update_hud()
+	check(hud.tire_stats.visible and hud.tire_stats._rpm > 0 and hud.tire_stats._rows[0].x == roundi(v.tires.road.x * 3.6),
+		"F3 shows the current engine revs and road speed at a tire")
+	hud.show_stats = false
+	game._update_hud()
+	check(not hud.tire_stats.visible, "turning off F3 hides the tire display")
+	hud.show_stats = true
 	Input.action_press("brake")
 	var n := 0
 	while v.forward_speed > 0.5 and n < 300:
@@ -1204,6 +1375,8 @@ func _test_game() -> void:
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
+	check(not hud.tire_stats.visible, "F3 stops showing the tires on foot")
+	hud.show_stats = false
 	check(p.grounded and p.stun == 0.0 and p.global_position.y < v.global_position.y + 0.5, "and lands on their feet beside the door without falling")
 
 	# Exiting a moderately moving car (~36 km/h) stumbles upright to an abrupt stop instead of falling.
@@ -1372,9 +1545,13 @@ func _test_commands() -> void:
 				bad.append(kind + ": no room")
 				continue
 			var at := v.global_position
-			await frames(25)
+			var beside := ""
+			for i in 25:
+				await frames(1)
+				if beside == "" and Vector2(v.linear_velocity.x, v.linear_velocity.z).length() > 0.5:
+					beside = "pushed after %d ticks, %s" % [i + 1, _cars_around(game.traffic, v)]
 			if v.grounded_wheels < 4 or v.global_basis.y.y < 0.95 or v.global_position.distance_to(at) > 0.6 or p.stun > 0.0 or p.global_position.distance_to(stood) > 0.5:
-				bad.append("%s: %d wheels, moved %.1f m" % [kind, v.grounded_wheels, v.global_position.distance_to(at)])
+				bad.append("%s at (%.1f, %.1f): %d wheels, moved %.1f m, %s" % [kind, at.x, at.z, v.grounded_wheels, v.global_position.distance_to(at), beside])
 			far += int(at.distance_to(p.global_position) > 25.0)
 			game.traffic.unkeep_vehicle(v)
 			game.traffic.return_vehicle(v)
@@ -1427,6 +1604,15 @@ func _type(text: String) -> void:
 		up.pressed = false
 		Input.parse_input_event(up)
 		await process_frame
+
+
+## The traffic within 12 m of a car: kind, distance (m) and speed (m/s).
+func _cars_around(traffic: TrafficManager, v: Vehicle) -> String:
+	var out := PackedStringArray()
+	for ai in traffic.drivers:
+		if ai.vehicle != v and ai.pos.distance_to(v.global_position) < 12.0:
+			out.append("%s %.1f m away at %.1f m/s" % [ai.kind, ai.pos.distance_to(v.global_position), ai.speed])
+	return "beside: %s" % ", ".join(out) if out else "no traffic within 12 m"
 
 
 ## Typing where the GPS shall lead: in the command line, and on the map.
@@ -1850,6 +2036,11 @@ func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
 	root.add_child(game)
 	await frames(60)
 	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the city is busy from the start")
+	game.hud.show_stats = true
+	game._update_hud()
+	check(game.hud.tire_stats._rpm > 0 and game.hud.tire_stats._rpm == roundi(game.sounds.own.drivetrain.rpm),
+		"the demo shows the revs of the engine one hears, even when the AI drives")
+	game.hud.show_stats = false
 	var driven := 0.0
 	var seconds := 1.0
 	while driven < far and seconds < limit:      # there may be a queue at the crossing
@@ -2879,6 +3070,11 @@ func _test_passengers() -> void:
 	await load("res://tests/passengers_check.gd").run(self)
 
 
+## The car on the tracks and in the tunnels: tests/metro_drive.gd.
+func _test_metro_drive() -> void:
+	await load("res://tests/metro_drive.gd").run(self)
+
+
 ## The stations below the ground: tests/under_check.gd.
 func _test_under(line: String) -> void:
 	await load("res://tests/under_check.gd").run(self, line)
@@ -2913,9 +3109,13 @@ func _test_paris_map() -> void:
 	var barred := {}
 	var marks := {"planks": 0, "wrong": []}
 	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "fast": [], "walked": [], "things": [], "walls": []}
+	var trains: GDScript = load("res://tests/trains_check.gd")
+	var tunnels: Dictionary = trains.tunnels(map)
+	var hanging := []
 	PhoneBooths.open()
 	for k: Vector2i in map._keys:
 		var data := ParisMap.read_chunk(k)
+		hanging.append_array(trains.hanging(map, k, data, tunnels))
 		_look_at_bridge_ends(map, k, data, barred)
 		_collect_edges(map, k, data, edges)
 		_look_at_parks(map, k, data, paths, parks)
@@ -2934,6 +3134,7 @@ func _test_paris_map() -> void:
 	_check_map_names(map)
 	_check_hoardings(map, paths)
 	_check_metro_stairs(map, paths)
+	check(tunnels.size() > 15000 and hanging.is_empty(), "no house hangs down into the métro (%d: %s)" % [hanging.size(), hanging.slice(0, 8)])
 	_check_booths(map, booths)
 	_check_paths(map)
 	await _check_ring(map)
@@ -4516,7 +4717,11 @@ func _check_lanes(map: ParisMap) -> void:
 	# A turn follows the edge of the footbridge of the Avre above it for a while: the height beside it is that of the bridge.
 	const FOOTBRIDGE := [Vector2(-9060.3, 96.9), Vector2(-8818.6, 78.7)]
 	# Where a lane drives askew into a passage below a street, the height beside it is already that of the street above.
-	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739)]
+	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739), Vector2(-5640, 1736), Vector2(-5587, 1656)]
+	# Passages longer than any bridge is wide, from end to end (underways.py): _check_clear_lanes looks at the road down there.
+	const LONG := [[Vector2(-4635, -2830), Vector2(-4729, -2684)], [Vector2(-4729, -2684), Vector2(-4810, -2525)], [Vector2(-6042, 1391), Vector2(-5919, 1478)], [Vector2(2431, 1252), Vector2(2260, 1365)],
+		[Vector2(-5968, -4734), Vector2(-5887, -4786)], [Vector2(-5944, -4729), Vector2(-5895, -4760)], [Vector2(-4904, -4981), Vector2(-4832, -5016)], [Vector2(-5731, -4381), Vector2(-5675, -4426)],
+		[Vector2(-6828, -3677), Vector2(-6782, -3755)]]
 	var r := map.roads
 	var places := 0
 	var bad := PackedStringArray()
@@ -4539,7 +4744,7 @@ func _check_lanes(map: ParisMap) -> void:
 					var above := map.ground_height(p.x, p.z) - p.y
 					# Below a bridge, for as long as one is wide: _check_under_bridges looks at the road there. The height rises to the deck within half a metre of its edge.
 					var on := Vector2(b.x - a.x, b.z - a.z).normalized()
-					if below < 45.0 and (above > 3.0 or above > -0.3 and maxf(map.ground_height(p.x + on.x, p.z + on.y), map.ground_height(p.x - on.x, p.z - on.y)) - p.y > 3.0):
+					if (below < 45.0 or above > 3.0 and LONG.any(func(s: Array) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), s[0], s[1]).distance_to(Vector2(p.x, p.z)) < 12.0)) and (above > 3.0 or above > -0.3 and maxf(map.ground_height(p.x + on.x, p.z + on.y), map.ground_height(p.x - on.x, p.z - on.y)) - p.y > 3.0):
 						below += a.distance_to(b) / n
 						continue
 					below = 0.0
@@ -4741,7 +4946,17 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		# Streets below the boulevard around La Défense and at Joinville, both ends of each (THROUGH in outer_bridges.py): dark arches with a slope before them until 2027-01-01.
 		Vector3(-8110, 38, -3857), Vector3(-8098, 38, -3864), Vector3(-8102, 38, -3813), Vector3(-8090, 38, -3819), Vector3(-7872, 28, -3676),
 		Vector3(-7888, 28, -3694), Vector3(-7737, 20, -3698), Vector3(-7745, 20, -3679), Vector3(-7748, 20, -3659), Vector3(-7458, 5, -3727), Vector3(-7446, 4, -3712), Vector3(-7357, 2, -3709),
-		Vector3(-7359, 1, -3722), Vector3(-7362, 1, -3738), Vector3(-7340, 0, -3736), Vector3(-7320, 0, -3746), Vector3(-7366, 2, -3772), Vector3(8688, 18, 3908), Vector3(8669, 18, 3917)
+		Vector3(-7359, 1, -3722), Vector3(-7362, 1, -3738), Vector3(-7340, 0, -3736), Vector3(-7320, 0, -3746), Vector3(-7366, 2, -3772), Vector3(8688, 18, 3908), Vector3(8669, 18, 3917),
+		# The other streets that ended in a painted arch until then (PLACES in underways.py), both ends of each.
+		Vector3(210, 7, 1953), Vector3(222, 7, 1913), Vector3(73, 9, 1927), Vector3(85, 8, 1888), Vector3(2149, 8, 2740), Vector3(2159, 8, 2759), Vector3(2260, 5, 1365), Vector3(2431, 5, 1252),
+		Vector3(-6041, 5, 1392), Vector3(-5920, 5, 1477), Vector3(-5587, 3, 1656), Vector3(-5571, 3, 1639), Vector3(-5648, 4, 1766), Vector3(-5639, 4, 1739),
+		Vector3(-4904, -3, -4981), Vector3(-4832, -3, -5016), Vector3(-5968, 1, -4734), Vector3(-5887, 1, -4786), Vector3(-5944, 0, -4729), Vector3(-5895, 0, -4760),
+		Vector3(-5731, -2, -4381), Vector3(-5675, -2, -4426), Vector3(4796, 43, -3396), Vector3(4811, 44, -3402), Vector3(-6828, 1, -3677), Vector3(-6782, 1, -3755),
+		Vector3(-4810, 7, -2525), Vector3(-4635, 3, -2830),
+		# Halfway through the long ones.
+		Vector3(-4661, 4, -2798), Vector3(-4684, 4, -2767), Vector3(-4706, 4, -2727), Vector3(-4729, 5, -2684), Vector3(-4750, 6, -2643), Vector3(-4770, 6, -2603), Vector3(-4791, 7, -2562),
+		Vector3(-5950, 5, 1456), Vector3(-5980, 5, 1434), Vector3(-6011, 5, 1413), Vector3(2402, 5, 1270), Vector3(2367, 5, 1294), Vector3(2331, 5, 1317), Vector3(2296, 5, 1341),
+		Vector3(-5928, 1, -4762), Vector3(-5920, 0, -4745), Vector3(-4867, -3, -4999), Vector3(-5703, -2, -4403), Vector3(-6809, 1, -3718)
 	]
 	const AROUND := 9.0
 	const TRACK := 0.7
@@ -6174,6 +6389,8 @@ func _test_sounds() -> void:
 	for kind: String in VehicleFactory.PRESETS:
 		_check_gears(kind)
 	_check_start()
+	_check_spin_revs()
+	_check_tire_sounds()
 	await _check_own_car()
 	await _check_voices()
 
@@ -6335,6 +6552,52 @@ func _check_start() -> void:
 			highest[kind] = maxf(highest[kind], d.rpm / d.idle)
 		settled = settled and d.rpm < d.idle * 1.05 and d.effort < 0.05 and d.gear == 1
 	check(settled and highest["targa"] > 2.4 and highest["coupe"] < 1.8, "the Ferrari roars when it catches (%.1f times its idle), the coupé does not, and both settle down" % highest["targa"])
+
+
+## Identical road speeds must yield the same shifts and cuts in power, even with the tires spinning.
+func _check_spin_revs() -> void:
+	var p := VehicleFactory.preset_of("targa")
+	var normal := Drivetrain.new(p)
+	var spin := Drivetrain.new(p)
+	var same := true
+	var lift := 0.0
+	for i in 480:
+		var speed := clampf((i - 30) * 0.15, 0.0, 50.0)
+		normal.step(1.0 / 60.0, speed, 1.0)
+		spin.step(1.0 / 60.0, speed, 1.0, false, false, 4.0 if i < 390 else 0.0)
+		same = same and normal.gear == spin.gear and normal.shifted == spin.shifted and normal.pull == spin.pull
+		if i == 29:
+			lift = spin.rpm - normal.rpm
+	check(lift > 500.0 and absf(spin.rpm - normal.rpm) < 1.0, "wheelspin lifts the Ferrari above clutch revs by %.0f rpm and dies away" % lift)
+	check(same and spin.gear > 1, "wheelspin leaves every gear change and cut in power at the same tick")
+
+
+## Compare the three sounds at the same speed, amount of slip and distance from the listener.
+func _check_tire_sounds() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	v.occupied = true
+	v.tires = Vehicle.TireFeedback.new()
+	var voice := CarVoice.new(true)
+	world.add_child(voice)
+	voice.take(v.preset, null, v, 0.0)      # first gear throughout, no downshift during a sample
+	var pitch := PackedFloat32Array()
+	var revs := PackedFloat32Array()
+	for kind in 3:
+		v.tires.brake = 8.0 if kind == 0 else 0.0
+		v.tires.corner = 8.0 if kind == 1 else 0.0
+		v.tires.power = 8.0 if kind == 2 else 0.0
+		for i in 45:
+			voice.play(1.0 / 60.0, 8.0, 1.0, false, false, 0.6, 1.0)
+		pitch.append(voice._skid.pitch_scale)
+		revs.append(voice.drivetrain.rpm)
+	check(voice._skid.playing and pitch[0] < pitch[1] * 0.9 and pitch[2] > pitch[1] * 1.1,
+		"braking sounds lower and spinning higher than sliding sideways (%.2f, %.2f, %.2f)" % [pitch[0], pitch[1], pitch[2]])
+	check(absf(revs[0] - revs[1]) < 10.0 and revs[2] > revs[1] + 500.0, "only driving slip lifts the revs heard by the player (%.0f, %.0f, %.0f)" % [revs[0], revs[1], revs[2]])
+	voice.play(1.0 / 60.0, 8.0, 1.0, false, true, 0.0, 1.0)
+	check(not voice._skid.playing, "the squeal stops on leaving the ground")
+	voice.drop()
+	voice.queue_free()
+	v.free()
 
 
 func _add_sounds(tm: TrafficManager) -> CarSounds:

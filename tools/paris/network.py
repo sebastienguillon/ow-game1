@@ -12,7 +12,7 @@ Beyond that every tunnel lies as high as it can: DEEP below the street, below wh
 and with room for the tunnels it crosses. Each of these rules says "at most as high as that place, plus so much", so there is one highest answer to all of them, and `solve` finds it by applying them until nothing
 sinks any more. If two rules contradict each other, lines sink without end: `solve` stops there and says where.
 
-A line can part (13 at La Fourche, 7 at Maison Blanche) or go round one way (7bis, 10 at Auteuil). So it is made of pieces from fork to fork, which share the point where they meet, and a train's way is a list of stations (WAYS).
+A line can part (13 at La Fourche, 7 at Maison Blanche), go round one way (7bis), or have a tunnel for each direction for a while (10 at Auteuil). So it is made of pieces from fork to fork, which share the point where they meet, and a train's way is a list of stations (WAYS).
 """
 import hashlib
 import inspect
@@ -39,7 +39,6 @@ from walks import Ground
 
 UNTIL = "1984-12-31"
 ALSO = ((657200, 6860400, 658900, 6861100),)     # The trains serve what lies in these boxes, too: Bérault, 150 m from the edge of extent.METRO, between two stations within it (Lambert 93).
-GAPS = {"1": 40.0}                  # The pieces of a line meet to less than 3 m. Those of line 1 leave out its platforms at the Châtelet, where two pieces of work on it met (m).
 STEP = 5.0                  # From point to point (m).
 DEEP, STEEP = rails.DEEP, rails.STEEP
 RUNNING, STATION = 4.05, 7.8        # Half the width of a tunnel and of a station, with their walls (m),
@@ -81,23 +80,30 @@ EDGES = {"13": metro.MALAKOFF}
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),
         ("13", "2", "Place de Clichy"), ("4", "3", "Réaumur Sébastopol"), ("12", "4", "Rennes"), ("2", "1", "Charles De Gaulle-Étoile"))
-# Where a line sees the sky and metro.py knows nothing of it: line, station, so far before and behind its middle (m), and the height of the rails (m above the sea). Bastille: the platforms of line 1 lie right above the
-# end of the canal's basin, whose water is at 27.
-AIR = (("1", "Bastille", 45.0, 32.2),)
+# Where a line sees the sky and metro.py knows nothing of it: line, the middle of that piece (x and z in the game), half its length (m), and the height of the rails (m above the sea). Bastille: the platforms of line 1 lie right above
+# the end of the canal's basin, whose water is at 27. They reach on below the street in the east.
+AIR = (("1", (1679.41, 286.87), 56.0, 32.2),)
+STOPS = {("1", "Bastille"): (1688.91, 289.98)}         # The open data has the middle of these platforms 16 m too far to the west, in the bend (photos: the awnings begin behind it).
+# The open data turns the same bend in a few corners, one of them as tight as 20 m: the cars stood half a metre beside their track. Line, place, how far around it the bend is softened, and over how many metres (m).
+EASED = (("1", (1642.0, 264.0), 30.0, 9.0),)
 # Lines that really lie side by side, but whose drawing for maps is too close for that: line, station, and by how much they move there (m to the east and to the south).
 MOVED = (("7", "Gare de l'Est", (-.5, -4.0)), ("5", "Gare de l'Est", (.5, 2.0)))
 # Where a line goes around a ring in one direction, both ends of the ring lie on the tracks that lead there for a while: line, the last station before it, how far behind its middle they part (m), and from where on, along
 # the ring from both of its ends, the open data is right again, and whether the trains go around against its order. A train goes over from one end of the timetable to the other on that piece (RailLine.ring), and
 # nobody may see the fork from the platform.
-RINGS = {"7bis": ("Botzaris", 150.0, (400.0, 395.0), True), "10": ("Mirabeau", 150.0, (150.0, 350.0), False)}
-PASSED = {("10", "Mirabeau"): 1}    # Stations before the ring where the trains of one direction only stop: that direction. On the ring itself it is always 0.
+RINGS = {"7bis": ("Botzaris", 150.0, (400.0, 395.0), True)}
 TIGHT = 50.0                        # The radius of the bends there.
 # Where a line parts for good, its trains go to one end and to the other in turns (RailLine.limb). The open data has the fork at La Fourche in the middle of the platforms, so the tracks go straight on from there, and that behind
 # Maison Blanche right before the platforms of the Porte d'Italie, so ours lies further back: line, a station before the fork, how far it moves on (m), and for each branch a station and from where on along it the open data is
 # right again. The first one is that with more stations: it belongs to the line itself, and the other one is its limb. They may lie in each other's way behind the fork: only one of them is ever there.
 FORKS = {"7": ("Tolbiac", -150.0, (("Porte d'Ivry", 0.0), ("Porte d'Italie", 0.0))), "13": ("Liège", 135.0, (("Brochant", 255.0), ("Guy Môquet", 255.0)))}
-# The ring of line 10 leads through a fork beyond the edge of the map, where trains came from Boulogne: a bend from the straight piece at the first place to that at the second takes its point off (m along the ring).
-SPIKES = {"10": (1250.0, 1600.0)}
+# Where each direction of a line has a tunnel of its own for a while, and both come together again behind that: a station before they part, one on the way out, and one on the way back. The line itself goes the way out, and the way
+# back is its limb (RailLine.eye). The open data has both forks right as they are.
+EYES = {"10": ("Mirabeau", "Église d'Auteuil", "Chardon Lagache")}
+# Stations where the trains of one direction only stop: that direction. On a ring it is always 0. At Mirabeau the tracks to Boulogne climb through the station, and there is no platform beside them.
+PASSED = {("10", "Mirabeau"): 1, ("10", "Église d'Auteuil"): 0, ("10", "Michel Ange-Auteuil"): 0, ("10", "Porte d'Auteuil"): 0, ("10", "Chardon Lagache"): 1, ("10", "Michel Ange-Molitor"): 1}
+SHUT = {("10", "Cluny-La Sorbonne")}      # From 1939 to 1988: no train stopped there.
+WIDER = {"9", "10"}                   # These lines go on to the edge of the map, and not only to that of extent.METRO.
 HIDDEN = 150.0                      # Between two pieces in the open air less than this apart (m) the line runs in the open air as well.
 FULL, FADE = 65.0, 130.0            # That far from the station they move all the way, and beyond that ever less.
 BED = -2.4                          # Water has this height in the ground, or less: the bed of the Seine.
@@ -122,10 +128,21 @@ class Station:
         return PASSED.get((self.line, self.name), 0 if self.piece.at[0] == self.piece.at[-1] else None)
 
 
-def the_map():
-    """The part of the map whose stations the trains serve (extent.METRO)."""
+def the_map(line=None):
+    """The part of the map whose stations the trains of a line serve: extent.METRO, or all of it."""
     x0, _, _, y1 = extent.AREA
-    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.METRO) for i, c in enumerate(row) if c == "#"] + [box(*q) for q in ALSO])
+    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.OUTLINE if line in WIDER else extent.METRO) for i, c in enumerate(row) if c == "#"] + [box(*q) for q in ALSO])
+
+
+def unfolded(c):
+    """Without an end that runs back over the line itself: a piece of line 1 goes on to the middle of the Châtelet and then back by 37 m. Trains went to and fro there."""
+    c = c[np.append(True, np.hypot(*np.diff(c, axis=0).T) > .01)]
+    d = np.diff(c, axis=0)
+    d /= np.hypot(*d.T)[:, None]
+    back = np.nonzero((d[1:] * d[:-1]).sum(axis=1) < -.99)[0] + 1
+    for k in back[::-1]:
+        c = c[:k + 1] if k > len(c) / 2 else c[k:]
+    return c
 
 
 def data_of(line, land):
@@ -135,22 +152,23 @@ def data_of(line, land):
         p = f["properties"]
         if p["mode"] == "METRO" and p["indice_lig"] == line and (p["date_mes"] or "9999")[:10] <= UNTIL:
             for g in shapely.get_parts(shape(f["geometry"])):
-                parts.append(np.column_stack(sources.L93.forward(*np.radians(shapely.get_coordinates(g)).T)))
+                parts.append(unfolded(np.column_stack(sources.L93.forward(*np.radians(shapely.get_coordinates(g)).T))))
                 years.append(int(p["date_mes"][:4]))
     lines = [LineString(c) for c in parts]
     stations = {}
     for f in rails.features("idfm_stations.geojson"):
         p = f["properties"]
         q = Point(p["x"], p["y"])
-        if p["mode"] == "METRO" and p["indice_lig"] == line and min(l.distance(q) for l in lines) < 25:
-            stations[p["nom_gares"]] = q
+        if p["mode"] == "METRO" and p["indice_lig"] == line and (line, p["nom_gares"]) not in SHUT and min(l.distance(q) for l in lines) < 25:
+            x, z = STOPS.get((line, p["nom_gares"]), (q.x - 652000, 6861800 - q.y))
+            stations[p["nom_gares"]] = Point(652000 + x, 6861800 - z)
     on_it = {name for name, q in stations.items() if land.contains(q)}
     # Ends so close to each other are one.
     ends = np.array([c[k] for c in parts for k in (0, -1)])
     number = np.full(len(ends), -1)
     for i in range(len(ends)):
         if number[i] < 0:
-            number[(np.hypot(*(ends - ends[i]).T) < GAPS.get(line, 3.0)) & (number < 0)] = i
+            number[(np.hypot(*(ends - ends[i]).T) < 3.0) & (number < 0)] = i
     chains = []
     for i, c in enumerate(parts):
         c = c.copy()
@@ -236,7 +254,18 @@ def forked(chains, stations, before, on, ways):
     return out
 
 
-def parted(chains, station, reach, right, turned, spike=None):
+def eyed(chains, stations, before, there, back):
+    """The pieces of a line whose directions have tunnels of their own for a while (what data_of returns): the one before the fork, the way out, the way back, and the one behind, all of them away from the first station."""
+    near = lambda name: min(chains, key=lambda q: LineString(q[2]).distance(stations[name]))
+    away = lambda q, n: q if q[0] == n else (q[1], q[0], q[2][::-1], q[4], q[3])
+    trunk, out, home = map(near, (before, there, back))
+    far, = (q for q in chains if not any(q is p for p in (trunk, out, home)))
+    fork, = {*trunk[:2]} & {*out[:2]}
+    joint, = {*far[:2]} & {*out[:2]}
+    return [away(trunk, trunk[0] if trunk[1] == fork else trunk[1]), away(out, fork), away(home, fork), away(far, joint)]
+
+
+def parted(chains, station, reach, right, turned):
     """The pieces of a line with a ring (what data_of returns): the piece before the ring goes on straight to where its two ends part, `reach` behind the station, and they bend away from there.
     The ring comes last, as the trains go around it (`turned`: against the order of the data)."""
     ring, = (q for q in chains if q[0] == q[1])
@@ -253,17 +282,6 @@ def parted(chains, station, reach, right, turned, spike=None):
         q = q[np.searchsorted(rails.long_of(q), far):]
         ends.append((bent(c[-1], math.atan2(d[1], d[0]), q), q))
     middle = ends[0][1][:len(ends[0][1]) + len(ends[1][1]) - len(ring[2])]
-    if spike:
-        s = rails.long_of(ring[2])
-        i, j = (int(np.searchsorted(s, q)) for q in spike)
-        (p, q), (u, v) = ring[2][i - 1:i + 1], ring[2][j - 1:j + 1]
-        e, f = (q - p) / np.hypot(*(q - p)), (v - u) / np.hypot(*(v - u))
-        meet = p + e * np.linalg.solve(np.column_stack([e, -f]), u - p)[0]
-        angle = math.atan2(e[0] * f[1] - e[1] * f[0], e @ f)
-        first, side = meet - e * TIGHT * math.tan(abs(angle) / 2), np.array([-e[1], e[0]]) * math.copysign(TIGHT, angle)
-        bend = [first + side + math.cos(t) * -side + math.sin(t) * TIGHT * e for t in np.linspace(0, abs(angle), 24)]
-        skip = len(ring[2]) - len(ends[0][1])
-        middle = np.vstack([middle[:i - skip], bend, middle[j - skip:]])
     c = softened(np.vstack([ends[0][0], middle, ends[1][0][::-1]]))
     return out + [(ring[0], ring[1], c[::-1] if turned else c, *ring[3:])]
 
@@ -310,18 +328,20 @@ class Network:
     lies behind an end of the line. pin: the height of the rails where it is known, or NAN. street: that of the ground above, cap: the highest that the rails may have, z: the one they get (all m above the sea)."""
 
     def __init__(self, folder, six=None):
-        self.ground, self.folder, self.land = Ground(folder), folder, the_map()
+        self.ground, self.folder, self.land, self.lands = Ground(folder), folder, the_map(), {line: the_map(line) for line in WIDER}
         self.pieces, self.stations, self.notes = [], [], []
         points, self.line, self.year, self.pin, self.looped = [], [], [], [], []
         count = 0
         taken = []                                           # what the ends of other lines have to keep clear of
-        data = {line: data_of(line, self.land) for line in LINES}
+        data = {line: data_of(line, self.lands.get(line, self.land)) for line in LINES}
         everything = [LineString(c) for chains, *_ in data.values() for _, _, c, _, _ in chains]
         six = six or packed.read(os.path.join(folder, "rails.bin"))["6"]
         for n, line in enumerate(LINES):
             chains, lines, years, stations = data[line]
             if line in RINGS:
-                chains = parted(chains, stations[RINGS[line][0]], *RINGS[line][1:], SPIKES.get(line))
+                chains = parted(chains, stations[RINGS[line][0]], *RINGS[line][1:])
+            if line in EYES:
+                chains = eyed(chains, stations, *EYES[line])
             if line in FORKS:
                 chains = forked(chains, stations, *FORKS[line])
             tree, forks = shapely.STRtree(lines), {}
@@ -342,12 +362,17 @@ class Network:
                         taken.append(LineString(c[-20:]))
                         c = c[::-1] if end == 0 else c
                 c = rails.filled(rails.rounded(c))
+                for (x, z), reach, over in (q[1:] for q in EASED if q[0] == line):
+                    k = np.clip((reach + 20 - np.hypot(c[:, 0] - 652000 - x, 6861800 - c[:, 1] - z)) / 20, 0, 1)[:, None]
+                    s = rails.long_of(c)
+                    soft = np.exp(-(np.subtract.outer(s, s) / over) ** 2 / 2) * np.gradient(s)
+                    c = c + k * k * (3 - 2 * k) * (soft / soft.sum(axis=1)[:, None] @ c - c)
                 for name, by in ((name, by) for l, name, by in MOVED if l == line):
                     k = np.clip((FULL + FADE - np.hypot(c[:, 0] - stations[name].x, c[:, 1] - stations[name].y)) / FADE, 0, 1)
                     c = c + (k * k * (3 - 2 * k))[:, None] * [by[0], -by[1]]
                 pin = np.full(len(c), np.nan)
-                for name, reach, high in (q[1:] for q in AIR if q[0] == line):
-                    pin[np.hypot(c[:, 0] - stations[name].x, c[:, 1] - stations[name].y) < reach] = high
+                for (x, z), reach, high in (q[1:] for q in AIR if q[0] == line):
+                    pin[np.hypot(c[:, 0] - 652000 - x, 6861800 - c[:, 1] - z) < reach] = high
                 if line in PINNED:
                     c, known = self.pinned(c, PINNED[line])
                     pin = np.where(np.isnan(known), pin, known)
@@ -447,6 +472,9 @@ class Network:
         at = lambda q: street_at(self.ground, np.column_stack([q[:, 0] - 652000, 6861800 - q[:, 1]])) + 28
         across = np.array([at(self.beside(np.where(self.fork, np.maximum(self.half, FORK_WIDE), self.half) * k)) for k in (-1, -.5, 0, .5, 1)])
         there = shapely.contains_xy(self.land, *self.xy.T)
+        for line, land in self.lands.items():
+            mine = self.line == self.names.index(line)
+            there[mine] = shapely.contains_xy(land, *self.xy[mine].T)
         across[:, ~there] = np.nan
         with np.errstate(all="ignore"):
             self.street, low = across[2], np.min(across, axis=0)

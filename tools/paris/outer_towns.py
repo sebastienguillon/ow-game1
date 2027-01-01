@@ -10,6 +10,7 @@ from shapely.geometry import LineString, Polygon, box
 
 import outer_bridges
 import slab
+import underways
 import west
 
 here = west.here
@@ -39,11 +40,11 @@ WALLS, MOUTHS = west.walls_of(_walls + outer_bridges.WALLS)
 # Below these, no street goes on.
 ABOVE = shapely.union_all([LineString(here(a, b)).buffer(w / 2 + .5, cap_style="flat") for a, b, w, _ in outer_bridges.STREETS])
 # Those that go on through a passage, with everything that carries the street above them: from the outer face of one wall to that of the other.
-THROUGH = [[(_ids(n)[0], wide, LineString(here(*line))) for n, wide, line in row] for row in outer_bridges.THROUGH + (slab.THROUGH,)]
+THROUGH = [[(_ids(n)[0], wide, LineString(here(*line))) for n, wide, line in row] for row in outer_bridges.THROUGH + (slab.THROUGH,) + underways.THROUGH]
 MOUTHS = [m for m in MOUTHS if not any(m[0].distance(line) < 1 for row in THROUGH for _, _, line in row)]           # no dark arches there
 CARRIED = shapely.union_all([LineString(here(a, b)).buffer(w / 2, cap_style="flat") for a, b, w, _ in outer_bridges.STREETS]
-    + [LineString(here(*line)).buffer(.4, cap_style="flat", join_style="mitre") for line, _ in outer_bridges.WALLS]).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre").union(slab.CARRIED)
-CUT, ON_TOP = set(_ids(*outer_bridges.CUT)), set(_ids(*outer_bridges.OPEN, *slab.OPEN))
+    + [LineString(here(*line)).buffer(.4, cap_style="flat", join_style="mitre") for line, _ in outer_bridges.WALLS]).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre").union(slab.CARRIED).union(underways.CARRIED)
+CUT, ON_TOP = set(_ids(*outer_bridges.CUT)), set(_ids(*outer_bridges.OPEN, *slab.OPEN, *underways.ON_TOP))
 # The A3 lies below a park at Romainville since 2010 or so, and one of its roadways further on below half a roof against the noise. Before, it was open to the sky from Rue Charles Delescluze on.
 _south = LineString(here((5956.6, -1378.9), (5967.5, -1387.6), (5984.5, -1400.2), (6006.8, -1420.6), (6028.7, -1441.3), (6053.8, -1468.3), (6067.2, -1483.9), (6084.9, -1505.7), (6093.9, -1517.3)))
 _north = LineString(here((5925.0, -1382.0), (5935.8, -1389.0), (5970.5, -1414.4), (5991.2, -1432.0), (6011.0, -1450.8), (6035.9, -1476.6), (6048.9, -1494.3), (6069.2, -1518.0), (6170.0, -1647.0), (6224.0, -1708.0),
@@ -98,10 +99,8 @@ _steps = [LineString(here(*q)) for q in (
     ((-7625.5, -3845.0), (-7616.2, -3862.6), (-7621.8, -3864.1), (-7627.0, -3869.0), (-7627.8, -3873.2), (-7621.5, -3879.8), (-7626.5, -3888.8), (-7632.9, -3880.3), (-7639.4, -3867.6), (-7647.5, -3849.0), (-7655.6, -3834.8), (-7665.2, -3814.6), (-7669.2, -3799.5), (-7670.0, -3782.3), (-7668.2, -3771.2),
         (-7663.2, -3757.1), (-7651.5, -3741.0), (-7639.4, -3730.9), (-7621.3, -3720.8), (-7603.1, -3714.2), (-7593.0, -3708.7), (-7578.9, -3706.6), (-7560.0, -3709.7)),
     ((-7603.6, -3958.0), (-7612.2, -3936.8), (-7623.3, -3917.6), (-7636.9, -3889.3), (-7643.5, -3876.2), (-7652.6, -3859.1), (-7662.7, -3840.9), (-7674.8, -3815.7), (-7682.8, -3798.5)))]
-WALLS += BESIDE + _above + _steps + slab.WALLS
-KEPT = shapely.union_all([line.buffer(.45) for line in _above + _steps + slab.WALLS + [LineString(here(*l)) for l, _ in outer_bridges.WALLS] if line in _above + _steps + slab.WALLS or any(line.distance(q) < 1 for row in THROUGH for _, _, q in row)])       # nobody opens these walls (ground.open_streets)
-# The quay at the Pont de Neuilly passes below the boulevard: an arch at both ends.
-MOUTHS += [(LineString(here(a, b)), w, 4.6, floor) for a, b, w, floor in (((-6787.0, -3759.0), (-6778.6, -3751.0), 8.0, 28.4), ((-6824.5, -3676.0), (-6845.0, -3682.6), 14.0, 28.4))]
+WALLS += BESIDE + _above + _steps + slab.WALLS + underways.WALLS
+KEPT = shapely.union_all([line.buffer(.45) for line in _above + _steps + slab.WALLS + underways.KEPT + [LineString(here(*l)) for l, _ in outer_bridges.WALLS] if line in _above + _steps + slab.WALLS + underways.KEPT or any(line.distance(q) < 1 for row in THROUGH for _, _, q in row)])       # nobody opens these walls (ground.open_streets)
 # The avenue above the cutting of the RER at Joinville, which is covered here: averaged with it the avenue leaned by up to 4 m. And Rue Henri Savignac on its way up to the bridge over the railway at Meudon.
 _down = [(8803.8, 3686.7, 47.2), (8817.8, 3718.5, 46.4), (8829.1, 3747.0, 44.9), (8843.1, 3784.0, 43.75), (8855.1, 3822.0, 42.6), (8863.0, 3852.0, 41.85)]
 RAMPS = [(*here(a[:2], b[:2]), 21.0, (a[2], b[2])) for a, b in zip(_down, _down[1:])]
@@ -114,7 +113,7 @@ _flat = np.arange(30, 717, 40)
 _flat = [(*_axis.interpolate(s).coords[0], float(np.interp(s, (30, 60, 130, 210, 290, 530, 670, 710), (34.45, 34.0, 34.0, 33.85, 34.5, 34.9, 35.5, 35.55)))) for s in _flat]
 RAMPS += [(a[:2], b[:2], 37.0, (a[2], b[2])) for a, b in zip(_flat, _flat[1:])]
 RAMPS.append((*here((-8884.5, 1367.0), (-8888.6, 1378.0)), 5.0, (28.6, 28.57)))           # the quay right before the Pont de Saint-Cloud, where the scan goes over into the deck
-SURE = [(LineString([a, b]), w / 2) for a, b, w, _ in BRIDGES + RAMPS] + slab.SURE
+SURE = [(LineString([a, b]), w / 2) for a, b, w, _ in BRIDGES + RAMPS] + slab.SURE + underways.SURE
 SURE.append((LineString(here((-9146.0, -2072.0), (-9131.0, -2049.0))), 4.5))       # Avenue Franklin Roosevelt at Suresnes, below the street beside it
 # A ditch and banks on the edge of two sheets: one of them took the scan for a building site there, the other did not.
 SURE += [(LineString(here(a, b)), w) for a, b, w in (((-8450.0, 187.0), (-8350.0, 224.0), 12.0), ((-7460.0, 3675.0), (-7340.0, 3632.0), 18.0), ((-7460.0, 3714.0), (-7340.0, 3678.0), 14.0), ((6530.0, 4197.0), (6670.0, 4188.0), 16.0),
@@ -150,8 +149,8 @@ OURS = [("Avenue Charles de Gaulle", here(*line), lanes, wide, both) for line, l
     ([(-5897.7, -3268.0), (-5976.2, -3305.2), (-6090.2, -3362.6), _cross[1]], 4, 13.0, False), ([_cross[1], (-6488.5, -3561.8), (-6548.9, -3590.9)], 4, 13.0, False),
     (_cross[:2], 4, 12.0, True), (_cross[1:3], 4, 12.0, True), (_cross[2:], 4, 12.0, True))]
 _corner = Polygon(here((-6797.0, -3714.0), (-6782.2, -3709.5), (-6787.8, -3697.0), (-6793.5, -3700.5)))                       # where the street from Courbevoie turns onto the Pont de Neuilly
-SCRUBBED = [*(l.buffer(.7, cap_style="flat") for l in BESIDE + _steps + slab.WALLS), *slab.PAVING, Polygon(here(*slab._court)), slab.HALL, _axis.buffer(18.5, cap_style="flat"), *(g.buffer(1) for g in TRENCHES), LineString(here((-9143.0, -1902.0), (-9138.5, -1911.0), (-9132.0, -1918.5))).buffer(1.5), _corner]
-PAVING = [*slab.PAVING, Polygon(here(*slab._court)).buffer(-.7), _corner, shapely.union_all([_axis.buffer(16.0, cap_style="flat"), Polygon(here((-6543.6, -3601.0), (-6530.0, -3595.0), (-6516.0, -3587.5), (-6518.0, -3580.0), (-6547.0, -3594.0)))]), *(g.buffer(-.5, join_style="mitre") for g in TRENCHES)]
+SCRUBBED = [*underways.SCRUBBED, *(l.buffer(.7, cap_style="flat") for l in BESIDE + _steps + slab.WALLS), *slab.PAVING, Polygon(here(*slab._court)), slab.HALL, _axis.buffer(18.5, cap_style="flat"), *(g.buffer(1) for g in TRENCHES), LineString(here((-9143.0, -1902.0), (-9138.5, -1911.0), (-9132.0, -1918.5))).buffer(1.5), _corner]
+PAVING = [*underways.PAVING, *slab.PAVING, Polygon(here(*slab._court)).buffer(-.7), _corner, shapely.union_all([_axis.buffer(16.0, cap_style="flat"), Polygon(here((-6543.6, -3601.0), (-6530.0, -3595.0), (-6516.0, -3587.5), (-6518.0, -3580.0), (-6547.0, -3594.0)))]), *(g.buffer(-.5, join_style="mitre") for g in TRENCHES)]
 # The ramps of that tunnel and its slab, which is up to 3 m higher than the avenue.
 LEVELLED = slab.LEVELLED + [Polygon(here((-7642.0, -3715.0), (-7607.0, -3707.0), (-7611.0, -3688.0), (-7642.0, -3694.0)))] + [Polygon(here((-6547.0, -3600.0), (-5945.0, -3303.0), (-5929.0, -3270.0), (-6551.0, -3565.0)))]
 

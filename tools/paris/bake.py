@@ -570,7 +570,8 @@ def pools(r, levels, out, standing):
 def white_lines(n, tarmac, area, out, levels):
     q = n["lines"][shapely.contains_xy(shapely.box(*area), n["lines"].mean(axis=1))]
     z = tarmac.at(q.reshape(-1, 2), None).reshape(-1, 4)
-    ok = ~np.isnan(z).any(axis=1)
+    # A stroke of the street on top that reaches over an edge hung down to the street below as a slanted sheet.
+    ok = ~np.isnan(z).any(axis=1) & (np.ptp(z, axis=1) < .5 + .2 * np.hypot(*np.ptp(q, axis=1).T))
     q, z = [q[ok]], [z[ok]]
     here = shapely.box(*area)
     for some, pieces in n["ring_lines"]:
