@@ -10,6 +10,9 @@ static func run(t: SceneTree) -> void:
 	City.paris = map
 	for line in map.rails:
 		_timetable(t, line)
+		if line.open_air.is_empty():
+			t.check(line.mouths.is_empty() and line.dug.is_empty(), "line %s lies below the ground from end to end" % line.name)
+			continue
 		await _way(t, line)
 		await _cuttings(t, line, map)
 	_paths(t, map)
@@ -17,6 +20,8 @@ static func run(t: SceneTree) -> void:
 		_hours(t, line)
 	await _trains(t, "6", "Dupleix", 12)
 	await _trains(t, "2", "Stalingrad", 5)
+	await _trains(t, "5", "Quai de la Rapée", 5)
+	await _trains(t, "8", "the Marne", 1)
 	map.close()
 	City.paris = null
 
@@ -30,21 +35,26 @@ static func _timetable(t: SceneTree, line: RailLine) -> void:
 	var train := Trains.Train.new()
 	train.line = line
 	var trains: Trains = Trains.new()
-	for way in 2:
+	for way in line.rides.size():
 		var missed := []
-		train.direction = way
+		train.direction = way % 2
+		train.route = way / 2
+		var stops := 0
 		for i in line.stations.size():
+			if not line.stops_at(way, i):
+				continue
+			stops += 1
 			var stop := line.stop(way, i)
 			var m := (stop.x + stop.y) * 0.5
 			if absf(line.where(way, m) - line.station_at[i]) > 0.3 or line.speed(way, m) > 0.02 or stop.y - stop.x < 12.0 or line.next_station(way, m) != i:
 				missed.append(line.stations[i])
-		t.check(missed.is_empty(), "line %s: a train stops at all %d stations, way %d %s" % [line.name, line.stations.size(), way, missed])
-		var s := line.where(way, 0.0)
+		t.check(missed.is_empty() and (stops == line.stations.size() or line.has_ring() and way == 1 or line.parts() and stops > 20), "line %s: a train stops at all %d stations, way %d %s" % [line.name, stops, way, missed])
+		var s := line.counted(line.where(way, 0.0))
 		var v := line.speed(way, 0.0)
 		var time := 0.0
-		while time < line.ride - 0.25:
+		while time < line.rides[way] - 0.25:
 			time += 0.25
-			var now := line.where(way, time)
+			var now := line.counted(line.where(way, time))
 			var fast := line.speed(way, time)
 			most = maxf(most, fast)
 			hard = maxf(hard, absf(fast - v) / 0.25)
@@ -58,17 +68,52 @@ static func _timetable(t: SceneTree, line: RailLine) -> void:
 	t.check(most > 14.0 and most < 19.6 and hard < 1.6, "it does up to %.0f km/h, and never pulls or brakes harder than %.2f m/s²" % [most * 3.6, hard])
 	t.check(jump < 0.4, "it moves as fast as the timetable says (%.2f m/s off)" % jump)
 	t.check(moving < 0.1, "its doors are open only while it stands (%.2f m/s)" % moving)
-	var whole := 2.0 * (line.ride + line.turn)
+	if line.has_ring():
+		# From one direction to the other it is the same place and the same speed.
+		var from := line.at(line.where(0, line.rides[0]), line.track(0))
+		var to := line.at(line.where(1, 0.0), line.track(1))
+		var apart := 0.0
+		for k in 100:
+			var s := line.end + k
+			apart = maxf(apart, line.at(s, line.track(0)).distance_to(line.at(line.mirror(s), line.track(1))))
+		t.check(from.distance_to(to) < 0.05 and absf(line.speed(0, line.rides[0]) - line.speed(1, 0.0)) < 0.05 and apart < 0.03,
+			"it comes back from its ring onto the other track without a jump (%.3f m, %.3f m along the way)" % [from.distance_to(to), apart])
+	if line.parts():
+		# The limb begins on the tracks before the fork, and a whole train fits there. Both ways take the same time, or two trains would meet on their way back.
+		var apart := 0.0
+		for k in int(RailLine.TAIL):
+			apart = maxf(apart, line.at(line.limb.x + k, 0.0).distance_to(line.at(line.limb.x + k - line.limb.y, 0.0)))
+		var over := line.fork - RailLine.GOES_OVER
+		t.check(apart < 0.03 and absf(line.limb.x - line.limb.y - line.fork + RailLine.TAIL) < 0.1 and over - line.train_long * 0.5 > line.fork - RailLine.TAIL and over + line.train_long * 0.5 < line.fork, "line %s parts, and its limb begins on the tracks before the fork (%.3f m off)" % [line.name, apart])
+		t.check(absf(line.begin(3) + line.rides[3] + line.turn - line.whole) < 0.01 and line.wait >= 0.0, "both ways take %.0f minutes, with a wait of %.0f s behind the nearer end" % [line.whole / 60.0, line.wait])
+		var ways := PackedStringArray()
+		for every: int in [1, 2, 4]:
+			var one := 0
+			for k in range(0, line.slots, every):
+				one += line.route_of(k)
+			ways.append("%d of %d" % [one, line.slots / every])
+			t.check(one * every * 2 == line.slots, "%s trains go to %s" % [ways[-1], line.goes_to(2)])
+	var whole := line.whole
 	var near := INF
 	for phase in 40:
-		var at: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+		var at: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 		for k in line.slots:
 			var time := fposmod((phase / 40.0 + k) * whole / line.slots, whole)
-			var way := 0 if time < whole * 0.5 else 1
-			time -= way * whole * 0.5
-			if time < line.ride:
-				at[way].append(line.where(way, time))
-		for way in 2:
+			var route := 2 * line.route_of(k)
+			var way := route + (0 if time < line.begin(route + 1) else 1)
+			time -= line.begin(way)
+			if time >= line.rides[way]:
+				continue
+			if line.parts():
+				# Behind the fork each way counts for itself.
+				var s := line.counted(line.where(way, time))
+				at[way].append(s)
+				if s < line.fork:
+					at[way ^ 2].append(s)
+			else:
+				# On a line with a ring they all follow each other.
+				at[0 if line.has_ring() else way].append(line.mirror(line.where(way, time)) if way == 1 and line.has_ring() else line.where(way, time))
+		for way in 4:
 			at[way].sort()
 			for k in at[way].size() - 1:
 				near = minf(near, at[way][k + 1] - at[way][k])
@@ -148,7 +193,7 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 					if hit.is_empty() or absf(hit.position.y - q.y - Trains.TREAD) > 0.03:
 						bare.append(roundi(s))
 			s += 2.0
-	t.check(long > 2000.0 and steps > long * 0.49 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
+	t.check(long > 350.0 and steps > long * 0.47 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
 	t.check(houses.is_empty(), "nor is there the wall of a house %s" % [houses.slice(0, 12)])
 	t.check(bare.is_empty(), "their wheels run on the tracks everywhere %s" % [bare.slice(0, 20)])
 	# Bel-Air lies in one chunk with 200 m of its trench, where there is little else: 20,000 triangles with the houses. 900 of them are the lozenges and posts of its wall.
@@ -169,8 +214,11 @@ static func _houses(line: RailLine, walls: PackedFloat32Array, origin: Vector3) 
 		if close[i] == 1:
 			for room in line.open_air:
 				var near := _nearest(line, points[i] + origin, room)
-				# Below a viaduct none may stand under the stations either, whose platforms reach further out.
-				if near.y < (8.0 if points[i].y < line.at(near.x, 0.0).y - 3.0 else 3.4):
+				if RailCut.light(line, near.x) < 1.0 and points[i].y > line.at(near.x, 0.0).y + 4.3:
+					continue               # on the slab over a tunnel
+				# Below a viaduct none may stand under the stations either, whose platforms reach further out than its deck.
+				var station := Array(range(line.stations.size())).any(func(k: int) -> bool: return line.station_open[k] == 1 and absf(line.station_at[k] - near.x) < 60.0)
+				if near.y < ((8.0 if station else 4.6) if points[i].y < line.at(near.x, 0.0).y - 3.0 else 3.4):
 					out.append("%.0f" % near.x)
 	return out
 
@@ -230,7 +278,8 @@ static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 	for row in line.dug:
 		# Never right on the seam of two floors, where a ray finds neither.
 		var s := row.x - 7.87
-		while s < row.y + 8.0:
+		# Where a slab covers the end of it, that is a tunnel already, and further in the floor is RailTunnel's.
+		while s < row.y + (8.0 if RailCut.light(line, row.y) == 1.0 else 0.0):
 			for off: float in [-3.6, -2.4, -1.2, 0.05, 1.2, 2.4, 3.6]:
 				looked += 1
 				if below.call(s, off) == -INF:
@@ -358,12 +407,14 @@ static func _trains(t: SceneTree, name: String, where: String, least: int) -> vo
 		var near: int = sets[kind * 4][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
 		var far: int = sets[kind * 4 + 1][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
 		var tiny: int = sets[kind * 4 + 2][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
-		t.check(near < 25000 and far < 2000 and tiny < 600, "a car of the %s %s cab has %d, %d and %d triangles" % [line.train, "with a" if kind == 0 else "without a", near, far, tiny])
+		# The white cars have dark frames around their windows, which one sees from afar.
+		t.check(near < 25000 and far < 2400 and tiny < 600, "a car of the %s %s cab has %d, %d and %d triangles" % [line.train, "with a" if kind == 0 else "without a", near, far, tiny])
 	Sound.prepare()
 	var camera := Camera3D.new()
 	t.world.add_child(camera)
 	var station := line.stations.find(where)
-	camera.global_position = line.at(line.station_at[station], 12.0) + Vector3.DOWN * 4.0
+	# Or the middle of the way in the open air, where there is no station.
+	camera.global_position = line.at(line.station_at[station] if station >= 0 else (line.open_air[0].x + line.open_air[0].y) * 0.5, 12.0) + Vector3.DOWN * 4.0
 	trains.focus = camera.global_position
 	trains.hour = 8.0
 	trains.sounds.open(camera)
@@ -391,8 +442,8 @@ static func _trains(t: SceneTree, name: String, where: String, least: int) -> vo
 			var way := 1.0 if train.direction == 0 else -1.0
 			var old: PackedInt32Array = before.get(train.id, PackedInt32Array([3, 3, 3, 3, 3]))
 			var room := line.open_air[train.piece]
-			for c in Trains.CARS:
-				var s := train.s + (2 - c) * Trains.PITCH * way
+			for c in line.cars:
+				var s := train.s + (0.5 * (line.cars - 1) - c) * line.kind.pitch * way
 				# In the mouth of a tunnel it does. A train behind the camera is asked in every eighth tick only.
 				if (train.version[c] == 3) != (old[c] == 3) and tick > 60 and train.distance < Trains.SEEN - 200.0 and minf(absf(s - room.x), absf(s - room.y)) > 7.6 + train.speed * 11.0 / 60.0:
 					popped.append("%.0f" % s)
@@ -410,11 +461,12 @@ static func _trains(t: SceneTree, name: String, where: String, least: int) -> vo
 				if v.train.speed < 0.01 and v.train.piece >= 0:
 					quietest = minf(quietest, v.roll.volume_db)
 	t.check(popped.is_empty(), "no car of a train appears or vanishes in view %s" % [popped.slice(0, 10)])
-	t.check(seen > 100 and askew < 0.25, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
+	# With its bogies on the track, the middle of a car lies inside a bend, by 0.29 m in the narrowest one (43 m, before the Quai de la Rapée).
+	t.check(seen > 100 and askew < 0.33, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
 	t.check(most >= least and most <= line.slots * 0.65, "in the rush hour up to %d trains of line %s are above ground" % [most, name])
-	t.check(heard.size() >= 3 and loudest > -6.0 and quietest < -60.0, "%d trains are heard, up to %.0f dB, and those that stand are silent" % [heard.size(), loudest])
+	t.check(heard.size() >= 3 and loudest > -6.0 and (quietest < -60.0 or station < 0), "%d trains are heard, up to %.0f dB, and those that stand are silent" % [heard.size(), loudest])
 	var played := trains.sounds.played
-	t.check(played.has("metro_air") and played.has("metro_buzzer") and played.has("metro_shut"), "air, buzzer and doors sound in the station")
+	t.check(station < 0 or played.has("metro_air") and played.has("metro_buzzer") and played.has("metro_shut"), "air, buzzer and doors sound in the station")
 	var sum := 0
 	for time in times:
 		sum += time

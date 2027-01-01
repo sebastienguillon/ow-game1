@@ -143,7 +143,7 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 	v.shade = move_toward(v.shade, float(v.blocked), delta * 2.0)
 	var ahead := 1.0 if train.direction == 0 else -1.0
 	var speed := train.speed
-	var effort := absf(line.speed(train.direction, train.t + 0.4) - line.speed(train.direction, train.t - 0.4)) / 0.8
+	var effort := absf(line.speed(train.ride, train.t + 0.4) - line.speed(train.ride, train.t - 0.4)) / 0.8
 	var common := linear_to_db(v.level) + BEHIND * v.shade + INSIDE * absf(s - out) + 10.0 * log(clampf(d, REACH, LINE) / REACH) / log(10.0)
 	if train == ridden:
 		common += ABOARD + LOUDER * dark
@@ -162,9 +162,9 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 func _stand(v: Voice, at: Vector3) -> void:
 	var train := v.train
 	var t := train.t
-	var station := train.line.next_station(train.direction, t)
+	var station := train.line.next_station(train.ride, t)
 	if station >= 0 and absf(t - v.was) < 2.0:
-		var stop := train.line.stop(train.direction, station)
+		var stop := train.line.stop(train.ride, station)
 		var closes := stop.y - Trains.CLOSES
 		if v.was < stop.x + AIR and t >= stop.x + AIR:
 			_single(v, at, "metro_air")

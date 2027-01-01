@@ -6898,3 +6898,1258 @@
 0	Villa de la Dame Blanche
 0	Villa des Chênes
 0	Villa des Peupliers
+0	Allée Albert Camus
+0	Allée Arsène Georges
+0	Allée Aubert
+0	Allée Augustin de Luzy
+0	Allée Bad Godesberg
+0	Allée Charles Deloncle
+0	Allée De Champagne
+0	Allée Des Vosges
+0	Allée El Ouafi Boughera
+0	Allée Emile Pouget
+0	Allée Eugénie Cotton
+0	Allée Gambrinus
+0	Allée Georges Hassoux
+0	Allée Henri Barbusse
+0	Allée Henri Dunant
+0	Allée Henri Matisse
+0	Allée Henri Sellier
+0	Allée Jacques Bainville
+0	Allée Jacques Tati
+0	Allée Jacques-Henri Lartigue
+0	Allée Jean-Baptiste Dumas
+0	Allée Josephine Baker
+0	Allée Jules Ferry
+0	Allée Leonard Marie Lemayre
+0	Allée Louis Blanc
+0	Allée Louis Bonnier
+0	Allée Louis Chevrolet
+0	Allée Louis Jouvet
+0	Allée Louis-Nicolas-Mabille
+0	Allée Maillasson
+0	Allée Marcellin Berthelot
+0	Allée Maximilien Luce
+0	Allée Mozart
+0	Allée Pierrette Anguera-Gargallo
+0	Allée Pompadour
+0	Allée Raymond Nègre
+0	Allée Sainte-Eudoxie
+0	Allée Sainte-Lucie
+0	Allée Santos Dumont
+0	Allée Victor Baltard
+0	Allée d'Issy
+0	Allée de Billancourt
+0	Allée de Fleury
+0	Allée de Flore
+0	Allée de l'Hôtel de Ville
+0	Allée de l'Ile
+0	Allée de la Belle Feuille
+0	Allée de la Brasserie
+0	Allée de la Péniche
+0	Allée de la Treille
+0	Allée de la Villa Antony
+0	Allée des 4 Chemins
+0	Allée des Acacias
+0	Allée des Bateaux Lavoirs
+0	Allée des Bergeronnettes
+0	Allée des Bochoux
+0	Allée des Cailles
+0	Allée des Canotiers
+0	Allée des Chartreux
+0	Allée des Coteaux
+0	Allée des Dominicaines
+0	Allée des Erables
+0	Allée des Grands Champs
+0	Allée des Guinguettes
+0	Allée des Jonquilles
+0	Allée des Lavandières
+0	Allée des Lilas
+0	Allée des Mimosas
+0	Allée des Mouettes
+0	Allée des Moulineaux
+0	Allée des Myosotis
+0	Allée des Noisetiers
+0	Allée des Pinsons
+0	Allée des Ponts
+0	Allée des Primevères
+0	Allée des Pêchers
+0	Allée des Rives de Bagatelle
+0	Allée des Roses
+0	Allée des Sycomores
+0	Allée des Tilliers
+0	Allée des Violettes
+0	Allée du 8 Mai 1945
+0	Allée du Capitaine Henry
+0	Allée du Clos
+0	Allée du Clos Mollet
+0	Allée du Docteur Calmette
+0	Allée du Docteur Schweitzer
+0	Allée du Forum
+0	Allée du Hameau Normand
+0	Allée du Mail
+0	Allée du Marche
+0	Allée du Pont Olin
+0	Allée du Pré Maistre Gilles
+0	Allée du Theatre
+0	Allée du Viaduc
+0	Avenue Albert Gleizes
+0	Avenue Alfred Belmontet
+0	Avenue Andre Chevrillon
+0	Avenue André Morizet
+0	Avenue André Prothin
+0	Avenue Antoine-Quinson
+0	Avenue Arago
+0	Avenue Aubert
+0	Avenue Auguste Rodin
+0	Avenue Beauséjour
+0	Avenue Beranger
+0	Avenue Berlioz
+0	Avenue Bernard Palissy
+0	Avenue Bizet
+0	Avenue Brimborion
+0	Avenue Charles V
+0	Avenue Clodoald
+0	Avenue Colbert
+0	Avenue Coursault
+0	Avenue Courtin
+0	Avenue D'Alsace
+0	Avenue Dagoty
+0	Avenue Danton
+0	Avenue De Château Du Loir
+0	Avenue De La Division Leclerc
+0	Avenue De La République
+0	Avenue Desfeux
+0	Avenue Du Parc
+0	Avenue Duval le Camus
+0	Avenue Duvelleroy
+0	Avenue Emile Zola
+0	Avenue Ernest Renan
+0	Avenue Eugenie
+0	Avenue Ferdinand Buisson
+0	Avenue Félix Faure
+0	Avenue Georges-Clémenceau
+0	Avenue Gilles
+0	Avenue Gounod
+0	Avenue Gutenberg
+0	Avenue Guy Môquet
+0	Avenue Henri IV
+0	Avenue Jamin
+0	Avenue Jean Monnet
+0	Avenue Jean Moulin
+0	Avenue Jean d'Estienne d'Orves
+0	Avenue Jeanne d'Arc
+0	Avenue Joseph Jougla
+0	Avenue Joyeuse
+0	Avenue Justin Godart
+0	Avenue Lamartine
+0	Avenue Le Corbeiller
+0	Avenue Louis Dumont
+0	Avenue Mahieu
+0	Avenue Marceau
+0	Avenue Molette
+0	Avenue Naast
+0	Avenue Oudinot
+0	Avenue Parmentier
+0	Avenue Paul Bert
+0	Avenue Paul Doumer
+0	Avenue Paul Langevin
+0	Avenue Paul Signac
+0	Avenue Paul-Déroulède
+0	Avenue Pierre Allaire
+0	Avenue Pierre Lefaucheux
+0	Avenue Rabelais
+0	Avenue Racine
+0	Avenue Ratel
+0	Avenue Romand
+0	Avenue Sisley
+0	Avenue Suzanne
+0	Avenue Vergnon
+0	Avenue Walwein
+0	Avenue Watteau
+0	Avenue d'Alger
+0	Avenue de Calais
+0	Avenue de Condé
+0	Avenue de Diane
+0	Avenue de Nantes
+0	Avenue de Neptune
+0	Avenue de Palissy
+0	Avenue de Stalingrad
+0	Avenue de Suresnes
+0	Avenue de Vorges
+0	Avenue de l'Aqueduc
+0	Avenue de l'Etoile
+0	Avenue de la Cristallerie
+0	Avenue de la Division Leclerc
+0	Avenue de la Fontaine du Tertre
+0	Avenue de la Mésange
+0	Avenue de la Plage
+0	Avenue de la Pommeraie
+0	Avenue de la Resistance
+0	Avenue de la Résistance
+0	Avenue de la Villa Antony
+0	Avenue des Bas Rogers
+0	Avenue des Bergères
+0	Avenue des Fougères
+0	Avenue des Mimosas
+0	Avenue des Murs du Parc
+0	Avenue des Pâtures
+0	Avenue des Tilleuls
+0	Avenue des Vignes
+0	Avenue du Bas Meudon
+0	Avenue du Colonel Fabien
+0	Avenue du Colonel Hubert Delestrée
+0	Avenue du Général Galliéni
+0	Avenue du Marechal de Lattre de Tassigny
+0	Avenue du Maréchal Joffre
+0	Avenue du Maréchal Juin
+0	Avenue du Onze Novembre 1918
+0	Avenue du Palais
+0	Avenue du Pdt J Fitzgerald Kennedy
+0	Avenue du Plateau
+0	Avenue du President Salvador Allende
+0	Avenue du Président Kennedy
+0	Bd Paul Vaillant Couturier
+0	Boulevard André Bassée
+0	Boulevard Circulaire
+0	Boulevard De Neuilly
+0	Boulevard Edouard Branly
+0	Boulevard Galliéni
+0	Boulevard Gen Leclerc de Hauteclocqu
+0	Boulevard Henri Ruel
+0	Boulevard Jeanne d'Arc
+0	Boulevard Jules Peltier
+0	Boulevard Maurice Berteaux
+0	Boulevard Rouget de Lisle
+0	Boulevard Senard
+0	Boulevard Théophile Sueur
+0	Boulevard Washington
+0	Boulevard de Chanzy
+0	Boulevard de Polangis
+0	Boulevard de Strasbourg
+0	Boulevard de Verdun
+0	Boulevard de l'Europe
+0	Boulevard de la Libération
+0	Boulevard de la Marne
+0	Boulevard de la République
+0	Boulevard des 2 Communes
+0	Boulevard des Alliés
+0	Boulevard des Deux Communes
+0	Boulevard des Iles
+0	Boulevard du Maréchal Leclerc
+0	Boulevard du Maréchal de Lattre de Tassigny
+0	Chemin Scribe
+0	Chemin de Bretagne
+0	Chemin de Saint-Cloud
+0	Chemin des Bourdines
+0	Chemin des Hocquettes
+0	Chemin des Lacets
+0	Chemin des Montquartiers
+0	Chemin des Sources
+0	Chemin du Halage
+0	Cité Eugene Chevreau
+0	Cité du Fiac
+0	Cours Béranger
+0	Cours Madeleine
+0	Cours Michelet
+0	Cours Saint-Vincent
+0	Cours des Longs Prés
+0	Cours du Marechal Leclerc
+0	Domaine de Château Gaillard
+0	Domaine des Hocquettes
+0	Esplanade Du Général De Gaulle
+0	Esplanade Jacques Chirac
+0	Esplanade Louis Bayeurte
+0	Esplanade Raoul Follereau
+0	Esplanade du Général de Gaulle
+0	Fort de Romainville
+0	Galerie Des Damiers
+0	Grand Place
+0	Grande Rue
+0	Grande Rue Charles de Gaulle
+0	Ile de Beauté
+0	Impasse Adam
+0	Impasse Alexandre Guilmant
+0	Impasse Barbes
+0	Impasse Bellevue
+0	Impasse Carrel
+0	Impasse Desmarets
+0	Impasse Fiocre
+0	Impasse Fleurus
+0	Impasse Fourquemain
+0	Impasse Gobetue
+0	Impasse Jules Rousseau
+0	Impasse Junot
+0	Impasse Malaquais
+0	Impasse Rue Estienne d'Orves 149
+0	Impasse Therese
+0	Impasse de Saint-Cloud
+0	Impasse de l'Église
+0	Impasse de la Fosse Pinson
+0	Impasse des 4 Ruelles
+0	Impasse des Bourets
+0	Impasse des Chantereines
+0	Impasse des Cherchevets
+0	Impasse des Oseraies
+0	Impasse des Petits Clos
+0	Impasse des Savarts
+0	Impasse des Trontais
+0	Impasse du Clos des Seigneurs
+0	Impasse du Four
+0	Impasse du Sud
+0	Impasse du Val d'Osne
+0	Jardins Boieldieu
+0	Le Parvis
+0	Mail Alfred Boucher
+0	Mail de l'Ancien Canal
+0	Nouvelle Cite de Tillemont
+0	Passage Aquitaine
+0	Passage Belle Feuille
+0	Passage Belmontet
+0	Passage De Seine
+0	Passage Franklin
+0	Passage Hanet
+0	Passage Jean Nennig
+0	Passage Johannot
+0	Passage Legrand
+0	Passage Louis Thuillier
+0	Passage Pierre Loti
+0	Passage Pierre Weber
+0	Passage Saint-Denis
+0	Passage Voltaire
+0	Passage de Châteaudun
+0	Passage de l'Arche
+0	Passage de la Glaisiere
+0	Passage de la Pommeraie
+0	Passage des Guilands
+0	Passage des Nymphéas
+0	Passage des Petits Clos
+0	Passage du Colonel Arnould
+0	Passage du Gazometre
+0	Passage du Marivel
+0	Passage du Val d'Or
+0	Passage du Vieux Pont de Sèvres
+0	Passage les Enfants du Paradis
+0	Passage Émile Boutrais
+0	Passerelle De L'Aigle
+0	Place Abel Gance
+0	Place Bernard Palissy
+0	Place Bérault
+0	Place Carnot
+0	Place Carpeaux
+0	Place Chabanne
+0	Place Charras
+0	Place Corneille
+0	Place De L'Iris
+0	Place De La Défense
+0	Place De Saverne
+0	Place De Seine
+0	Place Denfert-Rochereau
+0	Place Des 3 Frères Enghels
+0	Place Des Corolles
+0	Place Des Dominos
+0	Place Des Pléiades
+0	Place Des Reflets
+0	Place Des Saisons
+0	Place Des Vosges
+0	Place Diderot
+0	Place Edgard Fournier
+0	Place Georges Clemenceau
+0	Place Haute
+0	Place Henri Régnault
+0	Place Hérold
+0	Place Jean Millier
+0	Place Jean-Spire-Lemaître
+0	Place Jules Guesde
+0	Place Marc Sangnier
+0	Place Marcel Legras
+0	Place Marcel Pagnol
+0	Place Marcel Sembat
+0	Place Michelet
+0	Place Montgolfier
+0	Place Moreau David
+0	Place Mozart
+0	Place Paul Verlaine
+0	Place Pierre Sémard
+0	Place Racine
+0	Place Santos-Dumont
+0	Place Solférino
+0	Place Tony de Graaf
+0	Place Victor Hugo
+0	Place d'Armes
+0	Place de Bir Hakeim
+0	Place de Silly
+0	Place de l'Ecluse
+0	Place de la Défense
+0	Place de la Manufacture Nationale
+0	Place de la Pyramide
+0	Place de la Republique
+0	Place de la Résistance
+0	Place des Ailes
+0	Place des Cerisiers
+0	Place des Degrés
+0	Place des Ecoles
+0	Place des Etoiles
+0	Place des Larris
+0	Place des Myosotis
+0	Place du Dôme
+0	Place du Général de Gaulle
+0	Place du Marivel
+0	Place du Maréchal-Lyautey
+0	Place du Moustier
+0	Place du Pont de Billancourt
+0	Place du Puits d'Amour
+0	Place du Ratrait
+0	Place du Sud
+0	Place du pas de Saint Cloud
+0	Promenade Robinson
+0	Promenade Saint-Leufroy
+0	Promenade Saint-Nicolas
+0	Promenade de Polangis
+0	Promenade de l'Abbaye
+0	Promenade du Canal
+0	Quai Alphonse Le Gallo
+0	Quai Beaubourg
+0	Quai Bir-Hakeim
+0	Quai Gabriel Péri
+0	Quai Pierre Brossolette
+0	Quai d'Anjou
+0	Quai de Béthune
+0	Quai de Dion Bouton
+0	Quai de Polangis
+0	Quai de Stalingrad
+0	Quai de la Marne
+0	Quai du Barrage
+0	Quai du Maréchal Juin
+0	Quai du President Carnot
+0	Residence du Carre Vert
+0	Rond-Point André Malraux
+0	Rond-Point Rhin et Danube
+0	Rond-Point Romand
+0	Rond-Point du Pont de Sèvres
+0	Rond-point Saint-james
+0	Route de Vaugirard
+0	Route de la Demi-lune
+0	Route des Fusillés de la Résistance 1940-1944
+0	Route des Gardes
+0	Rue Adam Ledoux
+0	Rue Adolphe-Alphand
+0	Rue Adrien Lejeune
+0	Rue Adrienne Maire
+0	Rue Agathe
+0	Rue Albert 1er
+0	Rue Albert Giry
+0	Rue Albert Laurenson
+0	Rue Albert Simonin
+0	Rue Albert Thomas
+0	Rue Alexandre Bertereau
+0	Rue Alexandre Darracq
+0	Rue Alexandre Dumas
+0	Rue Alexandre Guilmant
+0	Rue Alexandre de la Faluère
+0	Rue Alexis Lepere
+0	Rue Alexis Pesnon
+0	Rue Alfred Laurant
+0	Rue Alphonse Moguez
+0	Rue Ambroise Croizat
+0	Rue Anatole Hébert
+0	Rue André Laurent
+0	Rue André Leclerc
+0	Rue André Malraux
+0	Rue André Tessier
+0	Rue Angélique-Defrance
+0	Rue Anna
+0	Rue Anna Jacquin
+0	Rue Anne Amieux
+0	Rue Anne Frank
+0	Rue Antoine Courbarien
+0	Rue Ariste Hémard
+0	Rue Arsène Chéreau
+0	Rue Aude
+0	Rue Auguste Beau
+0	Rue Auguste Blanche
+0	Rue Auguste Perret
+0	Rue Babeuf
+0	Rue Bain
+0	Rue Balzac
+0	Rue Bapaume
+0	Rue Barbes
+0	Rue Barbés
+0	Rue Bartholdi
+0	Rue Barthélémy Danjou
+0	Rue Basse de la Terrasse
+0	Rue Beaubourg
+0	Rue Beaumarchais
+0	Rue Beauséjour
+0	Rue Bellini
+0	Rue Bernard Palissy
+0	Rue Bernier
+0	Rue Blondeau
+0	Rue Bonouvrier
+0	Rue Bory d'Arnex
+0	Rue Boschot
+0	Rue Bourgeoise
+0	Rue Bouvard
+0	Rue Brancas
+0	Rue Buffon
+0	Rue Cacheux
+0	Rue Camelinat
+0	Rue Canrobert
+0	Rue Carle Hébert
+0	Rue Cartault
+0	Rue Casimir Pinel
+0	Rue Castel
+0	Rue Castéja
+0	Rue Chante-coq
+0	Rue Charles Bassée
+0	Rue Charles Bernard Metman
+0	Rue Charles Chenu
+0	Rue Charles Delescluze
+0	Rue Charles Infroit
+0	Rue Charles Lauer
+0	Rue Charles Lorilleux
+0	Rue Charles Pathé
+0	Rue Charles Péguy
+0	Rue Charles Silvestri
+0	Rue Chevrette
+0	Rue Clarin Bonaventure Baixas
+0	Rue Claude Burgod
+0	Rue Clotilde Gaillard
+0	Rue Cluseret
+0	Rue Clément Vienot
+0	Rue Colbert
+0	Rue Coli
+0	Rue Collin
+0	Rue Colmet Lépinay
+0	Rue Couchot
+0	Rue Crébillon
+0	Rue Curie
+0	Rue D'Aboukir
+0	Rue D'Essling
+0	Rue D'Estienne D'Orves
+0	Rue Dailly
+0	Rue Dalayrac
+0	Rue Damiens
+0	Rue Danielle Casanova
+0	Rue Dantan
+0	Rue Darcel
+0	Rue Daumesnil
+0	Rue Daumier
+0	Rue De Belfort
+0	Rue De Bezons
+0	Rue De Bitche
+0	Rue De Colmar
+0	Rue De Colombes
+0	Rue De L'Abreuvoir
+0	Rue De L'Alma
+0	Rue De L'Hôtel De Ville
+0	Rue De La Mutualité
+0	Rue De Strasbourg
+0	Rue De Visien
+0	Rue Degeyter
+0	Rue Delabordére
+0	Rue Delariviere Lefoullon
+0	Rue Delpèche
+0	Rue Denis Couturier
+0	Rue Denise Buisson
+0	Rue Des Boudoux
+0	Rue Des Salles
+0	Rue Desbassayns de Richemont
+0	Rue Desgranges
+0	Rue Desire Charton
+0	Rue Desroys du Roure
+0	Rue Diaz
+0	Rue Didier Daurat
+0	Rue Dohis
+0	Rue Dombasle
+0	Rue Douy Delcupe
+0	Rue Du Capitaine Guynemer
+0	Rue Du Général Audran
+0	Rue Du Président Kruger
+0	Rue Du Sergent Bobillot
+0	Rue Désiré Chevalier
+0	Rue Désiré Préaux
+0	Rue Désiré Richebois
+0	Rue Edouard Detaille
+0	Rue Emile Bataille
+0	Rue Emile Beaufils
+0	Rue Emile Dequen
+0	Rue Emile Duclaux
+0	Rue Emile Dunois
+0	Rue Emile Landrin
+0	Rue Emile Moutier
+0	Rue Epoigny
+0	Rue Ernest Savart
+0	Rue Esnault Pelterie
+0	Rue Etienne Pégon
+0	Rue Eugène Blot
+0	Rue Eugène Caron
+0	Rue Eugène Eichenberger
+0	Rue Eugène Héricourt
+0	Rue Eugène Levasseur
+0	Rue Eugène Loeuil
+0	Rue Eugène Martin
+0	Rue Eugène Sue
+0	Rue Eugéne Voisin
+0	Rue Eugénie Gérard
+0	Rue Fabre d'Églantine
+0	Rue Faie Félix
+0	Rue Fernand Forest
+0	Rue Fernand Léger
+0	Rue Fessart
+0	Rue Feudon
+0	Rue Fizeau
+0	Rue Floreal
+0	Rue Floréal
+0	Rue Fontenelle
+0	Rue Formagne
+0	Rue Francis de Pressensé
+0	Rue Francois Arago
+0	Rue Francois Debergue
+0	Rue François Couperin
+0	Rue François Poil
+0	Rue François Rolland
+0	Rue Frédéric Clavel
+0	Rue Frédéric Passy
+0	Rue Fusee
+0	Rue Fusilles de la Resistance
+0	Rue Félix Faure
+0	Rue Félix Néel
+0	Rue Félix Pyat
+0	Rue Gabriel Philippe
+0	Rue Gabriel Thomas
+0	Rue Gabriel et Charles Voisin
+0	Rue Gardenat Lapostol
+0	Rue Gaston Charle
+0	Rue Gaston Coute
+0	Rue Gaston Latouche
+0	Rue Gaston Lauriau
+0	Rue Gaston Monmousseau
+0	Rue Gay-Lussac
+0	Rue Georges Appay
+0	Rue Georges Gounod
+0	Rue Georges Lamouret
+0	Rue Georges Le Tiec
+0	Rue Georges Legagneux
+0	Rue Georges Mandel
+0	Rue Georges Sorel
+0	Rue Gilbert Clerfayt
+0	Rue Gilbert Ribatto
+0	Rue Giovanni Batista Pirelli
+0	Rue Girardot
+0	Rue Godefroy
+0	Rue Gounod
+0	Rue Grognard
+0	Rue Guillaume Lenoir
+0	Rue Guillemette Faussart
+0	Rue Guizot
+0	Rue Gustave Flourens
+0	Rue Guy Môquet
+0	Rue Guérin Leroux
+0	Rue Gérard Philipe
+0	Rue Gérhard
+0	Rue Hector Malot
+0	Rue Heinrich
+0	Rue Helvetius
+0	Rue Henri Dunant
+0	Rue Henri Regnault
+0	Rue Henri Régnault
+0	Rue Henri Savignac
+0	Rue Henri Schmitt
+0	Rue Henri Vel-durand
+0	Rue Henri Wallon
+0	Rue Heyrault
+0	Rue Hippolyte Pinson
+0	Rue Honore Bertin
+0	Rue Honoré de Balzac
+0	Rue Hubert Charpentier
+0	Rue Huché
+0	Rue Huguette Heitzmann
+0	Rue Hugédé
+0	Rue Hédouin
+0	Rue Hélène Loiret
+0	Rue I et Frederic Joliot Curie
+0	Rue Irenee Lecoq
+0	Rue Jacques Decour
+0	Rue Jean Baptiste Lamarck
+0	Rue Jean Bart
+0	Rue Jean Bouveri
+0	Rue Jean Charcot
+0	Rue Jean Douat
+0	Rue Jean Guy Labarbe
+0	Rue Jean Lolive
+0	Rue Jean Macé
+0	Rue Jean Pierre Timbaud
+0	Rue Jean Viacroze
+0	Rue Jean-Auguste Brun
+0	Rue Jean-Pierre Timbaud
+0	Rue Jeanne
+0	Rue Jeanne Hornet
+0	Rue Jeanne Louise Guérin
+0	Rue Joseph Gaillard
+0	Rue Jules Gérard
+0	Rue Jules Henripre
+0	Rue Jules Jaslin
+0	Rue Jules Lepetit
+0	Rue Jules Massenet
+0	Rue Jules Simon
+0	Rue Julian Grimau
+0	Rue Karl Marx
+0	Rue Kilford
+0	Rue Kleber
+0	Rue La Fontaine
+0	Rue Lazare Hoche
+0	Rue Le Brix
+0	Rue Le Corbusier
+0	Rue Lebour
+0	Rue Lemoine
+0	Rue Lenain de Tillemont
+0	Rue Leon Loiseau
+0	Rue Leontine Preaux
+0	Rue Leroyer
+0	Rue Lesage
+0	Rue Liot
+0	Rue Louis Blériot
+0	Rue Louis Heurtel
+0	Rue Louis Pasteur
+0	Rue Louis Pouey
+0	Rue Louis-Xavier de Ricard
+0	Rue Lucien Sampaix
+0	Rue Lucien Voilin
+0	Rue Léon Renault
+0	Rue Madame Jules Favre
+0	Rue Mahias
+0	Rue Mainguet
+0	Rue Mallier
+0	Rue Malot
+0	Rue Manessier
+0	Rue Manissier
+0	Rue Marcel Allégot
+0	Rue Marcel Bontemps
+0	Rue Marcel Carne
+0	Rue Marcel Largilliere
+0	Rue Marcel Loyau
+0	Rue Marcel Miquel
+0	Rue Marcel Monge
+0	Rue Marcel et Jacques Gaucher
+0	Rue Marguerite
+0	Rue Marius Franay
+0	Rue Marius Jacotot
+0	Rue Mars et Roty
+0	Rue Massenet
+0	Rue Mauconseil
+0	Rue Maurice Barthélémy
+0	Rue Maurice Delafosse
+0	Rue Maurice Payret Dortail
+0	Rue Maître Jacques
+0	Rue Merlet
+0	Rue Merlin de Thionville
+0	Rue Moise Blois
+0	Rue Moliere
+0	Rue Mollien
+0	Rue Monmory
+0	Rue Montaigne
+0	Rue Moreau Vauthier
+0	Rue Moret
+0	Rue Mot
+0	Rue Mériel
+0	Rue Nationale
+0	Rue Naville
+0	Rue Navoiseau
+0	Rue Neuve Saint-Germain
+0	Rue Nicolas Faltot
+0	Rue Normandie Niemen
+0	Rue Notre-Dame
+0	Rue Nungesser
+0	Rue Nélaton
+0	Rue Oradour sur Glane
+0	Rue Pagès
+0	Rue Paul Adolphe Souriau
+0	Rue Paul Constans
+0	Rue Paul Doumer
+0	Rue Paul Ducellier
+0	Rue Paul Lafargue
+0	Rue Paul-Napoléon Roinard
+0	Rue Pauline
+0	Rue Peltier
+0	Rue Pepin
+0	Rue Petibon
+0	Rue Pierre Arnoux
+0	Rue Pierre Demont
+0	Rue Pierre Dulac
+0	Rue Pierre Dupont
+0	Rue Pierre Lhomme
+0	Rue Pierre Mendès France
+0	Rue Pierre Poli
+0	Rue Pierre Semard
+0	Rue Pierre de Montreuil
+0	Rue Pitois
+0	Rue Poulin
+0	Rue Poussin
+0	Rue Rapatel
+0	Rue Raymond Lefèbvre
+0	Rue Reinhardt
+0	Rue Renard
+0	Rue Renon
+0	Rue Rieux
+0	Rue Robard
+0	Rue Robert Julien Lanen
+0	Rue Robert Legros
+0	Rue Rochebrune
+0	Rue Roque de Fillol
+0	Rue Rosa Luxemburg
+0	Rue Rosenberg
+0	Rue Roublot
+0	Rue Rouget De Lisle
+0	Rue Rousselle
+0	Rue Royale
+0	Rue Saigne
+0	Rue Saint - Germain
+0	Rue Saint Antoine
+0	Rue Saint Simon
+0	Rue Saint-Denis
+0	Rue Saint-Germain
+0	Rue Saint-Louis
+0	Rue Saint-Vincent
+0	Rue Salomon Reinach
+0	Rue Salomon de Rothschild
+0	Rue Saulnier
+0	Rue Saulpic
+0	Rue Segoffin
+0	Rue Segond
+0	Rue Seyvert
+0	Rue Squéville
+0	Rue Suzanne Buisson
+0	Rue Sébastopol
+0	Rue Thiers
+0	Rue Théophile Gautier
+0	Rue Thérèse
+0	Rue Tisserant
+0	Rue Tony Garnier
+0	Rue Transversale
+0	Rue Traversière
+0	Rue Troyon
+0	Rue Turpin
+0	Rue Ulysse Benne
+0	Rue Vassou
+0	Rue Vauban
+0	Rue Vauguyon
+0	Rue Vauthier
+0	Rue Vautier
+0	Rue Victor
+0	Rue Victor Beausse
+0	Rue Victor Daix
+0	Rue Victor Griffuelhes
+0	Rue Victor Lespagne
+0	Rue Victor Mercier
+0	Rue Victor Mussault
+0	Rue Villebois Mareuil
+0	Rue Viselets
+0	Rue Védrines
+0	Rue Windsor
+0	Rue Worth
+0	Rue Youri Gagarine
+0	Rue Yves Kermen
+0	Rue Yvonne
+0	Rue d'Aguesseau
+0	Rue d'Aix
+0	Rue d'Alger
+0	Rue d'Avignon
+0	Rue d'Holbach
+0	Rue de Bapaume
+0	Rue de Benfleet
+0	Rue de Billancourt
+0	Rue de Brazza
+0	Rue de Béarn
+0	Rue de Champ Chardon
+0	Rue de Champagne
+0	Rue de Clamart
+0	Rue de Colmar
+0	Rue de Condé-sur-Noireau
+0	Rue de Fontenay
+0	Rue de Gascogne
+0	Rue de Jemmapes
+0	Rue de Joinville
+0	Rue de Koufra
+0	Rue de Longpont
+0	Rue de Meudon
+0	Rue de Montmorency
+0	Rue de Nancy
+0	Rue de Nogent
+0	Rue de Perpignan
+0	Rue de Rosny
+0	Rue de Rouen
+0	Rue de Saint-Cloud
+0	Rue de Saint-Quentin
+0	Rue de Seine
+0	Rue de Silly
+0	Rue de Solferino
+0	Rue de Strasbourg
+0	Rue de Suresnes
+0	Rue de Sèvres
+0	Rue de Trucy
+0	Rue de Vaugirard
+0	Rue de Vincennes
+0	Rue de Vitry
+0	Rue de l'Abbaye
+0	Rue de l'Abbe Maurice Guibert
+0	Rue de l'Amiral Léon Martin
+0	Rue de l'Amiral Willaumez
+0	Rue de l'Appel du 18 Juin
+0	Rue de l'Aqueduc
+0	Rue de l'Arsenal
+0	Rue de l'Audience
+0	Rue de l'Elysée
+0	Rue de l'Ermitage
+0	Rue de l'Hospice
+0	Rue de l'Industrie
+0	Rue de l'Oasis
+0	Rue de l'Ouest
+0	Rue de l'Yser
+0	Rue de l'Épine
+0	Rue de l'Épine prolongée
+0	Rue de la Beaune
+0	Rue de la Belgique
+0	Rue de la Belle Feuille
+0	Rue de la Belle Image
+0	Rue de la Bienfaisance
+0	Rue de la Borne Sud
+0	Rue de la Butte Brachet
+0	Rue de la Concorde
+0	Rue de la Croix de l'Epinette
+0	Rue de la Faiencerie
+0	Rue de la Fidélité
+0	Rue de la Fonderie
+0	Rue de la Fontaine des Hanots
+0	Rue de la Fosse Pinson
+0	Rue de la Fédération
+0	Rue de la Gauchère
+0	Rue de la Jarry
+0	Rue de la Liberation
+0	Rue de la Liberte
+0	Rue de la Libre Pensee
+0	Rue de la Mare a l'Ane
+0	Rue de la Marseillaise
+0	Rue de la Matène
+0	Rue de la Noue
+0	Rue de la Nouvelle France
+0	Rue de la Passerelle
+0	Rue de la Pastorale d'Issy
+0	Rue de la Patte d'Oie
+0	Rue de la Petite Fontaine
+0	Rue de la Planche
+0	Rue de la Pointe
+0	Rue de la Procession
+0	Rue de la Proletarienne
+0	Rue de la Pyramide
+0	Rue de la Renardière
+0	Rue de la Résistance
+0	Rue de la Réunion
+0	Rue de la Santé
+0	Rue de la Saussière
+0	Rue de la Terrasse
+0	Rue de la Traverse
+0	Rue de la Verrerie
+0	Rue des 2 Communes
+0	Rue des 3 Territoires
+0	Rue des 3 territoires
+0	Rue des 4 Ruelles
+0	Rue des Abondances
+0	Rue des Angles
+0	Rue des Bartoux
+0	Rue des Bas Rogers
+0	Rue des Beaumonts
+0	Rue des Belles Vues
+0	Rue des Blanchisseurs
+0	Rue des Bochoux
+0	Rue des Bons Plants
+0	Rue des Bourets
+0	Rue des Bourguignons
+0	Rue des Buttes
+0	Rue des Caillots
+0	Rue des Chaillots
+0	Rue des Chantereines
+0	Rue des Chapons
+0	Rue des Charmes
+0	Rue des Cherchevets
+0	Rue des Chèvremonts
+0	Rue des Chênes
+0	Rue des Clos Francais
+0	Rue des Cottages
+0	Rue des Coutances
+0	Rue des Couvaloux
+0	Rue des Deux-Communes
+0	Rue des Ecoles
+0	Rue des Emeris
+0	Rue des Epernons
+0	Rue des Fontaines
+0	Rue des Fossillons
+0	Rue des Fossés Saint-Denis
+0	Rue des Fédérés
+0	Rue des Gate Ceps
+0	Rue des Gradins
+0	Rue des Grands Pechers
+0	Rue des Groseilliers
+0	Rue des Guilands
+0	Rue des Hanots
+0	Rue des Hayeps
+0	Rue des Jardins Dufour
+0	Rue des Jardins Saint Georges
+0	Rue des Lilas
+0	Rue des Longs Prés
+0	Rue des Longs Quartiers
+0	Rue des Lumières
+0	Rue des Marais
+0	Rue des Margottes
+0	Rue des Menus
+0	Rue des Messiers
+0	Rue des Meuniers
+0	Rue des Michets Petray
+0	Rue des Milons
+0	Rue des Mocards
+0	Rue des Montalets
+0	Rue des Monts
+0	Rue des Moulineaux
+0	Rue des Moulins
+0	Rue des Naclières
+0	Rue des Nefliers
+0	Rue des Nouvelles
+0	Rue des Noyers
+0	Rue des Oseraies
+0	Rue des Papillons
+0	Rue des Parigots
+0	Rue des Paréchaux
+0	Rue des Pavillons
+0	Rue des Petits Pêchers
+0	Rue des Plaideurs
+0	Rue des Platrières
+0	Rue des Prés-Lorets
+0	Rue des Puits
+0	Rue des Quatre Cheminées
+0	Rue des Quatre Ruelles
+0	Rue des Raguidelles
+0	Rue des Ravins
+0	Rue des Ricochets
+0	Rue des Rieux
+0	Rue des Rigondes
+0	Rue des Rosettes
+0	Rue des Roulettes
+0	Rue des Sablons
+0	Rue des Sabotiers
+0	Rue des Sorins
+0	Rue des Sorrières
+0	Rue des Soucis
+0	Rue des Soupirs
+0	Rue des Terres Blanches
+0	Rue des Terres Saint-Victor
+0	Rue des Tilleuls
+0	Rue des Tournelles
+0	Rue des Tourneroches
+0	Rue des Trois Territoires
+0	Rue des Trois-Territoires
+0	Rue des Velettes
+0	Rue des Victoires
+0	Rue des Vignes
+0	Rue des Viris
+0	Rue du 18 Août
+0	Rue du 18 Juin 1940
+0	Rue du 25 Août 1944
+0	Rue du 6 Juin 1944
+0	Rue du Berceau
+0	Rue du Berger
+0	Rue du Calvaire
+0	Rue du Capitaine Dreyfus
+0	Rue du Capitaine Guynemer
+0	Rue du Centenaire
+0	Rue du Cheval Rû
+0	Rue du Clos Girard
+0	Rue du Clos Munier
+0	Rue du Clos d'Orléans
+0	Rue du Clos des Ermites
+0	Rue du Colonel Delorme
+0	Rue du Colonel Raynal
+0	Rue du Commandant Jean Duhail
+0	Rue du Commandant Marchand
+0	Rue du Commandant Mowat
+0	Rue du Commandant Rivière
+0	Rue du Demi Cercle
+0	Rue du Docteur Arnaudet
+0	Rue du Docteur Calmette
+0	Rue du Docteur Desfossez
+0	Rue du Docteur Lebel
+0	Rue du Docteur Lombard
+0	Rue du Docteur Magnan
+0	Rue du Docteur Nicoli
+0	Rue du Docteur Roger Brandon
+0	Rue du Docteur Roux
+0	Rue du Docteur Vuillième
+0	Rue du Dôme
+0	Rue du Fief
+0	Rue du Fond des Angles
+0	Rue du Four
+0	Rue du Fécheray
+0	Rue du General de Negrier
+0	Rue du Général Antranik
+0	Rue du Général Delanne
+0	Rue du Général Faidherbe
+0	Rue du Général Lanrezac
+0	Rue du Hameau
+0	Rue du Hameau Fleuri
+0	Rue du Jardin Ecole
+0	Rue du Levant
+0	Rue du Lieutenant Heitz
+0	Rue du Lieutenant Quennehen
+0	Rue du Lieutenant Raoul Batany
+0	Rue du Lieutenant Vaisseau d'Estienne d'Orves
+0	Rue du Marais
+0	Rue du Marché
+0	Rue du Martin-Pêcheur
+0	Rue du Maréchal Juin
+0	Rue du Maréchal Köenig
+0	Rue du Maréchal de Lattre de Tassigny
+0	Rue du Mont Valérien
+0	Rue du Moulin a Vent
+0	Rue du Parchamp
+0	Rue du Passeleu
+0	Rue du Pavillon
+0	Rue du Petit Beaubourg
+0	Rue du Plateau
+0	Rue du Point du Jour
+0	Rue du Ponceau
+0	Rue du Port
+0	Rue du Port aux Vins
+0	Rue du Père Natter
+0	Rue du Ratrait
+0	Rue du Ruisseau
+0	Rue du Sentier du Moulin
+0	Rue du Sergent Bobillot
+0	Rue du Sergent Godefroy
+0	Rue du Solitaire
+0	Rue du Tertre
+0	Rue du Tir
+0	Rue du Val
+0	Rue du Val d'Or
+0	Rue du Vert Bois
+0	Rue du Viaduc
+0	Rue du Vieux Pont de Sèvres
+0	Rue du Vieux Port
+0	Rue Édouard Maury
+0	Rue Édouard Nieuport
+0	Rue Émile Boutrais
+0	Rue Émile Duclaux
+0	Rue Émile Roux
+0	Rue Émilien Colin
+0	Rue Étienne Dolet
+0	Ruelle du Bois
+0	Résidence Moissan
+0	Résidence des Fontaines
+0	Résidence des Rosiers
+0	Sente Giraud
+0	Sente de l'Aigle
+0	Sente de la Ferme
+0	Sente de la Pyramide
+0	Sentier Latéral
+0	Sentier Tortueux
+0	Sentier de la Borne Nord
+0	Sentier de la Pointe
+0	Sentier de la Tranchée
+0	Sentier des Allains
+0	Sentier des Blancs
+0	Sentier des Brillants
+0	Sentier des Jasmins
+0	Sentier des Mauduits
+0	Sentier des Messiers
+0	Sentier des Pucelles
+0	Square Des Corolles
+0	Square Des Saisons
+0	Square Georges Guyon
+0	Square Henri Dunant
+0	Square Henri Régnault
+0	Square Jean Zay
+0	Square Léon Blum
+0	Square Palissy
+0	Square Sainte Clotilde
+0	Square Vergnon
+0	Square de Presles
+0	Square de l'Avre
+0	Square de la Roseraie
+0	Square des Catalpas
+0	Square des Moulineaux
+0	Square des Ormes
+0	Square des Tourterelles
+0	Square du Docteur Courcoux
+0	Square du Pont de Sèvres
+0	Square du Souvenir Francais
+0	Terrasse Bellini
+0	Terrasse Boieldieu
+0	Terrasse De L'Iris
+0	Terrasse Des Reflets
+0	Venelle de l'Amaryllis
+0	Venelle de l'Echiquier
+0	Venelle de la Coquette
+0	Venelle du Damier Noir
+0	Villa Beauséjour
+0	Villa Bertrand
+0	Villa David
+0	Villa De La Musique
+0	Villa Des Lilas
+0	Villa Eugénie
+0	Villa Faie Félix
+0	Villa Francois Arago
+0	Villa Gisèle
+0	Villa Haussmann
+0	Villa Haze
+0	Villa Heitz
+0	Villa Helena
+0	Villa Jean Jaurès
+0	Villa Lamarre
+0	Villa Ledoux
+0	Villa Letourneur
+0	Villa Louis Lumière
+0	Villa Marie-Justine
+0	Villa Montgolfier
+0	Villa Mémoris
+0	Villa Pauline
+0	Villa Peche
+0	Villa Prestinari
+0	Villa Ronsard
+0	Villa Rosendaël
+0	Villa Rousseau
+0	Villa Saint Antoine
+0	Villa Saint-Germain
+0	Villa Saint-Louis
+0	Villa Sainte-Cécile
+0	Villa Simone
+0	Villa Souchet
+0	Villa Vitry
+0	Villa d'Orléans
+0	Villa de l'Avenir
+0	Villa de l'Etoile
+0	Villa de l'Ouest
+0	Villa de l'Union
+0	Villa de la Martinique
+0	Villa de la Seigneurie
+0	Villa des Beaux Arts
+0	Villa des Belles Vues
+0	Villa des Carreaux
+0	Villa des Ecoles
+0	Villa des Fayères
+0	Villa des Marronniers
+0	Villa des Princes
+0	Villa des Prés Lorets
+0	Villa des Quatre Ruelles
+0	Villa du Châtelet
+0	Villa du Coteau
+0	Villa du Docteur-Louis-Georges-Serre
+0	Villa du Moulin
+0	Villa du Plateau
+0	Villa du Progrès
+0	Voie Communale Pge Krassine
+0	Voie Communale Str de la Ferme
+0	Voie Communale Str des Buttes
+0	Voie De L'Ancre
+0	Voie de la Ferme
+0	Voie de la Pyramide
+0	Voie des Sculpteurs
+0	rue léon et robert morane
+0	rue pierre et marie curie

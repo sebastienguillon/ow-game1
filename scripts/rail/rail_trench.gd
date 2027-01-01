@@ -45,12 +45,12 @@ static func wing(side: float) -> float:
 	return 51.0 if side > 0.0 else 64.0
 
 
-## The trenches of a line with their station: the number of each.
+## The stations of a line that lie in such a trench: the number of each. (Quai de la Rapée lies in one too, but RailQuay draws all of that.)
 static func stations(line: RailLine) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for t in line.trenches:
 		for i in line.stations.size():
-			if line.station_open[i] == 1 and line.station_at[i] > t.x and line.station_at[i] < t.y:
+			if line.station_open[i] == 1 and line.station_at[i] > t.x and line.station_at[i] < t.y and RailStation.PLAN[line.stations[i]][0] == RailStation.WINGS:
 				out.append(i)
 	return out
 
@@ -86,17 +86,17 @@ static func pen(line: RailLine, station: int, shift: Vector3) -> RailPen:
 
 ## The height of the street beside the trench, in the game: `z` metres to the left of the line.
 static func street(p: RailPen, x: float, z: float) -> float:
-	return p.line.street_over(p.middle + x, z)
+	return p.line.street_over(p.middle + p.way * x, z)
 
 
 ## A height in the game as one above the rails.
 static func rel(p: RailPen, x: float, y: float) -> float:
-	return y - p.line.at(p.middle + x, 0.0).y
+	return y - p.line.at(p.middle + p.way * x, 0.0).y
 
 
 ## The top of the low wall beside the tracks, in the game. Before the platforms these lie higher than the street, and the wall holds their bed.
 static func crest(p: RailPen, x: float, side: float) -> float:
-	return maxf(street(p, x, side * 5.0) + HIGH, p.line.at(p.middle + x, 0.0).y + 0.30)
+	return maxf(street(p, x, side * 5.0) + HIGH, p.line.at(p.middle + p.way * x, 0.0).y + 0.30)
 
 
 static func platform(p: RailPen) -> float:
@@ -144,7 +144,7 @@ static func add(line: RailLine, station: int, part: Vector4, shift: Vector3, see
 static func _rim(p: RailPen, side: float, a: float, b: float, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var y := Vector2(street(p, a, side * 5.0), street(p, b, side * 5.0)) - Vector2.ONE * 0.12
 	var top := Vector2(crest(p, a, side), crest(p, b, side))
-	var wide := p.line.dug_at(p.middle + (a + b) * 0.5) > RailCut.HALF + 2.0
+	var wide := p.line.dug_at(p.middle + p.way * (a + b) * 0.5) > RailCut.HALF + 2.0
 	_box(p, seen, side, a, b, NEAR, FAR, y, top, RailCut.WALL, STONE, RailPen.TOP | RailPen.SIDES | RailPen.BELOW | (RailPen.ENDS if wide else 0))
 	_box(p, solid, side, a, b, NEAR, FAR, y, top + Vector2.ONE * (STOPS - HIGH), RailCut.WALL, STONE, RailPen.TOP | RailPen.SIDES | RailPen.ENDS)
 	if wide:

@@ -10,9 +10,7 @@ extends Node3D
 ##
 ## Its cars are drawn in shared batches (InstanceBatch), in three versions, by how far away they are. Each kind of train has its own (Stock).
 
-const CARS := 5
-const PITCH := 14.79                      ## From the middle of a car to the next (m).
-const BOGIE := 5.0                        ## From the middle of a car to the middle of its bogies.
+const CARS := 5                           ## The longest train has so many (RailLine.cars says how many those of a line have).
 const TREAD := 0.02                       ## The top of the tracks above the height in rails.bin.
 const NEAR := 75.0                        ## Up to here one can look in (m).
 const CLOSE := 125.0                      ## A train whose middle is nearer than this has doors that move and wheels that turn.
@@ -24,14 +22,12 @@ const OPENS := 0.7                        ## After it stands (s),
 const CLOSES := 3.2                       ## and before it leaves.
 const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
-const ALL_CARS := (1 << CARS) - 1
+const ALL_CARS := (1 << CARS) - 1         ## Those that a shorter train lacks count as empty, too.
 const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
-const NUMBERS := {"2": 201, "6": 601}     ## On the front of the train in the first slot of each line.
+const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751, "7": 701, "8": 801, "13": 1301}     ## On the front of the train in the first slot of each line.
 const ASLEEP := 40                        ## Every so many ticks a line is asked whether somebody is near it.
-const KINDS := {                          ## A kind of train: the radius of its wheels, and how far their axles are from the middle of a car (m).
-	"mp73": Vector3(0.50, 4.25, 5.75),
-	"mf67": Vector3(0.43, 4.0, 6.0),
-}
+const ENDS: Array[String] = [             ## The names that the blind of a white train can show, in the order of mf77.py, as the stations are called in rails.bin.
+	"Fort d'Aubervilliers", "Mairie d'Ivry", "Le Kremlin-Bicêtre", "Balard", "Créteil-Préfecture", "Basilique de Saint-Denis", "Gabriel Péri", "Châtillon-Montrouge"]
 
 var focus := Vector3.ZERO
 var hour := 12.0
@@ -66,6 +62,10 @@ class Train:
 	var number := 0
 	var id := 0                           ## Of its first car, in the batches.
 	var direction := 0
+	var route := 0                        ## 1 if it goes to the other end of a line that parts (RailLine.fork),
+	var ride: int:                        ## and both together: which of the rides of its line it is on.
+		get:
+			return direction + 2 * route
 	var t := 0.0                          ## s since it set out from the loop before the first station of its direction. Negative while it stands in there.
 	var s := 0.0                          ## Where its middle is along the line,
 	var middle := Vector3.ZERO            ## and in the city.
@@ -101,6 +101,7 @@ func _init() -> void:
 			var train := Train.new()
 			train.line = line
 			train.slot = k
+			train.route = line.route_of(k)
 			train.number = NUMBERS[line.name] + k
 			train.id = id
 			id += CARS
@@ -127,8 +128,8 @@ func _ready() -> void:
 
 func _stock(kind: String) -> Stock:
 	var out := Stock.new()
-	var shape: Vector3 = KINDS[kind]
-	out.wheel = shape.x
+	var sizes := TrainKind.of(kind)
+	out.wheel = sizes.wheels.x
 	var meshes := {}
 	var scene := (load("res://assets/trains/%s.glb" % kind) as PackedScene).instantiate()
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
@@ -136,10 +137,13 @@ func _stock(kind: String) -> Stock:
 	scene.free()
 	var body := ShaderMaterial.new()
 	body.shader = load("res://shaders/train.gdshader")
-	body.set_shader_parameter("wheels", shape)
+	body.set_shader_parameter("wheels", sizes.wheels)
+	body.set_shader_parameter("white", kind == "mf77")
 	_materials.append(body)
 	var glass := ShaderMaterial.new()
 	glass.shader = load("res://shaders/train_glass.gdshader")
+	for m: ShaderMaterial in [body, glass]:
+		m.set_shader_parameter("door", Vector2(sizes.door_way, sizes.door_out))
 	for car: String in ["motor", "trailer"]:
 		for part: String in ["", "_glass", "_far", "_tiny"]:
 			(meshes[car + part] as ArrayMesh).surface_set_material(0, glass if part == "_glass" else body)
@@ -220,20 +224,31 @@ func skip(seconds: float) -> void:
 		b.flush()
 
 
+## Turns the clock so that a train is `t` seconds along a ride, and returns it. It is one that is in service at any hour. For tests and pictures.
+func bring(line: RailLine, ride: int, t: float) -> Train:
+	for train in trains:
+		if train.line == line and train.route == ride / 2 and train.slot % 4 == 0:
+			skip(t + line.begin(ride) - train.slot * line.whole / line.slots - clock)
+			return train
+	return null
+
+
 ## The train that comes next to a station, or stands there with its doors open: null if there is none, and then how many seconds from now it arrives.
 func next_at(line: RailLine, station: int, direction: int) -> Array:
-	var stop := line.stop(direction, station)
-	var whole := 2.0 * (line.ride + line.turn)
+	if not line.serves(direction, station):
+		return [null, INF]
+	var whole := line.whole
 	var piece := piece_at(line, line.station_at[station])
 	var best: Train = null
 	var soon := INF
 	for train in trains:
-		if train.line != line:
+		var ride := direction + 2 * train.route
+		if train.line != line or not line.stops_at(ride, station):
 			continue
 		if not (train.in_service if train.piece == piece and train.direction == direction else _runs(train.slot, share(hour))):
 			continue
-		var t := fposmod(clock + train.slot * whole / line.slots - direction * whole * 0.5, whole)
-		var left := stop.x - t
+		var t := fposmod(clock + train.slot * whole / line.slots - line.begin(ride), whole)
+		var left := line.stop(ride, station).x - t
 		if left < -(line.stay - CLOSES - 1.0):
 			left += whole
 		if left < soon:
@@ -299,17 +314,17 @@ func step(delta: float) -> void:
 ## Where the train is now.
 func _look_up(train: Train) -> void:
 	var line := train.line
-	var whole := 2.0 * (line.ride + line.turn)
-	var t := fposmod(clock + train.slot * whole / line.slots, whole)
-	var direction := 0 if t < whole * 0.5 else 1
-	if direction != train.direction and train == ridden:
+	var t := fposmod(clock + train.slot * line.whole / line.slots, line.whole)
+	var direction := 0 if t < line.begin(2 * train.route + 1) else 1
+	if direction != train.direction and train == ridden and not (direction == 1 and line.has_ring()):
 		_hide(train)                      # it goes back on the other track: nothing may be seen on its way there
 	train.direction = direction
-	t -= train.direction * whole * 0.5
-	train.t = t if t < line.ride else t - whole * 0.5
+	var ride := train.ride
+	t -= line.begin(ride)
+	train.t = t if t < line.rides[ride] or line.turn_after(ride) == 0.0 else t - line.rides[ride] - line.turn_after(ride)
 	var piece := -1
 	if train.t >= 0.0:
-		train.s = line.where(train.direction, train.t)
+		train.s = line.where(ride, train.t)
 		piece = piece_at(line, train.s)
 	if piece >= 0 or train == ridden:
 		_empty(train)
@@ -330,9 +345,9 @@ func _look_up(train: Train) -> void:
 
 func _empty(train: Train) -> void:
 	var line := train.line
-	var last := line.stations.size() - 1
-	var first := 0 if train.direction == 0 else last
-	if train.t < line.stop(train.direction, first).y + FILLS or train.t > line.stop(train.direction, absi(last - first - 1)).y + FILLS:
+	var ride := train.ride
+	var first := line.firsts[ride]
+	if first >= 0 and train.t < line.stop(ride, first).y + FILLS or train.t > line.last_but_one[ride] + FILLS:
 		train.empty = ALL_CARS
 	elif train.empty == ALL_CARS:
 		train.empty = 1 << ridden_car if train == ridden else 0      # in the player's car there are only those who got in
@@ -341,8 +356,11 @@ func _empty(train: Train) -> void:
 ## The piece in the open air that a train is in whose middle is there, BELOW, or -1.
 func piece_at(line: RailLine, s: float) -> int:
 	var piece := line.open_at(s)
-	if piece < 0 and tunnel != null and tunnel.line == line and s > tunnel.below.x - 0.5 * line.train_long and s < tunnel.below.y + 0.5 * line.train_long:
-		return BELOW
+	if piece < 0 and tunnel != null and tunnel.line == line:
+		var half := 0.5 * line.train_long
+		var below := tunnel.below_for(s)
+		if below.y > below.x and s > below.x - half and s < below.y + half:
+			return BELOW
 	return piece
 
 
@@ -352,12 +370,18 @@ func room_of(train: Train) -> Vector2:
 	if train == ridden:
 		return Vector2(-INF, INF)
 	var there := tunnel != null and tunnel.line == line and tunnel.below.y > tunnel.below.x
-	var out := tunnel.below if train.piece == BELOW else line.open_air[train.piece]
+	if train.piece == BELOW:
+		if tunnel.line != line:
+			return Vector2.ZERO               # it has just been let go: the train hears of that in its next tick
+		var here := tunnel.below_for(train.s)
+		if here != tunnel.below:
+			return here                       # no tunnel of a ring or behind a fork goes on in the open air right beside it
+	var out := tunnel.below if train.piece == BELOW else line.in_sight[train.piece]
 	if there:
 		for again in 2:
 			if tunnel.below.x < out.y + 1.0 and tunnel.below.y > out.x - 1.0:
 				out = Vector2(minf(out.x, tunnel.below.x), maxf(out.y, tunnel.below.y))
-			for piece in line.open_air:
+			for piece in line.in_sight:
 				if piece.x < out.y + 1.0 and piece.y > out.x - 1.0:
 					out = Vector2(minf(out.x, piece.x), maxf(out.y, piece.y))
 	return out
@@ -368,16 +392,17 @@ static func _runs(slot: int, much: float) -> bool:
 
 
 func _hide(train: Train) -> void:
-	for c in CARS:
+	for c in train.line.cars:
 		_show_car(train, c, 3, Transform3D.IDENTITY, Color(), false)
 
 
 func _draw(train: Train) -> void:
 	var line := train.line
 	var way := 1.0 if train.direction == 0 else -1.0
+	var pitch := line.kind.pitch
 	var off := line.track(train.direction)
 	var room := room_of(train)
-	train.speed = line.speed(train.direction, train.t)
+	train.speed = line.speed(train.ride, train.t)
 	train.middle = line.at(train.s, off)
 	train.distance = train.middle.distance_to(focus)
 	train.open = _doors(train) if train.distance < CLOSE else 0.0
@@ -385,11 +410,12 @@ func _draw(train: Train) -> void:
 	var on_right := line.side < 0.0
 	# A car lies on the track with its two bogies. From further away the joints between the cars will do, which two of them share.
 	var close := train.distance < CLOSE
-	var half := BOGIE if close else PITCH * 0.5
-	var p := line.at(train.s + (2.0 * PITCH + half) * way, off)
+	var half := line.kind.bogie if close else pitch * 0.5
+	var middle := 0.5 * (line.cars - 1)
+	var p := line.at(train.s + (middle * pitch + half) * way, off)
 	train.placed = train.s if close else INF
-	for c in CARS:
-		var s := train.s + (2 - c) * PITCH * way
+	for c in line.cars:
+		var s := train.s + (middle - c) * pitch * way
 		if close and c > 0:
 			p = line.at(s + half * way, off)
 		var q := line.at(s - half * way, off)
@@ -398,7 +424,7 @@ func _draw(train: Train) -> void:
 				_show_car(train, c, 3, Transform3D.IDENTITY, Color(), false)
 			p = q
 			continue
-		var last := c == CARS - 1
+		var last := c == line.cars - 1
 		var f := (q - p if last else p - q).normalized()
 		var flat := sqrt(f.x * f.x + f.z * f.z)
 		var rx := -f.z / flat
@@ -414,7 +440,7 @@ func _draw(train: Train) -> void:
 		var data := Color()
 		if version != old or train.distance < CLOSE:
 			var lamps := 1 if c == 0 else (2 if last else 0)
-			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == 2 else 0) + 8 * train.number, -turned if last else turned)
+			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == line.cars / 2 else 0) + 8 * (train.number + 10000 * line.shown[train.ride]), -turned if last else turned)
 		if version == 0 and close:
 			train.places[c] = Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at)
 		if version != old or shaded != (train.shaded[c] == 1):
@@ -434,10 +460,11 @@ func _draw(train: Train) -> void:
 static func frame_of(train: Train, c: int) -> Transform3D:
 	var way := 1.0 if train.direction == 0 else -1.0
 	var off := train.line.track(train.direction)
-	var s := train.s + (2 - c) * PITCH * way
-	var p := train.line.at(s + BOGIE * way, off)
-	var q := train.line.at(s - BOGIE * way, off)
-	var f := (q - p if c == CARS - 1 else p - q).normalized()
+	var kind := train.line.kind
+	var s := train.s + (0.5 * (train.line.cars - 1) - c) * kind.pitch * way
+	var p := train.line.at(s + kind.bogie * way, off)
+	var q := train.line.at(s - kind.bogie * way, off)
+	var f := (q - p if c == train.line.cars - 1 else p - q).normalized()
 	var flat := sqrt(f.x * f.x + f.z * f.z)
 	var rx := -f.z / flat
 	var rz := f.x / flat
@@ -446,19 +473,19 @@ static func frame_of(train: Train, c: int) -> Transform3D:
 
 ## The side of a car that its doors open on, seen from inside: 1 for its right.
 static func door_side(train: Train, c: int) -> float:
-	return 1.0 if (train.line.side < 0.0) != (c == CARS - 1) else -1.0
+	return 1.0 if (train.line.side < 0.0) != (c == train.line.cars - 1) else -1.0
 
 
 func _doors(train: Train) -> float:
-	var station := train.line.next_station(train.direction, train.t)
+	var station := train.line.next_station(train.ride, train.t)
 	if station < 0 or train.line.station_open[station] == 0:
 		return 0.0                        # it is shut
-	var stop := train.line.stop(train.direction, station)
+	var stop := train.line.stop(train.ride, station)
 	return smoothstep(0.0, 1.0, minf(train.t - stop.x - OPENS, stop.y - CLOSES + DOOR_TIME - train.t) / DOOR_TIME)
 
 
 func _show_car(train: Train, c: int, version: int, place: Transform3D, data: Color, shaded: bool) -> void:
-	var kind := 0 if c == 0 or c == CARS - 1 else 1
+	var kind := 0 if c == 0 or c == train.line.cars - 1 else 1
 	var id := train.id + c
 	var old := train.version[c]
 	if version != old:

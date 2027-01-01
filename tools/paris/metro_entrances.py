@@ -9,6 +9,7 @@ laser scan, which sees down into the opening. A few were measured on the photo b
     v d a plain railing with a mast: the Val d'Osne's of about 1920, or Dervaux's of 1924
     m   the 1970s: a yellow M. Mostly long and narrow ones, which got an escalator later
     p   a railing and nothing else: underpasses, and stairs far from a station
+    h   no ironwork at all, because they are inside a house (plumet.py)
 
 The stone, the steps and a bit of the corridor go into the mesh of the chunk, which has a hole there (`cut`). The ironwork is instanced (metro_ironwork.py). One walks down on a ramp, as on all
 stairs, to a folding gate that is closed. Nothing else may stand there: `plans` belongs to what paths, parked cars, trees and street furniture keep clear of.
@@ -247,7 +248,7 @@ class Works:
             self.put("metro_grille", x * self.gate, self.end + .02, self.floor, (0, -1), self.gate)
         if e.kind in "ab":
             self.put("guimard_sign", 0, -.22, self.street - .05, (0, -1))
-        if e.kind == "b":
+        if e.kind in "bh":
             return
         bay = {"g": "guimard_bay", "a": "guimard_bay", "n": "nord_sud_bay", "s": "metro_balusters"}.get(e.kind, "metro_rail")
         first = .25 if e.kind == "g" else .12

@@ -69,7 +69,7 @@ def pack_of(name):
         return 'landmarks_%d' % (int(m[1]) // 50)
     if re.fullmatch(r'around_\d+_\d+\.bin', name):
         return 'around'
-    return name if name.endswith('.bin') or name == 'names.png' else None
+    return name if name.endswith('.bin') or name in ('names.png', 'names_2.png') else None
 
 
 def in_order(names):

@@ -93,7 +93,8 @@ func _own(station: int) -> void:
 	game.trains.tunnel.build_now(line, line.station_at[station])
 	if args.has("train"):
 		var direction := int(args.get("direction", "0"))
-		game.trains.skip(line.stop(direction, station).x + direction * (line.ride + line.turn) - float(args.get("before", "1")) - game.trains.clock)
+		var on := line.ride_to(direction, station)
+		game.trains.bring(line, on, line.stop(on, station).x - float(args.get("before", "1")))
 		game.passengers.skipped()
 	await create_timer(float(args.get("wait", "3"))).timeout
 	for one in String(args["own"]).split(";"):

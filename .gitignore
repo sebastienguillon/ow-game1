@@ -4,6 +4,7 @@
 # The baked map: tools/map_files.py fetches it, and assets/paris.packs says which one. Only how Godot imports the street signs is in Git.
 /assets/paris/*
 !/assets/paris/names.png.import
+!/assets/paris/names_2.png.import
 # Bundled engine binaries (download from godotengine.org)
 tools/godot/
 

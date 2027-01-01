@@ -46,7 +46,8 @@ func _run() -> void:
 	var ride: TrainRide = game.ride
 	var trains: Trains = game.trains
 	line = RailLine.named(trains.lines, line.name)
-	trains.skip(line.stop(direction, station).x - 5.0 - fposmod(trains.clock, 1.0e9))
+	var on := line.ride_to(direction, station)
+	trains.bring(line, on, line.stop(on, station).x - 5.0)
 	_look_at(line.at(s, side * 2.0) - line.at(s, side * 5.4), -0.15)
 	await _wait(3.0)
 	await _shot("coming")
@@ -57,14 +58,14 @@ func _run() -> void:
 	for t in trains.trains:
 		if t.piece < 0 or t.distance > 60.0:
 			continue
-		for c in Trains.CARS:
-			for z in TrainRide.DOORS:
+		for c in t.line.cars:
+			for z in t.line.kind.doors:
 				var p := Trains.frame_of(t, c) * Vector3(Trains.door_side(t, c) * 1.9, 0.9, z)
 				if p.distance_to(game.player.global_position) < best.distance_to(game.player.global_position):
 					best = p
 	await _walk_to(best, 6.0)
 	await _shot("door")
-	var over := line.at(line.where(direction, line.stop(direction, station).x), line.track(direction))
+	var over := line.at(line.where(on, line.stop(on, station).x), line.track(direction))
 	var inwards := line.at(s, line.track(direction)) - line.at(s, side * 5.4)
 	_look_at(inwards, -0.12)
 	Input.action_press("move_forward")
@@ -82,7 +83,7 @@ func _run() -> void:
 	await _shot("inside")
 	print("hint: ", ride.hint())
 	if args.has("watch"):
-		await _watch(ride, trains, line.stop(direction, station).y)
+		await _watch(ride, trains, line.stop(on, station).y)
 		_end()
 		return
 	var from := trains.clock
@@ -102,7 +103,7 @@ func _run() -> void:
 	_key("camera_distance")
 	await _wait(0.5)
 	# A seat.
-	ride.at = Vector3(TrainRide.AISLE, TrainRide.FLOOR, TrainRide.PANES[1] + 0.35)
+	ride.at = Vector3(TrainRide.AISLE, TrainRide.FLOOR, line.kind.panes[1] + 0.35)
 	await _wait(0.4)
 	print("hint: ", ride.hint())
 	_key("interact")
@@ -122,18 +123,18 @@ func _run() -> void:
 				await process_frame
 		var next: Dictionary = ride.next_stop()
 		var last := ride.frame.origin
-		while ride.train.t < line.stop(ride.train.direction, next["station"] if not args.has("skip") else ride.train.line.next_station(ride.train.direction, ride.train.t)).x + 0.2:
+		while ride.train.t < line.stop(ride.train.ride, next["station"] if not args.has("skip") else ride.train.line.next_station(ride.train.ride, ride.train.t)).x + 0.2:
 			await physics_frame
 			worst = maxf(worst, ride.frame.origin.distance_to(last))
 			last = ride.frame.origin
 		await _wait(2.5)
-		print("arrived after %.1f s at " % (trains.clock - from), line.stations[line.next_station(ride.train.direction, ride.train.t)], "  open ", ride.train.open, "  fastest %.2f m in a tick" % worst)
+		print("arrived after %.1f s at " % (trains.clock - from), line.stations[line.next_station(ride.train.ride, ride.train.t)], "  open ", ride.train.open, "  fastest %.2f m in a tick" % worst)
 		if n + 1 < int(args["stops"]):
 			while ride.train.speed < 3.0:
 				await physics_frame
 	# Out by the nearest door.
 	var out := Trains.door_side(ride.train, ride.car)
-	var z := TrainRide._nearest_door(ride.at.z)
+	var z := ride.train.line.kind.nearest_door(ride.at.z)
 	ride.at = Vector3(0.0, TrainRide.FLOOR, z + 0.3)
 	_look_at(ride.frame.basis.x * out, -0.12)
 	await _wait(0.4)

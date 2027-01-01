@@ -2,7 +2,7 @@
 Jaurès, line 5 from Saint-Marcel through the Gare d'Austerlitz, over the Seine and down the loop to the Quai de la Rapée, and line 6 in
 three pieces: from the Seine to Pasteur, from the cutting of Saint-Jacques to Corvisart, and from Place d'Italie to Bercy.
 
-The rails follow the register, which knows their heights, except on line 6: there it is up to 2 m off, so they come from the laser scan.
+The rails follow the register, which knows where they lie. Its heights are only filled in on lines 5 and 6 and up to 2 m off, so those come from the laser scan.
 All is measured along the track (m)."""
 import math
 
@@ -23,11 +23,12 @@ class Line:
     """box: where the register is read; stations and ramps: from, to (Lambert 93; the nearest places on the track count). On a ramp the
     track climbs out of the ground between walls. arch: the feet of an arch that carries the track. cuts: where it lies in an open cutting
     (its walls are TRENCHES in ground.py). arcade: where arches of stone carry it over a bridge. bare: where bridges.py draws the columns. rail: the heights of the rails (x in the
-    game, m above the sea) if not those of the register; then the box is where the line begins and ends. first: the same for its western end alone, up to the last x given."""
+    game, m above the sea) if not those of the register; then the box is where the line begins and ends. first: the same for its western end alone, up to the last x given.
+    heights: the same for a line that turns back: places on it (x and z in the game) and the height of the rails there, in the game as well."""
 
-    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None, first=None):
+    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None, first=None, heights=()):
         self.box, self.stations, self.ramps, self.arch = shapely.box(*box), stations, ramps, arch
-        self.cuts, self.arcade, self.rail, self.bare, self.first = cuts, arcade, rail, bare, first
+        self.cuts, self.arcade, self.rail, self.bare, self.first, self.heights = cuts, arcade, rail, bare, first, heights
         self.tracks = None
 
     def read(self):
@@ -46,6 +47,8 @@ class Line:
             c = c[::-1] if c[0, 0] > c[-1, 0] else c
             c = c[np.append(True, np.hypot(*np.diff(c[:, :2], axis=0).T) > .01)]
             if self.rail:
+                if not any(line.distance(Point(q)) < 30 for pair in self.stations for q in pair):
+                    continue                                                  # Line 5 leaves its tunnel in the box of line 6. Until 2026-12-31 a piece of it stood 21 m above its rails there.
                 far = np.array(self.rail, float) + [652000, 0]
                 x = np.union1d(c[:, 0], far[(far[:, 0] > c[0, 0]) & (far[:, 0] < c[-1, 0]), 0])
                 c = np.column_stack([x, np.interp(x, c[:, 0], c[:, 1]), np.interp(x, *far.T)])
@@ -54,6 +57,12 @@ class Line:
                 n = np.searchsorted(c[:, 0], far[-1, 0])                      # up to there it runs from west to east
                 x = np.union1d(c[:n, 0], far[(far[:, 0] > c[0, 0]), 0])
                 c = np.vstack([np.column_stack([x, np.interp(x, c[:n + 1, 0], c[:n + 1, 1]), np.interp(x, *far.T)]), c[n:]])
+            if self.heights:
+                s = np.append(0, np.cumsum(np.hypot(*np.diff(c[:, :2], axis=0).T)))
+                path = LineString(c[:, :2])
+                known = sorted((path.project(p), h + 28) for x, z, h in self.heights for p in [Point(652000 + x, 6861800 - z)] if path.distance(p) < 3)
+                at = np.unique(np.round(np.concatenate([s, [k for k, _ in known]]), 2))
+                c = np.column_stack([np.interp(at, s, c[:, 0]), np.interp(at, s, c[:, 1]), np.interp(at, *np.array(known).T)])
             self.tracks.append(Track(self, c))
 
 
@@ -93,7 +102,16 @@ LINES = (
         # Out of a cutting between the two carriageways, at both ends. In the west the register has the rails 1 m below the street where the tunnel begins, with heights that are only filled in: a train needs 4.4 m there. The
         # chunks baked before 2026-12-31 have the old ones: the game takes that piece of the viaduct away and draws it anew (scripts/rail/rail_deck.gd).
         ramps=[((652130, 6865024), (652251, 6865046)), ((653814.6, 6864616), (653814.5, 6864470))], first=((130, 61.2), (285, 67.2))),
-    Line((653100, 6860130, 653800, 6860790), ramps=[((653655.6, 6860734.4), (653600.3, 6860774.9))], arch=((653556.0, 6860529.0), (653659.0, 6860619.5))),
+    # Line 5 comes out of its tunnel in the grounds of the Salpêtrière, between two walls that carry it up to its viaduct, and goes down the same way behind the Seine. Over the river it keeps the register's height, 0.5 m too
+    # low, because the arches hang on it. The gap in the hall of the Gare d'Austerlitz is the game's (scripts/rail/rail_gallery.gd).
+    Line((653100, 6860070, 653800, 6860790), ramps=[here((1148.6, 1684.6), (1177.2, 1626.5)), here((1681.0, 1112.0), (1600.3, 1025.1))], arch=((653556.0, 6860529.0), (653659.0, 6860619.5)),
+        heights=((1117.2, 1747.2, 11.95), (1130.7, 1720.4, 12.84), (1144.1, 1693.6, 13.94), (1157.5, 1666.7, 15.12), (1166.3, 1648.8, 16.01), (1175.1, 1630.8, 16.76), (1184.2, 1613.0, 17.15), (1198.1, 1586.4, 17.33),
+            (1216.0, 1550.6, 17.28), (1229.5, 1523.8, 16.98), (1256.1, 1470.1, 15.80), (1282.6, 1428.0, 14.85), (1316.9, 1408.0, 14.02), (1355.0, 1395.8, 13.24), (1373.9, 1389.2, 13.08), (1397.2, 1378.7, 13.0),
+            (1475.7, 1333.2, 13.0), (1484.4, 1328.3, 12.92), (1508.9, 1311.0, 12.30), (1524.4, 1298.3, 11.72), (1539.4, 1285.1, 11.08), (1556.7, 1270.2, 10.5), (1662.7, 1174.6, 10.5), (1675.9, 1154.4, 10.22), (1681.4, 1135.2, 9.55),
+            (1681.5, 1115.2, 8.64), (1676.5, 1096.0, 7.78), (1660.2, 1071.0, 6.68), (1640.0, 1048.8, 5.65), (1623.6, 1037.6, 4.83), (1606.0, 1028.1, 4.05), (1600.3, 1025.1, 3.85))),
+    # Behind a street that covers it lies its station Quai de la Rapée in a cutting, and then its bridge over the mouth of the canal. The game draws both (scripts/rail/rail_quay.gd).
+    Line((653430, 6860830, 653540, 6861000), cuts=[here((1438.4, 808.9), (1526.1, 971.8))],
+        heights=((1438.4, 808.9, 5.35), (1439.1, 828.9, 6.24), (1442.8, 848.5, 6.78), (1447.8, 867.9, 7.3), (1468.2, 902.0, 7.3), (1480.9, 917.4, 7.17), (1493.7, 932.8, 6.74), (1506.5, 948.2, 6.02), (1519.3, 963.6, 5.25), (1526.1, 971.8, 4.85))),
     # Line 6. Passy lies beyond the map; Bir-Hakeim, Dupleix, La Motte-Picquet, Cambronne and Sèvres-Lecourbe.
     Line((647602, 6860545, 649548, 6862190),
         stations=[here(*q) for q in (((-4121, 60), (-4164, -6)), ((-3811, 427), (-3877, 395)), ((-3414, 620), (-3481, 588)), ((-3125, 756), (-3193, 725)), ((-2646, 971), (-2702, 946)))],
@@ -113,6 +131,12 @@ LINES = (
         arcade=here((2051, 1892.5), (2175, 1792.5)),
         rail=((948, 51.4), (989, 52.35), (1061, 54.55), (1115, 56.1), (1187, 56.25), (1276, 56.1), (1330, 54.5), (1402, 51.9), (1456, 49.8), (1491, 48.5), (1527, 47.5), (1671, 47.2), (1758, 46.7), (1825, 45.6), (1857, 44.1), (1888, 43.0),
             (1919, 42.1), (2173, 41.9), (2189, 41.5), (2204, 40.7), (2235, 38.9), (2266, 37.6), (2329, 34.3), (2391, 31.2), (2424, 29.6))))
+
+# Line 8 over the Marne, for rails.py and network.py alone: overpasses.py draws the deck, with the register's heights, which are up to 1.8 m too high there, and the game takes that away and draws the real bridge
+# (scripts/rail/rail_marne.gd). These are of the scan, which has the gravel, and 12 cm more.
+MARNE = Line((657150, 6857450, 657400, 6857800), heights=(
+    (5193.0, 4033.0, 14.60), (5206.5, 4052.8, 14.42), (5219.5, 4073.0, 14.29), (5235.1, 4098.6, 14.14), (5250.5, 4124.4, 13.92), (5256.7, 4134.7, 13.76), (5262.9, 4144.9, 13.53), (5269.0, 4155.2, 13.23), (5281.4, 4175.8, 12.60),
+    (5293.7, 4196.4, 11.60), (5306.1, 4217.0, 10.62), (5318.4, 4237.6, 9.66), (5330.7, 4258.2, 8.72), (5340.0, 4273.6, 7.98), (5350.0, 4288.6, 7.14), (5360.7, 4303.0, 6.41), (5374.5, 4320.2, 5.50)))
 
 
 def build(mine, r, levels, network, bake, out, far):

@@ -3,7 +3,7 @@ extends RefCounted
 ## The walls, floors and vaults of what lies below the ground, as a worker thread draws them (UnderStation, RailTunnel): a surface for under.gdshader with the light of the lamps worked out
 ## at each of its corners, and the triangles that people and the camera run into. All places count from the same origin.
 
-enum { PLAIN, TILE, MOUTON, FLAT, UPRIGHT, PAINT, ASPHALT, STEP, STONES, STEEL, SHEETS }      ## Parts of under.gdshader.
+enum { PLAIN, TILE, MOUTON, FLAT, UPRIGHT, PAINT, ASPHALT, STEP, STONES, STEEL, SHEETS, NORD }      ## Parts of under.gdshader.
 
 const CELL := 1.6                         ## The light is worked out every so many metres.
 const RISER := 0.17
@@ -30,6 +30,7 @@ var lamps := PackedVector3Array()         ## Of the room that is being drawn,
 var strong := 2.2                         ## how strong they are,
 var least := 0.20                         ## and what comes back from its walls.
 var risers := STEP_TINT * 0.62            ## The colour of what is upright in stairs.
+var bars := 0.0                           ## That of the bars between sheets of metal (BARS in under.gdshader).
 
 
 ## The light at a place that looks along `normal`.
@@ -51,7 +52,7 @@ func _corner(p: Vector3, normal: Vector3, tint: Color, part: int, at: Vector2, m
 	n.append(normal)
 	c.append(Color(tint.r, tint.g, tint.b, clampf(glow(p, normal) / MOST, 0.0, 1.0)))
 	uv.append(at)
-	uv2.append(Vector2(part, more))
+	uv2.append(Vector2(part, bars if part == SHEETS else more))
 
 
 ## A flat piece a, b, c, d, whose front looks along `hint`, in cells. at: the place of each corner in the pattern (m). `more`: a number for the shader.
@@ -229,7 +230,7 @@ func pierced(p: Vector3, way: Vector3, long: float, top: Callable, hint: Vector3
 	for k in cuts.size() - 1:
 		var a := cuts[k]
 		var b := cuts[k + 1]
-		if b - a < 0.002 or a < -0.001 or b > long + 0.001:
+		if b - a < 0.0001 or a < -0.001 or b > long + 0.001:       # narrow ones count, too: left out, they were a slit beside a door (Exelmans)
 			continue
 		var foot := Vector2.ZERO
 		var solid := true                     # there is a wall from the floor on

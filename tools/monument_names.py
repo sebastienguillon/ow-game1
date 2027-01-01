@@ -881,6 +881,26 @@ verre: Maison de verre | chareau
 molitor: Piscine Molitor
 cailles: Piscine de la Butte-aux-Cailles
 amiraux: Piscine des Amiraux | sauvage
+cnit: CNIT | la defense exposition salon voute
+defense_corolles: Place des Corolles | la defense tours
+defense_vosges: Tour Septentrion | la defense
+defense_reflets: Place des Reflets | la defense tour
+defense_manhattan: Tour Manhattan | la defense
+defense_gan: Tour GAN | la defense
+defense_uap: Tour UAP | la defense assur
+defense_nobel: Tour Nobel | la defense
+defense_neptune: Tour Neptune | la defense
+defense_pyramide: Place de la Pyramide | la defense tours
+defense_ariane: Tour Ariane | la defense
+defense_franklin: Tour Franklin | la defense
+defense_boieldieu: Tour Winterthur | la defense
+defense_fiat: Tour Fiat | la defense
+defense_villon: -
+defense_2000: Résidence Défense 2000 | la defense tour puteaux
+defense_eve: Tour Ève | la defense
+defense_alsace: -
+defense_esso: Immeuble Esso | la defense
+towers_charras: Tours Charras | courbevoie
 towers_massena: Tours Masséna
 towers_ivry: Tours de la porte d’Ivry
 towers_cheops: Tours Chéops

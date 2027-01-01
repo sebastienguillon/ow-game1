@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 1600x900 -s res://tests/stations.gd -- --station=Cambronne --out=C:/some/folder --hour=15
 ## `--views=` picks some of them by name. Views of one's own: `--own=name:x,y,z>x,y,z;...`, from where and towards what, in the axes of RailPen (metres from the middle of the station towards its
 ## stairs, up from the rails, to the left). `--train` brings a train to the platform, `--wait=40` takes the pictures so many seconds after that. `--size=1600x900` sets the size of the pictures, whatever the window has: with `--resolution 160x90` that hardly shows.
+## `--place=1310` looks at any other place of the line, so many metres along it (x goes on towards its end).
 
 const VIEWS := {
 	"street": [Vector3(78.0, -5.5, -17.0), Vector3(38.0, -1.0, 0.0)], "foot": [Vector3(70.0, -5.6, 1.6), Vector3(50.0, -2.6, 0.0)], "below": [Vector3(30.0, -5.4, -2.0), Vector3(52.0, -3.4, 0.0)],
@@ -44,7 +45,12 @@ func _run() -> void:
 
 func _look_at_station(line: RailLine, title: String, args: Dictionary) -> void:
 	var station := line.stations.find(title)
-	var pen := RailPen.new(line, line.station_at[station], RailStation.PLAN.get(title, [0, 1.0])[1], Vector3.ZERO)
+	var pen: RailPen
+	if args.has("place"):
+		pen = RailPen.new(line, float(args["place"]), 1.0, Vector3.ZERO)
+		title = args["place"]
+	else:
+		pen = RailPen.new(line, line.station_at[station], RailStation.PLAN.get(title, [0, 1.0])[1], Vector3.ZERO)
 	var stand := pen.at(20.0, 0.0, 6.0)
 	if game == null:
 		game = load("res://scenes/main.tscn").instantiate()

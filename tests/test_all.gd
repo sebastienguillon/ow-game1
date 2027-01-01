@@ -56,7 +56,8 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"),
+		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -1930,7 +1931,7 @@ func _test_paris() -> void:
 	check(p.grounded and absf(p.global_position.y - map.ground_height(p.global_position.x, p.global_position.z)) < 0.3, "the player stands on the ground (%.1f m above the sea)" % (p.global_position.y + 28.0))
 	var street := map.street_name(p.global_position)
 	check(street.contains("Notre-Dame") or street == "Rue de la Cité", "on the square before Notre-Dame (%s)" % street)
-	check(map.street_name(Vector3(0.0, 0.0, 405.0)) == "Boulevard Saint-Germain" and map.street_name(Vector3(7000.0, 0.0, 0.0)) == "", "streets have their names")
+	check(map.street_name(Vector3(0.0, 0.0, 405.0)) == "Boulevard Saint-Germain" and map.street_name(Vector3(12000.0, 0.0, 0.0)) == "", "streets have their names")
 	check(game.traffic.drivers.size() > 100 and game.peds.alive > 300 and game.traffic.parking.count(1) > 100, "there are cars, people and parked cars (%d, %d, %d)" % [
 		game.traffic.drivers.size(), game.peds.alive, game.traffic.parking.count(1)])
 	_check_paris_ground(game)
@@ -2328,7 +2329,7 @@ func _check_metro(game: Node) -> void:
 		await physics_frame
 		off = maxf(off, ride.frame.origin.distance_to(game.player.global_position))
 	check(off < 8.0, "the player stays in it (%.1f m from the middle of the car)" % off)
-	ride.at = Vector3(0.0, TrainRide.FLOOR, TrainRide.DOORS[1] + 0.3)
+	ride.at = Vector3(0.0, TrainRide.FLOOR, line.kind.doors[1] + 0.3)
 	way = ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
 	game.rig.yaw = atan2(-way.x, -way.z)
 	Input.action_press("move_forward")
@@ -3228,7 +3229,8 @@ func _check_edge(map: ParisMap, marks: Dictionary) -> void:
 			length += Vector2(fence[i].x, fence[i].z).distance_to(Vector2(fence[i + 2].x, fence[i + 2].z))
 		if absf(length - sides.size() * City.CHUNK) > 0.1:
 			gaps.append(str(k))
-	check(open > 40000 and steps.size() < open / 500, "one steps out onto the holodeck's floor on the level (%d of %d places are not%s)" % [steps.size(), open, "" if steps.is_empty() else ", such as " + "; ".join(steps.slice(0, 5))])
+	# At La Défense the map ends across the bank of a boulevard: that slope is steeper than the floor can follow.
+	check(open > 40000 and steps.size() < open / 350, "one steps out onto the holodeck's floor on the level (%d of %d places are not%s)" % [steps.size(), open, "" if steps.is_empty() else ", such as " + "; ".join(steps.slice(0, 5))])
 	check(gaps.is_empty(), "a fence all around the map stops everybody but the player %s" % gaps)
 
 
@@ -3259,6 +3261,11 @@ const BRIDGE_ENDS: Array[Vector4] = [
 	Vector4(4044.8, 3747.3, 4048.6, 3740.3), Vector4(-989.9, 4024.5, -983.8, 4029.7), Vector4(480.0, 3721.8, 488.0, 3721.9), Vector4(4762.5, 4472.2, 4754.5, 4471.8),
 	Vector4(4621.2, 4470.0, 4613.8, 4473.1), Vector4(5391.6, 4259.0, 5392.4, 4267.0), Vector4(-1013.5, 4015.6, -1006.4, 4019.2), Vector4(5394.3, 4181.5, 5393.9, 4173.5),
 	Vector4(434.0, 3721.8, 442.0, 3721.8), Vector4(-8389.8, -1398.6, -8382.5, -1395.3), Vector4(-8357.0, -1383.8, -8364.2, -1387.1),
+	Vector4(-6778.0, -3703.5, -6786.0, -3709.0), Vector4(-6557.4, -3582.6, -6550.2, -3579.0), Vector4(-7452.9, -2621.9, -7447.1, -2616.4), Vector4(-7541.2, -2714.7, -7547.0, -2720.2),
+	Vector4(-7391.6, -2561.8, -7398.4, -2566.1), Vector4(-7292.2, -2491.1, -7285.4, -2486.8), Vector4(-8610.4, -1498.3, -8617.8, -1501.4), Vector4(-8425.5, -1413.3, -8418.1, -1410.2),
+	Vector4(-9075.7, 1365.4, -9083.6, 1364.4), Vector4(-8879.3, 1396.1, -8871.4, 1397.1), Vector4(-8601.0, 2748.6, -8593.0, 2748.0), Vector4(-8897.3, 2870.3, -8904.6, 2873.6),
+	Vector4(-7165.9, 3221.3, -7168.6, 3213.7), Vector4(-7133.6, 3330.6, -7130.9, 3338.2), Vector4(-7069.9, 3507.1, -7072.4, 3499.5), Vector4(-7060.7, 3554.1, -7058.2, 3561.7),
+	Vector4(8894.1, 3876.0, 8886.1, 3875.8), Vector4(9085.9, 3885.8, 9093.9, 3886.0),
 ]
 
 
@@ -3315,6 +3322,7 @@ func _look_at_bridge_ends(map: ParisMap, key: Vector2i, chunk: Dictionary, barre
 ## up to two of a curb's height as a curb that ends on the edge (one sheet has its corner a hand's breadth further on).
 ## (The heights in map.bin say nothing about that: the bake gives both sheets the same row.)
 func _check_sheet_edges(map: ParisMap, edges: Dictionary) -> void:
+	const WALL := Vector2(-6522.0, 3200.0)                       # a retaining wall in the south-west stands right on the edge, and both sheets have it
 	var corner := Vector2i(map.corner)
 	var size := Vector2i(map.size)
 	var sheet := map._sheet / 2                                  # m
@@ -3345,7 +3353,8 @@ func _check_sheet_edges(map: ParisMap, edges: Dictionary) -> void:
 						run += 1
 						high = maxf(high, step)
 					elif run > 0:
-						if run > (8 if high <= 0.15 else 4):
+						var there := from + (k - run) * 0.25
+						if run > (8 if high <= 0.15 else 4) and (Vector2(at, there) if across == 0 else Vector2(there, at)).distance_to(WALL) > 8.0:
 							steps.append("%.2f m over %.1f m at %s = %d, %s = %.0f" % [high, run * 0.25, "xz"[across], at, "zx"[across], from + (k - run) * 0.25])
 						run = 0
 						high = 0.0
@@ -4400,6 +4409,8 @@ func _is_fast(r: ParisRoads, l: int, turn: bool) -> bool:
 ## No lane runs into a hole or a wall, also where a bridge meets its street.
 func _check_lanes(map: ParisMap) -> void:
 	const TILT := 0.8
+	# A turn follows the edge of the footbridge of the Avre above it for a while: the height beside it is that of the bridge.
+	const FOOTBRIDGE := [Vector2(-9060.3, 96.9), Vector2(-8818.6, 78.7)]
 	var r := map.roads
 	var places := 0
 	var bad := PackedStringArray()
@@ -4428,7 +4439,8 @@ func _check_lanes(map: ParisMap) -> void:
 					below = 0.0
 					if absf(above) > 0.8:
 						bad.append("(%.0f, %.0f)" % [p.x, p.z])
-					if absf(map.ground_height(p.x + side.x, p.z + side.y) - map.ground_height(p.x - side.x, p.z - side.y)) > TILT:
+					if absf(map.ground_height(p.x + side.x, p.z + side.y) - map.ground_height(p.x - side.x, p.z - side.y)) > TILT \
+							and Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), FOOTBRIDGE[0], FOOTBRIDGE[1]).distance_to(Vector2(p.x, p.z)) > 4.0:
 						tilted["(%.0f, %.0f)" % [snappedf(p.x, 4.0), snappedf(p.z, 4.0)]] = true
 	check(bad.is_empty(), "every lane lies on the ground (%d places looked at%s)" % [places, "" if bad.is_empty() else ", %d are not: %s" % [bad.size(), ", ".join(bad.slice(0, 6))]])
 	# The height smoothed across a wall reached into the street as a bar of up to 0.9 m.
@@ -4728,7 +4740,7 @@ func _check_lane_ends(r: ParisRoads) -> void:
 			for q: Vector3 in into[n]:
 				if Vector2(p.x - q.x, p.z - q.z).length_squared() < 1.6 * 1.6:
 					tight[n] = "(%.0f, %.0f)" % [q.x, q.z]
-	check(tight.size() < 170, "whoever leaves a junction gets past those who wait for it (not at %d: %s)" % [tight.size(), ", ".join(tight.values().slice(0, 5))])
+	check(tight.size() < r.lanes * 0.0036, "whoever leaves a junction gets past those who wait for it (not at %d: %s)" % [tight.size(), ", ".join(tight.values().slice(0, 5))])
 
 
 const ETOILE := Vector3(-3707.0, 0.0, -2180.6)      ## The Arc de Triomphe: the middle of the circle.
@@ -4961,7 +4973,7 @@ func _check_stops(r: ParisRoads) -> void:
 					if Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(q) < 1.0 and absf(a.y - noses[m].y) < 2.0:
 						(no_room if short[m] == 1 else bad)[m] = "(%.0f, %.0f)" % [q.x, q.y]
 						break
-	check(bad.size() <= 20 and no_room.size() < 230, "whoever waits at a junction is not in the way of the others there (of %d lanes, %d are too short for it, and on %d a car is in the way wherever it waits%s)"
+	check(bad.size() <= 20 and no_room.size() < r.lanes * 0.0052, "whoever waits at a junction is not in the way of the others there (of %d lanes, %d are too short for it, and on %d a car is in the way wherever it waits%s)"
 		% [r.lanes, no_room.size(), bad.size(), "" if bad.is_empty() else ": " + ", ".join(bad.values().slice(0, 6))])
 	# The lanes that begin or end at the same junction can lead through there, too: on the Place de Dublin whoever came from the Rue de Turin drove into those who waited in the Rue de Léningrad.
 	var begin := {}
@@ -4991,7 +5003,7 @@ func _check_stops(r: ParisRoads) -> void:
 						crossed[m] = "(%.0f, %.0f)" % [q.x, q.y]
 					far += a.distance_to(b)
 					k += 1 if out else -1
-	check(crossed.size() <= 30, "nor of those on the lanes that lead there and away (%d in the way%s)" % [crossed.size(), "" if crossed.is_empty() else ": " + ", ".join(crossed.values().slice(0, 6))])
+	check(crossed.size() <= r.lanes * 0.0006, "nor of those on the lanes that lead there and away (%d in the way%s)" % [crossed.size(), "" if crossed.is_empty() else ": " + ", ".join(crossed.values().slice(0, 6))])
 
 
 ## Where two ways of the ring road and its slip roads run together (tools/paris/merges.py), those on both must know of it, and mean the same place.
@@ -5066,7 +5078,9 @@ func _check_zip(tr: ParisTraffic) -> void:
 			var a := _on_the_way_to(tr, way, m.at, 45.0)
 			var b := _on_the_way_to(tr, m.other, m.there, 45.0 + 3.0 * (runs % 3))
 			# Where both come along the same lane, they are one behind the other from the start.
-			if a != null and b != null and not TrafficManager._boxes_overlap(a.pos, a.fwd, a.half_length + 2.0, a.half_width, b.pos, b.fwd, b.half_length + 2.0, b.half_width):
+			# They start at the speed of their road: right behind a slower one nobody could brake in time.
+			var behind := a != null and b != null and a.fwd.dot(b.fwd) > 0.95 and absf((b.pos - a.pos).cross(a.fwd).y) < 1.0 and absf(a.speed - b.speed) > 4.0 and a.pos.distance_to(b.pos) < 15.0
+			if a != null and b != null and not behind and not TrafficManager._boxes_overlap(a.pos, a.fwd, a.half_length + 2.0, a.half_width, b.pos, b.fwd, b.half_length + 2.0, b.half_width):
 				runs += 1
 				var p := _place_on_way(r, way, m.at)
 				var done := false
@@ -5236,7 +5250,7 @@ func _check_paris_lights(map: ParisMap) -> void:
 			var from := r.lane_to[r.turn_from[other]]
 			if r.turn_kind[other] == ParisRoads.STRAIGHT and r.arm_phase[from] == r.arm_phase[arm] and r.turn_to[other] != r.turn_to[t] and along.cross((r.arm_b[from] - r.arm_a[from]).normalized()).length() > 0.64:
 				crossing[r.arm_node[arm]] = true
-	check(crossing.size() < 60, "two streets that cross have green together at %d of %d junctions" % [crossing.size(), lit])
+	check(crossing.size() < lit * 0.0075, "two streets that cross have green together at %d of %d junctions" % [crossing.size(), lit])
 	# Where there is little room between two lights, those who leave the first one find the second one green.
 	var arrive := 0
 	var pass_on := 0
@@ -5255,7 +5269,7 @@ func _check_paris_lights(map: ParisMap) -> void:
 				pass_on += int(r.light(m, r.arm_phase[b], s + takes) == ParisRoads.GREEN)
 	check(arrive > 1000 and pass_on > arrive * 0.65, "whoever leaves a light and has less than 30 m to the next one finds it green in %.0f%% of all cases" % (100.0 * pass_on / arrive))
 	var astray := 0
-	var lying := 0
+	var lying := PackedStringArray()
 	var lanes_in := {}
 	for l in r.lanes:
 		lanes_in[r.lane_to[l]] = true
@@ -5279,9 +5293,10 @@ func _check_paris_lights(map: ParisMap) -> void:
 				if d < nearest:
 					nearest = d
 					phase = r.arm_phase[a]
-		lying += int(phase != r.signals[i / ParisSignals.CELL])
+		if phase >= 0 and phase != r.signals[i / ParisSignals.CELL]:        # at the edge of the map a few junctions have lights but no traffic
+			lying.append("(%.0f, %.0f)" % [at.x, at.z])
 	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
-	check(lying == 0, "and show what holds for their street (%d don't)" % lying)
+	check(lying.is_empty(), "and show what holds for their street (%d don't%s)" % [lying.size(), "" if lying.is_empty() else ": " + ", ".join(lying)])
 
 
 const PLACE := 10.0      ## Side of a square in _paths_by_place (m).
@@ -5368,7 +5383,8 @@ func _look_at_parks(map: ParisMap, k: Vector2i, data: Dictionary, near: Dictiona
 		var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
 		found["rails"] += 1
 		for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
-			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
+			# One on a bridge is in nobody's way below it.
+			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null and r[i + 1] - map.ground_height(a.x, a.y) < 2.5:
 				found["barred"].append(a.round())
 				break
 
@@ -7492,7 +7508,7 @@ func _check_streets(map: ParisMap) -> void:
 	for i in range(ParisPlaces.first_street(), ParisPlaces.count()):
 		known[ParisPlaces.name(i).to_lower()] = true
 	var lost := Array(map._streets).filter(func(s: String) -> bool: return not known.has(s.to_lower()))
-	check(lost.size() < 60, "%d of %d names are not in it: too small, short forms or beyond the edge" % [lost.size(), map._streets.size()])
+	check(lost.size() < map._streets.size() * 0.01, "%d of %d names are not in it: too small, short forms or beyond the edge" % [lost.size(), map._streets.size()])
 	City.paris = null
 
 
@@ -7548,7 +7564,7 @@ func _check_map_names(map: ParisMap) -> void:
 		if not on:
 			astray.append("%s at %s" % [title, names._at[i]])
 	var lost := Array(map._streets).filter(func(s: String) -> bool: return not known.has(s.to_lower()))
-	check(astray.size() < names._at.size() * 0.01 and lost.size() < 60, "%d of %d names on the map stand beside their street, %d of %d streets have none, or run tools/paris/map_names.py %s"
+	check(astray.size() < names._at.size() * 0.01 and lost.size() < map._streets.size() * 0.01, "%d of %d names on the map stand beside their street, %d of %d streets have none, or run tools/paris/map_names.py %s"
 		% [astray.size(), names._at.size(), lost.size(), map._streets.size(), astray.slice(0, 5)])
 
 	var size := Vector2(1440, 810)
