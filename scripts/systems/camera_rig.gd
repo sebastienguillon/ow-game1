@@ -202,7 +202,8 @@ func _process(delta: float) -> void:
 	else:
 		room = _keep_inside(delta)
 	if beside != null and distance_override <= 0.0:
-		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.5))
+		# A train that pushes a car across its front comes closer to the pivot than half a metre, and the camera looked out of it. Above a roof there is room for a shorter arm.
+		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.05 if vehicle_mode else 0.5))
 	arm.spring_length = minf(_dist, room)
 	camera.position.z = minf(camera.position.z, arm.spring_length)      # the arm itself only looks at its next tick, and by then the camera has turned into a wall
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-3.0 * delta))
