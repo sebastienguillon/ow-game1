@@ -779,6 +779,7 @@ func _check_wheel_motion() -> void:
 		if i >= 120:
 			left += _tread_step(v, 2, before)
 			right += _tread_step(v, 3, before)
+	check(v.tires.road.z > v.tires.road.w and v.wheelspin_speed() == 0.0, "the outside wheel rolls faster in a turn without revving the engine")
 	check(left > 5.0 and right > 3.0 and right < 4.3,
 		"in a tight right turn the outside rear wheel rolls farther (%.2f m against %.2f m in one second)" % [left, right])
 
@@ -790,11 +791,13 @@ func _check_wheel_motion() -> void:
 	v.handbrake = true
 	was = v.wheel_spin.duplicate()
 	await physics_frame
+	check(v.tires.brake > 25.0 and v.tires.power == 0.0 and v.tread_speed.z == 0.0 and v.tires.road.z > 14.0, "the handbrake drags both rear tires over the road")
 	check(_tread_step(v, 0, was) > 0.2 and v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "handbrake locks just the rear wheels")
 	v.fly(true)
 	v.handbrake = false
 	await physics_frame
 	check(v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "locked wheels stay still on takeoff")
+	check(v.tires == null and v.wheelspin_speed() == 0.0, "flight clears the tire readings")
 
 	await _roll_at(v, 25.0)
 	v.brake_input = 1.0
@@ -802,7 +805,7 @@ func _check_wheel_motion() -> void:
 	for i in 30:
 		was = v.wheel_spin.duplicate()
 		await physics_frame
-		if v.slide > 0.4:
+		if v.slide > 0.4 and v.tires.brake > 0.0 and v.wheelspin_speed() == 0.0:
 			for wheel in Vehicle.WHEELS:
 				var speed := _tread_step(v, wheel, was) * 60.0
 				if speed > 0.0 and speed < v.forward_speed * 0.85:
@@ -816,7 +819,35 @@ func _check_wheel_motion() -> void:
 	was = v.wheel_spin.duplicate()
 	await physics_frame
 	check(v.slide > 0.25 and _tread_step(v, 0, was) > _tread_step(v, 2, was) + 0.04, "only the driven axle spins under power")
+	var excess := v.tread_speed - v.tires.road
+	check(v.wheelspin_speed() > 2.0 and is_equal_approx(v.wheelspin_speed(), (excess.x + excess.y) * 0.5),
+		"engine revs follow excess tread speed on the driven axle")
+	v.place(Vector3.UP * 10.0, Vector3.FORWARD)
+	await frames(2)
+	check(v.tires.grip == -Vector4.ONE and v.wheelspin_speed() == 0.0, "no grip readings or leftover wheelspin off the road")
+	v.occupied = false
+	await frames(2)
+	check(v.tires == null, "traffic keeps no player tire readings")
 	v.queue_free()
+	await frames(2)
+
+	# With the stock Ferrari the engine alone cannot overwhelm the rear tires on the straight.
+	# In a powered turn a portion of the available grip goes into cornering.
+	var ferrari := VehicleFactory.create("targa", Color.WHITE)
+	world.add_child(ferrari)
+	ferrari.occupied = true
+	await _roll_at(ferrari, 14.0)
+	ferrari.throttle = 1.0
+	await frames(12)
+	check(ferrari.wheelspin_speed() == 0.0, "the Ferrari pulls cleanly on a straight road")
+	ferrari.steer_input = 1.0
+	var peak := 0.0
+	for i in 90:
+		await physics_frame
+		if ferrari.tires.corner > 0.0:
+			peak = maxf(peak, ferrari.wheelspin_speed())
+	check(peak > 0.5, "under power in a turn the Ferrari spins its rear tires by up to %.2f m/s" % peak)
+	ferrari.queue_free()
 	await frames(2)
 
 
@@ -1323,6 +1354,16 @@ func _test_game() -> void:
 	Input.action_release("accelerate")
 	var v: Vehicle = game.vehicle
 	check(v.forward_speed > 11.0, "the player drives away (%.0f km/h after 2.5 s)" % (v.forward_speed * 3.6))
+	var hud: Hud = game.hud
+	check(hud.tire_stats == null, "no tire display is built before F3")
+	hud.show_stats = true
+	game._update_hud()
+	check(hud.tire_stats.visible and hud.tire_stats._rpm > 0 and hud.tire_stats._rows[0].x == roundi(v.tires.road.x * 3.6),
+		"F3 shows the current engine revs and road speed at a tire")
+	hud.show_stats = false
+	game._update_hud()
+	check(not hud.tire_stats.visible, "turning off F3 hides the tire display")
+	hud.show_stats = true
 	Input.action_press("brake")
 	var n := 0
 	while v.forward_speed > 0.5 and n < 300:
@@ -1334,6 +1375,8 @@ func _test_game() -> void:
 	game._toggle_vehicle()
 	await frames(10)
 	check(game.vehicle == null and p.is_inside_tree() and p.global_position.distance_to(v.global_position) < 4.0, "the player gets out next to the car")
+	check(not hud.tire_stats.visible, "F3 stops showing the tires on foot")
+	hud.show_stats = false
 	check(p.grounded and p.stun == 0.0 and p.global_position.y < v.global_position.y + 0.5, "and lands on their feet beside the door without falling")
 
 	# Exiting a moderately moving car (~36 km/h) stumbles upright to an abrupt stop instead of falling.
@@ -1993,6 +2036,11 @@ func _demo_drive(args: Dictionary, far: float, limit: float) -> void:
 	root.add_child(game)
 	await frames(60)
 	check(game.vehicle != null and game.traffic.drivers.size() > 100 and game.peds.alive > 300, "the city is busy from the start")
+	game.hud.show_stats = true
+	game._update_hud()
+	check(game.hud.tire_stats._rpm > 0 and game.hud.tire_stats._rpm == roundi(game.sounds.own.drivetrain.rpm),
+		"the demo shows the revs of the engine one hears, even when the AI drives")
+	game.hud.show_stats = false
 	var driven := 0.0
 	var seconds := 1.0
 	while driven < far and seconds < limit:      # there may be a queue at the crossing
@@ -6285,6 +6333,8 @@ func _test_sounds() -> void:
 	for kind: String in VehicleFactory.PRESETS:
 		_check_gears(kind)
 	_check_start()
+	_check_spin_revs()
+	_check_tire_sounds()
 	await _check_own_car()
 	await _check_voices()
 
@@ -6446,6 +6496,52 @@ func _check_start() -> void:
 			highest[kind] = maxf(highest[kind], d.rpm / d.idle)
 		settled = settled and d.rpm < d.idle * 1.05 and d.effort < 0.05 and d.gear == 1
 	check(settled and highest["targa"] > 2.4 and highest["coupe"] < 1.8, "the Ferrari roars when it catches (%.1f times its idle), the coupé does not, and both settle down" % highest["targa"])
+
+
+## Identical road speeds must yield the same shifts and cuts in power, even with the tires spinning.
+func _check_spin_revs() -> void:
+	var p := VehicleFactory.preset_of("targa")
+	var normal := Drivetrain.new(p)
+	var spin := Drivetrain.new(p)
+	var same := true
+	var lift := 0.0
+	for i in 480:
+		var speed := clampf((i - 30) * 0.15, 0.0, 50.0)
+		normal.step(1.0 / 60.0, speed, 1.0)
+		spin.step(1.0 / 60.0, speed, 1.0, false, false, 4.0 if i < 390 else 0.0)
+		same = same and normal.gear == spin.gear and normal.shifted == spin.shifted and normal.pull == spin.pull
+		if i == 29:
+			lift = spin.rpm - normal.rpm
+	check(lift > 500.0 and absf(spin.rpm - normal.rpm) < 1.0, "wheelspin lifts the Ferrari above clutch revs by %.0f rpm and dies away" % lift)
+	check(same and spin.gear > 1, "wheelspin leaves every gear change and cut in power at the same tick")
+
+
+## Compare the three sounds at the same speed, amount of slip and distance from the listener.
+func _check_tire_sounds() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	v.occupied = true
+	v.tires = Vehicle.TireFeedback.new()
+	var voice := CarVoice.new(true)
+	world.add_child(voice)
+	voice.take(v.preset, null, v, 0.0)      # first gear throughout, no downshift during a sample
+	var pitch := PackedFloat32Array()
+	var revs := PackedFloat32Array()
+	for kind in 3:
+		v.tires.brake = 8.0 if kind == 0 else 0.0
+		v.tires.corner = 8.0 if kind == 1 else 0.0
+		v.tires.power = 8.0 if kind == 2 else 0.0
+		for i in 45:
+			voice.play(1.0 / 60.0, 8.0, 1.0, false, false, 0.6, 1.0)
+		pitch.append(voice._skid.pitch_scale)
+		revs.append(voice.drivetrain.rpm)
+	check(voice._skid.playing and pitch[0] < pitch[1] * 0.9 and pitch[2] > pitch[1] * 1.1,
+		"braking sounds lower and spinning higher than sliding sideways (%.2f, %.2f, %.2f)" % [pitch[0], pitch[1], pitch[2]])
+	check(absf(revs[0] - revs[1]) < 10.0 and revs[2] > revs[1] + 500.0, "only driving slip lifts the revs heard by the player (%.0f, %.0f, %.0f)" % [revs[0], revs[1], revs[2]])
+	voice.play(1.0 / 60.0, 8.0, 1.0, false, true, 0.0, 1.0)
+	check(not voice._skid.playing, "the squeal stops on leaving the ground")
+	voice.drop()
+	voice.queue_free()
+	v.free()
 
 
 func _add_sounds(tm: TrafficManager) -> CarSounds:

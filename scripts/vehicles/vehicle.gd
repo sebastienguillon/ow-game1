@@ -109,6 +109,7 @@ var heard := false                      ## Whether to work out `knock`.
 var knock := 0.0                        ## Biggest change of speed from hitting something, since last read (m/s).
 var thump := 0.0                        ## How far the suspension went past its stop, since last read (m).
 var slide := 0.0                        ## How much the tires slide, 0..1.
+var tires: TireFeedback                  ## Only for the player, after a tick on the road.
 var _driven_count := 2
 var _axle_mass := PackedFloat32Array([250.0, 250.0])        ## What one wheel carries, front and rear (kg).
 var _brake_shown := -1.0
@@ -117,10 +118,33 @@ var _left_time := 0.0           ## How long nobody has been at the wheel (s), fo
 var _expected := Vector3.INF    ## Velocity at the next tick, if the car hits nothing.
 var _at_stop := false
 var _dropped := false           ## Falling after a flight.
-var _rolling := Vector4.ZERO    ## Signed tread speeds for the four wheel meshes (m/s).
+var tread_speed := Vector4.ZERO    ## Signed tread speeds for the four wheel meshes (m/s).
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 static var ray: PhysicsRayQueryParameters3D     ## Hits the world only. Shared, to save memory: set both ends before every use.
+
+
+## One sample per tick, shared by the engine sound, tire squeal and F3. Wheel order is FL, FR, RL, RR.
+class TireFeedback:
+	var road := Vector4.ZERO       ## Speeds at the contact along and across each wheel (m/s).
+	var lateral := Vector4.ZERO
+	var grip := -Vector4.ONE       ## Fraction of available force used, or -1 without load.
+	var brake := 0.0               ## Sliding speeds summed over the tires, for mixing the squeal.
+	var corner := 0.0
+	var power := 0.0
+
+	func clear() -> void:
+		road = Vector4.ZERO
+		lateral = Vector4.ZERO
+		grip = -Vector4.ONE
+		brake = 0.0
+		corner = 0.0
+		power = 0.0
+
+
+## Excess tread speed averaged over the driven wheels. A tight turn alone cannot raise the revs.
+func wheelspin_speed() -> float:
+	return tires.power / _driven_count if tires != null else 0.0
 
 
 ## Call once the tuning, the shapes and the wheels are set.
@@ -172,7 +196,9 @@ func place(pos: Vector3, dir: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	steer_angle = 0.0
 	forward_speed = 0.0
-	_rolling = Vector4.ZERO
+	tread_speed = Vector4.ZERO
+	tires = null
+	slide = 0.0
 	_expected = Vector3.INF
 	wheel_dist.fill(ride_height)
 	if rear != null:
@@ -217,6 +243,7 @@ func fly(on: bool) -> void:
 	_dropped = not on
 	gravity_scale = 0.0 if on else 1.0
 	grounded_wheels = 0
+	tires = null
 	slide = 0.0
 	braking = false
 	reversing = false
@@ -226,6 +253,8 @@ func fly(on: bool) -> void:
 ## Back to a neutral state, for reuse.
 func reset_inputs(parked := false) -> void:
 	fly(false)
+	tires = null
+	slide = 0.0
 	throttle = 0.0
 	brake_input = 0.0
 	steer_input = 0.0
@@ -384,9 +413,15 @@ func _simulate(delta: float) -> void:
 	var rub := 0.0              # speed of the tire that slides fastest over the road
 	var at_stop := false
 	# Traffic and unloaded wheels roll at body speed. In flight the wheels run down separately.
-	var individual := occupied and animate_wheels and not _dropped
+	if occupied and not _dropped:
+		if tires == null:
+			tires = TireFeedback.new()
+		else:
+			tires.clear()
+	else:
+		tires = null
 	if not _dropped:
-		_rolling = Vector4.ONE * forward_speed
+		tread_speed = Vector4.ONE * forward_speed
 	for i in WHEELS:
 		var mount := xf * wheel_mounts[i]
 		ray.from = mount
@@ -466,13 +501,33 @@ func _simulate(delta: float) -> void:
 				f_long -= signf(v_long) * minf(stop, brakes)
 		var size := sqrt(f_long * f_long + f_lat * f_lat)
 		var skid := 0.0
-		if angle > 1.0 or wheelspin > 0.0 or size > limit:
+		var slipping := angle > 1.0 or wheelspin > 0.0 or size > limit
+		if slipping:
 			# The same excess demand that makes the tire squeal slows its tread under braking or spins it under power.
-			skid = -v_long * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6) if braking \
-				else signf(drive) * clampf(wheelspin * 12.0 - 2.0, 0.0, 4.0)
+			if braking:
+				skid = -v_long * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6)
+			elif drive != 0.0:
+				var excess := wheelspin * 12.0 - 2.0
+				if tires != null and size > limit and brake_amount == 0.0 and (front or not handbrake):
+					# Cornering also takes grip. Count drive force lost to the combined limit beyond 2% of grip.
+					var lost := absf(f_long) / limit * (1.0 - limit / size)
+					excess = maxf(excess, (lost - 0.02) * 12.0)
+				skid = signf(drive) * clampf(excess, 0.0, 4.0)
 			rub = maxf(rub, absf(v_lat) + absf(skid))
-		if individual:
-			_rolling[i] = v_long + skid
+		if tires != null:
+			var locked := handbrake and not front
+			tread_speed[i] = 0.0 if locked else v_long + skid
+			tires.road[i] = v_long
+			tires.lateral[i] = v_lat
+			tires.grip[i] = minf(size / limit, 1.0)
+			if slipping or locked:
+				tires.corner += absf(v_lat)
+			if locked:
+				tires.brake += absf(v_long)
+			elif braking:
+				tires.brake += absf(skid)
+			else:
+				tires.power += absf(skid)
 		if size > limit:
 			f_long *= limit / size
 			f_lat *= limit / size
@@ -503,13 +558,13 @@ func _update_visuals(delta: float) -> void:
 		for i in WHEELS:
 			var front := i < 2
 			if flight != null:
-				_rolling[i] = move_toward(_rolling[i], 0.0, 15.0 * delta)
+				tread_speed[i] = move_toward(tread_speed[i], 0.0, 15.0 * delta)
 			elif _dropped:
-				_rolling[i] = move_toward(_rolling[i], forward_speed, 40.0 * delta)
+				tread_speed[i] = move_toward(tread_speed[i], forward_speed, 40.0 * delta)
 			if front or not handbrake:
-				wheel_spin[i] = fmod(wheel_spin[i] - _rolling[i] * step, TAU)
+				wheel_spin[i] = fmod(wheel_spin[i] - tread_speed[i] * step, TAU)
 			else:
-				_rolling[i] = 0.0      # locked wheels stay still if the car takes off
+				tread_speed[i] = 0.0      # locked wheels stay still if the car takes off
 			var m := wheel_mounts[i]
 			m.y -= clampf(wheel_dist[i] - wheel_radius, 0.0, rest_length)
 			var b := Basis(Vector3.RIGHT, wheel_spin[i])
