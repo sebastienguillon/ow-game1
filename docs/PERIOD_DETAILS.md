@@ -35,7 +35,7 @@ Where the game could show a price:
 
 | Place | What it says | State |
 |---|---|---|
-| Petrol pumps | Super and ordinaire per litre. The best place of all: large figures, seen from the car | idea, needs the pumps |
+| Petrol pumps | Super, ordinaire and gazole per litre. The best place of all: large figures, seen from the car. First site researched: the 1984 Total corner station at 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*) | researched (`Places/Total station La Chapelle/`) |
 | Board before a café (`menu` in `tools/paris/street_things.py`) | It stands there already, with strokes instead of writing: the dish of the day and its price | idea |
 | Café windows | The list of prices, at the counter and at a table (two prices for the same coffee) | idea |
 | Greengrocers, butchers, fishmongers, bakeries | Slates with a price per kilo stuck between the goods, prices painted on the pane | idea |
@@ -58,14 +58,16 @@ What things cost. Only the lines with a source may be used as they are:
 
 | What | Price | Checked? |
 |---|---|---|
-| Super, per litre | 4.96 F in December 1983, 5.65 F on 1 December 1984 | yes [1] |
+| Super, per litre | 4.96 F in December 1983, 5.26 F annual average in 1984, 5.65 F on 1 December 1984 | yes [1][23] |
+| Ordinaire, per litre | 4.93 F annual average in 1984 (4.66 F in January to 5.25 F in December 1984) | yes [23], read through a search engine |
+| Gazole (diesel), per litre | 3.94 F annual average in 1984 (3.74 F in January to 4.13 F in October–December 1984; INSEE annual tables cite 3.88 F) | yes [23], read through a search engine |
 | Coffee at the counter | 2.62 F on average in France in 1984 (2.85 F in 1985); dearer in Paris and at a table | yes [2], not for Paris; read through a search engine, because the site was out of reach |
 | Toilet cabin | 1 F | yes [3] |
 | Letter, 20 g | A stamp of 2.10 F came out on 1 July 1984, after one of 2.00 F | partly [4]: the stamps, not the rate |
 | Baguette | About 1.67 F in 1980 | partly [5]: 1984 is missing |
 | Vignette (yearly car tax) of a 9 CV | 320 F in 1980, 580 F in 1990 | partly [6]: 1984 is missing, and the source is weak |
 | Métro ticket, second class, from a carnet of ten | 2.46 F on average in 1984 (2.28 F in 1983, 2.63 F in 1985). With the weekly card a trip came to 1.68 F | yes [22] |
-| Ordinaire and diesel, newspaper, cinema, Gauloises, beer, dish of the day, parking, taxi, fine for parking | to be looked up | no |
+| Newspaper, cinema, Gauloises, beer, dish of the day, parking, taxi, fine for parking | to be looked up | no |
 
 Good places to look: INSEE's yearly averages as collected by stats.fourastie-sauvy.org (its certificate had expired on 2026-12-29), front pages of 1984 for newspapers, dated photos of petrol stations and café windows, INA's films.
 
@@ -175,3 +177,4 @@ What one would like to add, and what would be wrong:
 20. Insurance slip: decree 85-879 of 22 August 1985, [in the Code des assurances](https://www.legifrance.gouv.fr/codes/id/LEGIARTI000006812179/1997-06-01), seen as an extract in a search engine only. [APRIL](https://www.april.fr/assurance-auto/guide/certificat-assurance-auto) says September 1986
 21. Technical inspection: [L'argus](https://www.largus.fr/actualite-automobile/30-ans-du-controle-technique-les-evolutions-passees-et-celles-a-venir-10649403.html), seen as an extract in a search engine only
 22. Métro ticket: [yearly average prices collected at stats.fourastie-sauvy.org](https://stats.fourastie-sauvy.org/include/php/prd2pdf.php?prd=1734) (series 1734; per trip with the weekly card: 1732)
+23. Ordinaire, super and gazole (1984): historical retail fuel series of the DGEC / SDES ([statistiques.developpement-durable.gouv.fr](https://www.statistiques.developpement-durable.gouv.fr/)) as compiled on [carbu.fr](https://carbu.fr/) (annual averages: 5.26 F super, 4.93 F ordinaire, 3.94 F gazole; December 1984: ~5.25 F ordinaire, 4.13 F gazole), seen through a search engine only.
