@@ -726,6 +726,31 @@ paint|Seeblau||5786a1|M|1982|1|Only documented here after the 1981 Fiesta faceli
 paint|Imperial Red||963335|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
 paint|Jade Green||598779|M|1976|2||
 
+vehicle|Ford Mustang (1967)||1967 · first-generation Hardtop Coupé 289 V8 (plus Le Marginal 9 TL 75 cameo)|Factory 1967 paint code charts and dated 1967 hardtops
+photo|1967 Ford Mustang Hardtop - front-right Dark Moss Green - Wikimedia Commons.jpg|Unmodified 1967 Hardtop Coupé in Dark Moss Green Metallic (code Y), showing the horizontal-bar grille corral, smooth fenders without side markers, twin-louver side scoops and F O R D hood letters.
+notes|First-generation 1967 Ford Mustang Hardtop Coupé (body code 65A, 289 cu in V8, LHD), distinguished from 1968 by smooth unmarked fenders, twin-louver side scoops, horizontal grille corral bars and F O R D letters across the hood lip. The palette lists the sixteen regular 1967 Mustang exterior colours (code Y Dark Moss Green Metallic first), plus two special-order or wider-line 1967 Ford shades held back from general traffic. A future Le Marginal (1983) cameo variant (9 TL 75, chassis 7T01A120268) uses a darker non-standard metallic green finish kept separate from the stock customer palette.
+source|PaintRef · 1967 Ford Mustang factory exterior paint codes and Ditzler/PPG cross-references|https://paintref.com/cgi-bin/colorcodedisplay.cgi?model=Mustang&year=1967
+source|NVSAAC · 1967 Ford Mustang paint codes and special-order list|https://www.nvsaac.com/Details/1967_ford_paint_codes.htm
+source|Wikimedia Commons · Category:1967 Ford Mustang hardtop|https://commons.wikimedia.org/wiki/Category:1967_Ford_Mustang_hardtop
+paint|Dark Moss Green Metallic|Y|2c352b|M|1967|1||
+paint|Candyapple Red|T|8b1e24|S|1967|1||
+paint|Wimbledon White|M|eae6df|S|1967|1||
+paint|Raven Black|A|141517|S|1967|1||
+paint|Nightmist Blue Metallic|K|1b2a42|M|1967|1||
+paint|Brittany Blue Metallic|Q|7a96ab|M|1967|1||
+paint|Acapulco Blue Metallic|D|1e5178|M|1967|1||
+paint|Lime Gold Metallic|I|8c8c5e|M|1967|1||
+paint|Sauterne Gold Metallic|Z|8a7b55|M|1967|1||
+paint|Vintage Burgundy Metallic|X|4a2229|M|1967|1||
+paint|Burnt Amber Metallic|V|6e3e29|M|1967|1||
+paint|Clearwater Aqua Metallic|W|4b7e82|M|1967|1||
+paint|Frost Turquoise Metallic|B|82b2b0|M|1967|1||
+paint|Silver Frost Metallic|4|a2a8ab|M|1967|1||
+paint|Pebble Beige|6|d6cebe|S|1967|1||
+paint|Springtime Yellow|8|ebd978|S|1967|1||
+paint|Arcadian Blue|F|89aec6|S|1967|2|Wider 1967 Ford line and special-order Mustang paint.|
+paint|Dusk Rose|S|c99ea6|S|1967|2|Special-order 1967 Mustang paint.|
+
 vehicle|Ford Taunus (TC2)|taunus|1976–1979 · Taunus 1.6 GL, four-door saloon|Dated German cars and Ford's lists of those years
 photo|1976 Ford Taunus 1.6 GL TC2 - left rear profile and pillar vents.jpg|A German 1.6 GL of 1976, repainted in the green it left the works in. Others in the folder are gold, metallic blue and red.
 notes|Ford of Cologne painted Taunus, Capri, Granada and Fiesta from the same tins: names, codes and years come from two lists of these four, the swatches from the measured ones of the Fiesta or from photos of Taunus. No chart of the Taunus itself has been found, nor what French dealers offered. The GL of the brochure and many others had a dark vinyl roof, which the game leaves out.
