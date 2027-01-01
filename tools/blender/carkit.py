@@ -35,6 +35,7 @@ SATIN = 38  # satin black paint, darker than TRIM: the bonnet and the stripes of
 # 39 is the tax sticker on the windscreen. No model has it: the game adds it (scripts/vehicles/vignette.gd, tools/vignette.py)
 CREAM = 40  # pale leather, without the gloss of ENAMEL: the seats and the trim of a Countach
 WALNUT = 41  # polished walnut: the dashboard of a Rolls-Royce Camargue
+SECOND = 42  # the second paint of a two-tone car: the shader works it out from the first (roof, pillars and bumpers of a Renault Espace)
 POD = 32  # added to a mark in UV.y (badges.py): what turns with headlamps that rise at night (popup.py)
 
 
@@ -108,7 +109,7 @@ def mat(i):
                  FARE_A: ((.55, .55, .52), 0, .2), FARE_B: ((.75, .20, .01), 0, .2), FARE_C: ((.012, .03, .30), 0, .2), SIGN_INK: ((.42, .012, .012), 0, .3), GLASS: ((.02, .025, .025), 0, .02),
                  LIME: ((.15, .27, .04), 0, .12), FOREST: ((.020, .070, .036), 0, .12), ORANGE: ((.56, .085, .015), 0, .7), CLARET: ((.30, .012, .016), 0, .7),
                  PRESSED: ((.42, .43, .44), 1, .35), STEEL: ((.28, .285, .29), 1, .4),
-                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6), WALNUT: ((.150, .058, .020), 0, .22)}
+                 SLATE: ((.13, .136, .142), 0, .5), BEACON: ((.012, .09, .42), 0, .12), SATIN: ((.010, .010, .011), 0, .36), CREAM: ((.60, .52, .39), 0, .6), WALNUT: ((.150, .058, .020), 0, .22), SECOND: ((.155, .089, .042), 0, .36)}
         col, metal, rough = looks[i]
         m = bpy.data.materials.new(f"m{i}")
         m.use_nodes = True
@@ -695,7 +696,7 @@ def keep_reflections(o, source, crisp=False, but=None):
     tree = BVHTree.FromBMesh(bm)
     from mathutils.interpolate import poly_3d_calc
     me = o.data
-    paint = [i for i, m in enumerate(me.materials) if m.name in ("m0", f"m{BLACK}", f"m{SATIN}")]
+    paint = [i for i, m in enumerate(me.materials) if m.name in ("m0", f"m{BLACK}", f"m{SATIN}", f"m{SECOND}")]
     normals = [Vector(n.vector) for n in me.corner_normals]
     for p in me.polygons:
         if p.material_index not in paint or but and but(p.center, p.normal):
@@ -731,7 +732,7 @@ def panel_spans(me):
     end cap. The same corner can belong to a small bevel and a very wide panel.
     """
     spans = np.zeros(len(me.vertices))
-    paint = {i for i, m in enumerate(me.materials) if m in (MATS.get(PAINT), MATS.get(BLACK), MATS.get(SATIN))}
+    paint = {i for i, m in enumerate(me.materials) if m in (MATS.get(PAINT), MATS.get(BLACK), MATS.get(SATIN), MATS.get(SECOND))}
     if not paint:
         return spans
     for tri in me.loop_triangles:

@@ -2,7 +2,7 @@ extends SceneTree
 ## Rides line 6 from one station to the next as a player would, by the keys: in by the door, all three views, a seat, and out again. Pictures of every step, and what happened in the console.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 1600x900 -s res://tests/ride.gd -- --station=Cambronne --out=C:/some/folder --hour=15
 ## `--direction=1` goes towards Étoile. `--stops=3` rides on for so many stations. `--skip` uses the key for that instead of waiting.
-## `--size=1600x900` draws the game into a picture of its own, so that the window can be tiny. Whoever starts below ground (Edgar Quinet) stands on the platform at once.
+## `--line=2` rides on another line than the 6. `--size=1600x900` draws the game into a picture of its own, so that the window can be tiny. Whoever starts below ground (Edgar Quinet) stands on the platform at once.
 ## `--watch=eyes:20:90:-5;shoulder:31:0:-10` only looks out at such moments: the view, seconds after the train has left, and where to look (degrees from the way it goes, to the right; up).
 
 var game: Node
@@ -20,7 +20,7 @@ func _run() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	DirAccess.make_dir_recursive_absolute(args["out"])
-	var line := RailLine.read_all()[0]
+	var line := RailLine.named(RailLine.read_all(), args.get("line", "6"))
 	var station := line.stations.find(args["station"])
 	var direction := int(args["direction"])
 	var side := signf(line.track(direction))
@@ -45,7 +45,7 @@ func _run() -> void:
 	game.player.teleport(stand + Vector3.UP * (RailStation.LEVEL + 0.02))
 	var ride: TrainRide = game.ride
 	var trains: Trains = game.trains
-	line = trains.lines[0]
+	line = RailLine.named(trains.lines, line.name)
 	trains.skip(line.stop(direction, station).x - 5.0 - fposmod(trains.clock, 1.0e9))
 	_look_at(line.at(s, side * 2.0) - line.at(s, side * 5.4), -0.15)
 	await _wait(3.0)
@@ -57,7 +57,7 @@ func _run() -> void:
 	for t in trains.trains:
 		if t.piece < 0 or t.distance > 60.0:
 			continue
-		for c in Trains.CARS:
+		for c in t.line.cars:
 			for z in TrainRide.DOORS:
 				var p := Trains.frame_of(t, c) * Vector3(Trains.door_side(t, c) * 1.9, 0.9, z)
 				if p.distance_to(game.player.global_position) < best.distance_to(game.player.global_position):

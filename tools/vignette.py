@@ -34,21 +34,21 @@ FONTS = os.path.join(HERE, "blender", "raw")        # TeX Gyre, downloaded the f
 
 # The series of each model. Fiscal horsepower from the lists of 1983 and 1984 where they have the car, or else from its engine; the age is that of the car our model shows.
 SERIES = {
-    "renault4": "A", "hatch205": "A", "laureate": "A",
-    "audi80": "B", "bx": "B", "fiesta": "B", "golf1": "B", "horizon": "B", "peugeot305": "B", "renault9": "B", "renault11": "B", "samba": "B", "solara": "B", "renault20": "B", "rancho": "B",
+    "renault4": "A", "hatch205": "A", "laureate": "A", "visa": "A", "supercinq": "A",
+    "audi80": "B", "bx": "B", "fiesta": "B", "golf1": "B", "horizon": "B", "peugeot305": "B", "renault9": "B", "renault14": "B", "renault11": "B", "samba": "B", "solara": "B", "talbot1510": "B", "renault20": "B", "rancho": "B", "escort": "B",
     "trafic": "B", "trafic_sos": "B",
-    "peugeot505": "C", "talbot1308": "C", "j9": "C",
+    "peugeot505": "C", "talbot1308": "C", "j9": "C", "espace": "C",
     "e21": "D", "ritmo": "D", "saab99": "D", "volvo245": "D", "w123": "D",
-    "porsche911": "E", "porsche911_open": "E", "renault30": "E",
+    "porsche911": "E", "porsche911_open": "E", "renault30": "E", "renault25": "E",
     "targa": "F", "targa_open": "F", "corniche": "F", "w116": "F", "mulsanne": "F", "f275": "N", "countach": "F", "testarossa": "F", "camargue": "F",
-    "rolltop": "H", "cinquecento": "H", "renault4_f4": "H",
-    "renault5": "J", "renault12": "J", "alfasud": "J", "beetle": "J", "gs": "J", "simca1100": "J", "estafette": "J",
-    "coupe": "K", "w115": "K", "j7": "K", "typeh": "K",
-    "peugeot504": "L", "manta": "L", "sg2": "L",
+    "rolltop": "H", "cinquecento": "H", "renault4_f4": "H", "ami8": "H",
+    "renault5": "J", "renault12": "J", "alfasud": "J", "beetle": "J", "gs": "J", "simca1100": "J", "estafette": "J", "mini": "J", "simca1301": "J", "peugeot104": "J",
+    "coupe": "K", "w115": "K", "j7": "K", "typeh": "K", "taunus": "K", "renault16": "K",
+    "peugeot504": "L", "manta": "L", "sg2": "L", "mantab": "L",
     "cx": "M",
     "v8gt": "N",
     # Taxis paid no tax.
-    "peugeot504_taxi": "G", "peugeot505_taxi": "G", "w123_taxi": "G"}
+    "peugeot504_taxi": "G", "peugeot505_taxi": "G", "w123_taxi": "G", "talbot1510_taxi": "G"}
 # Buses paid none either, the Lincoln wears American plates, and nobody says whether the State, the post and the fire brigade had stickers on theirs.
 NONE = ("sc10", "pr180", "landau", "renault12_police", "renault4_ptt", "jn90", "berliet770")
 

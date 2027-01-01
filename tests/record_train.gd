@@ -22,7 +22,7 @@ func _start() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
-	var line := RailLine.read_all()[0]
+	var line := RailLine.named(RailLine.read_all(), args.get("line", "6"))
 	place = float(args.get("s", 2660))
 	var p := line.at(place, line.track(0) - float(args.get("beside", 14)))
 	game = load("res://scenes/main.tscn").instantiate()
@@ -37,16 +37,16 @@ func _start() -> void:
 ## Turns the trains' clock so that one of them gets to the place `before` seconds from now.
 func _bring(before: float) -> void:
 	var trains: Trains = game.trains
-	var line: RailLine = game.trains.lines[0]
+	var line := RailLine.named(trains.lines, args.get("line", "6"))
 	var lo := 0.0
-	var hi := line.ride
+	var hi := line.rides[0]
 	while hi - lo > 0.01:
 		var m := (lo + hi) * 0.5
 		if line.where(0, m) < place:
 			lo = m
 		else:
 			hi = m
-	train = trains.trains[0]
+	train = trains.trains.filter(func(x: Trains.Train) -> bool: return x.line == line)[0]
 	trains.clock = lo - before
 	for x in trains.trains:
 		if x.piece >= 0:

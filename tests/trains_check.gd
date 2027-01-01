@@ -10,11 +10,17 @@ static func run(t: SceneTree) -> void:
 	City.paris = map
 	for line in map.rails:
 		_timetable(t, line)
+		if line.open_air.is_empty():
+			t.check(line.mouths.is_empty() and line.dug.is_empty(), "line %s lies below the ground from end to end" % line.name)
+			continue
 		await _way(t, line)
-		await _cuttings(t, line)
+		await _cuttings(t, line, map)
 	_paths(t, map)
-	_hours(t)
-	await _trains(t)
+	for line in map.rails:
+		_hours(t, line)
+	await _trains(t, "6", "Dupleix", 12)
+	await _trains(t, "2", "Stalingrad", 5)
+	await _trains(t, "5", "Quai de la Rapée", 5)
 	map.close()
 	City.paris = null
 
@@ -31,16 +37,20 @@ static func _timetable(t: SceneTree, line: RailLine) -> void:
 	for way in 2:
 		var missed := []
 		train.direction = way
+		var stops := 0
 		for i in line.stations.size():
+			if not line.serves(way, i):
+				continue
+			stops += 1
 			var stop := line.stop(way, i)
 			var m := (stop.x + stop.y) * 0.5
 			if absf(line.where(way, m) - line.station_at[i]) > 0.3 or line.speed(way, m) > 0.02 or stop.y - stop.x < 12.0 or line.next_station(way, m) != i:
 				missed.append(line.stations[i])
-		t.check(missed.is_empty(), "line %s: a train stops at all %d stations, way %d %s" % [line.name, line.stations.size(), way, missed])
+		t.check(missed.is_empty() and (stops == line.stations.size() or line.has_ring() and way == 1), "line %s: a train stops at all %d stations, way %d %s" % [line.name, stops, way, missed])
 		var s := line.where(way, 0.0)
 		var v := line.speed(way, 0.0)
 		var time := 0.0
-		while time < line.ride - 0.25:
+		while time < line.rides[way] - 0.25:
 			time += 0.25
 			var now := line.where(way, time)
 			var fast := line.speed(way, time)
@@ -56,16 +66,27 @@ static func _timetable(t: SceneTree, line: RailLine) -> void:
 	t.check(most > 14.0 and most < 19.6 and hard < 1.6, "it does up to %.0f km/h, and never pulls or brakes harder than %.2f m/s²" % [most * 3.6, hard])
 	t.check(jump < 0.4, "it moves as fast as the timetable says (%.2f m/s off)" % jump)
 	t.check(moving < 0.1, "its doors are open only while it stands (%.2f m/s)" % moving)
-	var whole := 2.0 * (line.ride + line.turn)
+	if line.has_ring():
+		# From one direction to the other it is the same place and the same speed.
+		var from := line.at(line.where(0, line.rides[0]), line.track(0))
+		var to := line.at(line.where(1, 0.0), line.track(1))
+		var apart := 0.0
+		for k in 100:
+			var s := line.end + k
+			apart = maxf(apart, line.at(s, line.track(0)).distance_to(line.at(line.mirror(s), line.track(1))))
+		t.check(from.distance_to(to) < 0.05 and absf(line.speed(0, line.rides[0]) - line.speed(1, 0.0)) < 0.05 and apart < 0.03,
+			"it comes back from its ring onto the other track without a jump (%.3f m, %.3f m along the way)" % [from.distance_to(to), apart])
+	var whole := line.whole
 	var near := INF
 	for phase in 40:
 		var at: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
-		for k in Trains.SLOTS:
-			var time := fposmod((phase / 40.0 + k) * whole / Trains.SLOTS, whole)
-			var way := 0 if time < whole * 0.5 else 1
-			time -= way * whole * 0.5
-			if time < line.ride:
-				at[way].append(line.where(way, time))
+		for k in line.slots:
+			var time := fposmod((phase / 40.0 + k) * whole / line.slots, whole)
+			var way := 0 if time < line.begin(1) else 1
+			time -= line.begin(way)
+			if time < line.rides[way]:
+				# On a line with a ring they all follow each other.
+				at[0 if line.has_ring() else way].append(line.mirror(line.where(way, time)) if way == 1 and line.has_ring() else line.where(way, time))
 		for way in 2:
 			at[way].sort()
 			for k in at[way].size() - 1:
@@ -82,10 +103,12 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 				keys[City.chunk_of(line.at(piece.x, off))] = true
 	var body := StaticBody3D.new()
 	var heavy := 0
+	var houses := []
 	for key: Vector2i in keys:
 		var d := ParisMap.read_chunk(key)
 		if d.is_empty():
 			continue
+		houses.append_array(_houses(line, d["walls"], Vector3(key.x, 0.0, key.y) * City.CHUNK))
 		var before: int = d["i"].size()
 		RingRoof.stand_in(key, d)
 		RailBed.stand_in(key, d)
@@ -122,7 +145,9 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 	var blocked := []
 	var bare := []
 	var steps := 0
+	var long := 0.0
 	for room in line.open_air:
+		long += room.y - room.x
 		var s := room.x + 1.5
 		while s < room.y - 1.5:
 			steps += 1
@@ -132,8 +157,9 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 				car.transform = Transform3D(Basis.looking_at(ahead), p + Vector3.UP * (0.45 + box.size.y * 0.5))
 				if not space.intersect_shape(car, 1).is_empty():
 					blocked.append(roundi(s))
-				# On both treads.
-				for side: float in [-RailBed.TREAD, RailBed.TREAD]:
+				# On both treads, or both rails.
+				var tread := RailBed.TREAD if line.on_tyres else RailBed.RAIL
+				for side: float in [-tread, tread]:
 					var q := line.at(s, off + side)
 					ray.from = q + Vector3.UP * 0.4
 					ray.to = q + Vector3.DOWN * 0.4
@@ -141,15 +167,53 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 					if hit.is_empty() or absf(hit.position.y - q.y - Trains.TREAD) > 0.03:
 						bare.append(roundi(s))
 			s += 2.0
-	t.check(steps > 2500 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
+	t.check(long > 1000.0 and steps > long * 0.47 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
+	t.check(houses.is_empty(), "nor is there the wall of a house %s" % [houses.slice(0, 12)])
 	t.check(bare.is_empty(), "their wheels run on the tracks everywhere %s" % [bare.slice(0, 20)])
 	# Bel-Air lies in one chunk with 200 m of its trench, where there is little else: 20,000 triangles with the houses. 900 of them are the lozenges and posts of its wall.
-	t.check(heavy < 10000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
+	# Of line 2 it is the truss bridge over the tracks of the Gare du Nord, with La Chapelle beside it.
+	t.check(heavy < 14000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
 	body.queue_free()
 
 
+## Walls of houses that stand on the viaduct. The game draws them apart from the triangles of a chunk.
+static func _houses(line: RailLine, walls: PackedFloat32Array, origin: Vector3) -> Array:
+	var points := PackedVector3Array()
+	for i in range(0, walls.size(), ParisFacades.WALL):
+		for k in 5:
+			points.append(Vector3(walls[i], walls[i + 1], walls[i + 2]).lerp(Vector3(walls[i + 3], walls[i + 4], walls[i + 5]), k * 0.25))
+	var close := _close_to(line, points, origin)
+	var out := []
+	for i in points.size():
+		if close[i] == 1:
+			for room in line.open_air:
+				var near := _nearest(line, points[i] + origin, room)
+				# Below a viaduct none may stand under the stations either, whose platforms reach further out than its deck.
+				var station := Array(range(line.stations.size())).any(func(k: int) -> bool: return line.station_open[k] == 1 and absf(line.station_at[k] - near.x) < 60.0)
+				if near.y < ((8.0 if station else 4.6) if points[i].y < line.at(near.x, 0.0).y - 3.0 else 3.4):
+					out.append("%.0f" % near.x)
+	return out
+
+
+## Where a place lies beside a piece of the line in the open air: (m along it, how far off). A step of 8 m is close enough to begin with.
+static func _nearest(line: RailLine, p: Vector3, room: Vector2) -> Vector2:
+	var best := Vector2(0.0, INF)
+	for step: float in [24.0, 4.0, 0.5]:
+		var from := room.x if best.y == INF else maxf(best.x - step * 6.0, room.x)
+		var to := room.y if best.y == INF else minf(best.x + step * 6.0, room.y)
+		best.y = INF
+		var s := from
+		while s <= to:
+			var c := line.at(s, 0.0)
+			var off := Vector2(c.x - p.x, c.z - p.z).length()
+			if off < best.y:
+				best = Vector2(s, off)
+			s += step
+	return best
+
+
 ## Whoever climbs down into a cutting has a floor below their feet everywhere, and at its open end a way out along the track without a step too high.
-static func _cuttings(t: SceneTree, line: RailLine) -> void:
+static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 	var keys := {}
 	for row in line.dug:
 		for s in range(int(row.x) - 60, int(row.y) + 60, 10):
@@ -206,9 +270,50 @@ static func _cuttings(t: SceneTree, line: RailLine) -> void:
 				was = now
 		if highest > 0.3:
 			shut.append("%.0f (%.2f m)" % [m.x, highest])
-	t.check(line.mouths.size() > 4 and shut.is_empty(), "one walks out of each of the %d cuttings along the track %s" % [line.mouths.size(), shut])
+	t.check(line.mouths.size() > 1 and shut.is_empty(), "one walks out of each of the %d cuttings along the track %s" % [line.mouths.size(), shut])
+	_walkers(t, line, map, space)
 	body.queue_free()
 	await t.frames(1)
+
+
+## Nobody walks beside the tracks in a cutting or where they come up out of it, and whoever passes it above has ground below their feet. The survey has footpaths on the floor of three of them.
+static func _walkers(t: SceneTree, line: RailLine, map: ParisMap, space: PhysicsDirectSpaceState3D) -> void:
+	var on_tracks := []
+	var in_air := []
+	var looked := 0
+	var seen := {}
+	for row in line.dug:
+		var s := row.x
+		while s < row.y + 40.0:
+			var middle := line.at(minf(s, row.y), 0.0)
+			map.follow(middle)
+			for l: int in map.roads.links_near(middle, 160.0):
+				var p := map.roads.walk[map.roads.links[l]]
+				var q := map.roads.walk[map.roads.links[l + 1]]
+				if p == q or seen.has(l) or Geometry2D.get_closest_point_to_segment(Vector2(middle.x, middle.z), p, q).distance_to(Vector2(middle.x, middle.z)) > 45.0:
+					continue
+				seen[l] = true
+				var steps := ceili(p.distance_to(q) / 0.5)
+				for k in steps + 1:
+					var c := p.lerp(q, float(k) / steps)
+					var on := line.beside(Vector3(c.x, 0.0, c.y), s)
+					if absf(on.y) > 11.0 or on.x < row.x - 6.0 or on.x > row.y + 6.0:
+						continue
+					looked += 1
+					var y := City.ground_height(c.x, c.y)
+					var up := y - line.at(on.x, 0.0).y
+					var what := "%d at %.1f %+.1f, %.1f above the rails" % [l, on.x, on.y, up]
+					if absf(on.y) < 4.4 and up > -2.9 and up < 4.0:
+						on_tracks.append(what)
+						break
+					# Slightly beside it, because a ray right along the seam of two triangles finds neither.
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c.x + 0.013, y + 1.2, c.y + 0.017), Vector3(c.x + 0.013, y - 12.0, c.y + 0.017)))
+					if hit.is_empty() or absf(hit.position.y - y) > 0.6:
+						in_air.append(what + (", nothing below" if hit.is_empty() else ", the ground %.1f" % (hit.position.y - y)))
+						break
+			s += 40.0
+	t.check(looked > 10 and on_tracks.is_empty(), "nobody walks beside the tracks in a cutting (%d places looked at, %d footpaths: %s)" % [looked, on_tracks.size(), on_tracks.slice(0, 8)])
+	t.check(in_air.is_empty(), "and nobody in the air over its edge (%d: %s)" % [in_air.size(), in_air.slice(0, 8)])
 
 
 ## 1 for each corner within 9 m of the middle of the line. Its pieces are asked in a grid of 10 m.
@@ -251,31 +356,33 @@ static func _paths(t: SceneTree, map: ParisMap) -> void:
 	t.check(links.size() > 10 and through == 0, "no footpath of %d leads through the station Passy (%d)" % [links.size(), through])
 
 
-static func _hours(t: SceneTree) -> void:
+static func _hours(t: SceneTree, line: RailLine) -> void:
 	var running := func(hour: float) -> int:
 		var n := 0
-		for k in Trains.SLOTS:
+		for k in line.slots:
 			n += int(Trains._runs(k, Trains.share(hour)))
 		return n
-	t.check(running.call(3.0) == 0 and running.call(8.0) == Trains.SLOTS and running.call(12.0) == Trains.SLOTS / 2 and running.call(23.0) == Trains.SLOTS / 4 and running.call(0.5) > 0,
-		"no train runs at 3, %d at 8, %d at noon, %d at 23 h" % [running.call(8.0), running.call(12.0), running.call(23.0)])
+	t.check(running.call(3.0) == 0 and running.call(8.0) == line.slots and running.call(12.0) == line.slots / 2 and running.call(23.0) == line.slots / 4 and running.call(0.5) > 0,
+		"no train of line %s runs at 3, %d at 8, %d at noon, %d at 23 h" % [line.name, running.call(8.0), running.call(12.0), running.call(23.0)])
 
 
-## The trains themselves, for some minutes: where they appear, how they lie on the track, and their sounds.
-static func _trains(t: SceneTree) -> void:
+## The trains of a line themselves, for some minutes around a station: where they appear, how they lie on the track, and their sounds. least: so many are above ground at once in the rush hour.
+static func _trains(t: SceneTree, name: String, where: String, least: int) -> void:
 	var trains := Trains.new()
 	trains.set_physics_process(false)
 	t.world.add_child(trains)
-	var line := trains.lines[0]
+	var line: RailLine = trains.lines.filter(func(l: RailLine) -> bool: return l.name == name)[0]
+	var mine := trains.trains.filter(func(train: Trains.Train) -> bool: return train.line == line)
+	var sets: Array[Array] = mine[0].stock.sets
 	for kind: int in 2:
-		var near: int = trains._sets[kind * 4][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
-		var far: int = trains._sets[kind * 4 + 1][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
-		var tiny: int = trains._sets[kind * 4 + 2][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
-		t.check(near < 25000 and far < 2000 and tiny < 600, "a car %s cab has %d, %d and %d triangles" % ["with a" if kind == 0 else "without a", near, far, tiny])
+		var near: int = sets[kind * 4][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
+		var far: int = sets[kind * 4 + 1][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
+		var tiny: int = sets[kind * 4 + 2][0].node.multimesh.mesh.surface_get_array_index_len(0) / 3
+		t.check(near < 25000 and far < 2000 and tiny < 600, "a car of the %s %s cab has %d, %d and %d triangles" % [line.train, "with a" if kind == 0 else "without a", near, far, tiny])
 	Sound.prepare()
 	var camera := Camera3D.new()
 	t.world.add_child(camera)
-	var station := line.stations.find("Dupleix")
+	var station := line.stations.find(where)
 	camera.global_position = line.at(line.station_at[station], 12.0) + Vector3.DOWN * 4.0
 	trains.focus = camera.global_position
 	trains.hour = 8.0
@@ -296,7 +403,7 @@ static func _trains(t: SceneTree) -> void:
 		if tick % 3 > 0:
 			continue
 		var out := 0
-		for train in trains.trains:
+		for train: Trains.Train in mine:
 			if not train.in_service or train.piece < 0:
 				before.erase(train.id)
 				continue
@@ -304,13 +411,14 @@ static func _trains(t: SceneTree) -> void:
 			var way := 1.0 if train.direction == 0 else -1.0
 			var old: PackedInt32Array = before.get(train.id, PackedInt32Array([3, 3, 3, 3, 3]))
 			var room := line.open_air[train.piece]
-			for c in Trains.CARS:
-				var s := train.s + (2 - c) * Trains.PITCH * way
-				if (train.version[c] == 3) != (old[c] == 3) and tick > 60 and train.distance < Trains.SEEN - 200.0 and minf(absf(s - room.x), absf(s - room.y)) > 9.5:
+			for c in line.cars:
+				var s := train.s + (0.5 * (line.cars - 1) - c) * Trains.PITCH * way
+				# In the mouth of a tunnel it does. A train behind the camera is asked in every eighth tick only.
+				if (train.version[c] == 3) != (old[c] == 3) and tick > 60 and train.distance < Trains.SEEN - 200.0 and minf(absf(s - room.x), absf(s - room.y)) > 7.6 + train.speed * 11.0 / 60.0:
 					popped.append("%.0f" % s)
 				if train.version[c] == 0:
 					seen += 1
-					var place: Transform3D = trains._sets[(0 if c == 0 or c == 4 else 1) * 4][0].place_of(train.id + c)
+					var place: Transform3D = sets[(0 if c == 0 or c == 4 else 1) * 4][0].place_of(train.id + c)
 					var on := line.at(s, line.track(train.direction))
 					askew = maxf(askew, Vector2(place.origin.x - on.x, place.origin.z - on.z).length())
 			before[train.id] = train.version.duplicate()
@@ -322,8 +430,9 @@ static func _trains(t: SceneTree) -> void:
 				if v.train.speed < 0.01 and v.train.piece >= 0:
 					quietest = minf(quietest, v.roll.volume_db)
 	t.check(popped.is_empty(), "no car of a train appears or vanishes in view %s" % [popped.slice(0, 10)])
-	t.check(seen > 100 and askew < 0.25, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
-	t.check(most >= 12 and most <= 26, "in the rush hour up to %d trains are above ground" % most)
+	# With its bogies on the track, the middle of a car lies inside a bend, by 0.29 m in the narrowest one (43 m, before the Quai de la Rapée).
+	t.check(seen > 100 and askew < 0.33, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
+	t.check(most >= least and most <= line.slots * 0.65, "in the rush hour up to %d trains of line %s are above ground" % [most, name])
 	t.check(heard.size() >= 3 and loudest > -6.0 and quietest < -60.0, "%d trains are heard, up to %.0f dB, and those that stand are silent" % [heard.size(), loudest])
 	var played := trains.sounds.played
 	t.check(played.has("metro_air") and played.has("metro_buzzer") and played.has("metro_shut"), "air, buzzer and doors sound in the station")

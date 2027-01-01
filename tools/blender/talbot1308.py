@@ -9,6 +9,7 @@ import sys
 from functools import lru_cache
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import badges
+import bmesh
 from audi80 import laid
 from classic_wheels import mesh, polar, spin
 from family import *
@@ -251,9 +252,20 @@ def web(skin, frame, a, b, profile, material, n=6):
     return o
 
 
-def shell(parts, panes):
+def bays(skin):
+    """What is cut out of both ends: the band of grille and lamps out of the nose, and a bed for the lamps out of the tail."""
+    z0, z1 = BAND
+    out = [prism([(2.3, z0), *[(EDGE_Y(z), z) for z in np.linspace(z0, z1, 9)], (2.3, z1)], "x", -1.2, 1.2, TRIM),
+           prism([(2.3, z0 + .0004), (1.915, z0 + .0004), (1.915, z1 - .0004), (2.3, z1 - .0004)], "x", -.647, .647, TRIM)]
+    for s in SIDES:
+        out.append(prism([(s * x, y) for x, y in ((.386, -2.3), (.95, -2.3), (.95, -2.046), (.735, -2.046), (.700, -2.056), (.386, -2.066))], "z", .628, .744, TRIM))
+    return out
+
+
+def shell(parts, panes, bays=bays, even=False):
     """As `Family.shell`, but the foot of the screen lies lower than the bonnet before it: rays from the front would lay its rubber and glass on the bonnet.
-    The band of grille and lamps is cut out of the nose, a bed for the lamps out of the tail, and hollows for the fingers out of the doors."""
+    Hollows for the fingers are cut out of the doors, and what `bays` returns out of both ends. even: the paint ends in a straight line above the bumpers,
+    which this car's own hide (without it, corners of single faces hang down into the gap)."""
     hull = COACH.hull()
     skin, screen = Skin(hull), behind(hull, lambda x: GLASS_AT.y(1, x) + .015)
     front, rear = rounded(GLASS_AT.outline(.022), .026), rear_window(.0165)
@@ -261,16 +273,21 @@ def shell(parts, panes):
     for line in GLAZED:
         cuts += hole(rounded(line, .008, 3))
     cuts += [pocket(screen, FROM_FRONT, front, .20, TRIM, .09), pocket(skin, HATCH, rear, .16, TRIM, .09)]
-    z0, z1 = BAND
-    cuts.append(prism([(2.3, z0), *[(EDGE_Y(z), z) for z in np.linspace(z0, z1, 9)], (2.3, z1)], "x", -1.2, 1.2, TRIM))
-    cuts.append(prism([(2.3, z0 + .0004), (1.915, z0 + .0004), (1.915, z1 - .0004), (2.3, z1 - .0004)], "x", -.647, .647, TRIM))
-    for s in SIDES:
-        cuts.append(prism([(s * x, y) for x, y in ((.386, -2.3), (.95, -2.3), (.95, -2.046), (.735, -2.046), (.700, -2.056), (.386, -2.066))], "z", .628, .744, TRIM))
+    cuts += bays(skin)
     for line in cups():
         cuts += both([pocket(skin, SIDE_R, line, .020, PAINT, .03, draft=.007, lift=.002)])
     # A hollow for a finger behind the flap over the filler.
     cuts.append(pocket(skin, SIDE_R, rounded([(-1.7025, .674, .003), (-1.7025, .710, .003), (-1.7195, .710, .013), (-1.7195, .674, .013)], .01, 4), .008, PAINT, .03, draft=.006, lift=.002))
-    blacken(hull, lambda c, n, z: z < .572 and not -1.49 < c.y < 1.56, TIRE)
+    if even:
+        bm = bmesh.new()
+        bm.from_mesh(hull.data)
+        flank = lambda c, n: -2.02 < c.y < -1.49 and abs(n.x) > .8      # it bulges a little through the inner edge of the rear bumper
+        for z_, near in ((.572, lambda c, n: not -1.49 < c.y < 1.56), (.600, flank)):
+            ends = [f for f in bm.faces if near(f.calc_center_median(), f.normal)]
+            bmesh.ops.bisect_plane(bm, geom=ends + list({e for f in ends for e in f.edges} | {v for f in ends for v in f.verts}), plane_co=(0, 0, z_), plane_no=(0, 0, 1), dist=1e-5)
+        bm.to_mesh(hull.data)
+        bm.free()
+    blacken(hull, lambda c, n, z: (c.z < .572 or c.z < .62 and n.z < -.4 or c.z < .600 and flank(c, n) if even else z < .572) and not -1.49 < c.y < 1.56, TIRE)
     carve(hull, cuts, CAR.sill, under=-.9)
     parts.append(hull)
     right = []
@@ -350,11 +367,15 @@ def sides(skin):
     out.append(web(skin, SIDE_R, ((-1.010, .944), (-.918, 1.340)), ((-1.033, .943), (-.942, 1.332)), ((0, .0018), (1, .0018)), TIRE, 14))
     for y, z, lock_ in HANDLES:
         out += handle(skin, y, z, lock_)
-    # The rubber strip with its bright upper edge, in three pieces, and the pointed bright end on the front wing.
+    return out
+
+
+def mouldings(skin):
+    """The rubber strip with its bright upper edge, in three pieces, and the pointed bright end on the front wing."""
+    out = []
     for y0, y1 in ((.990, .7795), (.7725, -.2300), (-.2370, -.9960)):
         out += [bar(skin, y0, y1, .5835, .0290, .0125, TIRE), bar(skin, y0, y1, .5985, .0080, .0150, RIM)]
     out.append(bar(skin, .9915, 1.044, .5865, .0320, .0150, RIM, (1, .25), .03))
-    # The folded lower edge of the front wing.
     return out
 
 
@@ -399,7 +420,7 @@ class Lens:
 
     def __init__(self, skin, z0, z1, x0, y1, ahead, n=33):
         self.z0, self.high, self.ahead, self.n, self.rows = z0, z1 - z0, ahead, n, {}
-        self.row = lambda z: spin_corner(skin, z, x0, y1(z) if callable(y1) else y1, ahead, n)
+        self.row = lambda z: spin_corner(skin, z, x0(z) if callable(x0) else x0, y1(z) if callable(y1) else y1, ahead, n)
 
     def line(self, t):
         t = round(t, 4)
@@ -449,7 +470,7 @@ def gap(skin, line, width=.0055, frame=FROM_TOP, step=.02):
 
 
 def lid(skin, screen):
-    """The bonnet with its joint, the two slots for fresh air behind it, the wipers and the aerial."""
+    """The bonnet with its joint, the two slots for fresh air behind it, and the wipers."""
     side = [(.693, .200), (.6935, .170), (.692, .121), (.689, .029), (.685, -.079), (.684, -.187), (.683, -.402), (.683, -.620), (.671, -.849), (.664, -.969), (.655, -1.094), (.650, -1.157), (.647, -1.207), (.6455, -1.234)]
     out = both([gap(skin, smooth_line(side, 5), .0058, LIP, .02)])
     rear_ = [(0, .9765), (.044, .976), (.19, .974), (.33, .969), (.48, .958), (.546, .950), (.623, .954), (.672, .974), (.691, .996)]
@@ -457,26 +478,33 @@ def lid(skin, screen):
     slot = [(.192, .891), (.478, .866), (.478, .951), (.192, .967)]
     lines_ = [laid(skin, FROM_TOP, [Vector(slot[0]).lerp(Vector(slot[3]), t), Vector(slot[1]).lerp(Vector(slot[2]), t)], .0060, TRIM, .0018, step=.05, crown=.0030) for t in (.14, .32, .50, .68, .86)]
     out += both([patch("slot", skin, FROM_TOP, slot, TIRE, .0012, .05)] + badges.marked(2)(lambda: lines_)())
-    # Both wipers lie towards the right of the car, on arms that are broad at their foot.
-    q = on(screen, FROM_FRONT)
-    for foot, joint, a, b in (((0, .921), .43, (.655, 1.019), (.165, 1.043)), ((-.516, .885), -.080, (.135, 1.040), (-.305, 1.045))):
-        a, b = Vector(a), Vector(b)
-        at_, nor, _ = FROM_TOP.shoot(skin, foot)
-        out.append(turned([(-.004, .0150), (.022, .0145), (.027, .0120), (.029, 0)], 12, TIRE, at_, (0, -.10, 1)))
-        m = a.lerp(b, (a.x - joint) / (a.x - b.x))
-        start, end = at_ + Vector((0, -.004, .021)), q(m.x, m.y + .002, .024)
-        rows = []
-        for t, wide, thick in ((0, .0120, .009), (.14, .0120, .009), (.32, .0075, .007), (.44, .0045, .005), (1, .0032, .004)):
-            c, back = start.lerp(end, t) + Vector((0, .010 * math.sin(math.pi * t), .010 * math.sin(math.pi * t))), Vector((0, -.62, .78))
-            rows.append([c + back * u * wide + Vector((0, .78, .62)) * v * thick for u, v in ((-1, -.6), (-1, .6), (-.6, 1), (.6, 1), (1, .6), (1, -.6))])
-        out.append(sheet(rows, TIRE, (0, -.78, -.62)))
-        blade = [a.lerp(b, t) for t in np.linspace(0, 1, 7)]
-        out += [tube([q(p.x, p.y, .007) for p in blade], .0042, TIRE, 5), tube([q(p.x, p.y + .003, .016) for p in blade[1:6]], .0050, TIRE, 5)]
-    # The aerial on the front edge of the roof.
+    # Both wipers lie towards the right of the car.
+    for how in (((0, .921), .43, (.655, 1.019), (.165, 1.043)), ((-.516, .885), -.080, (.135, 1.040), (-.305, 1.045))):
+        out += swab(skin, screen, *how)
+    return out
+
+
+def swab(skin, screen, foot, joint, a, b):
+    """A wiper that lies at the foot of the screen from a to b, on an arm that is broad at its foot and meets the blade at x = joint."""
+    q, a, b = on(screen, FROM_FRONT), Vector(a), Vector(b)
+    at_, nor, _ = FROM_TOP.shoot(skin, foot)
+    out = [turned([(-.004, .0150), (.022, .0145), (.027, .0120), (.029, 0)], 12, TIRE, at_, (0, -.10, 1))]
+    m = a.lerp(b, (a.x - joint) / (a.x - b.x))
+    start, end = at_ + Vector((0, -.004, .021)), q(m.x, m.y + .002, .024)
+    rows = []
+    for t, wide, thick in ((0, .0120, .009), (.14, .0120, .009), (.32, .0075, .007), (.44, .0045, .005), (1, .0032, .004)):
+        c, back = start.lerp(end, t) + Vector((0, .010 * math.sin(math.pi * t), .010 * math.sin(math.pi * t))), Vector((0, -.62, .78))
+        rows.append([c + back * u * wide + Vector((0, .78, .62)) * v * thick for u, v in ((-1, -.6), (-1, .6), (-.6, 1), (.6, 1), (1, .6), (1, -.6))])
+    out.append(sheet(rows, TIRE, (0, -.78, -.62)))
+    blade = [a.lerp(b, t) for t in np.linspace(0, 1, 7)]
+    return out + [tube([q(p.x, p.y, .007) for p in blade], .0042, TIRE, 5), tube([q(p.x, p.y + .003, .016) for p in blade[1:6]], .0050, TIRE, 5)]
+
+
+def aerial(skin):
+    """On the front edge of the roof."""
     at_, _, _ = FROM_TOP.shoot(skin, (0, .272))
     lean = Vector((0, -.70, .714))
-    out += [turned([(-.004, .0150), (.004, .0145), (.013, .0095), (.020, .0055), (.022, 0)], 12, CHROME, at_, (0, -.15, 1)), tube([at_ + lean * .012, at_ + lean * .74], .0017, RIM, 4), turned([(-.004, .0030), (.004, .0030), (.005, 0)], 6, RIM, at_ + lean * .74, lean)]
-    return out
+    return [turned([(-.004, .0150), (.004, .0145), (.013, .0095), (.020, .0055), (.022, 0)], 12, CHROME, at_, (0, -.15, 1)), tube([at_ + lean * .012, at_ + lean * .74], .0017, RIM, 4), turned([(-.004, .0030), (.004, .0030), (.005, 0)], 6, RIM, at_ + lean * .74, lean)]
 
 
 def mirror():
@@ -505,28 +533,23 @@ BARS = [.737 - .0163 * k for k in range(10)]
 PLAQUE = .683
 
 
-def headlamp(at):
-    """A pale border, a deep bowl that mirrors by day and shines at night, and in front of it only a few lines of the pressed glass."""
-    x0, x1, z0, z1 = LAMP_F
-    frame, edge = (rounded([(x0 + m, z0 + m), (x1 - m, z0 + m), (x1 - m, z1 - m), (x0 + m, z1 - m)], r, 3) for m, r in ((0, .012), (.0085, .007)))
-    rows = [[at(*a, -.022), at(*a, -.0010), at(*a.lerp(b, .25), .0014), at(*a.lerp(b, .80), .0012), at(*b, -.0010)] for a, b in zip(frame, edge)]
-    border = badges.marked(1)(sheet)(rows + rows[:1], PRESSED, (0, -1, 0))
-    finish(border, 30)
-    angles = sorted({round(math.atan2(p.y - BULB.y, p.x - BULB.x), 5) for p in edge} | {round(math.pi * (k / 20 - 1), 5) for k in range(40)})
+def reflector(at, edge, bulb, size):
+    """The deep bowl behind a lamp's glass, which mirrors by day and shines at night. edge: the inner edge of the border, size: how far from the bulb the bowl comes back to the glass."""
+    angles = sorted({round(math.atan2(p.y - bulb.y, p.x - bulb.x), 5) for p in edge} | {round(math.pi * (k / 20 - 1), 5) for k in range(40)})
 
     def bowl(x, z):
-        return min(-.056 + .046 * (((x - BULB.x) / .115) ** 2 + ((z - BULB.y) / .092) ** 2), -.012)
+        return min(-.056 + .046 * (((x - bulb.x) / size[0]) ** 2 + ((z - bulb.y) / size[1]) ** 2), -.012)
 
     def ring_(depth, share=1.0, less=0.0):
         row = []
         for a in angles:
             e, best = Vector((math.cos(a), math.sin(a))), []
             for p, q in zip(edge, edge[1:] + edge[:1]):
-                p, q = p - BULB, q - BULB
+                p, q = p - bulb, q - bulb
                 k = e.cross(q - p)
                 if abs(k) > 1e-12 and p.cross(q - p) / k > 0 and -1e-5 <= p.cross(e) / k <= 1 + 1e-5:
                     best.append(p.cross(q - p) / k)
-            p = BULB + e * (min(best) * share - less)
+            p = bulb + e * (min(best) * share - less)
             row.append(at(p.x, p.y, depth(p.x, p.y)))
         return row + row[:1]
     wall = sheet([ring_(lambda x, z: -.0010), ring_(lambda x, z: min(-.0080, bowl(x, z) / 2), 1, .0016), ring_(bowl, 1, .0026)], LAMP, (0, -1, 0))
@@ -538,23 +561,34 @@ def headlamp(at):
             p.material_index = len(wall.data.materials) - 1
     finish(wall, 30)
     finish(dish, 80)
-    out = [border, wall, dish, turned([(-.006, .0100), (.014, .0095), (.019, .0066), (.0210, 0)], 12, LAMP, at(BULB.x, BULB.y, -.0550), (0, 1, 0))]
+    return [wall, dish, turned([(-.006, .0100), (.014, .0095), (.019, .0066), (.0210, 0)], 12, LAMP, at(bulb.x, bulb.y, -.0550), (0, 1, 0))]
 
-    def hair(points, width):
-        grid = []
-        for i, p in enumerate(points):
-            a, b = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
-            n = Vector((a[1] - b[1], b[0] - a[0])).normalized() * width / 2
-            grid.append([at(p[0] - n.x, p[1] - n.y, -.0014), at(p[0] + n.x, p[1] + n.y, -.0014)])
-        return badges.marked(2)(sheet)(grid, PRESSED, (0, -1, 0))
+
+def hair(at, points, width):
+    """A line of the pressed glass."""
+    grid = []
+    for i, p in enumerate(points):
+        a, b = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
+        n = Vector((a[1] - b[1], b[0] - a[0])).normalized() * width / 2
+        grid.append([at(p[0] - n.x, p[1] - n.y, -.0014), at(p[0] + n.x, p[1] + n.y, -.0014)])
+    return badges.marked(2)(sheet)(grid, PRESSED, (0, -1, 0))
+
+
+def headlamp(at):
+    """A pale border, a deep bowl, and in front of it only a few lines of the pressed glass."""
+    x0, x1, z0, z1 = LAMP_F
+    frame, edge = (rounded([(x0 + m, z0 + m), (x1 - m, z0 + m), (x1 - m, z1 - m), (x0 + m, z1 - m)], r, 3) for m, r in ((0, .012), (.0085, .007)))
+    rows = [[at(*a, -.022), at(*a, -.0010), at(*a.lerp(b, .25), .0014), at(*a.lerp(b, .80), .0012), at(*b, -.0010)] for a, b in zip(frame, edge)]
+    border = badges.marked(1)(sheet)(rows + rows[:1], PRESSED, (0, -1, 0))
+    finish(border, 30)
+    out = [border] + reflector(at, edge, BULB, (.115, .092))
     a, b, top_ = x0 + .0085, x1 - .0085, z1 - .0085
     for x in np.arange(a + .006, b - .002, .0076):
-        out.append(hair([(x, .673), (x, top_)], .0014))
+        out.append(hair(at, [(x, .673), (x, top_)], .0014))
     for x in np.arange(a + .004, b - .002, .0112):
         lean = .010 * smooth(.40, .56, x) - .004
-        out.append(hair([(x - lean, ROOF_LINE(x)), (x + lean * .3, .672)], .0010))
-    out += [hair([(x, line(x)) for x in np.linspace(a, b, 9)], .0012) for line in (ROOF_LINE, lambda x: .6725)]
-    return out
+        out.append(hair(at, [(x - lean, ROOF_LINE(x)), (x + lean * .3, .672)], .0010))
+    return out + [hair(at, [(x, line(x)) for x in np.linspace(a, b, 9)], .0012) for line in (ROOF_LINE, lambda x: .6725)]
 
 
 def chrome_edge(skin):
@@ -632,13 +666,27 @@ def tail(parts, skin):
     clear_ = glass.field(s(.474), s(.572), t(zl), t(.6735), PRESSED, n + 1, (0, .5, 1), lambda i, k: lift + .0004 + .00006 * (1 if i % 2 else -1))
     finish(clear_, 2)
     right.append(clear_)
-    # The tailgate: along the wings, over the ridge, and across above the lamps.
+    parts += both(right)
+    tailgate(parts, skin)
+    # Badges and the number plate.
+    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (-.5535, .8125)), "SIMCA", .0290, .130, metal=RIM, bold=-.004)
+    parts += badges.simca_1308(badges.spot(skin, FROM_BACK, (.530, .810)))
+    plate_between(parts, back)
+
+
+def plate_between(parts, back, text=PLATE_TEXT):
+    """The number plate between the tail lamps."""
+    *board, text = number_plate(back(0, .683, .011), True, TRIM, PLATE, (.470, .100), label=text)
+    parts += board + badges.marked(2)(lambda: [text])()
+
+
+def tailgate(parts, skin):
+    """Its joints (along the wings, over the ridge, and across above the lamps), the lock, the wiper and its nozzle."""
     lid_ = [(.450, -1.165), (.510, -1.186), (.546, -1.215), (.560, -1.265), (.576, -1.350), (.600, -1.500), (.621, -1.650), (.644, -1.800), (.658, -1.900), (.670, -1.990)]
-    right += [gap(skin, smooth_line(lid_, 5), .0065), gap(skin, [(.670, -1.045), (.6745, -1.100), (.6770, -1.150), (.6765, -1.180), (.6755, -1.250), (.675, -1.317)], .0060, RIDGE, .010)]
+    right = [gap(skin, smooth_line(lid_, 5), .0065), gap(skin, [(.670, -1.045), (.6745, -1.100), (.6770, -1.150), (.6765, -1.180), (.6755, -1.250), (.675, -1.317)], .0060, RIDGE, .010)]
     parts += both(right)
     parts.append(gap(skin, smooth_line([(x_, -1.080 - .085 * (abs(x_) / .45) ** 2.2) for x_ in np.linspace(-.45, .45, 17)], 2), .0065))
     parts.append(gap(skin, [(x_, .7665) for x_ in np.linspace(-.675, .675, 19)], .0055, FROM_BACK))
-    # Lock, wiper and its nozzle.
     at_, nor, _ = FROM_BACK.shoot(skin, (-.004, .849))
     parts += [turned([(-.002, .0165), (.005, .0160), (.0085, .0135), (.0070, .0105), (.0100, .0085), (.0105, 0)], 20, CHROME, at_, nor), box(at_ + nor * .0108, (.0020, .0012, .0080), TRIM)]
     p = on(skin, HATCH)
@@ -659,11 +707,6 @@ def tail(parts, skin):
     parts += [tube(blade, .0042, TIRE, 5), tube([v + out * .008 for v in blade[1:5]], .0050, TIRE, 5)]
     at_, nor, _ = FROM_TOP.shoot(skin, (.140, -1.955))
     parts.append(turned([(-.002, .0075), (.010, .0070), (.016, .0045), (.018, 0)], 8, TIRE, at_, out))
-    # Badges and the number plate.
-    parts += badges.shadowed(badges.spot(skin, FROM_BACK, (-.5535, .8125)), "SIMCA", .0290, .130, metal=RIM, bold=-.004)
-    parts += badges.simca_1308(badges.spot(skin, FROM_BACK, (.530, .810)))
-    *board, text = number_plate(back(0, .683, .011), True, TRIM, PLATE, (.470, .100), label=PLATE_TEXT)
-    parts += board + badges.marked(2)(lambda: [text])()
 
 
 # --- Bumpers ---------------------------------------------------------------------------------
@@ -820,6 +863,12 @@ def interior(parts, skin):
     parts += looking_glass(.170, 1.262, (0, 1.340))
 
 
+def filler(skin):
+    """The flap over the filler, on the right only."""
+    line = rounded([(-1.556, .628), (-1.700, .628), (-1.700, .757), (-1.556, .757)], .020, 4)
+    return gap(skin, line + line[:1], .0045, SIDE_R)
+
+
 # --- From afar -------------------------------------------------------------------------------
 
 ROUGH_F = [(.972, .235), (.985, .455), (1.090, .625), (1.260, .694), (1.400, .694), (1.530, .640), (1.625, .490), (1.700, .235)]
@@ -849,10 +898,8 @@ def traffic(level):
 def build():
     parts, panes = [], []
     skin, screen = shell(parts, panes)
-    parts += both(sides(skin)) + lid(skin, screen) + mirror()
-    # The flap over the filler, on the right only.
-    flap_ = rounded([(-1.556, .628), (-1.700, .628), (-1.700, .757), (-1.556, .757)], .020, 4)
-    parts.append(gap(skin, flap_ + flap_[:1], .0045, SIDE_R))
+    parts += both(sides(skin) + mouldings(skin)) + lid(skin, screen) + aerial(skin) + mirror()
+    parts.append(filler(skin))
     face(parts, skin)
     tail(parts, skin)
     bumpers(parts, skin)

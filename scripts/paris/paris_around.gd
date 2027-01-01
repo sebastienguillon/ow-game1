@@ -719,6 +719,7 @@ static func _read_landmark(k: int) -> Dictionary:
 	var d := ParisMap.read("landmark_%d.bin" % k)
 	for line in City.paris.rails:
 		UnderStation.clear(line, d)
+		RailGallery.open(line, d)
 	return d
 
 

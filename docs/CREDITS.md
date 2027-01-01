@@ -164,6 +164,7 @@ The métro, from Freesound as well, all CC0:
 | Used for | Recording | By |
 |---|---|---|
 | `metro_gears`, `metro_roll` | a train of Santiago's metro arrives and leaves (271494): built after those of Paris, on rubber tyres too | C0RP53 |
+| `metro_gears_steel`, `metro_roll_steel` | two trains of line 7 on wheels of steel, at the platform of Jussieu (120228) | mromero |
 | `metro_buzzer`, `metro_shut` | the doors of a métro in Paris close (510932) | wlabarron |
 | `metro_air` | a métro arrives at a platform in Paris (656616) | ValentinPetiteau |
 

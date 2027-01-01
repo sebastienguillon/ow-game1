@@ -5,12 +5,12 @@ extends RefCounted
 ## All cars of a kind share their meshes; the paint color is per instance. Traffic on rails
 ## uses far_mesh(), a light version of the same car in one piece.
 
-const KINDS := ["rolltop", "fiesta", "gs", "peugeot504", "coupe", "solara", "landau",
+const KINDS := ["rolltop", "fiesta", "escort", "gs", "peugeot504", "coupe", "solara", "landau",
 	"w123", "j7", "renault5", "renault9", "renault11", "saab99", "golf1",
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
-	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi",
+	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "simca1100", "talbot1308", "horizon", "samba", "jn90", "manta", "countach", "renault20", "renault30", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -21,6 +21,7 @@ const DISPLAY_NAMES := {
 	"golf1": "Volkswagen Golf I CL",
 	"rolltop": "Citroën 2CV 6",
 	"fiesta": "Ford Fiesta 1.1 L",
+	"escort": "Ford Escort 1.3 GL",
 	"gs": "Citroën GS 1220 Club",
 	"peugeot504": "Peugeot 504 GL",
 	"coupe": "Renault 17 TS",
@@ -69,15 +70,29 @@ const DISPLAY_NAMES := {
 	"mulsanne": "Bentley Mulsanne",
 	"f275": "Ferrari 275 GTB",
 	"talbot1308": "Talbot 1308 GT",
+	"talbot1510": "Talbot 1510 GLS",
+	"talbot1510_taxi": "Talbot 1510 GL Taxi",
 	"horizon": "Talbot Horizon GL",
+	"renault14": "Renault 14 TL",
+	"renault16": "Renault 16 TL",
+	"simca1301": "Simca 1301 GL",
+	"taunus": "Ford Taunus 1.6 GL",
 	"samba": "Talbot Samba GLS",
+	"visa": "Citroën Visa Club",
+	"peugeot104": "Peugeot 104 ZS",
+	"supercinq": "Renault Supercinq GTL",
+	"mini": "Mini 1000",
+	"ami8": "Citroën Ami 8",
 	"jn90": "Renault JN 90 FPTL",
 	"berliet770": "Berliet 770 KB EPA",
 	"manta": "Opel Manta A GT/E",
+	"mantab": "Opel Manta B Berlinetta",
 	"countach": "Lamborghini Countach 5000 S",
 	"testarossa": "Ferrari Testarossa",
 	"renault20": "Renault 20 TS",
 	"renault30": "Renault 30 TX",
+	"renault25": "Renault 25 V6 Injection",
+	"espace": "Renault Espace 2000 TSE",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
 const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
@@ -230,6 +245,58 @@ const PRESETS := {
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "coupe", "pitch": 0.94, "tone": 4300.0,
 	},
+	# Renault 14 TL of 1981: the 1.2 litres of the Peugeot 104 with 58 hp, lying far down in the nose; soft and roomy. 143 km/h, 14.8 s to 100.
+	"renault14": {
+		"model": "renault14", "seat": Vector3(-0.332, 0.467, 0.115), "lamps": 0.485,
+		"length": 4.03, "body_z": -0.03, "width": 1.64, "body_h": 0.68, "clearance": 0.2,
+		"cabin_front": -0.62, "cabin_rear": 1.45, "cabin_h": 0.52,
+		"wheelbase": 2.514, "track": 1.352, "track_rear": 1.378, "wheel_r": 0.275,
+		"rest": 0.32, "sag": 0.115, "com_h": 0.37, "mass": 865.0, "engine": 5250.0, "power": 60500.0, "top": 40.2,
+		"front": 0.61, "grip_f": 1.07, "grip_r": 1.05, "slip": 0.13, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.4, "level": 0.28, "damp": 0.36, "brake": 9.2, "swing": 1.05,
+		"idle": 820.0, "redline": 6100.0, "gears": [11.7, 19.8, 30.3, 43.7],
+		"sound": "small4", "loops": [850, 1600, 2700, 4100, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 0.97, "tone": 4300.0,
+	},
+	# Renault 16 TL of 1978: the first large hatchback, 66 hp from 1.6 litres of aluminium behind the front axle, on long soft torsion bars. 150 km/h, about 16 s to 100.
+	"renault16": {
+		"model": "renault16", "seat": Vector3(-0.35, 0.47, 0.06), "lamps": 0.555,
+		"length": 4.22, "body_z": 0.013, "width": 1.63, "body_h": 0.7, "clearance": 0.2,
+		"cabin_front": -0.72, "cabin_rear": 1.6, "cabin_h": 0.55,
+		"wheelbase": 2.72, "track": 1.34, "track_rear": 1.29, "wheel_r": 0.29,
+		"rest": 0.33, "sag": 0.128, "com_h": 0.38, "mass": 1010.0, "engine": 5950.0, "power": 68500.0, "top": 42.4,
+		"front": 0.58, "grip_f": 1.05, "grip_r": 1.04, "slip": 0.135, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.3, "level": 0.2, "damp": 0.33, "brake": 9.1, "swing": 1.08,
+		"idle": 800.0, "redline": 5900.0, "gears": [11.9, 20.2, 30.8, 45.0],
+		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.93, "tone": 4300.0,
+	},
+	# Simca 1301 GL of 1969: the plain family saloon of the late 1960s, 62 hp from 1.3 litres in front, a rigid axle behind. 135 km/h, about 20 s to 100.
+	"simca1301": {
+		"model": "simca1301", "seat": Vector3(-0.35, 0.48, 0.15), "lamps": 0.587,
+		"length": 4.46, "body_z": 0.128, "width": 1.58, "body_h": 0.7, "clearance": 0.19,
+		"cabin_front": -0.58, "cabin_rear": 1.36, "cabin_h": 0.52,
+		"wheelbase": 2.52, "track": 1.322, "track_rear": 1.3, "wheel_r": 0.293,
+		"rest": 0.33, "sag": 0.115, "com_h": 0.375, "mass": 1010.0, "engine": 3850.0, "power": 61000.0, "top": 39.4,
+		"front": 0.515, "grip_f": 1.03, "grip_r": 1.0, "slip": 0.135, "hold": 0.9, "traction": 0.8, "handbrake": 0.45, "drive": "rwd",
+		"steer": 37.0, "wheel": 2.2, "level": 0.3, "damp": 0.32, "brake": 8.9, "swing": 1.02,
+		"idle": 800.0, "redline": 5600.0, "gears": [10.9, 18.9, 28.6, 42.0],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 0.95, "tone": 4200.0,
+	},
+	# Ford Taunus 1.6 GL of 1976: 72 hp in the nose and a live axle on soft coils behind it, so the light tail steps out on wet cobbles. 152 km/h, 14.5 s to 100.
+	"taunus": {
+		"model": "taunus", "seat": Vector3(-0.362, 0.47, 0.125), "lamps": 0.538,
+		"length": 4.38, "body_z": 0.116, "width": 1.70, "body_h": 0.695, "clearance": 0.19,
+		"cabin_front": -0.60, "cabin_rear": 1.45, "cabin_h": 0.44,
+		"wheelbase": 2.578, "track": 1.422, "wheel_r": 0.292,
+		"rest": 0.325, "sag": 0.1, "com_h": 0.35, "mass": 1050.0, "engine": 6100.0, "power": 98000.0, "top": 42.2,
+		"front": 0.54, "grip_f": 1.12, "grip_r": 1.10, "slip": 0.125, "hold": 0.9, "traction": 0.73, "handbrake": 0.46, "drive": "rwd",
+		"steer": 36.0, "wheel": 2.5, "level": 0.4, "damp": 0.36, "brake": 9.5, "swing": 1.02,
+		"idle": 800.0, "redline": 5900.0, "gears": [12.0, 21.0, 31.0, 46.0],
+		"sound": "tourer4", "loops": [800, 1500, 2300, 3300, 5400],
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 1.03, "tone": 4600.0,
+	},
 	# Talbot Samba GLS of 1983: a Peugeot 104 in a new coat, short, light and keen, with 72 hp and five gears.
 	"samba": {
 		"model": "samba", "seat": Vector3(-0.325, 0.43, 0.14), "lamps": 0.468,
@@ -243,6 +310,71 @@ const PRESETS := {
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.03, "tone": 5600.0,
 	},
+	# Citroën Visa Club of 1983: two cylinders and 652 cc in a grown-up body, 34 hp. As soft as a 2CV and hardly faster. 124 km/h, 26 s to 100.
+	"visa": {
+		"model": "visa", "seat": Vector3(-0.325, 0.47, 0.085), "lamps": 0.465,
+		"length": 3.69, "body_z": -0.033, "width": 1.51, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.6, "cabin_rear": 1.5, "cabin_h": 0.5,
+		"wheelbase": 2.43, "track": 1.292, "track_rear": 1.241, "wheel_r": 0.267,
+		"rest": 0.33, "sag": 0.125, "com_h": 0.35, "mass": 745.0, "engine": 3700.0, "power": 41000.0, "top": 34.4,
+		"front": 0.61, "grip_f": 1.05, "grip_r": 1.03, "slip": 0.145, "hold": 0.94, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.3, "level": 0.22, "damp": 0.33, "brake": 8.8, "swing": 1.02,
+		"idle": 850.0, "redline": 6000.0, "gears": [8.8, 16.0, 24.4, 34.9],
+		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
+		"horn": "small", "door": "light", "starter": "rolltop", "pitch": 0.95, "tone": 4500.0,
+	},
+	# Peugeot 104 ZS of 1978: the short coupé, 1,124 cc and 66 hp in 780 kg on a wheelbase of 2.23 m. Nimble, with four gears. 155 km/h, 12.5 s to 100.
+	"peugeot104": {
+		"model": "peugeot104", "seat": Vector3(-0.325, 0.435, 0.19), "lamps": 0.478,
+		"length": 3.33, "body_z": -0.032, "width": 1.52, "body_h": 0.69, "clearance": 0.2,
+		"cabin_front": -0.35, "cabin_rear": 1.25, "cabin_h": 0.47,
+		"wheelbase": 2.23, "track": 1.29, "track_rear": 1.24, "wheel_r": 0.281,
+		"rest": 0.32, "sag": 0.1, "com_h": 0.316, "mass": 780.0, "engine": 4800.0, "power": 55500.0, "top": 43.9,
+		"front": 0.62, "grip_f": 1.17, "grip_r": 1.11, "slip": 0.11, "hold": 0.92, "traction": 0.83, "handbrake": 0.4, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.95, "level": 0.46, "damp": 0.42, "brake": 9.7, "swing": 0.93,
+		"idle": 900.0, "redline": 6400.0, "gears": [12.1, 21.1, 32.6, 47.0],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0, "crackle": 0.1,
+	},
+	# Renault 5 GTL of October 1984, the Supercinq: the engine of the Renault 9 set across a car of 730 kg, 60 hp and five gears. Soft and sure of itself. 158 km/h, 13.8 s to 100.
+	"supercinq": {
+		"model": "supercinq", "seat": Vector3(-0.325, 0.455, 0.165), "lamps": 0.53,
+		"length": 3.59, "body_z": -0.03, "width": 1.584, "body_h": 0.69, "clearance": 0.19,
+		"cabin_front": -0.5, "cabin_rear": 1.45, "cabin_h": 0.49,
+		"wheelbase": 2.407, "track": 1.323, "track_rear": 1.291, "wheel_r": 0.275,
+		"rest": 0.314, "sag": 0.1, "com_h": 0.318, "mass": 745.0, "engine": 4550.0, "power": 50000.0, "top": 43.9,
+		"front": 0.62, "grip_f": 1.18, "grip_r": 1.14, "slip": 0.11, "hold": 0.93, "traction": 0.83, "handbrake": 0.4, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.8, "level": 0.46, "damp": 0.42, "brake": 9.8, "swing": 0.96,
+		"idle": 800.0, "redline": 5900.0, "gears": [11.2, 20.0, 29.5, 38.5, 49.0],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.0, "tone": 4900.0,
+	},
+	# Mini 1000 of 1978: 41 hp in a car of 640 kg with a wheel in each corner and rubber for springs. Slow on paper, but it turns in like a kart. 132 km/h, 20 s to 100.
+	"mini": {
+		"model": "mini", "seat": Vector3(-0.29, 0.4, 0.075), "lamps": 0.512,
+		"length": 3.04, "body_z": 0.01, "width": 1.41, "body_h": 0.65, "clearance": 0.17,
+		"cabin_front": -0.38, "cabin_rear": 1.12, "cabin_h": 0.48,
+		"wheelbase": 2.036, "track": 1.205, "track_rear": 1.164, "wheel_r": 0.24,
+		"rest": 0.27, "sag": 0.07, "com_h": 0.262, "mass": 640.0, "engine": 3000.0, "power": 36500.0, "top": 36.7,
+		"front": 0.62, "grip_f": 1.24, "grip_r": 1.21, "slip": 0.1, "hold": 0.95, "traction": 0.86, "handbrake": 0.38, "drive": "fwd",
+		"steer": 37.0, "wheel": 4.0, "level": 0.72, "damp": 0.55, "brake": 9.6, "swing": 1.06,
+		"idle": 850.0, "redline": 5800.0, "gears": [10.5, 17.5, 27.5, 40.5],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "small", "door": "light", "starter": "small", "pitch": 1.02, "tone": 5200.0,
+	},
+	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
+	"ami8": {
+		"model": "ami8", "seat": Vector3(-0.31, 0.5, 0.12), "lamps": 0.505,
+		"length": 3.96, "body_z": 0.02, "width": 1.51, "body_h": 0.73, "clearance": 0.2,
+		"cabin_front": -0.55, "cabin_rear": 1.55, "cabin_h": 0.52,
+		"wheelbase": 2.4, "track": 1.26, "track_rear": 1.22, "wheel_r": 0.3,
+		"rest": 0.36, "sag": 0.14, "com_h": 0.36, "mass": 735.0, "engine": 3450.0, "power": 37000.0, "top": 34.2,
+		"front": 0.59, "grip_f": 1.04, "grip_r": 1.02, "slip": 0.158, "hold": 0.95, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 1.95, "level": 0.13, "damp": 0.29, "brake": 8.3, "swing": 1.02,
+		"idle": 850.0, "redline": 5900.0, "gears": [8.2, 16.0, 24.5, 34.9],
+		"sound": "rolltop", "loops": [850, 1500, 2500, 3900, 5600],
+		"horn": "rolltop", "door": "rolltop", "starter": "rolltop", "pitch": 0.97, "tone": 4700.0,
+	},
 	# Opel Manta A GT/E of 1974: a light four with petrol injection, 105 hp at the rear wheels, and black stripes.
 	"manta": {
 		"model": "manta", "seat": Vector3(-0.335, 0.385, 0.23), "lamps": 0.527,
@@ -255,6 +387,19 @@ const PRESETS := {
 		"idle": 900.0, "redline": 6300.0, "gears": [16.0, 25.4, 40.0, 54.8],
 		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
 		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.95, "tone": 5200.0, "crackle": 0.30,
+	},
+	# Opel Manta B 1.9 S Berlinetta of 1978: 90 hp over a well-guided live axle, low and with a third of its length behind the rear wheels. 172 km/h, 12 s to 100.
+	"mantab": {
+		"model": "mantab", "seat": Vector3(-0.35, 0.418, 0.20), "lamps": 0.582,
+		"length": 4.45, "body_z": 0.10, "width": 1.67, "body_h": 0.68, "clearance": 0.19,
+		"cabin_front": -0.62, "cabin_rear": 1.62, "cabin_h": 0.41,
+		"wheelbase": 2.518, "track": 1.384, "track_rear": 1.388, "wheel_r": 0.2925,
+		"rest": 0.318, "sag": 0.09, "com_h": 0.325, "mass": 1000.0, "engine": 5000.0, "power": 85000.0, "top": 47.8,
+		"front": 0.545, "grip_f": 1.15, "grip_r": 1.135, "slip": 0.115, "hold": 0.91, "traction": 0.78, "handbrake": 0.46, "drive": "rwd",
+		"steer": 35.0, "wheel": 2.7, "level": 0.54, "damp": 0.44, "brake": 9.8, "swing": 1.0,
+		"idle": 850.0, "redline": 5800.0, "gears": [14.0, 23.0, 35.5, 50.5],
+		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
+		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.90, "tone": 4700.0,
 	},
 	# Lamborghini Countach 5000 S of 1984: a wedge with a twelve-cylinder engine behind the seats, 375 hp, and doors that swing up.
 	"countach": {
@@ -414,7 +559,7 @@ const PRESETS := {
 		"sound": "tourer4", "loops": [800, 1500, 2300, 3300, 5400],
 		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.97, "tone": 4800.0,
 	},
-	# The taxis of Paris (tools/blender/taxi.py), all three Diesels: heavy in front, slow to pull away and out of breath early. "back_seat": the hips of the passenger.
+	# The taxis of Paris (tools/blender/taxi.py), three of them Diesels: heavy in front, slow to pull away and out of breath early. "back_seat": the hips of the passenger.
 	# Peugeot 504 GLD, 2.3 litres and 70 hp: 141 km/h, 20 s to 100.
 	"peugeot504_taxi": {
 		"model": "peugeot504_taxi", "seat": Vector3(-0.36, 0.47, 0.12), "back_seat": Vector3(0.33, 0.43, 0.90), "lamps": 0.55,
@@ -555,6 +700,19 @@ const PRESETS := {
 		"idle": 850.0, "redline": 6200.0, "gears": [10.8, 18.8, 28.0, 42.5],
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.05, "tone": 5400.0,
+	},
+	# Ford Escort 1.3 GL of 1982: 69 hp in 870 kg, a car that revs gladly and turns in at once, on springs that hop over the cobbles. 157 km/h, 12.8 s to 100.
+	"escort": {
+		"model": "escort", "seat": Vector3(-0.34, 0.445, 0.17), "lamps": 0.515,
+		"length": 3.96, "body_z": 0.065, "width": 1.64, "body_h": 0.69, "clearance": 0.195,
+		"cabin_front": -0.45, "cabin_rear": 1.6, "cabin_h": 0.48,
+		"wheelbase": 2.393, "track": 1.39, "track_rear": 1.43, "wheel_r": 0.285,
+		"rest": 0.316, "sag": 0.09, "com_h": 0.32, "mass": 870.0, "engine": 5300.0, "power": 61000.0, "top": 44.4,
+		"front": 0.61, "grip_f": 1.21, "grip_r": 1.16, "slip": 0.1, "hold": 0.92, "traction": 0.82, "handbrake": 0.4, "drive": "fwd",
+		"steer": 35.0, "wheel": 3.0, "level": 0.58, "damp": 0.36, "brake": 9.9, "swing": 0.98,
+		"idle": 850.0, "redline": 6300.0, "gears": [12.0, 21.5, 32.0, 48.0],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "german", "door": "german", "starter": "small", "pitch": 1.03, "tone": 5300.0, "crackle": 0.1,
 	},
 	# Citroen GS 1220 Club. Long, soft suspension travel with roll control.
 	"gs": {
@@ -909,6 +1067,32 @@ const PRESETS := {
 		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
 		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 1.0, "tone": 5000.0, "crackle": 0.2,
 	},
+	# Talbot 1510 GLS of 1981: the 1308 with the front of the Solara, its 1.6 litres of 88 hp and five gears. 166 km/h, 12.7 s to 100.
+	"talbot1510": {
+		"model": "talbot1510", "seat": Vector3(-0.345, 0.46, 0.09), "lamps": 0.466,
+		"length": 4.279, "body_z": 0.003, "width": 1.68, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.60, "cabin_rear": 1.50, "cabin_h": 0.49,
+		"wheelbase": 2.604, "track": 1.415, "track_rear": 1.39, "wheel_r": 0.298,
+		"rest": 0.32, "sag": 0.105, "com_h": 0.36, "mass": 1080.0, "engine": 5760.0, "power": 75900.0, "top": 46.1,
+		"front": 0.60, "grip_f": 1.12, "grip_r": 1.09, "slip": 0.12, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 34.0, "wheel": 2.3, "level": 0.42, "damp": 0.4, "brake": 9.5, "swing": 1.0,
+		"idle": 850.0, "redline": 6100.0, "gears": [12.0, 21.0, 30.5, 41.5, 54.5],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.95, "tone": 4500.0,
+	},
+	# The same as a taxi of 1980, a plain GL with 1.4 litres and four gears: the only one of the taxis that runs on petrol. 162 km/h, 13.5 s to 100 with nobody in the back.
+	"talbot1510_taxi": {
+		"model": "talbot1510_taxi", "seat": Vector3(-0.345, 0.46, 0.09), "back_seat": Vector3(0.32, 0.44, 0.86), "lamps": 0.466,
+		"length": 4.279, "body_z": 0.003, "width": 1.68, "body_h": 0.71, "clearance": 0.2,
+		"cabin_front": -0.60, "cabin_rear": 1.50, "cabin_h": 0.49,
+		"wheelbase": 2.604, "track": 1.415, "track_rear": 1.39, "wheel_r": 0.298,
+		"rest": 0.32, "sag": 0.11, "com_h": 0.365, "mass": 1110.0, "engine": 5500.0, "power": 72000.0, "top": 44.5,
+		"front": 0.59, "grip_f": 1.10, "grip_r": 1.07, "slip": 0.12, "hold": 0.93, "traction": 0.82, "handbrake": 0.42, "drive": "fwd",
+		"steer": 34.0, "wheel": 2.25, "level": 0.38, "damp": 0.38, "brake": 9.4, "swing": 1.0,
+		"idle": 850.0, "redline": 6000.0, "gears": [12.4, 21.2, 31.5, 46.5],
+		"sound": "cleon", "loops": [800, 1500, 2500, 3900, 5700],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.98, "tone": 4300.0,
+	},
 	# Renault 20 TS of 1981: the large five-door hatchback, soft and roomy, with the two-litre four it shares with the CX and five gears.
 	"renault20": {
 		"model": "renault20", "seat": Vector3(-0.36, 0.47, 0.115), "lamps": 0.595,
@@ -934,6 +1118,32 @@ const PRESETS := {
 		"idle": 800.0, "redline": 6000.0, "gears": [14.0, 24.5, 35.5, 46.0, 58.0],
 		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
 		"horn": "coupe", "door": "coupe", "starter": "six", "pitch": 0.95, "tone": 5000.0,
+	},
+	# Renault 25 V6 Injection of 1984: the new flagship, 144 hp from the V6 of 2.7 litres, a slippery body, five gears and power steering. 201 km/h, about 10 s to 100.
+	"renault25": {
+		"model": "renault25", "seat": Vector3(-0.37, 0.498, -0.06), "lamps": 0.6,
+		"length": 4.63, "body_z": 0.008, "width": 1.75, "body_h": 0.72, "clearance": 0.19,
+		"cabin_front": -0.80, "cabin_rear": 1.76, "cabin_h": 0.48,
+		"wheelbase": 2.723, "track": 1.497, "track_rear": 1.461, "wheel_r": 0.298,
+		"rest": 0.337, "sag": 0.112, "com_h": 0.345, "mass": 1280.0, "engine": 7900.0, "power": 104000.0, "top": 56.6,
+		"front": 0.63, "grip_f": 1.22, "grip_r": 1.2, "slip": 0.108, "hold": 0.94, "traction": 0.84, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.9, "level": 0.45, "damp": 0.4, "brake": 10.6, "swing": 1.05,
+		"idle": 800.0, "redline": 6000.0, "gears": [14.3, 25.0, 36.8, 48.5, 61.5],
+		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
+		"horn": "coupe", "door": "coupe", "starter": "six", "pitch": 0.98, "tone": 4800.0,
+	},
+	# Renault Espace 2000 TSE of 1984: the first car of its kind, plastic panels on a zinc-coated frame, 110 hp from two litres. It is tall but light, and goes like a saloon. 177 km/h, 11.6 s to 100.
+	"espace": {
+		"model": "espace", "seat": Vector3(-0.375, 0.70, -0.23), "lamps": 0.58,
+		"length": 4.25, "body_z": -0.028, "width": 1.77, "body_h": 0.86, "clearance": 0.20,
+		"cabin_front": -1.10, "cabin_rear": 1.86, "cabin_h": 0.59,
+		"wheelbase": 2.58, "track": 1.46, "track_rear": 1.504, "wheel_r": 0.298,
+		"rest": 0.337, "sag": 0.112, "com_h": 0.40, "mass": 1200.0, "engine": 7420.0, "power": 90000.0, "top": 49.4,
+		"front": 0.60, "grip_f": 1.11, "grip_r": 1.09, "slip": 0.120, "hold": 0.94, "traction": 0.84, "handbrake": 0.44, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.4, "level": 0.36, "damp": 0.38, "brake": 9.6, "swing": 1.04,
+		"idle": 800.0, "redline": 5800.0, "gears": [12.8, 22.0, 32.0, 42.5, 53.5],
+		"sound": "tourer4", "loops": [800, 1500, 2600, 4100, 5900],
+		"horn": "coupe", "door": "coupe", "starter": "coupe", "pitch": 0.98, "tone": 4600.0,
 	},
 	# Renault JN 90 of the early 1980s as an FPTL (light engine with a pump and a tank) of the brigade of Paris, body by Maheu-Labrosse: 8 tonnes with its water, six cylinders of 5.5 litres (those of the SC 10), rear-wheel drive on twin tyres.
 	"jn90": {

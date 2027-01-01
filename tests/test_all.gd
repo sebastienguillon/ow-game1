@@ -56,7 +56,8 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "under": _test_under,
+		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
+		"under_7bis": _test_under.bind("7bis"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -1304,7 +1305,8 @@ func _test_commands() -> void:
 		if got.is_empty() or got[0] != expected[typed]:
 			wrong[typed] = got.slice(0, 3)
 	check(wrong.is_empty(), "a few letters find a vehicle, without accents and in any order %s" % wrong)
-	check(labels.call("voiture citroen").size() == 5 and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
+	var citroens := VehicleFactory.DISPLAY_NAMES.values().filter(func(l: String) -> bool: return l.begins_with("Citroën")).size()
+	check(citroens > 5 and labels.call("voiture citroen").size() == citroens and labels.call("xyz").is_empty(), "and nothing else (%s)" % [labels.call("voiture citroen")])
 	var lost := all.filter(func(l: String) -> bool: return labels.call("voiture " + l)[0] != l)
 	check(lost.is_empty(), "a completed line suggests its own vehicle first %s" % [lost])
 
@@ -1405,7 +1407,8 @@ func _test_commands() -> void:
 	var next: Vehicle = game.spawn_vehicle("bx")
 	check(next.linear_velocity.length() > 7.0, "and goes on as fast as before")
 	next.fly(true)
-	var glider: Vehicle = game.spawn_vehicle("sc10")
+	# A smaller car, which surely fits there. The bus found no room between the cars around in one run out of four, and started on another street, on its wheels.
+	var glider: Vehicle = game.spawn_vehicle("visa")
 	check(glider.flight != null and next.flight == null, "in the air too")
 	await frames(10)
 	game.queue_free()
@@ -2838,8 +2841,8 @@ func _test_passengers() -> void:
 
 
 ## The stations below the ground: tests/under_check.gd.
-func _test_under() -> void:
-	await load("res://tests/under_check.gd").run(self)
+func _test_under(line: String) -> void:
+	await load("res://tests/under_check.gd").run(self, line)
 
 
 func _test_paris_map() -> void:
@@ -5109,9 +5112,17 @@ func _check_zip(tr: ParisTraffic) -> void:
 	var there := 0
 	var slow := 0
 	for d: ParisDriver in tr.drivers:
-		if r.lane_fast[r.turn_from[(d.pending[0] as ParisDriver.Way).turn] if not d.pending.is_empty() else d.lane] > 0 and tr.gap_ahead_driver(d) == INF:
+		var lane: int = r.turn_from[(d.pending[0] as ParisDriver.Way).turn] if not d.pending.is_empty() else d.lane
+		var arm := r.lane_to[lane]
+		var node := r.arm_node[arm]
+		var red := r.node_lights[node] == ParisRoads.LIGHTS and r.light(node, r.arm_phase[arm], tr.time) == ParisRoads.RED      # whoever comes to one starts slower, on purpose
+		# How far a driver looks ahead depends on the speed: asked at the lower one, it no longer saw the car it had slowed down for.
+		var speed := d.speed
+		d.speed = minf(d.cruise, d._speed_limit_ahead())
+		if r.lane_fast[lane] > 0 and not red and tr.gap_ahead_driver(d) == INF:
 			there += 1
-			slow += int(d.speed < minf(d.cruise, d._speed_limit_ahead()) - 0.1)
+			slow += int(speed < d.speed - 0.1)
+		d.speed = speed
 	check(there > 10 and slow == 0, "new cars on the ring road are up to speed from the start (%d of %d are not)" % [slow, there])
 	tr.clear()
 	tr.target_count = count
@@ -7379,7 +7390,7 @@ func _test_distribution() -> void:
 	for profile: String in ["affluent", "historic", "popular"]:
 		var moving := 0.0
 		var parked := 0.0
-		for kind: String in ["peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]:
+		for kind: String in ["peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi"]:
 			moving += CarDistribution.shares_for(profile, "traffic")[kind]
 			parked += CarDistribution.shares_for(profile, "parking")[kind]
 		check(moving > 0.02 and moving < 0.08 and parked == 0.0, "%.1f%% of the traffic are taxis, and none is parked (%s)" % [moving * 100.0, profile])
@@ -8391,10 +8402,17 @@ func _test_rendezvous() -> void:
 	var mercedes := r.waiting[1]
 	await frames(40)
 	var stands := true
+	var how := ""
 	for i in 2:
 		var v := r.waiting[i]
-		stands = stands and v.grounded_wheels == 4 and v.global_position.distance_to(FilmRoute.CARS[i][2] + Vector3.UP * v.ride_height) < 0.15 and v.global_basis.y.y > 0.99
-	check(stands, "both stand on the road, and not on the street above")
+		var off: Vector3 = v.global_position - FilmRoute.CARS[i][2] - Vector3.UP * v.ride_height
+		if v.grounded_wheels != 4 or off.length() >= 0.15 or v.global_basis.y.y <= 0.99:
+			stands = false
+			how += "; %s: %d wheels on the ground, %s m off, up %.3f" % [v.preset, v.grounded_wheels, off, v.global_basis.y.y]
+			for c: Node3D in game.traffic.cars:
+				if c != v and c.global_position.distance_to(v.global_position) < 12.0:
+					how += ", %s %s m away at %.1f m/s" % [c.preset, c.global_position - v.global_position, c.linear_velocity.length()]
+	check(stands, "both stand on the road, and not on the street above" + how)
 	var lane: Array = City.paris.roads.nearest(FilmRoute.CARS[0][2])
 	check(lane[2] > 1.75 and lane[2] < 2.7, "the traffic passes them (its lane is %.2f m away)" % lane[2])
 

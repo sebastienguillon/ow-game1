@@ -16,7 +16,7 @@ const ALSO := {
 	"renault4_ptt": "van fourgonnette poste mail", "renault12_police": "wagon pie", "volvo245": "wagon break", "sc10": "bus autobus", "pr180": "bus autobus articulé",
 	"landau": "limousine", "corniche": "convertible cabriolet décapotable", "targa": "gts", "targa_open": "open cabriolet décapotable", "porsche911_open": "open cabriolet décapotable",
 	"j7": "van fourgon", "j9": "van fourgon", "typeh": "van fourgon hy tube", "estafette": "van fourgon",
-	"trafic": "van fourgon", "trafic_sos": "van fourgon breakdown dépanneuse", "sg2": "van truck fourgon camionnette", "w123_taxi": "cab", "peugeot504_taxi": "cab", "peugeot505_taxi": "cab",
+	"trafic": "van fourgon", "trafic_sos": "van fourgon breakdown dépanneuse", "sg2": "van truck fourgon camionnette", "w123_taxi": "cab", "peugeot504_taxi": "cab", "peugeot505_taxi": "cab", "talbot1510_taxi": "cab simca", "talbot1510": "simca",
 	"countach": "lambo lp500 lp 500 s", "renault20": "r20", "renault30": "r30", "rancho": "matra simca", "w116": "limousine classe s", "mulsanne": "limousine", "f275": "berlinetta v12", "testarossa": "flat 12", "camargue": "pininfarina",
 	"jn90": "fire truck engine firetruck lorry camion pompiers", "berliet770": "fire truck ladder firetruck lorry camion pompiers grande échelle",
 }

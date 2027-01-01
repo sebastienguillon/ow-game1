@@ -14,16 +14,23 @@ const CATALOG := {
 	"rolltop":     {"tier": "economy",   "weight": 0.73},
 	"renault5":    {"tier": "economy",   "weight": 0.67},
 	"laureate":    {"tier": "economy",   "weight": 0.33},
+	"supercinq":   {"tier": "economy",   "weight": 0.07},     # on sale since October: one sees the first ones, and people turn round
 	"fiesta":      {"tier": "economy",   "weight": 0.34},
 	"hatch205":    {"tier": "economy",   "weight": 0.40},
 	"cinquecento": {"tier": "economy",   "weight": 0.10},
+	"mini":        {"tier": "economy",   "weight": 0.30},     # the English one that Paris took to: short enough for any gap
 	"beetle":      {"tier": "economy",   "weight": 0.20},
 	"samba":       {"tier": "economy",   "weight": 0.24},     # new in 1982, a good seller for two years
+	"visa":        {"tier": "economy",   "weight": 0.36},     # this face since 1981: many still have the one of 1978
+	"peugeot104":  {"tier": "economy",   "weight": 0.2},      # the coupé was the rare one of the three bodies, and the ZS the dear one
+	"ami8":        {"tier": "economy",   "weight": 0.24},     # three quarters of a million built, but none since 1978, and they rusted like the 2CV
 	"golf1":       {"tier": "compact",   "weight": 0.57},
 	"renault9":    {"tier": "compact",   "weight": 0.60},
+	"renault14":   {"tier": "compact",   "weight": 0.45},     # a million built until 1983, never much loved
 	"renault11":   {"tier": "compact",   "weight": 0.48},
 	"peugeot305":  {"tier": "compact",   "weight": 0.56},
 	"horizon":     {"tier": "compact",   "weight": 0.42},
+	"escort":      {"tier": "compact",   "weight": 0.34},     # the best seller of Europe, but France buys its own
 	"alfasud":     {"tier": "compact",   "weight": 0.22},
 	"simca1100":   {"tier": "compact",   "weight": 0.35},     # over two million built, but none since 1981, and they rusted
 	"gs":          {"tier": "family",    "weight": 0.53},
@@ -32,11 +39,16 @@ const CATALOG := {
 	"cx":          {"tier": "family",    "weight": 0.38},
 	"solara":      {"tier": "family",    "weight": 0.32},
 	"talbot1308":  {"tier": "family",    "weight": 0.36},
+	"talbot1510":  {"tier": "family",    "weight": 0.22},     # built for less than three years
 	"bx":          {"tier": "family",    "weight": 0.38},
 	"renault12":   {"tier": "family",    "weight": 0.46},
+	"renault16":   {"tier": "family",    "weight": 0.38},     # 1.85 million built until January 1980, and many families kept theirs
+	"simca1301":   {"tier": "family",    "weight": 0.09},     # built until 1976, and by now most of them have rusted away
+	"taunus":      {"tier": "family",    "weight": 0.22},     # the German family car of the seventies, a common sight in the east of France
 	"audi80":      {"tier": "family",    "weight": 0.25},
 	"renault20":   {"tier": "family",    "weight": 0.36},     # over 600,000 built, and the Renault 25 has only just arrived
 	"rancho":      {"tier": "family",    "weight": 0.08},     # 57,792 built, half of them for France, and none older than seven years
+	"espace":      {"tier": "family",    "weight": 0.03},     # the first ones were sold in the summer, and hardly anybody knew what to make of them
 	"renault4_f4": {"tier": "utility",   "weight": 0.23},
 	"renault4_ptt": {"tier": "utility",  "weight": 0.10},
 	"renault12_police": {"tier": "utility", "weight": 0.09},
@@ -55,9 +67,11 @@ const CATALOG := {
 	"w115":        {"tier": "executive", "weight": 0.14},
 	"volvo245":    {"tier": "executive", "weight": 0.16},
 	"renault30":   {"tier": "executive", "weight": 0.15},     # one for every four of its smaller sister
+	"renault25":   {"tier": "executive", "weight": 0.09},     # in the showrooms since the spring, and most of them have four cylinders
 	"coupe":       {"tier": "sports",    "weight": 0.23},
 	"ritmo":       {"tier": "sports",    "weight": 0.11},
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
+	"mantab":      {"tier": "sports",    "weight": 0.15},     # half a million built, and the coupé a young family man could afford
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
 	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years
@@ -76,6 +90,7 @@ const CATALOG := {
 	"peugeot504_taxi": {"tier": "taxi",  "weight": 0.24},
 	"peugeot505_taxi": {"tier": "taxi",  "weight": 0.28},
 	"w123_taxi":   {"tier": "taxi",      "weight": 0.14},
+	"talbot1510_taxi": {"tier": "taxi",  "weight": 0.10},
 }
 
 ## Multipliers per neighborhood wealth/character profile (see ParisDistricts.INFO and City.Zone).
@@ -101,7 +116,7 @@ const CONTEXT_MULT := {
 }
 
 ## Vehicles at work. Nobody starts the game with one of them.
-const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi"]
+const AT_WORK := ["jn90", "berliet770", "trafic_sos", "renault4_ptt", "renault12_police", "sc10", "pr180", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi"]
 
 ## Precomputed cumulative weight tables keyed by "<profile>:<context>" -> PackedFloat32Array.
 static var _tables := {}

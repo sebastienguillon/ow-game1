@@ -3,6 +3,9 @@ extends RefCounted
 ## A line that trains run on, with its timetable: what tools/paris/rails.py has worked out, and how to look things up in it. Nothing here moves or is drawn.
 ##
 ## A place on the line is how many metres it lies along its middle, from its first station's side. Its direction 0 runs that way, 1 the other.
+##
+## Some lines end in a ring that trains go around one way only (`ring`: behind Botzaris on line 7bis). It belongs to direction 0 from the fork to where it comes back there, and the line goes on behind that for a while, over
+## its own points in the opposite order: such a place `s` is the place `mirror(s)`, too. There a train goes over from direction 0 to 1 at full speed (`ride` ends, and nobody turns round).
 
 const CELL := 8.0                         ## `_first` has an entry for each so many metres.
 const BESIDE := Vector2i(30, 90)          ## What rails.py measured around the ends of the stations: from here to there (m from the middle),
@@ -14,6 +17,7 @@ var name := ""
 var points: PackedVector3Array            ## The middle between the two tracks, at the height of the rails.
 var along: PackedFloat32Array             ## How far along each point lies (m).
 var open_air: PackedVector2Array          ## From where to where one can see the trains, with the pieces of tunnel that one sees into.
+var in_sight: PackedVector2Array          ## The same for a train in each of them: between two that lie closer together than it is long, it is seen in both at once (before the Quai de la Rapée).
 var mouths: Array[Vector4]                ## Where the tunnels begin: how far along, 1 if the tunnel lies towards the end of the line or else -1, how far one sees in, height of the street.
 var boards: PackedFloat32Array            ## Where metro.py has put a black board before each of them.
 var dug: PackedVector3Array               ## What is dug out of the ground: from, to, half its width.
@@ -22,15 +26,33 @@ var stations: PackedStringArray
 var station_at: PackedFloat32Array        ## The middle of each station,
 var station_open: PackedInt32Array        ## and 1 if it is one in the open air, 2 if it lies below ground and one gets in (UnderStation), 0 if it is shut.
 var doors: Array[Door]                    ## The stairs in the sidewalks around the stations below ground.
+var plans: PackedFloat32Array             ## The rooms and corridors of the stations below the ground (UnderStation.open),
+var rooms: PackedStringArray              ## and what these rooms are called.
 var stairs: Array[RailStairs] = []        ## Those in the sidewalk that the baked map lacks.
 var side: float                           ## Where a train runs, seen in its direction: -1 on the right, 1 on the left.
 var apart: float                          ## From the middle to that of a track (m).
 var train_long: float
+var cars := 5                             ## Of each of its trains.
 var stay: float                           ## In each station (s).
-var turn: float                           ## So long it stands in the loop behind each end of the line (s), where nobody sees it. The way there and back is part of `ride`.
-var length: float
-var ride: float                           ## How long a train takes from one loop to the other (s).
+var turn: float                           ## So long it stands in the loop behind each end of the line (s), where nobody sees it. The way there and back is part of `rides`.
+var length: float                         ## As far as there are points,
+var end: float                            ## and where its tunnel ends. Only a line with a ring has points behind that.
+var ring := Vector2.ZERO                  ## Where the tracks part before the ring, and where they are back there: on the way around it is only the length of the ring from one to the other.
+var rides: PackedFloat32Array             ## How long a train takes for each direction, from one loop to the other (s),
+var whole: float                          ## and for the round trip.
+var bound := ""                           ## What the signs name as the end of a line with a ring, until one gets there.
 
+var train := "mp73"                       ## The trains that run here: a model in assets/trains.
+var slots := 40                           ## So many of them share the round trip in the rush hour.
+var on_tyres := true                      ## Or on steel wheels, and then there are rails to run on and nothing else.
+var bars: Array[PackedFloat32Array]       ## The steel that lies along it: RailBed.bars_of.
+var again: PackedVector3Array             ## Where the baked viaduct is wrong and RailDeck draws it anew: from, to, 1 for the ramp between two walls.
+var posts: PackedVector3Array             ## The columns below it: how far along, and how high the street lies on the right and on the left.
+var columns: PackedFloat32Array           ## How far along each pair of columns of the whole viaduct stands, or a pier in the place of one,
+var stones: PackedFloat32Array            ## and which of these are piers of stone.
+var over: PackedVector2Array              ## From where to where the baked map has another viaduct high above the line: it goes.
+
+var _piers: PackedFloat32Array            ## See piers_of.
 var _beside: PackedFloat32Array           ## See street_beside.
 var _rims: Array[PackedFloat32Array]      ## See street_over: a row for every metre of a trench.
 var _step: float
@@ -39,6 +61,7 @@ var _speed: Array[PackedFloat32Array]     ## and how fast it is.
 var _stops: Array[PackedVector2Array]     ## Arrival and departure (s), in the order of `stations`.
 var _left: PackedVector2Array             ## The way to the left at each point (xz).
 var _first: PackedInt32Array
+var _in_view: PackedVector3Array          ## Some places in the open air, 120 m apart.
 
 
 ## Stairs in the sidewalk that lead down to a gate (metro_entrances.py).
@@ -63,6 +86,13 @@ static func read_all() -> Array[RailLine]:
 	for title: String in String(d.get("lines", "")).split(" ", false):
 		out.append(RailLine.new(title, d[title]))
 	return out
+
+
+static func named(lines: Array[RailLine], title: String) -> RailLine:
+	for line in lines:
+		if line.name == title:
+			return line
+	return null
 
 
 func _init(title: String, d: Dictionary) -> void:
@@ -101,6 +131,8 @@ func _init(title: String, d: Dictionary) -> void:
 		door.gate = rows[i + 9]
 		doors.append(door)
 	stairs = RailStairs.read(d)
+	plans = d.get("plans", PackedFloat32Array())
+	rooms = String(d.get("rooms", "")).split(" ", false)
 	stations = String(d["stops"]).split("\n")
 	station_at = d["stop_at"]
 	station_open = d["stop_open"]
@@ -108,14 +140,32 @@ func _init(title: String, d: Dictionary) -> void:
 	side = shape[0]
 	apart = shape[1]
 	train_long = shape[2]
+	cars = 1 + roundi((train_long - Trains.LONG) / Trains.PITCH)
 	_step = shape[3]
 	stay = shape[4]
 	turn = shape[5]
+	slots = int(shape[6])
+	train = d["train"]
+	on_tyres = train.begins_with("mp")
+	again = d["again"]
+	posts = d["posts"]
+	columns = d["columns"]
+	stones = d["stones"]
+	over = d["over"]
+	_piers = d["piers"]
 	_where = [d["there"], d["back"]]
 	_speed = [d["there_speed"], d["back_speed"]]
 	_stops = [d["there_stops"], d["back_stops"]]
 	length = along[-1]
-	ride = (_where[0].size() - 1) * _step
+	end = length
+	var around: PackedFloat32Array = d.get("ring", PackedFloat32Array())
+	if not around.is_empty():
+		ring = Vector2(around[0], around[1])
+		end = ring.y
+		bound = d["bound"]
+	for w in _where:
+		rides.append((w.size() - 1) * _step)
+	whole = begin(1) + rides[1] + turn
 	var n := points.size()
 	_left.resize(n)
 	for i in n:
@@ -125,11 +175,27 @@ func _init(title: String, d: Dictionary) -> void:
 				way += Vector2(points[k + 1].x - points[k].x, points[k + 1].z - points[k].z).normalized()
 		way = way.normalized()
 		_left[i] = Vector2(way.y, -way.x)
+	if has_ring():
+		# Where the ring comes back to the fork it is one point of the tracks for both directions, or they would lie 0.2 m apart there.
+		_left[along.bsearch(ring.y - 0.01)] = -_left[along.bsearch(ring.x - 0.01)]
 	var at := 0
 	for c in ceili(length / CELL) + 1:
 		while at + 2 < n and along[at + 1] <= c * CELL:
 			at += 1
 		_first.append(at)
+	for i in open_air.size():
+		var all := open_air[i]
+		for k in range(i - 1, -1, -1):
+			if all.x - open_air[k].y < train_long + 20.0:
+				all.x = open_air[k].x
+		for k in range(i + 1, open_air.size()):
+			if open_air[k].x - all.y < train_long + 20.0:
+				all.y = open_air[k].y
+		in_sight.append(all)
+	for piece in open_air:
+		var some := ceili((piece.y - piece.x) / 120.0)
+		for k in some + 1:
+			_in_view.append(self.at(lerpf(piece.x, piece.y, float(k) / some), 0.0))
 
 
 ## The point of a track `s` metres along: `off` metres to the left of the middle (seen in direction 0).
@@ -175,6 +241,15 @@ func street_beside(station: int, way: float, side: int, x: float) -> float:
 	var row := (n * 6 + (3 if way > 0.0 else 0) + side + 1) * (BESIDE.y - BESIDE.x + 1)
 	var k := clampf(x - BESIDE.x, 0.0, BESIDE.y - BESIDE.x - 0.001)
 	return lerpf(_beside[row + int(k)], _beside[row + int(k) + 1], k - int(k))
+
+
+## The stone below a station: how far along from its middle, from where to where beside the line (m to the left), and how high the street lies there, counted from the rails.
+func piers_of(station: int) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for i in range(0, _piers.size(), 6):
+		if int(_piers[i]) == station:
+			out.append(Vector4(_piers[i + 1], _piers[i + 2], _piers[i + 3], _piers[i + 4]))
+	return out
 
 
 ## How high the street lies beside a trench (in the game), `off` metres to the left of the line.
@@ -229,6 +304,42 @@ func speed(direction: int, t: float) -> float:
 	return lerpf(v[int(x)], v[int(x) + 1], x - int(x))
 
 
+func has_ring() -> bool:
+	return ring.y > 0.0
+
+
+## When a train sets out in a direction, counted from when it set out in direction 0 (s).
+func begin(direction: int) -> float:
+	return 0.0 if direction == 0 else rides[0] + (0.0 if has_ring() else turn)
+
+
+## So long a train stands in the loop after this direction (s).
+func turn_after(direction: int) -> float:
+	return 0.0 if direction == 0 and has_ring() else turn
+
+
+## The same place on the tracks before the ring, counted from the other side of it.
+func mirror(s: float) -> float:
+	return ring.x + ring.y - s
+
+
+## The place on the line itself, for one behind the end of its ring.
+func real(s: float) -> float:
+	return mirror(s) if s > end and has_ring() else s
+
+
+## Whether the trains of a direction stop at a station. On a ring there is only one, and the other platform is out of use.
+func serves(direction: int, station: int) -> bool:
+	return _stops[direction][station].y > _stops[direction][station].x
+
+
+## What the signs at a platform say about where its trains go.
+func towards(direction: int, station: int) -> String:
+	if not has_ring():
+		return stations[-1 if direction == 0 else 0]
+	return bound if direction == 0 and station < stations.find(bound) else stations[0]
+
+
 ## The next station of a train, or the one it stands in. -1 after the last.
 func next_station(direction: int, t: float) -> int:
 	var stops := _stops[direction]
@@ -246,12 +357,20 @@ func next_station(direction: int, t: float) -> int:
 
 ## Whether a station is the last one of a direction: everybody gets out there, and the train goes around a loop to the other platform.
 func is_last(direction: int, station: int) -> bool:
-	return station == (stations.size() - 1 if direction == 0 else 0)
+	return station == (stations.size() - 1 if direction == 0 else 0) and not (direction == 0 and has_ring())
 
 
-## When a train arrives there and leaves again (s, as `t` above).
+## When a train arrives there and leaves again (s, as `t` above). Both are the same where it doesn't stop.
 func stop(direction: int, station: int) -> Vector2:
 	return _stops[direction][station]
+
+
+## How far away its next place in the open air is, to some 60 m.
+func distance_to(p: Vector3) -> float:
+	var best := INF
+	for q in _in_view:
+		best = minf(best, p.distance_squared_to(q))
+	return sqrt(best)
 
 
 ## Whether a place on the line lies in a station in the open air, or beside its ends.
