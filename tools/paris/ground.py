@@ -313,6 +313,7 @@ PLANES = [(PYRAMID, lambda x, y: np.full(np.shape(x), 33.95)), (INSURGES, lambda
     (Polygon(here((-955.5, 3947.5), (-971.5, 3981), (-962, 3986), (-950, 3993), (-938, 3993), (-928, 3986), (-919, 3970), (-919, 3960), (-930, 3950), (-945, 3947))), lambda x, y: np.full(x.shape, 81.3)),
     (branly.WHOLE, branly.height), (west.JAVEL, former.plane("javel")[1]), *west.SLIPS, *north_east.SLIPS, *south.SLIPS, *outer_towns.SLIPS]
 # The metro of line 6 comes out of the ground between walls, which metro.py draws.
+PLANES += outer_towns.slab.PLANES
 LEVELLED += [LineString(here(a, b)).buffer(6.5, cap_style="flat") for a, b in (((-2573, 1020), (-2504, 1154)), ((-545, 2440), (-245, 2567.5)), ((1035, 2468.6), (1124, 2424.5)), ((2251, 1731), (2340, 1658.5)))]
 # A landing of today between two walls at the end of the Pont National: one saw the river through it, under the deck.
 LEVELLED.append(Polygon(here((3079.6, 2934.4), (3085.3, 2929.6), (3088.3, 2933.8), (3092.4, 2938.5), (3097.4, 2948.6), (3096, 2950), (3085.8, 2941.2))))
@@ -830,7 +831,10 @@ UNDER = [(q, floor if isinstance(floor, tuple) else (floor, floor)) for q, floor
 
 def under(p):
     """Does this street pass under a bridge?"""
-    return west.under(p) or p["cleabs"] in north_east.UNDER_STREETS + south.UNDER_STREETS + woods.UNDER_STREETS + outer_towns.UNDER_STREETS or any(p["cleabs"] in v[1] for v in UNDERPASSES)
+    return west.under(p) or p["cleabs"] in north_east.UNDER_STREETS + south.UNDER_STREETS + woods.UNDER_STREETS + outer_towns.UNDER_STREETS or any(p["cleabs"] in v[1] for v in UNDERPASSES) or p["cleabs"] in THROUGH
+
+
+THROUGH = {name: wide for row in outer_towns.THROUGH for name, wide, _ in row}              # how wide the streets are that go through a passage below another one
 
 
 def floor_under(q, floor, xy):
@@ -973,6 +977,9 @@ def prepare(area, log=print, outline=None):
         and (p["largeur_de_chaussee"] or 0) >= 5 and l.interpolate(.5, normalized=True).distance(beyond) < 40]))
     for k, wide in roomy(streets, beyond).items():
         streets[k], ok[k] = (streets[k][0], {**streets[k][1], "largeur_de_chaussee": wide}), True
+    for k, (l, p) in enumerate(streets):                       # as wide as their passage
+        if p["cleabs"] in THROUGH:
+            streets[k] = (l, {**p, "largeur_de_chaussee": THROUGH[p["cleabs"]]})
     decks = bridges(the_water().union(lake()))
     log("  %d streets, %d with curbs; bridges: %s" % (len(streets), sum(ok), ", ".join(name for _, _, name in decks)))
     gardens = small_gardens(area)
@@ -1095,6 +1102,12 @@ def bridges(water):
     return out
 
 
+def open_air(streets):
+    """The streets without what lies in a passage below another one (passages.Underpass): up there the ground is that of the other one."""
+    over = outer_towns.CARRIED.buffer(.3, join_style="mitre")
+    return [(part, *more) for line, *more in streets for part in (shapely.get_parts(line.difference(over)) if more[0]["cleabs"] in THROUGH else [line]) if part.length > (.5 if more[0]["cleabs"] in THROUGH else 0)]
+
+
 def build(area, whole, log=print):
     """whole: from prepare()."""
     t0 = time.time()
@@ -1134,7 +1147,7 @@ def build(area, whole, log=print):
     decks = [(g.intersection(frame) if name in BRIDGE_AXES else max(shapely.get_parts(g.intersection(crossed)), key=lambda q: q.area), line, name) for g, line, name in whole["decks"] if g.intersects(crossed) or name in DRY and g.intersects(frame)]
     tell(len(decks), "bridges")
     ours = SCRUBBED + COBBLED_ANEW + [q for g in PAVING for q in (Polygon(g.exterior), *(Polygon(i) for i in g.interiors))] + [Polygon(GARDENS[k]) for k in (*OUTLINED, *whole["gardens"])]
-    lanes = [(l, p, ok and not down_by_the_river(l.intersection(frame), p, low)) for l, p, ok in whole["streets"] if l.intersects(frame)]
+    lanes = [(l, p, ok and not down_by_the_river(l.intersection(frame), p, low)) for l, p, ok in open_air(whole["streets"]) if l.intersects(frame)]
     import ring
     beside = ring.walls(dict(area=area, h=h, lanes=lanes), rings + [l for l in RETAINING if l.intersects(frame)])
     held, near = RETAINED.union(beside), beside.buffer(.9)              # the survey has some of these, but open_streets() takes them for walls across a street
@@ -1201,6 +1214,8 @@ def open_streets(F, kinds, r):
     roads = np.array([l for l, p, _ in r["lanes"] if (p.get("position_par_rapport_au_sol") or "0") in ("0", "1")], dtype=object)
     import ring
     walls = np.flatnonzero((kinds == WALL) & (shapely.area(F) < 40))
+    # The walls of a street that leads over others stay, even where one of those goes through: passages.cut opens them up to the ceiling. Without them the ground ran up from one street to the other.
+    walls = walls[~shapely.within(shapely.point_on_surface(F[walls]), outer_towns.KEPT)]
     walls = walls[~shapely.within(shapely.point_on_surface(F[walls]), ring.held().union(r["held"].difference(RETAINED)))]
     W = F[walls]
     crossed = np.zeros(len(W), bool)
@@ -1778,6 +1793,7 @@ def classify(faces, r, cut=()):
 
     solid = np.array([g for g, p in r["homes"] if not p["construction_legere"]], dtype=object)
     kinds[STRtree(solid).query(inside, predicate="within")[0]] = HOUSE
+    kinds[shapely.within(inside, outer_towns.slab.HALL)] = -1
     ground = levels(F, area, r["area"], h.ground, h.at(h.ground, xy))
     wet = shapely.within(inside, water)
     on_bridge = np.zeros(n, bool)

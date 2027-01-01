@@ -11,6 +11,7 @@ from shapely import STRtree
 from shapely.geometry import LineString
 
 import ground as G
+import passages
 import ring as RR
 import sources
 from ground import (BRIDGE, BRIDGE_WALK, COURT, CURB, GARDEN, GUTTER, HOUSE, LANE, LAWN, PATH, QUAY, RIVER, SIDEWALK, SNAP, STREET, WALL, WATER)
@@ -62,6 +63,8 @@ def smooth_where(raster, mask, sigmas):
 
 class Levels:
     """Smooth heights of the three grounds, each from its own pixels."""
+
+    below = {}            # the even ground in and before passages (passages.even_out); none in sheets saved by older versions
 
     def __init__(self, r):
         self.x0, self.y1 = r["area"][0], r["area"][3]
@@ -139,6 +142,7 @@ class Levels:
             weight = np.clip((radius - np.hypot(row, col)) / fade, 0, 1)
             patch += weight * (ndimage.gaussian_filter(patch, sigma) - patch)
         RR.lay(self.maps[UPPER], self.x0, self.y1, ease=8.0)               # the smoothing has mixed it with what lies beside
+        self.below = passages.even_out(r["area"], self.maps[UPPER], h.ground)
         self.find_steps(F, np.asarray(r["kinds"]))
         # Carry each short span from one landing to the other.
         for i, (_, line, name) in enumerate(canals):
@@ -298,6 +302,16 @@ class Levels:
 
     def at(self, level, x, y, wall=None):
         """Between the pixels, for arrays of points. wall: which of them are the feet of walls, that stand on the higher of two grounds."""
+        z = self.beside_walls(level, x, y, wall)
+        for heights, corner, street in self.below.values():                  # before a passage below another street
+            here = (np.asarray(level) == UPPER) & shapely.contains_xy(street, x, y)
+            if wall is not None:
+                here &= ~np.asarray(wall)
+            if here.any():
+                z[here] = passages.on_grid(heights, corner, np.column_stack([x[here], y[here]]))
+        return z
+
+    def beside_walls(self, level, x, y, wall=None):
         z = self.plain(level, x, y)
         if self.tree is None:
             return z

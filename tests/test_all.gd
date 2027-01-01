@@ -4411,6 +4411,8 @@ func _check_lanes(map: ParisMap) -> void:
 	const TILT := 0.8
 	# A turn follows the edge of the footbridge of the Avre above it for a while: the height beside it is that of the bridge.
 	const FOOTBRIDGE := [Vector2(-9060.3, 96.9), Vector2(-8818.6, 78.7)]
+	# Where a lane drives askew into a passage below a street, the height beside it is already that of the street above.
+	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739)]
 	var r := map.roads
 	var places := 0
 	var bad := PackedStringArray()
@@ -4440,7 +4442,8 @@ func _check_lanes(map: ParisMap) -> void:
 					if absf(above) > 0.8:
 						bad.append("(%.0f, %.0f)" % [p.x, p.z])
 					if absf(map.ground_height(p.x + side.x, p.z + side.y) - map.ground_height(p.x - side.x, p.z - side.y)) > TILT \
-							and Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), FOOTBRIDGE[0], FOOTBRIDGE[1]).distance_to(Vector2(p.x, p.z)) > 4.0:
+							and Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), FOOTBRIDGE[0], FOOTBRIDGE[1]).distance_to(Vector2(p.x, p.z)) > 4.0 \
+							and not OPENINGS.any(func(o: Vector2) -> bool: return o.distance_to(Vector2(p.x, p.z)) < 5.0):
 						tilted["(%.0f, %.0f)" % [snappedf(p.x, 4.0), snappedf(p.z, 4.0)]] = true
 	check(bad.is_empty(), "every lane lies on the ground (%d places looked at%s)" % [places, "" if bad.is_empty() else ", %d are not: %s" % [bad.size(), ", ".join(bad.slice(0, 6))]])
 	# The height smoothed across a wall reached into the street as a bar of up to 0.9 m.
@@ -4599,7 +4602,11 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		Vector3(3813, 4, 3909), Vector3(3896, 4, 3951), Vector3(3901, 10, 3971), Vector3(3924, 11, 3666), Vector3(3926, 5, 3684), Vector3(4041, 12, 3752), Vector3(4107, 61, -2782),
 		Vector3(4116, 63, -2748), Vector3(4198, 18, 3562), Vector3(4566, 6, 4485), Vector3(4622, 4, 4487), Vector3(4624, 4, 4460), Vector3(4813, 6, 4050), Vector3(4826, 56, -1162),
 		Vector3(4857, 57, -1217), Vector3(4883, 53, -1093), Vector3(4920, 59, -1306), Vector3(4939, 50, -1040), Vector3(4993, 46, -1110), Vector3(4994, 47, -1022),
-		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210)
+		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210),
+		# Streets below the boulevard around La Défense and at Joinville, both ends of each (THROUGH in outer_bridges.py): dark arches with a slope before them until 2027-01-01.
+		Vector3(-8110, 38, -3857), Vector3(-8098, 38, -3864), Vector3(-8102, 38, -3813), Vector3(-8090, 38, -3819), Vector3(-7872, 28, -3676),
+		Vector3(-7888, 28, -3694), Vector3(-7737, 20, -3698), Vector3(-7745, 20, -3679), Vector3(-7748, 20, -3659), Vector3(-7458, 5, -3727), Vector3(-7446, 4, -3712), Vector3(-7357, 2, -3709),
+		Vector3(-7359, 1, -3722), Vector3(-7362, 1, -3738), Vector3(-7340, 0, -3736), Vector3(-7320, 0, -3746), Vector3(-7366, 2, -3772), Vector3(8688, 18, 3908), Vector3(8669, 18, 3917)
 	]
 	const AROUND := 9.0
 	const TRACK := 0.7

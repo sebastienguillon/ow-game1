@@ -20,6 +20,7 @@ import north_east
 import south
 import sources
 import outer_towns
+import passages
 import terrain as T
 import west
 import zoo
@@ -554,6 +555,7 @@ def lay_out(faces, kinds, r):
             if name not in PARKS or name in ("Jardin des Plantes", "Parc Monceau", "Square Louise Michel", "Square des Batignolles", G.HILLS):
                 near = F[shapely.dwithin(F, v["inside"], 1.0) & (kinds == G.HOUSE)]
                 v["fence"] = v["fence"].difference(shapely.union_all(near).buffer(.8))
+            v["fence"] = v["fence"].difference(passages.ways_through())
     r["parks"] = laid
     r["pools"] = [p for g in register("surface_hydrographique", "R", frame) for p in shapely.get_parts(g)
         if any(p.intersection(v["whole"]).area > .5 * p.area for n, v in laid.items() if n not in ("viviani", "zoo", "napoleon_west", "napoleon_east"))]      # Viviani's is from 1995, those by the pyramid from 1988, the zoo has its own
