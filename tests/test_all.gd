@@ -1502,9 +1502,13 @@ func _test_commands() -> void:
 				bad.append(kind + ": no room")
 				continue
 			var at := v.global_position
-			await frames(25)
+			var beside := ""
+			for i in 25:
+				await frames(1)
+				if beside == "" and Vector2(v.linear_velocity.x, v.linear_velocity.z).length() > 0.5:
+					beside = "pushed after %d ticks, %s" % [i + 1, _cars_around(game.traffic, v)]
 			if v.grounded_wheels < 4 or v.global_basis.y.y < 0.95 or v.global_position.distance_to(at) > 0.6 or p.stun > 0.0 or p.global_position.distance_to(stood) > 0.5:
-				bad.append("%s: %d wheels, moved %.1f m" % [kind, v.grounded_wheels, v.global_position.distance_to(at)])
+				bad.append("%s at (%.1f, %.1f): %d wheels, moved %.1f m, %s" % [kind, at.x, at.z, v.grounded_wheels, v.global_position.distance_to(at), beside])
 			far += int(at.distance_to(p.global_position) > 25.0)
 			game.traffic.unkeep_vehicle(v)
 			game.traffic.return_vehicle(v)
@@ -1557,6 +1561,15 @@ func _type(text: String) -> void:
 		up.pressed = false
 		Input.parse_input_event(up)
 		await process_frame
+
+
+## The traffic within 12 m of a car: kind, distance (m) and speed (m/s).
+func _cars_around(traffic: TrafficManager, v: Vehicle) -> String:
+	var out := PackedStringArray()
+	for ai in traffic.drivers:
+		if ai.vehicle != v and ai.pos.distance_to(v.global_position) < 12.0:
+			out.append("%s %.1f m away at %.1f m/s" % [ai.kind, ai.pos.distance_to(v.global_position), ai.speed])
+	return "beside: %s" % ", ".join(out) if out else "no traffic within 12 m"
 
 
 ## Typing where the GPS shall lead: in the command line, and on the map.
