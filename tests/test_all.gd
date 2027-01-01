@@ -4635,7 +4635,13 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		# Streets below the boulevard around La Défense and at Joinville, both ends of each (THROUGH in outer_bridges.py): dark arches with a slope before them until 2027-01-01.
 		Vector3(-8110, 38, -3857), Vector3(-8098, 38, -3864), Vector3(-8102, 38, -3813), Vector3(-8090, 38, -3819), Vector3(-7872, 28, -3676),
 		Vector3(-7888, 28, -3694), Vector3(-7737, 20, -3698), Vector3(-7745, 20, -3679), Vector3(-7748, 20, -3659), Vector3(-7458, 5, -3727), Vector3(-7446, 4, -3712), Vector3(-7357, 2, -3709),
-		Vector3(-7359, 1, -3722), Vector3(-7362, 1, -3738), Vector3(-7340, 0, -3736), Vector3(-7320, 0, -3746), Vector3(-7366, 2, -3772), Vector3(8688, 18, 3908), Vector3(8669, 18, 3917)
+		Vector3(-7359, 1, -3722), Vector3(-7362, 1, -3738), Vector3(-7340, 0, -3736), Vector3(-7320, 0, -3746), Vector3(-7366, 2, -3772), Vector3(8688, 18, 3908), Vector3(8669, 18, 3917),
+		# The other streets that ended in a painted arch until then (PLACES in underways.py), both ends of each.
+		Vector3(210, 7, 1953), Vector3(222, 7, 1913), Vector3(73, 9, 1927), Vector3(85, 8, 1888), Vector3(2149, 8, 2740), Vector3(2159, 8, 2759), Vector3(2260, 5, 1365), Vector3(2431, 5, 1252),
+		Vector3(-6041, 5, 1392), Vector3(-5920, 5, 1477), Vector3(-5587, 3, 1656), Vector3(-5571, 3, 1639), Vector3(-5648, 4, 1766), Vector3(-5639, 4, 1739),
+		Vector3(-4904, -3, -4981), Vector3(-4832, -3, -5016), Vector3(-5968, 1, -4734), Vector3(-5887, 1, -4786), Vector3(-5944, 0, -4729), Vector3(-5895, 0, -4760),
+		Vector3(-5731, -2, -4381), Vector3(-5675, -2, -4426), Vector3(4796, 43, -3396), Vector3(4811, 44, -3402), Vector3(-6828, 1, -3677), Vector3(-6782, 1, -3755),
+		Vector3(-4810, 7, -2525), Vector3(-4635, 3, -2830)
 	]
 	const AROUND := 9.0
 	const TRACK := 0.7

@@ -5,7 +5,7 @@ an arch of the bridge above them; here the bridge has nothing but ground, and th
 
 - `G.UNDERPASSES` says where the walls are and the curbs, and how high the ceiling. Its streets are in G.under(), so that nobody takes the heights of their lanes from the deck.
 - roads.py measures the width of a street in there between these curbs (`tarmac`), and paints its lines apart from those of the bridge (`low_lines`).
-- `outer_bridges.THROUGH` names the streets that go on below a boulevard around La Défense and at Joinville, one or several to a passage. All the rest follows from their lines and the walls of the boulevard:
+- `outer_bridges.THROUGH` names the streets that go on below a boulevard around La Défense and at Joinville, `underways.THROUGH` those in the city and nearer to it, one or several to a passage. All the rest follows from their lines and the walls of the boulevard:
   the shape, the sidewalks, the height of the floor (even between the streets outside, whatever number of them) and that of the ceiling (THICK below the street above).
 - At the export `cut` opens the walls at both ends, and `build` draws the rest. The ground there gets the height of the street just outside (`Floor`), and so does the picture that the light works with (`light`).
 """
@@ -22,8 +22,11 @@ from shapely.geometry import LineString, Polygon
 
 import ground as G
 import terrain as T
+import underways
 
 OUTSIDE = .25                   # m before the ends, where the height of the street is measured
+WANDERS = .5                    # m that the survey's wall above an opening may lie beside our line: 12 cm left strips of it standing in the lanes at three places
+EDGE = 1.5, 2.0                 # m before an opening and beside its ends, where the corners of the street below are looked at
 STEP = 1.0                      # m between two rows of the floor and the walls
 DIM, REACH = .62, 6.0           # how much daylight is left deep inside, and within how many metres of an end it fades
 BESIDE = 2.0                    # m around a passage where the light knows the street in it instead of the ground above
@@ -98,10 +101,15 @@ def paved(row, more):
     return shapely.union_all([line.buffer(wide / 2 + .3 + more, cap_style="flat") for _, wide, line in row])
 
 
+def walks_of(row):
+    """How wide the sidewalks of this row are: WALKS, unless underways.py says otherwise."""
+    return underways.WALKS.get(int(row[0][0][8:]), WALKS)
+
+
 @functools.cache
 def ways_through():
     """The streets of every Underpass with their sidewalks: no railing of a garden stands across them."""
-    return shapely.union_all([paved(row, WALKS) for row in G.outer_towns.THROUGH])
+    return shapely.union_all([paved(row, walks_of(row)) for row in G.outer_towns.THROUGH])
 
 
 def on_grid(z, corner, xy):
@@ -117,7 +125,7 @@ def even_out(area, upper, ground):
     for k, row in enumerate(G.outer_towns.THROUGH):
         all_ = [v for v in every() if isinstance(v, Underpass) and v.row == k]
         open_ = shapely.union_all([v.openings for v in all_])
-        room = paved(row, WALKS).buffer(2).buffer(-2).intersection(open_.buffer(BEFORE + FADE)).union(shapely.union_all([v.shape for v in all_])) if all_ else Polygon()
+        room = paved(row, walks_of(row)).buffer(2).buffer(-2).intersection(open_.buffer(BEFORE + FADE)).union(shapely.union_all([v.shape for v in all_])) if all_ else Polygon()
         if room.is_empty or not shapely.box(*area).intersects(room):
             continue
         x0, y0 = np.floor(np.array(room.bounds[:2])) - 4
@@ -160,7 +168,7 @@ class Underpass:
         self.row, self.deck = number, deck
         row = G.outer_towns.THROUGH[number]
         room = lambda more: paved(row, more)
-        shape = room(WALKS).buffer(2).buffer(-2).intersection(deck)
+        shape = room(walks_of(row)).buffer(2).buffer(-2).intersection(deck)
         shape = max(shapely.get_parts(shape), key=lambda g: g.area) if not shape.is_empty else Polygon()
         shape = Polygon(shape.exterior, [h for h in shape.interiors if Polygon(h).area > 6]) if not shape.is_empty else shape
         self.shape = G.snap(shape.simplify(.02)) if not shape.is_empty else shape
@@ -170,6 +178,16 @@ class Underpass:
         walks = [g for g in shapely.get_parts(self.shape.difference(road)) if g.area > 5]
         self.road = G.only_areas(G.snap(self.shape.difference(shapely.union_all(walks))))
         self.openings = only_lines(self.shape.exterior.intersection(deck.exterior.buffer(.03)))
+
+    def beside_openings(self, far, longer=0.0):
+        """The ground up to `far` metres from the openings on both sides, and so much longer than they are."""
+        out = []
+        for g in shapely.get_parts(self.openings):
+            if g.length > 1:
+                p = shapely.get_coordinates(g.simplify(.05))
+                ahead = lambda a, b: (b - a) / np.hypot(*(b - a)) * longer
+                out.append(LineString(np.concatenate([[p[0] + ahead(p[1], p[0])], p[1:-1], [p[-1] + ahead(p[-2], p[-1])]])).buffer(far, cap_style="flat", join_style="mitre"))
+        return shapely.union_all(out)
 
     @functools.cached_property
     def pieces(self):
@@ -230,7 +248,7 @@ class Underpass:
         # A lip below the edge of the street outside: where the wall bends, the two don't meet to the centimetre.
         e = self.edges(self.openings)
         d = e[:, 1] - e[:, 0]
-        away = np.column_stack([d[:, 1], -d[:, 0]]) / np.hypot(*d.T)[:, None] * .15
+        away = np.column_stack([d[:, 1], -d[:, 0]]) / np.hypot(*d.T)[:, None] * WANDERS
         lip = np.stack([e[:, 0], e[:, 1], e[:, 1] + away, e[:, 0] + away], axis=1)
         put(bake.quads(np.dstack([lip, self.height(levels, lip) - half - .015])), np.tile((0, 0, 1.0), (2 * len(e), 1)), bake.finish_of(G.STREET), shade)
         t = self.pieces[0]
@@ -376,7 +394,7 @@ def cut(t, area, levels):
         if not v.shape.intersects(shapely.box(*area)):
             continue
         if isinstance(v, Underpass):
-            quad, normal, kind = ring.opened_up(quad, normal, kind, v.openings.buffer(.12, cap_style="flat", join_style="mitre"), lambda x, y: (np.full(len(x), -1e3), v.ceiling(levels, np.column_stack([x, y]))))
+            quad, normal, kind = ring.opened_up(quad, normal, kind, v.beside_openings(WANDERS), lambda x, y: (np.full(len(x), -1e3), v.ceiling(levels, np.column_stack([x, y]))))
             # The corners of the boulevard's own walls, on their inner side: their feet took the height of the street below and hung down into it.
             over = v.shape.buffer(-.15)
             quad, normal, kind = ring.opened_up(quad, normal, kind, over, lambda x, y: (np.full(len(x), -1e3), v.ceiling(levels, np.column_stack([x, y]))))
@@ -384,8 +402,16 @@ def cut(t, area, levels):
             within = shapely.contains_xy(over, pos[:, :, 0], pos[:, :, 1]) | shapely.contains_xy(over, pos[:, :, 0].mean(axis=1), pos[:, :, 1].mean(axis=1))[:, None]
             at = np.flatnonzero(within.any(axis=1))
             high = v.above(levels, pos[at, :, :2])
-            low = within[at] & (pos[at, :, 2] < high - THICK)
+            # A piece of the street outside that reaches in a little stays where it is.
+            reach = (~shapely.contains_xy(v.shape.buffer(.03), pos[at, :, 0], pos[at, :, 1]) & (pos[at, :, 2] < v.height(levels, pos[at, :, :2]) + 1)).any(axis=1)
+            low = within[at] & (pos[at, :, 2] < high - THICK) & ~reach[:, None]
             pos[at, :, 2] = np.where(low, high, pos[at, :, 2])
+            # The other way round right outside: a corner of the street below that took the height of the one on top.
+            outside = v.beside_openings(*EDGE).difference(v.shape)
+            at = np.flatnonzero(shapely.contains_xy(outside, pos[:, :, 0], pos[:, :, 1]).any(axis=1))
+            floor = v.height(levels, pos[at, :, :2])
+            high = pos[at, :, 2] > floor + 1
+            pos[at, :, 2] = np.where(high & (~high).any(axis=1)[:, None] & shapely.contains_xy(outside, pos[at, :, 0], pos[at, :, 1]), floor, pos[at, :, 2])
             t = {**t, "pos": pos}
             continue
         for k in (0, 1):

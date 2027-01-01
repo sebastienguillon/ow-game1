@@ -122,7 +122,7 @@ GONE = {343434250, 2008250645, 186952, 187825, 188800,
     177225, 220050399, 2000085793, 230208710,                 # the towpaths below Boulevard Macdonald
     312835593, 312835594, 349394737, 2001931531, 312835595, 312835596, 339151875, 349394736, 349394738, 2008250639, 2001931522, 338524758,          # Rue d'Aubervilliers: one roadway instead of two with a lawn
     230209262, 230209263, 189985, 518421, 518426, 518451,     # Rue Charles Renouvier and Boulevard Saint-Denis at Courbevoie, on their bridges over other streets: see OVER
-    356694091, 356694092, 2775430, 2775432, 196716, 2769885, 2769883, 2769912,
+    356694091, 356694092, 2775430, 2775432, 196716, 2769912,
     229738747, 229738753, 9790382, 9790387, 9790388,       # service roads through the garden on Quai Saint-Bernard, which made asphalt of it
     182758,                   # a path of today at the Porte Maillot
     258461784,                # Allée Geneviève Anthonioz de Gaulle, laid across the place of the church at the Porte des Lilas
@@ -132,14 +132,10 @@ GAPS = [(*here(a, b), w) for a, b, w in (((-5186.6, -5441.1), (-5195.9, -5456.6)
     ((3879.4, -3755.7), (3892.6, -3754.8), 6.4), ((4568.8, -93.5), (4559.1, -81.4), 6.4), ((4566.8, -59.2), (4579.5, -48.2), 6.4))]
 # Bridges of streets over other streets, which overpasses.py draws: from, to, width, height. The street below is the ground, and nobody drives up there.
 OVER = [(*here(a, b), w, z) for a, b, w, z in (((3984.5, -772.2), (4004.5, -781.5), 11.8, 87.85), ((-6021.3, -4875.9), (-6000, -4886.9), 12.4, 45.22))]
-# These are paved, but nobody drives there: they go down to an arch. Both banks at the Pont de Courbevoie, Boulevard Serurier at the Porte de Pantin. The quay of Levallois is filled.
-EMPTY = {519426, 519493, 519496, 519501, 519404, 519405, 520643, 520646, 312870193, 178219, 518254, 518268, 518305, 518329}
+# These are paved, but nobody drives there: they go down to an arch at the Porte de Pantin.
+EMPTY = {312870193, 178219}
 WALLS += [LineString(here(*q)) for q in (((3653.8, -4157.2), (3662.2, -4162.8)), ((3717.6, -3708.5), (3708.4, -3707.5)))]
 MOUTHS += [(LineString(here(*q)), 7.0, 4.6, floor) for q, floor in ((((3653.8, -4157.2), (3662.2, -4162.8)), 56.7), (((3717.6, -3708.5), (3708.4, -3707.5)), 52.9))]
-# Rue des Pommiers passes below Rue Jules Auffret: it ends at an arch on both sides.
-_pommiers = (((4798.3, -3391.8), (4794.9, -3402.2)), 71.4), (((4809.4, -3407.0), (4812.8, -3396.6)), 71.4)
-WALLS += [LineString(here(*q)) for q, _ in _pommiers]
-MOUTHS += [(LineString(here(*q)), 6.4, 4.2, floor) for q, floor in _pommiers]
 # Slip roads that pass below a street beside the ring road, through arches of their own (the edges of these bridges come from the scan).
 MOUTHS += [(LineString(here(*q)), w, 4.6, floor) for q, w, floor in (
     (((1031.6, -5077.0), (1031.0, -5089.8)), 8.0, 38.8), (((1052.4, -5078.4), (1050.4, -5068.4)), 8.0, 38.3),                                         # west of the Porte de la Chapelle
@@ -155,7 +151,6 @@ MOUTHS += [(LineString(here(*q)), w, 4.6, floor) for q, w, floor in (
     (((5058.4, 844.6), (5068.5, 846.0)), 8.0, 47.5))]
 _hull = lambda wide, *lines: shapely.union_all([LineString(here(*q)).buffer(wide, cap_style="flat") for q in lines]).convex_hull
 LEVELLED = [_hull(8.5, ((2850, -4896.5), (2962, -4859))), _hull(8.5, ((3222, -4766), (3235, -4760), (3300, -4746))),            # Boulevard Macdonald
-    _hull(5.5, ((-4836, -5023), (-4745, -5070)), ((-4825, -5012.5), (-4742, -5054))), _hull(5.5, ((-4901, -4986.5), (-4990, -4938)), ((-4897, -4980), (-4985, -4926))),      # the quay of Levallois
     _hull(6.0, ((-4127, -5429), (-4086, -5458)), ((-4133, -5435), (-4086, -5461))), _hull(6.0, ((-4050, -5486), (-3995, -5527))),       # at the Pont d'Asnieres
     _hull(6.0, ((3446, -5461.5), (3496, -5528))), _hull(6.5, ((3911, 844), (3931, 865))),                         # Avenue Jean Jaures at Aubervilliers, a car park below Boulevard de Picpus
     # Two trenches at Bagnolet: Rue Jean Jaures below Avenue Gambetta, and the way into a shopping centre of today.

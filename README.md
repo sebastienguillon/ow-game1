@@ -399,8 +399,8 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   The Pont de Bercy has its width of today.
 - In the west, the car works of Javel stand where a park, a hospital and offices are today: closed in 1975 and half torn down by 1984, with halls in the north and waste ground in
   the south. The halls are invented, and so are the sheds of the goods station beside them. The railway to Auteuil still lies in its cutting. Quays and the expressway
-  by the river pass under the bridges there. The streets below the boulevard around La Défense and one at Joinville lead through as well.
-  Elsewhere, a street ends at a dark arch where another one lies above it. Of the rest, only the ring road, its slip roads and the motorways go on in tunnels.
+  by the river pass under the bridges there. So do the streets below the boulevard around La Défense and 15 others, such as Rue Pascal, Boulevard Exelmans and the underpass of the Porte Maillot.
+  Dark arches are left at the Porte de Pantin, before the garages under the slab of La Défense and where the A6b leaves the map. Of the rest, only the ring road, its slip roads and the motorways go on in tunnels.
 - In the north, the goods stations of the Batignolles and la Chapelle, the Citroën works of Levallois and the warehouses of Aubervilliers are back, with halls and tracks drawn from a map of 1979 and aerial
   photos. The museum of La Villette and the Géode are shown finished, although they opened in 1986 and 1985: in 1984 both were still being built. The Seine lies 3 m lower at Neuilly and Levallois than in the city, because of the dam at Suresnes.
 - In the woods, roads that were closed to cars since are open again. Roland-Garros has the stadium of 1928 and the court of 1980, without a roof, and Longchamp the two stands of the 1960s. The zoo and the Parc des Princes
