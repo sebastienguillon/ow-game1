@@ -162,7 +162,7 @@ def whole():
     import bake
     import ground as G
     state = hashlib.sha1(repr((bake.SHEETS, sorted(n for n in os.listdir(sources.RAW) if n.startswith("M")))).encode())
-    for m in (sys.modules[__name__], G, G.west, G.south, G.north_east, G.woods):
+    for m in (sys.modules[__name__], G, G.west, G.south, G.north_east, G.woods, G.outer_towns, G.outer_towns.outer_bridges):
         with open(m.__file__, "rb") as f:
             state.update(f.read())
     path = os.path.join(sources.RAW, "ring.pickle")
@@ -299,6 +299,10 @@ def solve(pieces):
     height[np.isnan(height)] = 0
     for i, floor in fixed:
         height[i], sure[i] = floor, 1.0
+    # Below a roof that is younger than 1984 the scan has the roof.
+    for region, floor in G.outer_towns.SLIPS:
+        inside = shapely.contains_xy(region, xy)
+        height[inside], sure[inside] = floor(*xy[inside].T), 1.0
     alone = sparse.diags(np.where(index == np.arange(n), 1e-9, 1.0))
     a, b, much = side_by_side(pieces, first)
     same = level[a] == level[b]
@@ -317,7 +321,7 @@ def solve(pieces):
         s = slice(first[k], first[k + 1])
         v.z, v.low, v.top, v.level, v.sure, v.fit = z[s], low[s], top[s], level[s].copy(), sure[s], near[s]
         if v.p["position_par_rapport_au_sol"][0] == "-" and v.id not in OPEN:
-            dug = shapely.contains_xy(shapely.union_all(G.south.TRENCHES + G.north_east.TRENCHES), v.xy)
+            dug = shapely.contains_xy(shapely.union_all(G.south.TRENCHES + G.north_east.TRENCHES + G.outer_towns.TRENCHES), v.xy)
             v.level[(v.level == GROUND) & ~dug & (np.abs(np.nan_to_num(v.low, nan=1e3) - v.z) > 1.5)] = CLOSED
             for a, b in runs(v.level == CLOSED):                    # a single place is a wall across the road or a sign, not a cover
                 if b - a < 2:

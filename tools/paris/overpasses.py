@@ -16,6 +16,7 @@ import ground as G
 import ring
 import ring_edges
 import sources
+import terrain as T
 
 STEEL, STONE, BALLAST, RAIL, CONCRETE, TARMAC, DARK, ROAD, ZINC = range(9)    # ROAD: tarmac like that of the streets, not a plain colour. ZINC: guard rails
 COLORS = np.array([(.075, .092, .088), (.36, .34, .30), (.12, .105, .092), (.27, .25, .22), (.40, .395, .375), (.060, .060, .062), (.010, .010, .011), (.060, .060, .062), (.30, .31, .32)])
@@ -147,7 +148,7 @@ def read():
                 tracks.append((c, {1: 2.15, 2: 4.0}.get(p["nombre_de_voies"] or 1, 6.0)))
     mine = {v.id for v in ring.roads()}
     for g, p in sources.layer("troncon_de_route"):
-        if p["cleabs"] in G.GONE or p["cleabs"] in mine:
+        if p["cleabs"] in G.GONE or p["cleabs"] in mine or p["cleabs"] in G.outer_towns.AS_STREETS and p["cleabs"] in G.UNNAMED:          # that of a bridge of the Seine is in ground.py
             continue
         up = int(p["cleabs"][8:]) in G.south.VIADUCT
         if (p["position_par_rapport_au_sol"] in ("1", "2") or up) and p["nature"] in ("Type autoroutier", "Bretelle"):
@@ -174,7 +175,7 @@ def read():
     for whole in shapely.get_parts(shapely.union_all(shapes)):
         groups.append(Deck([t for t, s in zip(longer, shapes) if s.intersects(whole)], False))
     # And of small streets over others.
-    over = [(np.array([[*a, z], [*b, z]]), w / 2) for a, b, w, z in G.north_east.OVER + G.south.OVER]
+    over = [(np.array([[*a, z], [*b, z]]), w / 2) for a, b, w, z in G.north_east.OVER + G.south.OVER + G.outer_towns.OVER]
     return groups + [Viaduct(s) for s in ring.decks()] + [Deck([r], True, pillars) for some, pillars in ((roads, True), (over, False)) for r in landed(some)]
 
 
@@ -208,8 +209,9 @@ def build(mine, r, levels, network, bake, out, far):
     tree = shapely.STRtree(faces)
     driven = ring.driven(network["lanes"], network["turns"], near) if any(isinstance(d, Viaduct) for d in todo) else None
     for deck in todo:
-        ways = shapely.union_all(faces[tree.query(deck.shape, predicate="intersects")])
-        draw(deck, ways.buffer(WALK), levels, B, [d for d in todo if d.road and d is not deck], driven)
+        there = tree.query(deck.shape, predicate="intersects")
+        ways = shapely.union_all(faces[there])
+        draw(deck, ways.buffer(WALK), levels, B, [d for d in todo if d.road and d is not deck], [(shapely.union_all(faces[there][np.isin(kinds[there], some)]), level) for some, level in (((G.STREET, G.LANE), T.UPPER), (G.BRIDGE, T.DECK))], driven)
     pillars([d for d in todo if d.pillars], near, r, levels, network, B)
     return B.finish(out, far)
 
@@ -236,8 +238,8 @@ def mouth(line, wide, high, floor, B):
             B.add(c[[[0, 1, 2], [0, 2, 3]]], n3, STONE)
 
 
-def draw(deck, ways, levels, B, others, driven=None):
-    """driven: says whether cars cross a line on a viaduct at some height."""
+def draw(deck, ways, levels, B, others, roadway, driven=None):
+    """roadway: [(where cars drive, which level of the ground that is)]. driven: says whether they cross a line on a viaduct at some height."""
     x0, y0, x1, y1 = deck.shape.bounds
     shape = deck.shape.intersection(B.frame.buffer(CELL))
     if shape.is_empty:
@@ -283,6 +285,7 @@ def draw(deck, ways, levels, B, others, driven=None):
             B.upright(p, np.minimum(foot, z), z, n, CONCRETE if deck.road else STONE, stops=True)
             if not (deck.road and deck.across(a, b)):
                 B.upright(p + n[:2] * .12, z - .45, z + .12, n, CONCRETE, detail=True)
+    joins = lambda p, h, on=(T.UPPER, T.DECK): any(level in on and some.contains(Point(p)) and abs(float(levels.at(np.array([level]), p[:1], p[1:])[0]) - h) < .4 for some, level in roadway)
     # The girders at the sides.
     sides = shape.boundary.intersection(deck.shape.boundary.buffer(.01))
     along = []
@@ -295,7 +298,7 @@ def draw(deck, ways, levels, B, others, driven=None):
             def left_out(p, q):
                 m = (p + q) / 2
                 h = float(deck.height(*m[:, None])[0])
-                return not deck.own.contains(Point(m)) or driven and driven(p, q, h) or ring_edges.goes_on(m + o * .5, h, deck.span) or any(
+                return not deck.own.contains(Point(m)) or joins(m + o * .6, h, (T.DECK,)) or driven and driven(p, q, h) or ring_edges.goes_on(m + o * .5, h, deck.span) or any(
                     not isinstance(d, Viaduct) and d.shape.contains(Point(m)) and abs(float(d.height(*m[:, None])[0]) - h) < 1.2 for d in others)
             along += [(p, q, deck.height(*np.array([p, q]).T), o) for p, q in ring_edges.stretches(a, b, left_out)]
             continue
@@ -309,7 +312,9 @@ def draw(deck, ways, levels, B, others, driven=None):
         z = deck.height(*p.T)
         o = n[:2]
         if deck.road:
-            along.append((a, b, z, o))
+            # Where a slip road has come down onto a street or a bridge it needs no parapet: seven lanes had one across them at the Pont de Sèvres.
+            level = lambda p, q: joins((p + q) / 2 + o * .6, float(deck.height(*((p + q) / 2)[:, None])[0]))
+            along += [(p, q, deck.height(*np.array([p, q]).T), o) for p, q in ring_edges.stretches(a, b, level)]
             continue
         B.upright(p, z - UNDER, z + .75, n, STEEL)
         B.upright(p - o * .12, z, z + .75, -n, STEEL)

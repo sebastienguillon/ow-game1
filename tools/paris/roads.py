@@ -38,7 +38,7 @@ NEAR = 16.0                     # Junctions closer than this are one.
 ONE = ("TRONROUT0000000002764354", "TRONROUT0000000000198360",       # Rue Charles Schmidt at the Porte de Montmartre, Avenue Courteline at the Porte de Saint-Mandé
     "TRONROUT0000000000183533",                                       # the way from the Bois de Boulogne into the Porte Maillot, with a refuge in the middle
     "TRONROUT0000000000189935", "TRONROUT0000000000192552")           # Route des Moulins at the Route de Suresnes, Avenue de l'Hippodrome at the Avenue de Saint-Cloud
-ONE += G.south.ONE
+ONE += G.south.ONE + G.outer_towns.ONE
 WALK = 3.6                      # Width of a crosswalk.
 CLEAR = 2.35                    # Turns that come closer than this get in each other's way.
 STUB = 25.0                     # A street that ends sooner behind a junction at the edge of the map is left out: cars would turn round in the junction.
@@ -78,7 +78,7 @@ NOT_FOR_CARS = (*("TRONROUT%016d" % k for k in (190557, 190559, 2006821242, 1964
     "TRONROUT0000002333972370", "TRONROUT0000002218421751",
     # Bus lanes of today on the roadway of a wider street: Boulevard Saint-Marcel, Avenue George V, Rue Bignon, Boulevard des Invalides.
     "TRONROUT0000000247512751", "TRONROUT0000000000188474", "TRONROUT0000000351733157", "TRONROUT0000000229891302")
-NOT_FOR_CARS += G.south.NOT_FOR_CARS
+NOT_FOR_CARS += G.south.NOT_FOR_CARS + G.outer_towns.NOT_FOR_CARS
 NOT_FOR_CARS += tuple("TRONROUT%016d" % k for k in (2775372, 2775373, 2775402, 2775417, 2775424, 2775431,    # service roads inside the interchange of Bagnolet
     240162266, 199865, 2206029353, 4406144,                               # through the gates and the courts of the Château de Vincennes
     176850, 176871,                                                       # beside a slip road at the Porte de la Chapelle, on a deck over the Avenue de la Porte de la Chapelle
@@ -288,7 +288,7 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
         if p["cleabs"] == "TRONROUT0000000295218961":
             # Private drive through a carriage entrance on Rue de Courcelles.
             continue
-        if p["cleabs"] in G.south.BOTH_WAYS:
+        if p["cleabs"] in G.south.BOTH_WAYS + G.outer_towns.BOTH_WAYS:
             p = {**p, "sens_de_circulation": "Double sens"}
         if name == "Rue Roger Verlomme":
             # The register cuts across the sidewalk. Follow the bend between the surveyed curbs.
@@ -960,6 +960,8 @@ def footpaths(r, F, kinds, arms, nodes, trees, terraces, log, closed):
         if blocked(qa, pa) or blocked(qb, pb) or fences.intersects(LineString([qa, qb])):
             continue
         a, b, c, d = node(pa), node(qa), node(qb), node(pb)
+        if blocked(points[a], points[b]) or blocked(points[c], points[d]):          # `node` moves a place by up to 14 cm, and that led around the end of a railing right through it
+            continue
         links += [(u, v, k) for u, v, k in ((a, b, -1), (b, c, n), (c, d, -1)) if u != v]
     P = np.array(points)
     degree = np.bincount(np.array(links)[:, :2].ravel(), minlength=len(P))

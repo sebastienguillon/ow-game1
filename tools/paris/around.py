@@ -39,12 +39,23 @@ class Heights:
     at = G.Heights.at
 
 
+# Towers out there that the register gives no date, and that came after 1984: west of the Grande Arche, those of the Société Générale and what stands around them.
+LATER = {"BATIMENT%016d" % n for n in (241393477, 241393478, 241393479, 318526745, 201793137)}
+KEPT = "BATIMENT0000000240613704"          # One of the Tours Nuages of 1977. The register says 2001.
+TOWER = 55          # From this height on (m) one sees from afar that a building doesn't belong into 1984.
+
+
+def later(p):
+    """Whether a building outside the map must not be there yet. A low one of today is no trouble: nobody gets near."""
+    return p["cleabs"] in LATER or p["cleabs"] in G.LATER or (p["hauteur"] or 0) >= TOWER and BU.year_of(p) > 1984 and p["cleabs"] != KEPT
+
+
 def homes(inside):
     """The buildings outside the map, without sheds."""
     near, out = fringe(inside), []
     shapely.prepare([inside, near])
     for g, p in sources.layer("batiment"):
-        if p["construction_legere"] or not p["altitude_minimale_sol"]:
+        if p["construction_legere"] or not p["altitude_minimale_sol"] or later(p):
             continue
         for poly in g["coordinates"]:
             q = shapely.simplify(Polygon([c[:2] for c in poly[0]], [[c[:2] for c in r] for r in poly[1:] if Polygon([c[:2] for c in r]).area > 30]).buffer(0), 0.35)
@@ -149,6 +160,11 @@ def land(area, h, without=None):
     shapely.prepare([inner, frame])
     dry = frame.difference(shapely.union_all([water, G.lake().simplify(.5), inner]))
     smooth = T.ndimage.percentile_filter(h.ground[::2 * h.scale, ::2 * h.scale], 70, size=5)       # 2 m per pixel: the street, not the quays below it
+    if without:
+        # The scan takes the roof of the Grande Arche for the ground: a peak of 100 m. No hill out there is that steep.
+        wide = T.ndimage.grey_opening(smooth, size=(75, 75))
+        peak = T.ndimage.binary_dilation(smooth > wide + 40, iterations=30)                # with its foot, 60 m around
+        smooth = np.where(peak & (smooth > wide + 2), wide, smooth)
     level = lambda q: T.ndimage.map_coordinates(smooth, [(h.y1 - q[:, 1]) / 2 - 0.5, (q[:, 0] - h.x0) / 2 - 0.5], order=1, mode="nearest")
     shapely.prepare(dry)
     cells = [box(x, y, x + 25, y + 25) for x in range(area[0], area[2], 25) for y in range(area[1], area[3], 25)]

@@ -118,8 +118,9 @@ class Station:
 
 
 def the_map():
+    """The part of the map whose stations the trains serve (extent.METRO)."""
     x0, _, _, y1 = extent.AREA
-    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.OUTLINE) for i, c in enumerate(row) if c == "#"])
+    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.METRO) for i, c in enumerate(row) if c == "#"])
 
 
 def data_of(line, land):

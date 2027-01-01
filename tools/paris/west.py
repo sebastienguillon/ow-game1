@@ -163,9 +163,9 @@ def tarmac(where=OPEN, dug=DUG, bridges=BRIDGES, up=()):
     roads = shapely.union_all(out).buffer(1.2).buffer(-1.2).difference(above)
     return [g.simplify(.2) for g in shapely.get_parts(roads.intersection(where)) if g.area > 40]
 
-# Dug since 1984: the way down to the tunnel under the Avenue Charles-de-Gaulle in Neuilly, the station of the RER at the Porte Maillot with its glass roof, and
+# Dug since 1984: the station of the RER at the Porte Maillot with its glass roof, and
 # what lay in heaps beside it when the scan was made.
-LEVELLED = [Polygon(here(*q)) for q in (((-5953, -3300), (-6121, -3383), (-6103, -3345), (-5935, -3262)), ((-4705, -2694.5), (-4688, -2728), (-4530, -2650), (-4547, -2615)),
+LEVELLED = [Polygon(here(*q)) for q in (((-4705, -2694.5), (-4688, -2728), (-4530, -2650), (-4547, -2615)),
     ((-4632, -2602), (-4641.5, -2582), (-4609.5, -2566), (-4600, -2586)))]
 
 
@@ -250,7 +250,7 @@ SEINE = {name: (width, *here(a, b), ways) for name, width, a, b, ways in (
     ("PONT DE GRENELLE-CADETS DE SAUMUR", 30.5, (-4911, 342.5), (-4729.5, 517.0), ((-9.9, 9.9),)),
     ("PONT MIRABEAU", 20.6, (-5240, 771.5), (-5071, 882.5), ((-6.0, 6.0),)),
     ("PONT DU GARIGLIANO", 25.7, (-5786.5, 1569.5), (-5610, 1694), ((-9.0, 9.0),)),
-    ("PONT D'ISSY LES MOULINEAUX", 24.6, (-6440.8, 2574.5), (-6273, 2687.5), ((-8.6, 8.6),)))}
+    ("PONT D'ISSY LES MOULINEAUX", 24.6, (-6456.0, 2564.3), (-6273, 2687.5), ((-8.6, 8.6),)))}
 
 # Streets that go on under the ends of these bridges: the ground there from the abutment to the wall of the river, and its height. crossings.py draws it
 # below the deck. Cars drive there and on the expressway along the river (roads.py: under).

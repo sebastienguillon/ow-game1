@@ -406,7 +406,8 @@ def models():
 # --- Places ---------------------------------------------------------------------------------------
 
 # Streets that got their name after 1984, and what they were called then. Checked against the city's register of street names.
-THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Notre-Dame - Place Jean-Paul II": "Parvis Notre-Dame", "Quai de la Corse - Pasquale Paoli": "Quai de la Corse",
+THEN = {"Rue du Lieutenant Vaisseau d'Estienne d'Orves": "Rue d'Estienne d'Orves",       # Maisons-Alfort: too long for a plate and the directory
+    "Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Notre-Dame - Place Jean-Paul II": "Parvis Notre-Dame", "Quai de la Corse - Pasquale Paoli": "Quai de la Corse",
     "Place du Pont Neuf - Christo et Jeanne-Claude": "Place du Pont Neuf", "Place de l'Hôtel de Ville-Esplanade de la Libération": "Place de l'Hôtel de Ville",
     "Quai du Marché Neuf-Maurice Grimaud": "Quai du Marché Neuf", "Quai Aimé Césaire": "Quai des Tuileries", "Quai François Mitterrand": "Quai du Louvre",
     "Quai Valéry Giscard d'Estaing": "Quai Anatole France", "Rue Gaston Gallimard": "Rue Sébastien Bottin", "Place Michel Debré": "Carrefour de la Croix Rouge",
@@ -441,10 +442,12 @@ THEN = {"Parvis Notre-Dame Place Jean-Paul II": "Parvis Notre-Dame", "Parvis Not
     # In the west.
     "Rue Jean de la Fontaine": "Rue La Fontaine", "Pont de Grenelle-Cadets de Saumur": "Pont de Grenelle", "Place de l'Église d'Auteuil": "Place d'Auteuil",
     # In the north.
-    "Quai Charles Pasqua": "Quai Michelet", "Quai de Clichy - Charles-de-Gaulle": "Quai de Clichy", "Place de la République - François Mitterrand": "Place de la République"}
+    "Quai Charles Pasqua": "Quai Michelet", "Quai de Clichy - Charles-de-Gaulle": "Quai de Clichy", "Place de la République - François Mitterrand": "Place de la République",
+    # In the outer towns.
+    "Boulevard Patrick Devedjian": "Boulevard Circulaire", "Quai Georges Gorse": "Quai de Stalingrad", "Quai Marcel Dassault": "Quai du President Carnot"}
 
 # Opened or named since, so they have no plates.
-NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révérend Père Carré", "Place Henri Salvador", "Passage des Jacobins", "Place René Cassin", "Allée André Breton", "Rue Baltard",
+NAMELESS = ("Passage de l'Arche", "Le Parvis", "Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révérend Père Carré", "Place Henri Salvador", "Passage des Jacobins", "Place René Cassin", "Allée André Breton", "Rue Baltard",
     "Allée Jules Supervielle", "Allée Blaise Cendrars", "Passage des Lingères", "Place Marguerite de Navarre", "Avenue Hussein Ier de Jordanie", "Rue Paul et Jean Lerolle", "Place Edwige Feuillère",
     "Place de Sydney", "Place René Char", "Allée de Beaupassage Antoine Alléno", "Rue Edgar Faure", "Place Alfred Sauvy", "Rue Georges Dumézil", "Rue George Bernard Shaw", "Rue Leroi-Gourhan",
     "Place Le Corbusier", "Allée du Révérend Père Michel Riquet", "Place Marcel Cerdan", "Place René Laennec", "Avenue Roger Cahen", "Ruelle au Père Fragile", "Place Ousmane Sow",
@@ -531,7 +534,16 @@ NAMELESS = ("Rue Laure Diebold", "Rue Léon Schwartzenberg", "Place du Révéren
     "Rue Georges Brassens", "Rue Germaine Tillion", "Rue Marguerite Thibert", "Rue Marie Lahy Hollebecque", "Rue Mohamed Bounaceur", "Rue Robert Marchand", "Rue du 17 Octobre 1961",
     "Rue du Nouveau Bercy", "Impasse Berthe Morisot", "allée Aoua Keïta", "allée Katherine Johnson", "allée Lounès Matoub", "allée Lucie Cousturier",
     # Around the two woods.
-    "Allée Georges Méliès", "Allée Nicéphore Niepce", "Cours Louis-Lumière", "Place Jules Rimet", "Allée Charles Brennus", "Rue Fanfan La Tulipe", "Allée Jean Biguet", "Avenue Joseph François Belbeoch")
+    "Allée Georges Méliès", "Allée Nicéphore Niepce", "Cours Louis-Lumière", "Place Jules Rimet", "Allée Charles Brennus", "Rue Fanfan La Tulipe", "Allée Jean Biguet", "Avenue Joseph François Belbeoch",
+    # The outer towns, from La Défense to Boulogne and from Romainville to Joinville.
+    "Place Francois Mitterrand", "Rue Marie-Claude Vaillant-Couturier", "Rue Angela Davis", "Rue Rosa Parks", "Rue Simone de Beauvoir", "Place Simone et Antoine Veil", "Rue Lucie Aubrac",
+    "Parvis Frida Kahlo", "Rue Nina Berberova", "Rue Carole Fredericks", "Rue Kenny Clarke", "Rue Casque D'or", "Rue Les Enfants du Paradis", "Rue Arletty", "Rue Raymond Queneau",
+    "Rue de Beit Sira", "Rue de Watford", "Rue Yelimane", "Rue Dolores Ibarruri", "Rue Madeleine Odru", "Place René Clair", "Cours de l'Ile Seguin", "Avenue la Voie Lactée",
+    "Avenue des Conférences de Suresnes", "Rue de la Maison Rouge et du Docteur Khalifa Guedj", "Voie de la Déportation", "Promenade des Jardiniers de l'île", "Rue du Gué aux Aurochs",
+    "Voie Des Bâtisseurs", "Rue du Professeur Louis-René Nougier", "Allée Marie Marvingt", "Rue du Bicentenaire", "Boulevard Franck Kupka", "Boulevard du Général Koenig",
+    "Av Combattants Afrique du Nord", "Allée Maurice Chevalier", "Rue de la Galaxie", "Rue de l'Espace", "Rue Emile Reynaud", "Rue du Passeur de Boulogne", "Rue de Cottbus",
+    "Rue du Révérend Père Lucien Aubry", "Esplanade Jacques Chirac", "Rue Marcel Carne", "Allée El Ouafi Boughera", "Esplanade Louis Bayeurte", "Passage les Enfants du Paradis",
+    "Allée Jacques-Henri Lartigue", "Place Jean Millier", "Allée Pierrette Anguera-Gargallo")
 PLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plates.txt")
 letters = lambda name: "".join(filter(str.isalpha, name.lower()))
 IN_1984 = {**{letters(new): old for new, old in THEN.items()}, **{letters(new): "" for new in NAMELESS}}
@@ -898,9 +910,17 @@ def glow(rows, area):
 
 
 def names_picture(names, path, font):
-    """Keep the texture roughly square. The shader reads the grid from its pixel dimensions."""
+    """Keep the texture roughly square. The shader reads the grid from its pixel dimensions. What has no room in the largest texture that graphics cards
+    take goes into a second one (names_2.png), whose first plate follows the last of the first one: `ParisPlates` reads both."""
     from PIL import Image, ImageDraw, ImageFont
     W, H = 256, 132
+    most = (16384 // W) * (16384 // H)
+    second = path.replace("names", "names_2")
+    if len(names) > most:
+        names_picture(names[most:], second, font)
+        names = names[:most]
+    elif os.path.basename(path) == "names.png" and os.path.exists(second):
+        os.remove(second)
     N = 16
     while H * len(names) > 2 * W * N * N:
         N *= 2
