@@ -115,7 +115,9 @@ class Levels:
         deck = self.bare_deck(seen, gentle)
         # A street that crosses another one instead of water needs no help: its ground lies as high as the deck, and the street below must stay below.
         dry = np.array([g.buffer(1) for g, _, name in r["decks"] if name in G.DRY] or [shapely.Polygon()], dtype=object)
+        below, before = G.paint(np.array(G.outer_towns.LOW, dtype=object), range(len(G.outer_towns.LOW)), r["area"]) >= 0, level.copy()
         ground = self.ends_of_bridges(h, kind, level, deck & (G.paint(dry, range(len(dry)), r["area"]) < 0), gentle)
+        ground[below], level[below] = h.ground[below], before[below]       # quays that pass below the end of a bridge
         inner = lambda k: deck if k is None else ndimage.binary_erosion(level == k, iterations=2 if k != UPPER else 1)
         with concurrent.futures.ThreadPoolExecutor(min(G.CORES, 3)) as pool:
             self.maps = list(pool.map(lambda j: smooth_where(j[0], inner(j[1]), j[2]), [
@@ -163,7 +165,13 @@ class Levels:
         self.rise(r)
 
     def rise(self, r):
-        """The ends of the decks in LANDINGS start at the height of the street."""
+        """The ends of the decks in LANDINGS start at the height of the street. Those in DECK_ENDS run evenly from one height to the other."""
+        for g, line, name in r["decks"]:
+            if name in G.outer_towns.DECK_ENDS:
+                a, b = np.asarray(line.coords)
+                row, col = np.nonzero(G.paint([g.buffer(1)], [0], r["area"]) == 0)
+                along = (np.column_stack([self.x0 + col * .5 + .25, self.y1 - row * .5 - .25]) - a) @ (b - a) / line.length ** 2
+                self.maps[DECK][row, col] = np.interp(along, [0, 1], G.outer_towns.DECK_ENDS[name])
         for g, line, name in r["decks"]:
             for length, (a, b) in zip(G.LANDINGS.get(name, ()), (line.coords, line.coords[::-1])):
                 a, d = np.asarray(a), (np.asarray(b) - a) / line.length

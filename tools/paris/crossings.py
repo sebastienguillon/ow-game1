@@ -31,14 +31,22 @@ BRIDGES = {
     # The same between the lanes of the motorway and of the quay.
     "PONT DE CONFLANS AVAL": (BEAM, (14.3, 23.6, 44.6, 44.6, 45.1, 14.5, 18.6, 21.5, 10.6, 21), 1.4), "PONT DE CONFLANS AMONT": (BEAM, (12.3, 18.6, 45.6, 45.6, 46.1, 17.3, 18.9, 19.1, 7.6, 20.5), 1.4),
     "PONT D'IVRY": (BEAM, (1, 1.25, 1), 3.0), "PONT DE CHARENTON": (BEAM, (1, 1.2, 1), 3.0), "PLE D'ALFORTVILLE": (IRON, (1, 2, 1), 2.0),
-    "PASSERELLE D'IVRY": (IRON, (1,), 0), "PASSERELLE DE CHARENTON": (IRON, (1, 1), 2.0), "PONT DES PEUPLIERS": (STONE, (1,), 0), "PONT PIERRE MASSE": (BEAM, (1,), 0), "PONT DU BORD": (BEAM, (1,), 0)}
+    "PASSERELLE D'IVRY": (IRON, (1,), 0), "PASSERELLE DE CHARENTON": (IRON, (1, 1), 2.0), "PONT DES PEUPLIERS": (STONE, (1,), 0), "PONT PIERRE MASSE": (BEAM, (1,), 0), "PONT DU BORD": (BEAM, (1,), 0),
+    # In the suburbs. Metres, so that the piers stand beside the quays and the streets on them.
+    "PONT DE NEUILLY": (IRON, (14.7, 92.5, 47.2, 77.4, 13.7), 2.0), "PONT DE PUTEAUX NORD": (BEAM, (1, 1), 1.6), "QUAI DU PONT DE PUTEAUX": (BEAM, (1,), 0), "PONT DE PUTEAUX SUD": (BEAM, (1, 1.05, 1), 2.0),
+    "PONT DE SURESNES": (BEAM, (29.0, 48.0, 54.0, 46.0), 2.0), "PLE DE L'AVRE": (BEAM, (43.0, 48.0, 48.0, 48.0, 46.0), 2.0), "PONT DE SAINT-CLOUD": (BEAM, (16.0, 50.0, 50.2, 50.0, 14.4), 1.6),
+    "PONT DE SEVRES": (BEAM, (13.6, 61.4, 61.4, 61.4, 44.8, 27.0), 1.6), "QUAI DU PONT DE S": (BEAM, (1,), 0), "VIADUC DE S": (BEAM, (1,), 0),
+    "PONT DAYDE": (BEAM, (38.0, 39.7, 52.0, 51.6), 1.6), "PONT SEIBERT": (BEAM, (31.2, 31.2, 28.0, 16.4), 1.6), "PONT DE BILLANCOURT SUD": (BEAM, (1,), 0), "PONT DE BILLANCOURT": (BEAM, (1, 1.2, 1), 2.0),
+    "PONT DE JOINVILLE": (STONE, (30.0, 41.5, 33.5, 33.5, 29.5), 1.5), "PLE DE CHARENTONNEAU": (BEAM, (1, 1), 1.5)}
 # What bridges.py draws instead of the usual: r, the rails above the river; p, the heads of the piers.
 DRESSED = {}
 # Its colour, a number of FINISH in bake.py: bridges.py fills this too.
 TINTS = {}
 # Iron bridges whose arches at both ends are of stone, and the place of an arch that is no arch but a block of stone (Bir-Hakeim: on the Île aux Cygnes).
 MIXED = ("PONT NOTRE-DAME", "PONT D'ARCOLE")
-BLOCK = {"PONT DE BIR-HAKEIM": 3}
+BLOCK = {"PONT DE BIR-HAKEIM": 3, "PONT DE NEUILLY": 2, "pont de Joinville": 1}
+# Arches over a street on a quay, as flat as a beam: anything else is too low at its sides.
+FLAT = {"PONT DE NEUILLY": (0, 4), "pont de Joinville": (4,)}
 SMOOTH = 14                     # pieces of an arch
 PARAPET, THICK = 1.0, 0.36
 
@@ -151,6 +159,7 @@ def build(r, levels, bake, out, ways):
                     a, b = a + o / np.linalg.norm(o) * .03, b + o / np.linalg.norm(o) * .03
                     S.face((*a, base), (*b, base), (*b, z(b)), (*a, z(a)), np.append(o, 0), *stone)
                 continue
+            beam = kind == BEAM or k in FLAT.get(name, ())
             metal = kind == BEAM or kind == IRON and (t1 - t0 == max(b - a for a, b in arches) or name not in MIXED)
             color, finish = metal_ if metal else stone
             u = -np.cos(np.linspace(0, np.pi, SMOOTH + 1))
@@ -162,7 +171,7 @@ def build(r, levels, bake, out, ways):
             crown = float(ceiling[SMOOTH // 2])
             foot = min(water + (2.6 if metal else 1.7), crown - 1.0)
             # Follow the camber of beam bridges so the girder and abutments never poke above the deck at the landings.
-            low = ceiling if kind == BEAM else np.minimum(foot + (crown - foot) * np.sqrt(np.maximum(1 - u ** 2, 0)) ** (1.15 if metal else 1.0), ceiling)
+            low = ceiling if beam else np.minimum(foot + (crown - foot) * np.sqrt(np.maximum(1 - u ** 2, 0)) ** (1.15 if metal else 1.0), ceiling)
             if name in G.RISES:
                 # A slender arch, right below a deck that rises like it.
                 foot = min(foot, *(d[j] - .9 for d in deck_z for j in (0, -1)))
@@ -178,7 +187,7 @@ def build(r, levels, bake, out, ways):
                     o = away / np.linalg.norm(away) * 0.03
                     q0, q1 = np.array([*a[s], 0]) + o, np.array([*b[s], 0]) + o
                     up = lambda q, h: (q[0], q[1], h)
-                    if metal and kind != BEAM:
+                    if metal and not beam:
                         # An iron arch: the rib, the edge of the deck, posts between them.
                         S.face(up(q0, low[i]), up(q1, low[i + 1]), up(q1, low[i + 1] + 0.7), up(q0, low[i] + 0.7), away, color, finish)
                         S.face(up(q0, deck_z[s][i] - 0.7), up(q1, deck_z[s][i + 1] - 0.7), up(q1, deck_z[s][i + 1]), up(q0, deck_z[s][i]), away, color, finish)
@@ -206,6 +215,21 @@ def build(r, levels, bake, out, ways):
                     a = at(s, t) + o / np.linalg.norm(o) * 0.03
                     b = a + d / np.linalg.norm(d) * way * 2.0
                     S.face((*a, base), (*b, base), (*b, z(b)), (*a, z(a)), np.append(o, 0), *stone)
+        if name in G.outer_towns.WIDE:
+            # The wall of the quay goes up to the deck towards the river, where the bridge begins, with a parapet on what is wider than the bridge.
+            a, b = at(0, 1, L.edges), at(1, 1, L.edges)
+            o = np.subtract(line.coords[-1], line.coords[0]) / line.length
+            bank = min(below(levels, np.array([v + o * 2.0]))[0] for v in (a, (a + b) / 2, b))
+            for t0, t1 in zip(np.linspace(0, 1, 9)[:-1], np.linspace(0, 1, 9)[1:]):
+                p, q = a + (b - a) * t0 - o * .02, a + (b - a) * t1 - o * .02
+                S.face((*p, bank - .6), (*q, bank - .6), (*q, z(q - o * .2)), (*p, z(p - o * .2)), np.append(o, 0), *stone)
+            bridge = shapely.union_all([g for g, _, other in r["decks"] if other != name])
+            for run in shapely.get_parts(shapely.LineString([a, b]).difference(bridge.buffer(.05))):
+                p, q = (np.array(v) for v in (run.coords[0], run.coords[-1]))
+                zp, zq = z(p - o * .2), z(q - o * .2)
+                for u, w in ((0, 1), (-THICK, -1)):
+                    S.face((*(p + o * u), zp - .3), (*(q + o * u), zq - .3), (*(q + o * u), zq + PARAPET), (*(p + o * u), zp + PARAPET), np.append(o * w, 0), *stone)
+                S.face((*p, zp + PARAPET), (*q, zq + PARAPET), (*(q - o * THICK), zq + PARAPET), (*(p - o * THICK), zp + PARAPET), np.array([0, 0, 1.0]), *stone)
         for (_, t0), (t1, _) in zip(arches[:-1], arches[1:]):
             for s in (0, 1):
                 a, b = at(s, t0), at(s, t1)

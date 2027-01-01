@@ -892,7 +892,7 @@ func skip_ahead() -> void:
 		ticket.take()
 		_stamp_ticket(tod.hour, line.at(line.station_at[station], 0.0), Vector2.INF, line.stations[station])
 		var wait: float = next["wait"] - 4.0      # it still rolls
-		await _jump(line.at(line.where(next["direction"], next["at"] - 4.0), line.track(next["direction"])), func() -> void:
+		await _jump(line.at(line.where(next["ride"], next["at"] - 4.0), line.track(next["direction"])), func() -> void:
 			trains.skip(wait)
 			ride.catch_up()
 			passengers.skipped())

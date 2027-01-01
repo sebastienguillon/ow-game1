@@ -261,9 +261,10 @@ static func clashes(line: RailLine) -> PackedStringArray:
 		for x in range(from.x, to.x + 1):
 			for z in range(from.y, to.y + 1):
 				var key := Vector2i(x, z)
-				var d := ParisMap.read_chunk(key)
-				if d.is_empty():
+				if not City.paris.has_chunk(key):
 					continue
+				var d := ParisMap.read_chunk(key)
+				City.paris.edge.clear(key, d)
 				RingRoof.stand_in(key, d)
 				RailBed.stand_in(key, d)
 				var faces := PackedVector3Array()

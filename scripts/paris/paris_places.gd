@@ -94,8 +94,15 @@ static func find(typed: String, most := MOST) -> PackedInt32Array:
 		if rest.size() < n and not rest.is_empty():
 			return find(" ".join(rest), most)
 	ranked.sort()
-	for k in mini(ranked.size(), most):
-		out.append(ranked[k] & 0xFFFFF)
+	# A completed line means that place alone: there are a Pont d'Issy and a Pont d'Issy-les-Moulineaux, and both lead to Issy.
+	var same := _labels.find(typed)
+	if same >= 0:
+		out.append(same)
+	for r in ranked:
+		if out.size() >= most:
+			break
+		if r & 0xFFFFF != same:
+			out.append(r & 0xFFFFF)
 	return out
 
 

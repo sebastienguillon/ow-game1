@@ -1,6 +1,6 @@
 # How the famous buildings are made
 
-[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making 982 of them.
+[LANDMARKS.md](LANDMARKS.md) lists what stands. This page is for whoever adds a building or improves one: the way of working, which script holds what, and the traps met while making a thousand of them.
 All scripts lie in `tools/paris/`, `python` is `tools/paris/.venv/bin/python`.
 
 ## The way of working
@@ -63,7 +63,7 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | Palaces, ministries, mansions | `louvre.py`, `louvre_parts.py` (its two gates for cars, the street front and the gables of the square court), `louvre_doors.py` (the four ways into that court with the fronts they go through), `palaces.py`, `ministries.py`, `barracks.py` (rows of offices under hip roofs), `monuments_state.py`, `marais.py`, `latin.py`, `town_halls.py`, `town_halls_more.py` |
 | Museums, stages, hospitals, schools | `museums.py`, `monuments_theatres.py`, `playhouses.py`, `hospitals.py`, `cite_universitaire.py`, `fire_stations.py` and `stations_*.py` |
 | Shops, cafes, industry | `stores.py`, `famous_cafes.py` (`TERRACES`: the tables in front, for `cafes.py`), `champs_elysees.py`, `warehouses.py`, `monuments_trades.py` |
-| The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984; `front_de_seine.py` |
+| The 20th century | `pioneers.py` (Guimard to Le Corbusier), `high_rises.py`, `monuments_modern.py`, `tower_blocks.py`: `GROUPS` has a line per tower, `LATER` those built after 1984; `front_de_seine.py`, `defense.py` (the CNIT and the towers of La Défense) |
 | Outdoors | `monuments_statues.py`, `monuments_fountains.py`, `monuments_squares.py`, `monuments_gardens.py`, `monuments_tombs.py`, `memorials.py`, `war_memorials.py`, `small_sights.py`, `outskirts.py` |
 | By quarter | `monuments*.py`, `villette.py` (east, south, west, north and east, southern edge, the middle, Left Bank, both woods, sports) |
 | Bridges | `bridges.py`: rails, cornices, pier heads, statues, lamps, a line in `STYLE` each. The decks and arches are in `crossings.py`, which leaves out what stands in its `DRESSED` |

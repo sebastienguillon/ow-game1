@@ -14,7 +14,7 @@ if ($LASTEXITCODE -ne 0) { throw 'The map is not ready, see above.' }
 
 function Test-GameImports {
     $sources = @(Get-ChildItem "$root/assets/vehicles" -Filter '*.glb')
-    $sources += Get-Item -LiteralPath "$root/assets/paris/names.png", "$root/assets/surfaces/signs.png", "$root/assets/surfaces/signs_paris.png"
+    $sources += Get-Item -LiteralPath "$root/assets/paris/names.png", "$root/assets/paris/names_2.png", "$root/assets/surfaces/signs.png", "$root/assets/surfaces/signs_paris.png"
     $sources += Get-ChildItem "$root/assets/posters" -Filter '*.webp'
     $sources += Get-Item -LiteralPath "$root/assets/street/phone_booth.png", "$root/assets/street/bullet_hole.png"
     $sources += Get-ChildItem "$root/assets/ui" -Filter '*.png'

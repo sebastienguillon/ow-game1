@@ -85,9 +85,12 @@ def describe(homes, r, log):
                 eave = ground + (tall if year_of(p) and year_of(p) < 1984 else min(tall, NEW))
                 high = max(high, eave + 2)
         # So many old towers carry a date around 1991 or 2002 that only the later ones count as new.
-        if (year_of(p) or int(str(p.get("date_creation") or 0)[:4]) - 9) >= 2003 and eave > ground + 28:
+        if (year_of(p) or int(str(p.get("date_creation") or 0)[:4]) - 9) >= 2003 and eave > ground + 28 and int(str(p.get("cleabs"))[8:] if str(p.get("cleabs")).startswith("BATIMENT") else 0) not in G.outer_towns.TOWERS:
             eave = ground + 28
             high = eave + 2
+        lower = next((v for k, v in G.outer_towns.TOWERS.items() if v and p.get("cleabs") == "BATIMENT%016d" % k), None)
+        if lower:
+            eave, high = ground + lower, ground + lower + 2
         rise = float(np.clip(high - eave, 0, 9))
         special = p["nature"] in SPECIAL and g.area > 60        # not fountains and statues
         public = p["usage_1"] in ("Commercial et services", "Religieux") and g.area > 900

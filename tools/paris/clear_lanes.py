@@ -57,6 +57,7 @@ MOVED = {
     "Avenue des Canadiens, a drop beside a lane": [((8064.5, 4210.2), -0.5, 45.0, 32.0)],
     "Place de la Porte de Montreuil, the corner of the deck": [((5029.7, 130.3), 0.5, 14.0, 3.0)],
     "Avenue du Tremblay, the gap between the two decks of the road below": [((8719.6, 3235.5), -0.35, 12.0, 2.0)],
+    "Avenue de la Porte du Pré-Saint-Gervais, the end of a curb": [((4114.2, -2753.0), 0.35, 14.0, 6.0)],
 }
 # Lanes that lead against something without a way around, or into the open, by a place on them.
 GONE = {

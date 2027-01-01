@@ -214,7 +214,7 @@ More options (after `--`): `--cars=N` and `--peds=N` (default 120 and 400), `--a
 
 ## The map: Paris, 1984
 
-The playable city covers **142 km²**: all of Paris, with its two woods and a strip of its suburbs, 19 km from the Seine at Suresnes to the racecourse of Vincennes and 10.4 km from north to south. From Notre-Dame you can cross the Île Saint-Louis, drive east through
+The playable city covers **177 km²**: all of Paris, with its two woods and the suburbs around them, 19 km from the hills of Suresnes to the Marne at Nogent and 10.4 km from north to south. In the west one drives up to La Défense as it was before the Grande Arche, and past the works of Renault at Billancourt. From Notre-Dame you can cross the Île Saint-Louis, drive east through
 the Marais and pass under both pavilions of Place des Vosges. Farther north, the streets around the monument at République
 lead to the bridges and locks of the Canal Saint-Martin.
 On the Left Bank, climb Rue Soufflot to the Panthéon, walk south through the Jardin du Luxembourg towards the
@@ -287,7 +287,7 @@ scale fits the car. A square sign announces a turn, and from 250 m on the sign i
 The menus are the pages of a Minitel ([picture](docs/screenshots/99-minitel.jpg)), the terminal on which one looked up telephone numbers in those years: 40 × 25 characters in eight shades of grey.
 While the city loads, at the start and when you teleport, a yellow métro ticket ([picture](docs/screenshots/100-metro-ticket.jpg)) is stamped with the time and the place you go to.
 
-Press **F**, or click the hint in the upper left corner, to type where you want to go: any of the map's landmarks, or one of 7,000 streets
+Press **F**, or click the hint in the upper left corner, to type where you want to go: any of the map's landmarks, or one of 8,700 streets
 of Paris and its suburbs. "louvre", "bd st germain" and "champs elysees" are enough, and the GPS leads you there.
 The closer you look, the more streets have their names on the map, the large ones first.
 Scroll to zoom at the pointer or press **+** and **−** to zoom around your position. Drag or use the arrow keys
@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro) and [line 7bis](#line-7bis-of-the-métro) of the métro. The other seven lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro) and [line 7](#line-7-of-the-métro) of the métro. The other five lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -413,7 +413,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   from the Champ de Mars to Square Louis XIII and the long formal garden at the Jardin des Plantes.
 - About 10,500 cafés have a terrace where the sidewalk leaves enough room for people to pass.
   The terraces can seat about 105,000 guests. They fill up in the morning and empty after midnight.
-- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 550 places in 982 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
+- **Modelled one by one**, from the survey's plans, the heights of the laser scan and photographs: some 560 places in 1,006 models, all as they were in 1984. [docs/LANDMARKS.md](docs/LANDMARKS.md) lists them with their coordinates.
   - Notre-Dame with the spire and the lead roof it had then, the Sacré-Cœur, and some 260 other churches, chapels, synagogues and temples, down to the convents' chapels in the courtyards.
   - The Eiffel Tower, the Arc de Triomphe, the Louvre with its courts, the two gates one drives through ([before and after](docs/screenshots/107-louvre.jpg)), the four ways into its square court ([before and after](docs/screenshots/108-louvre-passages.jpg)) and without a pyramid, the Invalides, the Luxembourg, the Palais-Royal, the Panthéon, the Conciergerie, the Château de Vincennes with its moat, the city hall and those of the
     twenty arrondissements, the ministries, the mansions of the Marais and of the Faubourg Saint-Germain.
@@ -571,6 +571,28 @@ The shortest but one (2026-12-31), and the only one so far that goes round: 4.3 
 - **Buttes-Chaumont** has the lifts of its small house shut, as on line 3bis: one goes down the stairs beside it.
 - **Changing trains.** Jaurès and Louis Blanc have no corridors to other lines yet: one goes up to the street.
 
+### Line 8 of the métro
+
+The longest so far (2027-01-01), and the first with the white train: 17.1 km with 32 stations, from Balard by way of the Invalides, the Opéra, République and the Bastille to the Porte Dorée, on to Charenton and over the Marne to the veterinary school of Maisons-Alfort, in 37 minutes. Of all of it only the way over the river lies in the open air.
+The real one goes on to Créteil, which lies outside the map: so the signs say Créteil-Préfecture, as they did in 1984.
+
+- **The trains** are the MF 77, new since 1978: white with blue doors that swing out and slide along the outside, wider in the middle than at the floor and the roof, with a black mask around the large panes of the cab. Inside there are two sofas along the walls at the ends of each car.
+- **The bridge over the Marne** is of 1970: two plate girders of steel between the tracks that carry a slab of concrete, on three piers with legs that spread, one of them in the river and one between the carriageways of the motorway. It falls by 4 m in 100 from Charenton to Maisons-Alfort. Until then a plain deck lay there, up to 1.8 m too high.
+- **The stations.** The Opéra was called "the swimming pool" for its blue mosaic. École Militaire was the only one clad in green sheet metal, the Concorde had violet ends below a gilt ceiling, and Commerce, La Motte-Picquet, Liberté and others the orange tiles of the 1970s. Some fifteen still have the frames of honey-coloured tiles that the line got when it was built.
+- **Two stations have no stairs of their own.** The other lines have all those that the city has there. So one gets to the platforms of the Opéra through line 3, and to those of the Madeleine through line 12.
+- **Changing trains.** Corridors lead to line 12 at the Concorde, to line 9 at Richelieu-Drouot and République, and to line 6 at Daumesnil. The others are missing: one goes up to the street.
+
+### Line 7 of the métro
+
+The first one that parts (2027-01-01): 15.8 km with 31 stations, from Quatre Chemins in Aubervilliers by way of the Gare de l'Est, the Opéra, the Châtelet and the Place d'Italie to Maison Blanche, where the tracks part. Every second train goes on below the Avenue d'Italie and Ivry to Pierre Curie, in 37 minutes,
+and the others to the Kremlin-Bicêtre, which opened in December 1982. Both ends of 1984 lie outside the map, and so does the Fort d'Aubervilliers: the signs name them, and a train that goes there is gone for some minutes.
+
+- **Look at the front of the train** before you get in at Maison Blanche or before it: it says Mairie d'Ivry or Le Kremlin-Bicêtre. Nothing of that branch lies on the map: whoever stays in such a train at Maison Blanche comes back there at once, on the way to Aubervilliers.
+- **The trains** are the same MF 77 as on line 8. This line had been the first to get them, from 1979 on.
+- **The stations.** Jussieu and Quatre Chemins are clad in white stoneware, the Palais-Royal and the Gare de l'Est wear the orange tiles of the 1970s, and the Opéra is as blue as next door on line 8. At the Porte de la Villette and Château-Landon a wall with arches stands between the tracks.
+- **Four stations have no stairs of their own:** one gets to the platforms of the Gare de l'Est and of Stalingrad through line 5, to Louis Blanc through line 7bis, and to the Opéra through line 3.
+- **Changing trains.** Corridors lead to line 9 at the Chaussée d'Antin and to lines 5 and 6 at the Place d'Italie.
+
 ### The invented city
 
 The game's first map is still there: a city by the sea made entirely by the code, 4 × 4 km or more, with downtown, suburbs
@@ -726,14 +748,14 @@ Key design choices:
   coordinates and a seed, so a chunk that streams back in is identical. The map's size costs almost nothing.
 - **Chunks are built on worker threads.** The main thread only puts finished ones in place, within about 0.8 ms
   per frame. The city is drawn out to 1 km. Collision exists only within a chunk of the player.
-- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 3,559 chunks in 188 large pieces. It
+- **Paris has a light version of itself**, always loaded. It combines the ground, roofs, walls and trees of 4,429 chunks in 230 large pieces. It
   fills the view while detailed chunks stream in. Tour Montparnasse keeps its curved profile in the distance with
   536 triangles instead of 5,972. The map loader releases each sheet's temporary images as it assembles the city map.
 - **Paris ends in a holodeck.** From afar the suburbs seem to go on. When you come within 150 m of the edge they fall apart, and behind the last houses
   lies a black hall with a glowing grid, 200 m deep. You can walk and drive in, up to its wall. Traffic and passers-by stay in the city,
   and a flying car sees the suburbs again. It is a ring of 300 squares
   that are loaded like chunks, and follows the outline of the map by itself (`tools/paris/holodeck.py`).
-- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 188 pieces. Only the sheets within 450 m of the player are in memory; a
+- **The ground to stand on** is stored every 50 cm, 6.4 MB for each of the 230 pieces. Only the sheets within 450 m of the player are in memory; a
   worker thread reads them ahead.
 - **Simulation detail falls with distance.** Cars within 75 m of the player are physics bodies. The others are
   a few numbers following the same rules of the road along a path. They swap when you come close.
@@ -2675,14 +2697,14 @@ On wide, straight boulevards the white lines swung to one side and back, by up t
 beside today's bus lanes, refuges, bays, corners that stick out at a crossing. Where one of them begins, the curb jumps by up to 5 m, and what was meant to smooth that made a swing of it. The distances to both curbs explain more than half of the straying in nine out of ten lanes that strayed by more than half a metre.
 Besides, each street was measured from one junction to the next, so the lines behind a crossing often began beside those before it.
 
-`tools/paris/straight.py` looks for the way through each row of streets that turns least, clear of curbs, walls, parked cars and the street beside. A real bend turns as much however one drives it and stays. A swing turns twice as much as it must and goes. 26,999 lanes of 15,366 streets lie straighter now, and 182,495 strokes of paint in 3,075 chunks went with them.
+`tools/paris/straight.py` looks for the way through each row of streets that turns least, clear of curbs, walls, parked cars and the street beside. A real bend turns as much however one drives it and stays. A swing turns twice as much as it must and goes. On the map with the new suburbs, 33,022 lanes of 19,271 streets lie straighter now, and 227,599 strokes of paint in 3,877 chunks went with them.
 
 | | Before | Now |
 |---|---|---|
-| Lines longer than 30 m that stray by more than 20 cm from an even bend, over 50 m | 18.2% | 9.3% |
-| by more than 50 cm | 5.2% | 2.7% |
-| Lanes that go straight on behind a junction miss the next one by (half of them less than) | 33 cm | 6 cm |
-| by more than 50 cm | 42.8% | 21.6% |
+| Lines longer than 30 m that stray by more than 20 cm from an even bend, over 50 m | 18.6% | 10.4% |
+| by more than 50 cm | 5.5% | 3.1% |
+| Lanes that go straight on behind a junction miss the next one by (half of them less than) | 31 cm | 6 cm |
+| by more than 50 cm | 42.2% | 21.5% |
 
 The traffic is what it was: from 16 places, two runs of 150 s each, cars drove at 5.59 m/s on average before and at 5.48 now, and 2.6% waited for more than 30 s before and 2.4% now. That is within what runs differ by themselves.
 A first version was slower (5.27 m/s, 3.2%), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
@@ -2744,6 +2766,35 @@ On the Windows PC (i7-3770 with RTX 2060 Super, 2560 × 1436, vsync off, 120 car
 The graphics card needs 0.2 to 0.6 ms more per frame, a tick takes as long as before, and the game needs about 20 MB more memory. With vsync at 60 Hz, twice 12 seconds each at Notre-Dame, the Madeleine, the Champs-Élysées, the ring road at the Porte Dauphine and over the roofs:
 no frame was dropped in five of the ten runs, 2 of 722 in one, and 12 to 23 in the other four, mostly in bursts of 0.4 to 2 s that came at another time in the next run or not at all. Browsers, T3 Code and a virus scanner were running. An empty Godot window
 dropped frames in such bursts as well, and without vsync the longest frames of the old version (34 ms) were no shorter than those of the new one (32 ms), so the buildings are not the cause. Whether anything is left without those programs has not been measured.
+
+### La Défense and the suburbs around both woods (1 January 2027)
+
+![La Défense, the works of Renault, Suresnes and Nogent](docs/screenshots/115-larger-map.jpg)
+
+The owner drew a line around what the map should hold. 230 sheets with 4,429 chunks (177 km²) instead of 188 with 3,559 (142 km²), in the same rectangle, so no chunk changes its number. In the west La Défense as it was before the Grande Arche, Puteaux, Suresnes,
+Saint-Cloud, Sèvres and Billancourt with the works of Renault, on both sides of the Seine and on the Île Seguin. In the east Romainville, Montreuil, Fontenay, Nogent and Joinville down to the Marne. 24 landmark models are new.
+
+| | Before | Now |
+|---|---|---|
+| Lanes with traffic | 47,625 | 58,036 |
+| Junctions with traffic lights | 8,043 | 9,676 |
+| Streets with a name, once per town | 7,018 | 8,710 |
+| Telephone booths | 3,886 | 4,116 |
+| Files of the map | 2,049 MB | 2,411 MB |
+
+**Does the traffic flow?** `tests/flow.gd`, 150 s from each of 48 places, on the MacBook:
+
+| | 32 places in the new part | 16 in the old |
+|---|---|---|
+| Mean speed | 5.7 m/s | 5.6 m/s |
+| Cars that wait for more than 30 s | 1.8% | 1.6% |
+| More than 60 s | 0.3% | 0.2% |
+| Time cars stand on junctions | 134 s | 156 s |
+
+What cost most time was found by looking, not by a table: lanes under the ends of bridges that met the street with a step, a street on a bridge without heights at its ends, new roads that the register draws beside those they replaced, and the parapets of slip roads that ran on across the bridge they join.
+The names of the streets no longer fit into one picture (7,936 plates), so there is a second.
+
+What is missing: the stations of the métro out there have no stairs, because no survey of the streets reaches beyond Paris. How fast it runs has not been measured on the Windows PC yet. Nothing that is drawn or computed in each frame depends on the size of the map, except the light version of the distant city.
 
 ## Making the invented city bigger
 

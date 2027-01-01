@@ -7,7 +7,7 @@ In the west the car works of Javel, closed in 1975 and half torn down by 1984: h
 park, offices and a hospital stand today. Beside them the goods station of Javel, and the barracks and test halls of the navy at the Porte de Sèvres.
 In the north the goods stations of the Batignolles and la Chapelle, the works of Levallois, the stores of Aubervilliers and Charenton and the open ground of la Villette:
 north_yards.py lists them, hall by hall, and south_yards.py those of the south: a goods station on the Petite Ceinture, the works of Ivry, the Fort d'Issy,
-a bus depot and the first Stade Charléty.
+a bus depot and the first Stade Charléty. west_yards.py has the works of Renault at Billancourt and on the Île Seguin.
 Known are the outlines, the streets, the tracks that go on below the slab, the height of the ground, and that houses covered 44% of Bercy.
 Where each shed and cellar stood is made up. They are houses for the ground (homes) and landmarks for bake.py (build).
 
@@ -24,6 +24,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 import north_yards
 import sources
 import south_yards
+import west_yards
 from churches import TILE
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, Model, wall
 
@@ -61,7 +62,7 @@ QUARTERS |= {
     # The station of Auteuil at the end of the line, on its terrace above the Place de la Porte d'Auteuil.
     "auteuil_station": Polygon(here((-6212, 446), (-6262, 462), (-6296, 466), (-6318, 520), (-6340, 577), (-6336, 596), (-6313, 607), (-6290, 592), (-6262, 560), (-6238, 528), (-6222, 500), (-6204, 462)))}
 WEST = ("javel", "javel_east", "javel_yard", "navy", "auteuil_station")
-LISTED = {**north_yards.QUARTERS, **south_yards.QUARTERS}
+LISTED = {**north_yards.QUARTERS, **south_yards.QUARTERS, **west_yards.QUARTERS}
 QUARTERS |= {k: Polygon(here(*q)) for k, q in LISTED.items()}
 YARDS = (*OVER_THE_TRACKS, *WEST, *(k for k in LISTED if k != "charenton"))                     # gravel; the others have cobbles
 AREA = shapely.union_all(list(QUARTERS.values()))
@@ -85,7 +86,7 @@ PLANES = {"austerlitz": ((1600, 1598, 34.0), (1822, 2028, 33.6), (1880, 1780, 33
     "javel": ((-5143, 1001, 32.0), (-5237, 1169, 32.0), (-5300, 1270, 32.3), (-5345, 1340, 32.3), (-5400, 1425, 31.9), (-5440, 1487, 31.2), (-5217, 1181, 32.2), (-5154, 1217, 31.6), (-5018, 1294, 31.1), (-5010, 1353, 31.4),
         (-4997, 1468, 32.1), (-4990, 1527, 32.4), (-4965, 1731, 31.5), (-5029, 1845, 31.3), (-5050, 1880, 31.4), (-5105, 1853, 31.3), (-5200, 1766, 31.6), (-5350, 1618, 31.7), (-5412, 1565, 31.8), (-5435, 1553, 31.5)),
     "javel_yard": ((-5412, 1565, 31.8), (-5350, 1618, 31.7), (-5200, 1766, 31.6), (-5105, 1853, 31.3), (-5050, 1880, 31.4), (-5480, 1580, 31.6), (-5470, 1660, 31.9), (-5402, 1750, 31.9), (-5229, 1820, 31.5))}
-PLANES |= north_yards.LEVELS | south_yards.LEVELS
+PLANES |= north_yards.LEVELS | south_yards.LEVELS | west_yards.LEVELS
 # Walls where they lie lower than the streets around them.
 WALLS = [LineString(here(*q)) for q in (
     ((1964, 2526), (2006, 2550), (2068, 2602), (2101, 2630), (2137, 2684), (2160, 2733)),                    # Rue du Chevaleret
@@ -359,8 +360,8 @@ def west(put, stores, sidings, trees_, rng):
 
 
 def listed(put, sidings, trees_, rng):
-    """The yards and works of north_yards.py and south_yards.py."""
-    lots = north_yards.LOTS | south_yards.LOTS
+    """The yards and works of north_yards.py, south_yards.py and west_yards.py."""
+    lots = north_yards.LOTS | south_yards.LOTS | west_yards.LOTS
     for quarter, those in lots.items():
         for kind, x, z, *more in those:
             if kind == "tank":
@@ -469,7 +470,7 @@ def homes():
 
 # --- The models -----------------------------------------------------------------------------------
 
-PLACES = {"yard_" + k: k for k in OVER_THE_TRACKS} | {k: k for k in ("petit_bercy", "grand_bercy", "rapee", *WEST, *north_yards.LOTS, *south_yards.LOTS)}
+PLACES = {"yard_" + k: k for k in OVER_THE_TRACKS} | {k: k for k in ("petit_bercy", "grand_bercy", "rapee", *WEST, *north_yards.LOTS, *south_yards.LOTS, *west_yards.LOTS)}
 PLASTER = (STONE, STONE, STONE, BRICK, STONE, STONE)
 
 

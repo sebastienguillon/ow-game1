@@ -75,6 +75,14 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          "7bis": ("d;654622.90;6864409.36;59.5;3.90;5.50;Buttes-Chaumont",),
          # The survey has their wall, as a U in the sidewalk; its top is white in the photos, like those of the four that the list has.
          "9": ("s;649353.85;6863381.01;143.4;4.30;5.20;Franklin Delano Roosevelt",),
+         # Read off the IGN's photo of today, 43 pixels to a metre: the survey ends at the city's border. The northern ones of Charenton-Écoles stand 1.9 m further down than in truth, and the southern ones of Maisons-Alfort 1.8 m
+         # further from the edge of the map, because no stairs may lie in two chunks.
+         "8": ("d;656451.22;6858609.33;137.7;3.10;5.50;Liberté", "d;656300.21;6858757.72;-43.6;2.80;5.50;Liberté", "d;656865.94;6858198.80;-45.0;2.80;5.50;Charenton-Écoles", "d;656946.20;6858092.90;-48.5;2.60;5.50;Charenton-Écoles",
+               "m;657575.32;6857362.86;-25.0;3.00;5.30;École Vétérinaire de Maisons-Alfort", "m;657591.40;6857327.20;-27.0;3.00;5.50;École Vétérinaire de Maisons-Alfort"),
+         # Quatre-Chemins and Pierre Curie read off the photo of today (the stations have had no others). The way down at Riquet lies in the house at the corner of Rue Riquet, and the old one of Château-Landon was before the wall of the
+         # railway, where the map has no level sidewalk: ours are in the sidewalk close by.
+         "7": ("m;655460.75;6867258.20;50.3;3.40;6.50;Aubervilliers Pantin - Quatre Chemins", "m;655412.80;6867255.30;126.0;2.90;6.00;Aubervilliers Pantin - Quatre Chemins", "n;654102.40;6865540.10;-128.5;2.70;5.50;Riquet",
+               "n;653226.00;6864519.00;252.0;2.70;5.50;Château-Landon", "d;654247.90;6857501.20;210.0;2.50;5.50;Pierre et Marie Curie", "d;654288.40;6857485.50;-56.8;2.50;5.50;Pierre et Marie Curie"),
          # Montparnasse, Saint-Georges, Lamarck and Sèvres-Babylone have their walls in the survey, and Trinité has its second way down today. Those of Volontaires are inside a house, and those of the others lie below younger roofs and
          # squares: ours are in the sidewalk close by.
          "12": ("d;650435.60;6860623.10;-25.7;2.30;5.50;Montparnasse-Bienvenüe", "d;650420.10;6860578.80;51.9;3.35;5.25;Montparnasse-Bienvenüe",
@@ -98,13 +106,17 @@ class Way:
     train: which model runs there (Trains.KINDS), slots: how many of them share the way there and back in the rush hour, a multiple of 4. drawn: its path is made here, and not in network.py.
     walled: the map has no walls around the cuttings before its mouths. piers: its stations above the streets stand on stone (scripts/rail/rail_canopy.gd).
     stones: where a pier of stone stands below the viaduct and not a pair of columns (x and z in the game).
-    bound: on a line that ends in a ring (network.RINGS), what the signs name as its end until one gets there (as the open data calls it)."""
+    covered: mouths (1 towards the end of the line, -1 towards its beginning) where the street lies high enough on one side only: there the tunnel goes on through what is dug out, below a slab of concrete
+    that the game draws (scripts/rail/rail_marne.gd). So high above the rails is the street at its front (m).
+    bound: what the signs name as its end (as the open data calls it), if that is not the last station on the map: beyond it, or on a ring (network.RINGS) until one gets there.
+    other: the same for the other end of a line that parts (network.FORKS), origin: for its first station."""
 
     def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=(), train="mp73", slots=40,
-                 drawn=False, walled=False, piers=False, stones=(), bound=""):
+                 drawn=False, walled=False, piers=False, stones=(), covered=(), bound="", other="", origin=""):
+        self.covered = dict(covered)
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
         self.loops, self.cuts, self.train, self.slots, self.drawn, self.walled, self.piers, self.stones = loops, cuts, train, slots, drawn, walled, piers, stones
-        self.bound, self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = bound, fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
+        self.origin, self.other, self.bound, self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = origin, other, bound, fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
 
 
 LINES = {
@@ -130,13 +142,17 @@ LINES = {
     # Its trains go around the ring behind Botzaris in one direction only, and have four cars.
     "7bis": Way("METRO 7bis", "Louis Blanc", (), long=60.61, fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=8, bound="Pré Saint-Gervais"),
     "12": Way("METRO 12", "Porte de la Chapelle", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=44),
+    # The MF 77, white and new. It goes on to Créteil, which lies beyond the map: ours turns behind the last station that is on it, and says Créteil all the same.
+    "8": Way("METRO 8", "Balard", (metro.MARNE,), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, walled=True, covered={1: 4.6}, bound="Créteil-Préfecture"),
+    # Its fork lies behind Maison Blanche, and all of the way to the Kremlin-Bicêtre beyond the map: every second train is gone for some minutes there. The Fort d'Aubervilliers lies beyond it, too.
+    "7": Way("METRO 7", "Aubervilliers Pantin - Quatre Chemins", (), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, origin="Fort d'Aubervilliers", bound="Mairie d'Ivry", other="Le Kremlin-Bicêtre"),
 }
 # As the signs had it in 1984, where the open data writes something else.
-NAMES = {"Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
+NAMES = {"Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
          "Pereire-Levallois": "Pereire", "Quatre Septembre": "Quatre-Septembre", "Réaumur Sébastopol": "Réaumur-Sébastopol", "Rue Saint-Maur": "Saint-Maur",
          "Michel Ange-Auteuil": "Michel-Ange-Auteuil", "Michel Ange-Molitor": "Michel-Ange-Molitor", "Chaussée d'Antin - La Fayette": "Chaussée d'Antin", "Grands Boulevards": "Rue Montmartre", "Rue des Boulets": "Boulets-Montreuil",
          "Montparnasse Bienvenüe": "Montparnasse-Bienvenüe", "Trinité d'Estienne d'Orves": "Trinité", "Assemblée Nationale": "Chambre des Députés",
-         "Pré Saint-Gervais": "Pré-Saint-Gervais"}
+         "Pré Saint-Gervais": "Pré-Saint-Gervais", "Ledru Rollin": "Ledru-Rollin", "La Tour Maubourg": "La Tour-Maubourg", "Faidherbe Chaligny": "Faidherbe-Chaligny", "École Vétérinaire de Maisons-Alfort": "Maisons-Alfort-École vétérinaire"}
 
 
 def features(name):
@@ -282,16 +298,36 @@ def path_of(way, ground):
 
 
 def from_network(name, way, net, ground):
-    """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py. The ring that it may end in follows the piece that leads there."""
+    """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py. The ring that it may end in follows the piece that leads there.
+    Of a line that parts it is the way to the first of its two ends (network.FORKS), and the way to the other one comes last: what path_of returns, from TAIL before the fork on, or None."""
+    import network
     those = [p for p in net.pieces if p.line == name]
-    p, fork = those[0], None
-    if len(those) > 1:
+    p, fork, limb = those[0], None, None
+    if name in network.FORKS:
+        p, main, limb = those
+        fork = p.s[-1]
+        back = p.s > fork - TAIL
+        limb = type(p)(name, np.append(p.at[back], limb.at[1:]), np.append(p.s[back], fork + limb.s[1:]) - p.s[back][0], limb.loops), [(t, t.s + fork - p.s[back][0]) for t in net.stations if t.piece is limb]
+        p = type(p)(name, np.append(p.at, main.at[1:]), np.append(p.s, fork + main.s[1:]), (True, True))
+        mine = [(t, t.s + (fork if t.piece is main else 0)) for t in net.stations if t.line == name and t.piece in (those[0], main)]
+    elif len(those) > 1:
         ring, = (q for q in those if q.at[0] == q.at[-1])
         p, = (q for q in those if q is not ring)
         if p.at[-1] != ring.at[0]:
             raise SystemExit("%s doesn't end at its ring" % way.name)
         fork = p.s[-1]
         p = type(p)(name, np.append(p.at, ring.at[1:]), np.append(p.s, fork + ring.s[1:]), p.loops)
+        mine = [(t, t.s + (fork if t.piece is ring else 0)) for t in net.stations if t.line == name]
+    else:
+        mine = [(t, t.s) for t in net.stations if t.line == name]
+    if min(mine, key=lambda q: q[1])[0].name != way.start:
+        raise SystemExit("%s doesn't begin at %s" % (way.name, way.start))
+    only = {NAMES.get(t.name, t.name): t.only for t, _ in mine if t.only is not None}
+    return laid(way, p, mine, net, ground), fork, only, limb and laid(way, *limb, net, ground)
+
+
+def laid(way, p, mine, net, ground):
+    """What path_of returns, for a piece of the network with its stations [(station, how far along)]."""
     xy, z, s = net.xy[p.at], net.z[p.at], p.s
     line, out, done = LineString(xy), [], 0.0
     tracks = []
@@ -322,11 +358,7 @@ def from_network(name, way, net, ground):
         done = b + .5
     on = s >= done                                           # the very first point too, or a line without tracks in the open air begins 5 m later than its fork was measured from
     out.append(np.column_stack([xy[on], z[on]]))
-    mine = [(t, t.s + (fork if fork and t.piece is ring else 0)) for t in net.stations if t.line == name]
-    if min(mine, key=lambda q: q[1])[0].name != way.start:
-        raise SystemExit("%s doesn't begin at %s" % (way.name, way.start))
-    only = {NAMES.get(t.name, t.name): t.only for t, _ in mine if t.only is not None}
-    return in_the_open(way, out, [(t.name, *(np.interp(at, s, xy[:, k]) for k in (0, 1))) for t, at in mine], ground), fork, only
+    return in_the_open(way, out, [(t.name, *(np.interp(at, s, xy[:, k]) for k in (0, 1))) for t, at in mine], ground)
 
 
 def in_the_open(way, out, stations, ground):
@@ -368,6 +400,9 @@ def in_the_open(way, out, stations, ground):
             continue
         for end, w in ((a, -1), (b, 1)):
             at, street = front(c, s, end, w, ground)
+            last = at
+            if w in way.covered:
+                at, street = end + 2 * w, way.covered[w]
             mouths.append((at, w, deep(at, w), street, end))
             ends.append(at)
             # From the mouth back to where the ground falls away below the viaduct.
@@ -384,7 +419,7 @@ def in_the_open(way, out, stations, ground):
                 to -= 8 * w                                  # The lawn goes on under the first metres of the viaduct.
             # Platforms on the way take more room.
             half = TRENCH if way.walled else HALF
-            cuts = [(min(at, to), max(at, to), half)]
+            cuts = [(min(last, to), max(last, to), half)]
             for p, name, _ in ((p, name, is_open) for p, name, is_open in stops if is_open and min(at, to) - 20 < p < max(at, to) + 20):
                 room, before, beyond = wide.get(name, (WIDE, ALONG, ALONG))
                 lo, hi = max(p - before, min(at, to)), min(p + beyond, max(at, to))
@@ -683,8 +718,8 @@ def bends(c, s, step=1.0):
     return at, turn
 
 
-def timetable(way, c, s, stops):
-    """One direction, from the loop behind its first stop to the loop behind its last: where the middle of the train is every STEP seconds and how fast, and when it arrives and leaves at each stop."""
+def timetable(way, c, s, stops, before=AWAY, beyond=AWAY):
+    """One direction, from the loop behind its first stop to the loop behind its last (so far before and beyond them): where the middle of the train is every STEP seconds and how fast, and when it arrives and leaves at each stop."""
     at, turn = bends(c, s)
     step = at[1]
     limit = np.minimum(way.fast, np.sqrt(way.lean / np.maximum(turn, 1e-5)))
@@ -693,7 +728,7 @@ def timetable(way, c, s, stops):
     limit = -np.array([(-limit)[max(i - half, 0):i + half + 1].max() for i in range(len(limit))])
     ticks, times, where = [], [], []
     clock = 0.0
-    halts = [stops[0][0] - AWAY] + [q[0] for q in stops] + [stops[-1][0] + AWAY]
+    halts = [stops[0][0] - before] + [q[0] for q in stops] + [stops[-1][0] + beyond]
     for i, (a, b) in enumerate(zip(halts, halts[1:])):
         stay = way.stay if i else 0.0
         k = np.arange(int(round(a / step)), int(round(b / step)) + 1)
@@ -748,48 +783,93 @@ def around(way, c, s, stops, fork, only):
     return (where[:over + 1], speed[:over + 1], halts[0]), (where[over:] - end + s[-1], speed[over:], halts[1][::-1])
 
 
+GAP = 100.0                 # The limb of a line that parts lies so far behind its end, along the line (m).
+
+
+def turned(ride, end):
+    """A timetable that was worked out from the far end, as one of the line itself: where the train is, how fast, and the stops in the order of the line."""
+    return end - ride[0], ride[1], ride[2][::-1]
+
+
+def by_turns(way, c, s, stops, fork, limb):
+    """The timetables of a line that parts, from its first station to both of its ends and back (there, back, there, back), and where its limb begins, on the way to the other end. limb: what laid returns for it. The stops are those
+    of the whole line: of its first way, and then of the limb. Where a train doesn't come, it leaves as soon as it arrives, right after the stop before, so that the game finds the next one by halves."""
+    d, u, _, more, *_ = limb
+    start = fork - float(u[np.argmin(np.hypot(*(d[:, :2] - [np.interp(fork, s, c[:, k]) for k in (0, 1)]).T))])
+    trunk, before = sum(q[0] < fork for q in stops), s < start - .01
+    ways = ((c, s, stops, [*range(len(stops))]),
+            (np.vstack([c[before], d]), np.append(s[before], u + start), stops[:trunk] + [(q[0] + start, *q[1:]) for q in more], [*range(trunk), *range(len(stops), len(stops) + len(more))]))
+    out = []
+    for path, at, those, number in ways:
+        far = max(AWAY, fork + 90 - those[-1][0])                               # all of the train has to be behind the fork
+        rides = (timetable(way, path, at, those, beyond=far), turned(timetable(way, path[::-1], at[-1] - at[::-1], [(at[-1] - q[0],) for q in those[::-1]], before=far), at[-1]))
+        for (where, speed, ticks), step in zip(rides, (1, -1)):
+            halts = np.full((len(stops) + len(more), 2), -1e6)
+            halts[number] = ticks
+            for i in range(1, len(halts)):
+                i = i if step == 1 else len(halts) - 1 - i
+                if halts[i, 0] < 0:
+                    halts[i] = halts[i - step, 1]
+            out.append((where, speed, halts))
+    return out, start
+
+
 def make(OUT, write, log=print):
     ground = Ground(OUT)
     everything = {"lines": " ".join(LINES)}
     more, new = added(ground)
     net, those = None, {}
     for name, way in LINES.items():
-        fork, only = None, {}
+        fork, only, limb = None, {}, None
         if way.drawn:
             c, s, open_air, stops, mouths, dug, trench = path_of(way, ground)
         else:
             import network                                      # it needs this file
             if net is None:
                 net = network.solved(OUT, {key: value[1] if isinstance(value, tuple) else value for key, value in everything["6"].items()})
-            (c, s, open_air, stops, mouths, dug, trench), fork, only = from_network(name, way, net, ground)
+            (c, s, open_air, stops, mouths, dug, trench), fork, only, limb = from_network(name, way, net, ground)
         sources.look_at(None)
-        if fork:
-            there, back = around(way, c, s, stops, fork, only)
+        if limb:
+            rides, start = by_turns(way, c, s, stops, fork, limb)
+            end, base = s[-1], s[-1] + GAP
+            c, s = np.vstack([c, limb[0]]), np.append(s, limb[1] + base)
+            # Of each of these, which numbers say how far along something lies.
+            open_air, stops, mouths, dug, trench = ([*a, *(tuple(v + base if k in places else v for k, v in enumerate(q)) for q in b)]
+                                                    for a, b, places in zip((open_air, stops, mouths, dug, trench), limb[2:], ((0, 1), (0,), (0, 4), (0, 1), (0, 1))))
+        elif fork:
+            rides = around(way, c, s, stops, fork, only)
+            rides = rides[0], turned(rides[1], s[-1])
         else:
-            there = timetable(way, c, s, stops)
-            back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
+            rides = timetable(way, c, s, stops), turned(timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q[0],) for q in stops[::-1]]), s[-1])
         entrances = doors(c, s, stops, OUT, more)
         x = np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)
         those[name] = x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances]
         # What the way through the loop takes is part of the time at the end of the line.
-        last = back if fork else there
-        turn = way.turn - there[2][0, 0] - (len(last[0]) * STEP - last[2][-1, 1])
-        ring = (fork, s[-1]) if fork else ()
+        last = rides[1 if fork and not limb else 0]
+        turn = way.turn - rides[0][2][0, 0] - (len(last[0]) * STEP - last[2][:, 1].max())
+        ring = (fork, s[-1]) if fork and not limb else ()
         everything[name] = {"x": ("vector3", x), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
             "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
-            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots]), "train": way.train,
+            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots]), "train": way.train, "bound": NAMES.get(way.bound, way.bound), "other": NAMES.get(way.other, way.other), "origin": NAMES.get(way.origin, way.origin),
             **anew(way, c, s, open_air, OUT, log), "piers": ("float", piers(c, s, stops, OUT, ground) if way.piers else []),
-            "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
-            "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
+            **{key + what: (kind, part) for key, ride in zip(("there", "back", "there_2", "back_2"), rides) for what, kind, part in zip(("", "_speed", "_stops"), ("float", "float", "vector2"), ride)}}
         everything[name].update(new.get(name, {}))
-        if fork:
+        if limb:
+            # Both ways take the same time, or their trains would meet on the piece that they share: whoever has less far to go waits longer.
+            wait = turn + STEP * (sum(len(q[0]) for q in rides[:2]) - sum(len(q[0]) for q in rides[2:]))
+            if wait < 0:
+                raise SystemExit("%s: the way to its limb takes longer than the other one" % way.name)
+            everything[name]["limb"] = ("float", (fork, base, base - start, wait))
+            log("    it parts at %.0f: every second train goes to %s, and waits %.0f s behind it" % (fork, [q[1] for q in stops if q[0] > base][-1] if stops[-1][0] > base else way.other, wait))
+        elif fork:
             tail = np.flatnonzero((s < fork) & (s > fork - TAIL))[::-1]
-            everything[name].update(ring=("float", ring), bound=NAMES.get(way.bound, way.bound), x=("vector3", np.vstack([x, x[tail]])), s=("float", np.append(s, sum(ring) - s[tail])))
+            everything[name].update(ring=("float", ring), x=("vector3", np.vstack([x, x[tail]])), s=("float", np.append(s, sum(ring) - s[tail])))
             log("    around a ring of %.0f m from %.0f on, where only one direction stops at %s" % (s[-1] - fork, fork, ", ".join(only)))
+        there, back = rides[:2]
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
-            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][:, 1].max() - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][back[2][:, 1] > 0][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
+            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, *((q[2].max() - q[2][q[2] > 0].min()) / 60 for q in (there, back)), there[1].max() * 3.6, climb.max() * 100))
         log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({i for i, _ in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
     for name, (plans, rooms) in stations.rows(those).items():

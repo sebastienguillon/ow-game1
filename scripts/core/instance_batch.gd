@@ -6,7 +6,7 @@ extends RefCounted
 ## Every instance belongs to a number (a person, a car). Movement is interpolated
 ## between physics ticks.
 
-const DENSE_LIMIT := 4096                  ## IDs at or above this limit stay in _index as _slot grows.
+const DENSE_LIMIT := 8192                  ## IDs at or above this limit stay in _index as _slot grows.
 
 var mm := MultiMesh.new()
 var node := MultiMeshInstance3D.new()      ## Draws the batch. Add it to the scene.

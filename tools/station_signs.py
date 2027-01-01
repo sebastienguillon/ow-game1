@@ -39,6 +39,7 @@ PLATES = {
     "Gare de l'Est": ("GARE DE L'EST", "VERDUN"), "Pont de Levallois": ("PONT DE LEVALLOIS", "BÉCON"), "Pereire": ("PEREIRE", "MARÉCHAL JUIN"), "Gallieni": ("GALLIENI", "PARC DE BAGNOLET"),
     "Voltaire": ("VOLTAIRE", "LÉON BLUM"), "Rue de la Pompe": ("RUE DE LA POMPE", "AVENUE GEORGES MANDEL"), "Porte de Saint-Cloud": ("PORTE DE SAINT-CLOUD", "PARC DES PRINCES"),
     "Trinité": ("TRINITÉ", "D’ESTIENNE D’ORVES"), "Vaugirard": ("VAUGIRARD", "ADOLPHE CHÉRIOUX"), "Porte de la Chapelle": ("PORTE DE LA CHAPELLE", "SAINT-DENIS"), "Porte de Versailles": ("PORTE DE VERSAILLES", "PARC DES EXPOSITIONS"),
+    "Maisons-Alfort-École vétérinaire": ("MAISONS-ALFORT", "ÉCOLE VÉTÉRINAIRE"), "Aubervilliers-Pantin-Quatre Chemins": ("AUBERVILLIERS-PANTIN", "QUATRE CHEMINS"),
 }
 # Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
 LINES = {
@@ -59,20 +60,41 @@ LINES = {
     "12": ((0, 118, 76), (240, 240, 236), """Porte de la Chapelle, Marx Dormoy, Marcadet-Poissonniers: 4, Jules Joffrin, Lamarck-Caulaincourt, Abbesses, Pigalle: 2, Saint-Georges, Notre-Dame-de-Lorette, Trinité, Saint-Lazare: 3 13, Madeleine: 8,
           Concorde: 1 8, Chambre des Députés, Solférino, Rue du Bac, Sèvres-Babylone: 10, Rennes, Notre-Dame-des-Champs, Montparnasse-Bienvenüe: 4 6 13, Falguière, Pasteur: 6, Volontaires, Vaugirard, Convention,
           Porte de Versailles, Corentin Celton, Mairie d'Issy"""),
+    "8": ((206, 173, 210), (20, 24, 28), """Balard, Lourmel, Boucicaut, Félix Faure, Commerce, La Motte-Picquet-Grenelle: 6 10, École Militaire, La Tour-Maubourg, Invalides: 13 RER, Concorde: 1 12, Madeleine: 12, Opéra: 3 7,
+          Richelieu-Drouot: 9, Rue Montmartre: 9, Bonne Nouvelle: 9, Strasbourg-Saint-Denis: 4 9, République: 3 5 9 11, Filles du Calvaire, Saint-Sébastien-Froissart, Chemin Vert, Bastille: 1 5, Ledru-Rollin,
+          Faidherbe-Chaligny, Reuilly-Diderot: 1, Montgallet, Daumesnil: 6, Michel Bizot, Porte Dorée, Porte de Charenton, Liberté, Charenton-Écoles, Maisons-Alfort-École vétérinaire"""),
+    "7": ((238, 158, 184), (20, 24, 28), """Aubervilliers-Pantin-Quatre Chemins, Porte de la Villette, Corentin Cariou, Crimée, Riquet, Stalingrad: 2 5, Louis Blanc: 7bis, Château-Landon, Gare de l'Est: 4 5, Poissonnière, Cadet, Le Peletier,
+          Chaussée d'Antin: 9, Opéra: 3 8, Pyramides, Palais-Royal: 1, Pont Neuf, Châtelet: 1 4 11 RER, Pont Marie, Sully-Morland, Jussieu: 10, Place Monge, Censier-Daubenton, Les Gobelins, Place d'Italie: 5 6, Tolbiac,
+          Maison Blanche, Porte d'Italie, Porte de Choisy, Porte d'Ivry, Pierre Curie"""),
     "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
 # Lines that end in a ring: the station before it, and what the signs name as their end.
 RINGS = {"7bis": ("Botzaris", "Pré-Saint-Gervais")}
+# Lines that go on beyond the map: the stations there, behind their last one and before their first. The plans show them, and the signs name the outermost one.
+BEYOND = {"8": ("Maisons-Alfort-Les Juilliottes", "Créteil-L'Échat", "Créteil-Université", "Créteil-Préfecture"), "7": ("Mairie d'Ivry",)}
+BEFORE = {"7": ("Fort d'Aubervilliers",)}
+# Lines that part: the last station before the fork, and those on the way to the other end.
+FORKS = {"7": ("Maison Blanche", ("Le Kremlin-Bicêtre",))}
 # Stations that have their name in the tiles of the Nord-Sud company, with a frame in brown or, where one changes and at the ends, in green ("nord" in LOOKS of scripts/rail/under_station.gd).
 NORD = {"Porte de la Chapelle": 1, "Marx Dormoy": 0, "Marcadet-Poissonniers": 1, "Jules Joffrin": 0, "Lamarck-Caulaincourt": 0, "Abbesses": 0, "Trinité": 0, "Concorde": 1, "Solférino": 0, "Sèvres-Babylone": 1,
         "Notre-Dame-des-Champs": 0, "Montparnasse-Bienvenüe": 1, "Pasteur": 1, "Volontaires": 0, "Porte de Versailles": 1}
 AS_TILES = {"Notre-Dame-des-Champs": "N-D DES CHAMPS", "Montparnasse-Bienvenüe": "MONTPARNASSE", "Porte de la Chapelle": "PTE DE LA CHAPELLE", "Porte de Versailles": "PTE DE VERSAILLES"}
-SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech."}
+SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech.",
+         "Maisons-Alfort-École vétérinaire": "Maisons-Alf.-Éc. vétér.", "Maisons-Alfort-Les Juilliottes": "Les Juilliottes", "Saint-Sébastien-Froissart": "St-Sébastien-Froiss.",
+         "Aubervilliers-Pantin-Quatre Chemins": "Aub.-Pantin-Quatre Ch."}
 
 
 def stations(line):
     """[(name, what one changes to)]"""
     return [(n.strip(), c.strip()) for n, _, c in (s.partition(":") for s in LINES[line][2].split(","))]
+
+
+def ends_of(line):
+    """What the signs name as the ends of a line: the first one, the last one, and the other last one of a line that parts."""
+    names = [n for n, _ in stations(line)]
+    last = [n for n in names if n not in FORKS[line][1]] if line in FORKS else names
+    return [BEFORE.get(line, names)[0], RINGS[line][1] if line in RINGS else BEYOND.get(line, last)[-1]] + ([FORKS[line][1][-1]] if line in FORKS else [])
+
 
 def font(name, size):
     return ImageFont.truetype(str(FONTS / name), int(round(size * SHARP)))
@@ -184,7 +206,9 @@ def direction(line, words, w=504, h=92, small="DIRECTION"):
     c.disc(102, 40, 27, tint)
     c.text(102, 40, line, 40, ink, room=44)
     c.text(146, 24, small, 17, (40, 42, 48), MEDIUM, anchor="lm")
-    c.text(146, 53, words, 42, (22, 36, 92), BOLD, w - 160, anchor="lm")
+    rows = words.split(" / ")
+    for i, row in enumerate(rows):
+        c.text(146, 53 if len(rows) == 1 else 44 + 24 * i, row, 42 if len(rows) == 1 else 26, (22, 36, 92), BOLD, w - 160, anchor="lm")
     return c
 
 
@@ -200,6 +224,19 @@ def plan(line, w=2036, h=128):
     """The line as one reads it above the doors."""
     c = Cell(w, h, (238, 238, 230))
     names = stations(line)
+    limb, aside = [], []
+    if line in FORKS:
+        # The way with more stations goes straight on, and the other one leaves it below, with its names beside it.
+        fork, other = FORKS[line]
+        changes = dict(names)
+        at = [n for n, _ in names].index(fork) + 1
+        main = [q for q in names[at:] if q[0] not in other] + [(n, "") for n in BEYOND.get(line, ())]
+        limb = [(n, changes.get(n, "")) for n in other]
+        aside, far = sorted((main, limb), key=len)
+        names = names[:at] + far
+    else:
+        names = names + [(n, "") for n in BEYOND.get(line, ())]
+    names = [(n, "") for n in BEFORE.get(line, ())] + names
     last = font(BOLD, 14.5).getlength(SHORT.get(names[-1][0], names[-1][0])) / SHARP
     x = [40 + (w - 54 - max(56, last * .86)) * i / (len(names) - 1) for i in range(len(names))]      # the last name leans out to the right
     c.line([(x[0], 100), (x[-1], 100)], LINES[line][0], 9)
@@ -210,6 +247,17 @@ def plan(line, w=2036, h=128):
         c.line(way + [(x[ring] - 14, 109), (x[ring] - 18, 100)], LINES[line][0], 6)
         for a, b, y in [((x[k] + x[k + 1]) / 2, 1, 100) for k in range(ring, len(names) - 1)] + [((x[-1] + x[ring]) / 2, -1, 118)]:
             c.shape([(a + b * 9, y), (a - b * 6, y - 8), (a - b * 6, y + 8)], (30, 34, 40))
+    if aside:
+        k = [n for n, _ in names].index(FORKS[line][0])
+        one = (x[-1] - x[k] - 30) / len(aside)
+        c.line([(x[k] + 4, 101), (x[k] + 22, 118), (x[k] + 30 + one * (len(aside) - 1), 118)], LINES[line][0], 7)
+        for i, (name, change) in enumerate(aside):
+            at = x[k] + 30 + one * i
+            c.disc(at, 118, 7 if change else 5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
+            words = SHORT.get(name, name).replace("'", "’")
+            wide = font(BOLD if i == len(aside) - 1 else MEDIUM, 14).getlength(words) / SHARP
+            c.box(at + 9, 111, at + 13 + wide, 126, (238, 238, 230))
+            c.text(at + 11, 118, words, 14, (24, 28, 36), BOLD if i == len(aside) - 1 else MEDIUM, anchor="lm")
     for i, (name, change) in enumerate(names):
         c.disc(x[i], 100, (11 if i > ring else 8) if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
         f = font(BOLD if i in (0, len(names) - 1) else MEDIUM, 14.5)
@@ -349,10 +397,14 @@ def main():
     for line in LINES:
         names = [n for n, _ in stations(line)]
         cells |= {n: plate(n) for n in names if n not in cells}
-        ends = (names[0], RINGS[line][1] if line in RINGS else names[-1])
+        ends = ends_of(line)
         cells |= {"%s to %s" % (line, n): direction(line, SHORT.get(n, n)) for n in reversed(ends)}
         cells |= {line + " terminus": direction(line, "Terminus", small="ARRIVÉE"), "plan " + line: plan(line)}
-        cells |= {line + " change": direction(line, "%s – %s" % tuple(SHORT.get(n, n) for n in ends), small="CORRESPONDANCE")}
+        if line in FORKS:
+            # Before the fork the trains go to both ends.
+            cells |= {"%s to %s / %s" % (line, *ends[1:]): direction(line, " / ".join(SHORT.get(n, n) for n in ends[1:]))}
+        cells |= {line + " change": direction(line, " / ".join([SHORT.get(ends[0], ends[0]), " – ".join(SHORT.get(n, n) for n in ends[1:])]) if line in FORKS else "%s – %s" % tuple(SHORT.get(n, n) for n in ends),
+                                              small="CORRESPONDANCE")}
     cells |= {"nord " + n: tiled(n, green) for n, green in NORD.items()}
     cells |= {"nord to " + n: leads_to(n.upper()) for n in ("Montmartre", "Montparnasse")}
     cells |= {"METROPOLITAIN": front("METROPOLITAIN")}
