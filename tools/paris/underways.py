@@ -145,14 +145,21 @@ def _beside(name, a, b, off):
     return ops.substring(l, a + l.length if a < 0 else a, b + l.length if b <= 0 else b).offset_curve(off, join_style="mitre")
 
 
-# Around the cutting at Levallois, which was filled before, where Rue de Rambouillet comes out on Rue de Bercy, and beside the mouth of a slip road at the Porte Maillot.
+# Around the cutting at Levallois, which was filled before, beside the ramp at Neuilly, where Rue de Rambouillet comes out on Rue de Bercy, and beside the mouth of a slip road at the Porte Maillot.
 WALLS = ENDS + [_beside(518254, -106, 0, -5.0), _beside(518268, 0, 92, -4.9), _beside(518329, 0, 78, -5.0), _beside(518305, 0, 76, 4.9),
     LineString(here((2254.4, 1358.3), (2250.2, 1355.4), (2246.0, 1351.6), (2241.3, 1347.3))),
-    LineString(here((-4816.2, -2540.0), (-4815.0, -2528.4)))]
-# The streets on top where the scan of the ground guesses between them and the one below: the slab at the southern end of the Porte Maillot, and the slip road above the Quai André Citroën.
-PLANES = [(Polygon(here((-4815.4, -2529.0), (-4802.5, -2522.2), (-4798.0, -2530.0), (-4804.0, -2534.0), (-4816.4, -2540.4))), lambda x, y: np.full(np.shape(x), 40.6)),
+    LineString(here((-4816.2, -2540.0), (-4815.0, -2528.4))), _beside(521836, 33, 60, -4.8)]
+# Beside the Quai André Citroën and the Quai d'Issy right before the end of the Pont du Garigliano, where the ground sloped from the street on top into the lane.
+GARIGLIANO = ((-5605.5, 1681.5), (-5604.3, 1679.0), (-5602.0, 1675.6), (-5595.6, 1675.9)), ((-5620.5, 1702.4), (-5621.0, 1706.0), (-5620.6, 1710.0))
+WALLS += [LineString(here(*q)) for q in GARIGLIANO]
+# The ramp at Neuilly, which the scan has as a slope up to the street beside it. The streets on top where the scan of the ground guesses between them and the one below: the slab at the southern end of the Porte Maillot, and the slip road above the Quai André Citroën.
+_ramp = ops.substring(_line[521836], 30, 62)
+PLANES = [(_ramp.buffer(4.8, cap_style="flat"), lambda x, y: np.interp(shapely.line_locate_point(_line[521836], shapely.points(x, y)), (30, 40, 50, 62), (28.75, 28.95, 29.15, 29.25))),
+    (Polygon(here((-4815.4, -2529.0), (-4802.5, -2522.2), (-4798.0, -2530.0), (-4804.0, -2534.0), (-4816.4, -2540.4))), lambda x, y: np.full(np.shape(x), 40.6)),
     (Polygon(here((-5587.0, 1655.5), (-5588.6, 1664.0), (-5576.0, 1664.0), (-5575.0, 1655.5))), lambda x, y: np.interp(6861800 - np.asarray(y, float), (1655, 1664), (40.3, 40.9)))]
-KEPT = ENDS
+PLANES += [(Polygon(here(*GARIGLIANO[i], *q)), lambda x, y, h=h: np.full(np.shape(x), h)) for i, h, q in ((0, 31.85, ((-5604.0, 1674.5), (-5609.5, 1676.5), (-5610.0, 1678.3))), (0, 41.8, ((-5595.6, 1684.0), (-5601.5, 1684.3))),
+    (1, 31.85, ((-5625.0, 1711.0), (-5625.0, 1699.2))), (1, 41.65, ((-5622.5, 1716.0), (-5617.0, 1716.0), (-5617.0, 1704.8))))]
+KEPT = ENDS + WALLS[-3:]                                                        # nobody opens these, though there is roadway on both sides
 # The ramps of the suburbs, where no survey has their roadway, and the last metres of Rue de Rambouillet before its opening.
 PAVING = [_line[name].buffer(w / 2, cap_style="flat") for place in ("levallois", "courbevoie", "courbevoie_river", "bourdon", "pommiers", "neuilly") for name, w, _ in PLACES[place][1]]
 PAVING.append(LineString(here((2424.0, 1256.0), (2431.8, 1251.6), (2435.4, 1249.2), (2446.0, 1243.3))).buffer(2.3, cap_style="flat"))

@@ -4515,7 +4515,11 @@ func _check_lanes(map: ParisMap) -> void:
 	# A turn follows the edge of the footbridge of the Avre above it for a while: the height beside it is that of the bridge.
 	const FOOTBRIDGE := [Vector2(-9060.3, 96.9), Vector2(-8818.6, 78.7)]
 	# Where a lane drives askew into a passage below a street, the height beside it is already that of the street above.
-	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739)]
+	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739), Vector2(-5640, 1736)]
+	# Passages longer than any bridge is wide, from end to end (underways.py): _check_clear_lanes looks at the road down there.
+	const LONG := [[Vector2(-4635, -2830), Vector2(-4729, -2684)], [Vector2(-4729, -2684), Vector2(-4810, -2525)], [Vector2(-6042, 1391), Vector2(-5919, 1478)], [Vector2(2431, 1252), Vector2(2260, 1365)],
+		[Vector2(-5968, -4734), Vector2(-5887, -4786)], [Vector2(-5944, -4729), Vector2(-5895, -4760)], [Vector2(-4904, -4981), Vector2(-4832, -5016)], [Vector2(-5731, -4381), Vector2(-5675, -4426)],
+		[Vector2(-6828, -3677), Vector2(-6782, -3755)]]
 	var r := map.roads
 	var places := 0
 	var bad := PackedStringArray()
@@ -4538,7 +4542,7 @@ func _check_lanes(map: ParisMap) -> void:
 					var above := map.ground_height(p.x, p.z) - p.y
 					# Below a bridge, for as long as one is wide: _check_under_bridges looks at the road there. The height rises to the deck within half a metre of its edge.
 					var on := Vector2(b.x - a.x, b.z - a.z).normalized()
-					if below < 45.0 and (above > 3.0 or above > -0.3 and maxf(map.ground_height(p.x + on.x, p.z + on.y), map.ground_height(p.x - on.x, p.z - on.y)) - p.y > 3.0):
+					if (below < 45.0 or above > 3.0 and LONG.any(func(s: Array) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), s[0], s[1]).distance_to(Vector2(p.x, p.z)) < 12.0)) and (above > 3.0 or above > -0.3 and maxf(map.ground_height(p.x + on.x, p.z + on.y), map.ground_height(p.x - on.x, p.z - on.y)) - p.y > 3.0):
 						below += a.distance_to(b) / n
 						continue
 					below = 0.0
@@ -4715,7 +4719,11 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		Vector3(-6041, 5, 1392), Vector3(-5920, 5, 1477), Vector3(-5587, 3, 1656), Vector3(-5571, 3, 1639), Vector3(-5648, 4, 1766), Vector3(-5639, 4, 1739),
 		Vector3(-4904, -3, -4981), Vector3(-4832, -3, -5016), Vector3(-5968, 1, -4734), Vector3(-5887, 1, -4786), Vector3(-5944, 0, -4729), Vector3(-5895, 0, -4760),
 		Vector3(-5731, -2, -4381), Vector3(-5675, -2, -4426), Vector3(4796, 43, -3396), Vector3(4811, 44, -3402), Vector3(-6828, 1, -3677), Vector3(-6782, 1, -3755),
-		Vector3(-4810, 7, -2525), Vector3(-4635, 3, -2830)
+		Vector3(-4810, 7, -2525), Vector3(-4635, 3, -2830),
+		# Halfway through the long ones.
+		Vector3(-4661, 4, -2798), Vector3(-4684, 4, -2767), Vector3(-4706, 4, -2727), Vector3(-4729, 5, -2684), Vector3(-4750, 6, -2643), Vector3(-4770, 6, -2603), Vector3(-4791, 7, -2562),
+		Vector3(-5950, 5, 1456), Vector3(-5980, 5, 1434), Vector3(-6011, 5, 1413), Vector3(2402, 5, 1270), Vector3(2367, 5, 1294), Vector3(2331, 5, 1317), Vector3(2296, 5, 1341),
+		Vector3(-5928, 1, -4762), Vector3(-5920, 0, -4745), Vector3(-4867, -3, -4999), Vector3(-5703, -2, -4403), Vector3(-6809, 1, -3718)
 	]
 	const AROUND := 9.0
 	const TRACK := 0.7

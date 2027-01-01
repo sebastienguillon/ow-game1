@@ -27,6 +27,8 @@ import underways
 OUTSIDE = .25                   # m before the ends, where the height of the street is measured
 WANDERS = .5                    # m that the survey's wall above an opening may lie beside our line: 12 cm left strips of it standing in the lanes at three places
 EDGE = 1.5, 2.0                 # m before an opening and beside its ends, where the corners of the street below are looked at
+ACROSS = 2.5                    # m before an opening, where nothing but roadway lies between the curbs
+FLANK, SET_BACK = 5.0, .15      # m of front drawn to both sides of an opening, and how far behind the face of the walls there
 STEP = 1.0                      # m between two rows of the floor and the walls
 DIM, REACH = .62, 6.0           # how much daylight is left deep inside, and within how many metres of an end it fades
 BESIDE = 2.0                    # m around a passage where the light knows the street in it instead of the ground above
@@ -251,6 +253,7 @@ class Underpass:
         away = np.column_stack([d[:, 1], -d[:, 0]]) / np.hypot(*d.T)[:, None] * WANDERS
         lip = np.stack([e[:, 0], e[:, 1], e[:, 1] + away, e[:, 0] + away], axis=1)
         put(bake.quads(np.dstack([lip, self.height(levels, lip) - half - .015])), np.tile((0, 0, 1.0), (2 * len(e), 1)), bake.finish_of(G.STREET), shade)
+        lip_edge = lip[:, [3, 2]]
         t = self.pieces[0]
         put(np.dstack([t, self.ceiling(levels, t)]), np.tile((0, 0, -1.0), (len(t), 1)), dark, shade)
 
@@ -263,16 +266,37 @@ class Underpass:
             a, b = e[:, 0] + n * off, e[:, 1] + n * off
             q = np.stack([np.column_stack([a, low[:, 0]]), np.column_stack([b, low[:, 1]]), np.column_stack([b, high[:, 1]]), np.column_stack([a, high[:, 0]])], axis=1)
             put(bake.quads(q), np.repeat(np.column_stack([n, np.zeros(len(n))]), 2, axis=0), look, shade)
+        # Below the lip, and the ends of the sidewalks: the street outside can lie a few centimetres lower.
+        z = self.height(levels, lip_edge)
+        upright(lip_edge, z - half - .3, z - half - .015, bake.finish_of(G.CURB), shade, -1)
+        z = self.height(levels, e)
+        upright(e, z - half - .02, z + np.where(shapely.contains_xy(self.road.buffer(.02), *e.mean(axis=1).T), -half, half)[:, None], bake.finish_of(G.CURB), shade, -1)
+        # The front of what carries the street above, to both sides of the opening: the walls outside don't always reach it, and one looked below the city there.
+        front = only_lines(self.deck.exterior.intersection(self.openings.buffer(FLANK)).difference(self.openings.buffer(.03)))
+        for g in shapely.get_parts(front):
+            p = shapely.get_coordinates(g.segmentize(1.0))
+            f = np.stack([p[:-1], p[1:]], axis=1)
+            d = f[:, 1] - f[:, 0]
+            left = (f.mean(axis=1) + np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None] * .1)
+            f = np.where(shapely.contains_xy(self.deck, *left.T)[:, None, None], f, f[:, ::-1])
+            d = f[:, 1] - f[:, 0]
+            n = np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None]
+            # It begins right at the corner of the opening, or one looks past it there.
+            near = shapely.distance(shapely.points(f), self.openings) < .1
+            corner = shapely.get_coordinates(shapely.shortest_line(self.openings, shapely.points(f.reshape(-1, 2)))).reshape(-1, 2, 2)[:, 0].reshape(f.shape)
+            f = np.where(near[:, :, None], corner, f + n[:, None] * SET_BACK)
+            upright(f, self.height(levels, f) - 1, self.above(levels, f) - .1, stone, None, -1)
         # The curbs, seen from the roadway. Then the walls, from the floor to the ceiling.
-        inner = only_lines(self.road.boundary.difference(self.shape.boundary.buffer(.03)))
-        if not inner.is_empty:
-            e = self.edges(inner)
+        e = self.edges(self.road.boundary)
+        e = e[~shapely.within(shapely.linestrings(e), self.shape.boundary.buffer(.03))]
+        if len(e):
             middle, d = e.mean(axis=1), e[:, 1] - e[:, 0]
             e = e[shapely.contains_xy(self.road, *(middle + np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None] * .05).T)]
             z = self.height(levels, e)
             upright(e, z - half, z + half, bake.finish_of(G.CURB))
-        walls = only_lines(self.shape.boundary.difference(self.openings.buffer(.03)))
-        e = self.edges(walls)
+        # Whatever side is no opening: cut off at the openings first, the last piece before each was missing, and one looked below the city there.
+        e = self.edges(self.shape.boundary)
+        e = e[~shapely.within(shapely.linestrings(e), self.openings.buffer(.04))]
         upright(e, self.height(levels, e) - .2, self.ceiling(levels, e), stone)
         # The beam over each opening: a little proud of the wall, with an underside and both ends.
         e = self.edges(self.openings)
@@ -386,6 +410,67 @@ def light(base, levels, area):
     return base
 
 
+def level_before(v, levels, pos, kinds, quads):
+    """Right before an opening: a corner that took the height of the street on top, or the other way round, and what lies across the roadway (a curb, a strip of the river's quay).
+    Returns the triangles and their kinds, the walls that close what opens between them and the rest, and which of the old walls stay."""
+    quad, normal, kind = quads
+    outside, half = v.beside_openings(*EDGE).difference(v.shape.buffer(-.04)), T.STEP / 2
+    at = np.flatnonzero(shapely.contains_xy(outside, pos[:, :, 0], pos[:, :, 1]).any(axis=1))
+    was, now, kinds = pos[at], pos[at].copy(), kinds.copy()
+    here, floor = shapely.contains_xy(outside, was[:, :, 0], was[:, :, 1]), v.height(levels, was[:, :, :2])
+    high = was[:, :, 2] > floor + 1
+    one = high.sum(axis=1)[:, None]
+    now[:, :, 2] = np.where(here & high & (one == 1), floor, now[:, :, 2])
+    top = np.where(high, was[:, :, 2], -np.inf).max(axis=1)[:, None]
+    now[:, :, 2] = np.where(here & ~high & (one == 2), top, now[:, :, 2])
+    # Nothing but roadway where the cars come out.
+    road = shapely.union_all([paved(G.outer_towns.THROUGH[v.row], -.3).intersection(v.beside_openings(ACROSS)).difference(v.shape)])
+    middle = now.mean(axis=1)
+    flat = shapely.contains_xy(road.buffer(.05), middle[:, 0], middle[:, 1]) & (now[:, :, 2] < floor + 1).all(axis=1) & ~np.isin(kinds[at], (G.STREET, G.WALL))
+    flat |= (kinds[at] == G.QUAY) & here.any(axis=1) & (now[:, :, 2] < floor + 1).all(axis=1)
+    now[flat, :, 2] = floor[flat] - half
+    kinds[at[flat]] = G.STREET
+    pos = pos.copy()
+    pos[at] = now
+    # What stands between two pieces there: as high as they differ now, and nothing where they are level. Curbs stood where they no longer are, and were missing where one piece had moved.
+    near = np.flatnonzero(shapely.contains_xy(outside.buffer(1), pos[:, :, 0], pos[:, :, 1]).any(axis=1))
+    sides = np.concatenate([pos[near][:, [k, (k + 1) % 3]] for k in range(3)])
+    place = lambda e: [tuple(sorted(map(tuple, np.round(q[:, :2], 2).tolist()))) for q in e]
+    pairs = collections.defaultdict(list)
+    for q, e in zip(place(sides), sides):
+        pairs[q].append(e if tuple(np.round(e[0, :2], 2)) == q[0] else e[::-1])
+    touched = set(place(np.concatenate([now[(abs(now - was)[:, :, 2] > .004).any(axis=1)][:, [k, (k + 1) % 3]] for k in range(3)])))
+    feet = place(quad[:, :2])
+    stay = np.array([not (q in touched and len(pairs[q]) == 2 and np.ptp(z) < .5) for q, z in zip(feet, quad[:, :, 2])], bool)
+    there = {q for q, keep in zip(feet, stay) if keep}
+    # Walls beside the ramp whose foot took the height of the street on top: one looked below the city under them.
+    feet_at = collections.defaultdict(list)
+    for q, e in zip(feet, quad):
+        e = e[np.lexsort((e[:, 2], e[:, 1], e[:, 0]))] if q in pairs else None
+        if e is not None and tuple(np.round(e[0, :2], 2)) != tuple(np.round(e[2, :2], 2)):
+            feet_at[q].append((e[0, 2], e[2, 2]))
+    gate = paved(G.outer_towns.THROUGH[v.row], .1).buffer(2).buffer(-2).intersection(v.beside_openings(ACROSS).union(v.shape))
+    free = lambda q: LineString(q).intersection(gate).length < min(.05, .3 * LineString(q).length)
+    wall = []
+    for q in there & set(pairs):
+        if len(pairs[q]) == 2 and feet_at[q] and free(q):
+            e, f = pairs[q]
+            low, foot = np.minimum(e[:, 2], f[:, 2]), np.min(feet_at[q], axis=0)
+            if (foot - low).max() > .05 and abs(low - v.height(levels, np.array(q))).max() < 1:
+                wall.append([(*q[0], low[0]), (*q[1], low[1]), (*q[1], max(foot[1], low[1])), (*q[0], max(foot[0], low[0]))])
+    for q in touched - there:
+        if len(pairs[q]) == 2:
+            e, f = pairs[q]
+            low, top = np.minimum(e[:, 2], f[:, 2]), np.maximum(e[:, 2], f[:, 2])
+            if (top - low).max() > .004 and ((top - low).max() < .5 or free(q)):
+                wall.append([(*e[0, :2], low[0]), (*e[1, :2], low[1]), (*e[1, :2], top[1]), (*e[0, :2], top[0])])
+    wall = np.reshape(wall, (-1, 4, 3)).astype(float)
+    d = wall[:, 1, :2] - wall[:, 0, :2]
+    n = np.column_stack([-d[:, 1], d[:, 0], np.zeros(len(d))]) / np.maximum(np.hypot(*d.T), 1e-6)[:, None]
+    what = np.where(np.ptp(wall[:, :, 2], axis=1) < .3, G.CURB, G.WALL) if len(wall) else np.zeros(0, int)
+    return pos, kinds, (np.concatenate([wall, wall[:, [1, 0, 3, 2]]]), np.concatenate([n, -n]).astype(normal.dtype), np.tile(what, 2).astype(kind.dtype)), stay
+
+
 def cut(t, area, levels):
     """Opens the walls below the deck at both ends."""
     import ring
@@ -404,15 +489,11 @@ def cut(t, area, levels):
             high = v.above(levels, pos[at, :, :2])
             # A piece of the street outside that reaches in a little stays where it is.
             reach = (~shapely.contains_xy(v.shape.buffer(.03), pos[at, :, 0], pos[at, :, 1]) & (pos[at, :, 2] < v.height(levels, pos[at, :, :2]) + 1)).any(axis=1)
-            low = within[at] & (pos[at, :, 2] < high - THICK) & ~reach[:, None]
+            low = within[at] & (pos[at, :, 2] < high - THICK) & ~(reach | (t["kind"][at] == G.QUAY))[:, None]
             pos[at, :, 2] = np.where(low, high, pos[at, :, 2])
-            # The other way round right outside: a corner of the street below that took the height of the one on top.
-            outside = v.beside_openings(*EDGE).difference(v.shape)
-            at = np.flatnonzero(shapely.contains_xy(outside, pos[:, :, 0], pos[:, :, 1]).any(axis=1))
-            floor = v.height(levels, pos[at, :, :2])
-            high = pos[at, :, 2] > floor + 1
-            pos[at, :, 2] = np.where(high & (~high).any(axis=1)[:, None] & shapely.contains_xy(outside, pos[at, :, 0], pos[at, :, 1]), floor, pos[at, :, 2])
-            t = {**t, "pos": pos}
+            pos, kinds, more, low = level_before(v, levels, pos, t["kind"], (quad, normal, kind))
+            quad, normal, kind = (np.concatenate([a[low], b]) for a, b in zip((quad, normal, kind), more))
+            t = {**t, "pos": pos, "kind": kinds}
             continue
         for k in (0, 1):
             a, b = (v.point(v.end(k, w), w) for w in (.01, v.width - .01))
