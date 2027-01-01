@@ -326,7 +326,7 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		elif light == 1.0:
 			# Whoever climbs down from a platform walks on the viaduct, between its railings.
 			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
-			if not line.in_station((a + b) * 0.5, 38.0):
+			if not line.in_station((a + b) * 0.5, 0.0):
 				for side: float in [-1.0, 1.0]:
 					_beam(solid, line, shift, a, b, minf(side * 3.98, side * 4.26), maxf(side * 3.98, side * 4.26), -1.3, PARAPET, STONES, Vector2.ZERO)
 		for bar in line.bars:

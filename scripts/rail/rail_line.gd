@@ -60,6 +60,8 @@ var last_but_one: PackedFloat32Array      ## and when the train leaves the one b
 var train := "mp73"                       ## The trains that run here: a model in assets/trains,
 var kind: TrainKind                       ## and its sizes.
 var shown: PackedInt32Array               ## What the blind of a train says on each ride: a place in Trains.ENDS, 0 also if none fits.
+var half := RailStation.LONG              ## Half as long are the platforms of its stations (m; those in the open air go by RailStation.LONG),
+var bays := RailStation.BAYS              ## in so many bays of RailStation.BAY.
 var slots := 40                           ## So many of them share the round trip in the rush hour.
 var on_tyres := true                      ## Or on steel wheels, and then there are rails to run on and nothing else.
 var bars: Array[PackedFloat32Array]       ## The steel that lies along it: RailBed.bars_of.
@@ -166,6 +168,8 @@ func _init(title: String, d: Dictionary) -> void:
 	stay = shape[4]
 	turn = shape[5]
 	slots = int(shape[6])
+	half = shape[7]
+	bays = roundi(2.0 * half / RailStation.BAY)
 	train = d["train"]
 	kind = TrainKind.of(train)
 	cars = 1 + roundi((train_long - kind.long) / kind.pitch)
@@ -479,10 +483,10 @@ func distance_to(p: Vector3) -> float:
 	return sqrt(best)
 
 
-## Whether a place on the line lies in a station in the open air, or beside its ends.
-func in_station(s: float, reach := 39.5) -> bool:
+## Whether a place on the line lies in a station in the open air, or up to `more` beyond its ends (m).
+func in_station(s: float, more := 1.5) -> bool:
 	for i in station_at.size():
-		if station_open[i] == 1 and absf(station_at[i] - s) < reach:
+		if station_open[i] == 1 and absf(station_at[i] - s) < half + more:
 			return true
 	return false
 

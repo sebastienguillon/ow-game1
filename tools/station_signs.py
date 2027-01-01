@@ -41,6 +41,7 @@ PLATES = {
     "Trinité": ("TRINITÉ", "D’ESTIENNE D’ORVES"), "Vaugirard": ("VAUGIRARD", "ADOLPHE CHÉRIOUX"), "Porte de la Chapelle": ("PORTE DE LA CHAPELLE", "SAINT-DENIS"), "Porte de Versailles": ("PORTE DE VERSAILLES", "PARC DES EXPOSITIONS"),
     "Maisons-Alfort-École vétérinaire": ("MAISONS-ALFORT", "ÉCOLE VÉTÉRINAIRE"), "Aubervilliers-Pantin-Quatre Chemins": ("AUBERVILLIERS-PANTIN", "QUATRE CHEMINS"),
     "Malakoff-Rue Étienne Dolet": ("MALAKOFF", "RUE ÉTIENNE DOLET"), "Malakoff-Plateau de Vanves": ("MALAKOFF", "PLATEAU DE VANVES"), "Champs-Élysées-Clemenceau": ("CHAMPS-ÉLYSÉES", "CLEMENCEAU"),
+    "Porte d'Orléans": ("PORTE D’ORLÉANS", "GÉNÉRAL LECLERC"),
 }
 # Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
 LINES = {
@@ -71,6 +72,9 @@ LINES = {
           Champs-Élysées-Clemenceau: 1, Miromesnil: 9, Saint-Lazare: 3 12, Liège, Place de Clichy: 2, La Fourche, Guy Môquet, Porte de Saint-Ouen, Brochant, Porte de Clichy, Mairie de Clichy"""),
     "11": ((108, 70, 38), (240, 240, 236), """Mairie des Lilas, Porte des Lilas: 3bis, Télégraphe, Place des Fêtes: 7bis, Jourdain, Pyrénées, Belleville: 2, Goncourt, République: 3 5 8 9, Arts et Métiers: 3, Rambuteau,
           Hôtel de Ville: 1, Châtelet: 1 4 7 RER"""),
+    "4": ((176, 62, 140), (240, 240, 236), """Porte de Clignancourt, Simplon, Marcadet-Poissonniers: 12, Château Rouge, Barbès-Rochechouart: 2, Gare du Nord: 5 RER, Gare de l'Est: 5 7, Château d'Eau, Strasbourg-Saint-Denis: 8 9,
+          Réaumur-Sébastopol: 3, Étienne Marcel, Les Halles: RER, Châtelet: 1 7 11 RER, Cité, Saint-Michel, Odéon: 10, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Placide, Montparnasse-Bienvenüe: 6 12 13, Vavin, Raspail: 6,
+          Denfert-Rochereau: 6 RER, Mouton-Duvernet, Alésia, Porte d'Orléans"""),
     "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
 # Lines that end in a ring: the station before it, and what the signs name as their end.
