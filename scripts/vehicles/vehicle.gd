@@ -117,7 +117,7 @@ var _left_time := 0.0           ## How long nobody has been at the wheel (s), fo
 var _expected := Vector3.INF    ## Velocity at the next tick, if the car hits nothing.
 var _at_stop := false
 var _dropped := false           ## Falling after a flight.
-var _rolling := 0.0             ## How fast the wheels turn (m/s at the tread).
+var _rolling := Vector4.ZERO    ## Signed tread speeds for the four wheel meshes (m/s).
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 static var ray: PhysicsRayQueryParameters3D     ## Hits the world only. Shared, to save memory: set both ends before every use.
@@ -165,6 +165,7 @@ func place(pos: Vector3, dir: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	steer_angle = 0.0
 	forward_speed = 0.0
+	_rolling = Vector4.ZERO
 	_expected = Vector3.INF
 	wheel_dist.fill(ride_height)
 	if rear != null:
@@ -375,6 +376,10 @@ func _simulate(delta: float) -> void:
 	var on_ground := 0
 	var rub := 0.0              # speed of the tire that slides fastest over the road
 	var at_stop := false
+	# Traffic and unloaded wheels roll at body speed. In flight the wheels run down separately.
+	var individual := occupied and animate_wheels and not _dropped
+	if not _dropped:
+		_rolling = Vector4.ONE * forward_speed
 	for i in WHEELS:
 		var mount := xf * wheel_mounts[i]
 		ray.from = mount
@@ -453,10 +458,14 @@ func _simulate(delta: float) -> void:
 			elif brakes > 0.0:
 				f_long -= signf(v_long) * minf(stop, brakes)
 		var size := sqrt(f_long * f_long + f_lat * f_lat)
+		var skid := 0.0
 		if angle > 1.0 or wheelspin > 0.0 or size > limit:
-			# Too much brake locks the wheel; too much engine only makes it spin a little.
-			rub = maxf(rub, absf(v_lat) + (absf(v_long) * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6) if braking \
-				else clampf(wheelspin * 12.0 - 2.0, 0.0, 4.0)))
+			# The same excess demand that makes the tire squeal slows its tread under braking or spins it under power.
+			skid = -v_long * clampf((absf(f_long) / limit - 1.0) * 2.5, 0.0, 0.6) if braking \
+				else signf(drive) * clampf(wheelspin * 12.0 - 2.0, 0.0, 4.0)
+			rub = maxf(rub, absf(v_lat) + absf(skid))
+		if individual:
+			_rolling[i] = v_long + skid
 		if size > limit:
 			f_long *= limit / size
 			f_lat *= limit / size
@@ -482,18 +491,18 @@ func _simulate(delta: float) -> void:
 
 
 func _update_visuals(delta: float) -> void:
-	if flight != null:
-		_rolling = move_toward(_rolling, 0.0, 15.0 * delta)               # they run down
-	elif _dropped:
-		_rolling = move_toward(_rolling, forward_speed, 40.0 * delta)     # the engine is back
-	else:
-		_rolling = forward_speed
 	if animate_wheels:
-		var roll := _rolling / wheel_radius * delta
+		var step := delta / wheel_radius
 		for i in WHEELS:
 			var front := i < 2
+			if flight != null:
+				_rolling[i] = move_toward(_rolling[i], 0.0, 15.0 * delta)
+			elif _dropped:
+				_rolling[i] = move_toward(_rolling[i], forward_speed, 40.0 * delta)
 			if front or not handbrake:
-				wheel_spin[i] = fmod(wheel_spin[i] - roll, TAU)
+				wheel_spin[i] = fmod(wheel_spin[i] - _rolling[i] * step, TAU)
+			else:
+				_rolling[i] = 0.0      # locked wheels stay still if the car takes off
 			var m := wheel_mounts[i]
 			m.y -= clampf(wheel_dist[i] - wheel_radius, 0.0, rest_length)
 			var b := Basis(Vector3.RIGHT, wheel_spin[i])

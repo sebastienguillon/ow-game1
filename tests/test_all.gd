@@ -759,6 +759,67 @@ func _check_foot_brake() -> void:
 	await frames(2)
 
 
+## Signed distance travelled by a tire's tread during one tick, including when its angle wraps.
+func _tread_step(v: Vehicle, i: int, before: PackedFloat32Array) -> float:
+	return angle_difference(v.wheel_spin[i], before[i]) * v.wheel_radius
+
+
+func _check_wheel_motion() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	v.occupied = true
+	await _roll_at(v, 5.0)
+	v.steer_input = 1.0
+	var left := 0.0
+	var right := 0.0
+	for i in 180:
+		v.throttle = clampf((5.0 - v.forward_speed) * 0.5, 0.0, 1.0)
+		var before := v.wheel_spin.duplicate()
+		await physics_frame
+		if i >= 120:
+			left += _tread_step(v, 2, before)
+			right += _tread_step(v, 3, before)
+	check(left > 5.0 and right > 3.0 and right < 4.3,
+		"in a tight right turn the outside rear wheel rolls farther (%.2f m against %.2f m in one second)" % [left, right])
+
+	await _roll_at(v, -5.0)
+	var was := v.wheel_spin.duplicate()
+	await physics_frame
+	check(_tread_step(v, 0, was) < -0.07 and _tread_step(v, 3, was) < -0.07, "front and rear wheels turn backwards in reverse")
+	await _roll_at(v, 15.0)
+	v.handbrake = true
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(_tread_step(v, 0, was) > 0.2 and v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "handbrake locks just the rear wheels")
+	v.fly(true)
+	v.handbrake = false
+	await physics_frame
+	check(v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "locked wheels stay still on takeoff")
+
+	await _roll_at(v, 25.0)
+	v.brake_input = 1.0
+	var skids := false
+	for i in 30:
+		was = v.wheel_spin.duplicate()
+		await physics_frame
+		if v.slide > 0.4:
+			for wheel in Vehicle.WHEELS:
+				var speed := _tread_step(v, wheel, was) * 60.0
+				if speed > 0.0 and speed < v.forward_speed * 0.85:
+					skids = true
+	check(skids, "during a straight braking skid a wheel falls behind the road speed")
+
+	# Make the driven axle break traction on demand, without retuning a production preset.
+	await _roll_at(v, 0.0)
+	v.engine_force *= 3.0
+	v.throttle = 1.0
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(v.slide > 0.25 and _tread_step(v, 0, was) > _tread_step(v, 2, was) + 0.04, "only the driven axle spins under power")
+	v.queue_free()
+	await frames(2)
+
+
 func _test_handling() -> void:
 	await _check_foot_brake()
 	for kind: String in VehicleFactory.PRESETS:
@@ -768,6 +829,7 @@ func _test_handling() -> void:
 			"%s: full brakes leave some grip to steer with, and its tail is not loose by itself" % kind)
 	_check_views()
 	_add_ground()
+	await _check_wheel_motion()
 	var brake := {}
 	var held := {}
 	var lean := {}
