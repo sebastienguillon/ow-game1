@@ -9,6 +9,8 @@ extends RefCounted
 ##
 ## Others part, and every second train goes to the other end (`fork`: line 7 behind Maison Blanche). The way there, the limb, has places of its own behind the end of the line (`limb`). It begins `TAIL` before the fork, on the tracks
 ## that both ways share, and there, where all of the train is still on them, a train goes over from one count to the other (`GOES_OVER`). `counted` gives places on both ways as one meets them on a trip from the first station.
+## Line 10 has a tunnel for each direction between Mirabeau and Boulogne (`fork`, `eye`). Direction 0 stays on the line itself, and the way back is a limb as well, which comes back to the line at its other end. There everybody goes over
+## from one count to the other, too. Places on the way back count from the first station along that way (`counted` with `back`), which is `longer` less than along the line once both are one again.
 ## A `ride` is a direction, and 2 more on the way to and from that other end. All rides of a line take the same time with what a train waits behind their ends, or two trains would meet on the tracks they share.
 
 const CELL := 8.0                         ## `_first` has an entry for each so many metres.
@@ -47,6 +49,9 @@ var end: float                            ## and where its tunnel ends. Only a l
 var ring := Vector2.ZERO                  ## Where the tracks part before the ring, and where they are back there: on the way around it is only the length of the ring from one to the other.
 var fork := 0.0                           ## Where the tracks part for good, or 0 on most lines: up to here all trains share them.
 var limb := Vector2.ZERO                  ## Where the way to the other end begins behind `end`, and how much further that is than the place before the fork that it begins at.
+var eye := 0.0                            ## Where the tunnels of both directions come together again behind the fork, or 0 on all lines but one: then that limb is the way back,
+var limb_end := 0.0                       ## and here on the limb is that same place.
+var longer := 0.0                         ## So much further is the way there than the way back (m).
 var wait := 0.0                           ## So long the trains that go there stand behind their end, instead of `turn`.
 var rides: PackedFloat32Array             ## How long a train takes for each ride, from one loop to the other (s),
 var whole: float                          ## and for the round trip.
@@ -59,6 +64,9 @@ var last_but_one: PackedFloat32Array      ## and when the train leaves the one b
 
 var train := "mp73"                       ## The trains that run here: a model in assets/trains,
 var kind: TrainKind                       ## and its sizes.
+var middles := PackedFloat32Array()       ## Where its cars are, from the middle of the train towards its front (m),
+var turned := PackedByteArray()           ## which of them run backwards,
+var models := PackedInt32Array()          ## and which model each is (TrainKind.MOTOR...).
 var shown: PackedInt32Array               ## What the blind of a train says on each ride: a place in Trains.ENDS, 0 also if none fits.
 var half := RailStation.LONG              ## Half as long are the platforms of its stations (m; those in the open air go by RailStation.LONG),
 var bays := RailStation.BAYS              ## in so many bays of RailStation.BAY.
@@ -69,6 +77,7 @@ var again: PackedVector3Array             ## Where the baked viaduct is wrong an
 var posts: PackedVector3Array             ## The columns below it: how far along, and how high the street lies on the right and on the left.
 var columns: PackedFloat32Array           ## How far along each pair of columns of the whole viaduct stands, or a pier in the place of one,
 var stones: PackedFloat32Array            ## and which of these are piers of stone.
+var hanging: PackedFloat32Array           ## The walls of houses that reach down into its tunnel: the two numbers of a chunk, the wall's own, and below which height nothing of it may be (ParisFacades.lift).
 var over: PackedVector2Array              ## From where to where the baked map has another viaduct high above the line: it goes.
 
 var _piers: PackedFloat32Array            ## See piers_of.
@@ -172,13 +181,18 @@ func _init(title: String, d: Dictionary) -> void:
 	bays = roundi(2.0 * half / RailStation.BAY)
 	train = d["train"]
 	kind = TrainKind.of(train)
-	cars = 1 + roundi((train_long - kind.long) / kind.pitch)
+	cars = kind.cars_in(train_long)
+	for c in cars:
+		middles.append(kind.middle_of(c, cars))
+		turned.append(1 if kind.is_turned(c, cars) else 0)
+		models.append(kind.model_of(c, cars))
 	on_tyres = train.begins_with("mp")
 	again = d["again"]
 	posts = d["posts"]
 	columns = d["columns"]
 	stones = d["stones"]
 	over = d["over"]
+	hanging = d.get("hanging", hanging)
 	_piers = d["piers"]
 	_where = [d["there"], d["back"]]
 	_speed = [d["there_speed"], d["back_speed"]]
@@ -195,10 +209,15 @@ func _init(title: String, d: Dictionary) -> void:
 		limb = Vector2(apart_at[1], apart_at[2])
 		wait = apart_at[3]
 		end = along[along.bsearch(limb.x - 1.0) - 1]
-		for key: String in ["there_2", "back_2"]:
-			_where.append(d[key])
-			_speed.append(d[key + "_speed"])
-			_stops.append(d[key + "_stops"])
+		if apart_at.size() > 4:
+			eye = apart_at[4]
+			limb_end = apart_at[5]
+			longer = eye - limb_end + limb.y
+		else:
+			for key: String in ["there_2", "back_2"]:
+				_where.append(d[key])
+				_speed.append(d[key + "_speed"])
+				_stops.append(d[key + "_stops"])
 	for i in _where.size():
 		rides.append((_where[i].size() - 1) * _step)
 		var first := -1
@@ -221,7 +240,7 @@ func _init(title: String, d: Dictionary) -> void:
 	for i in n:
 		var way := Vector2.ZERO
 		for k: int in [i - 1, i]:
-			if k >= 0 and k + 1 < n and not (parts() and along[k] < limb.x - 1.0 and along[k + 1] > end + 1.0):
+			if k >= 0 and k + 1 < n and not (has_limb() and along[k] < limb.x - 1.0 and along[k + 1] > end + 1.0):
 				way += Vector2(points[k + 1].x - points[k].x, points[k + 1].z - points[k].z).normalized()
 		way = way.normalized()
 		_left[i] = Vector2(way.y, -way.x)
@@ -268,7 +287,7 @@ func pieces(from: float, to: float, longest := INF) -> PackedVector2Array:
 	for i in along.size() - 1:
 		var a := maxf(along[i], from)
 		var b := minf(along[i + 1], to)
-		if b - a < 0.01 or parts() and a > end - 0.1 and b < limb.x + 0.1:
+		if b - a < 0.01 or has_limb() and a > end - 0.1 and b < limb.x + 0.1:
 			continue
 		var parts := 1 if longest == INF else ceili((b - a) / longest)
 		for k in parts:
@@ -348,7 +367,9 @@ func where(ride: int, t: float) -> float:
 	var way := (1.0 if ride % 2 == 0 else -1.0) * _step
 	var g := 1.0 - f
 	var out := w[i] * (1.0 + 2.0 * f) * g * g + w[i + 1] * (3.0 - 2.0 * f) * f * f + (v[i] * g - v[i + 1] * f) * f * g * way
-	return out if ride < 2 or out < fork - GOES_OVER else out + limb.y
+	if out < fork - GOES_OVER or ride < 2 and not (eye > 0.0 and ride == 1):
+		return out
+	return out + longer if eye > 0.0 and out > limb_end - limb.y + GOES_OVER else out + limb.y
 
 
 func speed(ride: int, t: float) -> float:
@@ -361,9 +382,14 @@ func has_ring() -> bool:
 	return ring.y > 0.0
 
 
+## Whether its tracks part somewhere.
+func has_limb() -> bool:
+	return fork > 0.0
+
+
 ## Whether every second train goes to another end.
 func parts() -> bool:
-	return fork > 0.0
+	return fork > 0.0 and eye == 0.0
 
 
 ## Whether that other end lies beyond the map, and all stations on the way there too.
@@ -397,21 +423,41 @@ func mirror(s: float) -> float:
 	return ring.x + ring.y - s
 
 
-## The place on the line itself, for one behind the end of its ring, or for one at the beginning of its limb, where that is still the line before the fork.
+## The place on the line itself, for one behind the end of its ring, or for one at the beginning of its limb, where that is still the line before the fork. The same at the end of a limb that comes back to it.
 func real(s: float) -> float:
 	if s <= end:
 		return s
-	return mirror(s) if has_ring() else (s - limb.y if s < limb.x + TAIL and parts() else s)
+	if has_ring():
+		return mirror(s)
+	if has_limb() and s < limb.x + TAIL:
+		return s - limb.y
+	return s + eye - limb_end if eye > 0.0 and s > limb_end else s
 
 
-## How far from the beginning of the line a place on it is, by whichever way one gets there. On the limb that is not the same as `s`.
-func counted(s: float) -> float:
-	return s - limb.y if s > end + 1.0 and parts() else s
+## How far from the beginning of the line a place on it is, by whichever way one gets there. On the limb that is not the same as `s`. back: by the way back, where each direction has its own.
+func counted(s: float, back := false) -> float:
+	if has_limb() and s > end + 1.0:
+		return s - limb.y
+	return s - longer if back and eye > 0.0 and s > eye - 0.01 else s
 
 
-## Whether a place lies on the way to the other end, behind the fork.
+## The other way round: the place on the line, or on its limb behind the fork if one goes by that.
+func placed(count: float, by_limb: bool) -> float:
+	if not has_limb():
+		return real(count)
+	if not by_limb or count < fork + 0.5:
+		return count
+	return count + longer if eye > 0.0 and count > limb_end - limb.y - 0.01 else count + limb.y
+
+
+## Whether a place lies on the way to the other end behind the fork, or on a way back of its own.
 func on_limb(s: float) -> bool:
-	return parts() and s > limb.x + TAIL
+	return has_limb() and s > limb.x + TAIL and not (eye > 0.0 and s > limb_end)
+
+
+## Whether both ways lead through a place.
+func is_shared(s: float) -> bool:
+	return not has_limb() or s < fork or eye > 0.0 and s > eye and s <= end or s > end and not on_limb(s)
 
 
 ## Whether a train on this ride stops at a station.

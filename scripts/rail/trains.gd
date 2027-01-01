@@ -14,6 +14,7 @@ const CARS := 6                           ## The longest train has so many (Rail
 const TREAD := 0.02                       ## The top of the tracks above the height in rails.bin.
 const NEAR := 75.0                        ## Up to here one can look in (m).
 const CLOSE := 125.0                      ## A train whose middle is nearer than this has doors that move and wheels that turn.
+const HALF := 7.5                         ## Half the length of a car, more or less.
 const FAR := 420.0                        ## Beyond, a few boxes are enough.
 const SEEN := 3500.0                      ## Beyond, there are none.
 const SHADOWS := 110.0
@@ -24,10 +25,11 @@ const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
 const ALL_CARS := (1 << CARS) - 1         ## Those that a shorter train lacks count as empty, too.
 const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
-const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751, "7": 701, "8": 801, "13": 1301, "1": 101, "4": 401, "11": 1101}     ## On the front of the train in the first slot of each line.
+const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751, "7": 701, "8": 801, "13": 1301, "1": 101, "4": 401, "11": 1101, "10": 1001}     ## On the front of the train in the first slot of each line.
 const ASLEEP := 40                        ## Every so many ticks a line is asked whether somebody is near it.
-const ENDS: Array[String] = [             ## The names that the blind of a white train can show, in the order of mf77.py, as the stations are called in rails.bin.
-	"Fort d'Aubervilliers", "Mairie d'Ivry", "Le Kremlin-Bicêtre", "Balard", "Créteil-Préfecture", "Basilique de Saint-Denis", "Gabriel Péri", "Châtillon-Montrouge"]
+const ENDS: Array[String] = [             ## The names that the blinds can show, those of the white trains in the order of mf77.py and then those of ma51.py, as the stations are called in rails.bin.
+	"Fort d'Aubervilliers", "Mairie d'Ivry", "Le Kremlin-Bicêtre", "Balard", "Créteil-Préfecture", "Basilique de Saint-Denis", "Gabriel Péri", "Châtillon-Montrouge",
+	"Boulogne-Pont de Saint-Cloud", "Gare d'Orléans-Austerlitz"]
 
 var focus := Vector3.ZERO
 var hour := 12.0
@@ -52,7 +54,7 @@ var _tick := 0
 ## What all trains of a kind are drawn with.
 class Stock:
 	var wheel := 0.5
-	var sets: Array[Array]                ## The batches of each version, first those of the car with a cab, then those of the one without.
+	var sets: Array[Array]                ## The batches of each version, for one model after the other (TrainKind.MOTOR...).
 	var shadow: Array[InstanceBatch]
 
 
@@ -147,7 +149,9 @@ func _stock(kind: String) -> Stock:
 	var body := ShaderMaterial.new()
 	body.shader = load("res://shaders/train.gdshader")
 	body.set_shader_parameter("wheels", sizes.wheels)
-	body.set_shader_parameter("white", kind == "mf77")
+	if kind == "mf77":
+		body.set_shader_parameter("white", true)
+		body.set_shader_parameter("livery", Vector3(0.195, 0.205, 0.560))      # Until 1991, from a slide of May 1982.
 	if kind in ["mp59", "mp55"]:
 		body.set_shader_parameter("belt", Vector4(1.99, 2.09, 3.11, 3.125))
 	_materials.append(body)
@@ -156,7 +160,13 @@ func _stock(kind: String) -> Stock:
 	_panes.append(glass)
 	for m: ShaderMaterial in [body, glass]:
 		m.set_shader_parameter("door", Vector2(sizes.door_way, sizes.door_out))
-	for car: String in ["motor", "trailer"]:
+	if kind == "ma51":
+		body.set_shader_parameter("belt", Vector4(1.916, 2.042, 3.12, 3.125))
+		body.set_shader_parameter("cab", -5.62)
+		body.set_shader_parameter("livery", Vector3(0.150, 0.300, 0.610))      # A royal blue, deeper than that of the others: a photo of 1993.
+	for car: String in ["motor", "trailer", "inner"]:
+		if not meshes.has(car):
+			continue
 		for part: String in ["", "_glass", "_far", "_tiny"]:
 			(meshes[car + part] as ArrayMesh).surface_set_material(0, glass if part == "_glass" else body)
 		var title := kind + " " + car
@@ -429,7 +439,7 @@ func _hide(train: Train) -> void:
 func _draw(train: Train) -> void:
 	var line := train.line
 	var way := 1.0 if train.direction == 0 else -1.0
-	var pitch := line.kind.pitch
+	var strung := line.kind.strung.size() > 0
 	var off := line.track(train.direction)
 	var room := room_of(train)
 	train.speed = line.speed(train.ride, train.t)
@@ -438,24 +448,23 @@ func _draw(train: Train) -> void:
 	train.open = _doors(train) if train.distance < CLOSE else 0.0
 	var turned := fmod(train.s / train.stock.wheel * way, TAU * 64.0)
 	var on_right := line.side < 0.0
-	# A car lies on the track with its two bogies. From further away the joints between the cars will do, which two of them share.
+	# A car lies on the track with its two bogies. From further away the joints between the cars will do, which two of them share. In an articulated train both are the same.
 	var close := train.distance < CLOSE
-	var half := line.kind.bogie if close else pitch * 0.5
-	var middle := 0.5 * (line.cars - 1)
-	var p := line.at(train.s + (middle * pitch + half) * way, off)
+	var half := line.kind.bogie if close or strung else line.kind.pitch * 0.5
+	var p := line.at(train.s + (line.middles[0] + half) * way, off)
 	train.placed = train.s if close else INF
 	for c in line.cars:
-		var s := train.s + (middle - c) * pitch * way
-		if close and c > 0:
+		var s := train.s + line.middles[c] * way
+		if c > 0 and (c == 3 if strung else close):
 			p = line.at(s + half * way, off)
 		var q := line.at(s - half * way, off)
-		if s < room.x - 7.5 or s > room.y + 7.5:
+		if s < room.x - HALF or s > room.y + HALF:
 			if train.version[c] != 3 or train.shaded[c] == 1:
 				_show_car(train, c, 3, Transform3D.IDENTITY, Color(), false)
 			p = q
 			continue
-		var last := c == line.cars - 1
-		var f := (q - p if last else p - q).normalized()
+		var turned_round := line.turned[c] == 1
+		var f := (q - p if turned_round else p - q).normalized()
 		var flat := sqrt(f.x * f.x + f.z * f.z)
 		var rx := -f.z / flat
 		var rz := f.x / flat
@@ -469,14 +478,15 @@ func _draw(train: Train) -> void:
 		var shaded := d < SHADOWS
 		var data := Color()
 		if version != old or train.distance < CLOSE:
-			var lamps := 1 if c == 0 else (2 if last else 0)
-			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == line.cars / 2 else 0) + 8 * (train.number + 10000 * line.shown[train.ride]), -turned if last else turned)
+			var lamps := 1 if c == 0 else (2 if c == line.cars - 1 else 0)
+			var right := on_right != turned_round
+			data = Color(train.open if right else 0.0, 0.0 if right else train.open, lamps + (4 if c == line.cars / 2 else 0) + 8 * (train.number + 10000 * line.shown[train.ride]), -turned if turned_round else turned)
 		if version == 0 and close:
 			train.places[c] = Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at)
 		if version != old or shaded != (train.shaded[c] == 1):
 			_show_car(train, c, version, Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at), data, shaded)
 		else:
-			var kind := 0 if c == 0 or last else 1
+			var kind := line.models[c]
 			for b: InstanceBatch in train.stock.sets[kind * 4 + version]:
 				b.move_car(train.id + c, rx, rz, -rz * f.y, flat, rx * f.y, f.x, f.y, f.z, at)
 				if train.distance < CLOSE:
@@ -486,15 +496,15 @@ func _draw(train: Train) -> void:
 		p = q
 
 
-## Where a car stands: its front is at -z, as in its model, and the last car looks back. The same as _draw works out for a train close by.
+## Where a car stands: its front is at -z, as in its model, and the last car looks back (RailLine.turned). The same as _draw works out for a train close by.
 static func frame_of(train: Train, c: int) -> Transform3D:
 	var way := 1.0 if train.direction == 0 else -1.0
 	var off := train.line.track(train.direction)
 	var kind := train.line.kind
-	var s := train.s + (0.5 * (train.line.cars - 1) - c) * kind.pitch * way
+	var s := train.s + train.line.middles[c] * way
 	var p := train.line.at(s + kind.bogie * way, off)
 	var q := train.line.at(s - kind.bogie * way, off)
-	var f := (q - p if c == train.line.cars - 1 else p - q).normalized()
+	var f := (q - p if train.line.turned[c] == 1 else p - q).normalized()
 	var flat := sqrt(f.x * f.x + f.z * f.z)
 	var rx := -f.z / flat
 	var rz := f.x / flat
@@ -503,7 +513,7 @@ static func frame_of(train: Train, c: int) -> Transform3D:
 
 ## The side of a car that its doors open on, seen from inside: 1 for its right.
 static func door_side(train: Train, c: int) -> float:
-	return 1.0 if (train.line.side < 0.0) != (c == train.line.cars - 1) else -1.0
+	return 1.0 if (train.line.side < 0.0) != (train.line.turned[c] == 1) else -1.0
 
 
 func _doors(train: Train) -> float:
@@ -515,7 +525,7 @@ func _doors(train: Train) -> float:
 
 
 func _show_car(train: Train, c: int, version: int, place: Transform3D, data: Color, shaded: bool) -> void:
-	var kind := 0 if c == 0 or c == train.line.cars - 1 else 1
+	var kind := train.line.models[c]
 	var id := train.id + c
 	var old := train.version[c]
 	if version != old:

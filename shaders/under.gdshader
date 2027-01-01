@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 
+#include "beam.gdshaderinc"
+
 const int PLAIN = 0;
 const int TILE = 1;             // white, with a bevel, 15 x 7.5 cm, as in every old station
 const int MOUTON = 2;           // orange, of about 1970
@@ -180,6 +182,9 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = c;
 	IRRADIANCE = vec4(TUBES * light, 1.0);
+	if (beam_from.w > 0.0) {
+		IRRADIANCE.rgb += headlamps((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	}
 	// What shines in it: the tubes overhead, and the pale walls around.
 	RADIANCE = vec4(TUBES * light * (0.40 + 2.6 * smoothstep(0.55, 0.95, mirrored.y)), 1.0);
 }

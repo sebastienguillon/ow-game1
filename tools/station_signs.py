@@ -41,7 +41,8 @@ PLATES = {
     "Trinité": ("TRINITÉ", "D’ESTIENNE D’ORVES"), "Vaugirard": ("VAUGIRARD", "ADOLPHE CHÉRIOUX"), "Porte de la Chapelle": ("PORTE DE LA CHAPELLE", "SAINT-DENIS"), "Porte de Versailles": ("PORTE DE VERSAILLES", "PARC DES EXPOSITIONS"),
     "Maisons-Alfort-École vétérinaire": ("MAISONS-ALFORT", "ÉCOLE VÉTÉRINAIRE"), "Aubervilliers-Pantin-Quatre Chemins": ("AUBERVILLIERS-PANTIN", "QUATRE CHEMINS"),
     "Malakoff-Rue Étienne Dolet": ("MALAKOFF", "RUE ÉTIENNE DOLET"), "Malakoff-Plateau de Vanves": ("MALAKOFF", "PLATEAU DE VANVES"), "Champs-Élysées-Clemenceau": ("CHAMPS-ÉLYSÉES", "CLEMENCEAU"),
-    "Porte d'Orléans": ("PORTE D’ORLÉANS", "GÉNÉRAL LECLERC"),
+    "Porte d'Orléans": ("PORTE D’ORLÉANS", "GÉNÉRAL LECLERC"), "Gare d'Orléans-Austerlitz": ("GARE D’ORLÉANS", "AUSTERLITZ"), "Javel-André Citroën": ("JAVEL", "ANDRÉ CITROËN"),
+    "Boulogne-Pont de Saint-Cloud": ("BOULOGNE-PONT DE SAINT-CLOUD", "RHIN ET DANUBE"),
 }
 # Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
 LINES = {
@@ -51,14 +52,14 @@ LINES = {
     "2": ((30, 88, 170), (240, 240, 236), """Porte Dauphine, Victor Hugo, Charles de Gaulle-Étoile: 1 6 RER, Ternes, Courcelles, Monceau, Villiers: 3, Rome, Place de Clichy: 13, Blanche, Pigalle: 12, Anvers,
           Barbès-Rochechouart: 4, La Chapelle, Stalingrad: 5 7, Jaurès: 5 7bis, Colonel Fabien, Belleville: 11, Couronnes, Ménilmontant, Père Lachaise: 3, Philippe Auguste, Alexandre Dumas, Avron,
           Nation: 1 6 9 RER"""),
-    "5": ((238, 126, 44), (20, 24, 28), """Place d'Italie: 6 7, Campo-Formio, Saint-Marcel, Gare d'Austerlitz: 10 RER, Quai de la Rapée, Bastille: 1 8, Bréguet-Sabin, Richard-Lenoir, Oberkampf: 9, République: 3 8 9 11,
+    "5": ((238, 126, 44), (20, 24, 28), """Place d'Italie: 6 7, Campo-Formio, Saint-Marcel, Gare d'Orléans-Austerlitz: 10 RER, Quai de la Rapée, Bastille: 1 8, Bréguet-Sabin, Richard-Lenoir, Oberkampf: 9, République: 3 8 9 11,
           Jacques Bonsergent, Gare de l'Est: 4 7, Gare du Nord: 4 RER, Stalingrad: 2 7, Jaurès: 2 7bis, Laumière, Ourcq, Porte de Pantin, Hoche, Église de Pantin"""),
     "3": ((146, 134, 44), (240, 240, 236), """Pont de Levallois, Anatole France, Louise Michel, Porte de Champerret, Pereire, Wagram, Malesherbes, Villiers: 2, Europe, Saint-Lazare: 12 13, Havre-Caumartin: 9, Opéra: 7 8,
           Quatre-Septembre, Bourse, Sentier, Réaumur-Sébastopol: 4, Arts et Métiers: 11, Temple, République: 5 8 9 11, Parmentier, Saint-Maur, Père Lachaise: 2, Gambetta: 3bis, Porte de Bagnolet, Gallieni"""),
     "3bis": ((122, 188, 208), (20, 24, 28), """Porte des Lilas: 11, Saint-Fargeau, Pelleport, Gambetta: 3"""),
-    "9": ((206, 200, 46), (20, 24, 28), """Porte de Montreuil, Maraîchers, Buzenval, Nation: 1 2 6 RER, Boulets-Montreuil, Charonne, Voltaire, Saint-Ambroise, Oberkampf: 5, République: 3 5 8 11, Strasbourg-Saint-Denis: 4 8,
+    "9": ((206, 200, 46), (20, 24, 28), """Mairie de Montreuil, Croix de Chavaux, Robespierre, Porte de Montreuil, Maraîchers, Buzenval, Nation: 1 2 6 RER, Boulets-Montreuil, Charonne, Voltaire, Saint-Ambroise, Oberkampf: 5, République: 3 5 8 11, Strasbourg-Saint-Denis: 4 8,
           Bonne Nouvelle: 8, Rue Montmartre: 8, Richelieu-Drouot: 8, Chaussée d'Antin: 7, Havre-Caumartin: 3, Saint-Augustin, Miromesnil: 13, Saint-Philippe du Roule, Franklin D. Roosevelt: 1, Alma-Marceau, Iéna,
-          Trocadéro: 6, Rue de la Pompe, La Muette, Ranelagh, Jasmin, Michel-Ange-Auteuil: 10, Michel-Ange-Molitor: 10, Exelmans, Porte de Saint-Cloud"""),
+          Trocadéro: 6, Rue de la Pompe, La Muette, Ranelagh, Jasmin, Michel-Ange-Auteuil: 10, Michel-Ange-Molitor: 10, Exelmans, Porte de Saint-Cloud, Marcel Sembat, Billancourt, Pont de Sèvres"""),
     "12": ((0, 118, 76), (240, 240, 236), """Porte de la Chapelle, Marx Dormoy, Marcadet-Poissonniers: 4, Jules Joffrin, Lamarck-Caulaincourt, Abbesses, Pigalle: 2, Saint-Georges, Notre-Dame-de-Lorette, Trinité, Saint-Lazare: 3 13, Madeleine: 8,
           Concorde: 1 8, Chambre des Députés, Solférino, Rue du Bac, Sèvres-Babylone: 10, Rennes, Notre-Dame-des-Champs, Montparnasse-Bienvenüe: 4 6 13, Falguière, Pasteur: 6, Volontaires, Vaugirard, Convention,
           Porte de Versailles, Corentin Celton, Mairie d'Issy"""),
@@ -77,6 +78,8 @@ LINES = {
           Denfert-Rochereau: 6 RER, Mouton-Duvernet, Alésia, Porte d'Orléans"""),
     "1": ((250, 200, 32), (20, 24, 28), """Pont de Neuilly, Les Sablons, Porte Maillot, Argentine, Charles de Gaulle-Étoile: 2 6 RER, George V, Franklin D. Roosevelt: 9, Champs-Élysées-Clemenceau: 13, Concorde: 8 12, Tuileries,
           Palais-Royal: 7, Louvre, Châtelet: 4 7 11 RER, Hôtel de Ville: 11, Saint-Paul, Bastille: 5 8, Gare de Lyon: RER, Reuilly-Diderot: 8, Nation: 2 6 9 RER, Porte de Vincennes, Saint-Mandé-Tourelle, Bérault, Château de Vincennes"""),
+    "10": ((206, 158, 48), (20, 24, 28), """Gare d'Orléans-Austerlitz: 5 RER, Jussieu: 7, Cardinal Lemoine, Maubert-Mutualité, Odéon: 4, Mabillon, Sèvres-Babylone: 12, Vaneau, Duroc: 13, Ségur, La Motte-Picquet-Grenelle: 6 8, Avenue Émile Zola,
+          Charles Michels, Javel-André Citroën: RER, Mirabeau, Chardon-Lagache, Michel-Ange-Molitor: 9, Église d'Auteuil, Michel-Ange-Auteuil: 9, Porte d'Auteuil, Boulogne-Jean Jaurès, Boulogne-Pont de Saint-Cloud"""),
     "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
 # Lines that end in a ring: the station before it, and what the signs name as their end.
@@ -87,13 +90,16 @@ BEFORE = {"7": ("Fort d'Aubervilliers",), "13": ("Châtillon-Montrouge",)}
 # Lines that part: the last station before the fork, and those on the way to the other end.
 FORKS = {"7": ("Maison Blanche", ("Le Kremlin-Bicêtre",)),
          "13": ("La Fourche", ("Guy Môquet", "Porte de Saint-Ouen", "Garibaldi", "Mairie de Saint-Ouen", "Carrefour Pleyel", "Saint-Denis-Porte de Paris", "Saint-Denis-Basilique"))}
+# Lines whose two directions part and meet again: the stations where only the trains back to the first station stop, in the order of the line.
+EYES = {"10": ("Mirabeau", "Chardon-Lagache", "Michel-Ange-Molitor")}
 # Stations that have their name in the tiles of the Nord-Sud company, with a frame in brown or, where one changes and at the ends, in green ("nord" in LOOKS of scripts/rail/under_station.gd). All others of the company had sheets of metal before their walls in 1984.
 NORD = {"Porte de la Chapelle": 1, "Solférino": 0, "Pasteur": 1, "Porte de Versailles": 1, "Liège": 0, "Place de Clichy": 1, "Porte de Clichy": 1}
 AS_TILES = {"Porte de la Chapelle": "PTE DE LA CHAPELLE", "Porte de Versailles": "PTE DE VERSAILLES"}
 SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech.",
          "Maisons-Alfort-École vétérinaire": "Maisons-Alf.-Éc. vétér.", "Maisons-Alfort-Les Juilliottes": "Les Juilliottes", "Saint-Sébastien-Froissart": "St-Sébastien-Froiss.",
          "Aubervilliers-Pantin-Quatre Chemins": "Aub.-Pantin-Quatre Ch.",
-         "Malakoff-Rue Étienne Dolet": "Malakoff-Ét. Dolet", "Malakoff-Plateau de Vanves": "Plateau de Vanves", "Champs-Élysées-Clemenceau": "Ch.-Élysées-Clem.", "Saint-Denis-Porte de Paris": "St-Denis-Pte de Paris"}
+         "Malakoff-Rue Étienne Dolet": "Malakoff-Ét. Dolet", "Malakoff-Plateau de Vanves": "Plateau de Vanves", "Champs-Élysées-Clemenceau": "Ch.-Élysées-Clem.", "Saint-Denis-Porte de Paris": "St-Denis-Pte de Paris",
+         "Boulogne-Pont de Saint-Cloud": "Boulogne-Pont de St-Cloud", "Javel-André Citroën": "Javel-A. Citroën"}
 
 
 def stations(line):
@@ -237,6 +243,10 @@ def plan(line, w=2036, h=128):
     c = Cell(w, h, (238, 238, 230))
     names = stations(line)
     limb, aside = [], []
+    back = [q for q in names if q[0] in EYES.get(line, ())]
+    if back:
+        before = [n for n, _ in names].index(back[0][0]) - 1          # the last station before both ways part. They meet again at the last but one.
+        names = [q for q in names if q not in back]
     if line in FORKS:
         # The way with more stations goes straight on, and the other one leaves it below, with its names beside it.
         fork, other = FORKS[line]
@@ -270,8 +280,29 @@ def plan(line, w=2036, h=128):
             wide = font(BOLD if i == len(aside) - 1 else MEDIUM, 14).getlength(words) / SHARP
             c.box(at + 9, 111, at + 13 + wide, 126, (238, 238, 230))
             c.text(at + 11, 118, words, 14, (24, 28, 36), BOLD if i == len(aside) - 1 else MEDIUM, anchor="lm")
+    eye = range(0)
+    if back:
+        # The way back lies below, with the names beside its stations.
+        eye = range(before + 1, len(names) - 2)
+        a, b = x[before], x[len(names) - 2]
+        c.line([(a + 4, 101), (a + 18, 117), (b - 18, 117), (b - 4, 101)], LINES[line][0], 7)
+        wide = [font(MEDIUM, 12.5).getlength(SHORT.get(n, n)) / SHARP + (22 if change else 17) for n, change in back]
+        gap = (b - a - 50 - sum(wide)) / len(back)
+        at = a + 30
+        for (name, change), one in zip(back, wide):
+            c.disc(at, 117, 8.5 if change else 5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2)
+            if change:
+                c.text(at, 117, change, 11.5, (24, 28, 36), BOLD)
+            c.box(at + (11 if change else 8), 110, at + one - 3, 125, (238, 238, 230))
+            c.text(at + (13 if change else 9), 117, SHORT.get(name, name), 12.5, (24, 28, 36), MEDIUM, anchor="lm")
+            at += one
+            c.shape([(at + gap * .5 - 10, 117), (at + gap * .5, 111), (at + gap * .5, 123)], (30, 34, 40))
+            at += gap
+        for k in range(before, len(names) - 2):
+            m = (x[k] + x[k + 1]) / 2
+            c.shape([(m + 8, 100), (m - 5, 93), (m - 5, 107)], (30, 34, 40))
     for i, (name, change) in enumerate(names):
-        c.disc(x[i], 100, (11 if i > ring else 8) if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
+        c.disc(x[i], 100, (11 if i > ring or i in eye else 8) if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
         f = font(BOLD if i in (0, len(names) - 1) else MEDIUM, 14.5)
         words = SHORT.get(name, name).replace("'", "’")
         l, t, r, b = f.getbbox(words)
@@ -280,7 +311,7 @@ def plan(line, w=2036, h=128):
         mask = mask.rotate(31, expand=True, resample=Image.BICUBIC)
         c.image.paste(Image.new("RGB", mask.size, (24, 28, 36)), (int((x[i] + 1) * SHARP), int(90 * SHARP - mask.height)), mask)
         if change:
-            c.text(x[i], 100 if i > ring else 118, change, 12.5, (24, 28, 36), BOLD)
+            c.text(x[i], 100 if i > ring or i in eye else 118, change, 12.5, (24, 28, 36), BOLD)
     return c
 
 
@@ -415,7 +446,7 @@ def main():
         if line in FORKS:
             # Before the fork the trains go to both ends.
             cells |= {"%s to %s / %s" % (line, *ends[1:]): direction(line, " / ".join(SHORT.get(n, n) for n in ends[1:]))}
-        cells |= {line + " change": direction(line, " / ".join([SHORT.get(ends[0], ends[0]), " – ".join(SHORT.get(n, n) for n in ends[1:])]) if line in FORKS else "%s – %s" % tuple(SHORT.get(n, n) for n in ends),
+        cells |= {line + " change": direction(line, " / ".join([SHORT.get(ends[0], ends[0]), " – ".join(SHORT.get(n, n) for n in ends[1:])]) if line in FORKS else (" / " if sum(len(SHORT.get(n, n)) for n in ends) > 40 else " – ").join(SHORT.get(n, n) for n in ends),
                                               small="CORRESPONDANCE")}
     cells |= {"nord " + n: tiled(n, green) for n, green in NORD.items()}
     cells |= {"nord to " + n: leads_to(n.upper()) for n in ("Montmartre", "Montparnasse")}

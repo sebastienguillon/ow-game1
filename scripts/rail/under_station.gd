@@ -20,6 +20,7 @@ const STRIP := Vector2(4.45, 3.62)        ## The tubes hang over the edge of the
 const SEATS: Array[float] = [-2.0, -1.0, 0.0, 1.0, 2.0]
 const FOOTPATH := 24.0                    ## The next one may be so far from the stairs in the street (m).
 const CORNERS := {"4 Denfert-Rochereau 0": Vector3(-1082.5, 0.0, 2336.6)}       ## On the way from the footpath to these stairs one passes here, or it leads through the corner of a house: line, station, number of the stairs.
+const FOOTPATHS := {"9 Billancourt 0": Vector3(-8045.7, 0.0, 2466.4), "9 Marcel Sembat 0": Vector3(-7546.0, 0.0, 2272.6), "9 Pont de Sèvres 0": Vector3(-8501.7, 0.0, 2667.4)}       ## Where the footpath ends that leads past these stairs. Its ends are far away, and at Billancourt a path in a court was nearer, behind a house.
 const OFFICE := 2.35                      ## A door in the wall at the end may be no closer to the wall with the ticket office (m).
 const LAMPS := 4.5                        ## From one lamp of a corridor to the next (m).
 const POSTERS := 5.2                      ## The same for posters.
@@ -35,6 +36,7 @@ enum { STREET = -1, PLATFORM = -2, LINE = -3 }      ## Where a way can end but a
 ## The French Wikipedia says of each station when it was changed. A name with the number of a line before it holds for that line only.
 ## `between`: a wall with large arches between the two tracks, or with openings that have rounded corners (how high above the rails, and the radius of the corners).
 ## `bars`: which colour stands between sheets of metal (BARS in under.gdshader). `cases`: lit showcases with copies from the museum instead of posters (Louvre).
+## `shades`: the colours of walls that change from one end to the other, in the order of the stations (Boulogne-Pont de Saint-Cloud, 1981).
 ## `ledge`: the tiled bench along the walls that Andreu and Motte put below them. `cream`: tiles of that colour on the risers of the stairs and the edge of the platforms.
 const LOOKS := {
 	"Charles de Gaulle-Étoile": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_RED},
@@ -121,6 +123,9 @@ const LOOKS := {
 	"Saint-Fargeau": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "slats": true},
 	"Porte des Lilas": {"cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "seats": SHELL_GREEN},
 	# Line 9, of 1922 to 1937: honey-coloured frames all along it. Its long stations and those in two halves are ordinary ones here, and the vault of the Porte de Montreuil, the widest of all, too.
+	"Pont de Sèvres": {"vault": WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Billancourt": {"vault": WHITE, "mouth": YELLOW, "frame": HONEY, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Marcel Sembat": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
 	"Porte de Saint-Cloud": {"vault": WHITE},
 	"Exelmans": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
 	"Michel-Ange-Molitor": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
@@ -152,6 +157,9 @@ const LOOKS := {
 	"Buzenval": {"vault": WHITE, "seats": SHELL_BLUE},
 	"Maraîchers": {"strip": BAND, "seats": SHELL_GREEN},
 	"Porte de Montreuil": {"vault": WHITE, "frame": PALE, "seats": SHELL_ORANGE},
+	"Robespierre": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Croix de Chavaux": {"vault": WHITE, "frame": HONEY, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Mairie de Montreuil": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ledge": LEVEL_WHITE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
 	# Line 12, of the Nord-Sud company (1910): its tiles draw a double line around a field of the vault over each bay, in brown, or in green where one changes and at the ends, and give the name in white on blue. In 1959 and 1960 the walls of nearly all its
 	# stations went behind sheets of metal, and only Porte de la Chapelle and Solférino have never lost their tiles. Most were clad until about 2005; seven had been dressed anew before 1984.
 	"Porte de la Chapelle": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
@@ -346,6 +354,31 @@ const LOOKS := {
 	"Saint-Mandé-Tourelle": {"wall": PANELS, "vault": WHITE, "ends": WHITE, "slats": true, "frame": GILT, "bars": 2.0},
 	"Bérault": {"seats": SHELL_GREEN},
 	"Château de Vincennes": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	# Line 10, in three pieces of 1913, 1923 to 1939 and 1980. Austerlitz, Jussieu and La Motte-Picquet are Andreu's and Motte's; the walls of Odéon were sprayed pink, until after 1988. In truth La Motte-Picquet lies in two halves, one below the other, the four
+	# stations on the way through Auteuil and both at Boulogne have a single platform between two tracks, and the Porte d'Auteuil has its name in brown tiles. The seats of Mirabeau, Chardon-Lagache, Auteuil and the Porte d'Auteuil are guesses, and so are the blue beams of Avenue Émile Zola.
+	"10 Gare d'Orléans-Austerlitz": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"10 Jussieu": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": BLUE, "ends": BLUE, "front": LEVEL_WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Cardinal Lemoine": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Maubert-Mutualité": {"vault": WHITE, "frame": HONEY, "seats": SHELL_ORANGE},
+	"10 Odéon": {"wall": [Color(0.52, 0.255, 0.225), UnderSkin.PAINT], "ends": WHITE, "slats": true, "frame": GILT},
+	"Mabillon": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Sèvres-Babylone": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Vaneau": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"10 Duroc": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Ségur": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"10 La Motte-Picquet-Grenelle": {"vault": WHITE, "frame": HONEY, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Avenue Émile Zola": {"beams": 4.62, "iron": Color(0.030, 0.070, 0.20, 0.6), "seats": SHELL_BLUE},
+	"Charles Michels": {"wall": PANELS, "beams": 4.62, "ends": WHITE, "slats": true, "frame": GILT},
+	"Javel-André Citroën": {"vault": WHITE, "seats": SHELL_RED},
+	"Mirabeau": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Chardon-Lagache": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"10 Michel-Ange-Molitor": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Église d'Auteuil": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"10 Michel-Ange-Auteuil": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Porte d'Auteuil": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Boulogne-Jean Jaurès": {"wall": [Color(0.56, 0.555, 0.52), UnderSkin.UPRIGHT], "vault": BLACK, "crown": Vector2(4.50, 4.50), "ends": [Color(0.14, 0.013, 0.021), UnderSkin.UPRIGHT], "mouth": [Color(0.14, 0.013, 0.021), UnderSkin.UPRIGHT], "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": Color(0.14, 0.013, 0.021)},
+	"Boulogne-Pont de Saint-Cloud": {"wall": [Color(0.60, 0.56, 0.44), UnderSkin.PAINT], "shades": [Color(0.62, 0.60, 0.53), Color(0.60, 0.42, 0.09), Color(0.52, 0.16, 0.018), Color(0.31, 0.020, 0.013), Color(0.12, 0.011, 0.018)], "vault": [Color(0.62, 0.61, 0.56), UnderSkin.PAINT],
+		"crown": Vector2(4.50, 4.50), "ends": LEVEL_WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 }
 const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
 const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
@@ -399,6 +432,7 @@ const CASE := Vector2(0.15, 0.20)
 const ARCH := 0.20                        ## So high rise the arches of brick between two beams of such a ceiling,
 const BEAM := 0.34                        ## which are so high (m).
 const LEDGE := Vector2(0.42, 0.33)        ## How deep and how high it is.
+const POINTED := 2.6                      ## So long before the end of a platform begins what one slides along (m).
 
 const TILES := Color(0.70, 0.695, 0.65)
 const CEILING := Color(0.52, 0.51, 0.46)
@@ -746,12 +780,13 @@ static func street(line: RailLine, station: int, stairs := 0, roads: ParisRoads 
 	var host := layout(line, station).host()
 	var door := host.doors[stairs]
 	var to := door.top - door.down * 1.6
-	var node := roads.walk_node(to, FOOTPATH)
+	var named := "%s %s %d" % [line.name, line.stations[station], stairs]
+	var node := roads.walk_node(FOOTPATHS.get(named, to), FOOTPATH)
 	if node < 0:
 		return out
 	var from := Vector3(roads.walk[node].x, 0.0, roads.walk[node].y)
 	out.append(from)
-	var corner: Variant = CORNERS.get("%s %s %d" % [line.name, line.stations[station], stairs])
+	var corner: Variant = CORNERS.get(named)
 	if corner != null:
 		from = corner
 		out.append(from)
@@ -1094,9 +1129,12 @@ static func _draw_way(out: Layout, w: Way, origin: Vector3, skin: UnderSkin, thi
 		# The back of the wall at the foot of the stairs, around its opening.
 		var d := out.doors[w.street]
 		var low := path[0]
+		# Where the corridor comes at a slant, its mouth is wider than itself (UnderSkin.corridor). Without that a strip of up to 0.2 m beside the gate was open, at the République for one.
+		var ahead := Vector3(path[1].x - low.x, 0.0, path[1].z - low.z).normalized()
+		var wider := 1.0 / maxf(absf(w.first.dot(Vector3(ahead.z, 0.0, -ahead.x))), 0.35)
 		for side: float in [-1.0, 1.0]:
-			_beside_gate(skin, low, w.first * side, d, w.half)
-		_beside_gate(skin, low, Vector3.ZERO, d, w.half)
+			_beside_gate(skin, low, w.first * side, d, w.half, wider)
+		_beside_gate(skin, low, Vector3.ZERO, d, w.half, wider)
 
 
 static func _slanted_tube(p: RailPen, things: MeshBuilder, x: float, tilt: float, y: float) -> void:
@@ -1106,12 +1144,14 @@ static func _slanted_tube(p: RailPen, things: MeshBuilder, x: float, tilt: float
 		RailPen.BELOW | RailPen.SIDES | RailPen.ENDS)
 
 
-## `along`: to one side of the opening, or ZERO for what is above it.
-static func _beside_gate(skin: UnderSkin, foot: Vector3, along: Vector3, d: RailLine.Door, half: float) -> void:
+## `along`: to one side of the opening, or ZERO for what is above it. `wider`: so many times as wide as the corridor is its mouth.
+static func _beside_gate(skin: UnderSkin, foot: Vector3, along: Vector3, d: RailLine.Door, half: float, wider: float) -> void:
 	var hint := d.down
 	var cuts := PackedFloat32Array()
 	var from := d.gate if along != Vector3.ZERO else -d.gate
-	var to := half if along != Vector3.ZERO else d.gate
+	# A little into the walls and the vault, which has corners: with its edge on the true curve there were slits above each gate.
+	const INTO := 0.05
+	var to := half * wider + INTO if along != Vector3.ZERO else d.gate
 	var way := along if along != Vector3.ZERO else Vector3(d.down.z, 0.0, -d.down.x)
 	for k in 7:
 		cuts.append(lerpf(from, to, k / 6.0))
@@ -1119,8 +1159,8 @@ static func _beside_gate(skin: UnderSkin, foot: Vector3, along: Vector3, d: Rail
 		var a := cuts[k]
 		var b := cuts[k + 1]
 		var low := 0.0 if along != Vector3.ZERO else GATE_HIGH
-		var ya := maxf(UnderSkin.arch(clampf(a, -half, half), half), low)
-		var yb := maxf(UnderSkin.arch(clampf(b, -half, half), half), low)
+		var ya := maxf(UnderSkin.arch(clampf(a / wider, -half, half), half) + INTO, low)
+		var yb := maxf(UnderSkin.arch(clampf(b / wider, -half, half), half) + INTO, low)
 		skin.both(foot + way * a + Vector3.UP * low, foot + way * b + Vector3.UP * low, foot + way * b + Vector3.UP * yb, foot + way * a + Vector3.UP * ya, hint, TILES, UnderSkin.TILE,
 			PackedVector2Array([Vector2(a, low), Vector2(b, low), Vector2(b, yb), Vector2(a, ya)]))
 
@@ -1150,12 +1190,12 @@ static func draw_platforms(line: RailLine, station: int, origin: Vector3, skin: 
 	var steps := line.bays * 2
 	# The walls, the vault, and each strip of the platforms.
 	var left_out := [_side_doors(p, out, 1.0, steps, look, skin, things), _side_doors(p, out, -1.0, steps, look, skin, things)]
-	_sweep(p, skin, steps, shape.slice(0, 2), looks.slice(0, 2), look["wall"][0], look["wall"][1], left_out[0])
+	_wall(p, skin, steps, shape.slice(0, 2), looks.slice(0, 2), look, left_out[0])
 	if look.has("beams"):
 		_ceiling(p, skin, steps, look, things)
 	else:
 		_sweep(p, skin, steps, shape.slice(1, VAULT + 2), looks.slice(1, VAULT + 2), look["vault"][0], look["vault"][1])
-	_sweep(p, skin, steps, shape.slice(VAULT + 1), looks.slice(VAULT + 1), look["wall"][0], look["wall"][1], left_out[1])
+	_wall(p, skin, steps, shape.slice(VAULT + 1), looks.slice(VAULT + 1), look, left_out[1])
 	var up := PackedVector2Array([Vector2(0.0, 1.0), Vector2(0.0, 1.0)])
 	for side: float in [-1.0, 1.0]:
 		var towards := PackedVector2Array([Vector2(-side, 0.0), Vector2(-side, 0.0)])
@@ -1170,6 +1210,11 @@ static func draw_platforms(line: RailLine, station: int, origin: Vector3, skin: 
 			_sweep(p, skin, steps, PackedVector2Array([Vector2(side * (INSIDE - LEDGE.x), LEVEL + LEDGE.y), Vector2(side * (INSIDE - LEDGE.x), LEVEL)]), towards, wood[0], wood[1], gone)
 		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * (EDGE + 0.10), RailBed.TOP), Vector2(side * (EDGE + 0.10), LEVEL - 0.20)]), towards, FRONT, UnderSkin.PLAIN)
 		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * EDGE, LEVEL - 0.20), Vector2(side * (EDGE + 0.10), LEVEL - 0.20)]), PackedVector2Array([-up[0], -up[0]]), FRONT, UnderSkin.PLAIN)
+		# Its ends stick out from the wall of the tunnel by the width of a hand or two, and stopped a car dead that came a little too wide around the bend (Place d'Italie). For the physics they are pointed: one slides along.
+		for end: float in [-1.0, 1.0]:
+			var at := end * line.half
+			var tip := at + end * POINTED
+			skin.wall(p.at(tip, RailBed.TOP, side * RailCut.HALF), p.at(at, RailBed.TOP, side * EDGE), p.at(at, LEVEL, side * EDGE), p.at(tip, LEVEL, side * RailCut.HALF), p.at(at, 0.0, -side) - p.at(at, 0.0, side))
 	_sweep(p, skin, steps, PackedVector2Array([Vector2(EDGE + 0.1, RailBed.TOP), Vector2(0.0, RailBed.TOP), Vector2(-EDGE - 0.1, RailBed.TOP)]), PackedVector2Array([up[0], up[0], up[0]]), BALLAST, UnderSkin.STONES)
 	for bar in line.bars:
 		_beam(p, skin, bar[0], bar[1], bar[2], bar[3], Color(0.10, 0.07, 0.055) if bar[4] > 0.0 else RailBed.STEEL)
@@ -1433,6 +1478,26 @@ static func _sweep(p: RailPen, skin: UnderSkin, steps: int, shape: PackedVector2
 	_sweep_piece(p, skin, steps, 0, steps, shape, looks, tint, part)
 
 
+## A wall beside a platform.
+static func _wall(p: RailPen, skin: UnderSkin, steps: int, shape: PackedVector2Array, looks: PackedVector2Array, look: Dictionary, but: PackedInt32Array) -> void:
+	if not look.has("shades"):
+		_sweep(p, skin, steps, shape, looks, look["wall"][0], look["wall"][1], but)
+		return
+	for k in steps:
+		if k not in but:
+			_sweep_piece(p, skin, steps, k, k + 1, shape, looks, _shade(p, look, lerpf(-p.line.half, p.line.half, (k + 0.5) / steps)), look["wall"][1])
+
+
+## The colour of a wall at x.
+static func _shade(p: RailPen, look: Dictionary, x: float) -> Color:
+	if not look.has("shades"):
+		return look["wall"][0]
+	var shades: Array = look["shades"]
+	var at := clampf((x * p.way / p.line.half + 1.0) * 0.5, 0.0, 1.0) * (shades.size() - 1)
+	var k := mini(int(at), shades.size() - 2)
+	return (shades[k] as Color).lerp(shades[k + 1], at - k)
+
+
 static func _sweep_piece(p: RailPen, skin: UnderSkin, steps: int, first: int, last: int, shape: PackedVector2Array, looks: PackedVector2Array, tint: Color, part: int) -> void:
 	var at := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -1480,7 +1545,7 @@ static func _side_doors(p: RailPen, out: Layout, side: float, steps: int, look: 
 		var b := p.at(last * one - p.line.half, LEVEL, side * INSIDE)
 		var along := (b - a).normalized()
 		skin.pierced(a, along, a.distance_to(b), func(_t: float) -> float: return look["crown"].x - LEVEL, p.at(x, 0.0, 0.0) - p.at(x, 0.0, side), [[(p.at(x, LEVEL, side * INSIDE) - a).dot(along), half, 0.0, w.half, 0.0]],
-			look["wall"][0], look["wall"][1])
+			_shade(p, look, x), look["wall"][1])
 		p.sign_at(things, "SORTIE", x, LEVEL + 2.62, side * (INSIDE - 0.04), 1.10, 0.265, Vector2(0.0, -side), 0.9, RailStation.SIGN)
 	return gone
 
@@ -1505,7 +1570,8 @@ static func _beam(p: RailPen, skin: UnderSkin, l: float, r: float, foot: float, 
 static func _draw_ends(p: RailPen, out: Layout, look: Dictionary, skin: UnderSkin, things: MeshBuilder) -> void:
 	for end: float in [-1.0, 1.0]:
 		var foot := p.at(end * p.line.half, LEVEL, -INSIDE)
-		var left := (p.at(end * p.line.half, 0.0, 1.0) - p.at(end * p.line.half, 0.0, 0.0)).normalized()
+		# From corner to corner: taken over 1 m, where a place is known to half a millimetre only, the wall ended up to 3 mm beside its corner (Hoche).
+		var left := (p.at(end * p.line.half, LEVEL, INSIDE) - foot).normalized()
 		var hint := (p.at(end * (p.line.half - 1.0), 0.0, 0.0) - p.at(end * p.line.half, 0.0, 0.0)).normalized()
 		var top := func(t: float) -> float: return vault_at(t - INSIDE, look["crown"]) - LEVEL + 0.15      # a little into the vault, which has corners
 		var holes := [[INSIDE, RailCut.HALF, 0.0, 0.0, 0.0]]

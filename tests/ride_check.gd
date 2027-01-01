@@ -271,7 +271,7 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	# One train is enough for the rest, and quicker, or one to each end of a line that parts.
 	trains.trains.assign(trains.trains.filter(func(train: Trains.Train) -> bool: return train.slot == 0 or train.slot == 4 and line.parts()))
 	trains.wake_up()
-	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"], "13": ["Malakoff-Rue Étienne Dolet", "Liège", "Miromesnil"], "11": ["Télégraphe", "République", "Mairie des Lilas"], "4": ["Gare de l'Est", "Cité", "Porte d'Orléans"], "1": ["Bastille", "Louvre", "Château de Vincennes"]}[line.name]:
+	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Orléans-Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Pont de Sèvres", "Rue Montmartre", "Mairie de Montreuil"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"], "13": ["Malakoff-Rue Étienne Dolet", "Liège", "Miromesnil"], "11": ["Télégraphe", "République", "Mairie des Lilas"], "4": ["Gare de l'Est", "Cité", "Porte d'Orléans"], "1": ["Bastille", "Louvre", "Château de Vincennes"], "10": ["Mirabeau", "Michel-Ange-Molitor", "Porte d'Auteuil", "Boulogne-Pont de Saint-Cloud", "Gare d'Orléans-Austerlitz"]}[line.name]:
 		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
 	await t.process_frame                  # what the tunnel has put away is freed at the end of a picture only, and all of this happens in one: an old wall stood in the way
@@ -348,7 +348,8 @@ static func _at_the_doors(t: SceneTree, w: Crew, title: String) -> void:
 			tries += 1
 			w.ride.finish_now()
 			w.bring(stop.x - 3.0, on)
-			var place := s - 24.0 + k * 3.37     # never the same places beside two cars
+			# Never the same places beside two cars. The doors of the articulated train are 3.35 m apart everywhere: with the step of the others, all of them walked against the wall beside one.
+			var place := s - 24.0 + k * (3.37 if line.kind.strung.is_empty() else 3.8)
 			w.player.teleport(line.at(place, side * 4.4) + Vector3.UP * (RailStation.LEVEL + 0.02))
 			w.look(line.at(place, 0.0) - line.at(place, side * 4.4))
 			Input.action_press("move_forward")
@@ -420,15 +421,15 @@ static func _inside(t: SceneTree, w: Crew, rng: RandomNumberGenerator, game: Stu
 			elif turned == w.ride.changed:
 				leap = maxf(leap, w.ride.at.distance_to(was))
 				var at := w.ride.at
-				var cab := c == 0 or c == line.cars - 1
+				var model := line.models[c]
 				if absf(at.x) > TrainRide.WALL - TrainRide.BODY + 0.01 and absf(at.z - line.kind.nearest_door(at.z)) > line.kind.door_half:
 					in_things += 1
-				if at.z < -(line.kind.cab if cab else line.kind.end) or at.z > line.kind.end:
+				if at.z < -line.kind.front_of(model) or at.z > line.kind.end:
 					in_things += 1
 				if line.kind.in_lounge(at.z) and absf(at.x) > line.kind.lounge.position.x - 0.1:
 					in_things += 1
 				for middle in line.kind.panes:
-					if absf(at.z - middle) < 0.75 and absf(at.x) > 0.3:
+					if line.kind.has_bench(model, middle) and absf(at.z - middle) < 0.75 and absf(at.x) > 0.3:
 						in_things += 1
 		if c == 0:
 			t.check(game.hud.said.size() >= 1 and game.hud.said[0].begins_with("Prochaine station"), "one is told where the train goes: %s" % [game.hud.said])
@@ -447,8 +448,11 @@ static func _round_the_end(t: SceneTree, w: Crew, game: Stub) -> void:
 		if on == 0 and line.has_ring():
 			_around_the_ring(t, w, game)
 			continue
-		if line.parts():
-			_over_the_fork(t, w, on)
+		if line.has_limb():
+			_over_the_fork(t, w, on, line.fork)
+		if line.eye > 0.0:
+			# The way back has a place of its own where both tunnels are one again.
+			_over_the_fork(t, w, on, line.limb_end - line.limb.y if on == 1 else line.eye)
 		for c: int in ([0, 1, 2, 4] if line.cars == 5 else range(line.cars)):
 			w.ride.finish_now()
 			w.bring(line.rides[on] - 2.0, on)
@@ -473,12 +477,13 @@ static func _round_the_end(t: SceneTree, w: Crew, game: Stub) -> void:
 			t.check(there, "from the last station, way %d, car %d, one gets to %s with open doors" % [on, c, line.stations[next.get("station", 0)]])
 
 
-## Where a line parts, a train to its other end goes over to the places on that way from one tick to the next. Whoever is in it notices nothing, whichever way it goes, and the tunnel ahead is there.
-static func _over_the_fork(t: SceneTree, w: Crew, on: int) -> void:
+## place: how far along the tracks part (m). Where a line parts, a train to its other end goes over to the places on that way from one tick to the next. Whoever is in it notices nothing, whichever way it goes, and the tunnel ahead is there.
+static func _over_the_fork(t: SceneTree, w: Crew, on: int, place: float) -> void:
 	var line := w.line
 	var way := 1.0 if on % 2 == 0 else -1.0
+	var back := line.eye > 0.0 and on == 1
 	var from := 0.0
-	while (line.counted(line.where(on, from)) - line.fork) * way < -120.0:
+	while (line.counted(line.where(on, from), back) - place) * way < -120.0:
 		from += 0.5
 	w.ride.finish_now()
 	w.player.velocity = Vector3.ZERO
@@ -498,14 +503,14 @@ static func _over_the_fork(t: SceneTree, w: Crew, on: int) -> void:
 		if minf(tunnel.by - tunnel.below.x, tunnel.below.y - tunnel.by) > 90.0:
 			break
 		OS.delay_msec(1)
-	while (line.counted(train.s) - line.fork) * way < 90.0 and train.t > 0.0:
+	while (line.counted(train.s, back) - place) * way < 90.0 and train.t > 0.0:
 		w.tick()
 		var went := w.player.global_position.distance_to(last) / DT - train.speed
 		last = w.player.global_position
 		step = Vector2(minf(step.x, went), maxf(step.y, went))
 		room = minf(room, minf(tunnel.by - tunnel.below.x, tunnel.below.y - tunnel.by))
-	t.check(w.ride.aboard() and step.x > -0.8 and step.y < 0.8 and room > 45.0 and tunnel.on_limb == (on > 1) and absf(tunnel.by - line.counted(train.s)) < 0.01,
-		"over the fork, way %d: the player goes %.1f to %.1f m/s faster than the train, and the tunnel is there at least %.0f m before and behind it" % [on, step.x, step.y, room])
+	t.check(w.ride.aboard() and step.x > -0.8 and step.y < 0.8 and room > 45.0 and tunnel.on_limb == (on > 1 or back) and absf(tunnel.by - line.counted(train.s, back)) < 0.01,
+		"over the fork at %.0f, way %d: the player goes %.1f to %.1f m/s faster than the train, and the tunnel is there at least %.0f m before and behind it" % [place, on, step.x, step.y, room])
 	w.real = false
 
 

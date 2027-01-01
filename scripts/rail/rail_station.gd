@@ -72,7 +72,7 @@ const PLAN := {
 	"Sèvres-Lecourbe": [HALL, 1.0, false], "Saint-Jacques": [HOUSE, -1.0, false], "Glacière": [HALL, -1.0, true], "Corvisart": [STEPS, -1.0, false],
 	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true], "Bel-Air": [WINGS, 1.0, false],
 	"Barbès-Rochechouart": [HALL, 1.0, false], "La Chapelle": [HALL, -1.0, false], "Stalingrad": [HALL, -1.0, false], "Jaurès": [HALL, 1.0, false],
-	"Gare d'Austerlitz": [GALLERY, 1.0, false], "Quai de la Rapée": [QUAY, -1.0, false], "Malakoff-Rue Étienne Dolet": [BANK, -1.0, false],
+	"Gare d'Orléans-Austerlitz": [GALLERY, 1.0, false], "Quai de la Rapée": [QUAY, -1.0, false], "Malakoff-Rue Étienne Dolet": [BANK, -1.0, false],
 	"Bastille": [BASIN, -1.0, false],
 }
 ## Those of line 2 are three years older, with a roof of glass over each platform instead of one over all (RailCanopy). Their halls and stairs are the same. The real ones are at the other end at Barbès, where our boulevard
@@ -89,7 +89,7 @@ const STREET := {
 	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
 	"Barbès-Rochechouart": [true, Vector2(62.5, 5.0), Vector2(59.6, 8.6)], "La Chapelle": [true, Vector2(62.7, 10.0)], "Stalingrad": [true, Vector2(64.7, 0.2)],
 	"Jaurès": [false, Vector2(104.0, 0.0)],
-	"Gare d'Austerlitz": [true, Vector2(45.8, -5.6)], "Quai de la Rapée": [true, Vector2(54.0, -14.0)], "Malakoff-Rue Étienne Dolet": [true, Vector2(43.7, -11.0)],
+	"Gare d'Orléans-Austerlitz": [true, Vector2(45.8, -5.6)], "Quai de la Rapée": [true, Vector2(54.0, -14.0)], "Malakoff-Rue Étienne Dolet": [true, Vector2(43.7, -11.0)],
 	"Bastille": [true, Vector2(23.0, 9.6)], "Bastille on the right": [true, Vector2(23.0, 9.6)],
 	"Bel-Air": [true, Vector2(56.0, 6.4), Vector2(98.0, 6.2), Vector2(100.8, 8.1)], "Bel-Air on the right": [true, Vector2(69.0, 6.2), Vector2(176.0, 6.2), Vector2(178.9, 7.6)],
 }

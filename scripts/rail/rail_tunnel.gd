@@ -1,12 +1,13 @@
 class_name RailTunnel
 extends Node3D
-## What lies below the ground: the tunnels, the stations in them, and the ways down there from the street (UnderStation). All of it exists around the player only, in a train or on foot, and is
-## built piece by piece on worker threads. One walks on it too: each piece brings its floor and its walls for the physics.
+## What lies below the ground: the tunnels, the stations in them, and the ways down there from the street (UnderStation). All of it exists around the player only, in a train, on foot or in a car, and is
+## built piece by piece on worker threads. One walks and drives on it too: each piece brings its floor and its walls for the physics.
 ##
 ## `below` says from where to where the tunnel is there now. Other trains than the player's run in it (Trains.BELOW), and at both ends of it hangs a black board that they come out of.
 ##
 ## The city goes on being drawn above, but the tunnel is closed all around: nothing of it is seen from in here. The first metres behind each mouth belong to the city's own mesh (RailCut.add_mouth). Where
-## they end hangs a black board, so that nobody looks into nothing from outside, and that is taken away while the train of the player passes.
+## they end hangs a black board, so that nobody looks into nothing from outside. Behind it stands a wall for the physics. Both make way as soon as the tunnel is there: while the train of the player passes, and for whoever comes
+## along the tracks on foot or in a car (_comes_to_mouth).
 
 const PIECE := 38.0                       ## Of a tunnel (m).
 const REACH := 170.0                      ## So far before and behind the middle of the train.
@@ -21,6 +22,10 @@ const SQUARE := 160.0                     ## The stations are looked up by squar
 const FROM_TRAIN := 110.0                 ## Whoever rides has its hall and its corridors this far before and behind the middle of a station: one looks into them from the train.
 const LINKED := 45.0                      ## The station of another line at the end of a corridor is built after what is so far away (m).
 const PARTING := 60.0                     ## Where the tracks part, for a ring or for good, one on foot sees the tunnel behind the fork only from this close (m). Until then a black board hangs there.
+const APPROACH := 90.0                    ## Whoever is on the tracks so far before a mouth has the tunnel behind it built (m),
+const ASIDE := 7.5                        ## and no further than that from the middle of the line.
+const PATIENCE := 20.0                    ## It stays so much longer.
+const SOON := 0.8                         ## What a car gets to in this time has to be there (s).
 const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
 const ON_STAIRS := 0.7                    ## On the stairs in the street one is no further than that from a straight line between their ends (m).
 const WALLS := Color(0.27, 0.245, 0.205)
@@ -36,13 +41,14 @@ enum { WALL, STEEL_PART, STONES, BULB }      ## Parts of tunnel.gdshader.
 var trains: Trains
 var dark := 0.0                           ## 1 deep in a tunnel, 0 in the open.
 var on_foot := true                       ## The player is, and not in a car.
+var car: Vehicle                          ## The one that they drive. Not one that flies: it has no business down here.
 var line: RailLine                        ## The one whose tunnel is there,
 var s := 0.0                              ## where along it the player is,
 var by := 0.0                             ## the same as `below` counts it (_count),
 var below := Vector2.ZERO                 ## and from where to where it goes without a gap.
-var on_limb := false                      ## On a line that parts (RailLine.fork) the tunnel to the other end is there behind the fork, and not the one along the line itself.
-var inside := false                       ## The player is on foot down here,
-var under: UnderStation.Layout            ## Near this station, on foot or in a train.
+var on_limb := false                      ## On a line whose tracks part (RailLine.fork) the tunnel to the other end is there behind the fork, or the one of the way back, and not the one along the line itself.
+var inside := false                       ## The player is down here, on foot or in a car,
+var under: UnderStation.Layout            ## Near this station, whatever they go by.
 var _pieces: Array[Piece]                 ## Of all lines. In play only the shorter lists are gone through:
 var _of_line := {}                        ## those of each line, in their order along it,
 var _close: Array[Piece]                  ## those that can be near the player (_choose),
@@ -52,6 +58,10 @@ var _close_line: RailLine                 ## The line and the station that _clos
 var _close_under: UnderStation.Layout
 var _caps: Array[MeshInstance3D]
 var _cap_at: Array[Vector2]               ## Line and place of each.
+var _mouths: Array[Vector4]               ## The mouth that it hangs in,
+var _gates: Array[StaticBody3D]           ## and the wall behind it.
+var _before := {}                         ## Those that somebody in a square may come to.
+var _cars := {}                           ## The cars that stand in a tunnel, with their lines: see _look_after_cars.
 var _material: ShaderMaterial
 var _skin: ShaderMaterial
 var _signs: ShaderMaterial
@@ -62,6 +72,7 @@ var _clock := 0
 var _solid_at := 0                        ## See give_way.
 var _room := Vector2(-INF, INF)           ## No piece of the line outside of this is there: see _count.
 var _on_line := false                     ## On the platforms or the tracks, not in the corridors.
+var _beam := 0.0                          ## How bright the headlamps of the player's car shine in here.
 var _tubes := -1.0                        ## How white the light is, see _tint.
 var _near := {}                           ## The stations (UnderStation.Layout) that somebody in a square may be in or come to.
 
@@ -81,6 +92,7 @@ class Piece:
 	var gives_way: StaticBody3D           ## which is no obstacle while a train pushes somebody through it.
 	var origin := Vector3.ZERO
 	var node: Node3D
+	var tube: MeshInstance3D              ## What tunnel.gdshader draws of it.
 
 
 class Sheath:
@@ -100,16 +112,24 @@ func _init(of: Trains) -> void:
 		var from := 0.0
 		for k in line.open_air.size() + 1:
 			var to := line.open_air[k].x if k < line.open_air.size() else line.end
-			var parts := line.ring.x if line.has_ring() else line.fork
-			if parts > 0.0 and from < parts and to > parts:
-				_cut_up(line, from, parts)
-				from = parts
+			for cut: float in [line.ring.x, line.fork, line.eye]:
+				if cut > from and cut < to:
+					_cut_up(line, from, cut)
+					from = cut
 			_cut_up(line, from, to)
 			if k < line.open_air.size():
 				from = line.open_air[k].y
-		if line.parts():
-			_cut_up(line, line.limb.x + RailLine.TAIL, line.length)
+		if line.has_limb():
+			_cut_up(line, line.limb.x + RailLine.TAIL, line.limb_end if line.eye > 0.0 else line.length)
 		for m in line.mouths:
+			var front := line.at(m.x, 0.0)
+			var far := APPROACH + PATIENCE + m.z
+			for x in range(floori((front.x - far) / SQUARE), floori((front.x + far) / SQUARE) + 1):
+				for z in range(floori((front.z - far) / SQUARE), floori((front.z + far) / SQUARE) + 1):
+					if not _before.has(Vector2i(x, z)):
+						_before[Vector2i(x, z)] = []
+					_before[Vector2i(x, z)].append(_mouths.size())
+			_mouths.append(m)
 			_cap_at.append(Vector2(n, m.x + m.y * m.z))
 		for layout: UnderStation.Layout in UnderStation.all(line):
 			var p := Piece.new()
@@ -173,7 +193,8 @@ func _ready() -> void:
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	black.albedo_color = Color(0.0015, 0.0014, 0.0012)
 	black.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for at in _cap_at:
+	for i in _cap_at.size():
+		var at := _cap_at[i]
 		var line := trains.lines[int(at.x)]
 		var mb := MeshBuilder.new()
 		var way := line.at(at.y + 1.0, 0.0) - line.at(at.y - 1.0, 0.0)
@@ -185,6 +206,19 @@ func _ready() -> void:
 		cap.visibility_range_end = 900.0
 		add_child(cap)
 		_caps.append(cap)
+		# Where the tunnel behind it isn't there nobody gets any further.
+		var wall := BoxShape3D.new()
+		wall.size = Vector3(2.0 * FAR + 0.6, RailCut.CEILING + 1.0, 0.4)
+		var holds := CollisionShape3D.new()
+		holds.shape = wall
+		var gate := StaticBody3D.new()
+		gate.collision_layer = Layers.WORLD
+		gate.collision_mask = 0
+		gate.add_child(holds)
+		gate.position = line.at(at.y, 0.0) + Vector3.UP * (RailCut.FLOOR + wall.size.y * 0.5) + way.normalized() * _mouths[i].y * 0.2
+		gate.rotation.y = atan2(way.x, way.z)
+		add_child(gate)
+		_gates.append(gate)
 	for k in 2:
 		var board := MeshInstance3D.new()
 		var quad := QuadMesh.new()
@@ -223,8 +257,8 @@ func step() -> void:
 			dark = 0.0
 			below = Vector2.ZERO
 			_put_away()
-			for cap in _caps:
-				cap.visible = true
+			_open_mouths()
+			_look_after_cars()
 			for board in _boards:
 				board.visible = false
 		return
@@ -233,10 +267,14 @@ func step() -> void:
 	_was = _is if absf(by - _is) < 5.0 else by
 	_is = by
 	_tint()
+	if car != null and _on_line:
+		if inside:
+			_cars[car] = line
+			car.tunnel_at = s
+		if _clock % 5 == 0:
+			_be_there(clampf(absf(_is - _was) * 60.0 * SOON, 6.0, PIECE))
 	if _clock % 10 == 1:
 		_put_away()
-		for i in _caps.size():
-			_caps[i].visible = trains.lines[int(_cap_at[i].x)] != line or absf(_cap_at[i].y - s) > 60.0
 	for p in _there:
 		if p.gives_way != null and p.node != null:
 			p.gives_way.collision_layer = Layers.WORLD if _clock >= _solid_at else 0
@@ -249,6 +287,8 @@ func step() -> void:
 			break                         # one per tick
 	if _clock % 10 == 1:
 		_find_ends()
+		_open_mouths()
+		_look_after_cars()
 
 
 ## Works out `s` and `by` for a place on the line. Where a ring begins and ends, three tunnels meet, and its two are in each other's way: only one of them is there at a time. So the places go on behind the end of the ring, over the line
@@ -258,6 +298,9 @@ func _count(at: float) -> void:
 	by = line.counted(at)
 	s = line.real(at)
 	_room = Vector2(-INF, INF)
+	if line.eye > 0.0:
+		_count_eye()
+		return
 	if line.parts():
 		if trains.ridden != null:
 			on_limb = trains.ridden.route == 1
@@ -281,18 +324,46 @@ func _count(at: float) -> void:
 			_room = Vector2(line.ring.x, line.end)
 
 
+## The same where each direction has a tunnel of its own for a while (RailLine.eye). Behind that, places count differently for who comes along the one or the other.
+func _count_eye() -> void:
+	var was := on_limb
+	if trains.ridden != null:
+		on_limb = trains.ridden.direction == 1
+	elif not line.is_shared(s):
+		on_limb = line.on_limb(s)
+	elif s < line.fork - PARTING:
+		on_limb = false
+		_room.y = line.fork
+	elif s > line.eye + PARTING:
+		on_limb = false
+		_room.x = line.eye
+	by = line.counted(s, on_limb)
+	if on_limb != was:
+		for p in _there:
+			if p.line == line and p.node != null and p.tube != null:
+				p.tube.set_instance_shader_parameter("base", _base(p) + _shift(p))
+
+
+## From a place along the line to the one that `by` and `below` count, for a piece of tunnel (m).
+func _shift(p: Piece) -> float:
+	var middle := (p.from + p.to) * 0.5
+	return p.line.counted(middle, on_limb) - middle
+
+
 ## Whether the tunnel is there at a station.
 func has(on: RailLine, station: int) -> bool:
 	if on != line:
 		return false
-	var at := on.counted(on.station_at[station])
-	if on.parts() and at > on.fork and on.on_limb(on.station_at[station]) != on_limb:
+	var at := on.counted(on.station_at[station], on_limb)
+	if not on.is_shared(on.station_at[station]) and on.on_limb(on.station_at[station]) != on_limb:
 		return false
 	return below.x < at and below.y > at or on.has_ring() and at < on.ring.x and below.x < on.mirror(at) and below.y > on.mirror(at)
 
 
 ## From where to where the tunnel is there for a train whose middle is at `at`, as its line counts the places there: on the limb, or on the other side of a ring. y < x if none of it is.
 func below_for(at: float) -> Vector2:
+	if line.eye > 0.0:
+		return _below_eye(at)
 	if line.parts():
 		var there := at > line.end + 1.0
 		var out := below
@@ -303,6 +374,19 @@ func below_for(at: float) -> Vector2:
 	if line.has_ring() and (at < below.x - half or at > below.y + half):
 		return _mirrored(at)
 	return below
+
+
+## The same where each direction has a tunnel of its own for a while. A train on the other way is there as far as both are one, at the end that it is nearer to.
+func _below_eye(at: float) -> Vector2:
+	var there := at > line.end + 1.0
+	var far := at > (0.5 * (line.limb.x + RailLine.TAIL + line.limb_end) if there else 0.5 * (line.fork + line.eye))
+	if there and on_limb:
+		return below + Vector2.ONE * line.limb.y
+	# As places on the line itself:
+	var out := below + Vector2.ONE * line.longer if on_limb and far else below
+	if there or on_limb:
+		out = Vector2(maxf(out.x, line.eye), out.y) if far else Vector2(out.x, minf(out.y, line.fork))
+	return out + Vector2.ONE * (line.limb_end - line.eye if far else line.limb.y) if there else out
 
 
 ## The same for a train that comes from the other side of the ring.
@@ -333,38 +417,46 @@ func finds(p: Vector3) -> bool:
 	return inside
 
 
-## Where the player on foot is: `inside`, or near the stairs of a station that is open (then `line` is set too). False if there is nothing of ours anywhere near.
+## Where the player is, on foot or in a car: `inside`, or near the stairs of a station that is open or before the mouth of a tunnel (then `line` is set too). False if there is nothing of ours anywhere near.
 func _find(p: Vector3) -> bool:
 	var was := inside
 	inside = false
-	if not on_foot:
+	if not on_foot and car == null:
 		return false
 	# On the platforms and the tracks: on from where they were.
 	if was and _on_line:
-		var from := s + line.limb.y if on_limb and s < line.fork and s > line.fork - PARTING - 10.0 else s      # beside the tracks that lead that way
+		var from := s
+		if on_limb and s < line.fork and s > line.fork - PARTING - 10.0:
+			from += line.limb.y           # beside the tracks that lead that way
+		elif on_limb and line.eye > 0.0 and s > line.eye and s < line.eye + PARTING + 10.0:
+			from += line.limb_end - line.eye
 		var at := line.beside(p, from)
 		if line.has_ring() and at.x > line.end:               # all around the ring
 			at = Vector2(line.mirror(at.x), -at.y)
-		if _is_in(line, at, p):
+		if _is_in(line, at, p, _high()):
 			var jumped := absf(at.x - from) > 5.0
 			inside = true
 			s = at.x
 			dark = darkness(line, s)
-			if under == null or absf(line.station_at[under.station] - s) > 200.0:
+			if not on_foot:
+				under = _passed(line, s)
+			elif under == null or absf(line.station_at[under.station] - s) > 200.0:
 				under = _nearest(line, s)
 			if jumped:
 				_be_there()
 			return true
 	_on_line = false
 	var those: Array = _near.get(Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE)), [])
-	if those.is_empty():
-		return false
 	# Where the stations of two lines meet, the one they are in counts, and of two they are in the one they have been in.
-	if under != null and _is_inside(under, p):
+	if under != null and not those.is_empty() and _is_inside(under, p):
 		return true
 	for layout: UnderStation.Layout in those:
 		if layout != under and _is_inside(layout, p):
 			return true
+	if _comes_to_mouth(p):
+		return true
+	if those.is_empty() or not on_foot:
+		return false
 	# Outside, the one with the nearest stairs, and with a little patience for the one that is there already.
 	var next: UnderStation.Layout = null
 	var best := COMES
@@ -388,12 +480,36 @@ func _find(p: Vector3) -> bool:
 	return true
 
 
+## Whether they are on the tracks before the mouth of a tunnel, or already in it. Then all is set as it is there. What lies under the open sky and in the mouths is the city's.
+func _comes_to_mouth(p: Vector3) -> bool:
+	for i: int in _before.get(Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE)), []):
+		var l := trains.lines[int(_cap_at[i].x)]
+		var m := _mouths[i]
+		var more := 1.0 if l == line else 0.0
+		var at := l.beside(p, m.x)
+		var before := (m.x - at.x) * m.y
+		if before > APPROACH + PATIENCE * more or before < -m.z - 3.0 or absf(at.y) > ASIDE + 2.0 * more:
+			continue
+		var y := p.y - l.at(at.x, 0.0).y
+		if y < -1.5 or y > 3.5 + more:
+			continue
+		line = l
+		s = at.x
+		_on_line = true
+		inside = _is_in(l, at, p, _high())
+		dark = darkness(l, s)
+		under = _passed(l, s)
+		_be_there()
+		return true
+	return false
+
+
 ## Whether the player is in this station, on its platforms or in its corridors. Then all is set as it is there.
 func _is_inside(layout: UnderStation.Layout, p: Vector3) -> bool:
 	var l := layout.line
 	var middle := l.station_at[layout.station]
 	var at := l.beside(p, middle) if absf(p.x - layout.middle.x) < 60.0 and absf(p.z - layout.middle.z) < 60.0 else Vector2(INF, 0.0)
-	if at.x != INF and _is_in(l, at, p):
+	if at.x != INF and _is_in(l, at, p, _high()):
 		_on_line = true
 		s = at.x
 		dark = darkness(l, s)
@@ -429,15 +545,20 @@ static func _to_platform(l: RailLine, middle: float, at: Vector2, p: Vector3) ->
 	return Vector3(maxf(absf(at.x - middle) - l.half - 0.3, 0.0), maxf(y - 3.2, maxf(-1.0 - y, 0.0)), maxf(absf(at.y) - FAR - 0.2, 0.0)).length()
 
 
+## How high above the rails the player can be in a tunnel (m). On foot no higher, because the corridors pass above. Cars don't get into those, but they do get off the ground.
+func _high() -> float:
+	return 3.2 if on_foot else UnderStation.CROWN
+
+
 ## Whether a place lies in the tube of the line, where that is a tunnel.
-static func _is_in(l: RailLine, at: Vector2, p: Vector3) -> bool:
+static func _is_in(l: RailLine, at: Vector2, p: Vector3, high := 3.2) -> bool:
 	var y := p.y - l.at(at.x, 0.0).y
-	if y < -1.0 or y > 3.2 or absf(at.y) > FAR + 0.2:           # the corridors pass above
+	if y < -1.0 or y > high or absf(at.y) > FAR + 0.2:
 		return false
 	for i in l.station_at.size():
 		if absf(at.x - l.station_at[i]) < l.half + 0.3:
 			return l.station_open[i] == 2
-	return absf(at.y) < RailCut.HALF + 0.2 and darkness(l, at.x) > 0.0
+	return absf(at.y) < RailCut.half_at(l, at.x) + 0.2 and darkness(l, at.x) > 0.0
 
 
 func _nearest(l: RailLine, at: float) -> UnderStation.Layout:
@@ -467,14 +588,74 @@ func _tint() -> void:
 		RenderingServer.global_shader_parameter_set("city_tunnel", BROWN.lerp(WHITE, white))
 
 
-## The piece that somebody stands on may not be missing.
-func _be_there() -> void:
+## The piece that somebody stands on may not be missing, nor what lies so close before and behind it (m).
+func _be_there(around := 6.0) -> void:
 	_count(s)
 	_choose()
+	var missing := false
 	for p in _close:
-		if p.line == line and p.node == null and (p.ways == under if p.ways != null else _on_line and _is_ours(p) and s > p.from - 6.0 and s < p.to + 6.0):
+		if p.line == line and p.node == null and (on_foot and p.ways == under if p.ways != null else _on_line and _is_ours(p) and s > p.from - around and s < p.to + around):
 			_finish(p)
-			_find_ends()
+			missing = true
+	if missing:
+		_find_ends()
+		_open_mouths()
+
+
+## Takes away the boards before the tunnels that are there, with the walls behind them: for a train those that it passes, and for everybody else those that have a piece of tunnel behind them by now.
+func _open_mouths() -> void:
+	for i in _caps.size():
+		var at := _cap_at[i].y
+		var open := line != null and trains.lines[int(_cap_at[i].x)] == line
+		if open and trains.ridden != null:
+			open = absf(at - s) <= 60.0
+		elif open:
+			at = line.counted(at, on_limb)
+			open = at > below.x + 1.0 and at < below.y - 1.0
+		if _caps[i].visible == open:
+			_caps[i].visible = not open
+			_gates[i].collision_layer = 0 if open else Layers.WORLD
+
+
+## A car that somebody has left in a tunnel has no floor below it once they are gone. So it is put away with the tunnel, and stands there again when somebody comes back.
+func _look_after_cars() -> void:
+	for one: Variant in _cars.keys():
+		if not is_instance_valid(one) or not one.is_inside_tree():
+			_cars.erase(one)
+			continue
+		var v: Vehicle = one
+		if v == car:
+			continue
+		var l: RailLine = _cars[v]
+		var at := l.beside(v.global_position, maxf(v.tunnel_at, 0.0))
+		var y := v.global_position.y - l.at(at.x, 0.0).y
+		if v.tunnel_at < 0.0 or absf(at.y) > FAR + 1.0 or y < -2.0 or y > UnderStation.CROWN or l.is_open(at.x):      # in the pool, or somewhere else by now
+			_store(v, false)
+			_cars.erase(v)
+			continue
+		v.tunnel_at = at.x
+		_store(v, not (_holds(l, at.x - v.half_extents.z) and _holds(l, at.x) and _holds(l, at.x + v.half_extents.z)))
+
+
+static func _store(v: Vehicle, away: bool) -> void:
+	if v.stored == away:
+		return
+	v.stored = away
+	v.visible = not away
+	v.process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+	if not away:
+		v.reset_physics_interpolation()
+
+
+## Whether there is a floor at a place on a line.
+func _holds(l: RailLine, at: float) -> bool:
+	for room in l.open_air:
+		if at > room.x - 0.01 and at < room.y + 0.01:
+			return true
+	for p in _there:
+		if p.line == l and p.ways == null and p.node != null and at > p.from - 0.01 and at < p.to + 0.01:
+			return true
+	return false
 
 
 func _finish(p: Piece) -> void:
@@ -511,8 +692,8 @@ func _choose() -> void:
 
 ## How far away a piece is from the player, along the line.
 func _off(p: Piece) -> float:
-	# From a train one sees the tunnel ahead first.
-	var there := absf(line.station_at[under.station] - s) if under != null and trains.ridden != null else 0.0
+	# From a train or a car one sees the tunnel ahead first.
+	var there := absf(line.station_at[under.station] - s) if under != null and not (on_foot and trains.ridden == null) else 0.0
 	if p.ways != null and p.ways == under:
 		return there
 	# One looks through a corridor into the station of another line, and down its stairs.
@@ -524,13 +705,14 @@ func _off(p: Piece) -> float:
 			return there + LINKED * 2.0
 	if p.line != line or p.ways != null or not _is_ours(p):
 		return INF
-	var off := maxf(maxf(line.counted(p.from) - by, by - line.counted(p.to)), 0.0)
+	var off := maxf(maxf(line.counted(p.from, on_limb) - by, by - line.counted(p.to, on_limb)), 0.0)
 	return minf(off, maxf(maxf(line.mirror(p.to) - by, by - line.mirror(p.from)), 0.0)) if _is_shared(p) else off
 
 
 ## Whether a piece of this line belongs to the tunnels that may be there now, where three of them meet.
 func _is_ours(p: Piece) -> bool:
-	if line.parts() and p.from > line.fork - 1.0 and line.on_limb(p.from + 1.0) != on_limb:
+	var middle := (p.from + p.to) * 0.5
+	if not line.is_shared(middle) and line.on_limb(middle) != on_limb:
 		return false
 	return p.to > _room.x + 0.1 and line.counted(p.from) < _room.y - 0.1
 
@@ -574,22 +756,31 @@ func _find_ends() -> void:
 			if p.line != line or p.ways != null or p.node == null or not _is_ours(p):
 				continue
 			for k in 2 if _is_shared(p) else 1:
-				var from := line.counted(p.from) if k == 0 else line.mirror(p.to)
-				var to := line.counted(p.to) if k == 0 else line.mirror(p.from)
-				if from < below.y + 0.1 and to > below.x - 0.1:
-					there = true
-					if from < below.x - 0.01 or to > below.y + 0.01:
-						below = Vector2(minf(below.x, from), maxf(below.y, to))
-						more = true
+				var from := line.counted(p.from, on_limb) if k == 0 else line.mirror(p.to)
+				var to := line.counted(p.to, on_limb) if k == 0 else line.mirror(p.from)
+				there = there or from < below.y + 0.1 and to > below.x - 0.1
+				more = _join(from, to) or more
+		# Under the open sky and in the mouths there is a way at all times.
+		if trains.ridden == null:
+			for room in line.open_air:
+				more = _join(line.counted(room.x, on_limb), line.counted(room.y, on_limb)) or more
 	for k in 2:
 		var at := below.x if k == 0 else below.y
-		var goes_on := at > 0.5 and (at < (line.counted(line.length) if on_limb else line.end) - 0.5 or line.has_ring())
-		at = at + line.limb.y if on_limb and at > line.fork + 0.5 else line.real(at)
+		var goes_on := at > 0.5 and (at < line.counted(line.length if on_limb and line.eye == 0.0 else line.end, on_limb) - 0.5 or line.has_ring())
+		at = line.placed(at, on_limb)
 		_boards[k].visible = there and goes_on and line.open_at(at) < 0
 		if _boards[k].visible:
 			_boards[k].global_position = line.at(at, 0.0)
 			var way := line.at(at + 1.0, 0.0) - line.at(at - 1.0, 0.0)
 			_boards[k].rotation = Vector3(0.0, atan2(way.x, way.z), 0.0)
+
+
+## Adds a stretch to `below` if it touches that. False if nothing has changed.
+func _join(from: float, to: float) -> bool:
+	if from > below.y + 0.1 or to < below.x - 0.1 or from > below.x - 0.01 and to < below.y + 0.01:
+		return false
+	below = Vector2(minf(below.x, from), maxf(below.y, to))
+	return true
 
 
 ## All pieces around a place at once, for somebody who has jumped there.
@@ -602,6 +793,7 @@ func build_now(on: RailLine, at: float) -> void:
 		if _off(p) <= REACH and p.node == null:
 			_finish(p)
 	_find_ends()
+	_open_mouths()
 
 
 static func _base(p: Piece) -> float:
@@ -620,7 +812,8 @@ func _show(p: Piece) -> void:
 		mi.mesh = mesh
 		mi.material_override = _material if mesh == p.mesh else (_skin if mesh == p.skin else _signs)
 		if mesh == p.mesh:
-			mi.set_instance_shader_parameter("base", _base(p) - (p.line.limb.y if p.line.on_limb(p.from + 1.0) else 0.0))
+			p.tube = mi
+			mi.set_instance_shader_parameter("base", _base(p) + _shift(p))
 			mi.set_instance_shader_parameter("shared", 1.0 if _is_shared(p) else 0.0)
 		# No sun gets in, whatever the city above looks like from below.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if mesh != p.things else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -680,9 +873,20 @@ func _process(_delta: float) -> void:
 		if other.piece == Trains.BELOW and other.in_service and (train == null or other.distance < train.distance):
 			train = other
 	if train != null:
-		_material.set_shader_parameter("train", Vector3(line.counted(line.real(train.s)), line.track(train.direction) * (1.0 if train.s <= line.end or line.parts() else -1.0), 1.0))
+		_material.set_shader_parameter("train", Vector3(line.counted(line.real(train.s), on_limb), line.track(train.direction) * (1.0 if train.s <= line.end or line.has_limb() else -1.0), 1.0))
 		_material.set_shader_parameter("back", 0.0)
 		_material.set_shader_parameter("half_long", 0.5 * line.train_long)
+
+
+## The headlamps of the player's car, which are `apart` from the middle of it (m), with their light `bright`: 0 if they are off. Their place is between both.
+func shine(from: Transform3D, apart: float, bright: float) -> void:
+	if bright == 0.0 and _beam == 0.0:
+		return
+	_beam = bright
+	var way := -from.basis.z.normalized()
+	for m: ShaderMaterial in [_material, _skin]:
+		m.set_shader_parameter("beam_from", Vector4(from.origin.x, from.origin.y, from.origin.z, bright))
+		m.set_shader_parameter("beam_way", Vector4(way.x, way.y, way.z, apart))
 
 
 ## How far a place on the line is in a tunnel: 0 in the open, 1 from where the mouths end.
@@ -735,11 +939,18 @@ func _build(p: Piece) -> void:
 	for k in range(ceili(p.from / BULBS), floori(p.to / BULBS) + 1):
 		var side := 1.0 if posmod(k, 2) == 1 else -1.0
 		_bar(skin, p.line, origin, PackedFloat32Array([k * BULBS - 0.16, k * BULBS + 0.16]), side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), 2.50, 2.62, Color.WHITE, BULB)
+		for end: float in [-1.0, 1.0]:
+			_wall(skin, PackedVector3Array(), p.line, origin, k * BULBS + end * 0.16, end, side * (RailCut.HALF - 0.20), side * (RailCut.HALF - 0.05), Vector2.ONE * 2.50, Vector2.ONE * 2.62, Color.WHITE, BULB)
 	for m in p.line.mouths:
 		for end: float in [p.from, p.to]:
 			if absf(m.x + m.y * m.z - end) < 0.1:
 				# The first metres are wider where platforms reach into them.
-				_front(skin, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
+				_front(skin, p.hits, p.line, origin, end, -m.y, outline, RailCut.FLOOR, func(_z: float) -> float: return 4.6, WALLS, WALL)
+	# Behind the last stations the tunnel ends at a wall. Until 2027-01-01 one could walk out of it there, into nothing.
+	if p.from < 0.1 and p.line.edge <= 0.0:
+		_end(skin, p.hits, p.line, origin, p.from, 1.0, outline)
+	if p.to > p.line.end - 0.1 and p.to < p.line.end + 0.1 and not p.line.has_ring() or p.to > p.line.length - 0.1 and p.line.parts():
+		_end(skin, p.hits, p.line, origin, p.to, -1.0, outline)
 	_run(skin, p.line, origin, steps, Vector2(RailCut.HALF, RailBed.TOP), Vector2(-RailCut.HALF, RailBed.TOP), BALLAST, STONES)
 	for bar in p.line.bars:
 		_bar(skin, p.line, origin, steps, bar[0], bar[1], bar[2], bar[3], RUST if bar[4] > 0.0 else STEEL, STEEL_PART)
@@ -769,8 +980,14 @@ func _build_station(p: Piece) -> void:
 	p.hits = skin.hits
 
 
+## The wall at the end of a tunnel. One sees it from where `way` points.
+func _end(skin: Sheath, hits: PackedVector3Array, line: RailLine, origin: Vector3, s: float, way: float, tube: PackedVector2Array) -> void:
+	for k in range(1, tube.size() - 2):
+		_wall(skin, hits, line, origin, s, way, tube[k].x, tube[k + 1].x, Vector2.ONE * RailBed.TOP, Vector2(tube[k].y, tube[k + 1].y), WALLS, WALL)
+
+
 ## A wall across the line with the opening of the tunnel in it.
-func _front(skin: Sheath, line: RailLine, origin: Vector3, s: float, way: float, tube: PackedVector2Array, foot: float, top: Callable, tint: Color, part: int) -> void:
+func _front(skin: Sheath, hits: PackedVector3Array, line: RailLine, origin: Vector3, s: float, way: float, tube: PackedVector2Array, foot: float, top: Callable, tint: Color, part: int) -> void:
 	var strips := PackedFloat32Array([-FAR, -6.4, -5.2, -4.4])
 	for q in tube.slice(1, tube.size() - 1):
 		strips.append(q.x)
@@ -781,7 +998,7 @@ func _front(skin: Sheath, line: RailLine, origin: Vector3, s: float, way: float,
 		var low := Vector2(foot, foot)
 		if absf(a + b) * 0.5 < RailCut.HALF:
 			low = Vector2(_arch(a), _arch(b))
-		_wall(skin, line, origin, s, way, a, b, low, Vector2(top.call(a), top.call(b)), tint, part)
+		_wall(skin, hits, line, origin, s, way, a, b, low, Vector2(top.call(a), top.call(b)), tint, part)
 
 
 static func _arch(z: float) -> float:
@@ -789,8 +1006,11 @@ static func _arch(z: float) -> float:
 
 
 ## A piece of a wall across the line, from z = a to b. One sees it from where `way` points.
-func _wall(skin: Sheath, line: RailLine, origin: Vector3, s: float, way: float, a: float, b: float, low: Vector2, high: Vector2, tint: Color, part: int) -> void:
+func _wall(skin: Sheath, hits: PackedVector3Array, line: RailLine, origin: Vector3, s: float, way: float, a: float, b: float, low: Vector2, high: Vector2, tint: Color, part: int) -> void:
 	var first: int = skin.v.size()
+	var l := line.at(s, a) - origin
+	var r := line.at(s, b) - origin
+	UnderSkin.solid(hits, l + Vector3.UP * low.x, r + Vector3.UP * low.y, r + Vector3.UP * high.y, l + Vector3.UP * high.x, (line.at(s + way, 0.0) - line.at(s - way, 0.0)) * 0.5)
 	for q: Vector2 in [Vector2(a, low.x), Vector2(b, low.y), Vector2(b, high.y), Vector2(a, high.x)]:
 		_point(skin, line, origin, s, q, tint, part, _bright(line, s), q.y)
 	for q: int in ([0, 1, 2, 0, 2, 3] if (way < 0.0) == (a < b) else [0, 2, 1, 0, 3, 2]):

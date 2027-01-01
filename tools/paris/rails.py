@@ -47,6 +47,7 @@ BEYOND = 200.0               # The path goes on so far behind the last station (
 AWAY = 155.0                 # and a train rolls so far away from it (its middle): out of sight behind the bend, until it comes back on the other track.
 STEEP = .04                 # and the steepest slope on the way there.
 STRAIGHT = 48.0              # Behind the last station the loop begins so far from its middle (m).
+FOUNDATION = .7            # So far below the street the walls of a house begin (ParisFacades.FOUNDATION, m).
 LEVEL = 45.0                # In a station below the ground they are level so far from its middle (m),
 BENDS = 5.0                 # and go over into a slope along so many metres.
 DEPTH = 22.0                # How far one sees into a tunnel (m), if no station begins sooner:
@@ -74,8 +75,10 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          "3bis": tuple(map(plumet.stairs, plumet.HOUSES)),
          # Beside the park's fence. The map has their first steps, which the street survey saw, with a pit before the house that holds the lifts: RailPlots.LIDS takes both away.
          "7bis": ("d;654622.90;6864409.36;59.5;3.90;5.50;Buttes-Chaumont",),
-         # The survey has their wall, as a U in the sidewalk; its top is white in the photos, like those of the four that the list has.
-         "9": ("s;649353.85;6863381.01;143.4;4.30;5.20;Franklin Delano Roosevelt",),
+         # For Franklin D. Roosevelt the survey has their wall, as a U in the sidewalk; its top is white in the photos, like those of the four that the list has. The others lie beyond the city's border, each at the corner of one of
+         # its real entrances, where the register's sidewalk leaves room. One each, because a hall lies at one end of the platforms only, and a second one would lead nowhere: only the two of Billancourt share an end.
+         "9": ("s;649353.85;6863381.01;143.4;4.30;5.20;Franklin Delano Roosevelt", "d;643476.22;6859119.35;24.6;2.70;5.50;Pont de Sèvres", "d;643941.00;6859288.00;25.0;2.70;5.50;Billancourt", "d;643927.84;6859319.18;24.8;2.70;5.50;Billancourt",
+               "d;644428.65;6859515.64;-155.8;2.70;5.50;Marcel Sembat", "d;657734.19;6861921.40;-165.5;2.70;5.50;Robespierre", "d;658430.13;6862107.52;14.8;2.70;5.50;Croix de Chavaux", "d;659035.41;6862597.75;-100.7;2.70;5.50;Mairie de Montreuil"),
          # Read off the IGN's photo of today, 43 pixels to a metre: the survey ends at the city's border. The northern ones of Charenton-Écoles stand 1.9 m further down than in truth, and the southern ones of Maisons-Alfort 1.8 m
          # further from the edge of the map, because no stairs may lie in two chunks.
          "8": ("d;656451.22;6858609.33;137.7;3.10;5.50;Liberté", "d;656300.21;6858757.72;-43.6;2.80;5.50;Liberté", "d;656865.94;6858198.80;-45.0;2.80;5.50;Charenton-Écoles", "d;656946.20;6858092.90;-48.5;2.60;5.50;Charenton-Écoles",
@@ -98,7 +101,10 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          # The others are in the sidewalks beside the entrances of today, where the register's sidewalk leaves room for them.
          "1": ("d;658900.09;6860617.96;130.5;3.20;5.50;Château de Vincennes", "d;658011.35;6860752.47;-8.2;2.70;5.50;Bérault", "d;658015.00;6860774.00;-7.9;2.70;5.50;Bérault",
                "d;657428.62;6860836.46;172.0;2.70;5.50;Saint-Mandé", "d;657458.00;6860854.00;171.7;2.70;5.50;Saint-Mandé", "d;646584.66;6864839.35;153.7;2.70;5.50;Les Sablons",
-               "d;646553.56;6864816.13;-26.4;2.70;5.50;Les Sablons", "d;645744.57;6865272.19;153.6;2.70;5.50;Pont de Neuilly", "d;645715.25;6865217.34;153.7;2.70;5.50;Pont de Neuilly")}
+               "d;646553.56;6864816.13;-26.4;2.70;5.50;Les Sablons", "d;645744.57;6865272.19;153.6;2.70;5.50;Pont de Neuilly", "d;645715.25;6865217.34;153.7;2.70;5.50;Pont de Neuilly"),
+         "10": ("d;649186.59;6861006.49;-44.9;2.67;5.30;Ségur", "d;649169.34;6860997.70;-44.8;2.68;5.20;Ségur", "d;650180.21;6861189.38;38.0;2.70;5.50;Vaneau", "d;650163.86;6861153.52;-141.7;2.70;5.50;Vaneau",
+                "d;643411.50;6860375.50;127.0;3.40;5.50;Boulogne - Pont de Saint-Cloud", "d;643385.72;6860338.10;82.8;2.70;5.50;Boulogne - Pont de Saint-Cloud",
+                "d;644141.30;6860475.00;-70.0;2.70;5.50;Boulogne - Jean Jaurès", "d;644119.94;6860496.78;109.8;2.70;5.50;Boulogne - Jean Jaurès")}
 HIGHEST = 1.2                       # The stone around such stairs follows the highest ground beside it, but no further up than that (m): Lamarck-Caulaincourt lies at the foot of a terrace.
 RIMS = (-8.1, -6, -5, 5, 6, 8.1)    # Beside a trench the game wants to know how high the street lies: so far to the left of the line (m).
 
@@ -150,8 +156,8 @@ LINES = {
     "3": Way("METRO 3", "Pont de Levallois", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=40),
     # Cut off from line 3 in 1971, with trains of three cars. Its first and last trains wait for a while behind each end.
     "3bis": Way("METRO 3bis", "Porte des Lilas", (), long=45.82, fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=4),
-    # From gate to gate: Boulogne and Montreuil lie beyond the map. Both have four tracks, so trains did turn there. The long stations and those in two halves (République, Rue Montmartre...) are ordinary ones here.
-    "9": Way("METRO 9", "Porte de Montreuil", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=48),
+    # From end to end, through Boulogne and Montreuil. The long stations and those in two halves (République, Rue Montmartre...) are ordinary ones here, as is Pont de Sèvres with its three tracks.
+    "9": Way("METRO 9", "Mairie de Montreuil", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=60),
     # Of the Nord-Sud company, a rival with stations of its own look. Its ends lie on the map.
     # Its trains go around the ring behind Botzaris in one direction only, and have four cars.
     "7bis": Way("METRO 7bis", "Louis Blanc", (), long=60.61, fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=8, bound="Pré Saint-Gervais"),
@@ -171,12 +177,16 @@ LINES = {
     "4": Way("METRO 4", "Porte de Clignancourt", (), long=90.19, stay=20.0, train="mp59", slots=36),
     # The oldest one, with the same trains. It comes up at the Bastille, over the canal (scripts/rail/rail_bastille.gd).
     "1": Way("METRO 1", "Château de Vincennes", (), long=90.19, stay=20.0, train="mp59", slots=44, ours={"Bastille": (1688.91, 289.98, 0.0, 7.9, 60.0, 46.05)}, open_from=(((1707.15, 295.96), (1638.03, 258.55)),), covered={-1: 4.6, 1: 6.3}),
+    # The MA 51, three bodies on four bogies and two of these in a train. Behind Mirabeau each direction has a tunnel of its own, as far as Boulogne.
+    "10": Way("METRO 10", "Gare d'Austerlitz", (), long=73.58, fast=18.5, pull=1.0, brake=1.0, stay=20.0, train="ma51", slots=28),
 }
 for name, way in LINES.items():
     way.half = PLATFORM + stations.LONGER.get(name, 0.0)
 # As the signs had it in 1984, where the open data writes something else.
 NAMES = {"Malakoff - Rue Étienne Dolet": "Malakoff-Rue Étienne Dolet", "Malakoff - Plateau de Vanves": "Malakoff-Plateau de Vanves", "Champs-Élysées – Clemenceau": "Champs-Élysées-Clemenceau", "Basilique de Saint-Denis": "Saint-Denis-Basilique",
          "Louvre-Rivoli": "Louvre", "Saint-Mandé": "Saint-Mandé-Tourelle",
+         # Until April 1985, like the railway station before it.
+         "Gare d'Austerlitz": "Gare d'Orléans-Austerlitz", "Boulogne - Pont de Saint-Cloud": "Boulogne-Pont de Saint-Cloud", "Boulogne - Jean Jaurès": "Boulogne-Jean Jaurès", "Javel - André Citroën": "Javel-André Citroën", "Chardon Lagache": "Chardon-Lagache",
          "Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
          "Pereire-Levallois": "Pereire", "Quatre Septembre": "Quatre-Septembre", "Réaumur Sébastopol": "Réaumur-Sébastopol", "Rue Saint-Maur": "Saint-Maur",
          "Michel Ange-Auteuil": "Michel-Ange-Auteuil", "Michel Ange-Molitor": "Michel-Ange-Molitor", "Chaussée d'Antin - La Fayette": "Chaussée d'Antin", "Grands Boulevards": "Rue Montmartre", "Rue des Boulets": "Boulets-Montreuil",
@@ -328,11 +338,21 @@ def path_of(way, ground):
 
 def from_network(name, way, net, ground):
     """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py. The ring that it may end in follows the piece that leads there.
-    Of a line that parts it is the way to the first of its two ends (network.FORKS), and the way to the other one comes last: what path_of returns, from TAIL before the fork on, or None."""
+    Of a line that parts it is the way to the first of its two ends (network.FORKS), and the way to the other one comes last: what path_of returns, from TAIL before the fork on, or None.
+    The same goes for a line whose directions have tunnels of their own for a while (network.EYES): what comes last is the way back from TAIL before the fork to TAIL behind the place where both are one again."""
     import network
     those = [p for p in net.pieces if p.line == name]
     p, fork, limb = those[0], None, None
-    if name in network.FORKS:
+    if name in network.EYES:
+        p, main, limb, far = those
+        fork = p.s[-1]
+        joint = fork + main.s[-1]
+        back, on = p.s > fork - TAIL, far.s[1:] < TAIL + 1
+        mine = [(t, t.s + begin) for t in net.stations for piece, begin in ((p, 0), (main, fork), (far, joint)) if t.piece is piece]
+        start = p.s[back][0]
+        limb = type(p)(name, np.concatenate([p.at[back], limb.at[1:], far.at[1:][on]]), np.concatenate([p.s[back], fork + limb.s[1:], fork + limb.s[-1] + far.s[1:][on]]) - start, limb.loops), [(t, t.s + fork - start) for t in net.stations if t.piece is limb]
+        p = type(p)(name, np.concatenate([p.at, main.at[1:], far.at[1:]]), np.concatenate([p.s, fork + main.s[1:], joint + far.s[1:]]), (True, True))
+    elif name in network.FORKS:
         p, main, limb = those
         fork = p.s[-1]
         back = p.s > fork - TAIL
@@ -678,6 +698,58 @@ def piers(c, s, stops, OUT, ground):
     return np.ravel(out)
 
 
+def hanging(x, s, open_air, stops, mouths, half, OUT):
+    """The walls of houses that reach down into the tunnel. A house on a slope has one floor on the ground for all of it, so that on its upper side the walls go on below the street: at Passy a corner of one hung from the ceiling
+    beside the tracks. Only the eye meets them: what is solid ends below the street (ParisFacades.solid). For each: the two numbers of its chunk, its own number there, and the height below which nothing of it may be."""
+    step = np.hypot(*np.diff(x[:, [0, 2]], axis=0).T)
+    u = np.arange(s[0], s[-1], 1.0)
+    i = np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(step) - 1)
+    below = np.abs(step[i] / np.diff(s)[i] - 1) < .2             # no track leads from the end of a line to its limb
+    for a, b in open_air:
+        below &= ~((u > a) & (u < b))
+    wide = np.zeros(len(u), bool)                               # as wide as a station
+    for at, _, is_open in stops:
+        wide |= (np.abs(u - at) < half) & (is_open != 1)
+    for at, way, deep, *_ in np.reshape(mouths, (-1, 5)):
+        inside = ((u - at) * way > .5) & ((u - at) * way < deep)
+        below |= inside
+        wide |= inside & any(is_open == 1 and abs(at - q) < half + 6 for q, _, is_open in stops)
+    u, wide = u[below], wide[below]
+    line = np.column_stack([np.interp(u, s, x[:, k]) for k in range(3)])
+    tree = cKDTree(line[:, [0, 2]])
+    out = []
+    for i, j in sorted({(int(a), int(b)) for w in (-8, 8) for v in (-8, 8) for a, b in np.unique(np.floor((line[:, [0, 2]] + (w, v)) / 200), axis=0)}):
+        path = os.path.join(OUT, "chunk_%d_%d.bin" % (i, j))
+        if not os.path.exists(path):
+            continue
+        d = packed.read(path)
+        walls, homes = np.reshape(d["walls"], (-1, 8)), np.reshape(d["homes"], (-1, 12))
+        if not len(walls):
+            continue
+        a, b = walls[:, :3] + (i * 200, 0, j * 200), walls[:, 3:6] + (i * 200, 0, j * 200)
+        ground = np.minimum(a[:, 1], b[:, 1])
+        foot = np.minimum(ground, homes[walls[:, 7].astype(int), 0]) - FOUNDATION
+        long = np.hypot(*(b - a)[:, [0, 2]].T)
+        count = np.ceil(long / .5).astype(int) + 1
+        which = np.repeat(np.arange(len(walls)), count)
+        share = np.concatenate([np.linspace(0, 1, n) for n in count])[:, None]
+        places = (a[which] + (b - a)[which] * share)[:, [0, 2]]
+        street = (a[which] + (b - a)[which] * share)[:, 1]
+        high = np.full(len(walls), -1e6)
+        for n, near in enumerate(tree.query_ball_point(places, stations.VAULT[0])):
+            if near:
+                away = np.hypot(*(line[near][:, [0, 2]] - places[n]).T)
+                k = int(away.argmin())
+                w, spring, rise = stations.VAULT if wide[near[k]] else stations.TUNNEL
+                if away[k] < w:
+                    top = line[near[k], 1] + spring + rise * math.sqrt(1 - (away[k] / w) ** 2)
+                    if foot[which[n]] < top < street[n]:
+                        high[which[n]] = max(high[which[n]], top)
+        for n in np.flatnonzero(high > -1e6):
+            out.append((i, j, n, min(high[n] + .2, ground[n])))          # never above the street at its lower end: there one would look in below it
+    return out
+
+
 def rims(c, s, trench, ground):
     """How high the street lies beside the trenches: for each the place it begins at and how many rows it has, then a row for every metre with the height in the game at each of RIMS."""
     left = np.column_stack([-np.gradient(c[:, 1], s), np.gradient(c[:, 0], s)])
@@ -883,6 +955,35 @@ def by_turns(way, c, s, stops, fork, limb):
     return out, start
 
 
+def each_its_own(way, c, s, stops, fork, limb, joint, only):
+    """The timetables of a line whose directions have tunnels of their own from the `fork` to the `joint` (x and y of it in Lambert 93): there, and back along its limb (what laid returns for it). Also where the limb begins on the way
+    back, where the joint lies on the line itself and on the limb, and how many of the stops of the line come before those of the limb. The way back has its places as one would count them on that way from the first station."""
+    d, u, _, more, *_ = limb
+    near = lambda q, c, s: float(s[np.argmin(np.hypot(*(c[:, :2] - q).T))])
+    start = fork - near([np.interp(fork, s, c[:, k]) for k in (0, 1)], d, u)
+    here, there = near(joint, c, s), near(joint, d, u)
+    shift = here - (start + there)
+    trunk, before, after = sum(q[0] < fork for q in stops), s < start - .01, s - shift > start + u[-1] + .01
+    path, at = np.vstack([c[before], d, c[after]]), np.concatenate([s[before], u + start, s[after] - shift])
+    count, n = len(stops), len(more)
+    there_ = [i for i, q in enumerate(stops) if only.get(q[1], 0) == 0]
+    back = [i for i, q in enumerate(stops) if only.get(q[1], 1) == 1 and (q[0] < fork or q[0] > here)]
+    number = lambda i: i if i < trunk else i + n                    # in the order of the game: those before the fork, those of the limb, and then all others
+    first = timetable(way, c, s, [stops[i] for i in there_])
+    halts = sorted([(stops[i][0] - (shift if i >= trunk else 0), number(i)) for i in back] + [(q[0] + start, trunk + k) for k, q in enumerate(more)])
+    second = turned(timetable(way, path[::-1], at[-1] - at[::-1], [(at[-1] - p,) for p, _ in halts[::-1]]), at[-1])
+    out = []
+    for (where, speed, ticks), numbers, step in ((first, [number(i) for i in there_], 1), (second, [i for _, i in halts], -1)):
+        all_ = np.full((count + n, 2), -1e6)
+        all_[numbers] = ticks
+        for i in range(1, len(all_)):
+            i = i if step == 1 else len(all_) - 1 - i
+            if all_[i, 0] < 0:
+                all_[i] = all_[i - step, 1]
+        out.append((where, speed, all_))
+    return out, start, here, there, trunk
+
+
 def make(OUT, write, log=print):
     ground = Ground(OUT)
     everything = {"lines": " ".join(LINES)}
@@ -898,13 +999,17 @@ def make(OUT, write, log=print):
                 net = network.solved(OUT, {key: value[1] if isinstance(value, tuple) else value for key, value in everything["6"].items()})
             (c, s, open_air, stops, mouths, dug, trench), fork, only, limb = from_network(name, way, net, ground)
         sources.look_at(None)
+        trunk = len(stops)                                      # the stops of a limb come behind so many of the line itself
         if limb:
-            rides, start = by_turns(way, c, s, stops, fork, limb)
-            end, base = s[-1], s[-1] + GAP
+            if name in network.EYES:
+                rides, start, *joint, trunk = each_its_own(way, c, s, stops, fork, limb, net.xy[[p for p in net.pieces if p.line == name][1].at[-1]], only)
+            else:
+                rides, start = by_turns(way, c, s, stops, fork, limb)
+            base = s[-1] + GAP
             c, s = np.vstack([c, limb[0]]), np.append(s, limb[1] + base)
             # Of each of these, which numbers say how far along something lies.
-            open_air, stops, mouths, dug, trench = ([*a, *(tuple(v + base if k in places else v for k, v in enumerate(q)) for q in b)]
-                                                    for a, b, places in zip((open_air, stops, mouths, dug, trench), limb[2:], ((0, 1), (0,), (0, 4), (0, 1), (0, 1))))
+            open_air, stops, mouths, dug, trench = ([*a[:k_], *(tuple(v + base if k in places else v for k, v in enumerate(q)) for q in b), *a[k_:]]
+                                                    for a, b, places, k_ in zip((open_air, stops, mouths, dug, trench), limb[2:], ((0, 1), (0,), (0, 4), (0, 1), (0, 1)), (len(open_air), trunk, len(mouths), len(dug), len(trench))))
         elif fork:
             rides = around(way, c, s, stops, fork, only)
             rides = rides[0], turned(rides[1], s[-1])
@@ -922,9 +1027,14 @@ def make(OUT, write, log=print):
             "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
             "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots, way.half]), "train": way.train, "bound": NAMES.get(way.bound, way.bound), "other": NAMES.get(way.other, way.other), "origin": NAMES.get(way.origin, way.origin),
             **anew(way, c, s, open_air, OUT, log), "piers": ("float", piers(c, s, stops, OUT, ground) if way.piers else []),
+            "hanging": ("float", np.ravel(hanging(x, s, open_air, stops, mouths, way.half, OUT))),
             **{key + what: (kind, part) for key, ride in zip(("there", "back", "there_2", "back_2"), rides) for what, kind, part in zip(("", "_speed", "_stops"), ("float", "float", "vector2"), ride)}}
         everything[name].update(new.get(name, {}))
-        if limb:
+        if limb and name in network.EYES:
+            here, there = joint
+            everything[name]["limb"] = ("float", (fork, base, base - start, 0.0, here, base + there))
+            log("    each direction has a tunnel of its own from %.0f to %.0f: %.0f m there, %.0f m back" % (fork, here, here - fork, start + there - fork))
+        elif limb:
             # Both ways take the same time, or their trains would meet on the piece that they share: whoever has less far to go waits longer.
             wait = turn + STEP * (sum(len(q[0]) for q in rides[:2]) - sum(len(q[0]) for q in rides[2:]))
             if wait < 0:

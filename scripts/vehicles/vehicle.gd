@@ -102,6 +102,9 @@ var changing := false:          ## The same, as long as a BoardingAct draws whoe
 var driver_look := 0            ## Who drives it in the traffic (see Wardrobe).
 var animate_wheels := true      ## Off for traffic too far away for it to show.
 var flight: Flight = null       ## Only while the car flies (see fly).
+var below := false              ## The player drives it in a tunnel of the métro.
+var stored := false             ## It was left in one that isn't there now (RailTunnel),
+var tunnel_at := -1.0           ## and this is its place along the line (m). -1 if it stands in none.
 
 # For the sounds (see CarSounds).
 var drivetrain: Drivetrain = null       ## Only while the player drives: its shifts are felt.
@@ -230,6 +233,7 @@ func reset_inputs(parked := false) -> void:
 	brake_input = 0.0
 	steer_input = 0.0
 	handbrake = parked
+	below = false
 	braking = false
 	reversing = false
 	drivetrain = null
@@ -532,19 +536,19 @@ func _move_lamps(delta: float) -> void:
 		_left_time = LINGER
 	else:
 		_left_time += delta
-	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04))
+	var wanted := lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and (below or Look.night_now() > (LAMPS_UP if rise < 0.5 else LAMPS_UP - 0.04)))
 	var to := 1.0 if wanted and _left_time < LINGER and (rise > 0.0 or _left_time == 0.0) else 0.0
 	rise = to if delta == 0.0 else move_toward(rise, to, delta / RISE_TIME)
 
 
 ## Whether the lamps of a car that somebody drives shine.
 func lamps_lit() -> bool:
-	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and Look.night_now() > DARK)
+	return lamp_switch == Lamps.ON or (lamp_switch == Lamps.AUTO and (below or Look.night_now() > DARK))
 
 
 ## Turns the switch to its next position. The first turn always changes what one sees: off at night, on by day. Then come the other one, and the lamps that see to themselves.
 func turn_lamp_switch() -> void:
-	var first := Lamps.OFF if Look.night_now() > DARK else Lamps.ON
+	var first := Lamps.OFF if below or Look.night_now() > DARK else Lamps.ON
 	if lamp_switch == Lamps.AUTO:
 		lamp_switch = first
 	elif lamp_switch == first:
@@ -577,7 +581,7 @@ func refresh_lights() -> void:
 	var is_braking := active and (braking or (handbrake and absf(forward_speed) > 1.0))
 	var lit := 1.0 if is_braking else (0.5 if active else 0.0)
 	if active:
-		lit += SWITCHED * lamp_switch
+		lit += SWITCHED * (Lamps.ON if below and lamp_switch == Lamps.AUTO else lamp_switch)      # the shader knows only how dark it is in the street
 	if hired:
 		lit += HIRED
 	if on_call:

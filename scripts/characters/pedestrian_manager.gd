@@ -572,7 +572,7 @@ func on_crosswalk(at: Vector2i, arm: Vector2i, heading: Vector2i, lane_offset: f
 func _look_at_car() -> void:
 	_car_comes = false
 	var v := player_vehicle
-	if v == null or v.flight != null:
+	if v == null or v.flight != null or v.below:
 		return
 	var vel := v.linear_velocity
 	vel.y = 0.0
