@@ -12,6 +12,9 @@
 - **Two cars stand in each other in Rue des Écoles** (108, 449), in one run of three (found on 2026-12-31, before and after the white lines were straightened): one comes along the street, the other one out of the side street, and both go on into the same lane, which has room for one car before the next light.
   The game knows that these two ways cross, and nobody drives past a red light there. `tests/flow.gd --at=106,107` shows it.
 
+- **Traffic jams around the Avenue Watteau in Nogent** (junctions at (9201, 2433), (9428, 2179) and (9486, 2411), with lanes of 1.6 to 7 m between them) and at the Place du Pont de Billancourt (-7170, 3190) (measured on 2027-01-01). From (9300, 2200) 3.8% of the cars waited for more than 30 s before the white lines were straightened
+  (six runs) and 6.2% after (seven runs); at Billancourt it was 7.2 and 6.6%. Chance alone makes such a difference in about one case of three. Nothing was found in the lanes, the lights or the right of way there. Start with `tests/flow.gd --where --at=9300,2200`, eight runs or more.
+
 - **A hole beside a lane of the Avenue du Tremblay** (8721, 3235), 3 m deep: the gap between the two decks of the road below. The lane was moved away from it (`MOVED` in `clear_lanes.py`), but one can drive into it. A deck or a parapet belongs there.
 
 - **One of the two cars of the drive at dawn did not stand as it should** (seen once on 2026-12-31, and not again in 43 runs of the group `rendezvous`, nor in 800 rounds of letting the cars go at seven and fetching them again, nor in twenty minutes of traffic beside them). The cause is not known.

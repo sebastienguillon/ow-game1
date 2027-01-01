@@ -2751,9 +2751,10 @@ Besides, each street was measured from one junction to the next, so the lines be
 | Lanes that go straight on behind a junction miss the next one by (half of them less than) | 31 cm | 6 cm |
 | by more than 50 cm | 42.2% | 21.5% |
 
-The traffic is what it was: from 16 places, two runs of 150 s each, cars drove at 5.59 m/s on average before and at 5.48 now, and 2.6% waited for more than 30 s before and 2.4% now. That is within what runs differ by themselves.
-A first version was slower (5.27 m/s, 3.2%), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
-205 that touch did not know of each other. The test `_check_ways_apart` watches that now.
+The traffic is what it was. On the map with the new suburbs, three runs of 150 s from each of ten places, 2.4% of the cars waited for more than 30 s before and 2.5% now. At the Étoile cars stand on its junctions for 42 s instead of 60 to 180. One place got slower on average, the junctions around
+Avenue Watteau in Nogent (3.8% before, 6.2% now), but runs there differ by more than that, and it jams on both maps: see [FIXES.md](FIXES.md).
+A first version was slower on average (5.27 m/s instead of 5.59 from 16 places), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
+205 that touch did not know of each other. The new suburbs came with 709 more such pairs, most of them at the seven large roundabouts. They are right now, and the test `_check_ways_apart` watches it.
 
 What is left are mostly bends that are no even ones, and streets with a lane that leads over an island: there all lanes swing around it as before. Most of these islands belong to the bus lanes of today and should not be in the Paris of 1984 at all.
 The test `_check_straight_lines` looks at 16 of the worst places: with the map of the day before it fails at all of them.

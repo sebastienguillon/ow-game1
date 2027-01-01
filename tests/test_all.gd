@@ -1684,13 +1684,14 @@ func _check_flight(game: Node) -> void:
 	v.flight.lever = 0.0
 	await frames(120)
 	before = heading_of(v)
-	at = v.global_position
+	# It turns around its centre of mass, which lies up to half a metre ahead of its middle (the CX).
+	at = v.to_global(v.center_of_mass)
 	Input.action_press("steer_right")
 	await frames(60)
 	leans = rad_to_deg(asin(v.global_basis.x.y))
 	Input.action_release("steer_right")
 	turned = rad_to_deg(angle_difference(heading_of(v), before))
-	check(turned > 25.0 and turned < 60.0 and absf(leans) < 2.0 and v.global_position.distance_to(at) < 0.3, "hovering, it turns on the spot (%.0f degrees)" % turned)
+	check(turned > 25.0 and turned < 60.0 and absf(leans) < 2.0 and v.to_global(v.center_of_mass).distance_to(at) < 0.3, "hovering, it turns on the spot (%.0f degrees)" % turned)
 	var nearest := INF
 	for kmh: float in [100.0, Flight.FASTEST]:
 		v.flight.lever = Flight.NOTCHES.find(kmh)
