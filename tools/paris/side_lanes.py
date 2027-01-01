@@ -563,6 +563,30 @@ def reopen(net, height, old, around, before, log=print):
     log("  %d turns from or to a lane that should not take them, as the only way" % count)
 
 
+def villette(net, height, log=print):
+    """Southbound at the Porte de la Villette. The right lane can go straight as well as turn onto the slip road.
+    Three junctions later it feeds the service road, whose second lane used to be reached only by a U-turn across the median.
+    Identify the two missing connections by the ends of the lanes, since a bake renumbers them."""
+    ends, starts = (np.array([q[i] for q in net.lanes])[:, [0, 2]] for i in (-1, 0))
+    here, more = Junctions(net), []
+    for before, after, kind in [((3052.6, -5094.8), (3061.3, -5080.7), STRAIGHT),
+                                ((3101.3, -5006.3), (3078.9, -4973.7), RIGHT)]:
+        d, e = np.hypot(*(ends - before).T), np.hypot(*(starts - after).T)
+        a, b = d.argmin(), e.argmin()
+        if max(d[a], e[b]) > 1.5 or net.arm[net.end[a]] != net.arm[net.start[b]]:
+            log("  Porte de la Villette: NO MATCH for the way from %s to %s" % (before, after))
+        elif b not in net.b:
+            q = lead(net, here, height, a, b)
+            if q is None:
+                log("  Porte de la Villette: NO CLEAR WAY from %s to %s" % (before, after))
+            else:
+                more.append((a, b, kind, q))
+    if more:
+        replace(net, set(), more)
+        log("  %d ways into the southbound lanes at the Porte de la Villette" % len(more))
+    return len(more)
+
+
 def painted(out):
     """The dashes of the whole map."""
     chunks = [os.path.join(out, f) for f in sorted(os.listdir(out)) if f.startswith("chunk_")]
@@ -614,7 +638,11 @@ def make(out, write, log=print, lost=()):
             good |= ~whole
         lost = [w for w, ok in zip(lost, good) if ok]
     if not lost:
+        net = circles.Network(r)
+        if villette(net, height, log):
+            write("roads.bin", net.packed())
         return
+    villette(net, height, log)
     there, back = reached(net, old, round_)
     log("  %d lanes that had traffic before are cut off; nobody turns into %d of the new ones, and cars only appear there" % ((before & ~(there & back)[:old]).sum(), (~there[old:]).sum()))
     driven = shapely.STRtree(shapely.linestrings([q[i:i + 2, [0, 2]] for q in net.lanes[old:] + [net.turns[t] for t in range(len(net.turns)) if net.a[t] >= old or net.b[t] >= old] for i in range(len(q) - 1)]))

@@ -3970,7 +3970,8 @@ func _check_woods(game: Node) -> void:
 ## Monuments and churches between the older pieces of the city, and the open pit of the Halles.
 func _check_monuments(game: Node) -> void:
 	await _check_landmark_fronts(game, [Vector4(420.0, -650.0, 443.1, -650.0), Vector4(538.9, -1698.1, 529.3, -1699.8), Vector4(-329.6, -1592.4, -327.1, -1598.9),
-			Vector4(-1808.8, 1487.4, -1819.4, 1487.7), Vector4(-2870.0, 560.0, -2888.4, 551.8), Vector4(-3570.2, -1167.2, -3569.6, -1159.6), Vector4(1.7, -92.9, -12.0, -96.7),
+			Vector4(-1816.0, 1487.6, -1819.4, 1487.7), # Gare Montparnasse, from the station side of the telephone booths
+			Vector4(-2870.0, 560.0, -2888.4, 551.8), Vector4(-3570.2, -1167.2, -3569.6, -1159.6), Vector4(1.7, -92.9, -12.0, -96.7),
 			Vector4(700.9, 1355.9, 695.7, 1359.9), Vector4(-2074.6, -1803.6, -2081.5, -1801.7), Vector4(-1981.6, -2417.8, -1969.6, -2428.6), Vector4(-1057.6, -2544.7, -1055.2, -2545.5),
 			Vector4(623.0, -149.8, 627.6, -144.0)])
 	# The floor of the pit lies below the Seine, whose water is a plane under the whole city.
@@ -4942,11 +4943,13 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		Vector3(-1221, 49, 3890), Vector3(-1135, 6, -742), Vector3(-860, 31, -4302), Vector3(-406, 43, 4472), Vector3(-174, 35, 4262), Vector3(-109, 16, -5207), Vector3(-99, 17, 3525),
 		Vector3(-89, 16, -5218), Vector3(-60, 16, -5208), Vector3(-20, 5, -230), Vector3(242, 12, 1950), Vector3(392, 17, 4253), Vector3(440, 8, -401), Vector3(452, 28, 4687),
 		Vector3(465, 28, 4687), Vector3(473, 28, 4679), Vector3(481, 29, 4679), Vector3(500, 14, -5184), Vector3(537, 13, 4107), Vector3(628, 7, -601), Vector3(666, 7, -659),
-		Vector3(746, 23, 4345), Vector3(933, 32, 4297), Vector3(1939, 17, -5173), Vector3(2717, 34, -1793), Vector3(2757, 7, 2482), Vector3(2811, 8, 3358), Vector3(3789, 4, 3897),
+		Vector3(746, 23, 4345), Vector3(933, 32, 4297), Vector3(1939, 17, -5173), Vector3(2507, 7, 2190), Vector3(2717, 34, -1793), Vector3(2757, 7, 2482), Vector3(2811, 8, 3358), Vector3(3789, 4, 3897),
 		Vector3(3813, 4, 3909), Vector3(3896, 4, 3951), Vector3(3901, 10, 3971), Vector3(3924, 11, 3666), Vector3(3926, 5, 3684), Vector3(4041, 12, 3752), Vector3(4107, 61, -2782),
 		Vector3(4116, 63, -2748), Vector3(4198, 18, 3562), Vector3(4566, 6, 4485), Vector3(4622, 4, 4487), Vector3(4624, 4, 4460), Vector3(4813, 6, 4050), Vector3(4826, 56, -1162),
 		Vector3(4857, 57, -1217), Vector3(4883, 53, -1093), Vector3(4920, 59, -1306), Vector3(4939, 50, -1040), Vector3(4993, 46, -1110), Vector3(4994, 47, -1022),
 		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(7989, 35, 4138), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210), Vector3(8720, 27, 3235),
+		# The two ways into the southbound lanes at the Porte de la Villette (side_lanes.py).
+		Vector3(3057, 17, -5088), Vector3(3090, 17, -4990),
 		# Streets below the boulevard around La Défense and at Joinville, both ends of each (THROUGH in outer_bridges.py): dark arches with a slope before them until 2027-01-01.
 		Vector3(-8110, 38, -3857), Vector3(-8098, 38, -3864), Vector3(-8102, 38, -3813), Vector3(-8090, 38, -3819), Vector3(-7872, 28, -3676),
 		Vector3(-7888, 28, -3694), Vector3(-7737, 20, -3698), Vector3(-7745, 20, -3679), Vector3(-7748, 20, -3659), Vector3(-7458, 5, -3727), Vector3(-7446, 4, -3712), Vector3(-7357, 2, -3709),
@@ -5763,15 +5766,16 @@ func _check_paris_lights(map: ParisMap) -> void:
 	for l in r.lanes:
 		lanes_in[r.lane_to[l]] = true
 	var arms := {}
-	for a: int in lanes_in:
+	for a in r.arm_node.size():
 		if not arms.has(r.arm_node[a]):
 			arms[r.arm_node[a]] = PackedInt32Array()
 		arms[r.arm_node[a]].append(a)
 	for i in range(0, map.signals.size(), ParisSignals.CELL):
 		var at := Vector3(map.signals[i], 0.0, map.signals[i + 2])
 		var n := int(map.signals[i + 4])
-		if Vector2(at.x - r.node[n].x, at.z - r.node[n].z).length() > 55.0:
-			astray += 1
+		# street_things.py puts a light 2.4 m back and less than 4 m to the side of a crossing.
+		# At (2712, 3210) this is 60 m from the centre of the junction.
+		var crossing := INF
 		var nearest := INF
 		var phase := -1
 		for a: int in arms.get(n, PackedInt32Array()):      # its own street is the one along which it looks
@@ -5779,9 +5783,12 @@ func _check_paris_lights(map: ParisMap) -> void:
 			var turned := 50.0 * (1.0 - sin(atan2(-across.z, across.x) - map.signals[i + 3]))
 			for end: Vector3 in [r.arm_a[a], r.arm_b[a]]:
 				var d := Vector2(at.x - end.x, at.z - end.z).length() + turned
-				if d < nearest:
+				crossing = minf(crossing, d)
+				if a in lanes_in and d < nearest:
 					nearest = d
 					phase = r.arm_phase[a]
+		if crossing > 5.0:
+			astray += 1
 		if phase >= 0 and phase != r.signals[i / ParisSignals.CELL]:        # at the edge of the map a few junctions have lights but no traffic
 			lying.append("(%.0f, %.0f)" % [at.x, at.z])
 	check(map.signals.size() > 1000 and astray == 0, "%d lights stand at their junctions" % (map.signals.size() / ParisSignals.CELL))
