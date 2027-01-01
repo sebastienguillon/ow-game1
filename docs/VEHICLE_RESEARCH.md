@@ -119,7 +119,10 @@ Lessons that cost most time:
    & $godot --audio-driver Dummy --path . -s res://tests/car_pictures.gd -- --out=C:/some/folder --car=samba --models=C:/folder/with/the/glb --views=front,rear,side,nose,quarter-navy,lampq,rear-night-brake,quarter-mid
    ```
 
-4. **Look at crops of photo and model side by side**, in the same view, and list the differences. Numbers and overlays hide what is wrong in lamps, seals, grille bars and wheel covers. Repeat until only trifles are left. Fifteen rounds are normal.
+   With `--models` the version from 16 m on (`mid`) can be that of an earlier build, because the game keeps those in a file (`user://car_mid_cache_v1.bin`) under the model's name. Judge it once the model is installed.
+
+4. **Two cars with the same body** share its script (`xj12.py` takes it from `xj6.py`). Solve the photos of the second one with the points of the first: if they fit, both bodies are right.
+5. **Look at crops of photo and model side by side**, in the same view, and list the differences. Numbers and overlays hide what is wrong in lamps, seals, grille bars and wheel covers. Repeat until only trifles are left. Fifteen rounds are normal.
 
 ### Faults that were found before
 
@@ -151,8 +154,11 @@ Each of these has happened, most of them more than once. Check every line by loo
 - **Folds:** count the crossings of the bare skin. A bend (`warp`) that starts too abruptly makes stations run backwards. Nobody sees that close by, but from 16 m on the simplifier tears a black crack there (the Ami 8's bonnet: 245 crossings, 14 with a bend that starts 12 cm earlier).
 - **Grille:** number of bars, dark between them from the quarter too, the emblem's place and size. Bright bars are `RIM`: `CHROME` turns black there.
 - **Bumpers:** height, thickness, how far they reach around the corners; rubber only where it is on the car; the number plate where it was on a French car.
+- **A bumper that is more than one surface:** the Panda's upper half stands 3 cm proud of the lower one, which looks like a single face from straight ahead. Follow each of its edges in a photo from the side or from high up as well.
 - **Joints:** doors, bonnet, boot and filler cap, on both sides. None floats, sinks or looks dashed. Look at the edge of the roof from above and behind, on both sides: a line drawn higher than that edge lands on the roof.
 - **Wheels:** the shape of the openings, the size of the cap, the depth in the arch, closed on the inner side, no more than 2,800 triangles.
+  Count holes, slots and bars yourself, in two photos, whatever the record says. In the records of the seven cars of 2027-01-02 five such numbers were wrong: the Lancia's wheel has 20 holes and not 16, the Jaguar's 40 and not 60, the grille of the Range Rover 16 openings and not 13,
+  that of the Panda 19 slots and not 16. Correct the record then.
   The tire and the disc behind it must overlap, or have the same number of corners: where the two only met at the same radius, twelve cars had a ring one could look through from the inner side (until 2027-01-01).
 - **Badges:** the real ones of this trim, at the measured place, not mirrored on the left side, readable on pale paint, not across a joint, and whole: under a lip the tops of the letters sink in.
 - **What gets forgotten:** wipers (how many, which way they rest: ours drive on the right), jets, mirrors, filler cap, exhaust (open and dark inside), tow hooks, reversing and plate lamps, reflectors, side repeaters, gutters, vents, mud flaps, headrests or none, the underside.

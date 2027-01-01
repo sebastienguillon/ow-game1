@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "escort", "gs", "peugeot504", "coupe", "sol
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770", "mustang_marginal"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770", "mustang_marginal", "panda", "delta", "rangerover", "a310", "xj6", "xj12", "a112"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -94,6 +94,13 @@ const DISPLAY_NAMES := {
 	"renault25": "Renault 25 V6 Injection",
 	"espace": "Renault Espace 2000 TSE",
 	"mustang_marginal": "Ford Mustang 289 (Le Marginal)",
+	"panda": "Fiat Panda 45",
+	"delta": "Lancia Delta 1300 LX",
+	"rangerover": "Range Rover",
+	"a310": "Alpine A310 V6",
+	"xj6": "Jaguar XJ6 4.2",
+	"xj12": "Jaguar XJ12 Sovereign H.E.",
+	"a112": "Autobianchi A112 Junior",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
 const DETAIL_RANGE := 68.0      ## Distance up to which cars keep high-detail body, wheels, and transparent glass (m).
@@ -102,7 +109,7 @@ const RAISED_ENDS := 0.16       ## How far it rises from the axles to the nose a
 const STATIC_SAG := 0.09        ## Suspension compression at rest (m), unless the preset has its own "sag".
 
 ## How a car drives (tests/handling.gd puts them all side by side):
-## "engine", "power", "top": pull from a standstill (N), what the engine can do (W), top speed (m/s). "drive": the axle that pulls.
+## "engine", "power", "top": pull from a standstill (N), what the engine can do (W), top speed (m/s). "drive": the axle that pulls ("fwd", "rwd", or "awd" for both).
 ## "front": share of the weight on the front axle. "grip_f", "grip_r": of the tires. "slip": how far they turn before they hold best (rad): 0.08 sharp, 0.16 vague.
 ## "hold": share of the grip left in a slide. "traction": share of it that the engine may take: from 0.85 up the gas swings the tail out.
 ## "handbrake": share of it left at the rear with the handbrake on. "swing": how unwilling the car is to turn, 1 for the usual spread of its weight.
@@ -362,6 +369,97 @@ const PRESETS := {
 		"idle": 850.0, "redline": 5800.0, "gears": [10.5, 17.5, 27.5, 40.5],
 		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
 		"horn": "small", "door": "light", "starter": "small", "pitch": 1.02, "tone": 5200.0,
+	},
+	# Fiat Panda 45 of 1982: 45 hp in 680 kg on narrow tyres, flat panes and a leaf spring behind. It hops, leans and never stops being cheerful. 140 km/h, 18.5 s to 100.
+	"panda": {
+		"model": "panda", "seat": Vector3(-0.311, 0.510, 0.13), "lamps": 0.47,
+		"length": 3.38, "body_z": 0.0, "width": 1.46, "body_h": 0.72, "clearance": 0.19,
+		"cabin_front": -0.55, "cabin_rear": 1.50, "cabin_h": 0.54,
+		"wheelbase": 2.16, "track": 1.254, "track_rear": 1.249, "wheel_r": 0.271,
+		"rest": 0.325, "sag": 0.1, "com_h": 0.345, "mass": 700.0, "engine": 3900.0, "power": 42000.0, "top": 38.9,
+		"front": 0.62, "grip_f": 1.09, "grip_r": 1.07, "slip": 0.125, "hold": 0.94, "traction": 0.83, "handbrake": 0.38, "drive": "fwd",
+		"steer": 36.0, "wheel": 2.7, "level": 0.36, "damp": 0.36, "brake": 9.1, "swing": 1.0,
+		"idle": 850.0, "redline": 6000.0, "gears": [10.5, 18.5, 28.5, 41.5],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "italian", "door": "light", "starter": "small", "pitch": 1.06, "tone": 5300.0, "crackle": 0.1,
+	},
+	# Autobianchi A112 Junior of 1983: 42 hp in 670 kg, hardly longer than a Mini and as eager to turn. 135 km/h, 18.5 s to 100.
+	"a112": {
+		"model": "a112", "seat": Vector3(-0.31, 0.44, 0.09), "lamps": 0.512,
+		"length": 3.268, "body_z": -0.01, "width": 1.48, "body_h": 0.68, "clearance": 0.17,
+		"cabin_front": -0.45, "cabin_rear": 1.25, "cabin_h": 0.512,
+		"wheelbase": 2.038, "track": 1.25, "track_rear": 1.224, "wheel_r": 0.265,
+		"rest": 0.305, "sag": 0.082, "com_h": 0.305, "mass": 670.0, "engine": 3800.0, "power": 41000.0, "top": 37.5,
+		"front": 0.62, "grip_f": 1.16, "grip_r": 1.14, "slip": 0.108, "hold": 0.94, "traction": 0.85, "handbrake": 0.38, "drive": "fwd",
+		"steer": 36.0, "wheel": 3.2, "level": 0.56, "damp": 0.48, "brake": 9.6, "swing": 1.0,
+		"idle": 850.0, "redline": 6000.0, "gears": [10.5, 18.0, 27.5, 40.5],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "italian", "door": "light", "starter": "small", "pitch": 1.08, "tone": 5600.0, "crackle": 0.15,
+	},
+	# Lancia Delta 1300 LX of 1984: 78 hp, independent springs all around and five gears. A well-bred small car that holds the road better than its engine asks for. 163 km/h, 14.3 s to 100.
+	"delta": {
+		"model": "delta", "seat": Vector3(-0.33, 0.47, 0.13), "lamps": 0.497,
+		"length": 3.9, "body_z": -0.054, "width": 1.62, "body_h": 0.68, "clearance": 0.2,
+		"cabin_front": -0.6, "cabin_rear": 1.45, "cabin_h": 0.483,
+		"wheelbase": 2.475, "track": 1.4, "track_rear": 1.4, "wheel_r": 0.275,
+		"rest": 0.312, "sag": 0.088, "com_h": 0.32, "mass": 935.0, "engine": 5050.0, "power": 60500.0, "top": 45.0,
+		"front": 0.62, "grip_f": 1.21, "grip_r": 1.19, "slip": 0.1, "hold": 0.92, "traction": 0.83, "handbrake": 0.42, "drive": "fwd",
+		"steer": 35.0, "wheel": 2.8, "level": 0.58, "damp": 0.48, "brake": 10.1, "swing": 0.99,
+		"idle": 850.0, "redline": 6300.0, "gears": [12.0, 20.5, 30.0, 40.0, 50.0],
+		"sound": "small4", "loops": [850, 1500, 2500, 3900, 5900],
+		"horn": "italian", "door": "coupe", "starter": "small", "pitch": 0.98, "tone": 5600.0, "crackle": 0.15,
+	},
+	# Range Rover of 1984, two doors: a V8 of 3.5 litres with 125 hp, four driven wheels, long soft springs and 1.8 tonnes that stand high. It heels over like a boat and climbs any curb. 155 km/h, 15 s to 100.
+	"rangerover": {
+		"model": "rangerover", "seat": Vector3(-0.38, 0.86, 0.11), "lamps": 0.548,
+		"length": 4.469, "body_z": 0.214, "width": 1.776, "body_h": 0.83, "clearance": 0.32,
+		"lean": 0.22, "cabin_front": -0.52, "cabin_rear": 2.20, "cabin_h": 0.636,
+		"wheelbase": 2.54, "track": 1.486, "track_rear": 1.486, "wheel_r": 0.36,
+		"rest": 0.43, "sag": 0.14, "com_h": 0.58, "mass": 1800.0, "engine": 11000.0, "power": 115000.0, "top": 43.1,
+		"front": 0.5, "grip_f": 1.1, "grip_r": 1.09, "slip": 0.15, "hold": 0.95, "traction": 0.8, "handbrake": 0.5, "drive": "awd",
+		"steer": 35.0, "wheel": 2.2, "level": 0.24, "damp": 0.3, "brake": 8.6, "swing": 1.05,
+		"idle": 650.0, "redline": 5000.0, "gears": [9.5, 17.0, 27.0, 38.0, 48.0],
+		"sound": "landau", "loops": [650, 1050, 1500, 2100, 3700],
+		"horn": "german", "door": "van", "starter": "landau", "pitch": 1.12, "tone": 4700.0, "crackle": 0.15,
+	},
+	# Jaguar XJ6 4.2 Series III of 1982: the old straight six with 205 hp in 1.8 tonnes that glide. Light steering, soft springs, and a tail that follows politely. 205 km/h, 10.3 s to 100.
+	"xj6": {
+		"model": "xj6", "seat": Vector3(-0.37, 0.40, 0.18), "lamps": 0.542,
+		"length": 4.959, "body_z": 0.16, "width": 1.77, "body_h": 0.735, "clearance": 0.18,
+		"lean": 0.40, "cabin_front": -0.58, "cabin_rear": 1.55, "cabin_h": 0.45,
+		"wheelbase": 2.865, "track": 1.473, "track_rear": 1.488, "wheel_r": 0.325,
+		"rest": 0.355, "sag": 0.115, "com_h": 0.36, "mass": 1830.0, "engine": 10900.0, "power": 158000.0, "top": 57.0,
+		"front": 0.53, "grip_f": 1.18, "grip_r": 1.17, "slip": 0.12, "hold": 0.93, "traction": 0.85, "handbrake": 0.48, "drive": "rwd",
+		"steer": 36.0, "wheel": 2.3, "level": 0.5, "damp": 0.4, "brake": 10.3, "swing": 1.1,
+		"idle": 700.0, "redline": 5500.0, "gears": [25.0, 42.0, 61.0],
+		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
+		"horn": "german", "door": "landau", "starter": "six", "pitch": 0.86, "tone": 4700.0, "crackle": 0.15,
+	},
+	# Jaguar Sovereign H.E. of 1984: the same car with the V12 of 5.3 litres and 295 hp. Nothing else with four doors goes as fast with so little noise. 238 km/h, 8 s to 100.
+	"xj12": {
+		"model": "xj12", "seat": Vector3(-0.37, 0.40, 0.18), "lamps": 0.542,
+		"length": 4.959, "body_z": 0.16, "width": 1.77, "body_h": 0.735, "clearance": 0.18,
+		"lean": 0.40, "cabin_front": -0.58, "cabin_rear": 1.55, "cabin_h": 0.45,
+		"wheelbase": 2.865, "track": 1.473, "track_rear": 1.488, "wheel_r": 0.331,
+		"rest": 0.358, "sag": 0.112, "com_h": 0.36, "mass": 1900.0, "engine": 13900.0, "power": 246000.0, "top": 66.0,
+		"front": 0.545, "grip_f": 1.21, "grip_r": 1.19, "slip": 0.118, "hold": 0.92, "traction": 0.85, "handbrake": 0.48, "drive": "rwd",
+		"steer": 36.0, "wheel": 2.3, "level": 0.52, "damp": 0.42, "brake": 10.6, "swing": 1.12,
+		"idle": 700.0, "redline": 6500.0, "gears": [29.0, 49.0, 70.0],
+		"sound": "velvet12", "loops": [700, 1550, 2700, 4300, 6100],
+		"horn": "german", "door": "landau", "starter": "exotic", "pitch": 1.0, "tone": 4000.0, "crackle": 0.0,
+	},
+	# Alpine A310 V6 of 1984: 150 hp from the V6 of 2.7 litres behind the rear axle, in a plastic body of a tonne. Nervous nose, heavy tail: lift off in a bend and it comes around. 225 km/h, 7.7 s to 100.
+	"a310": {
+		"model": "a310", "seat": Vector3(-0.345, 0.3, -0.09), "lamps": 0.52,
+		"length": 4.25, "body_z": 0.0, "width": 1.65, "body_h": 0.62, "clearance": 0.14,
+		"recline": 0.86, "cabin_front": -0.70, "cabin_rear": 0.95, "cabin_h": 0.36,
+		"wheelbase": 2.27, "track": 1.404, "track_rear": 1.43, "wheel_r": 0.284,
+		"rest": 0.262, "sag": 0.066, "com_h": 0.285, "mass": 1020.0, "engine": 6150.0, "power": 97000.0, "top": 62.5,
+		"front": 0.36, "grip_f": 1.37, "grip_r": 1.42, "slip": 0.082, "hold": 0.87, "traction": 0.85, "handbrake": 0.5, "drive": "rwd",
+		"steer": 32.0, "wheel": 3.5, "level": 0.82, "damp": 0.56, "brake": 12.3, "swing": 0.96,
+		"idle": 900.0, "redline": 6500.0, "gears": [16.5, 27.5, 39.0, 51.0, 64.5],
+		"sound": "inline6", "loops": [800, 1550, 2700, 4300, 6100],
+		"horn": "coupe", "door": "light", "starter": "six", "pitch": 0.98, "tone": 6500.0, "crackle": 0.65,
 	},
 	# Citroën Ami 8 of 1977: the engine and the springs of the 2CV under a larger body, 602 cc and 32 hp. It leans as far, and being heavier it is no quicker, though it runs 123 km/h.
 	"ami8": {

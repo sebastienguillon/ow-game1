@@ -23,6 +23,8 @@ const CATALOG := {
 	"samba":       {"tier": "economy",   "weight": 0.24},     # new in 1982, a good seller for two years
 	"visa":        {"tier": "economy",   "weight": 0.36},     # this face since 1981: many still have the one of 1978
 	"peugeot104":  {"tier": "economy",   "weight": 0.2},      # the coupé was the rare one of the three bodies, and the ZS the dear one
+	"panda":       {"tier": "economy",   "weight": 0.20},     # on sale in France since 1980
+	"a112":        {"tier": "economy",   "weight": 0.18},     # nearly 10,000 a year in France, and most of them for Paris
 	"ami8":        {"tier": "economy",   "weight": 0.24},     # three quarters of a million built, but none since 1978, and they rusted like the 2CV
 	"golf1":       {"tier": "compact",   "weight": 0.57},
 	"renault9":    {"tier": "compact",   "weight": 0.60},
@@ -32,6 +34,7 @@ const CATALOG := {
 	"horizon":     {"tier": "compact",   "weight": 0.42},
 	"escort":      {"tier": "compact",   "weight": 0.34},     # the best seller of Europe, but France buys its own
 	"alfasud":     {"tier": "compact",   "weight": 0.22},
+	"delta":       {"tier": "compact",   "weight": 0.10},     # all Lancias together sold 9,208 in France that year
 	"simca1100":   {"tier": "compact",   "weight": 0.35},     # over two million built, but none since 1981, and they rusted
 	"gs":          {"tier": "family",    "weight": 0.53},
 	"peugeot504":  {"tier": "family",    "weight": 0.57},
@@ -68,16 +71,20 @@ const CATALOG := {
 	"volvo245":    {"tier": "executive", "weight": 0.16},
 	"renault30":   {"tier": "executive", "weight": 0.15},     # one for every four of its smaller sister
 	"renault25":   {"tier": "executive", "weight": 0.09},     # in the showrooms since the spring, and most of them have four cylinders
-	"coupe":       {"tier": "sports",    "weight": 0.23},
+	"coupe":       {"tier": "sports",    "weight": 0.20},
 	"ritmo":       {"tier": "sports",    "weight": 0.11},
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
-	"mantab":      {"tier": "sports",    "weight": 0.15},     # half a million built, and the coupé a young family man could afford
+	"mantab":      {"tier": "sports",    "weight": 0.13},     # half a million built, and the coupé a young family man could afford
 	"mustang_marginal": {"tier": "sports", "weight": 0.0},    # never drawn: ParisParking.ONE_OF_A_KIND (Le Marginal, 9 TL 75)
+	"a310":        {"tier": "sports",    "weight": 0.05},     # 9,276 built in eight years, about half of them for France
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},
 	"camargue":    {"tier": "luxury",    "weight": 0.01},     # about 530 built in eleven years
 	"w116":        {"tier": "luxury",    "weight": 0.03},
 	"mulsanne":    {"tier": "luxury",    "weight": 0.015},
+	"rangerover":  {"tier": "luxury",    "weight": 0.05},     # the smart way to the country house, and nobody else's
+	"xj6":         {"tier": "luxury",    "weight": 0.04},     # Jaguar sold some 1,000 cars a year in France
+	"xj12":        {"tier": "luxury",    "weight": 0.008},     # one for every ten with six cylinders, and the dearest Jaguar
 	"targa":       {"tier": "exotic",    "weight": 0.025},   # one car in two versions, with the roof on or off: always the same weight
 	"targa_open":  {"tier": "exotic",    "weight": 0.025},
 	"v8gt":        {"tier": "exotic",    "weight": 0.025},

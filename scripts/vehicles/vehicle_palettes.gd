@@ -9,12 +9,21 @@ const PALETTES := {
 		Color("607f65"), Color("c54b3b"), Color("829b50"), Color("285346"), Color("717a85"),
 		Color("9fa09a"),
 	],
+	"a310": [
+		Color("b4b9bf"), Color("edebe4"), Color("a61c1c"), Color("141517"), Color("1e2024"),
+		Color("8d949c"), Color("eae6dc"), Color("1f5fa8"), Color("1a2b4c"), Color("7b1e2b"),
+		Color("4b3228"), Color("c9b996"),
+	],
 	"v8gt": [
 		Color("274f83"), Color("b1b5b7"), Color("762b37"), Color("f2f1e7"),
 	],
 	"audi80": [
 		Color("a4a19c"), Color("e9e7db"), Color("c7352c"), Color("0a141f"), Color("1e2c1f"),
 		Color("231711"), Color("878d90"), Color("232f3b"), Color("8c4332"), Color("7e897e"),
+	],
+	"a112": [
+		Color("121e2e"), Color("dbd7c8"), Color("eae4d0"), Color("141414"), Color("c41e3a"),
+		Color("5c1d24"), Color("5b8cae"), Color("8faed1"), Color("3b8294"),
 	],
 	"mulsanne": [
 		Color("263b57"), Color("202123"), Color("e9e6dc"), Color("324f3a"), Color("705042"),
@@ -104,6 +113,11 @@ const PALETTES := {
 		Color("e2d6b7"), Color("a9352d"), Color("e8c948"), Color("222326"), Color("b43f32"),
 		Color("459da9"), Color("4b3026"), Color("42678a"), Color("9baba8"),
 	],
+	"panda": [
+		Color("edebe4"), Color("e5dec6"), Color("c9b798"), Color("b82925"), Color("7d2426"),
+		Color("6ba4c9"), Color("548eb8"), Color("9bc0d6"), Color("3e8e8c"), Color("2a548a"),
+		Color("1f3052"), Color("2e5339"), Color("6c4e3a"), Color("1c1d20"),
+	],
 	"ritmo": [
 		Color("c82b26"), Color("e9e5da"), Color("202124"), Color("2c3f59"), Color("b4b9bd"),
 		Color("78716c"),
@@ -129,9 +143,28 @@ const PALETTES := {
 		Color("a93e3e"), Color("2f9468"), Color("638447"), Color("e99d31"), Color("e36c2c"),
 		Color("0c6ca4"), Color("e0cfad"), Color("d5c6a5"), Color("ad6043"),
 	],
+	"xj6": [
+		Color("b9bec2"), Color("efece1"), Color("141414"), Color("1f1d1b"), Color("8e9499"),
+		Color("595e63"), Color("163628"), Color("6c7c6d"), Color("23476d"), Color("1c3557"),
+		Color("1f3047"), Color("182438"), Color("4e6c84"), Color("5a1a26"), Color("7a1f2b"),
+		Color("4b3325"), Color("8a7967"), Color("b8b3a2"), Color("9e895b"), Color("4e1924"),
+		Color("8f2323"), Color("5e3626"), Color("c9bda3"),
+	],
+	"xj12": [
+		Color("595e63"), Color("b9bec2"), Color("efece1"), Color("141414"), Color("1f1d1b"),
+		Color("8e9499"), Color("163628"), Color("6c7c6d"), Color("23476d"), Color("1c3557"),
+		Color("1f3047"), Color("182438"), Color("4e6c84"), Color("5a1a26"), Color("7a1f2b"),
+		Color("4d1924"), Color("4b3325"), Color("8a7967"), Color("b8b3a2"), Color("9e895b"),
+		Color("4e1924"), Color("5e3626"), Color("c9bda3"),
+	],
 	"countach": [
 		Color("bb2726"), Color("e7e5dc"), Color("222124"), Color("202a44"), Color("244980"),
 		Color("aeb4bc"), Color("b89046"), Color("e5bd22"), Color("244235"), Color("594235"),
+	],
+	"delta": [
+		Color("4a4e52"), Color("edeae0"), Color("ddd3b8"), Color("1a1b1e"), Color("1c2a45"),
+		Color("6e93b3"), Color("7a9db8"), Color("b52324"), Color("5b1d24"), Color("b4b8bc"),
+		Color("bfb59e"), Color("5c4033"),
 	],
 	"rancho": [
 		Color("cfc7b4"), Color("a2372a"), Color("5b6743"), Color("c9b592"), Color("8fae9f"),
@@ -242,6 +275,11 @@ const PALETTES := {
 	],
 	"renault4_ptt": [
 		Color("e8b92c"),
+	],
+	"rangerover": [
+		Color("4e2b1f"), Color("e8e8e2"), Color("d4c39e"), Color("b9ae99"), Color("7c1d22"),
+		Color("25422e"), Color("1f3a2b"), Color("a9afb3"), Color("9e8349"), Color("3b5978"),
+		Color("5c7fa3"), Color("9b2423"), Color("2d5473"),
 	],
 	"renault11": [
 		Color("eae9df"), Color("cec0a5"), Color("c63b2e"), Color("792b35"), Color("242528"),
@@ -441,12 +479,21 @@ const PAINT_NAMES := {
 		"Verde Faito", "Rosso Corallo", "Verde Matese", "Verde Pino", "Grigio Indaco",
 		"Grigio Somma",
 	],
+	"a310": [
+		"Gris Argent Métallisé", "Blanc Gardénia", "Rouge Tolède", "Noir", "Noir Irisé",
+		"Gris Galaxie Métallisé", "Blanc Nacré", "Bleu Alpine Métallisé", "Bleu Marine Irisé", "Rouge Grenade Métallisé",
+		"Brun Irisé", "Champagne Métallisé",
+	],
 	"v8gt": [
 		"Sebring Blue", "Jubilee Silver", "Storm Red", "Crusader White",
 	],
 	"audi80": [
 		"Zermatt Silver", "Alpine White", "Mars Red", "Copenhagen Blue", "Malachite Green",
 		"Barcelona Brown", "Sapphire", "Amazon Blue", "Siena Red", "Topaz Green",
+	],
+	"a112": [
+		"Blu Lancia", "Bianco Saratoga", "Avorio", "Nero", "Rosso Corsa",
+		"Bordeaux", "Azzurro Antibes", "Azzurro Chiaro", "Turchese",
 	],
 	"mulsanne": [
 		"Exeter Blue", "Black", "Acrylic White", "Laurel Green", "Chestnut",
@@ -536,6 +583,11 @@ const PAINT_NAMES := {
 		"Avorio Antico", "Rosso Corallo Scuro", "Giallo Tahiti", "Nero", "Rosso Medio",
 		"Blu Turchese", "Marrone Testa di Moro", "Blu Oriente", "Grigio Garda",
 	],
+	"panda": [
+		"Bianco Corfù", "Avorio Senegal", "Beige Marocco", "Rosso Siam", "Rosso Scuro",
+		"Azzurro", "Azzurro Baja", "Azzurro Chiaro", "Turchese Giava", "Blu Smalto",
+		"Blu Lord", "Verde Alpino", "Marrone Land", "Nero",
+	],
 	"ritmo": [
 		"Rouge Racing", "Blanc Corfou", "Noir", "Bleu métallisé", "Gris métallisé",
 		"Gris quartz métallisé",
@@ -561,9 +613,28 @@ const PAINT_NAMES := {
 		"Jupiterrot", "Signalgrün", "Marsgrün", "Signalgelb", "Signalorange",
 		"Olympicblau", "Nevadabeige", "Cordobabeige", "Terrakotta",
 	],
+	"xj6": [
+		"Rhodium Silver", "Tudor White", "Black", "Sable Black", "Cirrus Grey",
+		"Regent Grey", "Racing Green (Poseidon Green)", "Sage Green", "Cobalt Blue", "Sapphire Blue",
+		"Clarendon Blue", "Indigo Blue", "Mineral Blue", "Claret", "Cranberry",
+		"Grosvenor Brown", "Antelope", "Silver Sand", "Coronet Gold", "Damson Red",
+		"Carnelian Red", "Chestnut Brown", "Portland Beige",
+	],
+	"xj12": [
+		"Regent Grey", "Rhodium Silver", "Tudor White", "Black", "Sable Black",
+		"Cirrus Grey", "Racing Green (Poseidon Green)", "Sage Green", "Cobalt Blue", "Sapphire Blue",
+		"Clarendon Blue", "Indigo Blue", "Mineral Blue", "Claret", "Cranberry",
+		"Burgundy", "Grosvenor Brown", "Antelope", "Silver Sand", "Coronet Gold",
+		"Damson Red", "Chestnut Brown", "Portland Beige",
+	],
 	"countach": [
 		"Rosso", "Bianco", "Nero", "Blu Acapulco", "Blu Tahiti",
 		"Argento Luna", "Oro Sahara", "Giallo Fly", "Verde Abete", "Luci del Bosco",
+	],
+	"delta": [
+		"Grigio Scuro Metallizzato", "Bianco Saratoga", "Avorio", "Nero", "Blu Lancia",
+		"Azzurro Antibes", "Azzurro Chiaro Metallizzato", "Rosso Rally", "Rosso Nearco", "Grigio Chiaro Metallizzato",
+		"Beige Champagne Metallizzato", "Marrone Metallizzato",
 	],
 	"rancho": [
 		"Sable Parchemin", "Terre Battue", "Vert Sologne", "Beige Atlas", "Vert California",
@@ -674,6 +745,11 @@ const PAINT_NAMES := {
 	],
 	"renault4_ptt": [
 		"Jaune PTT",
+	],
+	"rangerover": [
+		"Russet Brown", "Arctic White", "Sahara Dust", "Shetland Beige", "Venetian Red",
+		"Lincoln Green", "Balmoral Green", "Sierra Silver", "Nevada Gold", "Derwent Blue",
+		"Vogue Blue (Denim Blue)", "Masai Red", "Tuscan Blue",
 	],
 	"renault11": [
 		"Blanc", "Beige", "Rouge", "Bordeaux", "Noir",
@@ -868,8 +944,10 @@ const PAINT_NAMES := {
 ## How many of a hundred cars wear each paint, indexed identically to PALETTES. Fixed liveries are left out.
 const PAINT_SHARES := {
 	"alfasud": [11.3, 9.893, 6.088, 5.272, 4.566, 3.805, 3.805, 6.849, 5.381, 5.381, 5.272, 11.3, 5.272, 5.272, 5.272, 5.272],
+	"a310": [8.946, 9.691, 15.655, 4.473, 4.473, 8.946, 9.691, 5.964, 5.964, 15.655, 5.271, 5.271],
 	"v8gt": [14.815, 22.222, 38.889, 24.074],
 	"audi80": [8.068, 15.138, 17.292, 4.034, 13.974, 4.034, 8.068, 4.034, 17.292, 8.068],
+	"a112": [5.215, 15.646, 16.949, 7.823, 19.361, 19.361, 5.215, 5.215, 5.215],
 	"mulsanne": [3.612, 4.692, 7.189, 6.636, 1.955, 8.211, 2.258, 8.211, 7.189, 3.612, 6.636, 1.955, 2.258, 9.384, 2.258, 1.955, 1.955, 3.612, 8.211, 8.211],
 	"e21": [3.335, 10.84, 5.777, 2.407, 12.382, 5.003, 2.407, 3.335, 3.335, 2.407, 5.777, 5.777, 5.777, 5.777, 4.169, 12.382, 5.777, 3.335],
 	"rolltop": [6.284, 1.395, 1.395, 1.395, 1.395, 1.395, 6.284, 1.395, 3.947, 3.947, 3.947, 4.351, 4.351, 7.178, 7.178, 7.178, 7.178, 4.102, 4.102, 4.102, 4.102, 2.233, 2.233, 2.233, 2.233, 2.233, 2.233],
@@ -885,11 +963,15 @@ const PAINT_SHARES := {
 	"targa_open": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"testarossa": [85.0, 2.0, 2.0, 4.0, 3.0, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333],
 	"cinquecento": [6.581, 12.099, 11.284, 4.299, 3.291, 3.291, 11.284, 6.581, 5.584, 11.284, 4.299, 4.654, 4.299, 11.169],
+	"panda": [13.594, 3.697, 3.697, 15.528, 15.528, 3.741, 3.741, 3.741, 8.873, 3.741, 3.741, 8.873, 5.229, 6.274],
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
 	"escort": [12.449, 20.11, 5.746, 8.126, 8.126, 3.386, 5.417, 9.576, 5.417, 11.491, 3.386, 3.386, 3.386],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],
 	"taunus": [11.364, 10.489, 2.523, 3.09, 12.98, 12.98, 7.417, 7.417, 8.741, 7.867, 6.993, 2.523, 2.523, 3.09],
+	"xj6": [4.369, 9.465, 3.089, 3.089, 4.369, 4.369, 6.178, 6.178, 2.605, 2.605, 2.605, 2.605, 2.605, 7.645, 7.645, 1.82, 1.82, 4.369, 1.82, 7.645, 7.645, 1.82, 3.64],
+	"xj12": [4.369, 4.369, 9.465, 3.089, 3.089, 4.369, 6.178, 6.178, 2.605, 2.605, 2.605, 2.605, 2.605, 7.645, 7.645, 7.645, 1.82, 1.82, 4.369, 1.82, 7.645, 1.82, 3.64],
 	"countach": [35.0, 25.0, 20.0, 5.0, 2.0, 2.6, 2.6, 2.6, 2.6, 2.6],
+	"delta": [9.264, 14.193, 3.86, 6.55, 5.043, 5.043, 5.043, 16.212, 16.212, 9.264, 3.86, 5.459],
 	"rancho": [4.375, 18.375, 10.5, 4.375, 10.5, 4.375, 18.375, 9.9, 4.375, 14.849],
 	"w115": [2.641, 1.245, 1.245, 3.268, 3.268, 2.861, 1.867, 3.268, 1.245, 3.268, 2.861, 1.996, 0.984, 2.861, 1.996, 1.867, 1.245, 0.984, 3.268, 2.541, 3.268, 2.541, 1.996, 1.245, 1.1, 0.984, 3.268, 1.867, 1.996, 1.996, 1.1, 1.996, 1.245, 0.984, 2.861, 1.867, 1.245, 3.961, 1.1, 2.541, 0.984, 1.996, 1.867, 1.867, 1.1, 3.268, 1.867, 1.867, 1.245],
 	"w116": [14.477, 14.477, 7.388, 7.388, 14.477, 25.075, 16.717],
@@ -908,6 +990,7 @@ const PAINT_SHARES := {
 	"j9": [4.953, 7.924, 18.211, 7.924, 29.418, 14.009, 12.608, 4.953],
 	"porsche911": [7.83, 3.164, 9.695, 2.436, 2.436, 2.436, 3.164, 1.864, 6.328, 1.864, 6.328, 6.328, 1.864, 2.637, 2.436, 2.637, 7.83, 2.436, 2.436, 6.328, 7.83, 7.83, 1.864],
 	"porsche911_open": [7.83, 3.164, 9.695, 2.436, 2.436, 2.436, 3.164, 1.864, 6.328, 1.864, 6.328, 6.328, 1.864, 2.637, 2.436, 2.637, 7.83, 2.436, 2.436, 6.328, 7.83, 7.83, 1.864],
+	"rangerover": [3.547, 13.043, 3.547, 3.547, 14.899, 8.514, 8.514, 12.04, 3.547, 4.634, 4.634, 14.899, 4.634],
 	"renault11": [12.904, 3.51, 14.74, 14.74, 5.956, 3.51, 3.971, 3.971, 8.423, 11.912, 3.971, 3.971, 8.423],
 	"renault20": [4.584, 2.701, 7.023, 7.023, 2.733, 2.733, 4.584, 11.344, 11.344, 5.293, 2.701, 4.584, 2.701, 2.701, 2.733, 4.584, 2.733, 2.733, 4.584, 5.293, 5.293],
 	"renault30": [4.584, 2.701, 7.023, 7.023, 2.733, 2.733, 11.344, 11.344, 5.293, 2.701, 4.584, 2.701, 2.701, 2.733, 4.584, 2.733, 2.733, 4.584, 4.584, 5.293, 5.293],
