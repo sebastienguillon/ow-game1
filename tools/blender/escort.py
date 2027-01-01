@@ -343,13 +343,13 @@ def solid_of(rows, material, angle=40):
 
 
 def mirror(skin):
-    """A black mirror on the driver's door, on a triangle in the front corner of the window."""
+    """A black mirror on the driver's door. Its neck goes into a triangle in the front corner of the window."""
     rows = []
-    for x, y, z, d, h, r in ((.7700, .5000, .9330, .0360, .0440, .3), (.7880, .4880, .9450, .0520, .0820, .6), (.8080, .4800, .9500, .0660, .1000, 1), (.8700, .4680, .9540, .0720, .1100, 1), (.9280, .4540, .9550, .0660, .1080, 1), (.9500, .4470, .9550, .0480, .0860, .8)):
+    for x, y, z, d, h, r in ((.7250, .5060, .9240, .0420, .0460, .3), (.7700, .5000, .9330, .0400, .0480, .3), (.7880, .4880, .9450, .0520, .0820, .6), (.8080, .4755, .9500, .0660, .1000, 1), (.8700, .4680, .9540, .0720, .1100, 1), (.9280, .4551, .9550, .0660, .1080, 1), (.9500, .4424, .9550, .0480, .0860, .8)):
         ring_ = rounded([(-d / 2, -h / 2), (d / 2, -h / 2 + .010), (d / 2, h / 2 - .010), (-d / 2, h / 2)], .018 * r, 2)
         rows.append([Vector((-x, y + p.x, z + p.y)) for p in ring_])
     foot = patch("foot", skin, SIDE_L, [(.5900, .8890), (.4300, .8890), (.4120, .9000), (.3900, 1.0400), (.4150, 1.0360)], TIRE, .0070)
-    return [o for o in (solid_of(rows, TRIM), box((-.8740, .4295, .9540), (.1420, .0040, .0880), REFLECTOR, .001, 1, rot=(0, 0, .14)), foot) if o]
+    return [o for o in (solid_of(rows, TRIM), box((-.8740, .4310, .9540), (.1380, .0040, .0840), REFLECTOR, .001, 1, rot=(0, 0, .168)), foot) if o]
 
 
 def filler(skin):
@@ -621,7 +621,7 @@ def wheel():
     """The steel wheel of the GL in its silver paint: five long slots near the rim between raised spokes, and a flat cap with the nuts in four round holes."""
     t, n = .0775, 40
     tire = [(.0620, .184), (t, .214), (t, .243), (.0700, .264), (.0520, .2805), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     rs = (.0740, .0830, .1040, .1270, .1400, .1560)
     low_, high_ = (.0430, .0420, .0360, .0330, .0330, .0380), (.0470, .0490, .0480, .0420, .0360, .0380)
     verts, faces, mats = [], [], []
@@ -644,7 +644,7 @@ def wheel():
         a = math.tau * (i + .5) / 4
         at_ = (.0600, .0480 * math.cos(a), .0480 * math.sin(a))
         parts += [turned([(.0002, .0125), (.0006, .0110), (.0006, 0)], 10, TIRE, at_, (1, 0, 0)), turned([(.0008, .0070), (.0030, .0065), (.0034, 0)], 6, STEEL, at_, (1, 0, 0))]
-    parts.append(spin([(.0380, .1560, None), (.0420, .1620, STEEL), (.0540, .1690, STEEL), (.0660, .1740, STEEL), (.0680, .1830, STEEL), (-.0580, .1820, TRIM), (-.0580, 0, TRIM)], 26))
+    parts.append(spin([(.0380, .1560, None), (.0420, .1620, STEEL), (.0660, .1740, STEEL), (.0680, .1830, STEEL), (-.0580, .1820, TRIM), (-.0580, 0, TRIM)], 26))
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)

@@ -1,7 +1,7 @@
 class_name TrainKind
 extends RefCounted
 ## The sizes of a train that the game has to know: how its cars are strung together, and where one sits, stands and gets in. A line runs with one of them (RailLine.kind).
-## The numbers are those of the scripts in tools/blender (mp73.py, mf77.py): change both together. In a car's own axes: -z is its front, x its right.
+## The numbers are those of the scripts in tools/blender (mp73.py, mp59.py, mf77.py): change both together. In a car's own axes: -z is its front, x its right.
 
 const LAYOUTS := 4                        ## So many ways there are to fill a car with people, see `layout`.
 
@@ -35,13 +35,13 @@ static func of(title: String) -> TrainKind:
 		if title == "mf77":
 			k._make_white()
 		else:
-			k._make_old(title == "mp73")
+			k._make_old(title.begins_with("mp"))
 		k._put_seats()
 		_all[title] = k
 	return _all[title]
 
 
-## The MP 73 and the MF 67.
+## The MP 73, the MP 59, the MP 55 and, on wheels of steel, the MF 67.
 func _make_old(tyres: bool) -> void:
 	wheels = Vector3(0.50, 4.25, 5.75) if tyres else Vector3(0.43, 4.0, 6.0)
 	doors = [-5.625, -1.875, 1.875, 5.625]

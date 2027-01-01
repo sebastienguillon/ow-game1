@@ -672,7 +672,7 @@ def wheel():
     """The silver steel wheel: a ring of small square slots near the rim, and a domed chrome cap with a black ring around its brushed middle."""
     t, n = .0750, 22
     tire = [(.0610, .180), (t, .206), (t, .240), (.0690, .264), (.0520, .2850), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 30)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 30)]
     parts.append(spin([(.0600, 0, None), (.0600, .0270, TIRE), (.0610, .0520, RIM), (.0600, .0720, TIRE), (.0560, .0780, CHROME), (.0500, .0960, CHROME), (.0380, .1120, CHROME), (.0220, .1220, CHROME)], 28))
     # The mark of the swallow in the middle.
     parts.append(mesh([(.0608, -.0120, .0060), (.0608, .0020, -.0090), (.0608, .0140, .0100), (.0608, .0020, -.0020)], [(0, 1, 3), (1, 2, 3)], [RIM, RIM]))

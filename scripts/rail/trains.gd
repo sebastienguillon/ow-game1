@@ -10,7 +10,7 @@ extends Node3D
 ##
 ## Its cars are drawn in shared batches (InstanceBatch), in three versions, by how far away they are. Each kind of train has its own (Stock).
 
-const CARS := 5                           ## The longest train has so many (RailLine.cars says how many those of a line have).
+const CARS := 6                           ## The longest train has so many (RailLine.cars says how many those of a line have).
 const TREAD := 0.02                       ## The top of the tracks above the height in rails.bin.
 const NEAR := 75.0                        ## Up to here one can look in (m).
 const CLOSE := 125.0                      ## A train whose middle is nearer than this has doors that move and wheels that turn.
@@ -24,7 +24,7 @@ const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
 const ALL_CARS := (1 << CARS) - 1         ## Those that a shorter train lacks count as empty, too.
 const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
-const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751, "7": 701, "8": 801, "13": 1301}     ## On the front of the train in the first slot of each line.
+const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751, "7": 701, "8": 801, "13": 1301, "1": 101, "4": 401, "11": 1101}     ## On the front of the train in the first slot of each line.
 const ASLEEP := 40                        ## Every so many ticks a line is asked whether somebody is near it.
 const ENDS: Array[String] = [             ## The names that the blind of a white train can show, in the order of mf77.py, as the stations are called in rails.bin.
 	"Fort d'Aubervilliers", "Mairie d'Ivry", "Le Kremlin-Bicêtre", "Balard", "Créteil-Préfecture", "Basilique de Saint-Denis", "Gabriel Péri", "Châtillon-Montrouge"]
@@ -44,6 +44,8 @@ var _all: Array[InstanceBatch]
 var _is_awake: Array[bool]                ## Of each line.
 var _materials: Array[ShaderMaterial]
 var _night := -1.0
+var _panes: Array[ShaderMaterial]
+var _ends := INF                          ## The edge of the map that trains may not cross (z).
 var _tick := 0
 
 
@@ -74,14 +76,21 @@ class Train:
 	var in_service := false
 	var distance := INF
 	var open := 0.0                       ## How far its doors are open, 0 to 1.
-	var version := PackedInt32Array([3, 3, 3, 3, 3])      ## Of each car: 0 near, 1 far, 2 tiny, 3 not there.
-	var shaded := PackedInt32Array([0, 0, 0, 0, 0])
-	var places: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY]      ## Of its cars, for those of version 0,
+	var version: PackedInt32Array         ## Of each car: 0 near, 1 far, 2 tiny, 3 not there.
+	var shaded: PackedInt32Array
+	var places: Array[Transform3D]        ## Of its cars, for those of version 0,
 	var placed := INF                     ## when `s` was this.
 	var full := 1                         ## How many people are in it, 0 to 2 (Passengers.level),
 	var trip := 0                         ## and which: another number after every tunnel.
 	var loads := 0                        ## Of its cars, how many show them.
 	var empty := 0                        ## A bit for each car without any: before the first station, and after the last but one, where Passengers has them at the doors.
+
+	func _init() -> void:
+		version.resize(CARS)
+		version.fill(3)
+		shaded.resize(CARS)
+		places.resize(CARS)
+		places.fill(Transform3D.IDENTITY)
 
 
 ## How many trains of a line are on their way at an hour, of all its slots. They stay equally far apart.
@@ -139,9 +148,12 @@ func _stock(kind: String) -> Stock:
 	body.shader = load("res://shaders/train.gdshader")
 	body.set_shader_parameter("wheels", sizes.wheels)
 	body.set_shader_parameter("white", kind == "mf77")
+	if kind in ["mp59", "mp55"]:
+		body.set_shader_parameter("belt", Vector4(1.99, 2.09, 3.11, 3.125))
 	_materials.append(body)
 	var glass := ShaderMaterial.new()
 	glass.shader = load("res://shaders/train_glass.gdshader")
+	_panes.append(glass)
 	for m: ShaderMaterial in [body, glass]:
 		m.set_shader_parameter("door", Vector2(sizes.door_way, sizes.door_out))
 	for car: String in ["motor", "trailer"]:
@@ -278,6 +290,23 @@ func set_night(night: float) -> void:
 			m.set_shader_parameter("night", night)
 
 
+## Whether the player's car is beyond the edge of the map, where a line comes from under the open sky (RailLine.edge).
+func is_beyond() -> bool:
+	return ridden != null and ridden.line.edge > 0.0 and TrainRide.place_of(ridden, ridden_car) < ridden.line.edge
+
+
+## Trains end at the edge of the map (train.gdshader), but not the one that takes the player across it.
+func _end_them() -> void:
+	var at := INF
+	for line in lines:
+		if line.edge > 0.0 and _is_near(line) and (ridden == null or ridden.line != line or ridden.s - 0.5 * line.train_long > line.edge):
+			at = roundf(line.at(line.edge, 0.0).z / City.CHUNK) * City.CHUNK
+	if at != _ends:
+		_ends = at
+		for m: ShaderMaterial in _materials + _panes:
+			m.set_shader_parameter("ends", minf(at, 1.0e9))
+
+
 func _physics_process(delta: float) -> void:
 	step(delta)
 
@@ -305,6 +334,7 @@ func step(delta: float) -> void:
 				_draw(train)
 	for b in _all:
 		b.flush()
+	_end_them()
 	tunnel.step()
 	sounds.ridden = ridden
 	sounds.dark = tunnel.dark

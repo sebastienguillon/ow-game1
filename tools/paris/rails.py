@@ -53,6 +53,7 @@ DEPTH = 22.0                # How far one sees into a tunnel (m), if no station 
 PLATFORM = 38.0             # half as long as one (RailStation.LONG).
 ROOM = 4.2                  # From the rails to the street above a mouth, at least (m).
 HALF, WIDE = 4.3, 7.9       # What is dug out of a cutting: from its middle to the side, and where there are platforms (m).
+ASKEW = 3.0                 # A line that crosses the edge of the map does so at a slant: what belongs to it begins so far before its middle gets there (m).
 TRENCH = 4.7                # Of a trench drawn by hand: the walls that the survey has along it today go, too.
 BESIDE = (30, 90)           # Around each end of a station in the open air the game wants to know how high the street lies: from here to there, from its middle (m),
 ASIDE = (-6, 0, 6)          # and so far to the left of the line.
@@ -83,12 +84,16 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          # railway, where the map has no level sidewalk: ours are in the sidewalk close by.
          "7": ("m;655460.75;6867258.20;50.3;3.40;6.50;Aubervilliers Pantin - Quatre Chemins", "m;655412.80;6867255.30;126.0;2.90;6.00;Aubervilliers Pantin - Quatre Chemins", "n;654102.40;6865540.10;-128.5;2.70;5.50;Riquet",
                "n;653226.00;6864519.00;252.0;2.70;5.50;Château-Landon", "d;654247.90;6857501.20;210.0;2.50;5.50;Pierre et Marie Curie", "d;654288.40;6857485.50;-56.8;2.50;5.50;Pierre et Marie Curie"),
+         # That of Mairie de Clichy read off the photo of today, 3.6 m further down the avenue, because no stairs may lie in two chunks. Plateau de Vanves has its hall in the square house above it: ours are in the sidewalk before that.
+         "13": ("m;649168.30;6867194.60;116.7;2.20;5.30;Mairie de Clichy", "m;648508.50;6858278.80;50.8;2.70;5.50;Malakoff - Plateau de Vanves"),
          # Montparnasse, Saint-Georges, Lamarck and Sèvres-Babylone have their walls in the survey, and Trinité has its second way down today. Those of Volontaires are inside a house, and those of the others lie below younger roofs and
          # squares: ours are in the sidewalk close by.
          "12": ("d;650435.60;6860623.10;-25.7;2.30;5.50;Montparnasse-Bienvenüe", "d;650420.10;6860578.80;51.9;3.35;5.25;Montparnasse-Bienvenüe",
                 "n;651401.16;6864457.34;-43.4;2.90;5.50;Saint-Georges", "n;651508.80;6865741.84;-117.0;3.40;5.00;Lamarck-Caulaincourt", "n;650584.45;6861480.44;91.8;5.30;5.50;Sèvres-Babylone",
                 "n;651119.62;6864243.60;-6.2;2.20;5.50;Trinité-d'Estienne d'Orves", "n;649206.30;6860368.16;177.0;2.20;5.30;Volontaires", "n;649518.35;6860551.29;-60.5;2.70;5.50;Pasteur",
-                "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy")}
+                "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy"),
+         # At the corner where the photo of today has such stairs, but 12 m further east and 5 m from the curb: there the vault of the station lies right below the steps, with no room for a corridor above it.
+         "11": ("d;657194.00;6864562.50;197.5;2.30;5.50;Mairie des Lilas",)}
 HIGHEST = 1.2                       # The stone around such stairs follows the highest ground beside it, but no further up than that (m): Lamarck-Caulaincourt lies at the foot of a terrace.
 RIMS = (-8.1, -6, -5, 5, 6, 8.1)    # Beside a trench the game wants to know how high the street lies: so far to the left of the line (m).
 
@@ -109,10 +114,12 @@ class Way:
     covered: mouths (1 towards the end of the line, -1 towards its beginning) where the street lies high enough on one side only: there the tunnel goes on through what is dug out, below a slab of concrete
     that the game draws (scripts/rail/rail_marne.gd). So high above the rails is the street at its front (m).
     bound: what the signs name as its end (as the open data calls it), if that is not the last station on the map: beyond it, or on a ring (network.RINGS) until one gets there.
-    other: the same for the other end of a line that parts (network.FORKS), origin: for its first station."""
+    other: the same for the other end of a line that parts (network.FORKS), origin: for its first station.
+    streets: for a line that comes from behind the edge of the map under the sky (network.EDGES): from where to where a street passes below its bank (x and z in the game, twice), in the order of the line."""
 
     def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=(), train="mp73", slots=40,
-                 drawn=False, walled=False, piers=False, stones=(), covered=(), bound="", other="", origin=""):
+                 drawn=False, walled=False, piers=False, stones=(), covered=(), bound="", other="", origin="", streets=()):
+        self.streets = streets
         self.covered = dict(covered)
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
         self.loops, self.cuts, self.train, self.slots, self.drawn, self.walled, self.piers, self.stones = loops, cuts, train, slots, drawn, walled, piers, stones
@@ -145,10 +152,18 @@ LINES = {
     # The MF 77, white and new. It goes on to Créteil, which lies beyond the map: ours turns behind the last station that is on it, and says Créteil all the same.
     "8": Way("METRO 8", "Balard", (metro.MARNE,), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, walled=True, covered={1: 4.6}, bound="Créteil-Préfecture"),
     # Its fork lies behind Maison Blanche, and all of the way to the Kremlin-Bicêtre beyond the map: every second train is gone for some minutes there. The Fort d'Aubervilliers lies beyond it, too.
+    # From behind the edge of the map, where Châtillon lies, over the bank at Malakoff and into its tunnel; behind La Fourche every second train goes to the Porte de Saint-Ouen and on to Saint-Denis, the others to Clichy and
+    # Gennevilliers. Its station in the open air is drawn by scripts/rail/rail_malakoff.gd, the bank by rail_bank.gd.
+    "13": Way("METRO 13", "Malakoff - Rue Étienne Dolet", (metro.MALAKOFF,), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, walled=True, bound="Gabriel Péri", other="Basilique de Saint-Denis",
+              origin="Châtillon-Montrouge", ours={"Malakoff - Rue Étienne Dolet": (-3618.7, 4317.6, 0.0, 7.9, 42.0, 42.0)},
+              streets=(((-3346.4, 4718.8), (-3365.2, 4692.9)), ((-3459.8, 4556.6), (-3467.9, 4545.1)), ((-3585.8, 4367.8), (-3595.7, 4352.7)), ((-3730.6, 4070.3), (-3733.8, 4055.6)), ((-3741.0, 3886.4), (-3738.1, 3863.5)))),
     "7": Way("METRO 7", "Aubervilliers Pantin - Quatre Chemins", (), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, origin="Fort d'Aubervilliers", bound="Mairie d'Ivry", other="Le Kremlin-Bicêtre"),
+    # The MP 55, the first train on tyres, with four cars.
+    "11": Way("METRO 11", "Mairie des Lilas", (), long=60.61, stay=20.0, train="mp55", slots=16),
 }
 # As the signs had it in 1984, where the open data writes something else.
-NAMES = {"Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
+NAMES = {"Malakoff - Rue Étienne Dolet": "Malakoff-Rue Étienne Dolet", "Malakoff - Plateau de Vanves": "Malakoff-Plateau de Vanves", "Champs-Élysées – Clemenceau": "Champs-Élysées-Clemenceau", "Basilique de Saint-Denis": "Saint-Denis-Basilique",
+         "Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
          "Pereire-Levallois": "Pereire", "Quatre Septembre": "Quatre-Septembre", "Réaumur Sébastopol": "Réaumur-Sébastopol", "Rue Saint-Maur": "Saint-Maur",
          "Michel Ange-Auteuil": "Michel-Ange-Auteuil", "Michel Ange-Molitor": "Michel-Ange-Molitor", "Chaussée d'Antin - La Fayette": "Chaussée d'Antin", "Grands Boulevards": "Rue Montmartre", "Rue des Boulets": "Boulets-Montreuil",
          "Montparnasse Bienvenüe": "Montparnasse-Bienvenüe", "Trinité d'Estienne d'Orves": "Trinité", "Assemblée Nationale": "Chambre des Députés",
@@ -323,7 +338,11 @@ def from_network(name, way, net, ground):
     if min(mine, key=lambda q: q[1])[0].name != way.start:
         raise SystemExit("%s doesn't begin at %s" % (way.name, way.start))
     only = {NAMES.get(t.name, t.name): t.only for t, _ in mine if t.only is not None}
-    return laid(way, p, mine, net, ground), fork, only, limb and laid(way, *limb, net, ground)
+    whole = laid(way, p, mine, net, ground)
+    if limb:
+        # Its stretches in the open air are a little longer or shorter than network.py has them: where the fork lies along the finished line, or everybody in the train jumps there by as much (4.5 cm on line 13).
+        fork = float(whole[1][np.argmin(np.hypot(*(whole[0][:, :2] - net.xy[main.at[0]]).T))])
+    return whole, fork, only, limb and laid(way, *limb, net, ground)
 
 
 def laid(way, p, mine, net, ground):
@@ -361,6 +380,12 @@ def laid(way, p, mine, net, ground):
     return in_the_open(way, out, [(t.name, *(np.interp(at, s, xy[:, k]) for k in (0, 1))) for t, at in mine], ground)
 
 
+def edge_of(line, land):
+    """How far along a line that begins beyond the map its edge is (m)."""
+    at = np.arange(0, line.length, .1)
+    return float(at[np.argmax(shapely.contains(land, shapely.line_interpolate_point(line, at)))])
+
+
 def in_the_open(way, out, stations, ground):
     """What path_of returns, from the pieces of a line, a tunnel and then one in the open air in turns, and its stations (name, x, y)."""
     c = np.vstack(out)
@@ -380,13 +405,28 @@ def in_the_open(way, out, stations, ground):
                 middles[min(stations, key=lambda p: np.hypot(p[1] - q[0], p[2] - q[1]))[0]] = q
     stops = sorted((whole.project(Point(middles.get(name, (x, y)))), NAMES.get(name, name), name in middles) for name, x, y in stations)
     mouths, dug, seen, trench = [], [], [], []
-    wide = {name: q[3:] for name, q in way.ours.items()}
+    wide = {NAMES.get(name, name): q[3:] for name, q in way.ours.items()}
     cut = [Point(c[0]) for c in map(by_hand, way.cuts)]
 
     def deep(at, w):
         return min([DEPTH] + [(p - at) * w - PLATFORM for p, name, is_open in stops if not is_open and (p - at) * w > PLATFORM])
     for a, b in open_air:
         ends = []
+        if a < .5:
+            # It comes from behind the edge of the map, on a bank, and streets pass below it. There are no walls in the survey and none of its heights are right: the ground is dug out all along.
+            import network
+            edge = edge_of(whole, network.the_map()) - ASKEW
+            at, street = front(c, s, b, 1, ground)
+            mouths.append((at, 1, deep(at, 1), street, b))
+            trench.append((edge, at))
+            place = lambda q: whole.project(Point(652000 + q[0], 6861800 - q[1]))
+            gaps = [tuple(map(place, pair)) for pair in way.streets]
+            (p, (room, before, beyond)), = [(p, wide[name]) for p, name, is_open in stops if is_open and a < p < b]
+            for u, v in zip([edge] + [q[1] for q in gaps], [q[0] for q in gaps] + [at]):
+                cuts = sorted({u, v, *(w for w in (p - before, p + beyond) if u + .5 < w < v - .5)})
+                dug += [(e, f, room if p - before < (e + f) / 2 < p + beyond else TRENCH) for e, f in zip(cuts, cuts[1:])]
+            seen.append((edge, at + deep(at, 1)))
+            continue
         if any(abs(whole.project(p) - a) < 1 for p in cut):
             # A trench is dug out from mouth to mouth, wider at its platforms.
             for end, w in ((a, -1), (b, 1)):
@@ -437,6 +477,8 @@ def anew(way, c, s, open_air, OUT, log):
     left = np.column_stack([np.gradient(x[:, 1], s), -np.gradient(x[:, 0], s)])
     left /= np.hypot(*left.T)[:, None]
     again, posts, columns, over = [], [], [], []
+    if way.streets:
+        open_air = []                                          # It lies on a bank: what looks like columns there belongs to the decks of overpasses.py.
 
     def pairs(hits):
         """The columns among the corners of what is solid: .72 m wide, 3.15 m to both sides."""
@@ -718,6 +760,9 @@ def bends(c, s, step=1.0):
     return at, turn
 
 
+BEHIND = 46.0               # The middle of a train that waits behind the edge of the map is so far from the end of the tracks (m).
+
+
 def timetable(way, c, s, stops, before=AWAY, beyond=AWAY):
     """One direction, from the loop behind its first stop to the loop behind its last (so far before and beyond them): where the middle of the train is every STEP seconds and how fast, and when it arrives and leaves at each stop."""
     at, turn = bends(c, s)
@@ -802,7 +847,8 @@ def by_turns(way, c, s, stops, fork, limb):
     out = []
     for path, at, those, number in ways:
         far = max(AWAY, fork + 90 - those[-1][0])                               # all of the train has to be behind the fork
-        rides = (timetable(way, path, at, those, beyond=far), turned(timetable(way, path[::-1], at[-1] - at[::-1], [(at[-1] - q[0],) for q in those[::-1]], before=far), at[-1]))
+        near = those[0][0] - BEHIND if way.streets else AWAY                    # and behind the edge of the map, where a line comes from there
+        rides = (timetable(way, path, at, those, before=near, beyond=far), turned(timetable(way, path[::-1], at[-1] - at[::-1], [(at[-1] - q[0],) for q in those[::-1]], before=far, beyond=near), at[-1]))
         for (where, speed, ticks), step in zip(rides, (1, -1)):
             halts = np.full((len(stops) + len(more), 2), -1e6)
             halts[number] = ticks
@@ -843,7 +889,7 @@ def make(OUT, write, log=print):
             rides = timetable(way, c, s, stops), turned(timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q[0],) for q in stops[::-1]]), s[-1])
         entrances = doors(c, s, stops, OUT, more)
         x = np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)
-        those[name] = x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances]
+        those[name] = x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances], s
         # What the way through the loop takes is part of the time at the end of the line.
         last = rides[1 if fork and not limb else 0]
         turn = way.turn - rides[0][2][0, 0] - (len(last[0]) * STEP - last[2][:, 1].max())
@@ -867,7 +913,7 @@ def make(OUT, write, log=print):
             everything[name].update(ring=("float", ring), x=("vector3", np.vstack([x, x[tail]])), s=("float", np.append(s, sum(ring) - s[tail])))
             log("    around a ring of %.0f m from %.0f on, where only one direction stops at %s" % (s[-1] - fork, fork, ", ".join(only)))
         there, back = rides[:2]
-        climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
+        climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01)) * (np.diff(s) < 50)      # Between the end of a line and its limb there is no track.
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
             % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, *((q[2].max() - q[2][q[2] > 0].min()) / 60 for q in (there, back)), there[1].max() * 3.6, climb.max() * 100))
         log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({i for i, _ in entrances})))

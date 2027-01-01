@@ -445,7 +445,7 @@ def wheel():
     barrel = [(w - .020, rim - .004), (w - .010, rim + .001), (w - .007, rim - .006), (w - .022, rim - .012), (w - .026, rim - .018),
               (w - .040, rim - .022), (w - .046, rim - .030), (w - .062, rim - .034), (-w + .04, rim - .036), (-w + .02, rim - .004)]
     parts.append(lathe(barrel, 24, lambda i: RIM))
-    parts.append(lathe([(-.045, .0), (-.045, rim - .034)], 12, lambda i: TRIM))
+    parts.append(lathe([(-.045, .0), (-.045, rim - .034), (-.043, rim - .034), (-.043, .095)], 12, lambda i: TRIM))      # one looks at it through the slots, too
     parts.append(lathe([(-.030, .02), (-.030, .105), (-.018, .105), (-.018, .02)], 14, lambda i: REFLECTOR))
     # Pressed steel disc: a ring of nine slots, and six windows that leave six spokes.
     x0, edge = .016, rim - .033

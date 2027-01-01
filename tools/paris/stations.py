@@ -242,9 +242,9 @@ def tie(plans):
 class Stop:
     """A station on its line: the points around it as RailLine has them, so that places beside the line come out the same. only: the direction whose trains alone stop there, or None."""
 
-    def __init__(self, line, name, points, at, only=None):
+    def __init__(self, line, name, points, at, only=None, s=None):
         self.line, self.name, self.points, self.only = line, name, points, only
-        self.s = np.append(0, np.cumsum(np.hypot(*np.diff(points[:, [0, 2]], axis=0).T)))
+        self.s = np.append(0, np.cumsum(np.hypot(*np.diff(points[:, [0, 2]], axis=0).T))) if s is None else s
         self.middle = at
         d = np.diff(points[:, [0, 2]], axis=0)
         d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
@@ -1525,13 +1525,13 @@ def save(rows):
 
 def rows(lines):
     """What rails.bin has about the stations of each line: the numbers of all plans, one after the other, and the names of their rooms. lines: by their names, in the order of the game: the line's points as the game has them, where its
-    stations are, what they are called, and the stairs in the street that belong to it, in the order of the file."""
+    stations are, what they are called, the stairs in the street that belong to it, in the order of the file, and how far along it each of the points lies (behind a fork they jump)."""
     out, plans = {name: ([], []) for name in lines}, []
     for row in saved():
         if row["line"] in lines:
-            points, at, names, doors = lines[row["line"]]
+            points, at, names, doors, s = lines[row["line"]]
             i = next(i for i, name in enumerate(names) if known(name) == known(row["name"]))
-            plans.append(Plan.read(row, Stop(row["line"], row["name"], points, at[i]), doors))
+            plans.append(Plan.read(row, Stop(row["line"], row["name"], points, at[i], s=s), doors))
             plans[-1].number = i
     for p in tie(plans):
         numbers, titles = out[p.stop.line]
@@ -1637,6 +1637,8 @@ def main(args):
             save(plans)
     if "--through" in args:
         line, by = args[args.index("--through") + 1:][:2]
+        if again and places:
+            plans = [q for q in plans if not (q["line"] == line and key(q)[1] in places)]
         have = set(map(key, plans))
         those = [(k, line, s.name) for h in hubs(stops_of(net), doors) for s, _ in h if s.line == line and (line, known(s.name)) not in have and (not places or known(s.name) in places)
                  for k, q in enumerate(plans) if key(q) == (by, known(s.name))]

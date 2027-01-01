@@ -1,4 +1,4 @@
-// A car of a train, in one material but for its panes (train_glass.gdshader). UV.x is the part and UV.y the mark (see tools/blender/mp73.py and mf77.py), COLOR.r how much open sky the
+// A car of a train, in one material but for its panes (train_glass.gdshader). UV.x is the part and UV.y the mark (see tools/blender/mp73.py, mp59.py and mf77.py), COLOR.r how much open sky the
 // spot sees (baked). Every car is an instance of a MultiMesh. Its custom data (scripts/rail/trains.gd):
 //   r, g: how far the doors on its right and on its left are open, 0 to 1
 //   b:    its lamps (0 = none, 1 = white, 2 = red), 4 more for the first class, 8 times the number of the train, and 80,000 times the name on its blind (Trains.ENDS)
@@ -13,6 +13,8 @@ uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 wheels = vec3(0.5, 4.25, 5.75);              // their radius, and how far the two axles of a bogie are from the middle of the car (m)
 uniform vec2 door = vec2(0.63, 0.0);                      // how far a leaf slides, and before that how far it comes out of the wall (m)
 uniform bool white = false;                               // the MF 77, the "white metro"
+uniform vec4 belt = vec4(2.095, 2.17, 3.207, 3.125);      // the livery of the others, by height: the dark line from here to there, off-white up to there, and the yellow line of the first class (m)
+uniform float ends = 1.0e9;                               // the edge of the map (z), see below
 
 varying flat vec4 blue;        // the paint in the sun, and how much more light it gets from everything else
 varying flat vec4 pale;
@@ -26,18 +28,20 @@ const vec3 PALE = vec3(0.880, 0.880, 0.835);
 const vec3 ROYAL = vec3(0.195, 0.205, 0.560);             // that of the MF 77 until 1991, from a slide of May 1982
 const vec3 CHALK = vec3(0.855, 0.870, 0.850);
 
-const vec3 TINTS[30] = {
+const vec3 TINTS[31] = {
 	vec3(1.0), vec3(1.0), vec3(1.0), vec3(0.016), vec3(0.50, 0.51, 0.52), vec3(0.012, 0.014, 0.016),
 	vec3(0.030, 0.029, 0.027), vec3(0.022), vec3(0.20, 0.215, 0.205), vec3(0.022, 0.024, 0.027), vec3(0.85, 0.83, 0.76), vec3(0.22, 0.006, 0.008),
 	vec3(0.42, 0.012, 0.016), vec3(0.012, 0.018, 0.075), vec3(0.56, 0.56, 0.52), vec3(0.13, 0.045, 0.022), vec3(0.9, 0.9, 0.86), vec3(0.055, 0.050, 0.046),
 	vec3(0.62, 0.60, 0.50), vec3(0.62, 0.60, 0.50), vec3(0.070, 0.085, 0.080), vec3(0.75, 0.30, 0.012), vec3(0.030, 0.032, 0.034), vec3(0.66, 0.44, 0.02),
-	vec3(0.30, 0.30, 0.34), vec3(0.075, 0.068, 0.135), vec3(0.60, 0.60, 0.54), vec3(0.085, 0.165, 0.34), vec3(0.030, 0.075, 0.23), vec3(0.33, 0.32, 0.28)};
-const vec3 FINISH[30] = {      // roughness, metal, specular
+	vec3(0.30, 0.30, 0.34), vec3(0.075, 0.068, 0.135), vec3(0.60, 0.60, 0.54), vec3(0.085, 0.165, 0.34), vec3(0.030, 0.075, 0.23), vec3(0.33, 0.32, 0.28),
+	vec3(0.016, 0.035, 0.17)};
+const vec3 FINISH[31] = {      // roughness, metal, specular
 	vec3(0.20, 0.0, 0.5), vec3(0.20, 0.0, 0.5), vec3(0.20, 0.0, 0.5), vec3(0.60, 0.0, 0.4), vec3(0.38, 0.9, 0.5), vec3(0.05, 0.0, 0.8),
 	vec3(0.85, 0.0, 0.3), vec3(0.90, 0.0, 0.25), vec3(0.55, 0.3, 0.4), vec3(0.60, 0.0, 0.3), vec3(0.15, 0.0, 0.6), vec3(0.10, 0.0, 0.7),
 	vec3(0.25, 0.0, 0.5), vec3(0.25, 0.0, 0.5), vec3(0.45, 0.0, 0.4), vec3(0.60, 0.0, 0.35), vec3(0.50, 0.0, 0.3), vec3(0.80, 0.0, 0.3),
 	vec3(0.50, 0.0, 0.4), vec3(0.50, 0.0, 0.4), vec3(0.45, 0.0, 0.4), vec3(0.15, 0.0, 0.6), vec3(0.80, 0.0, 0.3), vec3(0.35, 0.0, 0.5),
-	vec3(0.45, 0.0, 0.4), vec3(0.60, 0.0, 0.35), vec3(0.50, 0.0, 0.4), vec3(0.40, 0.0, 0.4), vec3(0.85, 0.0, 0.25), vec3(0.65, 0.0, 0.35)};
+	vec3(0.45, 0.0, 0.4), vec3(0.60, 0.0, 0.35), vec3(0.50, 0.0, 0.4), vec3(0.40, 0.0, 0.4), vec3(0.85, 0.0, 0.25), vec3(0.65, 0.0, 0.35),
+	vec3(0.10, 0.0, 0.7)};
 
 void vertex() {
 	int part = int(UV.x + 0.5);
@@ -75,6 +79,11 @@ void vertex() {
 		VERTEX.z += (mark == 1 || mark == 3 ? -door.x : door.x) * open;
 		VERTEX.x += sign(VERTEX.x) * door.y * smoothstep(0.0, 0.12, open);
 	}
+	// Nothing carries a train beyond the edge of the map: what reaches over it is pushed back along the car into the plane of the edge. It goes through there as through a wall.
+	float over = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z - ends;
+	if (over > 0.0) {
+		VERTEX.z -= over / MODEL_MATRIX[2].z;
+	}
 	blue = vec4(0.0);
 	pale = vec4(0.0);
 	vivid = 0.0;
@@ -102,13 +111,13 @@ void fragment() {
 		// The livery goes by the height: blue up to the belt, a dark blue line, off-white around the windows, blue again.
 		float edge = max(fwidth(local.y) * 0.5, 0.0005);
 		// The MF 77 is off-white all over, but for its mask.
-		vec2 yellow = white ? vec2(2.992, 3.047) : vec2(3.125, 3.207);
-		float light = white ? float(id != 1) : (id == 0 ? smoothstep(2.17 - edge, 2.17 + edge, local.y) * smoothstep(3.207 + edge, 3.207 - edge, local.y) : float(id == 2));
+		vec2 yellow = white ? vec2(2.992, 3.047) : vec2(belt.w, belt.w + 0.078);
+		float light = white ? float(id != 1) : (id == 0 ? smoothstep(belt.y - edge, belt.y + edge, local.y) * smoothstep(belt.z + edge, belt.z - edge, local.y) : float(id == 2));
 		c = mix(blue.rgb, pale.rgb, light);
 		raised = mix(blue.a, pale.a, light);
 		strong = vivid * (1.0 - light);
 		if (id == 0) {
-			float line = white ? 0.0 : smoothstep(2.095 - edge, 2.095 + edge, local.y) * smoothstep(2.17 + edge, 2.17 - edge, local.y);
+			float line = white ? 0.0 : smoothstep(belt.x - edge, belt.x + edge, local.y) * smoothstep(belt.y + edge, belt.y - edge, local.y);
 			c = mix(c, vec3(0.014, 0.020, 0.075), line);
 			raised = mix(raised, 1.0, line);
 			line = first_class * smoothstep(yellow.x - edge, yellow.x + edge, local.y) * smoothstep(yellow.y + edge, yellow.y - edge, local.y) * (white ? step(abs(local.z), 5.98) : 1.0);
@@ -125,7 +134,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	// The compartment is lit day and night.
 	float lamplight = mix(0.16, 0.30, night);
-	if (id == 14 || id == 15 || id == 17 || id >= 26 || (id == 4 && abs(local.x) < 1.13 && local.y > 1.19)) {
+	if (id == 14 || id == 15 || id == 17 || (id >= 26 && id < 30) || (id == 4 && abs(local.x) < 1.13 && local.y > 1.19)) {
 		EMISSION = c * vec3(1.0, 1.0, 0.88) * lamplight * sky * (id == 4 ? 0.5 : 1.0);
 	} else if (id == 16) {
 		EMISSION = vec3(1.0, 1.0, 0.88) * mix(1.6, 1.1, night);
@@ -135,6 +144,8 @@ void fragment() {
 		EMISSION = vec3(1.0, 0.98, 0.84) * mix(0.035, 0.26, night) * mix(0.35, 1.0, up) * step(white ? -7.2 : -7.4, local.z);
 	} else if (id == 10) {
 		EMISSION = vec3(1.0, 0.92, 0.72) * step(0.5, lamps) * step(lamps, 1.5) * mix(2.2, 5.0, night);
+	} else if (id == 30) {
+		EMISSION = vec3(0.74, 0.84, 1.0) * step(0.5, lamps) * step(lamps, 1.5) * mix(2.0, 4.5, night);      // the blue glass of the MP 59 and the MP 55
 	} else if (id == 11) {
 		EMISSION = vec3(1.0, 0.03, 0.02) * step(1.5, lamps) * 2.6;
 	} else if (id == 18 || id == 19) {

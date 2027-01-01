@@ -13,23 +13,24 @@ from family import *
 from talbot1308 import hair, reflector, swab
 
 AXLE, TRACK, RADIUS = 1.2035, (.6615, .6455), .275
-REAR = -1.735
+REAR = -1.740
 SEAT_AT = (.325, -.165, .455)
 PLATE_TEXT = "4185 RD 75"
-DARK = TRIM      # the plastic of bumpers and flanks
+DARK = TRIM      # bumpers and flanks: anthracite. PLASTIC comes out pale grey in the sun
 
 # Along the middle: the hatch, the roof, the screen, and the bonnet where it really lies.
-CENTRE = Curve((REAR, .600), (-1.728, .625), (-1.722, .645), (-1.706, .697), (-1.66, .765), (-1.61, .842), (-1.568, .905), (-1.52, .962), (-1.40, 1.100), (-1.30, 1.215), (-1.218, 1.309), (-1.195, 1.332), (-1.18, 1.343), (-1.16, 1.352), (-1.12, 1.363),
+CENTRE = Curve((REAR, .600), (-1.734, .625), (-1.729, .645), (-1.7155, .697), (-1.672, .765), (-1.6245, .842), (-1.582, .905), (-1.536, .962), (-1.416, 1.100), (-1.311, 1.215), (-1.227, 1.309), (-1.203, 1.332), (-1.186, 1.343), (-1.164, 1.352), (-1.12, 1.363),
                (-1.0, 1.376), (-.8, 1.386), (-.5, 1.392), (-.3, 1.393), (0, 1.390), (.15, 1.383), (.24, 1.374), (.30, 1.362))
-HOOD = [(.78, .9490), (.885, .938), (1.0, .922), (1.1, .906), (1.2, .888), (1.3, .867), (1.4, .843), (1.5, .815), (1.58, .797), (1.64, .787), (1.70, .782), (1.72, .775), (1.733, .7655), (1.741, .7550), (1.748, .7430), (1.754, .7280), (1.757, .7110)]
+HOOD = [(.78, .9490), (.885, .936), (1.0, .918), (1.1, .901), (1.2, .883), (1.3, .864), (1.4, .8445), (1.5, .824), (1.58, .809), (1.64, .797), (1.68, .788), (1.70, .7825), (1.715, .7765), (1.728, .7680), (1.738, .7570), (1.746, .7430), (1.752, .7280), (1.756, .7110)]     # a wedge as good as straight, and a crisp lip
 CROWN = Curve((-1.60, 0), (-1.30, .010), (-1.21, .045), (-1.12, .075), (-.95, .088), (.40, .088))      # how much lower the roof is towards the sides, times x squared
 FOLD = Curve((-1.25, 0), (-1.10, .008), (-.95, .012), (.40, .012))
-DROP = Curve((.70, .036), (.82, .033), (1.0, .031), (1.2, .029), (1.4, .026), (1.6, .021), (1.70, .014), (1.80, .010))      # how much lower the bonnet is at its joints
+DROP = [(.70, .036), (.82, .035), (1.0, .034), (1.2, .027), (1.4, .0165), (1.52, .0095), (1.62, .0050), (1.70, .0030), (1.80, .0030)]      # how much lower the bonnet is at its joints: at the lip it is straight from side to side
 
-WIDTH = Curve((-1.68, .590), (-1.665, .604), (-1.6555, .616), (-1.63, .648), (-1.58, .703), (-1.545, .735), (-1.50, .743), (-1.39, .755), (-1.2, .772), (-1.0, .783), (-.46, .792), (.3, .793), (.75, .790), (1.0, .787), (1.3, .783), (1.45, .779), (1.50, .772), (1.56, .755), (1.62, .727), (1.66, .705), (1.70, .686), (1.73, .672), (1.76, .660))
+WIDTH = Curve((-1.69, .6060), (-1.662, .6125), (-1.6527, .6165), (-1.6494, .6420), (-1.6443, .6680), (-1.6252, .7010), (-1.5862, .7255), (-1.5367, .7370), (-1.48, .7455), (-1.39, .755), (-1.2, .772), (-1.0, .783), (-.46, .792), (.3, .793), (.75, .790), (1.0, .787), (1.3, .783), (1.45, .779), (1.50, .772), (1.56, .755), (1.62, .727), (1.66, .705), (1.70, .686), (1.73, .672), (1.76, .660))
 INWARD = Curve((.250, .110), (.285, .075), (.345, .048), (.40, .025), (.45, .010), (.52, 0), (.60, .003), (.63, .007), (.70, .013), (.778, .023), (.84, .040), (.884, .060), (.95, .082), (1.0, .098), (1.1, .137), (1.2, .175), (1.281, .207), (1.32, .224), (1.40, .262))      # how far the flank leans in, over the height
 UPPER = Curve((-1.75, .623), (-1.4, .623), (-.46, .610), (.77, .591), (1.0, .583), (1.8, .583))      # the upper edge of the dark panels
-JOINT_X = Curve((.70, .671), (.82, .667), (1.0, .660), (1.2, .651), (1.4, .641), (1.6, .631), (1.70, .626), (1.80, .621))
+JOINT_X = [(.70, .674), (.82, .668), (.90, .656), (1.0, .644), (1.1, .633), (1.2, .625), (1.3, .618), (1.4, .612), (1.5, .608), (1.6, .606), (1.65, .608), (1.70, .612), (1.72, .615), (1.80, .620)]
+EDGE_X = Curve((.70, .684), (.82, .680), (.90, .6765), (1.0, .6735), (1.2, .6660), (1.4, .6590), (1.5, .6565), (1.6, .6560), (1.70, .6560), (1.74, .6565), (1.78, .6600), (1.81, .6640))      # where the top of the wing turns down into the flank
 BOTTOM = Curve((-1.75, .370), (-1.45, .350), (-1.35, .310), (-1.0, .287), (.90, .283), (1.40, .290), (1.55, .330), (1.80, .340))
 LEAN_S = Curve((.25, .150), (.32, .115), (.40, .070), (.48, .035), (.56, .012), (.60, .014), (.63, .018), (.67, .030), (.71, .046), (.80, .046))      # how far the face leans back over the height
 LEAN_F = Curve((.25, .150), (.32, .115), (.40, .070), (.48, .035), (.56, .012), (.60, .014), (.63, .018), (.71, .046), (.745, .055), (.765, .068), (.78, .075), (.80, .080))      # the same for the lamps between bonnet and grille
@@ -56,6 +57,7 @@ def station_of(y, z):
 
 FRONT = 1.757 + LEAN_S(.7110)
 LID = Curve(*[(station_of(y, z), z) for y, z in HOOD])
+DROP, JOINT_X = (Curve(*[(station_of(y, .80), v) for y, v in line]) for line in (DROP, JOINT_X))
 
 
 def nosing(s):
@@ -96,8 +98,9 @@ def on_wing(s):
 
 
 def beside(s):
-    """How far the edge of the wing lies outside the bonnet's joint."""
-    return .013 + .017 * smooth(1.45, FRONT, s)
+    """How far the edge of the wing lies outside the bonnet's joint, and how much lower."""
+    e = max(EDGE_X(s) - JOINT_X(s), .009)
+    return e, e * .24
 
 
 def lid_at(s):
@@ -109,7 +112,7 @@ def crest(s):
     y, k = upper(s), on_wing(s)
     z = min(.899, CENTRE(s) - .012 if s < -1.2 else 9)
     a = Vector((WIDTH(true(s)) - INWARD(z), z))
-    return a if not k else a.lerp(Vector((JOINT_X(y) + beside(s), lid_at(y) - .0055)), k)
+    return a if not k else a.lerp(Vector((JOINT_X(y) + beside(y)[0], lid_at(y) - beside(y)[1])), k)
 
 
 def panel(d):
@@ -117,9 +120,10 @@ def panel(d):
     return lambda s: min(UPPER(true(s)), crest(s).y - .022) - d
 
 
-def share(t, d):
-    """A point of the soft roll between the dark panels and the shoulder: at the share t of the way up, and d of the way in."""
-    return Line(lambda s: panel(0)(s) * (1 - t) + crest(s).y * t, lambda s: w(.0055)(s) * (1 - d) + crest(s).x * d, 1, fine=t not in (.31, .70))
+def share(t, d, tail):
+    """A point of the soft roll between the dark panels and the shoulder: at the share t of the way up, and d of the way in. Beside the rear lamps the flank leans in straighter (tail)."""
+    k = lambda s: d + (tail - d) * smooth(-1.18, -1.48, true(s))
+    return Line(lambda s: panel(0)(s) * (1 - t) + crest(s).y * t, lambda s: w(.0055)(s) * (1 - k(s)) + crest(s).x * k(s), 1, fine=t not in (.31, .70))
 
 
 def up(z, n=2, fine=False):
@@ -131,16 +135,16 @@ def up(z, n=2, fine=False):
 
 
 LINES = [Line(low, w(lambda s: INWARD(max(.285, low(s) - .03)), .080), 1), Line(lambda s: low(s) + .010, w(lambda s: INWARD(max(.285, low(s) - .03)) - .012, .076), 1, fine=True), level_at(.345, .065), level_at(.400, .055, 1, True), level_at(.450, .045, 2),
-         level_at(.520, .040, 2, True), Line(panel(.022), w(.0025, .040), 1), Line(panel(0), w(.0055), 1, True), share(.16, .06), share(.31, .145), share(.45, .22), share(.58, .31), share(.70, .44), share(.80, .59), share(.90, .78),
+         level_at(.520, .040, 2, True), Line(panel(.022), w(.0025, .040), 1), Line(panel(0), w(.0055), 1, True), share(.16, .06, .080), share(.31, .145, .205), share(.45, .22, .375), share(.58, .31, .54), share(.70, .44, .69), share(.80, .59, .805), share(.90, .78, .905),
          Line(lambda s: crest(s).y, lambda s: crest(s).x, 1, True), up(.950, 1), up(1.00, 2, True), up(1.10), up(1.20, 1, True), up(1.281, 1), up(1.32, 1, True), up(1.42, 1)]
 
 
 def top(x, s):
     a = abs(x)
     if s > .6:      # the bonnet falls away to its joints, and the wing beside it goes on over a round edge
-        c, jx, jz, e = LID(s), JOINT_X(s), lid_at(s), beside(s)
+        c, jx, jz, (e, low_) = LID(s), JOINT_X(s), lid_at(s), beside(s)
         if a >= jx:
-            return jz - .0055 * min((a - jx) / e, 1.6) ** 1.5
+            return jz - low_ * min((a - jx) / e, 1.6) ** 1.5
         t = a / jx
         return c - (c - jz) * (.45 * t * t + .55 * t ** 7)
     a = min(a, .60)
@@ -148,25 +152,77 @@ def top(x, s):
 
 
 # The bevelled corners beside the hatch, which carry the lamps and the dark pillars.
-BEVEL_W = Curve((REAR, .008), (-1.7255, .012), (-1.698, .035), (-1.65, .085), (-1.604, .100), (-1.55, .085), (-1.517, .080), (-1.48, .080), (-1.40, .075), (-1.30, .072), (-1.23, .060), (-1.19, .052), (-1.10, .048), (.60, .048), (.90, .012), (FRONT, .012))
-BEVEL_H = Curve((REAR, .008), (-1.7255, .020), (-1.698, .100), (-1.65, .168), (-1.604, .160), (-1.55, .142), (-1.517, .122), (-1.48, .100), (-1.40, .075), (-1.30, .068), (-1.23, .055), (-1.19, .048), (-1.10, .046), (.60, .046), (.90, .010), (FRONT, .010))
+BEVEL_W = Curve((REAR, .008), (-1.70, .012), (-1.492, .080), (-1.412, .075), (-1.311, .072), (-1.239, .060), (-1.198, .052), (-1.10, .048), (.60, .048), (.90, .018), (1.50, .018), (1.70, .012), (FRONT, .008))
+BEVEL_H = Curve((REAR, .008), (-1.70, .012), (-1.492, .100), (-1.412, .075), (-1.311, .068), (-1.239, .055), (-1.198, .048), (-1.10, .046), (.60, .046), (.90, .014), (1.50, .014), (1.70, .010), (FRONT, .008))
+
+
+# The inner and the outer edge of the rear lamp, of the piece below it and of the dark pillar above, over the height: (height, right, along the car). Between them the corner is round: it stands BULGE proud of the line from edge to edge.
+INNER_EDGE = [(.640, .6062, -1.6850), (.680, .6056, -1.6720), (.711, .6047, -1.6595), (.750, .6040, -1.6330), (.800, .6015, -1.6025), (.850, .5965, -1.5740), (.900, .5905, -1.5440), (.950, .5830, -1.5090), (1.000, .5745, -1.4700), (1.100, .5510, -1.3840), (1.200, .5270, -1.2940), (1.305, .5025, -1.1980)]
+OUTER_EDGE = [(.640, .7285, -1.5410), (.680, .7245, -1.5370), (.711, .7193, -1.5325), (.750, .7122, -1.5104), (.800, .7032, -1.4816), (.850, .6943, -1.4527), (.900, .6845, -1.4230), (.950, .6752, -1.3950), (1.000, .6662, -1.3665), (1.100, .6290, -1.2965), (1.200, .5940, -1.2270), (1.305, .5560, -1.1550)]
+BULGE = .027
+INNER_X, INNER_Y, OUTER_X, OUTER_Y = (Curve(*[(row[0], row[k]) for row in edge]) for edge in (INNER_EDGE, OUTER_EDGE) for k in (1, 2))
+
+
+def rounded_corner(z, u):
+    """A place on that corner at a height, at the share u of the way from the inner to the outer edge, and the level direction in which it bulges."""
+    a, b = Vector((INNER_X(z), INNER_Y(z))), Vector((OUTER_X(z), OUTER_Y(z)))
+    out = Vector(((b - a).y, -(b - a).x)).normalized()
+    return a.lerp(b, u) + out * BULGE * (1 - (2 * u - 1) ** 2), out
+
+
+def proud(x, y, z):
+    """How far a place stands outside of the metal below the lamp, which lies 4 mm deeper than the glass."""
+    a, b = Vector((INNER_X(z), INNER_Y(z))), Vector((OUTER_X(z), OUTER_Y(z)))
+    u = (Vector((x, y)) - a).dot(b - a) / (b - a).length_squared
+    at_, out = rounded_corner(z, u)
+    return (Vector((x, y)) - at_).dot(out) + .0055
+
+
+CHAMFER = {}
+
+
+def chamfer(s):
+    """(width, height, how flat) of the corner at a station, so that it lies on the surface of the lamp."""
+    if s not in CHAMFER:
+        x = COACH.flank(s)
+        ze = COACH.edge(s, x)
+        place_ = lambda u, v: warp(u, s, v)
+        a, b = x(ze), ze
+        while a > INNER_X(top(a, s)) - .003:      # inwards to where the hatch ends
+            a -= .0005
+        while b > .645 and place_(x(b), b)[1] < OUTER_Y(b):      # down the flank to where the lamp ends
+            b -= .0005
+        foot, head, tip = Vector((x(b), b)), Vector((a, top(a, s))), Vector((x(ze), ze))
+        mid, k = (foot + head) / 2, 0.0
+        while k < .5 and proud(*place_(*mid.lerp(tip, k))) < 0:
+            k += .01
+        CHAMFER[s] = max(x(ze) - a, .008), max(ze - b, .008), 1 - 2 * k
+    return CHAMFER[s]
+
+
+def beside_lamp(s):
+    """How much the corner of a station is that of the lamp: 0 at the roof and behind the bumper."""
+    return smooth(-1.225, -1.290, s) * (1 - smooth(-1.7235, -1.7300, s))
 
 
 def corner(s):
-    return BEVEL_W(s), BEVEL_H(s)
+    k = beside_lamp(s)
+    a, b = (BEVEL_W(s), BEVEL_H(s)), chamfer(s) if k else (0, 0)
+    return a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
 
 
 def bevel(s):
-    return .90 * smooth(-1.17, -1.24, s) * (1 - smooth(-1.715, REAR, s))
+    k, a = beside_lamp(s), .70 * smooth(-1.17, -1.24, s) * (1 - smooth(-1.7235, REAR, s))
+    return a + (chamfer(s)[2] - a) * k if k else a
 
 
 def warp(x, y, z):
     return x, y - nosing(y) * BOW_F(abs(x)) - pulled(y) * LEAN_S(z) + aft(y) * BOW_B * x * x + smooth(-1.62, REAR, y) * LEAN_B(z), z
 
 
-STATIONS = [REAR, -1.7315, -1.7255, -1.717, -1.707, -1.698, -1.687, -1.675, -1.6625, -1.650, *np.linspace(-1.636, -1.245, 22), *np.linspace(-1.228, -1.110, 11), -1.08, -1.04, *np.linspace(-.980, .080, 10), .140,
+STATIONS = [REAR, -1.737, -1.7315, -1.726, -1.7227, -1.7194, -1.7143, -1.706, -1.6965, -1.686, -1.674, -1.662, *np.linspace(-1.648, -1.256, 22), *np.linspace(-1.238, -1.112, 11), -1.08, -1.04, *np.linspace(-.980, .080, 10), .140,
             *np.linspace(.97, 1.40, 9), *np.linspace(1.445, 1.60, 5), *np.linspace(1.63, 1.745, 7), 1.758, 1.768, 1.776, 1.782, 1.787, 1.791, 1.7945, 1.7975, 1.800, FRONT]
-COACH = Coach(STATIONS, LINES, top, corner, [0, .02, .045, .08, .13, .20, .30, .42, .55, .70, .85, 1], warp, .010, .006, bevel=bevel, screen=SCREEN)
+COACH = Coach(STATIONS, LINES, top, corner, [0, .02, .045, .08, .13, .20, .30, .42, .55, .70, .85, 1], warp, .008, .006, bevel=bevel, screen=SCREEN)
 COACH.valley = "flat"
 COACH.cols = {None: ([.2, .42, .64, .82, .93, 1], [.25, .50, .68, .79, .87, .93, .97, 1]), "far": 0, "tiny": 0}
 
@@ -178,8 +234,8 @@ BACKLIGHT = mirror_x([(0, 1.3080, .5), (.230, 1.3060, .3), (.4200, 1.2950, .040)
 
 # Looks at the bevelled rear corner.
 CORNER = Frame((.6, -1.6, 0), (1, 1, 0), (-1, 1, 0))
-LAMP_B = [(-.0300, .6930), (.1287, .6910), (.2000, .9800), (.0707, .9830)]      # on that board: inner foot, outer foot, outer head, inner head
-POST = [(.0707, .9835), (.2000, .9805), (.2850, 1.3350), (.2010, 1.3350)]
+LAMP_B = [(-.0292, .7110), (.1321, .7110), (.2119, 1.0000), (.0714, 1.0000)]      # on that board: inner foot, outer foot, outer head, inner head
+POST = [(.0714, 1.0000), (.2119, 1.0000), (.2850, 1.3350), (.2010, 1.3350)]
 
 
 def wider(path, d=.013):
@@ -202,8 +258,11 @@ def nose(u, v, d):
     return Vector((u, FRONT - BOW_F(abs(u)) - LEAN_F(v) + d, v))
 
 
-MOUTH = mirror_x([(0, .7120, .5), (.3870, .7120, .003), (.3920, .7690, .012), (.6560, .7630, .014), (.6780, .6200, .012), (.3950, .6240, .004), (.3900, .6285, .003), (0, .6285, .5)])
-PLATE_HOLLOW = mirror_x([(0, .8420, .5), (.2860, .8420, .016), (.3150, .6990, .010), (0, .6990, .5)])
+LAMP_AT = [(.3940, .6300, .005), (.6690, .6290, .005), (.6465, .7590, .017), (.4040, .7630, .011)]
+# The opening under the lip: it ends right beside the glass, and beside the lamps the lip comes down to the bars in a wide bend.
+MOUTH = mirror_x([(0, .7175, .5), (.3690, .7165, .007), (.3960, .7662, .030), (.6492, .7620, .020), (.6715, .6262, .004), (0, .6262, .5)])
+FOOT = .7165      # where the paint of the hatch ends above its dark foot
+PLATE_HOLLOW = mirror_x([(0, .8600, .5), (.2850, .8600, .016), (.3140, .7180, .010), (0, .7180, .5)])
 
 
 # --- The pressing ----------------------------------------------------------------------------
@@ -213,22 +272,26 @@ def paint(hull):
     band = [(y, UPPER(y)) for y in np.linspace(-1.52, 1.10, 15)] + [(y, SILL_LINE(y)) for y in np.linspace(1.10, -1.10, 8)] + [(-1.52, .3560)]
     for f in (SIDE_R, SIDE_L):
         painted(hull, f, band, DARK)
-    painted(hull, FROM_FRONT, box_of(-.5360, .5360, .5000, .6285), DARK)
-    painted(hull, FROM_BACK, [(-.6070, .6970), (.6070, .6970), (.6250, .5000), (-.6250, .5000)], DARK)
+    painted(hull, FROM_FRONT, box_of(-.5340, .5340, .5000, .6285), TRIM)
+    painted(hull, FROM_BACK, [(-.6000, FOOT), (.6000, FOOT), (.6250, .5000), (-.6250, .5000)], DARK)
     a, b = LAMP_B[0], LAMP_B[1]
     for f in (CORNER, CORNER.mirrored()):
-        painted(hull, f, [(a[0] - .003, a[1] + .004), (b[0] - .0010, b[1] + .004), (b[0] + .0130, .5600), (a[0] - .012, .5600)], DARK)
+        painted(hull, f, [(a[0] - .007, a[1] + .004), (b[0] + .0010, b[1] + .004), (b[0] + .0030, .5600), (a[0] - .060, .5600)], DARK)
         painted(hull, f, POST, SATIN)
-    lid_ = [p for p in HATCH if p[1] > .69]
-    painted(hull, FROM_BACK, mirror_x([(0, .6970)] + lid_ + [(.4900, 1.3650), (0, 1.3650)]), PAINT)
+        painted(hull, f, [(u - .002 if i in (1, 2) else u, v) for i, (u, v) in enumerate(LAMP_B)], TIRE)
+    lid_ = [p for p in HATCH if p[1] > FOOT - .001]
+    painted(hull, FROM_BACK, mirror_x([(0, FOOT)] + lid_ + [(.4900, 1.3650), (0, 1.3650)]), PAINT)
+    for s in SIDES:      # the gap between the hatch and the lamp is black
+        gap = [p for p in HATCH if p[1] < 1.01]
+        painted(hull, FROM_BACK, [(s * x, z) for x, z in gap] + [(s * (x + .0160), z) for x, z in gap[::-1]], TIRE)
 
 
 def shell(parts, panes):
     def more(skin):
-        hollow = pocket(skin, FROM_BACK, rounded(PLATE_HOLLOW, .012, 3), lambda p: .006 + .044 * (.8420 - p[1]) / .143, PAINT, .05, draft=.010, lift=.003)
+        hollow = pocket(skin, FROM_BACK, rounded(PLATE_HOLLOW, .012, 3), lambda p: .006 + .044 * (.8600 - p[1]) / .142, PAINT, .05, draft=.010, lift=.003)
         return [pocket(skin, FROM_FRONT, rounded(MOUTH, .01), .080, TIRE, .05, lift=.03), hollow] + both([pocket(skin, SIDE_R, rounded(GRIP, .010, 3), .016, PAINT, .03, draft=.008, lift=.003)])
     # What lies in the shade of the bumpers.
-    dark = [(TIRE, lambda c, n, z: (c.y > 1.52 or c.y < -1.43) and c.z < .565)]
+    dark = [(TIRE, lambda c, n, z: (c.y > 1.30 and c.z < .5745 or c.y < -1.43 and c.z < .565))]
     skin = CAR.shell(parts, panes, more, dark, paint)
     front = [Vector(p) for p in ARCH_F if p[1] > .300 and not (p[0] > 1.3 and p[1] < .570)]
     k = next(i for i, p in enumerate(front) if p.x < 1.1 and p.y < UPPER(p.x))
@@ -332,7 +395,7 @@ def seen(x, s):
 def lid(skin, screen):
     """The bonnet with its joints, the nozzles, the wipers and the aerial."""
     joint = badges.marked(1)(laid)
-    side = [seen(JOINT_X(s), s) for s in (.952, 1.02, 1.12, 1.22, 1.32, 1.42, 1.52, 1.60, 1.67, 1.72, 1.755, 1.778, 1.792)]
+    side = [seen(JOINT_X(s), s) for s in (.952, 1.02, 1.12, 1.22, 1.32, 1.42, 1.52, 1.60, 1.67, 1.72, 1.755, 1.776, 1.784)]
     out = both([joint(skin, FROM_TOP, smooth_line([Vector(p) for p in side], 3), .0058, TIRE, .0028, step=.012, tol=.0002)])
     out.append(joint(skin, FROM_TOP, [Vector(SCREEN.between(1, x)) for x in np.linspace(-.6700, .6700, 29)], .0055, TIRE, .0028, step=.012, tol=.0002))
     # From the bonnet's corner a joint leads back to the foot of the pillar.
@@ -347,7 +410,7 @@ def lid(skin, screen):
     return [o for o in out if o]
 
 
-HATCH = [(.6130, .6250), (.6085, .6970), (.5990, .7600), (.5750, .9830), (.5410, 1.1190), (.5120, 1.2350), (.4960, 1.3050)]      # its joint, seen from behind
+HATCH = [(.6045, .6250), (.6025, .6600), (.5985, FOOT), (.5960, .7900), (.5905, .8500), (.5845, .9000), (.5770, .9500), (.5685, 1.0000), (.5405, 1.1190), (.5120, 1.2350), (.4960, 1.3050)]      # its joint, seen from behind: right beside the glass of the lamps
 
 
 def hatch(skin):
@@ -366,17 +429,18 @@ def hatch(skin):
     at_, nor, _ = FROM_BACK.shoot(skin, (-.0600, .8850))
     out.append(turned([(-.002, .0070), (.0080, .0060), (.0100, 0)], 8, TIRE, at_, nor))
     # The lock in a dark field, two lamps for the plate in the ledge below it.
-    at_ = p(0, .6760, 0)
+    at_ = p(0, .6930, 0)
     out += [box(at_ + Vector((0, -.0010, 0)), (.0460, .0060, .0420), TIRE, .001, 1), turned([(.0030, .0100), (.0060, .0095), (.0060, .0050), (.0050, 0)], 12, RIM, at_, (0, -1, 0))]
     for s in SIDES:
-        q = p(s * .1270, .7010, 0)
+        q = p(s * .1270, .7200, 0)
         out += [box(q + Vector((0, .0200, .0010)), (.0800, .0240, .0070), TIRE, .001, 1), box(q + Vector((0, .0200, .0048)), (.0600, .0140, .0015), LAMP)]
+    # Below the lock the edge is cut out for the fingers.
+    out.append(badges.plate(badges.spot(skin, FROM_BACK, (0, .6540)), [(-.0560, -.0120), (.0560, -.0120), (.0480, .0090), (-.0480, .0090)], TIRE, -.001, .0012))
     return [o for o in out if o]
 
 
 # --- Nose ------------------------------------------------------------------------------------
 
-LAMP_AT = [(.3950, .6290), (.6720, .6250), (.6520, .7575), (.4045, .7630)]
 BULB = Vector((.5420, .6930))
 
 
@@ -399,80 +463,88 @@ def cell(way, corners, material, lift=.006, n=6, bulge=.0030, look=(0, -1, 0), r
     return o
 
 
-AROUND = Way([(.5000, 1.7730), (.5360, 1.7650), (.6000, 1.7480), (.6500, 1.7300), (.6830, 1.7135), (.7050, 1.6900), (.7180, 1.6580), (.7250, 1.6300)], 1)
+AROUND = Way([(0, 1.8150), (.2500, 1.8060), (.4200, 1.7870), (.5000, 1.7730), (.5360, 1.7650), (.6000, 1.7480), (.6500, 1.7300), (.6830, 1.7135), (.7050, 1.6900), (.7180, 1.6580), (.7250, 1.6300)], 1)
 
 
-def headlamp():
-    """A square lamp in a thin dark seal: a pale edge, a deep bowl, and the fine lines of the pressed glass."""
-    frame = rounded(LAMP_AT, .012, 3)
-    mid, edge = [Vector(p) for p in badges.grown(frame, -.0045)], [Vector(p) for p in badges.grown(frame, -.0125)]
-    rows = [[nose(*a, -.030), nose(*a, .0010), nose(*b, .0012)] for a, b in zip(frame + frame[:1], mid + mid[:1])]
-    seal = sheet(rows, TIRE, (0, -1, 0))
-    rows = [[nose(*a, .0010), nose(*a.lerp(b, .3), .0028), nose(*b, .0004)] for a, b in zip(mid + mid[:1], edge + edge[:1])]
-    border = badges.marked(1)(sheet)(rows, PRESSED, (0, -1, 0))
-    for o in (seal, border):
-        finish(o, 30)
-    out = [seal, border] + reflector(nose, edge, BULB, (.112, .074))
-    a, b, c, d = [Vector(p) for p in LAMP_AT]
-    glass = lambda u, z, e: nose(u, z, e + .0028)
-    for t in np.linspace(.09, .91, 24):
+def headlamp(panes):
+    """A square lamp that fills its opening: one clear pane with a pale edge, flush with the lip and the wing, and behind it a deep bowl and the fine lines of the pressed glass."""
+    frame = rounded(LAMP_AT, .012, 4)
+    edge = [Vector(p) for p in badges.grown(frame, -.0062)]
+    rows = [[nose(*a, -.0230), nose(*a, -.0030), nose(*a.lerp(b, .25), -.0004), nose(*a.lerp(b, .85), -.0008), nose(*b, -.0024)] for a, b in zip(frame + frame[:1], edge + edge[:1])]
+    border = dimmed(badges.marked(1)(sheet)(rows, PRESSED, (0, -1, 0)), .75)
+    finish(border, 40)
+    out = [border] + reflector(nose, edge, BULB, (.112, .074))
+    a, b, c, d = [Vector(p[:2]) for p in LAMP_AT]
+    glass = lambda u, z, e: nose(u, z, e - .0010)
+    for t in np.linspace(.07, .93, 26):
         low_, high_ = a.lerp(b, t), d.lerp(c, t)
-        out.append(hair(glass, [low_.lerp(high_, v) for v in (.26, .60, .92)], .0014))
-    out.append(hair(glass, [a.lerp(d, .26).lerp(b.lerp(c, .26), t) for t in np.linspace(.06, .94, 6)], .0016))
+        out.append(hair(glass, [low_.lerp(high_, v) for v in (.24, .60, .93)], .0013))
+    out.append(hair(glass, [a.lerp(d, .24).lerp(b.lerp(c, .24), t) for t in np.linspace(.05, .95, 6)], .0016))
+    middle = (a + b + c + d) / 4
+    rings = [(0, -.0060), (0, -.0010), (.012, .0010), (.045, .0022), (.20, .0032), (.50, .0042), (.80, .0046), (.97, .0046)]
+    pane = badges.marked(7)(sheet)([[nose(*p.lerp(middle, k), e) for k, e in rings] for p in frame + frame[:1]], GLASS, (0, -1, 0))
+    finish(pane, 50)
+    panes += both([pane])
     return out
 
 
 def flasher():
     """The amber glass below the lamp, around the corner of the wing."""
     a, b = AROUND.of_x(.5380), AROUND.of_y(1.6460)
-    o = dimmed(cell(AROUND, [(a, .5800), (b, .5760), (b - .002, .6215), (a, .6215)], AMBER, .0025, 12, .0016, (-.5, -.85, 0)), .75)
+    o = dimmed(cell(AROUND, [(a, .5780), (b, .5820), (b - .002, .6265), (a, .6225)], AMBER, .0025, 12, .0016, (-.5, -.85, 0)), .75)
     us = np.linspace(a - .004, b + .004, 12)
-    bed = sheet([[AROUND(u, z, d) for z, d in ((.5700, -.030), (.5710, .0005), (.6240, .0005), (.6250, -.030))] for u in us], TIRE, (-.5, -.85, 0))
+    bed = sheet([[AROUND(u, .5780 + .0040 * (u - a) / (b - a) + z, d) for z, d in ((-.0070, -.030), (-.0060, .0005), (.0475, .0005), (.0490, -.030))] for u in us], TIRE, (-.5, -.85, 0))
     finish(bed, 30)
-    lines_ = [hair(lambda u, z, d: AROUND(u, z, .0050), [(u, .5820), (u, .6190)], .0012) for u in np.linspace(a + .010, b - .012, 16)]
+    lines_ = [hair(lambda u, z, d: AROUND(u, z, .0050), [(u, .5820 + .0035 * (u - a) / (b - a)), (u, .6190 + .0035 * (u - a) / (b - a))], .0012) for u in np.linspace(a + .010, b - .012, 16)]
     for h in lines_:
         h.data.materials[0] = mat(AMBER)
         dimmed(h, .45)
     return [o, bed] + lines_
 
 
-def face(parts, skin):
-    parts += both(headlamp() + flasher())
-    # Six slim dark bars before a black hollow, with the lozenge in the middle.
-    us = np.linspace(-.3860, .3860, 11)
-    for z in np.linspace(.6365, .7045, 6):
-        bar = sheet([[nose(u, z + dz, d) for dz, d in ((.0046, -.040), (.0042, -.0080), (.0030, -.0045), (-.0030, -.0040), (-.0046, -.0100), (-.0046, -.040))] for u in us], TRIM, (0, -1, 0))
+def face(parts, skin, panes):
+    parts += both(headlamp(panes) + flasher())
+    # Six slim bars before a black hollow. Their ends follow the edge of the lamps.
+    end = lambda z: .3760 + (z - .6300) * .060
+    ts = np.linspace(-1, 1, 11)
+    for z in np.linspace(.6385, .7075, 6):
+        bar = sheet([[nose(end(z) * t, z + dz, d) for dz, d in ((.0026, -.036), (.0026, -.0070), (.0016, -.0042), (-.0024, -.0032), (-.0036, -.0070), (-.0036, -.020))] for t in ts], TRIM, (0, -1, 0))
         finish(bar, 25)
         parts.append(bar)
-    parts += both([sheet([[nose(x, z, d) for z in (.6290, .6700, .7110)] for x, d in ((.3800, -.030), (.3802, -.0040), (.3895, -.0040), (.3900, -.030))], TRIM, (0, -1, 0))])
-    place = badges.Place(nose(0, .6705, -.0020), Vector((0, 1, .30)).normalized(), Vector((0, -.30, 1)).normalized())
-    parts += badges.lozenge(place, .0680, TIRE, TRIM, .0090)
+    # Small plates close the ends of two gaps, and a narrow post carries the bars beside each lamp.
+    plates = [sheet([[nose(x, z, -.0080) for z in (low_, low_ + .0110)] for x in (.3440, .3760)], TRIM, (0, -1, 0)) for low_ in (.6685, .6823)]
+    parts += both(plates + [sheet([[nose(end(z) + x, z, d) for z in (.6290, .6700, .7150)] for x, d in ((-.0040, -.030), (-.0038, -.0060), (.0010, -.0060), (.0014, -.040))], TRIM, (0, -1, 0))])
+    place = badges.Place(nose(0, .6710, -.0020), Vector((0, 1, .36)).normalized(), Vector((0, -.36, 1)).normalized())
+    parts += badges.lozenge(place, .0740, TRIM, STEEL, .0100)
 
 
 # --- Tail ------------------------------------------------------------------------------------
 
-CORNERS = [Vector(p) for p in ((.6080, -1.6500, .6930), (.7190, -1.5370, .6910), (.6640, -1.3810, .9800), (.5740, -1.4740, .9830))]      # inner foot, outer foot, outer head, inner head
+OUT = Vector((.589, -.667, .457)).normalized()      # the way the lamp faces
 
 
 def on_lamp(u, v, d):
-    """A place on the lamp: its share of the way from the inner to the outer edge and from the foot to the head, and how far it stands out."""
-    a, b, c, e = CORNERS
-    out = (b - a).cross(e - a).normalized()
-    out = out if out.y < 0 else -out
-    return a.lerp(e, v).lerp(b.lerp(c, v), u) + out * (d + .0110 * (1 - (2 * u - 1) ** 2))
+    """A place on the lamp: its share of the way from the inner to the outer edge and from the foot to the head, and how far it stands out. The glass lies 6 to 7 mm out, level with the wing beside it."""
+    z = .711 + .289 * v
+    at_, _ = rounded_corner(z, u)
+    return Vector((at_.x, at_.y, z)) + OUT * (d - .0058)
 
 
 def rear_lamp(white):
-    """Four fields one above the other on the bevelled corner: red, amber, red, and the last one white on the right and red on the left."""
-    look, out = CORNER.d, []
-    for v0, v1, m, light_ in ((.697, .988, TAIL, .55), (.512, .688, AMBER, .60), (.308, .503, TAIL, .60), (.012, .299, PRESSED if white else TAIL, .95 if white else .60)):
-        us, vs = np.linspace(.022, .978, 8), np.linspace(v0, v1, 4)
+    """Four fields one above the other on the bevelled corner: red, amber, red, and the last one white on the right and red on the left. Along the outer edge the glass is red all the way."""
+    look, out, side_ = CORNER.d, [], .815
+    fields = [(.022, .978, .697, .988, TAIL, .55), (.022, side_ - .006, .512, .688, AMBER, .60), (side_, .978, .512, .688, TAIL, .55), (.022, .978, .308, .503, TAIL, .60)]
+    fields += [(.022, side_ - .006, .012, .299, PRESSED, .95), (side_, .978, .012, .299, TAIL, .55)] if white else [(.022, .978, .012, .299, TAIL, .60)]
+    for u0, u1, v0, v1, m, light_ in fields:
+        us, vs = np.linspace(u0, u1, 3 if u1 - u0 < .3 else 8), np.linspace(v0, v1, 4)
         low_ = lambda grid: [[on_lamp(u, vs[0], .001) for u in us]] + grid + [[on_lamp(u, vs[-1], .001) for u in us]]
         o = badges.marked(1)(sheet)(low_([[on_lamp(u, v, .0066) for u in us] for v in (v0 + .004, *vs[1:-1], v1 - .004)]), m, look)
         finish(o, 35)
         out.append(dimmed(o, light_))
         # The fine ribs of the glass stand upright.
         for t in np.linspace(.07, .93, 13):
+            if not u0 + .01 < t < u1 - .01:
+                continue
             h = hair(lambda u, v, e: on_lamp(u, v, .0074), [(t, v0 + (v1 - v0) * k) for k in (.06, .94)], .012)
             h.data.materials[0] = mat(m)
             h.data.attributes["badge"].data.foreach_set("value", [6] * len(h.data.polygons))      # flutes of a lamp, no lettering
@@ -488,6 +560,38 @@ def rear_lamp(white):
     return out + [bed] + ends_
 
 
+def slab(x, y, w, h):
+    return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+
+
+# The letters of the name on the tail have heavy stems and slab serifs, which no font of Blender has. Each is some pieces in a square 1 high: (width, outlines, pen lines with the width at every point).
+STEM = [slab(.07, 0, .24, 1), slab(0, 0, .38, .11), slab(0, .89, .38, .11)]
+GLYPHS = {
+    "R": (.84, STEM + [[(.36, .52), (.57, .52), (.77, 0), (.52, 0)], slab(.50, 0, .34, .11)], [([(.25, .945), (.46, .945), (.60, .87), (.65, .73), (.60, .59), (.46, .51), (.25, .51)], [.11, .11, .17, .22, .17, .11, .11])]),
+    "E": (.72, STEM + [slab(.25, .89, .44, .11), [(.60, .68), (.69, .68), (.69, 1), (.54, 1)], slab(.25, .46, .26, .10), slab(.45, .36, .08, .30), slab(.25, 0, .47, .11), [(.57, 0), (.72, 0), (.72, .33), (.63, .33)]], []),
+    "N": (.90, [slab(.12, 0, .09, .95), slab(0, 0, .33, .11), slab(.69, .05, .09, .95), slab(.57, .89, .33, .11), [(0, 1), (.32, 1), (.78, .10), (.78, 0), (.66, 0), (.12, .89), (0, .89)]], []),
+    "A": (.92, [[(.36, 1), (.45, 1), (.19, .05), (.09, .05)], [(.36, 1), (.58, 1), (.84, .05), (.59, .05)], slab(.22, .28, .42, .09), slab(0, 0, .30, .11), slab(.50, 0, .42, .11)], []),
+    "U": (.84, [slab(.07, .28, .24, .72), slab(0, .89, .38, .11), slab(.61, .28, .09, .72), slab(.50, .89, .34, .11)], [([(.19, .30), (.22, .15), (.32, .07), (.45, .05), (.57, .11), (.645, .20), (.655, .30)], [.24, .21, .15, .11, .10, .09, .09])]),
+    "L": (.70, STEM + [slab(.25, 0, .45, .11), [(.54, 0), (.70, 0), (.70, .36), (.61, .36)]], []),
+    "T": (.80, [slab(.28, 0, .24, 1), slab(.20, 0, .40, .11), slab(0, .89, .80, .11), [(0, .66), (.08, .66), (.17, 1), (0, 1)], [(.72, .66), (.80, .66), (.80, 1), (.63, 1)]], []),
+    "5": (.68, [[(.12, .84), (.60, .84), (.63, 1), (.12, 1)], slab(.12, .50, .08, .42)], [([(.14, .54), (.30, .62), (.48, .55), (.55, .34), (.47, .13), (.28, .045), (.08, .12)], [.08, .12, .19, .24, .19, .10, .14])]),
+    "G": (.86, [slab(.64, .66, .08, .32), slab(.52, .05, .22, .38), slab(.43, .36, .43, .10)], [([(.67, .76), (.57, .91), (.42, .955), (.24, .84), (.14, .50), (.24, .16), (.42, .05), (.60, .09)], [.07, .10, .10, .20, .25, .20, .10, .11])]),
+}
+
+
+@badges.marked(2)
+def lettering(place, text, height, width, material, z1=.0030):
+    advance = [GLYPHS[c][0] + .05 if c in GLYPHS else .24 for c in text]
+    k, x, out = width / (sum(advance) - .05), -width / 2, []
+    for c, a in zip(text, advance):
+        _, loops, pens = GLYPHS.get(c, (0, [], []))
+        at_ = lambda p: (x + p[0] * k, (p[1] - .5) * height)
+        out += [badges.plate(place, [at_(p) for p in loop], material, 0, z1) for loop in loops]
+        out += [badges.stroke(place, [at_(p) for p in line], [w_ * (k + height) / 2 for w_ in pen], material, 0, z1) for line, pen in pens]
+        x += a * k
+    return out
+
+
 def rear(parts, skin):
     parts += rear_lamp(True)
     left = rear_lamp(False)
@@ -496,23 +600,22 @@ def rear(parts, skin):
         bpy.data.objects.remove(o)
     parts += hatch(skin)
     lean = -math.atan2(.055, .138)
-    c = Vector((0, on(skin, FROM_BACK)(0, .7680, 0).y + .0180, .7680))
+    c = Vector((0, on(skin, FROM_BACK)(0, .7900, 0).y + .0180, .7900))
     board = number_plate(Vector((0, 0, 0)), True, TRIM, PLATE, (.5000, .1000), label=PLATE_TEXT)
     board = board[:-1] + badges.marked(2)(lambda: [board[-1]])()
     for o in board:
         o.data.transform(Matrix.Translation(c) @ Matrix.Rotation(lean, 4, "X"))
     parts += board
     # The name stands in bright letters on the dark foot of the hatch.
-    place = badges.spot(skin, FROM_BACK, (-.4100, .6640), True)
-    parts.append(badges.word(place, "RENAULT 5 GTL", .0320, RIM, .3400, 0, .0030, bold=.075))
+    parts += lettering(badges.spot(skin, FROM_BACK, (-.3975, .6830), True), "RENAULT 5 GTL", .0310, .3250, RIM)
 
 
 # --- Bumpers ---------------------------------------------------------------------------------
 
-BEAM_F = [(.7570, 1.4980), (.7560, 1.5160), (.7490, 1.5680), (.7430, 1.6200), (.7340, 1.6660), (.7160, 1.7280), (.6820, 1.7640), (.6410, 1.7800), (.5080, 1.8060), (.2700, 1.8330), (0, 1.8440)]
-CORE_F = [(.6570, 1.4980), (.6560, 1.5120), (.6500, 1.5590), (.6460, 1.6000), (.6400, 1.6320), (.6300, 1.6600), (.6160, 1.6750), (.5960, 1.6860), (.4890, 1.7078), (.2610, 1.7335), (0, 1.7440)]
-BEAM_B = [(.7400, -1.3900), (.7400, -1.4500), (.7380, -1.5220), (.7240, -1.5940), (.6990, -1.6360), (.6690, -1.6630), (.6010, -1.6990), (.4020, -1.7370), (.1480, -1.7600), (0, -1.7640)]
-CORE_B = [(.6400, -1.3900), (.6400, -1.4460), (.6380, -1.5000), (.6290, -1.5480), (.6170, -1.5700), (.6010, -1.5880), (.5650, -1.6060), (.3830, -1.6388), (.1390, -1.6604), (0, -1.6640)]
+BEAM_F = [(.7570, 1.4400), (.7560, 1.5160), (.7505, 1.6200), (.7430, 1.6800), (.7370, 1.7020), (.7290, 1.7230), (.7180, 1.7400), (.6930, 1.7620), (.6500, 1.7830), (.6000, 1.7960), (.5000, 1.8090), (.4000, 1.8160), (.2500, 1.8230), (0, 1.8270)]
+CORE_F = [(.6570, 1.4400), (.6560, 1.5120), (.6510, 1.6050), (.6450, 1.6480), (.6400, 1.6600), (.6330, 1.6710), (.6250, 1.6790), (.6080, 1.6880), (.5750, 1.6960), (.5350, 1.7030), (.4500, 1.7120), (.3620, 1.7180), (.2280, 1.7250), (0, 1.7280)]
+BEAM_B = [(.7560, -1.3500), (.7570, -1.4600), (.7530, -1.5250), (.7440, -1.5750), (.7290, -1.6150), (.7080, -1.6480), (.6800, -1.6770), (.6400, -1.7030), (.5900, -1.7220), (.5300, -1.7350), (.4200, -1.7465), (.2500, -1.7560), (0, -1.7620)]
+CORE_B = [(.6570, -1.3500), (.6570, -1.4600), (.6530, -1.5120), (.6470, -1.5450), (.6380, -1.5680), (.6250, -1.5835), (.6080, -1.5975), (.5850, -1.6110), (.5550, -1.6240), (.5100, -1.6360), (.4080, -1.6472), (.2440, -1.6562), (0, -1.6620)]
 
 
 def ribs(z0, d0, z1, d1, n=5):
@@ -526,35 +629,51 @@ def ribs(z0, d0, z1, d1, n=5):
 
 
 # (height, how far inside the plan)
-SECTION_F = [(.5920, .1000), (.5920, .0300), (.5890, .0110), (.5820, .0030), (.5700, 0), (.5000, .0006), (.4895, 0), (.4870, .0035), (.4830, .0035), (.4805, 0), (.4500, .0020), (.4180, .0070)] + ribs(.4100, .0090, .3600, .0300) + [(.3560, .0320), (.3300, .0660), (.3060, .0960), (.2990, .1100), (.2990, .1500)]
-SECTION_B = [(.6200, .1100), (.6200, .0300), (.6170, .0110), (.6100, .0030), (.5980, 0), (.5300, .0006), (.5195, 0), (.5170, .0035), (.5130, .0035), (.5105, 0), (.4850, .0040), (.4640, .0110)] + ribs(.4560, .0140, .4080, .0440) + [(.4040, .0470), (.3920, .0700), (.3840, .0950), (.3840, .1500)]
-# How much further in (or out) the upper edge lies than the groove, over the distance from the middle.
-EDGE_F = Curve((0, .012), (.29, 0), (.55, -.013), (.69, -.016), (.74, -.022), (.80, -.022))
-EDGE_B = Curve((0, .028), (.20, .021), (.39, .004), (.60, -.012), (.70, -.022), (.74, -.022))
+SECTION_F = [(.5715, .0900), (.5715, .0180), (.5695, .0070), (.5645, .0018), (.5560, 0), (.5000, .0002), (.4880, 0), (.4855, .0038), (.4810, .0038), (.4785, 0), (.4500, .0020), (.4180, .0070)] + ribs(.4130, .0085, .3630, .0285) + [(.3590, .0305), (.3300, .0430), (.3020, .0640), (.2840, .0920), (.2790, .1100), (.2790, .1500)]
+SECTION_B = [(.6420, .1100), (.6420, .0480), (.6395, .0300), (.6345, .0225), (.6270, .0180), (.6150, .0140), (.5850, .0070), (.5620, .0030), (.5550, .0035), (.5530, .0065), (.5480, .0065), (.5455, .0005), (.5400, 0), (.5000, .0045), (.4760, .0110)] + ribs(.4720, .0125, .4360, .0250, 3) + [(.4320, .0270), (.4100, .0430), (.3930, .0620), (.3850, .0850), (.3850, .1500)]
+# How much further in (or out) the upper edge lies than the groove, over the distance from the middle: in front the face leans back a little.
+EDGE_F = Curve((0, .009), (.30, .008), (.42, .010), (.52, .013), (.60, .014), (.66, .011), (.71, .003), (.74, 0), (.80, 0))
+EDGE_B = Curve((0, -.004), (.30, -.002), (.50, .001), (.65, .001), (.72, -.003), (.745, -.009), (.757, -.015))
+
+
+END_F = Curve((.29, 1.665), (.330, 1.632), (.345, 1.618), (.361, 1.600), (.416, 1.552), (.482, 1.507), (.562, 1.447), (.590, 1.440))      # where the front bumper ends before the wheel, over the height
+END_B = Curve((.385, -1.600), (.392, -1.565), (.405, -1.535), (.422, -1.512), (.478, -1.455), (.532, -1.400), (.589, -1.349), (.642, -1.350))      # and the rear one behind it
 
 
 def bumper(front, level=None):
     half, core, prof = (BEAM_F, CORE_F, SECTION_F) if front else (BEAM_B, CORE_B, SECTION_B)
     if level:
-        keep = ((0, 2, 4, 5, 6, 8, 10) if front else (0, 2, 3, 5, 6, 7, 9)) if level == "far" else ((0, 4, 6, 10) if front else (0, 3, 6, 9))
-        pick = (0, 2, 6, 11, -3, -1) if level == "far" else (0, 2, 11, -1)
+        keep = ((0, 2, 4, 6, 7, 9, 11, 13) if front else (0, 2, 4, 6, 8, 10, 12)) if level == "far" else ((0, 3, 6, 8, 13) if front else (0, 4, 7, 12))
+        pick = ((0, 2, 6, 11, -3, -1) if level == "far" else (0, 2, 11, -1)) if front else ((0, 4, 7, 13, -3, -1) if level == "far" else (0, 4, 13, -1))
         half, core, prof = [half[i] for i in keep], [core[i] for i in keep], [prof[i] for i in pick]
     n = 0 if level else 2
 
     def shape(p, i, count):
-        """The upper edge has a curve of its own, and on the sides the foot is less deep. The ends of the rear one rise."""
+        """The upper edge has a curve of its own, and on the sides the foot is less deep and has no ribs."""
         k = smooth(.5600, .7300, abs(p.x))
-        e = 1 - smooth(1.500, 1.620, p.y) if front else 1 - smooth(1.390, 1.600, -p.y)
         out = []
-        for z, d in prof:
-            d += (EDGE_F if front else EDGE_B)(abs(p.x)) * (smooth(.490, .575, z) if front else smooth(.520, .605, z)) * (1 if d < .06 else 0)
-            if z < .45:
+        for j, (z, d) in enumerate(prof):
+            d += (EDGE_F if front else EDGE_B)(abs(p.x)) * (smooth(.490, .565, z) if front else smooth(.520, .605, z)) * (1 if d < .06 else 0)
+            if front and not level and .360 < z < .414:
+                flat = .0085 + (.4130 - z) * .40
+                d = flat + max(d - flat, 0) * (1 - smooth(.500, .600, abs(p.x)))
+            if not front and not level and .434 < z < .473:
+                flat = .0125 + (.4720 - z) * .347
+                d = flat + max(d - flat, 0) * (1 - smooth(.600, .650, abs(p.x)))
+            if front and z < .45:
                 d *= 1 - .35 * k
-            if not front:
-                z += .050 * e * smooth(.500, .400, z)
+            if not front:      # beside the dark panels the upper edge is a little lower
+                z -= .0160 * smooth(.700, .755, abs(p.x)) * smooth(.560, .625, z)
+            else:
+                z += .0100 * smooth(.40, .74, abs(p.x)) + .0220 * k * smooth(.400, .310, z)
             out.append((z, d))
         return out
     o = wrap(plan(half, n), shape, DARK, inner=plan(core, n))
+    for v in o.data.vertices:      # the ends lean away from the wheel towards their feet
+        if front and v.co.y < 1.70:
+            v.co.y = 1.70 - (1.70 - v.co.y) * (1.70 - END_F(v.co.z)) / .26
+        elif not front and v.co.y > -1.66:
+            v.co.y = -1.66 + (v.co.y + 1.66) * (END_B(v.co.z) + 1.66) / .31
     if not level:
         finish(o, 30)
     return o
@@ -562,13 +681,13 @@ def bumper(front, level=None):
 
 def bumpers(parts):
     parts += [bumper(True), bumper(False)]
-    *board, text = number_plate(Vector((0, 1.8440, .4280)), False, TRIM, PLATE, (.5100, .0920), label=PLATE_TEXT)
-    parts += board + badges.marked(2)(lambda: [text])()
+    *board, text = number_plate(Vector((0, 1.8290, .4310)), False, TRIM, PLATE, (.5200, .1060), label=PLATE_TEXT)
+    parts += board + badges.marked(2)(lambda: [text])() + [box((0, 1.8050, .4260), (.4600, .0440, .0860), TRIM, .002, 1)]
     # What closes the view below: engine and front axle, the rear axle, the tank, the silencer and its pipe on the left.
     parts += [box((0, 1.20, .300), (.66, .62, .10), TIRE, .03, 1), box((0, 1.19, .290), (1.10, .10, .07), TIRE, .02, 1), box((0, -1.200, .300), (1.06, .10, .07), TIRE, .02, 1), box((.16, -1.42, .360), (.62, .34, .11), TIRE, .03, 1)]
-    parts.append(tube([(-.3600, -1.4300, .3450), (-.5400, -1.4500, .3450)], .0560, STEEL, 14))
-    pipe = [Vector(q) for q in ((-.4300, -1.4400, .3400), (-.4200, -1.5300, .3350), (-.4150, -1.6000, .3180), (-.4150, -1.6900, .2920))]
-    parts += [badges.marked(1)(tube)(smooth_line(pipe, 2), .0170, STEEL, 12), turned([(.0010, .0165), (.0014, .0145), (.0008, 0)], 12, TIRE, pipe[-1], (pipe[-1] - pipe[-2]).normalized())]
+    parts.append(box((-.4250, -1.3600, .3000), (.1700, .3400, .1180), STEEL, .045, 3))
+    pipe = [Vector(q) for q in ((-.4320, -1.4800, .3100), (-.4300, -1.5550, .3100), (-.4230, -1.6150, .3020), (-.4130, -1.6550, .2800), (-.4060, -1.6800, .2470))]
+    parts += [badges.marked(1)(tube)(smooth_line(pipe, 2), .0210, STEEL, 14), turned([(.0010, .0205), (.0014, .0180), (.0008, 0)], 14, TIRE, pipe[-1], (pipe[-1] - pipe[-2]).normalized())]
 
 
 def interior(parts):
@@ -581,7 +700,7 @@ def wheel():
     """The steel wheel of the launch in its silver paint: eight long slots near the rim, a raised middle with four nuts."""
     t, n = .0725, 40
     tire = [(.0600, .176), (t, .205), (t, .234), (.0660, .253), (.0480, .2705), (.0300, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     rs, xs = (.0560, .1010, .1080, .1230, .1480, .1540), (.0505, .0500, .0420, .0390, .0370, .0360)
     verts, faces, mats = [], [], []
     for i in range(n):
@@ -620,22 +739,22 @@ def traffic(level):
     parts, hull = CAR.light(level, stations)
     blacken(hull, lambda c, n, z: (c.y < -1.40 and c.z < .38 and n.z < .5) or (c.y < -1.52 and c.z < .64 and abs(n.x) < .5))
     band = [(y, UPPER(y)) for y in (-1.44, -.46, .99)] + [(.99, .340), (-1.02, .354), (-1.44, .354)]
-    right = [decal(hull, SIDE_R, band, DARK, .008), decal(hull, FROM_FRONT, [LAMP_AT[0], LAMP_AT[1], (.6520, .7380), (.4045, .7430)], LAMP, .012), decal(hull, FROM_FRONT, box_of(.538, .700, .578, .622), AMBER, .012), decal(hull, CORNER, POST, SATIN, .008)]
+    right = [decal(hull, SIDE_R, band, DARK, .008), decal(hull, FROM_FRONT, [(.3940, .6320), LAMP_AT[1][:2], (.6480, .7540), (.4030, .7570)], LAMP, .012), decal(hull, FROM_FRONT, box_of(.538, .700, .578, .622), AMBER, .012), decal(hull, CORNER, POST, SATIN, .008)]
     for v0, v1, m in ((.70, 1, TAIL), (.50, .70, AMBER), (0, .50, TAIL)):
-        right.append(dimmed(sheet([[on_lamp(u, v, .012) for v in (v0, v1)] for u in (0, 1)], m, CORNER.d), .55))
-    right.append(decal(hull, CORNER, [(-.040, .590), (.138, .590), (.1287, .690), (-.030, .690)], DARK, .013))
+        right.append(dimmed(sheet([[on_lamp(u, v, .014) for v in (v0, v1)] for u in ((0, .25, .6, 1) if far else (0, .35, 1))], m, CORNER.d), .55))
+    right.append(decal(hull, CORNER, [(-.065, .590), (.134, .590), (.1321, .711), (-.0292, .711)], DARK, .013))
     parts += both(right)
-    parts += [decal(hull, FROM_FRONT, box_of(-.388, .388, .565, .712), TRIM, .010), decal(hull, FROM_BACK, [(-.606, .697), (.606, .697), (.615, .590), (-.615, .590)], DARK, .008)]
+    parts += [decal(hull, FROM_FRONT, box_of(-.394, .394, .628, .712), TRIM, .010), decal(hull, FROM_FRONT, box_of(-.536, .536, .565, .628), TRIM, .010), decal(hull, FROM_BACK, [(-.603, FOOT), (.603, FOOT), (.614, .590), (-.614, .590)], DARK, .008)]
     if far:
         parts.append(box((-.848, .515, .958), (.170, .070, .095), TRIM))
-    return [o for o in parts if o] + [bumper(True, level), bumper(False, level), box((0, 1.847, .428), (.51, .012, .092), TRIM), box((0, -1.672, .768), (.50, .012, .100), TRIM, rot=(-.38, 0, 0))]
+    return [o for o in parts if o] + [bumper(True, level), bumper(False, level), box((0, 1.830, .431), (.52, .012, .106), TRIM), box((0, -1.668, .790), (.50, .012, .100), TRIM, rot=(-.38, 0, 0))]
 
 
 def build():
     parts, panes = [], []
     skin = shell(parts, panes)
     parts += both(sides(skin)) + mirror(skin) + filler(skin) + lid(skin, skin)
-    face(parts, skin)
+    face(parts, skin, panes)
     rear(parts, skin)
     bumpers(parts)
     interior(parts)
