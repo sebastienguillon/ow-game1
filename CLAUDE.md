@@ -123,6 +123,7 @@ and the holodeck fills the rest.
     Two lines that stand next to each other can conflict although each side changed only one of them: take the changed one of each.
 - **`extent.py` says how large the map is**: `AREA`, the rectangle around it in whole sheets, and `OUTLINE`, a drawing of it in squares of 200 m. Sheets and chunks outside don't exist (`SHEETS`, `CHUNKS` in `bake.py`,
   `ParisMap.sheets()` in the game). To add a corner, draw more squares. Only a new column in the west changes the numbers of the chunks.
+  `METRO` beside it is the map as it was before 2026-12-31: `network.py` lays out the lines of the métro as far as that one reaches (line 10 would need another ring beyond, and the stations there have no stairs yet).
 - The map is baked in 230 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
   A sheet judges a face by the part it sees, so `seams.py` settles differences after the step ground. Every bake ends with `seams`, which lists what is
   left: a few harmless places (two on 2026-12-26), never a long edge. The test `_check_sheet_edges` measures the finished ground on both sides of every edge. `bake.py terrain 2_1` does one sheet only. If that changes a lane or a parked car anywhere, their numbers change and it writes all sheets again. A step starts new processes that read the scripts again:
