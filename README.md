@@ -2692,6 +2692,18 @@ The slab beside the CNIT, and the three streets side by side east of it, have up
 
 The most waiting is beside the roundabout at Puteaux (from -7650, -3850): 3.4%.
 
+### Below other streets, all over the map (1 January 2027)
+
+Painted arches closed 14 more places where a street dives below another one. They lead through now (`tools/paris/underways.py`): Rue Pascal and Rue Broca below Boulevard de Port-Royal, Rue du Chevaleret below Rue de Tolbiac, Rue de Rambouillet below the tracks of the Gare de Lyon, Boulevard Exelmans,
+both quays at the Pont du Garigliano, the quays at Levallois, Courbevoie (two roadways), Neuilly and the Pont de Neuilly, Rue des Pommiers at Les Lilas, and the Porte Maillot.
+`tests/flow.gd` with 120 cars, 150 s each, beside 13 of them, two runs each:
+
+| | Around these ways through | Older parts of the city |
+|---|---|---|
+| Mean speed | 5.96 m/s | 5.61 m/s |
+| Wait for more than 30 s | 0.98% | 1.58% |
+| All cars together stand on junctions | 116 s | 156 s |
+
 ### Two lights in a row (30 December 2026)
 
 Cars drove past red lights, sometimes into others who had green. At the start of the game it happened within seconds. The register makes several junctions out of a wide one, and the pieces of street between them are often only 2 m long: 2,061 of those between two lights.

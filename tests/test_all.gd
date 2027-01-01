@@ -4658,7 +4658,7 @@ func _check_lanes(map: ParisMap) -> void:
 	# A turn follows the edge of the footbridge of the Avre above it for a while: the height beside it is that of the bridge.
 	const FOOTBRIDGE := [Vector2(-9060.3, 96.9), Vector2(-8818.6, 78.7)]
 	# Where a lane drives askew into a passage below a street, the height beside it is already that of the street above.
-	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739), Vector2(-5640, 1736)]
+	const OPENINGS := [Vector2(-7864, -3671), Vector2(-7356, -3739), Vector2(-7330, -3739), Vector2(-5640, 1736), Vector2(-5587, 1656)]
 	# Passages longer than any bridge is wide, from end to end (underways.py): _check_clear_lanes looks at the road down there.
 	const LONG := [[Vector2(-4635, -2830), Vector2(-4729, -2684)], [Vector2(-4729, -2684), Vector2(-4810, -2525)], [Vector2(-6042, 1391), Vector2(-5919, 1478)], [Vector2(2431, 1252), Vector2(2260, 1365)],
 		[Vector2(-5968, -4734), Vector2(-5887, -4786)], [Vector2(-5944, -4729), Vector2(-5895, -4760)], [Vector2(-4904, -4981), Vector2(-4832, -5016)], [Vector2(-5731, -4381), Vector2(-5675, -4426)],
