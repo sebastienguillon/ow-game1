@@ -39,13 +39,14 @@ import packed
 
 # --- What the game draws (scripts/rail/under_station.gd, under_skin.gd, rail_station.gd): keep these in step. ---
 LONG, INSIDE, LEVEL = 38.0, 7.46, .91       # Half the length of the platforms, how far their walls are from the middle of the line, and their height above the rails (m).
+LONGER = {"1": 8.0, "4": 8.0}               # The platforms of these lines reach so much further at both ends: their trains have six cars (m).
 SLOPE = .5                                  # Of all stairs.
 STAIRS_AT, STAIRS_HALF = 5.75, 1.28         # The door at the end of a platform: its middle, and half its width.
 ABOVE = 5.1                                 # The floor of a room over the tunnel, above the rails.
 HIGH, LOWEST, COVER = 2.62, 2.25, .35       # Of a room, of one that lies right below the street, and what is left above its ceiling.
 FOOT = .6                                   # So high the walls below the stairs in the street begin at their upper end when they are open (share of the whole height).
 SPRING, ROUND = 1.92, .36                   # A corridor's walls, and how much its vault rises for each metre of half its width.
-FORK = (49.75, 0.0, 0.0, 2.85, 7.2, ABOVE)
+FORK = (11.75, 0.0, 0.0, 2.85, 7.2, ABOVE)  # The room over the tunnel: how far its middle lies behind the end of the platforms and beside the line, its turn, half its length and width, and its floor.
 BELOW = (17, 20, 23)                        # So much further out lies a hall over the tunnel if the stairs in the street lead down right over the end of the platforms: one passes below them (Bréguet-Sabin).
 OVER = (6.5, 5.6, 5.0)                       # Half the length of a hall right over the tunnel.
 TUNNEL, VAULT = (3.85, 2.7, 1.55), (7.56, 3.46, 2.19)      # Of a tunnel and of a station, 10 cm more than one sees of them: half the width, where the vault begins, and how much higher it is in the middle (rail_tunnel.gd).
@@ -203,7 +204,7 @@ class Plan:
             elif e[0] == "platform" and len(e) > 2:
                 q = tuple(e), stop.at(e[2], LEVEL, e[1] * INSIDE, self.way), stop.at(e[2] + 1, 0, e[1] * INSIDE, self.way) - stop.at(e[2] - 1, 0, e[1] * INSIDE, self.way)
             elif e[0] == "platform":
-                q = tuple(e), stop.at(LONG, LEVEL, e[1] * STAIRS_AT, self.way), stop.at(LONG, 0, 1, self.way) - stop.at(LONG, 0, 0, self.way)
+                q = tuple(e), stop.at(stop.long, LEVEL, e[1] * STAIRS_AT, self.way), stop.at(stop.long, 0, 1, self.way) - stop.at(stop.long, 0, 0, self.way)
             elif e[0] == "line":
                 _, line, title, wall, place = e
                 q = (other.rooms[title], walls.index(wall), place, line, title, list(other.rooms).index(title)), *other.rooms[title].door(walls.index(wall), place)[:2]
@@ -242,10 +243,10 @@ def tie(plans):
 class Stop:
     """A station on its line: the points around it as RailLine has them, so that places beside the line come out the same. only: the direction whose trains alone stop there, or None."""
 
-    def __init__(self, line, name, points, at, only=None):
+    def __init__(self, line, name, points, at, only=None, s=None):
         self.line, self.name, self.points, self.only = line, name, points, only
-        self.s = np.append(0, np.cumsum(np.hypot(*np.diff(points[:, [0, 2]], axis=0).T)))
-        self.middle = at
+        self.s = np.append(0, np.cumsum(np.hypot(*np.diff(points[:, [0, 2]], axis=0).T))) if s is None else s
+        self.middle, self.long = at, LONG + LONGER.get(line, 0.0)          # long: half the length of its platforms
         d = np.diff(points[:, [0, 2]], axis=0)
         d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
         way = np.vstack([d[:1], d[:-1] + d[1:], d[-1:]])
@@ -280,11 +281,11 @@ class Stop:
         """The room over the tunnel behind the end of the platforms. Where the line bends there, its stairs would meet the tunnel: then it stands askew, in line with the platforms, or further to one side.
         on: so much further from the platforms."""
         x, z, _, a, b, up = FORK
-        x += on
-        for square, aside in ((x, 0), (LONG, 0), (LONG, .5), (LONG, -.5), (LONG, 1.0), (LONG, -1.0), (x, .6), (x, -.6)):
+        x, end = x + self.long + on, self.long
+        for square, aside in ((x, 0), (end, 0), (end, .5), (end, -.5), (end, 1.0), (end, -1.0), (x, .6), (x, -.6)):
             ahead = unit(self.at(square + 1, 0, 0, way) - self.at(square - 1, 0, 0, way))
             left = np.array([ahead[2], 0, -ahead[0]]) * way
-            middle = self.at(x, 0, z, way) if square == x else self.at(LONG, 0, 0, way) + ahead * (x - LONG)
+            middle = self.at(x, 0, z, way) if square == x else self.at(end, 0, 0, way) + ahead * (x - end)
             middle = middle + left * aside
             middle[1] = self.y + up
             yield Room("fork", middle, ahead, left, (a, b))
@@ -298,9 +299,9 @@ class Stop:
     def down(self, fork, way, side, low=False):
         """The stairs from the room over the tunnel to a platform. low: in the middle of the way, which leads on as low as the platform."""
         a, first, _ = fork.door(NEAR, side * STAIRS_AT)
-        b = self.at(LONG, LEVEL, side * STAIRS_AT, way)
+        b = self.at(self.long, LEVEL, side * STAIRS_AT, way)
         b[1] = self.y + LEVEL
-        return Way(((fork.title, NEAR, side * STAIRS_AT), ("platform", side)), STAIRS_HALF, without_specks(with_stairs([a, b], not low)), first, self.at(LONG, 0, 1, way) - self.at(LONG, 0, 0, way))
+        return Way(((fork.title, NEAR, side * STAIRS_AT), ("platform", side)), STAIRS_HALF, without_specks(with_stairs([a, b], not low)), first, self.at(self.long, 0, 1, way) - self.at(self.long, 0, 0, way))
 
 
 class Door:
@@ -483,9 +484,9 @@ class Below:
             station = np.zeros(len(t), bool)
             for one in net.stations:
                 if one.piece is piece:
-                    station |= np.abs(t + piece.s[first] - one.s) < LONG
+                    station |= np.abs(t + piece.s[first] - one.s) < LONG + LONGER.get(one.line, 0)
                 elif one.line == piece.line:                                 # beyond a fork
-                    station |= np.hypot(*(q[:, [0, 2]] - xy[one.at] * [1, -1]).T) < LONG - .5
+                    station |= np.hypot(*(q[:, [0, 2]] - xy[one.at] * [1, -1]).T) < LONG + LONGER.get(one.line, 0) - .5
             under = q[:, 1] < np.interp(t, s, net.street[at]) - 28 - 3
             q, station = q[under], station[under]
             if not len(q):
@@ -938,7 +939,7 @@ class Planner:
 
     def below(self, stop, doors, others, more=()):
         """more: places that must lie in it as well."""
-        ends = [stop.at(x, 0, 0) for x in (-LONG - 22, LONG + 22)] + [d.foot() for d in doors] + list(more)
+        ends = [stop.at(x, 0, 0) for x in (-stop.long - 22, stop.long + 22)] + [d.foot() for d in doors] + list(more)
         c = np.array(ends)[:, [0, 2]]
         b = Below(self.city, c.min(axis=0) - ROUND_ABOUT, c.max(axis=0) + ROUND_ABOUT, stop.y, doors)
         for p in others:
@@ -1444,7 +1445,7 @@ def hubs(stops, doors):
         those.setdefault(known(d.name), []).append(d)
     out = []
     for name, here in at.items():
-        far = lambda s, d: min(flat(d.foot(), s.at(x, 0, 0)) for x in (-LONG - 8, LONG + 8))
+        far = lambda s, d: min(flat(d.foot(), s.at(x, 0, 0)) for x in (-s.long - 8, s.long + 8))
         left = [d for d in those.get(name, ()) if min(far(s, d) for s in here) < REACH]
         got = {id(s): [] for s in here}
         for _ in range(MANY):
@@ -1488,7 +1489,7 @@ def picture(plans, path, wide=460):
         for e in p.near:
             f, w = e.foot(), np.array([e.down[2], 0, -e.down[0]]) * e.half
             d.polygon([at(e.top - w), at(e.top + w), at(f + w), at(f - w)], fill=(200, 30, 30, 230) if any(w.ends[0] == ("street", e.number) for w in p.ways) else (120, 60, 60, 160))
-        c = np.concatenate([q for q, *_ in shapes] + [p.stop.at(x, 0, z)[None] for x in (-LONG, LONG) for z in (-8, 8)])
+        c = np.concatenate([q for q, *_ in shapes] + [p.stop.at(x, 0, z)[None] for x in (-p.stop.long, p.stop.long) for z in (-8, 8)])
         a, c = np.array(at(c.min(axis=0))) - 30, np.array(at(c.max(axis=0))) + 30
         im = im.crop((*a.astype(int), *c.astype(int)))
         im.thumbnail((wide, wide))
@@ -1525,13 +1526,13 @@ def save(rows):
 
 def rows(lines):
     """What rails.bin has about the stations of each line: the numbers of all plans, one after the other, and the names of their rooms. lines: by their names, in the order of the game: the line's points as the game has them, where its
-    stations are, what they are called, and the stairs in the street that belong to it, in the order of the file."""
+    stations are, what they are called, the stairs in the street that belong to it, in the order of the file, and how far along it each of the points lies (behind a fork they jump)."""
     out, plans = {name: ([], []) for name in lines}, []
     for row in saved():
         if row["line"] in lines:
-            points, at, names, doors = lines[row["line"]]
+            points, at, names, doors, s = lines[row["line"]]
             i = next(i for i, name in enumerate(names) if known(name) == known(row["name"]))
-            plans.append(Plan.read(row, Stop(row["line"], row["name"], points, at[i]), doors))
+            plans.append(Plan.read(row, Stop(row["line"], row["name"], points, at[i], s=s), doors))
             plans[-1].number = i
     for p in tie(plans):
         numbers, titles = out[p.stop.line]
@@ -1575,7 +1576,7 @@ def plan_hub(k, wanted, there):
 def check(k):
     """What is wrong with a plan of the file."""
     p = work["plans"][k]
-    near = [d for d in work["doors"] if min(flat(d.foot(), p.stop.at(x, 0, 0)) for x in (-LONG, LONG)) < REACH]
+    near = [d for d in work["doors"] if min(flat(d.foot(), p.stop.at(x, 0, 0)) for x in (-p.stop.long, p.stop.long)) < REACH]
     b = Planner(work["city"]).below(p.stop, [d for d in near if d.number in p.doors], [], [q for w in p.ways for q in w.path])
     p.near, p.below, p.cost, b.occ, b.free_at = near, b, 0, None, None
     return p, faults(p, b, around(p.stop, work["plans"]) + [d for d in near if d.number not in p.doors])
@@ -1598,7 +1599,7 @@ def through(k, line, name):
     """A plan without stairs in the street for a station of this line, by the number of the plan that one gets there through."""
     q = work["plans"][k]
     stop = next(s for h in work["hubs"] for s, _ in h if s.line == line and s.name == name)
-    near = [d for d in work["doors"] if any(flat(d.foot(), m) < REACH for m in (*(r.middle for r in q.rooms.values()), stop.at(LONG, 0, 0), stop.at(-LONG, 0, 0)))]
+    near = [d for d in work["doors"] if any(flat(d.foot(), m) < REACH for m in (*(r.middle for r in q.rooms.values()), stop.at(stop.long, 0, 0), stop.at(-stop.long, 0, 0)))]
     p = Planner(work["city"]).through(stop, q, near, [o for o in around(stop, work["plans"]) if o is not q])
     if isinstance(p, Plan):
         p.near, p.cost = near, 0
@@ -1637,6 +1638,8 @@ def main(args):
             save(plans)
     if "--through" in args:
         line, by = args[args.index("--through") + 1:][:2]
+        if again and places:
+            plans = [q for q in plans if not (q["line"] == line and key(q)[1] in places)]
         have = set(map(key, plans))
         those = [(k, line, s.name) for h in hubs(stops_of(net), doors) for s, _ in h if s.line == line and (line, known(s.name)) not in have and (not places or known(s.name) in places)
                  for k, q in enumerate(plans) if key(q) == (by, known(s.name))]

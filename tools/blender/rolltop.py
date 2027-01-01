@@ -480,7 +480,7 @@ def wheel():
     parts.append(lathe(disc, 24, lambda i: ENAMEL))
     x0 = w - .018
     parts.append(lathe([(x0 - .002, .070), (x0 + .004, .070), (x0 + .012, .064), (x0 + .024, .044), (x0 + .031, .020), (x0 + .032, .0)], 18, lambda i: CHROME))
-    parts.append(lathe([(-w + .014, rim - .006), (-w + .03, rim - .022), (-w + .035, .06), (-w + .035, .0)], 12, lambda i: TRIM))
+    parts.append(lathe([(-w + .014, rim - .006), (-w + .03, rim - .022), (-w + .035, .06), (-w + .035, .0)], 24, lambda i: TRIM))
     # Eight round holes: dark discs lying on the slope of the ring.
     for k in range(8):
         a = 2 * math.pi * (k + .5) / 8

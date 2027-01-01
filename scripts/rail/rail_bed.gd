@@ -41,10 +41,11 @@ static var _pieces := {}                  ## Of each chunk: line, from, to, line
 static var _near := {}                    ## The same with those beside the chunk, for the trees.
 static var _holes := {}                   ## What to dig out of it (RailCut.Hole).
 static var _clear := {}                   ## What to take away, see RailCut.clear.
+static var _cut := {}                     ## What to cut off, see RailCut.split.
 static var _mouths := {}                  ## Line and mouth.
 static var _bays := {}                    ## Line and bay of the station Passy.
 static var _great_halls := {}             ## The line whose station lies in the hall of the Gare d'Austerlitz: its walls are opened there (RailGallery).
-static var _quays := {}                   ## Line and station by the canal, whose quay walls stand in the way (RailQuay).
+static var _quays := {}                   ## Line and station where more of the map stands in the way than the cutting takes: the quay's walls by the canal (RailQuay), the ground below the bank (RailMalakoff).
 static var _floors := {}                  ## Where that station has a floor of its own, and no pavement may be laid.
 static var _parts := {}                   ## Line, station and piece of the others.
 static var _gates := {}                   ## The stairs in its sidewalks that lead to a station below ground (RailLine.Door).
@@ -65,7 +66,7 @@ static func lines() -> Array[RailLine]:
 ## Before the first chunk is read.
 static func lay(lines: Array[RailLine]) -> void:
 	_lines = lines
-	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes, _plots, _decks, _wrong, _great_halls, _quays, _floors]:
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _cut, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes, _plots, _decks, _wrong, _great_halls, _quays, _floors]:
 		table.clear()
 	for n in lines.size():
 		var line := lines[n]
@@ -80,8 +81,10 @@ static func lay(lines: Array[RailLine]) -> void:
 		if not line.on_tyres:
 			for room in line.open_air:
 				_take_away([n, room.x, room.y, OLD_RAILS.x, OLD_RAILS.y, -0.3, 0.1])
-		for row in RailMarne.gone(line):
+		for row in RailMarne.gone(line) + RailBank.gone(line):
 			_take_away([n] + row)
+		for row in RailBank.cut(line):
+			_take_away([n] + row, _cut, 12.0)
 		for part in RailDeck.parts(line):
 			_list(_decks, City.chunk_of(line.at((part.y + part.z) * 0.5, 0.0)), [n, part])
 		var wrong: Array[Vector2] = []
@@ -102,7 +105,8 @@ static func lay(lines: Array[RailLine]) -> void:
 					_list(_wrong, key, [n, piece.x, piece.y, true])
 		for room in line.open_air:
 			for piece in _parted(line, line.pieces(room.x, room.y, 4.0)):
-				_add(_pieces, City.chunk_of(line.at((piece.x + piece.y) * 0.5, 0.0)), n, piece.x, piece.y)
+				# What reaches over the edge of the map lies in the last chunk.
+				_add(_pieces, City.chunk_of(line.at((piece.x + piece.y) * 0.5 if piece.x > line.edge + 4.0 or line.edge == 0.0 else line.edge + 4.0, 0.0)), n, piece.x, piece.y)
 				if RailCut.light(line, (piece.x + piece.y) * 0.5) == 1.0:
 					for key: Vector2i in _around(line, piece.x, piece.y, 14.0):
 						_add(_near, key, n, piece.x, piece.y)
@@ -135,11 +139,17 @@ static func lay(lines: Array[RailLine]) -> void:
 							var there: Array = _quays.get_or_add(City.chunk_of(middle.at(x, 0.0, z)), [])
 							if not there.has([n, i]):
 								there.append([n, i])
-					for h in RailQuay.floors(line, i):
-						for q in h.corners:
-							var there: Array = _floors.get_or_add(City.chunk_of(Vector3(q.x, 0.0, q.y)), [])
-							if not there.has(h):
-								there.append(h)
+				elif RailStation.PLAN[line.stations[i]][0] == RailStation.BANK:
+					var middle := RailStation.pen(line, i, Vector3.ZERO)
+					for q in RailMalakoff.corners():
+						var there: Array = _quays.get_or_add(City.chunk_of(middle.at(q.x, 0.0, q.y)), [])
+						if not there.has([n, i]):
+							there.append([n, i])
+				for h in RailStation.floors(line, i):
+					for q in h.corners:
+						var there: Array = _floors.get_or_add(City.chunk_of(Vector3(q.x, 0.0, q.y)), [])
+						if not there.has(h):
+							there.append(h)
 				var parts := RailStation.pieces(line, i)
 				var pen := RailStation.pen(line, i, Vector3.ZERO)
 				for k in parts.size():
@@ -239,13 +249,13 @@ static func _around(line: RailLine, a: float, b: float, reach: float) -> Array:
 	return keys.keys()
 
 
-static func _take_away(what: Array) -> void:
+static func _take_away(what: Array, to := _clear, reach := -1.0) -> void:
 	var keys := {}
 	for piece in _lines[what[0]].pieces(what[1], what[2]):
-		for key: Vector2i in _around(_lines[what[0]], piece.x, piece.y, what[4]):
+		for key: Vector2i in _around(_lines[what[0]], piece.x, piece.y, what[4] if reach < 0.0 else reach):
 			keys[key] = true
 	for key: Vector2i in keys:
-		_list(_clear, key, what)
+		_list(to, key, what)
 
 
 static func _list(to: Dictionary, key: Vector2i, what: Variant) -> void:
@@ -279,13 +289,18 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		if part[1].x == RailMarne.END:
 			RailMarne.clear(_lines[part[0]], part[1], d, shift)
 	for place: Array in _quays.get(key, []):
-		RailQuay.clear(_lines[place[0]], place[1], d, shift)
+		if RailStation.PLAN[_lines[place[0]].stations[place[1]]][0] == RailStation.BANK:
+			RailMalakoff.clear(_lines[place[0]], place[1], d, shift)
+		else:
+			RailQuay.clear(_lines[place[0]], place[1], d, shift)
 	if _great_halls.has(key):
 		RailGallery.open_hits(_great_halls[key], d, shift)
 	if _wrong.has(key):
 		RailDeck.clear(d, _wrong[key], _lines, shift)
 	if _clear.has(key):
 		RailCut.clear(d, _clear[key], _lines, shift)
+	if _cut.has(key):
+		RailCut.split(d, _cut[key], _lines, shift)
 	for part: Array in _decks.get(key, []):
 		RailDeck.add(_lines[part[0]], part[1], shift, mb, solid)
 	for m: Array in _mouths.get(key, []):
@@ -311,7 +326,7 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		elif light == 1.0:
 			# Whoever climbs down from a platform walks on the viaduct, between its railings.
 			_strip(solid, line, shift, a, b, -half, half, TOP, TOP, STONES, Vector2.ZERO)
-			if not line.in_station((a + b) * 0.5, 38.0):
+			if not line.in_station((a + b) * 0.5, 0.0):
 				for side: float in [-1.0, 1.0]:
 					_beam(solid, line, shift, a, b, minf(side * 3.98, side * 4.26), maxf(side * 3.98, side * 4.26), -1.3, PARAPET, STONES, Vector2.ZERO)
 		for bar in line.bars:

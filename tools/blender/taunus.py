@@ -10,6 +10,7 @@ import badges
 from audi80 import Way, laid
 from classic_wheels import mesh, spin
 from family import *
+from j9 import weld
 from talbot1308 import hair, reflector, swab
 
 AXLE, TRACK, RADIUS = 1.289, (.711, .711), .292
@@ -19,7 +20,7 @@ PLATE_TEXT = "7206 RD 92"
 
 # Heights along the middle: the roof, the boot and the bonnet, each as far as the next screen.
 ROOF = Curve((-1.32, 1.246), (-1.26, 1.2850), (-1.216, 1.3068), (-1.155, 1.3205), (-1.068, 1.3335), (-.961, 1.3450), (-.885, 1.3510), (-.77, 1.3580), (-.561, 1.3630), (-.446, 1.3640), (-.294, 1.3625), (-.104, 1.3580), (.039, 1.3500), (.115, 1.3400), (.182, 1.3280), (.22, 1.3190), (.275, 1.3040), (.90, .950))
-BOOT = Curve((REAR, .8400), (-2.2030, .8465), (-2.1970, .8530), (-2.1850, .8600), (-2.1600, .8670), (-2.1310, .8735), (-2.07, .8820), (-2.0, .8905), (-1.9, .9025), (-1.8, .9125), (-1.75, .9170), (-1.70, .9205), (-1.60, .9260), (-1.40, .9300))
+BOOT = Curve((REAR, .8400), (-2.2030, .8465), (-2.1970, .8530), (-2.1850, .8600), (-2.1600, .8670), (-2.1310, .8735), (-2.07, .8820), (-2.0, .8905), (-1.9, .9025), (-1.8, .9130), (-1.75, .9182), (-1.70, .9230), (-1.65, .9270), (-1.60, .9300), (-1.40, .9350))
 BOOT_Z = Curve((REAR, .8325), (-2.2030, .8370), (-2.1970, .8400), (-2.1850, .8425), (-2.1310, .8485), (-2.07, .8540), (-2.0, .8610), (-1.9, .8745), (-1.8, .8875), (-1.7, .8975), (-1.6, .9063), (-1.52, .9110), (-1.47, .9160), (-1.40, .9200))      # at the joints of its lid
 BOOT_X = Curve((REAR, .7185), (-2.0, .7215), (-1.8, .7332), (-1.6, .7385), (-1.40, .7385))
 HOOD = Curve((.60, .950), (.86, .9385), (1.0, .9315), (1.1, .9260), (1.2, .9195), (1.35, .9090), (1.5, .8960), (1.6, .8860), (1.7, .8730), (1.8, .8555), (1.87, .8385), (1.93, .8200), (1.965, .8080), (1.990, .7975), (2.003, .7895), (2.012, .7805), (FRONT, .7715))
@@ -158,11 +159,32 @@ LINES = [Line(low, w(lambda s: INWARD(low(s))), 1), Line(lambda s: low(s) + .010
          Line(crease, w(lambda s: INWARD(crease(s))), 1), share(.20, .11, True), share(.42, .25), share(.656, .444, True), share(.84, .66), Line(lambda s: crest(s).y, lambda s: crest(s).x, 1, True), up(.950, 1), up(1.00, 2, True), up(1.10), up(1.20, 1), up(1.285, 1), up(1.32, 1, True), up(1.42, 1)]
 
 
+BEND, CUT = .6570, .7385
+
+
+def foot(a):
+    """Where the plane of the rear window ends just below its rubber, seen from above: nearly straight in the middle, bent forward beside its corners."""
+    return -1.6345 + .1485 * (a / .72) ** 3.58
+
+
+def edge(a):
+    """The front edge of the boot's lid: it follows the rubber as far as BEND, then it runs straight across to the corner of the lid."""
+    return -1.6590 + .130 * (a / .72) ** 3.4 if a < BEND else -1.5655 + .0035 * min((a - BEND) / (CUT - BEND), 1)
+
+
 def window(a, y):
-    """Height in the plane of the rear window: its foot is bent far around, its head much less."""
-    h, q = min(a / .57, 1.25) ** 2, min(a / .72, 1.06) ** 2.2
-    y1, z1, y0, z0 = -1.260 + .092 * h, 1.2860 - .020 * h, -1.700 + .226 * q, .9430 - .0115 * q
-    return z1 - (z1 - z0) * (y1 - y) / (y1 - y0) if y > y0 else z0 - .55 * (y0 - y)
+    """Height in the plane of the rear window, and of the metal between its foot and the lid of the boot: a narrow strip that ends in a triangle on each side."""
+    h, a = min(a / .57, 1.25) ** 2, min(a, .7625)
+    y1, z1, y0, z0, e = -1.260 + .092 * h, 1.2860 - .020 * h, foot(a), .9378 - .0175 * (a / .72) ** 2, edge(a)
+    if y > y0:
+        return z1 - (z1 - z0) * (y1 - y) / (y1 - y0)
+    return z0 - (z0 - boot(a, e) - .0025) * (y0 - y) / (y0 - e) if y > e else 0
+
+
+def boot(a, s):
+    """Height of the boot's lid and of the wing beside it."""
+    jx, jz = BOOT_X(s), BOOT_Z(s)
+    return jz - .0035 * min((a - jx) / .014, 1.6) ** 1.5 if a > jx else BOOT(s) + (jz - BOOT(s)) * (a / jx) ** (2.4 + .8 * smooth(-1.95, -1.60, s))
 
 
 def highest(a, b, r=.008):
@@ -181,10 +203,7 @@ def top(x, s):
         u = (t - edge) / (1 - edge)
         return c - (c - jz) * (.09 * (t / edge) ** 2 if t < edge else .09 + .91 * (.70 * u + .30 * u ** 3))
     a = min(a, .80)
-    lid = BOOT(s)
-    if s < -1.0:
-        jx, jz = BOOT_X(s), BOOT_Z(s)
-        lid = jz - .0035 * min((a - jx) / .014, 1.6) ** 1.5 if a > jx else lid + (jz - lid) * (a / jx) ** 2.4
+    lid = boot(a, s) if s < -1.0 else BOOT(s)
     h = min(a / .57, 1.25) ** 2
     roof = ROOF(s - .092 * smooth(-.72, -1.12, s) * h) - .078 * a * a - .50 * a ** 6
     if s < -.98:
@@ -221,7 +240,7 @@ def across(s):
     return [0, .012, .035, max(.10, e * .40), e * .72, e - .012, e, e + .012, e + .12, e + .27, .5 + (e + .27) / 2, 1]
 
 
-STATIONS = [REAR, -2.2042, -2.2030, -2.2005, -2.1965, -2.1910, -2.1830, -2.1720, -2.1580, -2.1400, -2.1180, -2.0900, -2.0550, -2.0150, *np.linspace(-1.965, -1.76, 5), *np.linspace(-1.725, -1.44, 13), *np.linspace(-1.415, -1.13, 14), *np.linspace(-1.10, -.96, 5), *np.linspace(-.88, .06, 10), .120,
+STATIONS = [REAR, -2.2042, -2.2030, -2.2005, -2.1965, -2.1910, -2.1830, -2.1720, -2.1580, -2.1400, -2.1180, -2.0900, -2.0550, -2.0150, *np.linspace(-1.965, -1.76, 5), -1.730, -1.708, -1.691, -1.675, *np.linspace(-1.661, -1.601, 10), -1.588, -1.5690, -1.5575, *np.linspace(-1.544, -1.440, 8), *np.linspace(-1.415, -1.13, 14), *np.linspace(-1.10, -.96, 5), *np.linspace(-.88, .06, 10), .120,
             *np.linspace(1.10, 1.62, 10), *np.linspace(1.665, 1.86, 6), 1.892, 1.920, 1.944, 1.964, 1.980, 1.9925, 2.0015, 2.0075, 2.0110, 2.0135, 2.0152, FRONT]
 COACH = Coach(STATIONS, LINES, top, corner, across, warp, .008, .005, screen=SCREEN)
 COACH.valley = "flat"
@@ -233,7 +252,7 @@ ARCH_B = smooth_line([(-.885, .235), (-.905, .329), (-.911, .368), (-.927, .420)
                       (-1.660, .381), (-1.685, .333), (-1.698, .300), (-1.715, .235)], 2)
 DOOR_F = [(.5000, .9280, .010), (.1080, 1.2540, .018), (-.2900, 1.2560, .008), (-.2310, .9100, .008), (.1500, .9180)]
 DOOR_B = [(-.3630, 1.2560, .008), (-.3360, .9080, .008), (-.7200, .9160), (-1.0880, .9250, .008), (-.8900, 1.2360, .020), (-.6000, 1.2490)]
-BACKLIGHT = mirror_x([(0, 1.2700, .5), (.300, 1.2650, .5), (.5460, 1.2480, .060), (.6940, .9480, .035), (.350, .9550, .5), (0, .9575, .5)])
+BACKLIGHT = mirror_x([(0, 1.2790, .5), (.300, 1.2750, .5), (.5680, 1.2630, .055), (.6300, 1.1350, .5), (.7065, .9390, .006), (.560, .9450, .5), (.350, .9518, .5), (0, .9560, .5)])
 
 
 def wider(path, d=.013):
@@ -432,14 +451,28 @@ def lid(skin, screen):
     return [o for o in out if o]
 
 
+def held(o):
+    """Marks the skin on both sides of the front edge of the boot's lid, so that it keeps its shape from 16 m on: flattened, it came up through the joint and the rubber."""
+    marks = o.data.attributes.get("badge") or o.data.attributes.new("badge", "INT", "FACE")
+    for p in o.data.polygons:
+        c, a = p.center, abs(p.center.x)
+        if a < BOOT_X(c.y) and -1.690 < c.y < foot(a) + .025 and .88 < c.z < .970:
+            marks.data[p.index].value = 3 + (int(a / .075) + (c.y > edge(a)) + (c.y > foot(a))) % 2
+
+
 def boot_lid(skin):
     joint = badges.marked(1)(laid)
-    side = [Vector((BOOT_X(s), warp(BOOT_X(s), s, top(BOOT_X(s), s))[1])) for s in (-1.500, -1.60, -1.70, -1.80, -1.90, -2.00, -2.08, -2.14, -2.175, -2.193, -2.2005)]
+    side = [Vector((BOOT_X(s), warp(BOOT_X(s), s, top(BOOT_X(s), s))[1])) for s in (-1.5620, -1.60, -1.70, -1.80, -1.90, -2.00, -2.08, -2.14, -2.175, -2.193, -2.2005)]
     out = both([joint(skin, FROM_TOP, smooth_line(side, 3), .0060, TIRE, .0028, step=.012, tol=.0002)])
     out += both([joint(skin, FROM_BACK, [Vector((.7185, .8400)), Vector((.7180, .8050)), Vector((.7160, .7700))], .0058, TIRE, .0028, step=.012, tol=.0002)])
-    # Its front edge follows the foot of the window.
-    front = [Vector((x, -1.700 + .226 * min(abs(x) / .72, 1.06) ** 2.2 - .034)) for x in np.linspace(-.7200, .7200, 35)]
-    out.append(joint(skin, FROM_TOP, front, .0050, TIRE, .0028, step=.012, tol=.0002))
+    # Its front edge follows the foot of the window, and each of its corners is cut off straight. From there a filled joint leads to the window's corner.
+    # The skin's facets cross this line at an angle, so it is laid on a fine sheet at the height of the lid, or it would waver.
+    even = sheet([[Vector((x, y, boot(abs(x), y) + .0028)) for y in np.linspace(-1.680, -1.540, 15)] for x in np.linspace(-.7600, .7600, 77)], PAINT, FROM_TOP.d)
+    level = Skin(even)
+    bpy.data.objects.remove(even)
+    right = [Vector((x, edge(x))) for x in (*np.linspace(.02, .64, 40), BEND, CUT)]
+    out.append(joint(level, FROM_TOP, [Vector((-p.x, p.y)) for p in reversed(right)] + right, .0055, TIRE, .0028, step=.012, tol=.0002))
+    out += both([weld(skin, FROM_TOP, smooth_line([Vector(p) for p in ((.7290, -1.4760), (.7375, -1.5020), (.7420, -1.5330), (.7395, -1.5600))], 4))])
     out.append(joint(skin, FROM_BACK, [Vector((x, .7715)) for x in np.linspace(-.7160, .7160, 31)], .0062, TIRE, .0028, step=.012, tol=.0002))
     at_, nor, _ = FROM_BACK.shoot(skin, (0, .8240))
     out += [turned([(-.002, .0190), (.0040, .0185), (.0075, .0150), (.0080, .0110)], 18, CHROME, at_, nor), turned([(.0080, .0110), (.0095, .0095), (.0092, 0)], 14, RIM, at_, nor), box(at_ + nor * .0098, (.0022, .0010, .0110), TIRE, 0)]
@@ -648,7 +681,7 @@ def wheel():
     """The sports wheel of the GL: silver steel with a deep rim, eight round spokes between dark openings, and a black hub with a cap."""
     t, n = .0790, 32
     tire = [(.0640, .184), (t, .214), (t, .246), (.0710, .269), (.0530, .2875), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     # Rings from the hub to the rim; of the four steps of each spoke two stand out and two lie in the opening.
     rs, high_, low_ = (.0560, .0720, .0980, .1230, .1330), (.0440, .0520, .0500, .0370, .0300), (.0400, .0260, .0180, .0180, .0280)
     verts, faces, mats = [], [], []
@@ -680,8 +713,10 @@ def wheel():
 
 def traffic(level):
     far = level == "far"
-    stations = [REAR, -2.15, -1.74, -1.45, -1.18, -.98, 1.10, 1.50, 1.80, 1.96, FRONT] if far else [REAR, -2.12, -1.70, -1.20, -.98, 1.10, 1.70, FRONT]
+    stations = [REAR, -2.15, -1.655, -1.575, -1.480, -1.18, -.98, 1.10, 1.50, 1.80, 1.96, FRONT] if far else [REAR, -2.12, -1.65, -1.20, -.98, 1.10, 1.70, FRONT]
+    keep, CAR.backlight = CAR.backlight, mirror_x([(0, 1.2700, .5), (.5250, 1.2520, .030), (.6880, .9580, .004), (0, .9660, .5)])      # clear of the coarse cabin's corners
     parts, hull = CAR.light(level, stations)
+    CAR.backlight = keep
     corners = [panel(u, v, .012) for u, v in LAMP_AT]
     right = [sheet([[corners[0], corners[3]], [corners[1], corners[2]]], LAMP, (0, -1, 0))]
     us = (AROUND.of_x(.677), AROUND.of_x(.740), AROUND.of_y(1.8840))
@@ -705,6 +740,7 @@ def traffic(level):
 def build():
     parts, panes = [], []
     skin = shell(parts, panes)
+    held(parts[0])
     parts += both(sides(skin)) + mirror(skin) + filler(skin) + lid(skin, skin)
     face(parts, skin)
     rear(parts, skin)

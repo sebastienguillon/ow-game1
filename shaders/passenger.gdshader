@@ -5,11 +5,16 @@ render_mode cull_back, diffuse_burley;
 #include "res://shaders/city_light.gdshaderinc"
 
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform float ends = 1.0e9;                // as in train.gdshader
 
 varying vec3 tint;
 
 void vertex() {
 	tint = COLOR.rgb * COLOR.rgb;
+	float over = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z - ends;
+	if (over > 0.0) {
+		VERTEX.z -= over / MODEL_MATRIX[2].z;
+	}
 }
 
 void fragment() {

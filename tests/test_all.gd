@@ -57,7 +57,7 @@ func _run() -> void:
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
 		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
-		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2337,6 +2337,7 @@ func _check_metro(game: Node) -> void:
 	Input.action_release("move_forward")
 	await frames(5)
 	check(not ride.aboard() and game.player.grounded and ride.hint().begins_with("Direction Nation") and ride.platform.x == next, "one gets off there onto the platform")
+	await _check_deep_stations(game)
 	# A jump out of a train that runs.
 	var train := trains.trains[0]
 	trains.skip(line.stop(0, station).y + 12.0 - trains.clock)
@@ -2346,6 +2347,34 @@ func _check_metro(game: Node) -> void:
 	await game.teleport(Vector2(-60.0, 40.0))
 	check(was and not ride.aboard() and trains.ridden == null and game.player.is_physics_processing() and absf(game.player.global_position.y - City.ground_height(game.player.global_position.x, game.player.global_position.z)) < 0.5,
 		"a jump takes one out of a train and onto the street")
+
+
+## Where the platforms lie deeper than anybody falls (Game._check_falls), one gets out of a train onto them, and stays there.
+func _check_deep_stations(game: Node) -> void:
+	var trains: Trains = game.trains
+	var ride: TrainRide = game.ride
+	for one: Array in [["11", "Arts et Métiers"], ["12", "Concorde"]]:
+		var line := RailLine.named(trains.lines, one[0])
+		var station := line.stations.find(one[1])
+		var above := line.at(line.station_at[station], 0.0)
+		await _visit(game, Vector2(above.x, above.z))
+		# From the platform, or the line may still be asleep: then the train stays where it was until Trains asks it, up to 40 ticks later, and whether there was time left to get out depended on the number of lines.
+		game.player.teleport(line.at(line.station_at[station], line.track(0) * 1.25 + signf(line.track(0)) * 3.0) + Vector3.UP * (RailStation.LEVEL + 0.02))
+		await frames(Trains.ASLEEP + 5)
+		var train := trains.bring(line, 0, line.stop(0, station).x + 2.0)
+		game.passengers.skipped()
+		await frames(2)
+		ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, line.kind.doors[1] + 0.3))
+		await frames(5)
+		var was: bool = ride.aboard()
+		var way := ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
+		game.rig.yaw = atan2(-way.x, -way.z)
+		Input.action_press("move_forward")
+		await frames(60)
+		Input.action_release("move_forward")
+		await frames(10)
+		var at: Vector3 = game.player.global_position
+		check(was and not ride.aboard() and at.y < -6.0 and game.player.grounded and absf(at.y - above.y - RailStation.LEVEL) < 0.1, "one gets out of a train of line %s deep below %s and stays there (%s)" % [line.name, one[1], at])
 
 
 ## A telephone booth stops who drives slowly. Who drives fast takes it along and goes on, and it stands again once nobody can see it.
@@ -6603,12 +6632,12 @@ func _mesh_tris(m: Mesh) -> int:
 	return tot
 
 
-## Can one look through a wheel along its axle? At a dozen places on each side some face must look back. Four wheels had been left open on the inner side.
+## Can one look through a wheel along its axle? At 45 places on each side some face must look back. Four wheels had been left open on the inner side, and ten more between the tire and the disc behind it: a ring 3 cm wide that a dozen places all missed.
 func _is_open(wheel: Mesh) -> bool:
 	var r := wheel.get_aabb().size.y * 0.5
 	var left := [PackedVector2Array(), PackedVector2Array()]  # the places not covered yet, from the inner and from the outer side
-	for i in 12:
-		var at := Vector2.from_angle(i * 1.9 + 0.4) * r * PackedFloat32Array([0.12, 0.3, 0.5, 0.8])[i % 4]
+	for i in 45:
+		var at := Vector2.from_angle(i * 1.9 + 0.4) * r * PackedFloat32Array([0.12, 0.3, 0.45, 0.55, 0.62, 0.67, 0.72, 0.8, 0.9])[i % 9]
 		left[0].append(at)
 		left[1].append(at)
 	for s in wheel.get_surface_count():

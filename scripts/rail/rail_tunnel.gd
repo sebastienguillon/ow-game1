@@ -134,15 +134,15 @@ func _cut_up(line: RailLine, from: float, to: float) -> void:
 		var s := line.station_at[i] if i < line.stations.size() else INF
 		if i < line.stations.size() and (line.station_open[i] == 1 or s < from or s > to):
 			continue
-		var end := minf(s - RailStation.LONG, to)
+		var end := minf(s - line.half, to)
 		if end - at > 0.1:
 			var parts := ceili((end - at) / PIECE)
 			for k in parts:
 				_add(line, lerpf(at, end, float(k) / parts), lerpf(at, end, float(k + 1) / parts), -1)
 		if s == INF:
 			return
-		_add(line, maxf(s - RailStation.LONG, from), minf(s + RailStation.LONG, to), i)
-		at = minf(s + RailStation.LONG, to)
+		_add(line, maxf(s - line.half, from), minf(s + line.half, to), i)
+		at = minf(s + line.half, to)
 
 
 func _add(line: RailLine, from: float, to: float, station: int) -> void:
@@ -322,9 +322,15 @@ func station_here() -> String:
 		return line.stations[under.station]
 	if line != null:
 		for i in line.station_at.size():
-			if absf(line.station_at[i] - s) < RailStation.LONG + 0.3:
+			if absf(line.station_at[i] - s) < line.half + 0.3:
 				return line.stations[i]
 	return ""
+
+
+## Whether somebody who wasn't there a moment ago is below the ground now. Whoever has just left a train is on the platform before our next tick, and until 2027-01-01 the game put them back in the street if that lay deep enough.
+func finds(p: Vector3) -> bool:
+	_find(p)
+	return inside
 
 
 ## Where the player on foot is: `inside`, or near the stairs of a station that is open (then `line` is set too). False if there is nothing of ours anywhere near.
@@ -420,7 +426,7 @@ static func _to_platform(l: RailLine, middle: float, at: Vector2, p: Vector3) ->
 	if at.x == INF:
 		return INF
 	var y := p.y - l.at(middle, 0.0).y
-	return Vector3(maxf(absf(at.x - middle) - RailStation.LONG - 0.3, 0.0), maxf(y - 3.2, maxf(-1.0 - y, 0.0)), maxf(absf(at.y) - FAR - 0.2, 0.0)).length()
+	return Vector3(maxf(absf(at.x - middle) - l.half - 0.3, 0.0), maxf(y - 3.2, maxf(-1.0 - y, 0.0)), maxf(absf(at.y) - FAR - 0.2, 0.0)).length()
 
 
 ## Whether a place lies in the tube of the line, where that is a tunnel.
@@ -429,7 +435,7 @@ static func _is_in(l: RailLine, at: Vector2, p: Vector3) -> bool:
 	if y < -1.0 or y > 3.2 or absf(at.y) > FAR + 0.2:           # the corridors pass above
 		return false
 	for i in l.station_at.size():
-		if absf(at.x - l.station_at[i]) < RailStation.LONG + 0.3:
+		if absf(at.x - l.station_at[i]) < l.half + 0.3:
 			return l.station_open[i] == 2
 	return absf(at.y) < RailCut.HALF + 0.2 and darkness(l, at.x) > 0.0
 
@@ -455,7 +461,7 @@ func _tint() -> void:
 		white = 0.0
 		for i in line.station_at.size():
 			if line.station_open[i] != 1:
-				white = maxf(white, 1.0 - smoothstep(RailStation.LONG - 4.0, RailStation.LONG + 14.0, absf(line.station_at[i] - s)))
+				white = maxf(white, 1.0 - smoothstep(line.half - 4.0, line.half + 14.0, absf(line.station_at[i] - s)))
 	if absf(white - _tubes) > 0.004:
 		_tubes = white
 		RenderingServer.global_shader_parameter_set("city_tunnel", BROWN.lerp(WHITE, white))
@@ -654,7 +660,7 @@ func is_in_wall(p: Vector3) -> bool:
 	for q in _there:
 		if q.gives_way != null and q.line == line:
 			var at := line.beside(p, line.station_at[q.station])
-			if absf(at.x - line.station_at[q.station]) < UnderStation.LONG + 0.3 and absf(at.y) < UnderStation.BETWEEN + 0.34:
+			if absf(at.x - line.station_at[q.station]) < line.half + 0.3 and absf(at.y) < UnderStation.BETWEEN + 0.34:
 				return true
 	return false
 
@@ -681,6 +687,8 @@ func _process(_delta: float) -> void:
 
 ## How far a place on the line is in a tunnel: 0 in the open, 1 from where the mouths end.
 static func darkness(line: RailLine, s: float) -> float:
+	if s < line.edge:
+		return smoothstep(0.0, 22.0, line.edge - s)
 	for room in line.open_air:
 		if s > room.x and s < room.y:
 			for m in line.mouths:
@@ -822,7 +830,7 @@ func _point(skin: Sheath, line: RailLine, origin: Vector3, s: float, q: Vector2,
 
 ## How bright the bulbs are: not yet right behind a mouth.
 static func _bright(line: RailLine, s: float) -> float:
-	var out := 1.0
+	var out := clampf((line.edge - s) / NEAR_MOUTH, 0.0, 1.0) if s < line.edge else 1.0
 	for m in line.mouths:
 		var deep := (s - m.x) * m.y - m.z
 		if deep > -1.0 and deep < NEAR_MOUTH:

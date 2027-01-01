@@ -34,9 +34,12 @@ import metro
 import packed
 import rails
 import sources
+from stations import LONGER
 from walks import Ground
 
 UNTIL = "1984-12-31"
+ALSO = ((657200, 6860400, 658900, 6861100),)     # The trains serve what lies in these boxes, too: Bérault, 150 m from the edge of extent.METRO, between two stations within it (Lambert 93).
+GAPS = {"1": 40.0}                  # The pieces of a line meet to less than 3 m. Those of line 1 leave out its platforms at the Châtelet, where two pieces of work on it met (m).
 STEP = 5.0                  # From point to point (m).
 DEEP, STEEP = rails.DEEP, rails.STEEP
 RUNNING, STATION = 4.05, 7.8        # Half the width of a tunnel and of a station, with their walls (m),
@@ -44,7 +47,7 @@ CROWN, VAULT = 4.45, 5.9            # and how far they reach above the rails, wi
 BELOW = 1.0                         # What a tunnel needs below its rails,
 EARTH = .5                          # and what is left between two of them.
 ROOMS = 8.1                         # Over the tunnel at the end of a station lies a room from which the stairs lead to both platforms (UnderStation.FORK): up to here above the rails,
-FORK = (38.0, 60.0)                 # and from here to there from the middle of the station (m),
+FORK = (38.0, 60.0)                 # and from here to there from the middle of the station (m; further out where the platforms are LONGER),
 FORK_WIDE = 7.5                     # and it is wider than the tunnel: half of it (m).
 WIDE = 1.0                          # Tunnels side by side have so much between them.
 FALLS = 90.0                        # Nobody digs deeper than that (m): rules that contradict each other.
@@ -71,7 +74,9 @@ WAYS = (
     ("13", "Asnières", ("Châtillon-Montrouge", "Gabriel Péri")),
 )
 LINES = tuple(dict.fromkeys(way[0] for way in WAYS))
-PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3], "8": (metro.MARNE,)}
+PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3], "8": (metro.MARNE,), "13": (metro.MALAKOFF,)}
+# Where a line doesn't end in a loop behind its last station here but goes on under the sky, to behind the edge of the map: that piece of it.
+EDGES = {"13": metro.MALAKOFF}
 # Who passes above although it is younger: (the upper line, the lower one, a station near the place).
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),
@@ -120,7 +125,7 @@ class Station:
 def the_map():
     """The part of the map whose stations the trains serve (extent.METRO)."""
     x0, _, _, y1 = extent.AREA
-    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.METRO) for i, c in enumerate(row) if c == "#"])
+    return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.METRO) for i, c in enumerate(row) if c == "#"] + [box(*q) for q in ALSO])
 
 
 def data_of(line, land):
@@ -140,12 +145,12 @@ def data_of(line, land):
         if p["mode"] == "METRO" and p["indice_lig"] == line and min(l.distance(q) for l in lines) < 25:
             stations[p["nom_gares"]] = q
     on_it = {name for name, q in stations.items() if land.contains(q)}
-    # Ends less than 3 m apart are one.
+    # Ends so close to each other are one.
     ends = np.array([c[k] for c in parts for k in (0, -1)])
     number = np.full(len(ends), -1)
     for i in range(len(ends)):
         if number[i] < 0:
-            number[(np.hypot(*(ends - ends[i]).T) < 3) & (number < 0)] = i
+            number[(np.hypot(*(ends - ends[i]).T) < GAPS.get(line, 3.0)) & (number < 0)] = i
     chains = []
     for i, c in enumerate(parts):
         c = c.copy()
@@ -276,12 +281,27 @@ def street_at(ground, q):
     return h
 
 
-def loop(c, radius):
-    """The points c, going on behind their last one: straight for the other half of a train, and then around a bend."""
+def to_the_edge(c, part):
+    """The points c, going on behind their last one along a piece in the open air: from its end that lies nearest to them to the other one."""
+    if part.tracks is None:
+        part.read()
+    t, = part.tracks
+    u = t.path.project(Point(c[-1]))
+    on = np.column_stack([t.x, t.y])
+    near = t.path.distance(Point(c[-1]))
+    if near > 30:
+        raise SystemExit("the line doesn't meet its piece in the open air: %.0f m" % near)
+    inwards = t.path.project(Point(c[-2])) > u
+    return np.vstack([c, on[t.s < u - 1][::-1] if inwards else on[t.s > u + 1]])
+
+
+def loop(c, radius, more=0.0):
+    """The points c, going on behind their last one: straight for the other half of a train (so much longer than most), and then around a bend."""
     d = c[-1] - c[-2]
     d /= np.hypot(*d)
-    angle = np.linspace(0, (rails.BEYOND - rails.STRAIGHT) / abs(radius), 24)
-    ahead, aside = rails.STRAIGHT + abs(radius) * np.sin(angle), radius * (1 - np.cos(angle))
+    straight = rails.STRAIGHT + more
+    angle = np.linspace(0, (rails.BEYOND - straight) / abs(radius), 24)
+    ahead, aside = straight + abs(radius) * np.sin(angle), radius * (1 - np.cos(angle))
     return np.vstack([c, c[-1] + ahead[:, None] * d + aside[:, None] * np.array([-d[1], d[0]])])
 
 
@@ -310,9 +330,13 @@ class Network:
                 for end, is_loose in ((0, loose_a), (1, loose_b)):
                     if is_loose:
                         c = c[::-1] if end == 0 else c
+                        if line in EDGES and EDGES[line].box.contains(Point(c[-1])):
+                            c = to_the_edge(c, EDGES[line])
+                            c = c[::-1] if end == 0 else c
+                            continue
                         # To the side where fewer others are.
                         others = shapely.union_all([g for g in everything if not g.equals(own)] + taken)
-                        ways = [loop(c, r) for r in (LOOP, -LOOP)]
+                        ways = [loop(c, r, LONGER.get(line, 0)) for r in (LOOP, -LOOP)]
                         near = [others.intersection(LineString(w[len(c) - 1:]).buffer(12)).length for w in ways]
                         c = ways[int(near[1] < near[0])]
                         taken.append(LineString(c[-20:]))
@@ -372,7 +396,7 @@ class Network:
         tree = cKDTree(self.xy)
         for t in self.stations:
             for reach, what in ((rails.LEVEL, self.level), (FORK[1], self.fork)):
-                near = np.array(tree.query_ball_point(self.xy[t.at], reach))
+                near = np.array(tree.query_ball_point(self.xy[t.at], reach + LONGER.get(t.line, 0)))
                 near = near[self.line[near] == self.line[t.at]]
                 what[near] = True
         self.fork &= ~self.looped
@@ -580,7 +604,7 @@ class Network:
             if steep[k] > STEEP + .005:
                 out.append("a slope of %.1f%%: %s" % (steep[k] * 100, self.where(p.at[k])))
         for t in self.stations:
-            at = t.piece.at[np.abs(t.piece.s - t.s) < 38]
+            at = t.piece.at[np.abs(t.piece.s - t.s) < 38 + LONGER.get(t.line, 0)]
             if t.line != "6" and np.ptp(self.z[at]) > .35 and np.isnan(self.pin[at]).any():
                 out.append("%s on line %s isn't level: %.2f m from end to end" % (t.name, t.line, np.ptp(self.z[at])))
             if np.isnan(self.pin[t.at]) and self.street[t.at] - self.z[t.at] < VAULT + EARTH:
@@ -693,7 +717,7 @@ def solved(folder, six=None):
         with open(os.path.join(os.path.dirname(sources.RAW), name), "rb") as f:
             key.update(f.read())
     # Of rails.py only what is used here, and line 6.
-    key.update(repr([getattr(rails, name) for name in ("DEEP", "STEEP", "LEVEL", "BENDS", "OVER", "FILL", "BEYOND", "STRAIGHT")]).encode())
+    key.update(repr([getattr(rails, name) for name in ("DEEP", "STEEP", "LEVEL", "BENDS", "OVER", "FILL", "BEYOND", "STRAIGHT")] + [LONGER]).encode())
     for what in (rails.features, rails.long_of, rails.rounded, rails.filled):
         key.update(inspect.getsource(what).encode())
     six = six or packed.read(os.path.join(folder, "rails.bin"))["6"]

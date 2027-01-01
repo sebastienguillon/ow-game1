@@ -373,6 +373,8 @@ static func lighten(corner: Vector2, size: Vector2i, bytes: PackedByteArray, lin
 	for line in lines:
 		for t in line.trenches:
 			for k in int((t.y - t.x) * 2.0):
+				if line.dug_at(t.x + k * 0.5) == 0.0:
+					continue              # a street passes below
 				var m := line.at(t.x + k * 0.5, 0.0)
 				var left := (line.at(t.x + k * 0.5, 1.0) - m) * 0.5
 				for j in range(-10, 11):

@@ -106,7 +106,11 @@ void fragment() {
 		} else {
 			// Laid level and in line, in two shades and some between them.
 			t = tiles(UV, vec2(0.240, 0.075), 0.0, 0.010);
-			c *= mix(vec3(0.62, 0.50, 0.42), vec3(1.16, 1.22, 1.30), step(0.42, t.w) * 0.72 + 0.28 * fract(t.w * 7.3));
+			if (c.b > c.r) {
+				c = t.w < 0.34 ? WHITE : c * (t.w < 0.67 ? 0.55 : 1.35);      // Saint-Lazare: white among two blues
+			} else {
+				c *= mix(vec3(0.62, 0.50, 0.42), vec3(1.16, 1.22, 1.30), step(0.42, t.w) * 0.72 + 0.28 * fract(t.w * 7.3));
+			}
 		}
 		ROUGHNESS = 0.16;
 		SPECULAR = 0.5;

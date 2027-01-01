@@ -20,9 +20,9 @@ PLATE_TEXT = "3174 XK 78"
 BORDER, SILL = 1.0630, .6350      # between the two paints: the foot of the windows, and the upper edge of the panels along the sills
 
 # How far both ends bend back over the share of their half width, and how far they lean over the height.
-BOW_F = Curve((0, 0), (.18, .006), (.36, .030), (.535, .054), (.719, .077), (.850, .098), (.904, .112), (.940, .135), (.965, .160), (.980, .187), (.991, .218), (1, .250))
+BOW_F = Curve((0, 0), (.18, .006), (.36, .030), (.535, .054), (.719, .077), (.850, .097), (.904, .109), (.940, .128), (.965, .150), (.980, .174), (.991, .205), (1, .250))
 BOW_B = Curve((0, 0), (.35, .008), (.60, .024), (.80, .044), (.90, .060), (.96, .074), (.985, .088), (1, .110))
-HALF_F = Curve((.36, .780), (.60, .806), (.64, .816), (.73, .829), (.80, .835), (.90, .835))
+HALF_F = Curve((.36, .780), (.60, .806), (.64, .816), (.73, .829), (.80, .835), (.84, .8372), (.90, .8395), (.96, .8408), (1.10, .8408))
 HALF_B = Curve((.36, .760), (.60, .806), (.64, .817), (.73, .829), (.82, .836), (.92, .834), (1.0, .826), (1.066, .816), (1.62, .646))
 LEAN_F = Curve((.36, .150), (.50, .080), (.60, .050), (.622, .020), (.64, .011), (.80, 0))
 LEAN_B = Curve((.36, .140), (.50, .060), (.60, .020), (.64, .004), (.80, 0), (1.0, 0), (1.066, .005), (1.2, .044), (1.35, .092), (1.50, .140), (1.560, .160), (1.580, .174), (1.594, .195), (1.602, .220))
@@ -65,50 +65,153 @@ def pane(y, z):
     return BELT(y) - .306 * (z - 1.066)
 
 
-def nose(s):
-    """0 beside the cabin, 1 along the bonnet."""
-    return smooth(1.46, 1.66, s)
+# The bonnet falls in one line, and its curve is the same at every place across the car, only further back: BACK at its joint with the wing (JOINT from the middle). Beyond the joint the wing rolls
+# over into the flank, which it reaches along a line as straight as the joint: ROLL, its height over the place along the car. At the foot of the pillar the roll is the shoulder below the windows.
+JOINT, BACK = .7155, .079
+ROLL = Curve((1.40, 1.050), (1.50, 1.048), (1.56, 1.040), (1.62, 1.015), (1.70, .972), (1.78, .925), (1.85, .884), (1.91, .854), (1.95, .836), (1.98, .823), (2.01, .812), (2.04, .803))
+BEVEL = Curve((1.60, .30), (1.85, .30), (1.93, .12), (1.98, -.10), (2.04, -.15))      # how much flatter the roll is than a round one
+SPREAD = Curve((0, 0), (.21, .061), (.42, .305), (.62, .548), (.84, .782), (1, 1), (1.16, 1.20))     # the front edge is nearly a V from above, the rear edge an even bow
+LEANING = Curve((.82, 0), (.90, .003), (.96, .010), (1.017, .020), (1.045, .034), (1.066, .050), (1.10, .062))    # how far the flank leans in over the height
+AROUND_F = Curve(*[(FRONT - BOW_F(r), r * .835) for r in (1, .991, .980, .965, .940, .904, .850, .719, .535, .36, .18, 0)], (1.60, .900))      # the corner of the nose seen from above: half width over the place along the car
 
 
-WING_W = Curve((1.55, .070), (1.70, .090), (1.90, .110), (2.00, .100), (2.08, .060), (FRONT, .030))
-WING_H = Curve((1.55, .045), (1.70, .060), (1.90, .085), (2.00, .065), (2.08, .032), (FRONT, .012))
+def bonnet(x, y):
+    u = min(abs(x) / JOINT, 1.16)
+    k = smooth(1.70, 2.02, y)
+    return HOOD(y + BACK * (u * u * (1 - k) + SPREAD(u) * k))
 
 
-def lower(a, b, soft=.012):
-    """The smaller of two heights, with an even bend from one to the other."""
-    t = max(0, 1 - abs(a - b) / (4 * soft))
-    return min(a, b) - soft * t * t
+def side(y, z):
+    """Half width of the flank ahead of the doors, above its crease."""
+    return min(WIDTH(y), AROUND_F(y)) - LEANING(z - .020 * smooth(1.30, 1.60, y))
+
+
+def curve_of(y, low_, out):
+    """The roll at a place along the car, as the three points of a curve: the joint of the bonnet, the corner and the flank. Each is (half width, height)."""
+    fall = (bonnet(JOINT, y) - bonnet(JOINT - .02, y)) / .02
+    p, q, r, k = (JOINT, bonnet(JOINT, y)), (out, max(bonnet(JOINT, y) + fall * (out - JOINT), low_ + .002)), (out, low_), BEVEL(y)
+    return p, (q[0] + ((p[0] + r[0]) / 2 - q[0]) * k, q[1] + ((p[1] + r[1]) / 2 - q[1]) * k), r
+
+
+def wing(x, y):
+    """Height of the nose at a place seen from above."""
+    a = abs(x)
+    if a <= JOINT:
+        return bonnet(a, y)
+    low_ = min(ROLL(y), bonnet(JOINT, y) - .002)
+    out = max(side(y, low_), JOINT + .004)
+    if a >= out:
+        return low_
+    p, q, r = curve_of(y, low_, out)
+    b, c = 2 * (q[0] - p[0]), p[0] - 2 * q[0] + r[0]
+    t = (a - p[0]) / b if abs(c) < 1e-7 else (math.sqrt(max(b * b + 4 * c * (a - p[0]), 0)) - b) / (2 * c)      # where the curve p, q, r has got so far
+    return (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * q[1] + t * t * r[1]
+
+
+def placed(x, s, z):
+    return COACH.warp(x, s, z)[1]
+
+
+FLANK, LID = {}, {}
+
+
+def meeting(s):
+    """Where the flank of a station ends below the roll: (half width, height)."""
+    if s not in FLANK:
+        y = true(s)
+        z = min(ROLL(y), lip(.83, s, bonnet(JOINT, y)) - .012)
+        FLANK[s] = side(y, z), z
+    return FLANK[s]
+
+
+def lip(x, s, z):
+    """The very front ends level, along the upper edge of the lamps."""
+    k = smooth(2.092, FRONT, s)
+    return z * (1 - k) + HOOD(FRONT) * k
+
+
+SECTION = {}
+
+
+def section(s):
+    """The flank of a station from its crease up to half of the roll: (heights, half widths)."""
+    if s not in SECTION:
+        (x0, z0), line, k = meeting(s), [], smooth(2.092, FRONT, s)
+        for z in np.linspace(FOLD(s), z0, 7)[:-1]:
+            line.append((z, side(true(s), z)))
+        x, z = x0, z0
+        most = HALF_WAY(s)
+        for u in np.linspace(0, most, 15) if most > .02 else ():
+            for _ in range(8):
+                y = placed(x, s, z)
+                low_ = min(ROLL(y), bonnet(JOINT, y) - .002)
+                r, q, p = curve_of(y, low_, max(side(y, low_), JOINT + .004))
+                x, z = ((1 - u) ** 2 * p[i] + 2 * u * (1 - u) * q[i] + u * u * r[i] for i in (0, 1))
+                w = u / most      # the very front ends level (see `lip`)
+                z = lip(x, s, z) * w + (z0 + (z - p[1]) * (1 - k)) * (1 - w)
+            line.append((max(z, line[-1][0] + .0004), x))
+        SECTION[s] = tuple(zip(*(line if most > .02 else line + [(z0, x0), (z0 + .0004, x0)])))
+    return SECTION[s]
+
+
+def along(s, share_):
+    """A row of the flank and the roll: (height, half width). Ahead of the windscreen all rows are spread over both: gathered in one point where the roll begins, they left a dent at the foot of the pillar."""
+    zs, xs = section(s)
+    z = zs[0] + (zs[-1] - zs[0]) * share_
+    return z, float(np.interp(z, zs, xs))
+
+
+def over(x, s):
+    """Height of the nose at a station. Beside its edge it goes straight on: the corner rounds the rest."""
+    a, key = abs(x), (round(abs(x), 5), s)
+    if key not in LID:
+        end = meeting(s)[0] - EDGE_W
+        if a > end + 1e-6:
+            LID[key] = over(end, s) + (over(end, s) - over(end - .012, s)) / .012 * (a - end)
+        else:
+            z = HOOD(s)
+            for _ in range(10):
+                z = .4 * z + .6 * lip(a, s, wing(a, placed(a, s, z)))
+            LID[key] = z
+    return LID[key]
+
+
+EDGE_W = .048                                                          # how wide the corner is that the top makes of the roll
+HALF_WAY = Curve((1.69, .30), (1.72, .22), (1.763, .11), (1.83, .012))      # how far up the roll the rows of the flank go, over the stations
 
 
 def rise(s):
-    """The upper edge of the flank: level below the windows, and along the bonnet right below its rounded edge."""
-    if s < 1.45:
-        return 1.060
-    return lower(1.060, HOOD(s + (1 - forward(s)) * COWL * 1.21) - WING_H(s) - .004)
+    """The upper edge of the flank: level below the windows, and along the bonnet where the roll begins."""
+    return 1.060 + .012 * smooth(1.50, 1.69, s) if s < SCREEN.sill else meeting(s)[1]
 
 
 def FOLD(s):
     """The crease along the flank. Where the nose is lower than that, it stays below the edge."""
-    return lower(.820, rise(s) - .026, .006)
+    return min(.820, rise(s) - .014)
+
+
+EVEN = Curve((0, 0), (.33, .316), (.62, .594), (.82, .790), (.93, .893), (1, .950))
 
 
 def share(q, much, fine=False):
     """A line between the widest place of the flank and the foot of the windows. much: how much of the way in it has gone."""
     def x(s):
         w = WIDTH(true(s))
-        foot = (BELT(upper(s)) + .004) * (1 - nose(s)) + (w - .026) * nose(s)
-        return w - (w - foot) * much
-    return Line(lambda s: FOLD(s) + (rise(s) - FOLD(s)) * q, x, 1, fine=fine)
+        if s < SCREEN.sill:
+            return w - (w - BELT(upper(s)) - .004) * much
+        return along(s, EVEN(q))[1]
+    return Line(lambda s: FOLD(s) + (rise(s) - FOLD(s)) * q if s < SCREEN.sill else along(s, EVEN(q))[0], x, 1, fine=fine)
 
 
 def up(q, fine=False):
     """The plane of the windows, and above the bonnet nothing but a line further in."""
     def z(s):
-        return rise(s) + .007 + max(EDGE(upper(s)) - rise(s) - .007, .05) * q
+        return rise(s) + .007 + max(EDGE(upper(s)) - rise(s) - .007, .05) * q if s < SCREEN.sill else along(s, .965 + .035 * q)[0]
 
     def x(s):
-        k = nose(s)
-        return pane(upper(s), z(s)) * (1 - k) + (WIDTH(true(s)) - .030 - .08 * q) * k
+        if s < SCREEN.sill:
+            return pane(upper(s), z(s))
+        return along(s, .965 + .035 * q)[1]
     return Line(z, x, 1, fine=fine)
 
 
@@ -118,21 +221,26 @@ def low(z, inward, fine=False, crease=False):
     return Line(lambda s: z + (max(.47 - z, 0) * .85 * smooth(1.60, 1.95, abs(s)) if z < SILL else 0), lambda s: WIDTH(true(s)) - inward - deep(s), 1, crease, fine)
 
 
+def steep(s):
+    """How far the roll leans in over 15 cm of height where the rows of the flank end."""
+    zs, xs = section(s)
+    return min(max((xs[-3] - xs[-1]) / (zs[-1] - zs[-3]), .05), 1.2) * .15
+
+
 LINES = [low(.360, .066), low(.420, .040, True), low(.500, .018), low(.575, .005, True), low(.606, .002), low(.618, .008, True), low(.630, .0225, False, True), low(.640, .0200), low(.680, .0125, True), low(.730, .007),
-         Line(FOLD, lambda s: WIDTH(true(s)), 1, True), share(.33, 0), share(.62, .16, True), share(.82, .36), share(.93, .62, True), share(1, 1), up(0), up(.33, True), up(.66), up(1, True), Line(lambda s: up(1).z(s) + .15, lambda s: up(1).x(s) - .046, 1)]
+         Line(FOLD, lambda s: WIDTH(true(s)), 1, True), share(.33, 0), share(.62, .16, True), share(.82, .36), share(.93, .62, True), share(1, 1), up(0), up(.33, True), up(.66), up(1, True), Line(lambda s: up(1).z(s) + .15, lambda s: up(1).x(s) - (.046 if s < SCREEN.sill else steep(s)), 1)]
 
 
 def top(x, s):
     a = abs(x)
     if s > 1.2:
-        k = forward(s)
-        return HOOD(s + (1 - k) * COWL * min((a / .745) ** 2, 1.21))
+        return wing(a, s - forward(s) * BOW_F(min(a / .835, 1)))
     y = s + aft(s) * BOW_B(min(a / .648, 1)) + leaning(s) * LEAN_B(ROOF(s + leaning(s) * .20))
     return ROOF(y) - .010 * (a / .63) ** 2
 
 
 def corner(s):
-    return (WING_W(s), WING_H(s)) if s > 1.2 else (.026, .030)
+    return .026, .030
 
 
 def warp(x, y, z):
@@ -141,14 +249,28 @@ def warp(x, y, z):
 
 
 arc = 1 - np.sin(np.linspace(0, math.pi / 2, 9))
-STATIONS = [*(REAR + .06 * arc), *np.linspace(-1.960, -1.560, 10), *np.linspace(-1.48, .36, 16), *np.linspace(.44, .82, 5), *np.linspace(1.72, 1.98, 7), *(FRONT - .120 * (1 - np.sin(np.linspace(0, math.pi / 2, 10))))]
-COACH = Coach(STATIONS, LINES, top, corner, [0, .025, .06, .11, .18, .27, .38, .50, .64, .82, 1], warp, .006, .008, screen=SCREEN)
+STATIONS = [*(REAR + .06 * arc), *np.linspace(-1.960, -1.560, 10), *np.linspace(-1.48, .36, 16), *np.linspace(.44, .82, 5), *np.linspace(1.715, 1.83, 6), *np.linspace(1.86, 1.98, 4), *(FRONT - .120 * (1 - np.sin(np.linspace(0, math.pi / 2, 10))))]
+COACH = Coach(STATIONS, LINES, top, corner, [0, .025, .06, .11, .18, .27, .38, .50, .64, .82, 1], warp, .0015, .008, screen=SCREEN)
 COACH.valley = "level"
-COACH.cols = {None: ([.16, .32, .48, .62, .74, .82, .88, .925, .955, .98, 1], [.18, .36, .54, .68, .80, .86, .905, .94, .965, .983, 1]), "far": 0, "tiny": 0}
+BESIDE_SCREEN = COACH.top, COACH.corner
+COACH.top = lambda x, s: BESIDE_SCREEN[0](x, s) if s < SCREEN.sill else over(x, s)
+
+
+def beside(s):
+    """The corner between flank and top. Along the nose it is the last piece of the roll, which ends where the flank begins."""
+    if s < SCREEN.sill:
+        return BESIDE_SCREEN[1](s)
+    x = COACH.flank(s)
+    z = COACH.edge(s, x)
+    return x(z) - meeting(s)[0] + EDGE_W, max(z - section(s)[0][-1], .002)
+
+
+COACH.corner = beside
+COACH.cols = {None: ([.16, .32, .48, .62, .74, .82, .88, .925, .955, .98, 1], [.18, .36, .54, .68, .80, .86, .905, .94, .965, .982, .9915, .9965, 1]), "far": (0, [.50, .84, .96, 1]), "tiny": (0, [.60, .95, 1])}     # the nose is bowed: without a middle it became a beak over the lamps
 COACH.few = {"far": [0, .16, .50, 1], "tiny": [0, .40, 1]}
 
-ARCH_F = [(.895, .330), (.918, .380), (.955, .490), (1.030, .640), (1.080, .672), (1.130, .693), (1.200, .705), (1.300, .711), (1.400, .707), (1.470, .695), (1.530, .672), (1.585, .648), (1.630, .600), (1.675, .500), (1.710, .390), (1.715, .330)]
-ARCH_B = [(-.905, .330), (-.930, .380), (-.970, .490), (-1.050, .643), (-1.080, .662), (-1.130, .685), (-1.200, .700), (-1.280, .706), (-1.380, .702), (-1.450, .692), (-1.510, .673), (-1.555, .650), (-1.600, .600), (-1.645, .500), (-1.690, .390), (-1.695, .330)]
+ARCH_F = [(.924, .330), (.936, .380), (.968, .490), (1.000, .575), (1.030, .640), (1.080, .672), (1.130, .693), (1.200, .705), (1.300, .711), (1.400, .707), (1.470, .695), (1.530, .672), (1.585, .648), (1.630, .600), (1.675, .500), (1.710, .390), (1.715, .330)]
+ARCH_B = [(-.926, .330), (-.940, .380), (-.980, .490), (-1.015, .575), (-1.046, .640), (-1.080, .662), (-1.130, .685), (-1.200, .700), (-1.280, .706), (-1.380, .702), (-1.450, .692), (-1.510, .673), (-1.555, .650), (-1.600, .600), (-1.645, .500), (-1.690, .390), (-1.695, .330)]
 FRONT_GLASS = [(.8110, 1.0800, .010), (.7240, 1.2000, .5), (.6520, 1.3500, .5), (.5720, 1.5000, .5), (.5380, 1.5700, .020), (.4900, 1.5890, .030), (.4000, 1.5970, .5), (-.0870, 1.5970, .012), (-.0600, 1.0800, .012)]
 REAR_GLASS = [(-.2370, 1.0800, .012), (-.2420, 1.5990, .012), (-.9280, 1.5910, .012), (-1.0220, 1.0800, .012)]
 QUARTER_GLASS = [(-1.0850, 1.0800, .012), (-.9880, 1.5900, .012), (-1.5480, 1.5830, .018), (-1.5880, 1.4000, .5), (-1.6270, 1.2500, .5), (-1.6720, 1.0800, .012)]
@@ -156,11 +278,22 @@ CORNER_GLASS = [(1.3950, 1.0800, .010), (.8580, 1.0800, .010), (.7720, 1.2000, .
 BACKLIGHT = mirror_x([(0, 1.5620, .5), (.30, 1.5600, .5), (.5600, 1.5420, .040), (.6200, 1.3150, .5), (.6780, 1.0820, .050), (.35, 1.0810, .5), (0, 1.0810, .5)])
 
 
-def wider(path, d=.010):
-    """The arch cut into the skin is a little larger than the opening: whatever the simplified versions make of its edge stays behind the lip."""
-    a, b = min(p[0] for p in path), max(p[0] for p in path)
-    c, r, top_ = (a + b) / 2, (b - a) / 2, max(p[1] for p in path)
-    return [Vector((c + (p[0] - c) * (r + d) / r, p[1] + d * smooth(.25, top_, p[1]))) for p in path]
+# The edge of an arch has no lip. The panel rolls inwards, narrow above the wheel and in a wide curve on the side of the cabin: how far from the opening that begins, and how deep the edge lies behind the panel.
+# Both over the place around the arch, in degrees: 0 lies level with the hub on the side of the cabin, 90 right above it.
+FOLD_W = Curve((0, .058), (40, .056), (56, .046), (72, .026), (90, .017), (130, .012), (180, .012))
+FOLD_D = Curve((0, .050), (40, .048), (56, .038), (72, .024), (90, .018), (130, .014), (180, .014))
+
+
+def folded(path, middle):
+    """Places along the edge of an arch, from the foot beside the cabin on: (the edge of the opening, where the panel begins to roll inwards, how deep the edge lies)."""
+    line, out = smooth_line(path, 2), []
+    k = next(i for i, p in enumerate(line) if p.y > SILL)
+    line = line[:k] + [line[k - 1].lerp(line[k], (z - line[k - 1].y) / (line[k].y - line[k - 1].y)) for z in (.6180, .6300, SILL)] + line[k:]      # the steps of the panel along the sill
+    for p in sorted(line[:k + 3], key=lambda p: p.y) + line[k + 3:]:
+        a = math.degrees(math.atan2(p.y - .30, (middle - p.x) * math.copysign(1, middle)))
+        side_, out_ = Vector((-math.copysign(1, middle), 0)), (p - Vector((middle, .30))).normalized()
+        out.append((p, p + side_.lerp(out_, smooth(56, 80, a)).normalized() * FOLD_W(a), FOLD_D(a)))
+    return out
 
 
 class Cabin(Family):
@@ -171,8 +304,15 @@ class Cabin(Family):
         cut(room, wheel_houses(self.arches[0], self.inner, CABIN, self.houses))
         return room
 
+    def light(self, level, stations):
+        """From afar the arches are as large as their openings."""
+        wide, self.arches = self.arches, (ARCH_F, ARCH_B)
+        made = super().light(level, stations)
+        self.arches = wide
+        return made
 
-CAR = Cabin(COACH, (wider(ARCH_F), wider(ARCH_B)), [REAR_GLASS, FRONT_GLASS, QUARTER_GLASS, CORNER_GLASS], SCREEN.outline(), BACKLIGHT, (-1.900, 1.500, .395, None), .470, None, (.024, .034, .030), (None, None, None), .012, .045, lips=(None, None), rubber=(TIRE, TIRE), under=-.95, even=2, bowed=True)
+
+CAR = Cabin(COACH, [[q for _, q, _ in folded(path, middle)] for path, middle in ((ARCH_F, AXLE), (ARCH_B, -AXLE))], [REAR_GLASS, FRONT_GLASS, QUARTER_GLASS, CORNER_GLASS], SCREEN.outline(), BACKLIGHT, (-1.900, 1.500, .395, None), .470, None, (.024, .034, .030), (None, None, None), .012, .045, lips=(None, None), rubber=(TIRE, TIRE), under=-.95, even=2, bowed=True)
 
 
 class Bent(Way):
@@ -212,6 +352,8 @@ def feet(hull):
     for f in (SIDE_R, SIDE_L):
         painted(hull, f, FOOT + [(1.6200, 1.1600), (1.3000, 1.3200)], SECOND)
         painted(hull, f, FOOT + [(1.6200, .9900), (1.3000, .9900)], PAINT)
+    xs = np.linspace(-.7900, .7900, 27)
+    painted(hull, FROM_TOP, [(x, SCREEN.y(2, x)) for x in xs] + [(.7900, 1.7500), (-.7900, 1.7500)], PAINT)      # the bonnet, right up to its joint
     xs = np.linspace(-.7620, .7620, 25)
     painted(hull, FROM_TOP, [(x, SCREEN.y(2, x)) for x in xs] + [(x, SCREEN.y(1, x) - .030) for x in xs[::-1]], TRIM)
 
@@ -225,31 +367,30 @@ def shell(parts, panes):
     dark = [(SECOND, second)]
     skin = CAR.shell(parts, panes, more, dark, feet)
     right = []
-    for path, middle in ((ARCH_F, 1.29), (ARCH_B, -1.29)):
+    for path, middle in ((ARCH_F, AXLE), (ARCH_B, -AXLE)):
         right += edge_of(skin, path, middle)
     parts += both(right)
     return skin
 
 
 def edge_of(skin, path, middle):
-    """The folded edge of an arch: painted like the panel it belongs to. On the side of the cabin the sill's panel goes on down beside the wheel."""
-    out = []
-    path = [Vector(p) for p in path]
-    for material, line in ((PAINT, [p for p in path if p.y > SILL + .006]), (SECOND, [p for p in path if p.y < SILL + .008 and (p.x - middle) * middle < 0])):
-        rows = []
-        for p in smooth_line(line, 3):
-            q = p + (p - Vector((middle, .30))).normalized() * .026
-            row = []
-            for t, h in ((0, -.050), (0, .0010), (.12, .0036), (.45, .0040), (.80, .0024), (1, -.0010)):
-                hit = SIDE_R.shoot(skin, p.lerp(q, max(t, .5)))
-                if hit:
-                    r = p.lerp(q, t)
-                    row.append(Vector((hit[0].x + h, r.x, r.y)))
-            if len(row) == 6:
-                rows.append(row)
-        o = sheet(rows, material, SIDE_R.d)
-        finish(o, 40)
-        out.append(o)
+    """The edge of an arch, rolled inwards in the paint of its panel. On the side of the cabin the sill's panel goes on down beside the wheel."""
+    places, out = folded(path, middle), []
+    for material, line in ((PAINT, [p for p in places if p[0].y > SILL - 1e-5]), (SECOND, [p for p in places if p[0].y < SILL + 1e-5 and (p[0].x - middle) * middle < 0])):
+        rows, back = [], []
+        for p, q, deep in line:
+            way = (q - p).normalized()
+            hit = SIDE_R.shoot(skin, q + way * .004)
+            if not hit:
+                continue
+            at = lambda u, h: Vector((hit[0].x + h, *(p + way * u)))
+            w = (q - p).length
+            rows.append([at(w + .005, .0003)] + [at(w * (1 - math.sin(a)), .0003 - deep * (1 - math.cos(a))) for a in np.radians((0, 18, 36, 54, 72, 90))])
+            back.append([at(0, -deep), at(.001, -deep - .012), at(w * .8, -deep - .050)])
+        for grid, m in ((rows, material), (back, TIRE)):
+            o = sheet(grid, m, SIDE_R.d)
+            finish(o, 50)
+            out.append(o)
     return out
 
 
@@ -266,8 +407,8 @@ def sides(skin):
     joint = badges.marked(1)(laid)
     out = [joint(skin, SIDE_R, smooth_line([Vector(p) for p in line], 3), .0055, TIRE, .0026) for line in (FRONT_JOINT, MID_JOINT, REAR_JOINT, *PANEL_JOINTS)]
     # The groove along the whole flank, and the dark line above the panels of the sills.
-    out.append(joint(skin, SIDE_R, [(y, .8150) for y in np.linspace(-1.9000, 1.8700, 40)], .0052, TIRE, .0024))
-    out.append(laid(skin, SIDE_R, [(y, .6345) for y in np.linspace(-1.0400, 1.0200, 20)], .0070, TIRE, .0020))
+    out.append(joint(skin, SIDE_R, [(y, .8150 - .0140 * min(max((y - 1.72) / .23, 0), 1) ** 1.5) for y in np.linspace(-1.9000, 1.9500, 42)], .0052, TIRE, .0024))
+    out.append(laid(skin, SIDE_R, [(y, .6345) for y in np.linspace(-.9980, .9820, 20)], .0070, TIRE, .0020))
     # Between the windows: black posts, and the painted one in the middle with the joint of the doors.
     out.append(laid(skin, SIDE_R, smooth_line([Vector(p) for p in POST], 3), .0420, TIRE, .0030))
     out.append(laid(skin, SIDE_R, [(-1.0530, 1.0700), (-.9570, 1.6000)], .0560, TIRE, .0030))
@@ -346,7 +487,7 @@ def lid(skin):
     """The bonnet's joints, the vents, the wipers and the nozzles."""
     joint = badges.marked(1)(laid)
     out = [joint(skin, FROM_TOP, [Vector(SCREEN.between(1, x)) for x in np.linspace(-.7450, .7450, 31)], .0060, TIRE, .0028, step=.012, tol=.0002)]
-    side = [(.7150, 1.5950), (.7150, 1.7500), (.7140, 1.8800), (.7130, 1.9600), (.7120, 2.0050)]
+    side = [(.7150, 1.5950), (.7150, 1.7500), (.7150, 1.8800), (.7145, 1.9600), (.7130, 2.0180)]
     out += both([joint(skin, FROM_TOP, smooth_line([Vector(p) for p in side], 3), .0060, TIRE, .0028, step=.012, tol=.0002)])
     for x in (-.2790, .2790):
         at_, nor, _ = FROM_TOP.shoot(skin, (x, 1.6300))
@@ -645,7 +786,7 @@ def wheel():
     """Light alloy: four long windows at the rim, a round hole between each two of them, and four nuts, each in a hollow of its own."""
     t = .0975
     tire = [(.0760, .204), (.0940, .224), (t, .250), (.0930, .272), (.0800, .2880), (.0480, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 30)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 30)]
     parts.append(spin([(.0540, .1660, None), (.0580, .1740, RIM), (.0660, .1830, RIM), (.0800, .1890, RIM), (.0850, .2030, RIM), (.0700, .2070, RIM), (-.0700, .2070, TRIM), (-.0700, 0, TRIM)], 32))
     # The disc: rings of points, four times a window, a bridge, a hole's field and a bridge.
     turns = []
@@ -690,7 +831,7 @@ def traffic(level):
     far = level == "far"
     stations = [REAR, -1.98, -1.62, -1.20, -.40, .45, 1.85, 2.03, FRONT] if far else [REAR, -1.62, -.40, .45, 1.90, FRONT]
     parts, hull = CAR.light(level, stations)
-    blacken(hull, lambda c, n, z: c.z < SILL - .004 or (c.z > limit(c.y) and c.y < SCREEN.y(1, c.x) + .01), SECOND)
+    blacken(hull, lambda c, n, z: z < SILL + .008 or (c.z > limit(c.y) and c.y < SCREEN.y(1, c.x) + .01), SECOND)
     parts.append(decal(hull, FROM_FRONT, box_of(-.450, .450, .640, .790), TIRE, .008))
     for low_, high_ in (((.7480, .7860), (.6960, .7360), (.6440, .6840)) if far else ((.6480, .7780),)):
         parts.append(decal(hull, FROM_FRONT, box_of(-.446, .446, low_, high_), PAINT, .012))

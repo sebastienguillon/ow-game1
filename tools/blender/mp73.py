@@ -60,6 +60,14 @@ CAB_DOOR, CAB_W = 7.595, .55
 WALL_X = 1.12                  # the inner side of the walls
 LEAF_X = 1.172                 # the outer side of the door leaves
 ROOF = [(1.21, 3.20), (1.206, 3.27), (1.175, 3.33), (1.10, 3.375), (.98, 3.405), (.6, 3.452), (0, 3.485)]
+# What its older sisters have otherwise (mp59.py).
+SMALL_Y = 6.725                # the pane in the end of a car
+LIT_W, LIT_LO, LIT_HI = .40, 2.23, 3.12        # those in the doors
+BAR_Z = 2.84                   # the bar across a large pane
+TAPER = None                   # from here on the cab gets narrower,
+FLOOR_END = NOSE - .13         # and so far reaches the bottom of it
+GUTTER = True
+NUMBERS = ("M.35", "N.45")     # the first figures of a car's number, with a cab and without
 
 
 class Shape:
@@ -349,11 +357,11 @@ def figure(s, text, at, out, height, narrow, part, mark=0, bold=1.0):
     s.take(o, part, mark)
 
 
-def cab(s):
-    """What one sees through the windscreen: the back wall, the desk, the run number and the lit blind above."""
+def cab_room(s):
+    """What one sees through the windscreen: the back wall and the desk."""
     back = 6.62
     for side in (-1, 1):
-        hole = frame(CAB_DOOR, .34, 2.23, 3.10, .06, 4)
+        hole = frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, 4)
         s.plate([([(back, FLOOR_Z), (CAB_END, FLOOR_Z), (CAB_END, 3.25), (back, 3.25)], CAB), (hole, None)], lambda u, v: (side * WALL_X, u, v), (-side, 0, 0))
     # The compartment is dark: walls, floor, ceiling.
     s.quad((-WALL_X, back, FLOOR_Z), (WALL_X, back, FLOOR_Z), (WALL_X, back, 3.25), (-WALL_X, back, 3.25), (0, 1, 0), CAB)
@@ -364,6 +372,11 @@ def cab(s):
     s.box((.35, NOSE - .50, 2.42), (.42, .20, .20), CAB, skip="-z")
     s.box((.35, 7.05, 1.62), (.46, .44, .10), SEAT)
     s.box((.35, 6.83, 2.0), (.46, .08, .70), SEAT)
+
+
+def cab(s):
+    """The room, and the run number and the lit blind above the screen."""
+    cab_room(s)
     # Behind the upper edge of the screen.
     y = lambda x, z: front_y(x, z) - .06
     s.plate([([(-1.06, 3.08), (1.06, 3.08), (1.06, 3.30), (.8, 3.37), (-.8, 3.37), (-1.06, 3.30)], RUBBER)], lambda u, v: (u, y(u, v), v), (0, 1, 0), (.4, .3))
@@ -381,7 +394,7 @@ def cab(s):
 
 def windows(cab_end):
     """Every pane in a wall that is not in a door: middle and width."""
-    return [(y, PANE_W) for y in PANES] + [(-6.725, SMALL_W)] + ([] if cab_end else [(6.725, SMALL_W)])
+    return [(y, PANE_W) for y in PANES] + [(-SMALL_Y, SMALL_W)] + ([] if cab_end else [(SMALL_Y, SMALL_W)])
 
 
 def wall(s, g, side, cab_end, level):
@@ -392,9 +405,10 @@ def wall(s, g, side, cab_end, level):
     ring = side_outline(front, -END, cab_end, level < 2 and not MF67)
     openings = [frame(y, DOOR_W, DOOR_LO, DOOR_HI, .07, n) for y in DOORS]
     panes = [frame(y, w, PANE_LO, PANE_HI, .07, n) for y, w in windows(cab_end)]
+    bend = [([(TAPER, FOOT), (TAPER + .001, FOOT), (TAPER + .001, 3.20), (TAPER, 3.20)], PAINT)] if TAPER and cab_end else []
     if level == 0:
         cab_door = [frame(CAB_DOOR, CAB_W, DOOR_LO, DOOR_HI, .06, n)] if cab_end else []
-        s.plate([(ring, PAINT)] + [(r, None) for r in openings + panes + cab_door], skin(0), out, (.62, .42))
+        s.plate([(ring, PAINT)] + bend + [(r, None) for r in openings + panes + cab_door], skin(0), out, (.62, .42))
         inner = lambda u, v: (side * WALL_X, u, v)
         back = 6.59 if cab_end else END - .06
         s.plate([([(-END + .06, FLOOR_Z), (back, FLOOR_Z), (back, 3.18), (-END + .06, 3.18)], WALL)] + [(frame(y, DOOR_W, FLOOR_Z - .1, DOOR_HI, .02, 1), None) for y in DOORS]
@@ -409,8 +423,8 @@ def wall(s, g, side, cab_end, level):
             g.plate([(frame(y, w, PANE_LO, PANE_HI, .07, n, .002), GLASS)], glass, out)
             if w > 1:
                 # The upper third slides down.
-                s.box((side * (HALF - .016), y, 2.84), (.028, w, .034), STEEL)
-                s.box((side * (HALF - .016), y, 2.80), (.020, w, .012), RUBBER)
+                s.box((side * (HALF - .016), y, BAR_Z), (.028, w, .034), STEEL)
+                s.box((side * (HALF - .016), y, BAR_Z - .04), (.020, w, .012), RUBBER)
         for y in DOORS:
             leaves(s, g, side, y)
             s.box((side * (HALF + .025), y, 1.187), (.07, 1.36, .036), STEEL)
@@ -418,9 +432,9 @@ def wall(s, g, side, cab_end, level):
             # The driver's door, in its frame, with a rail at each side.
             r = cab_door[0]
             s.edge(r, skin(0), skin(-.02), RUBBER)
-            hole = frame(CAB_DOOR, .34, 2.23, 3.10, .06, n)
+            hole = frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, n)
             s.plate([(frame(CAB_DOOR, CAB_W, DOOR_LO, DOOR_HI, .06, n), PAINT), (hole, None)], skin(-.016), out, (.4, .4))
-            s.plate([(frame(CAB_DOOR, .34, 2.23, 3.10, .06, n, .02), RUBBER), (hole, None)], skin(-.012), out)
+            s.plate([(frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, n, .02), RUBBER), (hole, None)], skin(-.012), out)
             s.edge(hole, skin(-.012), skin(-.06), RUBBER)
             g.plate([(hole, GLASS)], skin(-.03), out)
             s.box((side * (HALF + .02), CAB_DOOR, 1.187), (.06, .60, .034), STEEL)
@@ -430,15 +444,16 @@ def wall(s, g, side, cab_end, level):
         # The number of the car, low on its flank, and a gutter below the roof.
         y = 6.80 if cab_end else 0.0
         way = -side                                            # from letter to letter, as one reads them from outside
-        for k, text in enumerate("M.35" if cab_end else "N.45"):
+        for k, text in enumerate(NUMBERS[0 if cab_end else 1]):
             figure(s, text, (side * (HALF + .003), y - way * (.13 - .052 * k), 1.36), (side, 0, 0), .10, .8, LETTER, bold=.15)
         for k in (0, 1):
             for d in range(10):
                 figure(s, str(d), (side * (HALF + .003), y - way * (.13 - .052 * (k + 4)), 1.36), (side, 0, 0), .10, .8, LETTER, DIGITS + 10 * (k + 3) + d, .15)
-        s.box((side * (HALF + .006), (front - END) / 2, 3.235), (.022, front + END - .1, .014), PAINT)
+        if GUTTER:
+            s.box((side * (HALF + .006), (front - END) / 2, 3.235), (.022, front + END - .1, .014), PAINT)
         return
-    s.plate([(ring, PAINT)] + [(r, GLASS) for r in panes] + [(frame(y + k * .335, .40, 2.23, 3.12, .07, n), GLASS) for y in DOORS for k in (-1, 1)]
-            + ([(frame(CAB_DOOR, .34, 2.23, 3.10, .06, n), GLASS)] if cab_end else []), skin(0), out, (1.9, 1.1) if level == 1 else None)
+    s.plate([(ring, PAINT)] + bend + [(r, GLASS) for r in panes] + [(frame(y + k * .335, LIT_W, LIT_LO, LIT_HI, .07, n), GLASS) for y in DOORS for k in (-1, 1)]
+            + ([(frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, n), GLASS)] if cab_end else []), skin(0), out, (1.9, 1.1) if level == 1 else None)
     if level == 1:
         for y in DOORS:
             s.box((side * (HALF + .025), y, 1.187), (.07, 1.36, .036), STEEL, skip="%sx -y +y" % ("-" if side > 0 else "+"))
@@ -452,14 +467,14 @@ def leaves(s, g, side, y):
         a, b = sorted((y + way * .012, y + way * .66))
         middle = y + way * .335
         ring = [(a, DOOR_LO - .01), (b, DOOR_LO - .01), (b, DOOR_HI + .01), (a, DOOR_HI + .01)]
-        hole = frame(middle, .40, 2.23, 3.12, .075, 4)
+        hole = frame(middle, LIT_W, LIT_LO, LIT_HI, .075, 4)
         outer, inner = (lambda d: lambda u, v: (side * (LEAF_X + d), u, v)), lambda u, v: (side * (LEAF_X - .032), u, v)
         s.plate([(ring, PAINT), (hole, None)], outer(0), (side, 0, 0), (.33, .45), mark)
         s.plate([(ring, WALL), (hole, None)], inner, (-side, 0, 0), None, mark)
         s.edge(hole, outer(.004), inner, STEEL, mark)
-        s.plate([(frame(middle, .40, 2.23, 3.12, .075, 4, .016), STEEL), (hole, None)], outer(.004), (side, 0, 0), None, mark)
+        s.plate([(frame(middle, LIT_W, LIT_LO, LIT_HI, .075, 4, .016), STEEL), (hole, None)], outer(.004), (side, 0, 0), None, mark)
         s.edge(ring, outer(0), inner, RUBBER, mark, inwards=False)
-        g.plate([(frame(middle, .40, 2.23, 3.12, .075, 4, .002), GLASS)], outer(-.016), (side, 0, 0), None, mark)
+        g.plate([(frame(middle, LIT_W, LIT_LO, LIT_HI, .075, 4, .002), GLASS)], outer(-.016), (side, 0, 0), None, mark)
         # The rubber where the two meet, a rail to pull, and the latch.
         s.box((side * (LEAF_X - .012), y + way * .010, (DOOR_LO + DOOR_HI) / 2), (.034, .020, DOOR_HI - DOOR_LO), RUBBER, mark)
         rail = y + way * .085
@@ -624,7 +639,7 @@ def steel_bogie(s, middle, level):
 
 
 def below(s, cab_end, level):
-    front = NOSE - .13 if cab_end else END
+    front = FLOOR_END if cab_end else END
     if level < 2:
         s.quad((-HALF, -END, FOOT + .145), (HALF, -END, FOOT + .145), (HALF, front, FOOT + .145), (-HALF, front, FOOT + .145), (0, 0, -1), UNDER)
     for middle in (-5.0, 5.0):
@@ -761,7 +776,7 @@ def pictures(objects, folder, shots):
     scene.view_settings.view_transform = "Standard"
     views = {"front": ((5.2, 14.6, 2.0), (.15, 6.4, 2.0), 50), "side": ((16, 1, 2.3), (0, 1, 2.0), 30), "flat": ((0, 60, 2.2), (0, 0, 2.2), 420), "nose": ((-2.2, 11, 2.6), (0, 8, 2.2), 45),
              "bogie": ((3.4, 7.4, .9), (.6, 5.0, .7), 40), "inside": ((0, -6.6, 2.7), (0, 2, 2.1), 22), "door": ((3.4, 3.4, 2.3), (1.0, 1.9, 2.2), 45), "top": ((5, 12, 8), (0, 2, 3), 40),
-             "gap": ((3.5, -5.6, 2.2), (.5, -7.4, 1.9), 40)}
+             "face": ((-1.1, 12.6, 2.9), (-.1, 8, 2.25), 50), "gap": ((3.5, -5.6, 2.2), (.5, -7.4, 1.9), 40)}
     scene.render.resolution_x, scene.render.resolution_y = 1280, 860
     for name in shots:
         pos, look, lens = views[name]
