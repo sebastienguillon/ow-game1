@@ -57,7 +57,7 @@ func _run() -> void:
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
 		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
-		"under_7bis": _test_under.bind("7bis"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2329,7 +2329,7 @@ func _check_metro(game: Node) -> void:
 		await physics_frame
 		off = maxf(off, ride.frame.origin.distance_to(game.player.global_position))
 	check(off < 8.0, "the player stays in it (%.1f m from the middle of the car)" % off)
-	ride.at = Vector3(0.0, TrainRide.FLOOR, TrainRide.DOORS[1] + 0.3)
+	ride.at = Vector3(0.0, TrainRide.FLOOR, line.kind.doors[1] + 0.3)
 	way = ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
 	game.rig.yaw = atan2(-way.x, -way.z)
 	Input.action_press("move_forward")
@@ -5383,7 +5383,8 @@ func _look_at_parks(map: ParisMap, k: Vector2i, data: Dictionary, near: Dictiona
 		var b := Vector2(r[i + 3] + origin.x, r[i + 5] + origin.z)
 		found["rails"] += 1
 		for l: int in near.get(Vector2i(((a + b) * 0.5 / PLACE).floor()), {}):
-			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null:
+			# One on a bridge is in nobody's way below it.
+			if Geometry2D.segment_intersects_segment(a, b, map.roads.walk[links[l]], map.roads.walk[links[l + 1]]) != null and r[i + 1] - map.ground_height(a.x, a.y) < 2.5:
 				found["barred"].append(a.round())
 				break
 

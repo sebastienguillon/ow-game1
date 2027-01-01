@@ -234,28 +234,39 @@ static func _close(p: Vector3, q: Vector3, side: int, inwards: Vector3, h: Hole,
 
 
 ## Drops the triangles above the ground that lie wholly in one of these: where a railing of the viaduct ran along the edge of a platform, and the black boards.
-## Each of `where`: line, from, to, the least and the greatest distance from its middle, from which height to which.
+## Each of `where`: line, from, to, the least and the greatest distance from its middle, from which height to which, and true if what is solid there goes, too.
 static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Vector3) -> void:
 	var pieces: Array[PackedFloat32Array] = []
+	var hard: Array[PackedFloat32Array] = []
 	var all := AABB()
 	for w: Array in where:
 		for one in boxes_of(lines[w[0]], w[1], w[2], PackedFloat32Array([w[3], w[4], w[5], w[6]]), shift):
 			pieces.append(one)
+			if w.size() > 7:
+				hard.append(one)
 			var a := Vector3(one[0], one[1], one[2])
 			var box := AABB(a, Vector3.ZERO).expand(a + Vector3(one[3] * one[6] * one[6], one[5], one[4] * one[6] * one[6])).grow(w[4] + 0.5)
+			box = box.expand(a + Vector3.UP * (w[5] + minf(one[5], 0.0))).expand(a + Vector3.UP * (w[6] + maxf(one[5], 0.0)))
 			all = box if all.size == Vector3.ZERO else all.merge(box)
 	var v: PackedVector3Array = d["v"]
 	var index: PackedInt32Array = d["i"]
 	var out := index.slice(0, int(d["ground"]) * 3)
 	for i in range(int(d["ground"]) * 3, index.size(), 3):
 		if all.has_point(v[index[i]]):
-			var side := _in_one(v[index[i]], pieces)
-			if side != 0 and _in_one(v[index[i + 1]], pieces) == side and _in_one(v[index[i + 2]], pieces) == side:
+			if _in_one(v[index[i]], pieces) & _in_one(v[index[i + 1]], pieces) & _in_one(v[index[i + 2]], pieces) != 0:
 				continue
 		out.append(index[i])
 		out.append(index[i + 1])
 		out.append(index[i + 2])
 	d["i"] = out
+	if hard.is_empty():
+		return
+	var hits: PackedVector3Array = d["hit"]
+	var left := PackedVector3Array()
+	for i in range(0, hits.size(), 3):
+		if not (all.has_point(hits[i]) and _in_one(hits[i], hard) != 0 and _in_one(hits[i + 1], hard) != 0 and _in_one(hits[i + 2], hard) != 0):
+			left.append_array(hits.slice(i, i + 3))
+	d["hit"] = left
 
 
 ## The pieces of a line between two places, as _in_one wants them. room: the least and the greatest distance from its middle, from which height to which.
@@ -277,8 +288,9 @@ static func place_in(q: Vector3, p: PackedFloat32Array) -> Vector3:
 	return Vector3(t, (dx * p[4] - dz * p[3]) * p[6], q.y - p[1] - p[5] * t)
 
 
-## 0 if a point lies in none of them, or else on which side of the line it is: the deck reaches from one railing to the other.
+## 0 if a point lies in none of them, or else on which side of the line it may be: 1 on the left, 2 on the right, 3 if one of them means both. The deck reaches from one railing to the other.
 static func _in_one(q: Vector3, pieces: Array[PackedFloat32Array]) -> int:
+	var out := 0
 	for p in pieces:
 		var dx := q.x - p[0]
 		var dz := q.z - p[2]
@@ -290,8 +302,10 @@ static func _in_one(q: Vector3, pieces: Array[PackedFloat32Array]) -> int:
 			continue
 		var y := q.y - p[1] - p[5] * t
 		if absf(o) > p[7] and absf(o) < p[8] and y > p[9] and y < p[10]:
-			return -1 if o < 0.0 and p[7] >= 0.0 else 1
-	return 0
+			out |= 3 if p[7] < 0.0 else (2 if o < 0.0 else 1)
+			if out == 3:
+				break
+	return out
 
 
 ## How much daylight there is at a place on the line: less and less in a tunnel.

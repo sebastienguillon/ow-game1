@@ -6,11 +6,17 @@ extends RefCounted
 ##
 ## Some lines end in a ring that trains go around one way only (`ring`: behind Botzaris on line 7bis). It belongs to direction 0 from the fork to where it comes back there, and the line goes on behind that for a while, over
 ## its own points in the opposite order: such a place `s` is the place `mirror(s)`, too. There a train goes over from direction 0 to 1 at full speed (`ride` ends, and nobody turns round).
+##
+## Others part, and every second train goes to the other end (`fork`: line 7 behind Maison Blanche). The way there, the limb, has places of its own behind the end of the line (`limb`). It begins `TAIL` before the fork, on the tracks
+## that both ways share, and there, where all of the train is still on them, a train goes over from one count to the other (`GOES_OVER`). `counted` gives places on both ways as one meets them on a trip from the first station.
+## A `ride` is a direction, and 2 more on the way to and from that other end. All rides of a line take the same time with what a train waits behind their ends, or two trains would meet on the tracks they share.
 
 const CELL := 8.0                         ## `_first` has an entry for each so many metres.
 const BESIDE := Vector2i(30, 90)          ## What rails.py measured around the ends of the stations: from here to there (m from the middle),
 const RIMS: Array[float] = [-8.1, -6.0, -5.0, 5.0, 6.0, 8.1]          ## and beside the trenches: so far to the left of the line.
 const DEEP := 3.3                         ## From the street down to the foot of the stairs (metro_entrances.py).
+const GOES_OVER := 47.0                   ## See above (m before the fork). The same as in rails.py,
+const TAIL := 120.0                       ## and this too.
 const ASIDE := 6.0                        ## on the right of the line, along it, and on the left.
 
 var name := ""
@@ -38,11 +44,21 @@ var turn: float                           ## So long it stands in the loop behin
 var length: float                         ## As far as there are points,
 var end: float                            ## and where its tunnel ends. Only a line with a ring has points behind that.
 var ring := Vector2.ZERO                  ## Where the tracks part before the ring, and where they are back there: on the way around it is only the length of the ring from one to the other.
-var rides: PackedFloat32Array             ## How long a train takes for each direction, from one loop to the other (s),
+var fork := 0.0                           ## Where the tracks part for good, or 0 on most lines: up to here all trains share them.
+var limb := Vector2.ZERO                  ## Where the way to the other end begins behind `end`, and how much further that is than the place before the fork that it begins at.
+var wait := 0.0                           ## So long the trains that go there stand behind their end, instead of `turn`.
+var rides: PackedFloat32Array             ## How long a train takes for each ride, from one loop to the other (s),
 var whole: float                          ## and for the round trip.
-var bound := ""                           ## What the signs name as the end of a line with a ring, until one gets there.
+var bound := ""                           ## What the signs name as the end of the line, if that is not its last station here: it goes on beyond the map, or around a ring (until one gets there),
+var other := ""                           ## as the end behind the fork,
+var origin := ""                          ## and as the end where the line begins.
+var firsts: PackedInt32Array              ## The first station of each ride, where trains come in empty from their loop, or -1 if they come from beyond the map,
+var lasts: PackedInt32Array               ## and the last one, where everybody gets out,
+var last_but_one: PackedFloat32Array      ## and when the train leaves the one before that (s, INF without a last one).
 
-var train := "mp73"                       ## The trains that run here: a model in assets/trains.
+var train := "mp73"                       ## The trains that run here: a model in assets/trains,
+var kind: TrainKind                       ## and its sizes.
+var shown: PackedInt32Array               ## What the blind of a train says on each ride: a place in Trains.ENDS, 0 also if none fits.
 var slots := 40                           ## So many of them share the round trip in the rush hour.
 var on_tyres := true                      ## Or on steel wheels, and then there are rails to run on and nothing else.
 var bars: Array[PackedFloat32Array]       ## The steel that lies along it: RailBed.bars_of.
@@ -56,7 +72,7 @@ var _piers: PackedFloat32Array            ## See piers_of.
 var _beside: PackedFloat32Array           ## See street_beside.
 var _rims: Array[PackedFloat32Array]      ## See street_over: a row for every metre of a trench.
 var _step: float
-var _where: Array[PackedFloat32Array]     ## For each direction, where the middle of the train is after each _step,
+var _where: Array[PackedFloat32Array]     ## For each ride, where the middle of the train is after each _step (`counted`),
 var _speed: Array[PackedFloat32Array]     ## and how fast it is.
 var _stops: Array[PackedVector2Array]     ## Arrival and departure (s), in the order of `stations`.
 var _left: PackedVector2Array             ## The way to the left at each point (xz).
@@ -134,18 +150,22 @@ func _init(title: String, d: Dictionary) -> void:
 	plans = d.get("plans", PackedFloat32Array())
 	rooms = String(d.get("rooms", "")).split(" ", false)
 	stations = String(d["stops"]).split("\n")
+	bound = d.get("bound", "")
+	other = d.get("other", "")
+	origin = d.get("origin", "")
 	station_at = d["stop_at"]
 	station_open = d["stop_open"]
 	var shape: PackedFloat32Array = d["shape"]
 	side = shape[0]
 	apart = shape[1]
 	train_long = shape[2]
-	cars = 1 + roundi((train_long - Trains.LONG) / Trains.PITCH)
 	_step = shape[3]
 	stay = shape[4]
 	turn = shape[5]
 	slots = int(shape[6])
 	train = d["train"]
+	kind = TrainKind.of(train)
+	cars = 1 + roundi((train_long - kind.long) / kind.pitch)
 	on_tyres = train.begins_with("mp")
 	again = d["again"]
 	posts = d["posts"]
@@ -162,16 +182,39 @@ func _init(title: String, d: Dictionary) -> void:
 	if not around.is_empty():
 		ring = Vector2(around[0], around[1])
 		end = ring.y
-		bound = d["bound"]
-	for w in _where:
-		rides.append((w.size() - 1) * _step)
+	var apart_at: PackedFloat32Array = d.get("limb", PackedFloat32Array())
+	if not apart_at.is_empty():
+		fork = apart_at[0]
+		limb = Vector2(apart_at[1], apart_at[2])
+		wait = apart_at[3]
+		end = along[along.bsearch(limb.x - 1.0) - 1]
+		for key: String in ["there_2", "back_2"]:
+			_where.append(d[key])
+			_speed.append(d[key + "_speed"])
+			_stops.append(d[key + "_stops"])
+	for i in _where.size():
+		rides.append((_where[i].size() - 1) * _step)
+		var first := -1
+		var to := -1
+		var left := 0.0
+		for k in stations.size():
+			var n_ := k if i % 2 == 0 else stations.size() - 1 - k
+			if stops_at(i, n_):
+				first = n_ if first < 0 else first
+				left = stop(i, to).y if to >= 0 else 0.0
+				to = n_
+		# Around a ring they come and go with everybody in them, and to an end beyond the map without a station of its own here.
+		firsts.append(-1 if i == 1 and has_ring() or i == 3 and _is_beyond() else first)
+		lasts.append(-1 if i == 0 and has_ring() or i == 2 and _is_beyond() else to)
+		last_but_one.append(left if lasts[-1] >= 0 else INF)
+		shown.append(maxi(Trains.ENDS.find(goes_to(i)), 0))
 	whole = begin(1) + rides[1] + turn
 	var n := points.size()
 	_left.resize(n)
 	for i in n:
 		var way := Vector2.ZERO
 		for k: int in [i - 1, i]:
-			if k >= 0 and k + 1 < n:
+			if k >= 0 and k + 1 < n and not (parts() and along[k] < limb.x - 1.0 and along[k + 1] > end + 1.0):
 				way += Vector2(points[k + 1].x - points[k].x, points[k + 1].z - points[k].z).normalized()
 		way = way.normalized()
 		_left[i] = Vector2(way.y, -way.x)
@@ -201,6 +244,8 @@ func _init(title: String, d: Dictionary) -> void:
 ## The point of a track `s` metres along: `off` metres to the left of the middle (seen in direction 0).
 func at(s: float, off: float) -> Vector3:
 	s = clampf(s, 0.0, length)
+	if fork > 0.0 and s > end and s < limb.x:
+		s = end if s < (end + limb.x) * 0.5 else limb.x      # there is nothing in between
 	var i := _first[int(s / CELL)]
 	while i + 2 < along.size() and along[i + 1] < s:
 		i += 1
@@ -216,7 +261,7 @@ func pieces(from: float, to: float, longest := INF) -> PackedVector2Array:
 	for i in along.size() - 1:
 		var a := maxf(along[i], from)
 		var b := minf(along[i + 1], to)
-		if b - a < 0.01:
+		if b - a < 0.01 or parts() and a > end - 0.1 and b < limb.x + 0.1:
 			continue
 		var parts := 1 if longest == INF else ceili((b - a) / longest)
 		for k in parts:
@@ -285,21 +330,22 @@ func track(direction: int) -> float:
 	return side * apart * (1.0 if direction == 0 else -1.0)
 
 
-## Where the middle of a train is `t` seconds after it has arrived at the first station of its direction.
-func where(direction: int, t: float) -> float:
-	var w := _where[direction]
-	var v := _speed[direction]
+## Where the middle of a train is `t` seconds after it has set out on a ride.
+func where(ride: int, t: float) -> float:
+	var w := _where[ride]
+	var v := _speed[ride]
 	var x := clampf(t / _step, 0.0, w.size() - 1.001)
 	var i := int(x)
 	var f := x - i
 	# Smooth between two lines of the timetable: with its speed at both.
-	var way := (1.0 if direction == 0 else -1.0) * _step
+	var way := (1.0 if ride % 2 == 0 else -1.0) * _step
 	var g := 1.0 - f
-	return w[i] * (1.0 + 2.0 * f) * g * g + w[i + 1] * (3.0 - 2.0 * f) * f * f + (v[i] * g - v[i + 1] * f) * f * g * way
+	var out := w[i] * (1.0 + 2.0 * f) * g * g + w[i + 1] * (3.0 - 2.0 * f) * f * f + (v[i] * g - v[i + 1] * f) * f * g * way
+	return out if ride < 2 or out < fork - GOES_OVER else out + limb.y
 
 
-func speed(direction: int, t: float) -> float:
-	var v := _speed[direction]
+func speed(ride: int, t: float) -> float:
+	var v := _speed[ride]
 	var x := clampf(t / _step, 0.0, v.size() - 1.001)
 	return lerpf(v[int(x)], v[int(x) + 1], x - int(x))
 
@@ -308,14 +354,35 @@ func has_ring() -> bool:
 	return ring.y > 0.0
 
 
-## When a train sets out in a direction, counted from when it set out in direction 0 (s).
-func begin(direction: int) -> float:
-	return 0.0 if direction == 0 else rides[0] + (0.0 if has_ring() else turn)
+## Whether every second train goes to another end.
+func parts() -> bool:
+	return fork > 0.0
 
 
-## So long a train stands in the loop after this direction (s).
-func turn_after(direction: int) -> float:
-	return 0.0 if direction == 0 and has_ring() else turn
+## Whether that other end lies beyond the map, and all stations on the way there too.
+func _is_beyond() -> bool:
+	return station_at[-1] < limb.x
+
+
+## Which way the train in a slot goes: 1 for the other end. In turns, whether all of the slots are in service, every second, or every fourth (the digits of the number are counted: at most two in a row go the same way).
+func route_of(slot: int) -> int:
+	if not parts():
+		return 0
+	var ones := 0
+	while slot > 0:
+		ones += slot & 1
+		slot >>= 1
+	return ones & 1
+
+
+## When a train sets out on a ride, counted from when it set out from the first station (s).
+func begin(ride: int) -> float:
+	return 0.0 if ride % 2 == 0 else rides[ride - 1] + turn_after(ride - 1)
+
+
+## So long a train stands in the loop after this ride (s).
+func turn_after(ride: int) -> float:
+	return wait if ride == 2 else (0.0 if ride == 0 and has_ring() else turn)
 
 
 ## The same place on the tracks before the ring, counted from the other side of it.
@@ -323,46 +390,82 @@ func mirror(s: float) -> float:
 	return ring.x + ring.y - s
 
 
-## The place on the line itself, for one behind the end of its ring.
+## The place on the line itself, for one behind the end of its ring, or for one at the beginning of its limb, where that is still the line before the fork.
 func real(s: float) -> float:
-	return mirror(s) if s > end and has_ring() else s
+	if s <= end:
+		return s
+	return mirror(s) if has_ring() else (s - limb.y if s < limb.x + TAIL and parts() else s)
 
 
-## Whether the trains of a direction stop at a station. On a ring there is only one, and the other platform is out of use.
+## How far from the beginning of the line a place on it is, by whichever way one gets there. On the limb that is not the same as `s`.
+func counted(s: float) -> float:
+	return s - limb.y if s > end + 1.0 and parts() else s
+
+
+## Whether a place lies on the way to the other end, behind the fork.
+func on_limb(s: float) -> bool:
+	return parts() and s > limb.x + TAIL
+
+
+## Whether a train on this ride stops at a station.
+func stops_at(ride: int, station: int) -> bool:
+	return _stops[ride][station].y > _stops[ride][station].x
+
+
+## Whether any trains of a direction do. On a ring there is only one, and the other platform is out of use.
 func serves(direction: int, station: int) -> bool:
-	return _stops[direction][station].y > _stops[direction][station].x
+	return stops_at(direction, station) or parts() and stops_at(direction + 2, station)
 
 
-## What the signs at a platform say about where its trains go.
+## A ride of this direction that stops at a station.
+func ride_to(direction: int, station: int) -> int:
+	return direction if stops_at(direction, station) or not parts() else direction + 2
+
+
+## The end of the line that a ride leads to, as the signs name it.
+func goes_to(ride: int) -> String:
+	if ride % 2 == 1:
+		return stations[0] if origin.is_empty() else origin
+	if ride == 2:
+		return stations[-1] if other.is_empty() else other
+	return stations[-1] if bound.is_empty() else bound
+
+
+## What the signs at a platform say about where its trains go: before a fork that is to both ends.
 func towards(direction: int, station: int) -> String:
-	if not has_ring():
-		return stations[-1 if direction == 0 else 0]
-	return bound if direction == 0 and station < stations.find(bound) else stations[0]
+	if has_ring() and station >= stations.find(bound):
+		return goes_to(1)
+	if direction == 0 and parts():
+		if not stops_at(0, station):
+			return goes_to(2)
+		if stops_at(2, station):
+			return goes_to(0) + " / " + goes_to(2)
+	return goes_to(direction)
 
 
 ## The next station of a train, or the one it stands in. -1 after the last.
-func next_station(direction: int, t: float) -> int:
-	var stops := _stops[direction]
+func next_station(ride: int, t: float) -> int:
+	var stops := _stops[ride]
 	var n := stops.size()
 	var lo := 0
 	var hi := n
 	while lo < hi:
 		var m := (lo + hi) >> 1
-		if stops[m if direction == 0 else n - 1 - m].y < t:
+		if stops[m if ride % 2 == 0 else n - 1 - m].y < t:
 			lo = m + 1
 		else:
 			hi = m
-	return -1 if lo == n else (lo if direction == 0 else n - 1 - lo)
+	return -1 if lo == n else (lo if ride % 2 == 0 else n - 1 - lo)
 
 
 ## Whether a station is the last one of a direction: everybody gets out there, and the train goes around a loop to the other platform.
 func is_last(direction: int, station: int) -> bool:
-	return station == (stations.size() - 1 if direction == 0 else 0) and not (direction == 0 and has_ring())
+	return lasts[direction] == station or parts() and lasts[direction + 2] == station
 
 
 ## When a train arrives there and leaves again (s, as `t` above). Both are the same where it doesn't stop.
-func stop(direction: int, station: int) -> Vector2:
-	return _stops[direction][station]
+func stop(ride: int, station: int) -> Vector2:
+	return _stops[ride][station]
 
 
 ## How far away its next place in the open air is, to some 60 m.

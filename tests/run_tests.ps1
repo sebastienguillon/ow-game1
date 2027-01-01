@@ -7,7 +7,7 @@ $godot = Join-Path $root 'tools\godot\Godot_v4.8-stable_win64_console.exe'
 # Each line is one process, the longest first: started last, a long one would keep the others waiting. Starting Godot takes 4 s, so the
 # short groups share one. A failed check says which car it was.
 $groups = @(
-    'paris_places', 'paris', 'paris_map', 'demo', 'city_sounds', 'game', 'commands', 'doors', 'gps', 'streaming', 'rendezvous', 'trains', 'riding', 'passengers', 'stations', 'under', 'under_2', 'under_5', 'under_3,under_3bis,under_7bis', 'under_9,under_12'
+    'paris_places', 'paris', 'paris_map', 'demo', 'city_sounds', 'game', 'commands', 'doors', 'gps', 'streaming', 'rendezvous', 'trains', 'riding', 'passengers', 'stations', 'under', 'under_2', 'under_5', 'under_3,under_3bis,under_7bis', 'under_9,under_12', 'under_8', 'under_7'
     'rolltop,fiesta,escort,mantab,gs,peugeot504,coupe,solara,landau,w123,j7,renault5,renault9,alfasud,typeh,porsche911,porsche911_open,pr180,w115,beetle,volvo245,audi80,estafette,corniche,ritmo,sg2,talbot1308,talbot1510,samba,jn90,berliet770,manta,countach,renault30,w116,mulsanne,f275,camargue'
     'renault11,saab99,golf1,laureate,e21,targa,targa_open,bx,cinquecento,v8gt,hatch205,renault4,renault4_f4,renault4_ptt,renault12,renault12_police,renault14,visa,ami8,simca1301,taunus,renault25,espace,renault16,peugeot104,mini,supercinq,peugeot305,peugeot505,cx,sc10,peugeot504_taxi,peugeot505_taxi,w123_taxi,talbot1510_taxi,trafic,trafic_sos,j9,simca1100,horizon,renault20,rancho,testarossa'
     'budgets,distribution,handling'

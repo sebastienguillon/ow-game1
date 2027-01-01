@@ -71,7 +71,7 @@ WAYS = (
     ("13", "Asnières", ("Châtillon-Montrouge", "Gabriel Péri")),
 )
 LINES = tuple(dict.fromkeys(way[0] for way in WAYS))
-PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3]}
+PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3], "8": (metro.MARNE,)}
 # Who passes above although it is younger: (the upper line, the lower one, a station near the place).
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),
@@ -87,6 +87,10 @@ MOVED = (("7", "Gare de l'Est", (-.5, -4.0)), ("5", "Gare de l'Est", (.5, 2.0)))
 RINGS = {"7bis": ("Botzaris", 150.0, (400.0, 395.0), True), "10": ("Mirabeau", 150.0, (150.0, 350.0), False)}
 PASSED = {("10", "Mirabeau"): 1}    # Stations before the ring where the trains of one direction only stop: that direction. On the ring itself it is always 0.
 TIGHT = 50.0                        # The radius of the bends there.
+# Where a line parts for good, its trains go to one end and to the other in turns (RailLine.limb). The open data has the fork at La Fourche in the middle of the platforms, so the tracks go straight on from there, and that behind
+# Maison Blanche right before the platforms of the Porte d'Italie, so ours lies further back: line, a station before the fork, how far it moves on (m), and for each branch a station and from where on along it the open data is
+# right again. The first one is that with more stations: it belongs to the line itself, and the other one is its limb. They may lie in each other's way behind the fork: only one of them is ever there.
+FORKS = {"7": ("Tolbiac", -150.0, (("Porte d'Ivry", 0.0), ("Porte d'Italie", 0.0))), "13": ("Liège", 135.0, (("Brochant", 255.0), ("Guy Môquet", 255.0)))}
 # The ring of line 10 leads through a fork beyond the edge of the map, where trains came from Boulogne: a bend from the straight piece at the first place to that at the second takes its point off (m along the ring).
 SPIKES = {"10": (1250.0, 1600.0)}
 HIDDEN = 150.0                      # Between two pieces in the open air less than this apart (m) the line runs in the open air as well.
@@ -179,6 +183,54 @@ def data_of(line, land):
         chains = out
 
 
+def bent(start, h, q):
+    """From a place on in the direction h (rad) around a bend, until it heads for the first point of q."""
+    bend = [start]
+    while True:
+        left = (math.atan2(*(q[0] - bend[-1])[::-1]) - h + math.pi) % (2 * math.pi) - math.pi
+        if abs(left) < .08:
+            return bend
+        h += math.copysign(4 / TIGHT, left)
+        bend.append(bend[-1] + 4 * np.array([math.cos(h), math.sin(h)]))
+
+
+def softened(c):
+    """Not from a straight line into a bend in an instant. The ends stay."""
+    s = rails.long_of(c)
+    at = np.linspace(0, s[-1], int(s[-1] / 2) + 1)
+    soft = np.exp(-(np.subtract.outer(at, at) / 10) ** 2 / 2)
+    fine = np.column_stack([np.interp(at, s, c[:, k]) for k in range(2)])
+    w = np.clip(np.minimum(at, s[-1] - at) / 30, 0, 1)[:, None]
+    return fine * (1 - w) + w * (soft / soft.sum(axis=1)[:, None] @ fine)
+
+
+def forked(chains, stations, before, on, ways):
+    """The pieces of a line that parts (what data_of returns): the one before the fork, which goes on straight for so long (m) or ends sooner, and then the branches in the order of `ways`. All of them run away from the first station or the fork."""
+    left = list(chains)
+    near = lambda name: left.pop(min(range(len(left)), key=lambda k: LineString(left[k][2]).distance(stations[name])))
+    trunk = near(before)
+    n, = (n for n in trunk[:2] if sum(n in q[:2] for q in chains) == 3)
+    away = lambda q, at: q if q[0] == at else (q[1], q[0], q[2][::-1], q[4], q[3])
+    a, b, c, *loose = away(trunk, trunk[1] if trunk[0] == n else trunk[0])
+    way = LineString(c)
+    d = c[-1] - way.interpolate(way.length - 15).coords[0]
+    d /= np.hypot(*d)
+    end, shared = c[-1] + d * on, None
+    if on < 0:
+        part = lambda *q: shapely.get_coordinates(shapely.ops.substring(way, *q))
+        c, shared = part(0, way.length + on), part(way.length + on, way.length)
+    out = [(a, b, np.vstack([c, end]) if on > 0 else c, *loose)]
+    for name, right in ways:
+        a, b, c, *loose = away(near(name), n)
+        c = c if shared is None else np.vstack([shared, c[1:]])
+        if right:
+            q = c[np.searchsorted(rails.long_of(c), right):]
+            k = int(np.searchsorted(rails.long_of(q), 60))              # softened as far as it has to be
+            c = np.vstack([softened(np.vstack([bent(end, math.atan2(d[1], d[0]), q), q[:k + 1]])), q[k + 1:]])
+        out.append((a, b, c, *loose))
+    return out
+
+
 def parted(chains, station, reach, right, turned, spike=None):
     """The pieces of a line with a ring (what data_of returns): the piece before the ring goes on straight to where its two ends part, `reach` behind the station, and they bend away from there.
     The ring comes last, as the trains go around it (`turned`: against the order of the data)."""
@@ -194,14 +246,7 @@ def parted(chains, station, reach, right, turned, spike=None):
     ends = []
     for q, far in ((ring[2], right[0]), (ring[2][::-1], right[1])):
         q = q[np.searchsorted(rails.long_of(q), far):]
-        bend, h = [c[-1]], math.atan2(d[1], d[0])
-        while True:
-            left = (math.atan2(*(q[0] - bend[-1])[::-1]) - h + math.pi) % (2 * math.pi) - math.pi
-            if abs(left) < .08:
-                break
-            h += math.copysign(4 / TIGHT, left)
-            bend.append(bend[-1] + 4 * np.array([math.cos(h), math.sin(h)]))
-        ends.append((bend, q))
+        ends.append((bent(c[-1], math.atan2(d[1], d[0]), q), q))
     middle = ends[0][1][:len(ends[0][1]) + len(ends[1][1]) - len(ring[2])]
     if spike:
         s = rails.long_of(ring[2])
@@ -214,14 +259,7 @@ def parted(chains, station, reach, right, turned, spike=None):
         bend = [first + side + math.cos(t) * -side + math.sin(t) * TIGHT * e for t in np.linspace(0, abs(angle), 24)]
         skip = len(ring[2]) - len(ends[0][1])
         middle = np.vstack([middle[:i - skip], bend, middle[j - skip:]])
-    # Not from a straight line into a bend in an instant. The ends stay.
-    c = np.vstack([ends[0][0], middle, ends[1][0][::-1]])
-    s = rails.long_of(c)
-    at = np.linspace(0, s[-1], int(s[-1] / 2) + 1)
-    soft = np.exp(-(np.subtract.outer(at, at) / 10) ** 2 / 2)
-    fine = np.column_stack([np.interp(at, s, c[:, k]) for k in range(2)])
-    w = np.clip(np.minimum(at, s[-1] - at) / 30, 0, 1)[:, None]
-    c = fine * (1 - w) + w * (soft / soft.sum(axis=1)[:, None] @ fine)
+    c = softened(np.vstack([ends[0][0], middle, ends[1][0][::-1]]))
     return out + [(ring[0], ring[1], c[::-1] if turned else c, *ring[3:])]
 
 
@@ -264,6 +302,8 @@ class Network:
             chains, lines, years, stations = data[line]
             if line in RINGS:
                 chains = parted(chains, stations[RINGS[line][0]], *RINGS[line][1:], SPIKES.get(line))
+            if line in FORKS:
+                chains = forked(chains, stations, *FORKS[line])
             tree, forks = shapely.STRtree(lines), {}
             for a, b, c, loose_a, loose_b in chains:
                 own = LineString(c)

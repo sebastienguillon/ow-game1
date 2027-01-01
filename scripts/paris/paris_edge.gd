@@ -7,6 +7,8 @@ const CELL := 4.0                         ## Of the floor (m).
 const CELLS := 50                         ## In a row of a square.
 const FINE := 0.5                         ## Along the edge (m).
 const SAMPLES := 401                      ## There, for each side.
+const DEEP := 6.0                         ## So far down below the ground its walls go,
+const ABOVE := 2.5                        ## and so far where a station of the métro lies below them (m).
 const MARK := 1.2                         ## How far inside the edge the wall for everybody but the player stands (m).
 const TO_MAP: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]    ## The four ways a side can face.
 
@@ -152,18 +154,32 @@ func fences(key: Vector2i, closed: PackedVector3Array, fence: PackedVector3Array
 		var free := open_of(side)
 		var out_ := -TO_MAP[facing[side]]
 		var inward := Vector3(-out_.x, 0.0, -out_.y)
+		var deep := ABOVE if _has_station(key) else DEEP
 		var from := 0
 		for k in range(1, SAMPLES):
 			if free[k] != free[k - 1] or k == SAMPLES - 1 or k - from >= 80:
 				if not (free[from] and free[k - 1]):
-					_upright(closed, side, from, k, -0.01, rim, ground, inward)
-					_upright(closed, side, from, k, 0.0, rim, ground, -inward)
-				_upright(fence, side, from, k, -MARK, rim, ground, inward)
+					_upright(closed, side, from, k, -0.01, rim, ground, inward, deep)
+					_upright(closed, side, from, k, 0.0, rim, ground, -inward, deep)
+				_upright(fence, side, from, k, -MARK, rim, ground, inward, deep)
 				from = k
 
 
+## Whether the platforms of a station lie below a chunk. At Maisons-Alfort they pass below the edge of the map, and its wall stood in their vault.
+static func _has_station(key: Vector2i) -> bool:
+	if City.paris == null:
+		return false                      # a test that only reads the map's files
+	for line in City.paris.rails:
+		for i in line.stations.size():
+			if line.station_open[i] == 2:
+				for s: float in [-RailStation.LONG, 0.0, RailStation.LONG]:
+					if City.chunk_of(line.at(line.station_at[i] + s, 0.0)) == key:
+						return true
+	return false
+
+
 ## A piece of wall between two samples, solid from the side that `towards` points to.
-func _upright(into: PackedVector3Array, side: int, a: int, b: int, d: float, rim: PackedFloat32Array, ground: PackedFloat32Array, towards: Vector3) -> void:
+func _upright(into: PackedVector3Array, side: int, a: int, b: int, d: float, rim: PackedFloat32Array, ground: PackedFloat32Array, towards: Vector3, deep: float) -> void:
 	var low := INF
 	var high := -INF
 	for k in range(a, b + 1, 4):
@@ -171,7 +187,7 @@ func _upright(into: PackedVector3Array, side: int, a: int, b: int, d: float, rim
 		high = maxf(high, maxf(rim[k], ground[k]))
 	var p := place(side, a * FINE, d, false)
 	var q := place(side, b * FINE, d, false)
-	quad(into, p + Vector3.UP * (low - 6.0), q + Vector3.UP * (low - 6.0), q + Vector3.UP * (high + 40.0), p + Vector3.UP * (high + 40.0), towards)
+	quad(into, p + Vector3.UP * (low - deep), q + Vector3.UP * (low - deep), q + Vector3.UP * (high + 40.0), p + Vector3.UP * (high + 40.0), towards)
 
 
 ## Two triangles that turn clockwise, seen from where `towards` points to: only that side is solid.

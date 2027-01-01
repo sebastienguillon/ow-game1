@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro) and [line 7bis](#line-7bis-of-the-métro) of the métro. The other seven lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro) and [line 7](#line-7-of-the-métro) of the métro. The other five lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -570,6 +570,28 @@ The shortest but one (2026-12-31), and the only one so far that goes round: 4.3 
 - **Deep in the hill.** The old quarries of the Buttes-Chaumont are soft ground. So at Buttes-Chaumont, Botzaris and Danube a wall with twelve arches stands between the two tracks and carries the vault, and one sees the other platform through the arches.
 - **Buttes-Chaumont** has the lifts of its small house shut, as on line 3bis: one goes down the stairs beside it.
 - **Changing trains.** Jaurès and Louis Blanc have no corridors to other lines yet: one goes up to the street.
+
+### Line 8 of the métro
+
+The longest so far (2027-01-01), and the first with the white train: 17.1 km with 32 stations, from Balard by way of the Invalides, the Opéra, République and the Bastille to the Porte Dorée, on to Charenton and over the Marne to the veterinary school of Maisons-Alfort, in 37 minutes. Of all of it only the way over the river lies in the open air.
+The real one goes on to Créteil, which lies outside the map: so the signs say Créteil-Préfecture, as they did in 1984.
+
+- **The trains** are the MF 77, new since 1978: white with blue doors that swing out and slide along the outside, wider in the middle than at the floor and the roof, with a black mask around the large panes of the cab. Inside there are two sofas along the walls at the ends of each car.
+- **The bridge over the Marne** is of 1970: two plate girders of steel between the tracks that carry a slab of concrete, on three piers with legs that spread, one of them in the river and one between the carriageways of the motorway. It falls by 4 m in 100 from Charenton to Maisons-Alfort. Until then a plain deck lay there, up to 1.8 m too high.
+- **The stations.** The Opéra was called "the swimming pool" for its blue mosaic. École Militaire was the only one clad in green sheet metal, the Concorde had violet ends below a gilt ceiling, and Commerce, La Motte-Picquet, Liberté and others the orange tiles of the 1970s. Some fifteen still have the frames of honey-coloured tiles that the line got when it was built.
+- **Two stations have no stairs of their own.** The other lines have all those that the city has there. So one gets to the platforms of the Opéra through line 3, and to those of the Madeleine through line 12.
+- **Changing trains.** Corridors lead to line 12 at the Concorde, to line 9 at Richelieu-Drouot and République, and to line 6 at Daumesnil. The others are missing: one goes up to the street.
+
+### Line 7 of the métro
+
+The first one that parts (2027-01-01): 15.8 km with 31 stations, from Quatre Chemins in Aubervilliers by way of the Gare de l'Est, the Opéra, the Châtelet and the Place d'Italie to Maison Blanche, where the tracks part. Every second train goes on below the Avenue d'Italie and Ivry to Pierre Curie, in 37 minutes,
+and the others to the Kremlin-Bicêtre, which opened in December 1982. Both ends of 1984 lie outside the map, and so does the Fort d'Aubervilliers: the signs name them, and a train that goes there is gone for some minutes.
+
+- **Look at the front of the train** before you get in at Maison Blanche or before it: it says Mairie d'Ivry or Le Kremlin-Bicêtre. Nothing of that branch lies on the map: whoever stays in such a train at Maison Blanche comes back there at once, on the way to Aubervilliers.
+- **The trains** are the same MF 77 as on line 8. This line had been the first to get them, from 1979 on.
+- **The stations.** Jussieu and Quatre Chemins are clad in white stoneware, the Palais-Royal and the Gare de l'Est wear the orange tiles of the 1970s, and the Opéra is as blue as next door on line 8. At the Porte de la Villette and Château-Landon a wall with arches stands between the tracks.
+- **Four stations have no stairs of their own:** one gets to the platforms of the Gare de l'Est and of Stalingrad through line 5, to Louis Blanc through line 7bis, and to the Opéra through line 3.
+- **Changing trains.** Corridors lead to line 9 at the Chaussée d'Antin and to lines 5 and 6 at the Place d'Italie.
 
 ### The invented city
 

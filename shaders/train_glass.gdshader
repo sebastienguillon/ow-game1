@@ -4,12 +4,14 @@ render_mode blend_premul_alpha, cull_back, depth_draw_never, diffuse_burley, spe
 
 #include "res://shaders/city_light.gdshaderinc"
 
-const float DOOR_WAY = 0.63;
+uniform vec2 door = vec2(0.63, 0.0);
 
 void vertex() {
 	int mark = int(UV.y + 0.5);
 	if (mark > 0) {
-		VERTEX.z += (mark == 1 || mark == 3 ? -DOOR_WAY : DOOR_WAY) * (mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g);
+		float open = mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g;
+		VERTEX.z += (mark == 1 || mark == 3 ? -door.x : door.x) * open;
+		VERTEX.x += sign(VERTEX.x) * door.y * smoothstep(0.0, 0.12, open);
 	}
 }
 

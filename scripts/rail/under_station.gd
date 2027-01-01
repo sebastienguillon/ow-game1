@@ -189,6 +189,72 @@ const LOOKS := {
 	"Place des Fêtes": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Pré-Saint-Gervais": {"vault": WHITE, "slats": true},
 	"Danube": {"vault": WHITE, "between": true, "seats": SHELL_BLUE},
+	# Line 8. Opéra was called "the swimming pool". Those between Richelieu-Drouot and Strasbourg-Saint-Denis have a wall between their tracks, Lourmel and Balard three tracks and Porte de Charenton four: ordinary ones here. École Militaire was the only one clad in sheet metal.
+	"Balard": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Lourmel": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Boucicaut": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Félix Faure": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Commerce": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"8 La Motte-Picquet-Grenelle": {"wall": ORANGES, "crown": Vector2(4.50, 4.50), "strip": BAND, "lamps": ORANGE, "seats": SHELL_RED},
+	"École Militaire": {"wall": [Color(0.31, 0.43, 0.36), UnderSkin.SHEETS], "beams": 4.62, "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "seats": SHELL_YELLOW},
+	"La Tour-Maubourg": {"vault": WHITE, "seats": SHELL_BLUE},
+	"8 Invalides": {"vault": WHITE, "seats": SHELL_RED},
+	"8 Concorde": {"wall": LEVEL_WHITE, "beams": 4.62, "vault": [Color(0.55, 0.37, 0.06), UnderSkin.PAINT], "ends": VIOLET, "front": LEVEL_WHITE, "ledge": VIOLET, "strip": CASE, "lamps": Color(0.115, 0.040, 0.165), "seats": Color(0.105, 0.030, 0.150)},
+	"8 Madeleine": {"vault": WHITE, "ends": YELLOW, "front": WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"8 Opéra": {"wall": [Color(0.075, 0.205, 0.43), UnderSkin.FLAT], "vault": [Color(0.016, 0.045, 0.165), UnderSkin.FLAT], "mouth": [Color(0.075, 0.205, 0.43), UnderSkin.FLAT], "strip": BAND, "lamps": Color(0.45, 0.46, 0.46), "seats": Color(0.016, 0.045, 0.185)},
+	"8 Richelieu-Drouot": {"vault": WHITE, "frame": HONEY, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"8 Rue Montmartre": {"wall": LEVEL_WHITE, "crown": Vector2(4.50, 4.50), "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"8 Bonne Nouvelle": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"8 Strasbourg-Saint-Denis": {"vault": WHITE, "frame": HONEY, "seats": SHELL_ORANGE},
+	"8 République": {"vault": WHITE, "ends": YELLOW, "front": WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Filles du Calvaire": {"vault": WHITE, "frame": HONEY, "seats": SHELL_ORANGE},
+	"Saint-Sébastien-Froissart": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Chemin Vert": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"8 Bastille": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Ledru-Rollin": {"vault": WHITE, "frame": HONEY, "mouth": BLUE, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Faidherbe-Chaligny": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Reuilly-Diderot": {"vault": WHITE, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Montgallet": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"8 Daumesnil": {"vault": WHITE, "frame": HONEY, "mouth": BLUE, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Michel Bizot": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"Porte Dorée": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Porte de Charenton": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": AMBER, "front": LEVEL_WHITE, "ledge": BROWN, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Liberté": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_RED},
+	"Charenton-Écoles": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Maisons-Alfort-École vétérinaire": {"wall": [Color(0.42, 0.255, 0.075), UnderSkin.UPRIGHT], "vault": LEVEL_WHITE, "crown": Vector2(4.50, 4.50), "mouth": [Color(0.42, 0.255, 0.075), UnderSkin.UPRIGHT], "seats": SHELL_RED},
+	# Line 7. Quatre Chemins (1979) is a box of concrete in white stoneware. The coins on the vault of the Pont Neuf and the frescoes at the Chaussée d'Antin came in 1989. Porte de la Villette and Château-Landon lie in two halves, Porte d'Ivry has
+	# three tracks. In truth Gare de l'Est and Louis Blanc share platforms with line 5 and with line 7bis.
+	"Aubervilliers-Pantin-Quatre Chemins": {"wall": LEVEL_WHITE, "vault": [Color(0.50, 0.49, 0.455), UnderSkin.PAINT], "crown": Vector2(4.50, 4.50), "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"Porte de la Villette": {"vault": WHITE, "between": true, "ends": RED, "front": WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"Corentin Cariou": {"vault": WHITE, "seats": Color(0.55, 0.55, 0.52)},
+	"Crimée": {"vault": WHITE, "seats": SHELL_YELLOW},
+	"Riquet": {"vault": WHITE, "ends": RED, "front": WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"7 Stalingrad": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"7 Louis Blanc": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"Château-Landon": {"vault": WHITE, "between": true, "seats": SHELL_BLUE},
+	"7 Gare de l'Est": {"wall": ORANGES, "vault": [Color(0.060, 0.125, 0.27), UnderSkin.PAINT], "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"Poissonnière": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Cadet": {"vault": WHITE, "seats": SHELL_RED},
+	"Le Peletier": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"7 Chaussée d'Antin": {"vault": WHITE, "seats": SHELL_RED},
+	"7 Opéra": {"wall": [Color(0.075, 0.205, 0.43), UnderSkin.FLAT], "vault": [Color(0.016, 0.045, 0.165), UnderSkin.FLAT], "mouth": [Color(0.075, 0.205, 0.43), UnderSkin.FLAT], "strip": BAND, "lamps": Color(0.45, 0.46, 0.46), "seats": Color(0.016, 0.045, 0.185)},
+	"Pyramides": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Palais-Royal": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"Pont Neuf": {"vault": WHITE, "frame": HONEY, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Châtelet": {"vault": WHITE, "frame": HONEY, "ends": [Color(0.22, 0.42, 0.19), UnderSkin.FLAT], "front": WHITE, "ledge": [Color(0.22, 0.42, 0.19), UnderSkin.FLAT], "strip": CASE, "lamps": Color(0.20, 0.40, 0.17), "seats": SHELL_GREEN},
+	"Pont Marie": {"vault": WHITE, "seats": SHELL_BLUE},
+	"Sully-Morland": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"Jussieu": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": AMBER, "front": LEVEL_WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Place Monge": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Censier-Daubenton": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Les Gobelins": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"7 Place d'Italie": {"vault": WHITE, "ends": MOSS, "front": WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Tolbiac": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Maison Blanche": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"Porte d'Italie": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Porte de Choisy": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Porte d'Ivry": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Pierre Curie": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
 }
 const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
 const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
@@ -210,6 +276,7 @@ const MOSS := [Color(0.030, 0.125, 0.045), UnderSkin.FLAT]
 const AMBER := [Color(0.50, 0.115, 0.010), UnderSkin.FLAT]
 const SAGE := [Color(0.155, 0.195, 0.155), UnderSkin.FLAT]
 const BORDEAUX := [Color(0.14, 0.013, 0.021), UnderSkin.FLAT]
+const VIOLET := [Color(0.105, 0.035, 0.150), UnderSkin.FLAT]
 const OLIVE := [Color(0.150, 0.140, 0.028), UnderSkin.FLAT]
 const BEIGE := [Color(0.52, 0.43, 0.29), UnderSkin.UPRIGHT]
 const HONEY := Color(0.33, 0.155, 0.035, 0.5)                ## Those that the CMP baked between the wars, with plants on them,
@@ -290,6 +357,14 @@ class Layout:
 	var linked: Array[Layout] = []        ## and the stations that one gets to on foot from this one, whichever line the corridor belongs to.
 	var doors: Array[RailLine.Door] = []  ## The stairs in the sidewalks that are open.
 	var box := AABB()
+
+	## The station whose stairs one takes from the street: this one, or that of another line where the city has none left for it (Opéra on line 8).
+	func host() -> Layout:
+		if doors.is_empty():
+			for one in linked:
+				if not one.doors.is_empty():
+					return one
+		return self
 
 	## Those that one sees from here through the hall of a linked one: three lines meet at République and at the Nation.
 	func beyond() -> Array[Layout]:
@@ -529,11 +604,12 @@ static func clear(line: RailLine, d: Dictionary) -> void:
 ## From the street to the end of a platform (`side`: 1 on the left of the line), in the city. The first point lies before the stairs in the sidewalk.
 static func way_up(line: RailLine, station: int, side: float, stairs := 0) -> PackedVector3Array:
 	var out := layout(line, station)
-	var door := out.doors[stairs]
+	var host := out.host()
+	var door := host.doors[stairs]
 	var path := PackedVector3Array([door.top - door.down * 1.6, door.top + door.down * 0.25, door.foot() - door.down * 1.6])
-	for w in out.ways:
+	for w in host.ways:
 		if w.street == stairs:
-			path.append_array(_search(out, w, 0, out, side, {}))
+			path.append_array(_search(host, w, 0, out, side, {}))
 	path.append(_before_way(out, side))
 	return path
 
@@ -565,7 +641,8 @@ static func street(line: RailLine, station: int, stairs := 0, roads: ParisRoads 
 	var out := PackedVector3Array()
 	if roads == null:
 		roads = City.paris.roads
-	var door := layout(line, station).doors[stairs]
+	var host := layout(line, station).host()
+	var door := host.doors[stairs]
 	var to := door.top - door.down * 1.6
 	var node := roads.walk_node(to, FOOTPATH)
 	if node < 0:
@@ -579,7 +656,7 @@ static func street(line: RailLine, station: int, stairs := 0, roads: ParisRoads 
 		var beside := left * signf(off.dot(left) + 0.001) * (door.half + 1.2)
 		if absf(off.dot(left)) < door.half + 1.0:
 			out.append(door.top + beside + door.down * off.dot(door.down))
-		elif layout(line, station).beside == stairs:
+		elif host.beside == stairs:
 			# Along the railing: a tree stands in the straight way.
 			out.append(door.top + beside + door.down * (off.dot(door.down) - 1.0))
 		out.append(door.top + beside - door.down * 1.4)
