@@ -2736,6 +2736,29 @@ A hole 1 m deep lay before a crowded junction there, and the old map with nothin
 
 What is left are turns that clip the corner of a sidewalk; they stand in [FIXES.md](FIXES.md). The test `_check_clear_lanes` looks at 86 of these places: with the map of the day before it fails at 60 of them.
 
+### The white lines run straight on (31 December 2026)
+
+On wide, straight boulevards the white lines swung to one side and back, by up to 2 m, and the cars with them. ([Picture](docs/screenshots/115-white-lines.jpg): Rue Vercingétorix, before and now.) `roads.py` lays the lanes and their paint in the middle between the two curbs, which it measures every 2 m, and whatever is no roadway counts as the curb: the thin islands
+beside today's bus lanes, refuges, bays, corners that stick out at a crossing. Where one of them begins, the curb jumps by up to 5 m, and what was meant to smooth that made a swing of it. The distances to both curbs explain more than half of the straying in nine out of ten lanes that strayed by more than half a metre.
+Besides, each street was measured from one junction to the next, so the lines behind a crossing often began beside those before it.
+
+`tools/paris/straight.py` looks for the way through each row of streets that turns least, clear of curbs, walls, parked cars and the street beside. A real bend turns as much however one drives it and stays. A swing turns twice as much as it must and goes. On the map with the new suburbs, 33,022 lanes of 19,271 streets lie straighter now, and 227,599 strokes of paint in 3,877 chunks went with them.
+
+| | Before | Now |
+|---|---|---|
+| Lines longer than 30 m that stray by more than 20 cm from an even bend, over 50 m | 18.6% | 10.4% |
+| by more than 50 cm | 5.5% | 3.1% |
+| Lanes that go straight on behind a junction miss the next one by (half of them less than) | 31 cm | 6 cm |
+| by more than 50 cm | 42.2% | 21.5% |
+
+The traffic is what it was. On the map with the new suburbs, three runs of 150 s from each of ten places, 2.4% of the cars waited for more than 30 s before and 2.5% now. At the Étoile cars stand on its junctions for 42 s instead of 60 to 180. One place got slower on average, the junctions around
+Avenue Watteau in Nogent (3.8% before, 6.2% now), but runs there differ by more than that, and it jams on both maps: see [FIXES.md](FIXES.md).
+A first version was slower on average (5.27 m/s instead of 5.59 from 16 places), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
+205 that touch did not know of each other. The new suburbs came with 709 more such pairs, most of them at the seven large roundabouts. They are right now, and the test `_check_ways_apart` watches it.
+
+What is left are mostly bends that are no even ones, and streets with a lane that leads over an island: there all lanes swing around it as before. Most of these islands belong to the bus lanes of today and should not be in the Paris of 1984 at all.
+The test `_check_straight_lines` looks at 16 of the worst places: with the map of the day before it fails at all of them.
+
 ### Nobody walks up walls any more (29 December 2026)
 
 The footpaths come from the survey's plan, which doesn't know every wall. Measured on the finished ground, about 2,000 of 1.39 million pieces of path led over one: people walked up as much as 7 m, down to a railway or up the side of a footbridge.

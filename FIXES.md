@@ -6,6 +6,17 @@
 - **A vehicle that was just asked for can be pushed aside** (seen once on 2026-12-31, and not again in some 70 more rounds). The test "every vehicle finds its place in Rue Pierre Sarrazin" (group `commands`) found the van of the PTT 0.9 m from where it was put, on its wheels, 25 ticks later.
   Not proven, but likely: a car of the traffic drove into it. `VehicleSpawner.before_player` only looks for what stands in the place, not for who is about to be there (`on_lane` keeps 4 m more clear). If it comes back, let the test name the cars around it and their speed first.
 
+- **The islands of today's bus lanes stand in the boulevards** (found on 2026-12-31): strips of granite some 40 cm wide and 10 to 30 m long, for example in the Boulevard des Invalides (-2301, 480) and the Avenue du Général Leclerc (-934, 2098). Nobody had them in 1984, when a bus lane was a painted line.
+  Parked cars stand halfway on some of them, and a few lanes lead over larger islands. Take them out in `ground.py` with the next full bake on the Mac (a rule for thin islands within a roadway would do), then `straight.py` finds more room by itself.
+
+- **Two cars stand in each other in Rue des Écoles** (108, 449), in one run of three (found on 2026-12-31, before and after the white lines were straightened): one comes along the street, the other one out of the side street, and both go on into the same lane, which has room for one car before the next light.
+  The game knows that these two ways cross, and nobody drives past a red light there. `tests/flow.gd --at=106,107` shows it.
+
+- **Traffic jams around the Avenue Watteau in Nogent** (junctions at (9201, 2433), (9428, 2179) and (9486, 2411), with lanes of 1.6 to 7 m between them) and at the Place du Pont de Billancourt (-7170, 3190) (measured on 2027-01-01). From (9300, 2200) 3.8% of the cars waited for more than 30 s before the white lines were straightened
+  (six runs) and 6.2% after (seven runs); at Billancourt it was 7.2 and 6.6%. Chance alone makes such a difference in about one case of three. Nothing was found in the lanes, the lights or the right of way there. Start with `tests/flow.gd --where --at=9300,2200`, eight runs or more.
+
+- **A hole beside a lane of the Avenue du Tremblay** (8721, 3235), 3 m deep: the gap between the two decks of the road below. The lane was moved away from it (`MOVED` in `clear_lanes.py`), but one can drive into it. A deck or a parapet belongs there.
+
 - **One of the two cars of the drive at dawn did not stand as it should** (seen once on 2026-12-31, and not again in 43 runs of the group `rendezvous`, nor in 800 rounds of letting the cars go at seven and fetching them again, nor in twenty minutes of traffic beside them). The cause is not known.
   The test "both stand on the road, and not on the street above" now names the car, its place and who drove beside it. If it comes back, start from there.
 
@@ -16,8 +27,6 @@
 - **Brown shade on the low quays** (found on 2027-01-01 below the Pont de Grenelle). The light knows one height of the street per metre, and along the river that is often the street above and not the low quay. Whatever lies more than 3 m below it counts as covered (`city_covered` in `city_light.gdshaderinc`),
   so shade down there is lit like the inside of a tunnel: 34 hectares in 435 places, a few of them real tunnels. A wall that stands along the edge of such a place gets brown and grey stripes, as at the foot of the Île aux Cygnes on both sides. The largest, in the game's x and z: (6282, 4238), (-2894, -971), (-2889, -1102), (-8343, 420), (-4891, 658), (6210, 4118), (-5350, 1237), (-4102, -334), (-2229, -984), (-1793, -879).
   Only the Île aux Cygnes beside the Statue of Liberty is mended: `DAYLIGHT` in `tools/paris/ground.py` gives the light the quay's own height there, and `light` in `again.py` does the same for the finished map. For all of them a rule is better than a table: low ground with nothing above it. It changes most sheets along the river, so most of the map has to be uploaded again.
-
-- **Straighten the white lines on the roads** (the owner's note of 2026-12-28).
 
 ## Wishes for later
 
