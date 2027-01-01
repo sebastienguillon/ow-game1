@@ -341,6 +341,14 @@ class Lanes:
                 share = np.cos(np.clip(far / min(SWING, long[-1]), 0, 1) * np.pi / 2) ** 2
                 self.put(self.n + t, p + d * share[:, None])
 
+    def bend(self, start, d, end, e):
+        """A turn laid on the ground, with the exact heights of its two ends."""
+        unit = lambda v: v / np.hypot(*v)
+        q = curve(start[[0, 2]], unit(d), end[[0, 2]], unit(e))
+        bend = np.column_stack([q[:, 0], self.ground.at(q), q[:, 1]])
+        bend[0], bend[-1] = start, end
+        return bend
+
     def pont_neuf(self):
         """From Quai du Louvre the right lane ended 1.5 m beyond the way onto the bridge. Its turn doubled back on itself.
         Give the bend the last metres of the quay and the first metres of the short lane to the next junction."""
@@ -367,12 +375,26 @@ class Lanes:
         for u in turns:
             if u != t:              # Whoever goes straight on follows the same line as before.
                 self.put(self.n + u, np.vstack([p, lane[(at > s + .3) & (at < at[-1])], self.net.turns[u]]))
-        unit = lambda d: d / np.hypot(*d)
         a, b = before[-2:, [0, 2]], after[:2, [0, 2]]
-        q = curve(a[1], unit(a[1] - a[0]), b[0], unit(b[1] - b[0]))
-        bend = np.column_stack([q[:, 0], self.ground.at(q), q[:, 1]])
-        bend[0], bend[-1] = before[-1], after[0]
-        self.put(self.n + t, bend)
+        self.put(self.n + t, self.bend(before[-1], a[1] - a[0], after[0], b[1] - b[0]))
+
+    def maubeuge(self):
+        """At Rue Choron the two short lanes on the way into Rue de Maubeuge crossed each other.
+        The turn looped 12 m out into oncoming traffic. Fit one bend between the neighbouring junctions."""
+        l, _, off = self.at((-231.0, -2533.3))
+        turns = self.from_.get(l, ())
+        if abs(off) > .5 or len(turns) != 1 or self.net.kind[turns[0]] != RIGHT:
+            return
+        t = turns[0]
+        m = self.net.b[t]
+        before, after = self.net.lanes[l], self.net.lanes[m]
+        if len(self.into[m]) != 1 or np.hypot(*(after[-1, [0, 2]] - (-233.23, -2527.55))) > .5 or along(self.net.turns[t])[-1] < 15:
+            return
+        a, b = before[:2, [0, 2]], after[-2:, [0, 2]]
+        bend = self.bend(before[0], a[1] - a[0], after[-1], b[1] - b[0])
+        self.put(l, bend[:2])
+        self.put(self.n + t, bend[1:-1])
+        self.put(m, bend[-2:])
 
     def settle(self):
         """On a steep slope shifted() can keep the old height at one point and take the new one at the next. Lay the whole swing on the ground, also on a finished map."""
@@ -504,6 +526,7 @@ def make(out, write, log=print):
     net = Network(read(os.path.join(out, "roads.bin")))
     lanes = Lanes(net, out)
     lanes.pont_neuf()
+    lanes.maubeuge()
     for name, some in MOVED.items():
         # Moved once, one lane can lie where the other one was, so all of them count: until 2026-12-31 it went on into the other one if this ran again.
         found = [lanes.at(place) for place, *_ in some]

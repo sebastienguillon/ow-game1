@@ -3093,7 +3093,7 @@ func _test_paris_map() -> void:
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
 	_check_bus_lanes(map)
-	_check_pont_neuf(map.roads)
+	_check_right_turns(map.roads)
 	_check_across(map)
 	_check_clear_lanes(map)
 	_check_paris_lights(map)
@@ -4869,18 +4869,24 @@ func _check_bus_lanes(map: ParisMap) -> void:
 		check(roads.lane_to.count(arm) == LANES[at], "%d lanes across %s at %s" % [LANES[at], map.street_name(p), at])
 
 
-## With the strip gone the right lane on Quai du Louvre ran past the entrance to Pont Neuf and doubled back. Cars stood there for up to 129 seconds.
-func _check_pont_neuf(r: ParisRoads) -> void:
-	var quay: int = r.nearest(Vector3(-267, 8, -455.5))[0]
-	var bridge: int = r.nearest(Vector3(-254.4, 8.4, -444.2))[0]
+## With the strips gone, the incoming lanes crossed the outgoing ones. At Pont Neuf cars stood for up to 129 seconds.
+## On Rue de Maubeuge they went in a loop across oncoming traffic. Both turns should keep going south.
+func _check_right_turns(r: ParisRoads) -> void:
+	_check_right_turn(r, "Quai du Louvre onto Pont Neuf", Vector3(-267, 8, -455.5), Vector3(-254.4, 8.4, -444.2), 6.0)
+	_check_right_turn(r, "Rue Choron onto Rue de Maubeuge", Vector3(-232, 11.6, -2533.75), Vector3(-232.67, 11.22, -2528.3), 4.0)
+
+
+func _check_right_turn(r: ParisRoads, street: String, before: Vector3, after: Vector3, span: float) -> void:
+	var a: int = r.nearest(before)[0]
+	var b: int = r.nearest(after)[0]
 	var clear := false
-	for t in r.turns[quay]:
-		if r.turn_to[t] == bridge and r.turn_kind[t] == ParisRoads.RIGHT:
+	for t in r.turns[a]:
+		if r.turn_to[t] == b and r.turn_kind[t] == ParisRoads.RIGHT:
 			var way := r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1])
-			clear = way[0].distance_to(way[-1]) > 6.0
+			clear = way[0].distance_to(way[-1]) > span
 			for i in way.size() - 1:
 				clear = clear and way[i + 1].z > way[i].z
-	check(clear, "the right turn from Quai du Louvre rounds the corner onto Pont Neuf without doubling back")
+	check(clear, "the right turn from %s rounds the corner without doubling back" % street)
 
 
 ## Under the viaducts of the ring road and beside some bridges the survey had walls and strips of sidewalk right across the street, where cars got stuck (tools/paris/across.py took them away).
