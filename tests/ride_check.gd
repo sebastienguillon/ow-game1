@@ -271,7 +271,7 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	# One train is enough for the rest, and quicker, or one to each end of a line that parts.
 	trains.trains.assign(trains.trains.filter(func(train: Trains.Train) -> bool: return train.slot == 0 or train.slot == 4 and line.parts()))
 	trains.wake_up()
-	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"], "13": ["Malakoff-Rue Étienne Dolet", "Liège", "Miromesnil"], "11": ["Télégraphe", "République", "Mairie des Lilas"], "4": ["Gare de l'Est", "Cité", "Porte d'Orléans"]}[line.name]:
+	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"], "13": ["Malakoff-Rue Étienne Dolet", "Liège", "Miromesnil"], "11": ["Télégraphe", "République", "Mairie des Lilas"], "4": ["Gare de l'Est", "Cité", "Porte d'Orléans"], "1": ["Bastille", "Louvre", "Château de Vincennes"]}[line.name]:
 		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
 	await t.process_frame                  # what the tunnel has put away is freed at the end of a picture only, and all of this happens in one: an old wall stood in the way

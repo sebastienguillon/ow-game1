@@ -39,7 +39,6 @@ from walks import Ground
 
 UNTIL = "1984-12-31"
 ALSO = ((657200, 6860400, 658900, 6861100),)     # The trains serve what lies in these boxes, too: Bérault, 150 m from the edge of extent.METRO, between two stations within it (Lambert 93).
-GAPS = {"1": 40.0}                  # The pieces of a line meet to less than 3 m. Those of line 1 leave out its platforms at the Châtelet, where two pieces of work on it met (m).
 STEP = 5.0                  # From point to point (m).
 DEEP, STEEP = rails.DEEP, rails.STEEP
 RUNNING, STATION = 4.05, 7.8        # Half the width of a tunnel and of a station, with their walls (m),
@@ -81,9 +80,12 @@ EDGES = {"13": metro.MALAKOFF}
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),
         ("13", "2", "Place de Clichy"), ("4", "3", "Réaumur Sébastopol"), ("12", "4", "Rennes"), ("2", "1", "Charles De Gaulle-Étoile"))
-# Where a line sees the sky and metro.py knows nothing of it: line, station, so far before and behind its middle (m), and the height of the rails (m above the sea). Bastille: the platforms of line 1 lie right above the
-# end of the canal's basin, whose water is at 27.
-AIR = (("1", "Bastille", 45.0, 32.2),)
+# Where a line sees the sky and metro.py knows nothing of it: line, the middle of that piece (x and z in the game), half its length (m), and the height of the rails (m above the sea). Bastille: the platforms of line 1 lie right above
+# the end of the canal's basin, whose water is at 27. They reach on below the street in the east.
+AIR = (("1", (1679.41, 286.87), 56.0, 32.2),)
+STOPS = {("1", "Bastille"): (1688.91, 289.98)}         # The open data has the middle of these platforms 16 m too far to the west, in the bend (photos: the awnings begin behind it).
+# The open data turns the same bend in a few corners, one of them as tight as 20 m: the cars stood half a metre beside their track. Line, place, how far around it the bend is softened, and over how many metres (m).
+EASED = (("1", (1642.0, 264.0), 30.0, 9.0),)
 # Lines that really lie side by side, but whose drawing for maps is too close for that: line, station, and by how much they move there (m to the east and to the south).
 MOVED = (("7", "Gare de l'Est", (-.5, -4.0)), ("5", "Gare de l'Est", (.5, 2.0)))
 # Where a line goes around a ring in one direction, both ends of the ring lie on the tracks that lead there for a while: line, the last station before it, how far behind its middle they part (m), and from where on, along
@@ -128,6 +130,17 @@ def the_map():
     return shapely.union_all([box(x0 + i * 200, y1 - (j + 1) * 200, x0 + (i + 1) * 200, y1 - j * 200) for j, row in enumerate(extent.METRO) for i, c in enumerate(row) if c == "#"] + [box(*q) for q in ALSO])
 
 
+def unfolded(c):
+    """Without an end that runs back over the line itself: a piece of line 1 goes on to the middle of the Châtelet and then back by 37 m. Trains went to and fro there."""
+    c = c[np.append(True, np.hypot(*np.diff(c, axis=0).T) > .01)]
+    d = np.diff(c, axis=0)
+    d /= np.hypot(*d.T)[:, None]
+    back = np.nonzero((d[1:] * d[:-1]).sum(axis=1) < -.99)[0] + 1
+    for k in back[::-1]:
+        c = c[:k + 1] if k > len(c) / 2 else c[k:]
+    return c
+
+
 def data_of(line, land):
     """The pieces of a line from end or fork to the next (points, and whether each end is one of the line), what was opened when (geometries, years) and its stations {name: Point}. What lies beyond the last station on the map is left out."""
     parts, years = [], []
@@ -135,7 +148,7 @@ def data_of(line, land):
         p = f["properties"]
         if p["mode"] == "METRO" and p["indice_lig"] == line and (p["date_mes"] or "9999")[:10] <= UNTIL:
             for g in shapely.get_parts(shape(f["geometry"])):
-                parts.append(np.column_stack(sources.L93.forward(*np.radians(shapely.get_coordinates(g)).T)))
+                parts.append(unfolded(np.column_stack(sources.L93.forward(*np.radians(shapely.get_coordinates(g)).T))))
                 years.append(int(p["date_mes"][:4]))
     lines = [LineString(c) for c in parts]
     stations = {}
@@ -143,14 +156,15 @@ def data_of(line, land):
         p = f["properties"]
         q = Point(p["x"], p["y"])
         if p["mode"] == "METRO" and p["indice_lig"] == line and min(l.distance(q) for l in lines) < 25:
-            stations[p["nom_gares"]] = q
+            x, z = STOPS.get((line, p["nom_gares"]), (q.x - 652000, 6861800 - q.y))
+            stations[p["nom_gares"]] = Point(652000 + x, 6861800 - z)
     on_it = {name for name, q in stations.items() if land.contains(q)}
     # Ends so close to each other are one.
     ends = np.array([c[k] for c in parts for k in (0, -1)])
     number = np.full(len(ends), -1)
     for i in range(len(ends)):
         if number[i] < 0:
-            number[(np.hypot(*(ends - ends[i]).T) < GAPS.get(line, 3.0)) & (number < 0)] = i
+            number[(np.hypot(*(ends - ends[i]).T) < 3.0) & (number < 0)] = i
     chains = []
     for i, c in enumerate(parts):
         c = c.copy()
@@ -342,12 +356,17 @@ class Network:
                         taken.append(LineString(c[-20:]))
                         c = c[::-1] if end == 0 else c
                 c = rails.filled(rails.rounded(c))
+                for (x, z), reach, over in (q[1:] for q in EASED if q[0] == line):
+                    k = np.clip((reach + 20 - np.hypot(c[:, 0] - 652000 - x, 6861800 - c[:, 1] - z)) / 20, 0, 1)[:, None]
+                    s = rails.long_of(c)
+                    soft = np.exp(-(np.subtract.outer(s, s) / over) ** 2 / 2) * np.gradient(s)
+                    c = c + k * k * (3 - 2 * k) * (soft / soft.sum(axis=1)[:, None] @ c - c)
                 for name, by in ((name, by) for l, name, by in MOVED if l == line):
                     k = np.clip((FULL + FADE - np.hypot(c[:, 0] - stations[name].x, c[:, 1] - stations[name].y)) / FADE, 0, 1)
                     c = c + (k * k * (3 - 2 * k))[:, None] * [by[0], -by[1]]
                 pin = np.full(len(c), np.nan)
-                for name, reach, high in (q[1:] for q in AIR if q[0] == line):
-                    pin[np.hypot(c[:, 0] - stations[name].x, c[:, 1] - stations[name].y) < reach] = high
+                for (x, z), reach, high in (q[1:] for q in AIR if q[0] == line):
+                    pin[np.hypot(c[:, 0] - 652000 - x, 6861800 - c[:, 1] - z) < reach] = high
                 if line in PINNED:
                     c, known = self.pinned(c, PINNED[line])
                     pin = np.where(np.isnan(known), pin, known)

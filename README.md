@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro) and [line 4](#line-4-of-the-métro) of the métro. Lines 1 and 10 are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro), [line 4](#line-4-of-the-métro) and [line 1](#line-1-of-the-métro) of the métro. Line 10 is still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -629,6 +629,18 @@ The line that crosses the whole city from north to south (2027-01-01): 11.1 km w
   Odéon, Denfert-Rochereau and Alésia are clad in the sheet metal of the 1960s, and the Porte d'Orléans and Château d'Eau lie right below the street under beams of iron.
 - **Three stations have no stairs of their own:** one gets to the Gare de l'Est through line 7, to Réaumur-Sébastopol through line 3 and to Raspail through line 6.
 - **Changing trains.** Corridors lead to line 12 at Marcadet-Poissonniers and at Montparnasse (and from there on to lines 6 and 13), to line 5 at the Gare du Nord, to line 8 at Strasbourg-Saint-Denis (and from there on to line 9), and to line 6 at Denfert-Rochereau.
+
+### Line 1 of the métro
+
+The oldest line, of 1900 (2027-01-01): 15.3 km with 23 stations, from the Pont de Neuilly below the Champs-Élysées, past the Louvre and the Hôtel de Ville, over the canal at the Bastille and on to the Château de Vincennes, in 30 minutes.
+
+- **The trains** are the MP 59 with six cars, as on line 4.
+- **Bastille** is the one place where it sees the sky: two platforms in a cutting at the end of the basin, across the canal, half of them in a sharp bend. A roof of sheet metal hangs over each, a row of windows looks out on the boats, and from Boulevard Bourdon one looks down on the trains. The walls wear the sheet metal and the red seats of the 1960s.
+- **Louvre** has been a small museum since 1968: walls of pale stone below a dark ceiling, and lit showcases and niches with copies instead of posters. The pieces in ours are made up.
+- **The other stations.** Seven wear the sheet metal of the 1960s (Les Sablons, Argentine, George V, Saint-Paul, Saint-Mandé-Tourelle...), each with bars of its own colour. Concorde, Tuileries, the Hôtel de Ville and the Gare de Lyon lie right below the street under beams of iron.
+- **Two stations have no stairs of their own:** one gets to Concorde through line 12 and to the Nation through line 2.
+- **Changing trains.** Corridors lead to line 2 at the Étoile, to line 13 at Champs-Élysées-Clemenceau, to line 9 at Franklin D. Roosevelt, to line 7 at Palais-Royal, to lines 4 and 11 at the Châtelet (126 and 254 m: the longest walk of the network, as it was then) and to line 8 at Reuilly-Diderot.
+  At the Bastille one changes through the street, and at the Hôtel de Ville there is no way to line 11 yet.
 
 ### The invented city
 
@@ -1499,7 +1511,32 @@ Measured with `tests/handling.gd`, headless, before → after:
 
 Drivers of the traffic still turn the wheel at 3 rad/s in every vehicle, because the lanes a bus may use were worked out that way (`buses.py`).
 The traffic drives these cars too, and flows better (`tests/flow.gd` from nine places, one run each): the cars move at 4.2 instead of 3.8 m/s on average, and 1.7% instead of 4.9% wait for more than 30 s.
-The processor time per car has not been measured yet.
+
+### Braking, wheel rotation and handling tests (1 January 2027)
+
+At a red light the foot brake and rolling resistance could each stop the car in one tick. Together they could push it back the other way.
+They now share one stopping force. Below 0.5 m/s the tires also counter the pull of gravity and the springs along the road, within the available brake force and grip.
+The handbrake and the player's switch from braking to reverse work as before.
+
+- With the foot brake down and automatic reverse off, a Golf facing up a 10° slope moved 169 mm in ten seconds. It now moves less than 1 mm.
+  Across 183 stops on the level and on slopes up to 18° with a Golf, a Lincoln and a Ferrari, the largest movement in ten seconds went from 1.26 m to under 0.3 mm.
+- Each wheel of the player's car turns according to the road speed under that wheel. In a tight right turn the Golf's rear tires roll 5.45 m on the outside and 3.86 m on the inside in a second.
+  Both used to roll 4.66 m. The same estimate that makes the tires squeal slows their rotation under braking or speeds up a driven wheel under power.
+  This changes only the animation. Traffic still uses one speed for all four wheels.
+- The handling tests now steer and brake together. From about 90 km/h the Golf moves 1.89 m sideways in 15 m forward when coasting, 1.87 m on 20% brake and 1.40 m on full brake.
+- [The test track](tests/handling.gd) times launches with uninterrupted pull and with the player's gear changes. The Golf takes 7.92 and 8.33 s respectively to reach 100 km/h.
+  The rear axle's speed now accounts for the position of the centre of mass. After a powered turn the test measures rear slip for three seconds from the moment the driver lets go of the wheel and throttle.
+  It reports the angle at 1.5 s and the time it took to settle below 5°.
+
+The same three cars stopped 8 m apart on Rue Ravignan in Montmartre, where the road rises 3.05 m in 24 m.
+They drifted 10 to 15 cm in ten seconds before this change and less than 0.1 mm afterwards. All three pulled away at 65% throttle.
+
+The extra work is greatest for stopped cars. Headless, a Golf under full brake at rest took 59 → 72 µs per call to `Vehicle._simulate`
+(median of four runs each). In a queue of 32 physical cars on ±5° and ±10° slopes, with a 2° fall to each side, the worst drift fell from 173 to 0.28 mm.
+Timing the 32 cars together for 600 ticks twice each, the median rose from 2.33 to 2.77 ms. The two p99 times were 3.32 and 3.41 ms before, 5.03 and 3.87 ms after.
+
+On the rendered Paris drive (16 s, 2560 × 1421, RTX 2060 Super), p99 frame time was 26.5 and 35.6 ms before and 18.5 ms after.
+The worst frames took 41.2, 44.1 and 28.5 ms respectively. Other tests ran at the same time, so these runs cannot establish a speedup.
 
 ### People who keep out of the way (27 December 2026)
 
@@ -2867,7 +2904,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other seven lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- Line 10 of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

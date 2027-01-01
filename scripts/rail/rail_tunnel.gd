@@ -343,7 +343,7 @@ func _find(p: Vector3) -> bool:
 	if was and _on_line:
 		var from := s + line.limb.y if on_limb and s < line.fork and s > line.fork - PARTING - 10.0 else s      # beside the tracks that lead that way
 		var at := line.beside(p, from)
-		if at.x > line.end:               # all around the ring
+		if line.has_ring() and at.x > line.end:               # all around the ring
 			at = Vector2(line.mirror(at.x), -at.y)
 		if _is_in(line, at, p):
 			var jumped := absf(at.x - from) > 5.0

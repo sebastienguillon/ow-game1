@@ -57,6 +57,7 @@ CELL, RISE = .5, .25                        # What is free is known for every so
 NODE = 2                                    # Corridors are looked for on every second of these points.
 HALF = 1.60                                 # Half the width of a corridor,
 NARROW = 1.40                               # and of one that has less room.
+TIGHT = 1.20                                # A corridor to another line may be as narrow as this, if there is no other way.
 WALL = .20                                  # So much stays between a corridor and what stands beside it (m).
 SHELL = .30                                 # The walls of a room or a corridor, for the others.
 STUB = 2.5                                  # A corridor leaves a wall at a right angle for so long (m).
@@ -684,9 +685,14 @@ class Ways:
         start = min((starts[k][3], k) for i, k in from_ if i == chain[-1])[1]
         rough = self.path(chain[::-1], starts[start], goals[goal])
         got = self.tidied(starts, goals, start, goal, rough)
-        if got or not firm(rough, self.half) or not self.clear(rough):
+        if got or not firm(rough, self.half):
             return got
-        return start, goal, rough, float(cost) + 25
+        # As it is, or sloping by a few centimetres in its first and last metres to a height at which it is known what is free.
+        b = self.below
+        for way in (rough, [rough[0], *(np.array([p[0], b.height(round((p[1] - b.y0) / RISE)), p[2]]) for p in rough[1:-1]), rough[-1]]):
+            if self.clear(way):
+                return start, goal, way, float(cost) + 25
+        return None
 
     def tidied(self, starts, goals, start, goal, rough):
         """A corridor as somebody would draw it: straight out of both doors, with few bends, and its stairs in the middle of straight pieces. (Number of the start, of the goal, points of its floor, cost.)"""
@@ -1151,17 +1157,20 @@ class Planner:
             b.add(d)
         starts, goals = behind_gates(p), behind_gates(q)
         why = "no way between them"
-        for half in (HALF, NARROW):
-            got = b.graph(b.levels(*(r.middle[1] for r, *_ in starts + goals)), half).route([r.door(w, z) + (c,) for r, w, z, c in starts], [r.door(w, z) + (c,) for r, w, z, c in goals])
-            if got:
-                (a, w, z, _), (c, u, v, _) = starts[got[0]], goals[got[1]]
-                one = Way(((a.title, w, z), (c, u, v, q.stop.line, c.title, list(q.rooms).index(c.title))), half, got[2], a.door(w, z)[1], c.door(u, v)[1])
-                p.ways.append(one)
-                wrong = faults(p, b, [q, *others, *(d for d in doors if d.number not in p.doors)])
-                if not wrong:
-                    return one
-                p.ways.remove(one)
-                why = wrong[0]
+        # The cheapest pair of doors first. If that way can't be drawn, each pair by itself.
+        graphs = {half: b.graph(b.levels(*(r.middle[1] for r, *_ in starts + goals)), half) for half in (HALF, NARROW, TIGHT)}
+        for which in [(starts, goals)] + [([s], [g]) for s in starts for g in goals]:
+            for half, graph in graphs.items():
+                got = graph.route(*([r.door(w, z) + (c,) for r, w, z, c in those] for those in which))
+                if got:
+                    (a, w, z, _), (c, u, v, _) = which[0][got[0]], which[1][got[1]]
+                    one = Way(((a.title, w, z), (c, u, v, q.stop.line, c.title, list(q.rooms).index(c.title))), half, got[2], a.door(w, z)[1], c.door(u, v)[1])
+                    p.ways.append(one)
+                    wrong = faults(p, b, [q, *others, *(d for d in doors if d.number not in p.doors)])
+                    if not wrong:
+                        return one
+                    p.ways.remove(one)
+                    why = wrong[0]
         return why
 
     def through(self, stop, q, doors, others):
@@ -1366,7 +1375,7 @@ def plain(name):
 
 
 SAME = {"pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
-        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul"}
+        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul", "louvre": "louvre rivoli", "saint mande tourelle": "saint mande"}
 
 
 def all_doors(folder, more=(), near=lambda x, z: True):

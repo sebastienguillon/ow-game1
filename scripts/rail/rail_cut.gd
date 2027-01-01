@@ -436,7 +436,9 @@ static func light(line: RailLine, s: float) -> float:
 ## The end of a cutting: the wall under the street with its opening, and the tunnel behind it as far as one sees in.
 static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var wide := line.dug_at(m.x - m.y * 1.0)
-	var platforms := line.in_station(m.x - m.y * 6.0)
+	if wide == 0.0:
+		wide = RailStation.INSIDE             # the platforms of the Bastille go on below the street as far as here
+	var platforms := PassyStation.has_mouth(line, m)
 	var outline := PackedVector2Array()
 	if platforms:
 		outline = PackedVector2Array([Vector2(-wide + 0.3, FLOOR), Vector2(-wide + 0.3, CEILING), Vector2(wide - 0.3, CEILING), Vector2(wide - 0.3, FLOOR)])

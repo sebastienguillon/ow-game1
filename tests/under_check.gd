@@ -186,6 +186,10 @@ static func crossings(line: RailLine) -> PackedStringArray:
 				var whose := "" if m == l else " of line " + m.line.name
 				if what != "":
 					break
+				# `beside` finds nothing that is further away than some 60 m: it gave a place on the platforms for a corridor 125 m from them, in the loop behind the Châtelet.
+				var there := m.line.at(on.x, on.y)
+				if Vector2(there.x - p.x, there.z - p.z).length() > 3.0:
+					on.x = -1e6
 				if absf(on.x - at) < m.line.half + tight:
 					if absf(on.y) < UnderStation.INSIDE + tight and y > -0.4 and y < UnderStation.vault_at(on.y, UnderStation.crown_of(m.line, m.station)) + 0.2 and not (one[3] and m == l):
 						what = "the vault" + whose
