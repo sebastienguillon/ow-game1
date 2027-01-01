@@ -2249,6 +2249,7 @@ func _test_paris_places() -> void:
 	await _check_monuments(game)
 	await _check_under_bridges(game)
 	await _check_passage(game)
+	await _check_island(game)
 	await _check_louvre_passages(game)
 	await _check_arches(game)
 	await _check_below_the_street(game)
@@ -2366,8 +2367,16 @@ func _check_deep_stations(game: Node) -> void:
 		var was: bool = ride.aboard()
 		var way := ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
 		game.rig.yaw = atan2(-way.x, -way.z)
+		# A train that was asleep opens its doors only when its turn comes (Trains.awake), up to half a second later.
+		for i in 120:
+			if not ride.aboard() or ride.train.open > 0.99:
+				break
+			await physics_frame
 		Input.action_press("move_forward")
-		await frames(50)
+		for i in 120:
+			if not ride.aboard():
+				break
+			await physics_frame
 		Input.action_release("move_forward")
 		await frames(10)
 		var at: Vector3 = game.player.global_position
@@ -3805,6 +3814,68 @@ func _check_under_bridges(game: Node) -> void:
 			elif not space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.4, p + Vector3.UP * 2.6, Layers.WORLD)).is_empty():
 				bad.append("no room at %s" % p)
 	check(groups.size() >= 5 and bad.is_empty(), "the quays lead under %d bridges (%d places looked at%s)" % [groups.size(), places, "" if bad.is_empty() else ", %d wrong: %s" % [bad.size(), "; ".join(bad.slice(0, 5))]])
+
+
+## The ways onto the Île aux Cygnes (tools/paris/island.py): the player walks from the alley up to both bridges and back, and down to the low terrace. Until 2027-01-01 the
+## alley ended at a wall below either bridge. Somebody real has to walk, because the railings are solid in places where nobody sees them.
+func _check_island(game: Node) -> void:
+	# Each end has axes of its own there: a place, the direction along it, then points with how far along, how far to the side and how high.
+	const ENDS := {
+		"up to the Pont de Bir-Hakeim": [Vector2(-4285.065, -150.065), Vector2(0.8411, -0.5409),
+				[Vector3(-6.25, 1.8, 4.03), Vector3(-1.2, 2.0, 4.03), Vector3(6.85, 4.0, 7.55), Vector3(9.4, 3.2, 7.55), Vector3(12.6, 1.4, 7.8), Vector3(12.6, 14.0, 7.8)]],
+		"up to the Pont de Bir-Hakeim by the other flight": [Vector2(-4285.065, -150.065), Vector2(0.8411, -0.5409),
+				[Vector3(-1.67, -4.65, 4.03), Vector3(-1.2, -2.2, 4.03), Vector3(6.85, -0.4, 7.55), Vector3(9.4, -0.2, 7.55), Vector3(12.6, 1.4, 7.8)]],
+		"up to the Pont de Grenelle": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-7.6, 11.8, 4.25), Vector3(-4.1, 12.5, 3.85), Vector3(-2.9, 12.3, 3.85), Vector3(-1.8, 10.5, 3.85), Vector3(-1.8, 2.9, 6.97), Vector3(0.6, 1.65, 6.97), Vector3(34.9, 1.65, 9.37), Vector3(36.08, 1.65, 9.5), Vector3(36.1, 9.0, 9.5)]],
+		"down to the low terrace": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-2.9, 12.3, 3.85), Vector3(4.1, 12.8, 3.85), Vector3(10.6, 12.8, 1.35), Vector3(22.6, 12.6, 1.35), Vector3(31.5, 12.0, 1.0)]],
+		"down to the low terrace on the other side": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-1.8, -9.6, 3.85), Vector3(-2.9, -11.6, 3.85), Vector3(3.9, -11.6, 3.85), Vector3(10.7, -11.6, 1.35), Vector3(22.6, -11.3, 1.35), Vector3(31.5, -10.0, 1.0)]],
+	}
+	var player: Player = game.player
+	var roads: ParisRoads = City.paris.roads
+	for name: String in ENDS:
+		var o: Vector2 = ENDS[name][0]
+		var u := (ENDS[name][1] as Vector2).normalized()
+		var side := Vector2(u.y, -u.x)
+		var way: Array[Vector3] = []
+		for p: Vector3 in ENDS[name][2]:
+			var at := o + u * p.x + side * p.y
+			way.append(Vector3(at.x, p.z, at.y))
+		await _visit(game, Vector2(way[0].x, way[0].z))
+		var back := way.duplicate()
+		back.reverse()
+		for walk: Array[Vector3] in [way, back]:
+			player.teleport(walk[0] + Vector3.UP * 0.3)
+			await frames(20)
+			var wrong := ""
+			for i in range(1, walk.size()):
+				var goal := walk[i]
+				var until := 60 + int(walk[i - 1].distance_to(goal) / 4.0 * 60.0 * 1.3)
+				while Vector2(goal.x - player.global_position.x, goal.z - player.global_position.z).length() > 0.25 and until > 0:
+					player.guide = goal
+					player.guide_speed = 4.0
+					await physics_frame
+					until -= 1
+				if until == 0 or absf(player.global_position.y - goal.y) > 0.6:
+					wrong = "%s on the way to %s" % [player.global_position, goal]
+					break
+			player.guide = Vector3.INF
+			await physics_frame
+			check(wrong.is_empty(), "one walks %s%s%s" % [name, " and back" if walk == back else "", "" if wrong.is_empty() else ": stuck at " + wrong])
+		# The crowd walks there, too, at the right height.
+		var at := (way[1] + way[2]) * 0.5
+		var near := INF
+		for i in range(0, roads.links.size(), 3):
+			var a := roads.walk[roads.links[i]]
+			var b := roads.walk[roads.links[i + 1]]
+			var on := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), a, b)
+			near = minf(near, on.distance_to(Vector2(at.x, at.z)))
+		check(near < 0.5, "a footpath leads %s (%.1f m)" % [name, near])
+		var off := 0.0
+		for p in way:
+			off = maxf(off, absf(City.ground_height(p.x, p.z) - p.y))
+		check(off < 0.6, "the height to stand on is that of the stairs %s (%.2f m off)" % [name, off])
 
 
 ## The four vaulted ways into the square court of the Louvre: one can walk straight through, and nowhere between a front and its vault is there a gap to look out of (until 2026-12-30 the vaults
