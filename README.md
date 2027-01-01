@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro) and [line 7](#line-7-of-the-métro) of the métro. The other five lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro) and [line 13](#line-13-of-the-métro) of the métro. The other four lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -592,6 +592,20 @@ and the others to the Kremlin-Bicêtre, which opened in December 1982. Both ends
 - **The stations.** Jussieu and Quatre Chemins are clad in white stoneware, the Palais-Royal and the Gare de l'Est wear the orange tiles of the 1970s, and the Opéra is as blue as next door on line 8. At the Porte de la Villette and Château-Landon a wall with arches stands between the tracks.
 - **Four stations have no stairs of their own:** one gets to the platforms of the Gare de l'Est and of Stalingrad through line 5, to Louis Blanc through line 7bis, and to the Opéra through line 3.
 - **Changing trains.** Corridors lead to line 9 at the Chaussée d'Antin and to lines 5 and 6 at the Place d'Italie.
+
+### Line 13 of the métro
+
+The line that goes out to Malakoff in the open air (2027-01-01): 14.8 km with 22 stations, from Malakoff-Rue Étienne Dolet by way of Montparnasse, the Invalides, the Champs-Élysées and Saint-Lazare to La Fourche, where it parts: every second train goes on to Mairie de Clichy, the others to the Porte de Saint-Ouen, in 26 minutes.
+All three ends of 1984 lie outside the map: Châtillon-Montrouge, Gabriel Péri and the basilica of Saint-Denis. The signs and the fronts of the trains name them.
+
+- **The trains** are the MF 77, which this line ran from November 1978 on, before all others.
+- **They come from behind the edge of the map.** South of Malakoff the line runs on into the holodeck, and a train comes through its wall car by car. Whoever stays aboard at the last station is brought back.
+- **The bank beside the railway to Versailles** is of 1976: 1.3 km between two walls of concrete, up to 8 m above the streets, with a bridge over each of the five that pass below. Until now the railway's gravel lay there, with a plain deck over each street.
+- **Malakoff-Rue Étienne Dolet** lies on that bank: one goes in by a hall at its foot, at the corner of Rue Guy Môquet, and up through a passage below the tracks. Its walls are of upright white tiles, with blue benches, an ochre board along the roof and white slats below it.
+- **The stations.** Champs-Élysées-Clemenceau, Miromesnil and Plateau de Vanves, of 1973 to 1976, are boxes with a black ceiling. Varenne is grey-blue and brown, though without the copies of Rodin's statues. North of Saint-Lazare the line is the Nord-Sud's second one: Liège, the Place de Clichy and the Porte de Clichy wear its tiles,
+  and La Fourche, Brochant, Guy Môquet and Porte de Saint-Ouen the green sheet metal of the 1960s.
+- **Two stations have no stairs of their own:** one gets to the Invalides through line 8 and to Montparnasse through line 6.
+- **Changing trains.** Corridors lead to line 9 at Miromesnil and to line 12 at Saint-Lazare, and from there on to line 3.
 
 ### The invented city
 

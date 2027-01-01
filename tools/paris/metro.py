@@ -24,15 +24,19 @@ class Line:
     track climbs out of the ground between walls. arch: the feet of an arch that carries the track. cuts: where it lies in an open cutting
     (its walls are TRENCHES in ground.py). arcade: where arches of stone carry it over a bridge. bare: where bridges.py draws the columns. rail: the heights of the rails (x in the
     game, m above the sea) if not those of the register; then the box is where the line begins and ends. first: the same for its western end alone, up to the last x given.
-    heights: the same for a line that turns back: places on it (x and z in the game) and the height of the rails there, in the game as well."""
+    heights: the same for a line that turns back: places on it (x and z in the game) and the height of the rails there, in the game as well. path: with True these places are the line itself, and the register isn't asked."""
 
-    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None, first=None, heights=()):
+    def __init__(self, box, stations=(), ramps=(), arch=None, cuts=(), arcade=None, rail=None, bare=None, first=None, heights=(), path=False):
+        self.path = path
         self.box, self.stations, self.ramps, self.arch = shapely.box(*box), stations, ramps, arch
         self.cuts, self.arcade, self.rail, self.bare, self.first, self.heights = cuts, arcade, rail, bare, first, heights
         self.tracks = None
 
     def read(self):
         """The register splits the line at each railway crossing and station. Keep its surveyed rail heights."""
+        if self.path:
+            self.tracks = [Track(self, np.array([(652000 + x, 6861800 - z, h + 28) for x, z, h in self.heights]))]
+            return
         sources.look_at(self.box.bounds, 0)
         parts = []
         for g, p in sources.layer("troncon_de_voie_ferree"):
@@ -138,6 +142,16 @@ MARNE = Line((657150, 6857450, 657400, 6857800), heights=(
     (5193.0, 4033.0, 14.60), (5206.5, 4052.8, 14.42), (5219.5, 4073.0, 14.29), (5235.1, 4098.6, 14.14), (5250.5, 4124.4, 13.92), (5256.7, 4134.7, 13.76), (5262.9, 4144.9, 13.53), (5269.0, 4155.2, 13.23), (5281.4, 4175.8, 12.60),
     (5293.7, 4196.4, 11.60), (5306.1, 4217.0, 10.62), (5318.4, 4237.6, 9.66), (5330.7, 4258.2, 8.72), (5340.0, 4273.6, 7.98), (5350.0, 4288.6, 7.14), (5360.7, 4303.0, 6.41), (5374.5, 4320.2, 5.50)))
 
+# Line 13 from behind the edge of the map, where it comes from Châtillon, through Malakoff to its tunnel: for rails.py and network.py alone, because all of it is drawn by the game (scripts/rail/rail_bank.gd, rail_malakoff.gd).
+# The path is the register's, with the middle between its two tracks where these part before Châtillon. Its heights there are 0.4 to 1.8 m too high: these are of the scan, which has the gravel, and 12 cm more.
+MALAKOFF = Line((648200, 6856900, 648800, 6858250), path=True,
+    heights=((-3251.0, 4884.0, 55.45), (-3268.0, 4850.0, 55.45), (-3284.0, 4817.0, 55.45), (-3300.0, 4788.0, 55.45), (-3306.5, 4778.0, 55.45), (-3331.0, 4741.0, 55.45), (-3351.5, 4711.4, 55.45),
+        (-3365.8, 4692.1, 55.40), (-3380.1, 4672.1, 55.27), (-3394.5, 4652.1, 55.04), (-3423.1, 4612.2, 54.34), (-3460.9, 4554.9, 53.22), (-3467.8, 4545.2, 53.01), (-3509.5, 4483.7, 51.68),
+        (-3551.3, 4422.2, 50.54), (-3566.2, 4399.6, 50.13), (-3577.4, 4381.3, 49.94), (-3588.7, 4363.0, 49.85), (-3596.6, 4351.4, 49.85), (-3638.5, 4287.3, 49.85), (-3639.4, 4286.1, 49.85),
+        (-3644.9, 4276.6, 49.85), (-3650.3, 4267.1, 49.74), (-3655.8, 4257.6, 49.49), (-3661.3, 4248.2, 49.32), (-3671.6, 4227.7, 48.96), (-3681.8, 4207.2, 48.56), (-3694.3, 4180.3, 48.14),
+        (-3710.9, 4138.0, 47.64), (-3718.2, 4116.1, 47.39), (-3728.6, 4079.7, 47.04), (-3733.7, 4056.4, 46.83), (-3737.2, 4037.9, 46.63), (-3741.9, 4000.5, 46.24), (-3743.1, 3980.8, 46.03),
+        (-3743.8, 3941.0, 45.66), (-3742.5, 3905.2, 45.26), (-3740.9, 3884.8, 44.92), (-3738.1, 3863.3, 44.43), (-3735.5, 3848.6, 44.00), (-3730.5, 3830.0, 43.30), (-3725.5, 3811.5, 42.53),
+        (-3710.4, 3774.0, 40.89), (-3701.8, 3756.9, 40.11), (-3690.5, 3738.2, 39.20), (-3680.7, 3723.5, 38.47), (-3667.6, 3705.9, 37.58), (-3593.3, 3619.9, 32.91)))
 
 def build(mine, r, levels, network, bake, out, far):
     """Draw the deck and station canopies above the street. Only the supporting piers stop the player."""

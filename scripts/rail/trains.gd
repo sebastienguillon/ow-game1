@@ -44,6 +44,8 @@ var _all: Array[InstanceBatch]
 var _is_awake: Array[bool]                ## Of each line.
 var _materials: Array[ShaderMaterial]
 var _night := -1.0
+var _panes: Array[ShaderMaterial]
+var _ends := INF                          ## The edge of the map that trains may not cross (z).
 var _tick := 0
 
 
@@ -142,6 +144,7 @@ func _stock(kind: String) -> Stock:
 	_materials.append(body)
 	var glass := ShaderMaterial.new()
 	glass.shader = load("res://shaders/train_glass.gdshader")
+	_panes.append(glass)
 	for m: ShaderMaterial in [body, glass]:
 		m.set_shader_parameter("door", Vector2(sizes.door_way, sizes.door_out))
 	for car: String in ["motor", "trailer"]:
@@ -278,6 +281,23 @@ func set_night(night: float) -> void:
 			m.set_shader_parameter("night", night)
 
 
+## Whether the player's car is beyond the edge of the map, where a line comes from under the open sky (RailLine.edge).
+func is_beyond() -> bool:
+	return ridden != null and ridden.line.edge > 0.0 and TrainRide.place_of(ridden, ridden_car) < ridden.line.edge
+
+
+## Trains end at the edge of the map (train.gdshader), but not the one that takes the player across it.
+func _end_them() -> void:
+	var at := INF
+	for line in lines:
+		if line.edge > 0.0 and _is_near(line) and (ridden == null or ridden.line != line or ridden.s - 0.5 * line.train_long > line.edge):
+			at = roundf(line.at(line.edge, 0.0).z / City.CHUNK) * City.CHUNK
+	if at != _ends:
+		_ends = at
+		for m: ShaderMaterial in _materials + _panes:
+			m.set_shader_parameter("ends", minf(at, 1.0e9))
+
+
 func _physics_process(delta: float) -> void:
 	step(delta)
 
@@ -305,6 +325,7 @@ func step(delta: float) -> void:
 				_draw(train)
 	for b in _all:
 		b.flush()
+	_end_them()
 	tunnel.step()
 	sounds.ridden = ridden
 	sounds.dark = tunnel.dark

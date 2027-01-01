@@ -38,8 +38,9 @@ static func run(t: SceneTree, name: String) -> void:
 	await t.physics_frame                  # those bodies are gone
 	var street := await _street(t, line)
 	var tunnel := trains.tunnel
+	# With all that one gets to from there on foot, as in the game (Layout.beyond): somebody ran from line 8 through the hall of line 3 into the corridor to line 7, and fell, because this test had not built it.
 	for p in tunnel._pieces:
-		if p.station >= 0 and p.line.station_open[p.station] == 2 and (p.line == line or UnderStation.layout(p.line, p.station).linked.any(func(o: UnderStation.Layout) -> bool: return o.line == line)):
+		if p.station >= 0 and p.line.station_open[p.station] == 2 and _on_foot(UnderStation.layout(p.line, p.station)).any(func(o: UnderStation.Layout) -> bool: return o.line == line):
 			tunnel._finish(p)
 	await t.frames(2)
 	await _ways(t, line, street.get_meta("things"))
@@ -102,7 +103,7 @@ static func _street(t: SceneTree, line: RailLine) -> StaticBody3D:
 		for i in range(0, rows.size(), ParisDetail.THING):
 			var kind: String = ParisDetail.KINDS[int(rows[i])]
 			if not kind.begins_with("metro"):
-				things.append(Vector3(corner.x + rows[i + 1], corner.y + rows[i + 3], 0.95 if kind in ["morris", "wallace", "kiosk"] else 0.6))
+				things.append(Vector3(corner.x + rows[i + 1], corner.y + rows[i + 3], 0.95 if kind in ["morris", "wallace", "kiosk"] else (0.5 if kind in ["nord_sud_bay", "guimard_bay", "metro_rail"] else 0.6)))
 		var shape := ConcavePolygonShape3D.new()
 		shape.set_faces(faces)
 		var cs := CollisionShape3D.new()
@@ -608,13 +609,25 @@ static func _climb(t: SceneTree, line: RailLine) -> void:
 	t.check(through.is_empty(), "and its wall holds whoever runs against it %s" % [through])
 
 
+## A station and all those that one gets to from it without going up into the street.
+static func _on_foot(from: UnderStation.Layout) -> Array:
+	var out := [from]
+	for l: UnderStation.Layout in out:
+		for o in l.linked:
+			if o not in out:
+				out.append(o)
+	return out
+
+
 ## People run about without looking where, against walls, gates and railings, and jump. Nobody leaves the station but by its stairs and its tunnels.
 static func _wander(t: SceneTree, line: RailLine) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
 	var all: Array[Walker] = []
 	var of := {}
+	var near := {}
 	for l: UnderStation.Layout in UnderStation.all(line):
+		near[l] = _on_foot(l)
 		var starts := PackedVector3Array()
 		for r: UnderStation.Room in l.rooms.values():
 			starts.append_array([r.at(0.4 * r.half.x, 0.05, 0.12), r.at(-0.4 * r.half.x, 0.05, -0.5 * r.half.y)])
@@ -660,13 +673,13 @@ static func _wander(t: SceneTree, line: RailLine) -> void:
 			w.player.guide = p + w.points[0]
 			if tick % 6 == 0:
 				var l: UnderStation.Layout = of[w]
-				# A corridor may lead on to the station of another line.
-				var inside := ([l] + l.linked).any(func(o: UnderStation.Layout) -> bool: return o.holds(p, 0.15) or RailTunnel._is_in(o.line, o.line.beside(p, o.line.station_at[o.station]), p))
+				# A corridor may lead on to the station of another line, and from there to a third one: at Opéra somebody got from line 8 to line 7 by the hall of line 3.
+				var inside: bool = near[l].any(func(o: UnderStation.Layout) -> bool: return o.holds(p, 0.15) or RailTunnel._is_in(o.line, o.line.beside(p, o.line.station_at[o.station]), p))
 				if not inside:
 					# Up the stairs into the street, or into the tunnel, where nothing is built in this test.
 					var on := line.beside(p, line.station_at[l.station])
 					var gone := absf(on.x - line.station_at[l.station]) > UnderStation.LONG - 0.5 and absf(on.y) < RailCut.HALF + 0.3 and p.y < l.middle.y + 3.0
-					for d in l.doors:
+					for d: RailLine.Door in near[l].reduce(func(those: Array, o: UnderStation.Layout) -> Array: return those + o.doors, []):
 						gone = gone or absf((p - d.top).dot(d.down)) < d.end + 1.0 and absf((p - d.top).dot(Vector3(d.down.z, 0.0, -d.down.x))) < d.half + 0.3 and p.y > d.floor - 0.5
 					w.given_up = true
 					if not gone:

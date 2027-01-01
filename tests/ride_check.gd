@@ -162,7 +162,7 @@ static func _stairs(t: SceneTree, line: RailLine, things: PackedVector3Array) ->
 				w.next += 1
 				w.since = 0.0
 			elif w.since > 14.0 or p.y < to.y - 14.0:
-				lost.append("%s: stuck before point %d, %.1f m away, %.1f too high" % [w.title, w.next, Vector2(p.x - to.x, p.z - to.z).length(), p.y - to.y])
+				lost.append("%s: stuck before point %d, %.1f m away, %.1f too high, at %s" % [w.title, w.next, Vector2(p.x - to.x, p.z - to.z).length(), p.y - to.y, p])
 				w.given_up = true
 		if on_way == 0:
 			break
@@ -271,7 +271,7 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	# One train is enough for the rest, and quicker, or one to each end of a line that parts.
 	trains.trains.assign(trains.trains.filter(func(train: Trains.Train) -> bool: return train.slot == 0 or train.slot == 4 and line.parts()))
 	trains.wake_up()
-	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"]}[line.name]:
+	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"], "8": ["Concorde", "Porte de Charenton"], "7": ["Porte de la Villette", "Maison Blanche"], "13": ["Malakoff-Rue Étienne Dolet", "Liège", "Miromesnil"]}[line.name]:
 		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
 	await t.process_frame                  # what the tunnel has put away is freed at the end of a picture only, and all of this happens in one: an old wall stood in the way

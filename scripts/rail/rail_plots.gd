@@ -13,6 +13,8 @@ const GONE := {
 	# The halls were being torn down when the scan was made: the roof of one lay on the ground and ran up to the viaduct above it, like a sail.
 	"5": [Vector4(1326.5, 1334.5, -4.2, 4.2), Vector4(1565.0, 1640.5, -31.2, 16.2), Vector4(1562.0, 1642.0, 12.0, 73.0),
 		Vector4(2138.0, 2146.0, 3.2, 10.7), Vector4(2349.5, 2426.5, 1.5, 12.2), Vector4(2327.5, 2398.4, -23.5, 0.5), Vector4(2380.0, 2431.5, -10.4, 1.8)],
+	# The station at Malakoff with its hall: RailMalakoff draws it.
+	"13": [Vector4(634.6, 716.8, -12.9, 7.3)],
 }
 ## Stairs in the street that would end inside a station's vault, right above its platform: they and their ironwork go, and these four corners of the sidewalk, in the order of the outline, close the hole.
 ## Saint-Marcel lies hardly 6 m below the street, because the line comes up into the open right behind it. One goes in by the other stairs, across the boulevard.
@@ -20,6 +22,10 @@ const GONE := {
 const LIDS := {
 	"5": [[Vector3(1091.96, 18.05, 1786.12), Vector3(1088.43, 17.94, 1784.38), Vector3(1086.31, 18.15, 1788.70), Vector3(1089.85, 18.26, 1790.43)]],
 	"7bis": [[Vector3(2625.60, 64.76, -2605.60), Vector3(2620.30, 64.74, -2609.20), Vector3(2625.00, 65.14, -2617.10), Vector3(2630.50, 65.22, -2614.10)]],
+}
+## Low walls that the survey of today has right before some stairs: they go the same way, and the sidewalk is closed over them. The first two corners are those of one end.
+const BARRED := {
+	"13": [[Vector3(-1466.0, 33.355, -3705.0), Vector3(-1466.0, 33.372, -3706.45), Vector3(-1458.4, 33.297, -3708.2), Vector3(-1458.2, 33.309, -3706.7)]],       # La Fourche
 }
 const BEHIND := {"5": 4.6, "7bis": 2.9}          ## The corridor at the foot of such stairs reaches so far beyond the hole (m).
 const SPACED := 0.5                      ## From one point along the edge of a pavement to the next (m).
@@ -36,6 +42,11 @@ static func boxes(line: RailLine) -> Array[RailRoom.Box]:
 		if one.house != null:
 			out.append(one.house)
 	out.append_array(lids(line))
+	for c: Array in BARRED.get(line.name, []):
+		var from := (c[0] + c[1]) * 0.5 as Vector3
+		var to := (c[2] + c[3]) * 0.5 as Vector3
+		var way := (to - from).normalized()
+		out.append(RailRoom.Box.new(from - way * 0.5, to + way * 0.5, maxf(c[0].distance_to(c[1]), c[2].distance_to(c[3])) * 0.5 + 0.2, false))
 	return out
 
 
@@ -106,7 +117,7 @@ static func outlines(d: Dictionary, those: Array, shift: Vector3) -> Array[Packe
 ## Takes the ground out where the lids go. They are returned with every point of the ground that is left along their edges: so no slit stays open between the two, and no step.
 static func open_lids(d: Dictionary, those: Array, shift: Vector3) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
-	for all: Array in LIDS.values():
+	for all: Array in LIDS.values() + BARRED.values():
 		for c: Array in all:
 			if those.any(func(box: RailRoom.Box) -> bool: return c.all(func(p: Vector3) -> bool: return box.has(p.x, p.z))):
 				var hole := RailCut.Hole.new()

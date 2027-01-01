@@ -15,6 +15,7 @@ const HIGH := 55.0                ## ...and from here on the suburbs again, or i
 var focus := Vector3.ZERO
 var around: ParisAround
 var strength := 0.0
+var away := false                 ## The player rides in a tunnel beyond the edge (line 13 behind Malakoff): the floor of the hall would lie across the train.
 var _edge: ParisEdge
 var _chunks := {}                 ## Vector2i -> HolodeckChunk, those that are loaded.
 var _first := Vector2i.ZERO       ## Of the mask.
@@ -51,7 +52,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	var now := strength_at(focus)
+	var now := 0.0 if away else strength_at(focus)
 	if now != strength:
 		var was := strength
 		strength = now
