@@ -981,6 +981,8 @@ static func _lamp_near(at: Vector3, strength: float, from: Vector3, reach: float
 ## How far from the middle of the line no tree may reach at a place (m), and how far below the rails that begins.
 static func room(line: RailLine, s: float) -> Vector2:
 	var bridge := RailTruss.room(line, s)
+	if bridge == Vector2.ZERO:
+		bridge = RailMarne.room(line, s)
 	if bridge != Vector2.ZERO:
 		return bridge
 	for i in line.stations.size():

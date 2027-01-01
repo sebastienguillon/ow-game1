@@ -132,6 +132,12 @@ LINES = (
         rail=((948, 51.4), (989, 52.35), (1061, 54.55), (1115, 56.1), (1187, 56.25), (1276, 56.1), (1330, 54.5), (1402, 51.9), (1456, 49.8), (1491, 48.5), (1527, 47.5), (1671, 47.2), (1758, 46.7), (1825, 45.6), (1857, 44.1), (1888, 43.0),
             (1919, 42.1), (2173, 41.9), (2189, 41.5), (2204, 40.7), (2235, 38.9), (2266, 37.6), (2329, 34.3), (2391, 31.2), (2424, 29.6))))
 
+# Line 8 over the Marne, for rails.py and network.py alone: overpasses.py draws the deck, with the register's heights, which are up to 1.8 m too high there, and the game takes that away and draws the real bridge
+# (scripts/rail/rail_marne.gd). These are of the scan, which has the gravel, and 12 cm more.
+MARNE = Line((657150, 6857450, 657400, 6857800), heights=(
+    (5193.0, 4033.0, 14.60), (5206.5, 4052.8, 14.42), (5219.5, 4073.0, 14.29), (5235.1, 4098.6, 14.14), (5250.5, 4124.4, 13.92), (5256.7, 4134.7, 13.76), (5262.9, 4144.9, 13.53), (5269.0, 4155.2, 13.23), (5281.4, 4175.8, 12.60),
+    (5293.7, 4196.4, 11.60), (5306.1, 4217.0, 10.62), (5318.4, 4237.6, 9.66), (5330.7, 4258.2, 8.72), (5340.0, 4273.6, 7.98), (5350.0, 4288.6, 7.14), (5360.7, 4303.0, 6.41), (5374.5, 4320.2, 5.50)))
+
 
 def build(mine, r, levels, network, bake, out, far):
     """Draw the deck and station canopies above the street. Only the supporting piers stop the player."""

@@ -20,7 +20,7 @@ const LEAVES := 30.0                      ## It stays so much longer.
 const SQUARE := 160.0                     ## The stations are looked up by squares of this size (m), however many lines there are.
 const FROM_TRAIN := 110.0                 ## Whoever rides has its hall and its corridors this far before and behind the middle of a station: one looks into them from the train.
 const LINKED := 45.0                      ## The station of another line at the end of a corridor is built after what is so far away (m).
-const PARTING := 60.0                     ## Where the tracks of a ring part, one on foot sees the tunnel behind the fork only from this close (m). Until then a black board hangs there.
+const PARTING := 60.0                     ## Where the tracks part, for a ring or for good, one on foot sees the tunnel behind the fork only from this close (m). Until then a black board hangs there.
 const DAWN := 7.0                         ## The daylight reaches so far into a corridor.
 const ON_STAIRS := 0.7                    ## On the stairs in the street one is no further than that from a straight line between their ends (m).
 const WALLS := Color(0.27, 0.245, 0.205)
@@ -40,6 +40,7 @@ var line: RailLine                        ## The one whose tunnel is there,
 var s := 0.0                              ## where along it the player is,
 var by := 0.0                             ## the same as `below` counts it (_count),
 var below := Vector2.ZERO                 ## and from where to where it goes without a gap.
+var on_limb := false                      ## On a line that parts (RailLine.fork) the tunnel to the other end is there behind the fork, and not the one along the line itself.
 var inside := false                       ## The player is on foot down here,
 var under: UnderStation.Layout            ## Near this station, on foot or in a train.
 var _pieces: Array[Piece]                 ## Of all lines. In play only the shorter lists are gone through:
@@ -99,12 +100,15 @@ func _init(of: Trains) -> void:
 		var from := 0.0
 		for k in line.open_air.size() + 1:
 			var to := line.open_air[k].x if k < line.open_air.size() else line.end
-			if line.has_ring() and from < line.ring.x and to > line.ring.x:
-				_cut_up(line, from, line.ring.x)
-				from = line.ring.x
+			var parts := line.ring.x if line.has_ring() else line.fork
+			if parts > 0.0 and from < parts and to > parts:
+				_cut_up(line, from, parts)
+				from = parts
 			_cut_up(line, from, to)
 			if k < line.open_air.size():
 				from = line.open_air[k].y
+		if line.parts():
+			_cut_up(line, line.limb.x + RailLine.TAIL, line.length)
 		for m in line.mouths:
 			_cap_at.append(Vector2(n, m.x + m.y * m.z))
 		for layout: UnderStation.Layout in UnderStation.all(line):
@@ -249,10 +253,21 @@ func step() -> void:
 
 ## Works out `s` and `by` for a place on the line. Where a ring begins and ends, three tunnels meet, and its two are in each other's way: only one of them is there at a time. So the places go on behind the end of the ring, over the line
 ## before it (RailLine.mirror), for whoever comes from there, and `below` and the pieces around the player follow. On foot there is either the line before the fork or the ring.
+## The same goes for a line that parts: the places on both ways count from its beginning (RailLine.counted), and only one of the ways is there (`on_limb`), the one that the player's train takes or that they came from.
 func _count(at: float) -> void:
-	by = at
+	by = line.counted(at)
 	s = line.real(at)
 	_room = Vector2(-INF, INF)
+	if line.parts():
+		if trains.ridden != null:
+			on_limb = trains.ridden.route == 1
+		elif s > line.fork:
+			on_limb = line.on_limb(s)
+		elif s < line.fork - PARTING:
+			on_limb = false
+			_room.y = line.fork
+		return
+	on_limb = false
 	if not line.has_ring():
 		return
 	if trains.ridden != null:
@@ -270,8 +285,30 @@ func _count(at: float) -> void:
 func has(on: RailLine, station: int) -> bool:
 	if on != line:
 		return false
-	var at := on.station_at[station]
+	var at := on.counted(on.station_at[station])
+	if on.parts() and at > on.fork and on.on_limb(on.station_at[station]) != on_limb:
+		return false
 	return below.x < at and below.y > at or on.has_ring() and at < on.ring.x and below.x < on.mirror(at) and below.y > on.mirror(at)
+
+
+## From where to where the tunnel is there for a train whose middle is at `at`, as its line counts the places there: on the limb, or on the other side of a ring. y < x if none of it is.
+func below_for(at: float) -> Vector2:
+	if line.parts():
+		var there := at > line.end + 1.0
+		var out := below
+		if there != on_limb:
+			out.y = minf(out.y, line.fork)      # it goes the other way
+		return out + Vector2.ONE * line.limb.y if there else out
+	var half := 0.5 * line.train_long
+	if line.has_ring() and (at < below.x - half or at > below.y + half):
+		return _mirrored(at)
+	return below
+
+
+## The same for a train that comes from the other side of the ring.
+func _mirrored(at: float) -> Vector2:
+	var out := Vector2(line.mirror(below.y), line.mirror(below.x))
+	return Vector2(maxf(out.x, line.end), out.y) if at > line.end else Vector2(out.x, minf(out.y, line.ring.x))
 
 
 ## Whether the player is below the ground, on foot or in a train: what the street above is called doesn't matter there.
@@ -298,11 +335,12 @@ func _find(p: Vector3) -> bool:
 		return false
 	# On the platforms and the tracks: on from where they were.
 	if was and _on_line:
-		var at := line.beside(p, s)
+		var from := s + line.limb.y if on_limb and s < line.fork and s > line.fork - PARTING - 10.0 else s      # beside the tracks that lead that way
+		var at := line.beside(p, from)
 		if at.x > line.end:               # all around the ring
 			at = Vector2(line.mirror(at.x), -at.y)
 		if _is_in(line, at, p):
-			var jumped := absf(at.x - s) > 5.0
+			var jumped := absf(at.x - from) > 5.0
 			inside = true
 			s = at.x
 			dark = darkness(line, s)
@@ -428,7 +466,7 @@ func _be_there() -> void:
 	_count(s)
 	_choose()
 	for p in _close:
-		if p.line == line and p.node == null and (p.ways == under if p.ways != null else _on_line and s > p.from - 6.0 and s < p.to + 6.0):
+		if p.line == line and p.node == null and (p.ways == under if p.ways != null else _on_line and _is_ours(p) and s > p.from - 6.0 and s < p.to + 6.0):
 			_finish(p)
 			_find_ends()
 
@@ -478,10 +516,17 @@ func _off(p: Piece) -> float:
 				return there + LINKED
 		if p.ways != null and p.ways in under.beyond():
 			return there + LINKED * 2.0
-	if p.line != line or p.ways != null or p.to < _room.x + 0.1 or p.from > _room.y - 0.1:
+	if p.line != line or p.ways != null or not _is_ours(p):
 		return INF
-	var off := maxf(maxf(p.from - by, by - p.to), 0.0)
+	var off := maxf(maxf(line.counted(p.from) - by, by - line.counted(p.to)), 0.0)
 	return minf(off, maxf(maxf(line.mirror(p.to) - by, by - line.mirror(p.from)), 0.0)) if _is_shared(p) else off
+
+
+## Whether a piece of this line belongs to the tunnels that may be there now, where three of them meet.
+func _is_ours(p: Piece) -> bool:
+	if line.parts() and p.from > line.fork - 1.0 and line.on_limb(p.from + 1.0) != on_limb:
+		return false
+	return p.to > _room.x + 0.1 and line.counted(p.from) < _room.y - 0.1
 
 
 ## Whether trains come through a piece from both ends of a ring.
@@ -520,11 +565,11 @@ func _find_ends() -> void:
 	while more:
 		more = false
 		for p in _there:
-			if p.line != line or p.ways != null or p.node == null or p.to < _room.x + 0.1 or p.from > _room.y - 0.1:
+			if p.line != line or p.ways != null or p.node == null or not _is_ours(p):
 				continue
 			for k in 2 if _is_shared(p) else 1:
-				var from := p.from if k == 0 else line.mirror(p.to)
-				var to := p.to if k == 0 else line.mirror(p.from)
+				var from := line.counted(p.from) if k == 0 else line.mirror(p.to)
+				var to := line.counted(p.to) if k == 0 else line.mirror(p.from)
 				if from < below.y + 0.1 and to > below.x - 0.1:
 					there = true
 					if from < below.x - 0.01 or to > below.y + 0.01:
@@ -532,8 +577,8 @@ func _find_ends() -> void:
 						more = true
 	for k in 2:
 		var at := below.x if k == 0 else below.y
-		var goes_on := at > 0.5 and (at < line.end - 0.5 or line.has_ring())
-		at = line.real(at)
+		var goes_on := at > 0.5 and (at < (line.counted(line.length) if on_limb else line.end) - 0.5 or line.has_ring())
+		at = at + line.limb.y if on_limb and at > line.fork + 0.5 else line.real(at)
 		_boards[k].visible = there and goes_on and line.open_at(at) < 0
 		if _boards[k].visible:
 			_boards[k].global_position = line.at(at, 0.0)
@@ -569,7 +614,7 @@ func _show(p: Piece) -> void:
 		mi.mesh = mesh
 		mi.material_override = _material if mesh == p.mesh else (_skin if mesh == p.skin else _signs)
 		if mesh == p.mesh:
-			mi.set_instance_shader_parameter("base", _base(p))
+			mi.set_instance_shader_parameter("base", _base(p) - (p.line.limb.y if p.line.on_limb(p.from + 1.0) else 0.0))
 			mi.set_instance_shader_parameter("shared", 1.0 if _is_shared(p) else 0.0)
 		# No sun gets in, whatever the city above looks like from below.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if mesh != p.things else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -629,7 +674,7 @@ func _process(_delta: float) -> void:
 		if other.piece == Trains.BELOW and other.in_service and (train == null or other.distance < train.distance):
 			train = other
 	if train != null:
-		_material.set_shader_parameter("train", Vector3(line.real(train.s), line.track(train.direction) * (1.0 if train.s <= line.end else -1.0), 1.0))
+		_material.set_shader_parameter("train", Vector3(line.counted(line.real(train.s)), line.track(train.direction) * (1.0 if train.s <= line.end or line.parts() else -1.0), 1.0))
 		_material.set_shader_parameter("back", 0.0)
 		_material.set_shader_parameter("half_long", 0.5 * line.train_long)
 

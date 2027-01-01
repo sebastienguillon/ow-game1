@@ -57,6 +57,7 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 			free.trees = true
 			out.append(free)
 		out.append_array(RailTruss.boxes(line))
+		out.append_array(RailMarne.boxes(line))
 		for i in RailTrench.stations(line):
 			for part in RailTrench.parts(line, i):
 				# The low walls on one side tell where the trench is open. The paths of the map only lead onto the footbridge and back.
@@ -89,7 +90,7 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 
 ## Whether the tracks come out into the open where a cutting ends at `s` (`way`: 1 or -1), and don't go into a tunnel or on in a wider or narrower cutting.
 static func _is_open_end(line: RailLine, s: float, way: float) -> bool:
-	return line.dug_at(s + way * 0.5) == 0.0 and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
+	return line.dug_at(s + way * 0.5) == 0.0 and RailCut.light(line, s) == 1.0 and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
 
 
 ## The ways from the footpaths to the stairs of the stations below the ground, which there are only once there are footpaths. What stands on the sidewalk there goes, and a railing has a gap: a hedge and the fence of the park
