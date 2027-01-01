@@ -249,6 +249,7 @@ LATER = (316912444, 356564522, 2496155735, 253249420,               # what stand
     *(240771000 + n for n in (204, 206, 207, 209, 210, 211, 213, 214, 215, 216, 217, 219, 220, 222, 223, 227, 228, 231, 234, 235, 237, 238, 241, 242, 250, 251, 254, 255, 256, 353, 359, 384)),
     *(253249000 + n for n in (404, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435)), 356564607, 2011665713,
     2496153784, 245950270, 334846964,                     # an arena at the Porte de la Chapelle, a shopping centre inside a junction of the motorway at Bagnolet, a hall on the tracks of Charenton
+    227996552,                                            # the CROUS Pajol student residence (2005) at 1 rue Pajol, where the Total petrol station of *Tchao Pantin* stood (`pajol_station.py`)
     # The huts of the fairground, and the houses of the new zoo.
     *(2496155484 + n for n in (0, 4, 5, 6, 7, 8, 11, 12, 15, 16, 17, 21, 24, 26, 27, 28, 29)), 333564787, 356563550, 356563551, 356563562, 356563563, 356563559, 356563533, 356563516)
 
