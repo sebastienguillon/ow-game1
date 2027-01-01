@@ -533,6 +533,7 @@ func _set_focus(p: Vector3) -> void:
 	if around != null:
 		around.focus = p
 		holodeck.focus = p
+		holodeck.away = trains != null and trains.is_beyond()
 	if City.paris != null:
 		City.paris.follow(p)
 	var at := Vector2(p.x, p.z).snapped(Vector2(City.BLOCK, City.BLOCK))

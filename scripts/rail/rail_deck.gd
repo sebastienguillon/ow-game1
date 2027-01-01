@@ -64,6 +64,7 @@ static func parts(line: RailLine) -> Array[Vector4]:
 				out.append(Vector4(BOW, lerpf(a, b, half * 0.5), lerpf(a, b, half * 0.5 + 0.5), k))
 	out.append_array(RailTruss.parts(line))
 	out.append_array(RailMarne.parts(line))
+	out.append_array(RailBank.parts(line))
 	return out
 
 
@@ -82,6 +83,8 @@ static func _is_plain(line: RailLine, a: float, b: float) -> bool:
 ## The cuttings that no other sign on the map knows of, and that have no station either.
 static func walls(line: RailLine) -> Array[Vector2]:
 	var out: Array[Vector2] = []
+	if RailBank.has(line):
+		return out
 	var those := RailTrench.stations(line)
 	var quay := RailQuay.span(line)
 	for t in line.trenches:
@@ -97,6 +100,9 @@ static func walls(line: RailLine) -> Array[Vector2]:
 
 
 static func add(line: RailLine, part: Vector4, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
+	if part.x >= RailBank.WALL:
+		RailBank.add(line, part, shift, seen, solid)
+		return
 	if part.x >= RailMarne.EARTH:
 		RailMarne.add(line, part, shift, seen, solid)
 		return
@@ -123,6 +129,8 @@ static func add(line: RailLine, part: Vector4, shift: Vector3, seen: MeshBuilder
 
 ## The railing on a low wall: rows of a chunk's "rails", or none.
 static func railing(line: RailLine, part: Vector4, shift: Vector3) -> PackedFloat32Array:
+	if part.x >= RailBank.WALL:
+		return RailBank.railing(line, part, shift)
 	if part.x >= RailMarne.EARTH:
 		return RailMarne.railing(line, part, shift)
 	if int(part.x) != WALL:

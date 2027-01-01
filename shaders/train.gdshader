@@ -13,6 +13,7 @@ uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 wheels = vec3(0.5, 4.25, 5.75);              // their radius, and how far the two axles of a bogie are from the middle of the car (m)
 uniform vec2 door = vec2(0.63, 0.0);                      // how far a leaf slides, and before that how far it comes out of the wall (m)
 uniform bool white = false;                               // the MF 77, the "white metro"
+uniform float ends = 1.0e9;                               // the edge of the map (z), see below
 
 varying flat vec4 blue;        // the paint in the sun, and how much more light it gets from everything else
 varying flat vec4 pale;
@@ -74,6 +75,11 @@ void vertex() {
 		float open = mark < 3 ? INSTANCE_CUSTOM.r : INSTANCE_CUSTOM.g;
 		VERTEX.z += (mark == 1 || mark == 3 ? -door.x : door.x) * open;
 		VERTEX.x += sign(VERTEX.x) * door.y * smoothstep(0.0, 0.12, open);
+	}
+	// Nothing carries a train beyond the edge of the map: what reaches over it is pushed back along the car into the plane of the edge. It goes through there as through a wall.
+	float over = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z - ends;
+	if (over > 0.0) {
+		VERTEX.z -= over / MODEL_MATRIX[2].z;
 	}
 	blue = vec4(0.0);
 	pale = vec4(0.0);

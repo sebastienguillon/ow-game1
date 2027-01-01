@@ -33,8 +33,8 @@
         The plans of line 6 went from the game's script into the same file. Each line's plans are added when it is built (`python stations.py 2`), because they must see those that are there already, and because some want a look first.
         Left for the lines they belong to:
         - Without any way in that fits, so by hand or through the hall of another line: Champs-Élysées–Clemenceau (1), Denfert-Rochereau (4), Réaumur-Sébastopol (4: line 3 has the stairs now), La Motte-Picquet and Michel-Ange–Molitor (10).
-        - Without stairs, because another line of the same name took them all: Nation (1), Montparnasse (13), Place des Fêtes (11), Gare de l'Est (4), both Michel-Ange (10: line 9 has the stairs now). They want a connection to that line's hall (`python stations.py --through 8 3 --at Opéra`).
-        - Without stairs in `metro_entrances.txt` within 190 m: Ségur, Vaneau (10), Mairie des Lilas (11), Mairie de Clichy, both Malakoffs (13), Château de Vincennes, Saint-Mandé, Les Sablons, Pont de Neuilly (1). Cluny (10) was shut in 1984: trains only passed through.
+        - Without stairs, because another line of the same name took them all: Nation (1), Place des Fêtes (11), Gare de l'Est (4), both Michel-Ange (10: line 9 has the stairs now). They want a connection to that line's hall (`python stations.py --through 8 3 --at Opéra`).
+        - Without stairs in `metro_entrances.txt` within 190 m: Ségur, Vaneau (10), Mairie des Lilas (11), Château de Vincennes, Saint-Mandé, Les Sablons, Pont de Neuilly (1). Cluny (10) was shut in 1984: trains only passed through.
           Each needs a line in `ADDED` (`rails.py`), as Picpus has.
      3. **Line 2: done on 2026-12-31**, with the MF 67 as its train (seven lines ran it): 25 stations, four of them on the viaduct from Barbès to Jaurès, the two truss bridges over the railways, and the first connections one can walk through, to line 6 at the Étoile and at the Nation.
         Simpler than it was: Nation has two platforms at the sides instead of an island, Porte Dauphine one station instead of two halves on its loop, and at Barbès and La Chapelle the stairs lie where our boulevard has room. The old station Victor Hugo, which one saw from the train, is not there.
@@ -64,7 +64,11 @@
         **Line 7: done on 2027-01-01**: 31 stations, and the fork behind Maison Blanche, from where every second train goes to the Kremlin-Bicêtre beyond the map (`RailLine.limb`).
         Simpler than it was: Porte de la Villette and Château-Landon have two platforms with a wall in between instead of two halves apart, Porte d'Ivry two tracks instead of three, and at the Gare de l'Est and at Louis Blanc it has platforms of its own, though it shared them with lines 5 and 7bis.
         No corridor yet to line 7bis and 5 from platform to platform: one walks through the hall of those lines there anyway.
-        Left: line 13. Its fork (`FORKS` in `network.py`) lies at La Fourche. At its southern end it runs in the open beside the railway from the Porte de Vanves on: an embankment with five bridges, and the station Malakoff-Rue Étienne Dolet with its covered platforms.
+        **Line 13: done on 2027-01-01**: 22 stations, the bank beside the railway at Malakoff with its five bridges (`RailBank`), the station on it (`RailMalakoff`), and the trains that come from behind the edge of the map (`RailLine.edge`).
+        Simpler than it was: Liège and the Invalides have one station instead of two halves, La Fourche one level instead of two, and the platforms of the Invalides wear a guess: nobody says which colour Andreu and Motte gave them.
+        Missing: the ceramic pictures of Liège (1982), the copies of Rodin's statues at Varenne, and the lift and the second way in at Mairie de Clichy. The stairs there and at Plateau de Vanves are lines in `ADDED`. The real way into that one is a square house above it, which the map has as an ordinary one: ours are in the sidewalk before it.
+        No way was found to line 2 at the Place de Clichy, and none straight to line 3 at Saint-Lazare: one goes through the hall of line 12. Duroc waits for line 10, Champs-Élysées-Clemenceau for line 1.
+        The next bake of its sheets could leave out the railway's gravel and the plain decks along the bank (`RailBank.gone`, `RailBank.cut`).
      6. The MP 59 with lines 1 and 4, and its older sister MP 55 with line 11.
      7. Line 10 with its articulated trains (MA 51).
      8. What is left of the connections: corridors between the stations of different lines, piece by piece as both sides are there.

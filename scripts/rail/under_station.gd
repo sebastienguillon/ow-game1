@@ -255,6 +255,29 @@ const LOOKS := {
 	"Porte de Choisy": {"vault": WHITE, "frame": HONEY, "slats": true},
 	"Porte d'Ivry": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
 	"Pierre Curie": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	# Line 13. Its middle, from Miromesnil to the Champs-Élysées, and both ends are boxes of concrete of 1973 to 1980. North of Saint-Lazare it is the Nord-Sud's line B of 1911, and four of its stations there were clad in sheet metal. In truth Invalides and Liège lie in two halves,
+	# and La Fourche on two levels. Nothing says which colour the lamps of the Invalides had.
+	"Malakoff-Plateau de Vanves": {"wall": LEVEL_WHITE, "vault": BLACK, "crown": Vector2(4.50, 4.50), "ends": BROWN, "front": LEVEL_WHITE, "ledge": [Color(0.27, 0.075, 0.015), UnderSkin.FLAT], "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_ORANGE},
+	"Porte de Vanves": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Plaisance": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Pernety": {"vault": WHITE, "frame": HONEY, "seats": Color(0.55, 0.55, 0.52)},
+	"Gaîté": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"13 Montparnasse-Bienvenüe": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"Duroc": {"vault": WHITE, "frame": HONEY, "strip": CASE, "lamps": Color(0.33, 0.090, 0.014), "seats": SHELL_RED},
+	"Saint-François-Xavier": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Varenne": {"vault": WHITE, "ends": SLATE, "front": WHITE, "mouth": SLATE, "ledge": BROWN, "strip": CASE, "lamps": Color(0.55, 0.55, 0.52), "seats": Color(0.060, 0.098, 0.135)},
+	"13 Invalides": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Champs-Élysées-Clemenceau": {"wall": LEVEL_WHITE, "vault": BLACK, "crown": Vector2(4.50, 4.50), "ends": OCHRE, "front": LEVEL_WHITE, "ledge": OCHRE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"13 Miromesnil": {"wall": [Color(0.60, 0.56, 0.44), UnderSkin.FLAT], "vault": BLACK, "crown": Vector2(4.50, 4.50), "mouth": [Color(0.60, 0.56, 0.44), UnderSkin.FLAT], "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_BLUE},
+	"13 Saint-Lazare": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "frame": GREEN_TILES, "seats": SHELL_ORANGE},
+	"Liège": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "slats": true},
+	"13 Place de Clichy": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
+	"La Fourche": {"wall": [SEA_GREEN, UnderSkin.UPRIGHT], "ends": WHITE, "frame": GILT, "seats": SHELL_YELLOW},
+	"Brochant": {"wall": [Color(0.20, 0.36, 0.17), UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "slats": true},
+	"Porte de Clichy": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Mairie de Clichy": {"wall": LEVEL_WHITE, "vault": [Color(0.50, 0.49, 0.455), UnderSkin.PAINT], "crown": Vector2(4.50, 4.50), "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"Guy Môquet": {"wall": [SEA_GREEN, UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "seats": SHELL_YELLOW},
+	"Porte de Saint-Ouen": {"wall": [SEA_GREEN, UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "slats": true},
 }
 const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
 const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
@@ -273,6 +296,11 @@ const BLUE := [Color(0.026, 0.080, 0.27), UnderSkin.FLAT]
 const RED := [Color(0.31, 0.020, 0.013), UnderSkin.FLAT]
 const YELLOW := [Color(0.55, 0.33, 0.02), UnderSkin.FLAT]
 const MOSS := [Color(0.030, 0.125, 0.045), UnderSkin.FLAT]
+const SLATE := [Color(0.085, 0.130, 0.175), UnderSkin.FLAT]
+const OCHRE := [Color(0.38, 0.200, 0.035), UnderSkin.FLAT]
+const BLACK := [Color(0.030, 0.030, 0.029), UnderSkin.PAINT]
+const SEA_GREEN := Color(0.155, 0.33, 0.29)
+const GILT := Color(0.42, 0.29, 0.09, 0.8)
 const AMBER := [Color(0.50, 0.115, 0.010), UnderSkin.FLAT]
 const SAGE := [Color(0.155, 0.195, 0.155), UnderSkin.FLAT]
 const BORDEAUX := [Color(0.14, 0.013, 0.021), UnderSkin.FLAT]

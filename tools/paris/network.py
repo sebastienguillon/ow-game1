@@ -71,7 +71,9 @@ WAYS = (
     ("13", "Asnières", ("Châtillon-Montrouge", "Gabriel Péri")),
 )
 LINES = tuple(dict.fromkeys(way[0] for way in WAYS))
-PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3], "8": (metro.MARNE,)}
+PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3], "8": (metro.MARNE,), "13": (metro.MALAKOFF,)}
+# Where a line doesn't end in a loop behind its last station here but goes on under the sky, to behind the edge of the map: that piece of it.
+EDGES = {"13": metro.MALAKOFF}
 # Who passes above although it is younger: (the upper line, the lower one, a station near the place).
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),
@@ -276,6 +278,20 @@ def street_at(ground, q):
     return h
 
 
+def to_the_edge(c, part):
+    """The points c, going on behind their last one along a piece in the open air: from its end that lies nearest to them to the other one."""
+    if part.tracks is None:
+        part.read()
+    t, = part.tracks
+    u = t.path.project(Point(c[-1]))
+    on = np.column_stack([t.x, t.y])
+    near = t.path.distance(Point(c[-1]))
+    if near > 30:
+        raise SystemExit("the line doesn't meet its piece in the open air: %.0f m" % near)
+    inwards = t.path.project(Point(c[-2])) > u
+    return np.vstack([c, on[t.s < u - 1][::-1] if inwards else on[t.s > u + 1]])
+
+
 def loop(c, radius):
     """The points c, going on behind their last one: straight for the other half of a train, and then around a bend."""
     d = c[-1] - c[-2]
@@ -310,6 +326,10 @@ class Network:
                 for end, is_loose in ((0, loose_a), (1, loose_b)):
                     if is_loose:
                         c = c[::-1] if end == 0 else c
+                        if line in EDGES and EDGES[line].box.contains(Point(c[-1])):
+                            c = to_the_edge(c, EDGES[line])
+                            c = c[::-1] if end == 0 else c
+                            continue
                         # To the side where fewer others are.
                         others = shapely.union_all([g for g in everything if not g.equals(own)] + taken)
                         ways = [loop(c, r) for r in (LOOP, -LOOP)]

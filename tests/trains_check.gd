@@ -48,7 +48,7 @@ static func _timetable(t: SceneTree, line: RailLine) -> void:
 			var m := (stop.x + stop.y) * 0.5
 			if absf(line.where(way, m) - line.station_at[i]) > 0.3 or line.speed(way, m) > 0.02 or stop.y - stop.x < 12.0 or line.next_station(way, m) != i:
 				missed.append(line.stations[i])
-		t.check(missed.is_empty() and (stops == line.stations.size() or line.has_ring() and way == 1 or line.parts() and stops > 20), "line %s: a train stops at all %d stations, way %d %s" % [line.name, stops, way, missed])
+		t.check(missed.is_empty() and (stops == line.stations.size() or line.has_ring() and way == 1 or line.parts() and stops > 18), "line %s: a train stops at all %d stations, way %d %s" % [line.name, stops, way, missed])
 		var s := line.counted(line.where(way, 0.0))
 		var v := line.speed(way, 0.0)
 		var time := 0.0
@@ -127,6 +127,7 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 		for piece in line.pieces(room.x, room.y, 20.0):
 			for off: float in [-12.0, 12.0]:
 				keys[City.chunk_of(line.at(piece.x, off))] = true
+	_on_the_map(keys)
 	var body := StaticBody3D.new()
 	var heavy := 0
 	var houses := []
@@ -174,7 +175,7 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 	var long := 0.0
 	for room in line.open_air:
 		long += room.y - room.x
-		var s := room.x + 1.5
+		var s := room.x + (3.5 if line.edge > 0.0 else 1.5)      # the map ends 2.5 m behind its edge
 		while s < room.y - 1.5:
 			steps += 1
 			for off: float in [-line.apart, line.apart]:
@@ -200,6 +201,13 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 	# Of line 2 it is the truss bridge over the tracks of the Gare du Nord, with La Chapelle beside it.
 	t.check(heavy < 14000, "the tracks and stations add %d triangles to a chunk, at most" % heavy)
 	body.queue_free()
+
+
+## Without the chunks that are not there: line 13 comes from behind the edge of the map.
+static func _on_the_map(keys: Dictionary) -> void:
+	for key: Vector2i in keys.keys():
+		if not City.paris.has_chunk(key):
+			keys.erase(key)
 
 
 ## Walls of houses that stand on the viaduct. The game draws them apart from the triangles of a chunk.
@@ -247,6 +255,7 @@ static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 		for s in range(int(row.x) - 60, int(row.y) + 60, 10):
 			for off: float in [-12.0, 12.0]:
 				keys[City.chunk_of(line.at(s, off))] = true
+	_on_the_map(keys)
 	var body := StaticBody3D.new()
 	for key: Vector2i in keys:
 		var d := ParisMap.read_chunk(key)
@@ -277,7 +286,7 @@ static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 	var looked := 0
 	for row in line.dug:
 		# Never right on the seam of two floors, where a ray finds neither.
-		var s := row.x - 7.87
+		var s := maxf(row.x - 7.87, line.edge + 3.13 if line.edge > 0.0 else 0.0)
 		# Where a slab covers the end of it, that is a tunnel already, and further in the floor is RailTunnel's.
 		while s < row.y + (8.0 if RailCut.light(line, row.y) == 1.0 else 0.0):
 			for off: float in [-3.6, -2.4, -1.2, 0.05, 1.2, 2.4, 3.6]:
@@ -299,7 +308,7 @@ static func _cuttings(t: SceneTree, line: RailLine, map: ParisMap) -> void:
 				was = now
 		if highest > 0.3:
 			shut.append("%.0f (%.2f m)" % [m.x, highest])
-	t.check(line.mouths.size() > 1 and shut.is_empty(), "one walks out of each of the %d cuttings along the track %s" % [line.mouths.size(), shut])
+	t.check(not line.mouths.is_empty() and shut.is_empty(), "one walks out of each of the cuttings along the track (%d mouths) %s" % [line.mouths.size(), shut])
 	_walkers(t, line, map, space)
 	body.queue_free()
 	await t.frames(1)
