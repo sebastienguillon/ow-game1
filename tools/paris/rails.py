@@ -91,7 +91,9 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          "12": ("d;650435.60;6860623.10;-25.7;2.30;5.50;Montparnasse-Bienvenüe", "d;650420.10;6860578.80;51.9;3.35;5.25;Montparnasse-Bienvenüe",
                 "n;651401.16;6864457.34;-43.4;2.90;5.50;Saint-Georges", "n;651508.80;6865741.84;-117.0;3.40;5.00;Lamarck-Caulaincourt", "n;650584.45;6861480.44;91.8;5.30;5.50;Sèvres-Babylone",
                 "n;651119.62;6864243.60;-6.2;2.20;5.50;Trinité-d'Estienne d'Orves", "n;649206.30;6860368.16;177.0;2.20;5.30;Volontaires", "n;649518.35;6860551.29;-60.5;2.70;5.50;Pasteur",
-                "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy")}
+                "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy"),
+         # At the corner where the photo of today has such stairs, but 12 m further east and 5 m from the curb: there the vault of the station lies right below the steps, with no room for a corridor above it.
+         "11": ("d;657194.00;6864562.50;197.5;2.30;5.50;Mairie des Lilas",)}
 HIGHEST = 1.2                       # The stone around such stairs follows the highest ground beside it, but no further up than that (m): Lamarck-Caulaincourt lies at the foot of a terrace.
 RIMS = (-8.1, -6, -5, 5, 6, 8.1)    # Beside a trench the game wants to know how high the street lies: so far to the left of the line (m).
 
@@ -156,6 +158,8 @@ LINES = {
               origin="Châtillon-Montrouge", ours={"Malakoff - Rue Étienne Dolet": (-3618.7, 4317.6, 0.0, 7.9, 42.0, 42.0)},
               streets=(((-3346.4, 4718.8), (-3365.2, 4692.9)), ((-3459.8, 4556.6), (-3467.9, 4545.1)), ((-3585.8, 4367.8), (-3595.7, 4352.7)), ((-3730.6, 4070.3), (-3733.8, 4055.6)), ((-3741.0, 3886.4), (-3738.1, 3863.5)))),
     "7": Way("METRO 7", "Aubervilliers Pantin - Quatre Chemins", (), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, origin="Fort d'Aubervilliers", bound="Mairie d'Ivry", other="Le Kremlin-Bicêtre"),
+    # The MP 55, the first train on tyres, with four cars.
+    "11": Way("METRO 11", "Mairie des Lilas", (), long=60.61, stay=20.0, train="mp55", slots=16),
 }
 # As the signs had it in 1984, where the open data writes something else.
 NAMES = {"Malakoff - Rue Étienne Dolet": "Malakoff-Rue Étienne Dolet", "Malakoff - Plateau de Vanves": "Malakoff-Plateau de Vanves", "Champs-Élysées – Clemenceau": "Champs-Élysées-Clemenceau", "Basilique de Saint-Denis": "Saint-Denis-Basilique",

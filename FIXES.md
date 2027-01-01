@@ -33,8 +33,8 @@
         The plans of line 6 went from the game's script into the same file. Each line's plans are added when it is built (`python stations.py 2`), because they must see those that are there already, and because some want a look first.
         Left for the lines they belong to:
         - Without any way in that fits, so by hand or through the hall of another line: Champs-Élysées–Clemenceau (1), Denfert-Rochereau (4), Réaumur-Sébastopol (4: line 3 has the stairs now), La Motte-Picquet and Michel-Ange–Molitor (10).
-        - Without stairs, because another line of the same name took them all: Nation (1), Place des Fêtes (11), Gare de l'Est (4), both Michel-Ange (10: line 9 has the stairs now). They want a connection to that line's hall (`python stations.py --through 8 3 --at Opéra`).
-        - Without stairs in `metro_entrances.txt` within 190 m: Ségur, Vaneau (10), Mairie des Lilas (11), Château de Vincennes, Saint-Mandé, Les Sablons, Pont de Neuilly (1). Cluny (10) was shut in 1984: trains only passed through.
+        - Without stairs, because another line of the same name took them all: Nation (1), Gare de l'Est (4), both Michel-Ange (10: line 9 has the stairs now). They want a connection to that line's hall (`python stations.py --through 8 3 --at Opéra`).
+        - Without stairs in `metro_entrances.txt` within 190 m: Ségur, Vaneau (10), Château de Vincennes, Saint-Mandé, Les Sablons, Pont de Neuilly (1). Cluny (10) was shut in 1984: trains only passed through.
           Each needs a line in `ADDED` (`rails.py`), as Picpus has.
      3. **Line 2: done on 2026-12-31**, with the MF 67 as its train (seven lines ran it): 25 stations, four of them on the viaduct from Barbès to Jaurès, the two truss bridges over the railways, and the first connections one can walk through, to line 6 at the Étoile and at the Nation.
         Simpler than it was: Nation has two platforms at the sides instead of an island, Porte Dauphine one station instead of two halves on its loop, and at Barbès and La Chapelle the stairs lie where our boulevard has room. The old station Victor Hugo, which one saw from the train, is not there.
@@ -50,10 +50,9 @@
         The platforms of Anatole France, Porte de Bagnolet and Gallieni were 105 m long, ours are 76.
         **Line 3bis: done on 2026-12-31**, with trains of three cars (`long` of a `Way` says how many) and the two station houses of Charles Plumet (`tools/paris/plumet.py`), which a bake could draw as landmarks one day.
         Simpler than it was: Gambetta has platforms at the sides instead of an island, and the lifts of Pelleport and Saint-Fargeau don't run.
-        **Lines 9 and 12: done on 2026-12-31**: 31 and 28 stations, all below the ground, line 12 in the tiles of the Nord-Sud company. Ten stairs that the list of entrances lacks are lines in `ADDED`.
+        **Lines 9 and 12: done on 2026-12-31**: 31 and 28 stations, all below the ground, line 12 in what is left to see of the Nord-Sud company. Ten stairs that the list of entrances lacks are lines in `ADDED`.
         Simpler than it was: Porte de Saint-Cloud has two tracks instead of four, and Porte de la Chapelle a platform at each side instead of one in the middle, and at Lamarck-Caulaincourt and Abbesses one takes the stairs, because no lift runs.
         No way from line 9 to line 2 at the Nation or to line 3 at République was found: one gets there through the halls of the lines between them. The third stairs at Montparnasse, by the Rue du Départ, wait for line 4 (650460.20;6860610.80;154.3;2.30;5.60): the plan of line 12 ran into them.
-        Nothing says what Marcadet-Poissonniers, Lamarck-Caulaincourt, Trinité, Concorde, Sèvres-Babylone and Montparnasse looked like in 1984: they have the company's tiles.
         **Line 7bis: done on 2026-12-31**, with trains of four cars: 8 stations, and the ring behind Botzaris that trains go around one way only (`RailLine.ring`). Line 10 needs the same at Auteuil.
         Simpler than it was: Louis Blanc, Place des Fêtes and Pré-Saint-Gervais have platforms at the sides instead of an island, Danube the same instead of one along the wall in the middle, and the lifts of Buttes-Chaumont don't run.
         Left for later: corridors at Jaurès to lines 2 and 5, (at Louis Blanc one gets to line 7 through the hall). The track of the shuttle from Pré-Saint-Gervais to the Porte des Lilas, without trains since 1939, is not there.
@@ -70,6 +69,11 @@
         No way was found to line 2 at the Place de Clichy, and none straight to line 3 at Saint-Lazare: one goes through the hall of line 12. Duroc waits for line 10, Champs-Élysées-Clemenceau for line 1.
         The next bake of its sheets could leave out the railway's gravel and the plain decks along the bank (`RailBank.gone`, `RailBank.cut`).
      6. The MP 59 with lines 1 and 4, and its older sister MP 55 with line 11.
+        **The trains and line 11: done on 2027-01-01** (`tools/blender/mp59.py` builds both): 13 stations, all below the ground.
+        Simpler than it was: Châtelet and Porte des Lilas have two tracks instead of three, and the platforms of Mairie des Lilas are as wide as elsewhere. Nobody says what Arts et Métiers, Goncourt, Rambuteau and the Place des Fêtes looked like before they were changed later: they have the tiles of their neighbours.
+        The stairs at Mairie des Lilas are a line in `ADDED`, 12 m from where the photo of today has them: the station lies so close below the street that no corridor fits over its vault. Its second stairs, on the island before the Rue du Garde-Chasse, are missing for the same reason.
+        Hôtel de Ville waits for line 1, the Châtelet for lines 1 and 4.
+        Left: lines 1 and 4, whose platforms were made 90 m long for trains of six cars.
      7. Line 10 with its articulated trains (MA 51).
      8. What is left of the connections: corridors between the stations of different lines, piece by piece as both sides are there.
      What is known about 1984, with the sources, is in the research folder, `Metro/` (`Notes.md`, and `Trains of the other lines.md` for who ran where). The RER is not among them: it belongs to the railway below.

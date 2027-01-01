@@ -327,6 +327,12 @@ func station_here() -> String:
 	return ""
 
 
+## Whether somebody who wasn't there a moment ago is below the ground now. Whoever has just left a train is on the platform before our next tick, and until 2027-01-01 the game put them back in the street if that lay deep enough.
+func finds(p: Vector3) -> bool:
+	_find(p)
+	return inside
+
+
 ## Where the player on foot is: `inside`, or near the stairs of a station that is open (then `line` is set too). False if there is nothing of ours anywhere near.
 func _find(p: Vector3) -> bool:
 	var was := inside

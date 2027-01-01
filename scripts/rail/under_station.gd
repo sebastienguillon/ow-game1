@@ -59,7 +59,7 @@ const LOOKS := {
 	"Villiers": {"vault": WHITE},
 	"Rome": {"beams": 4.62, "seats": SHELL_RED},
 	"Place de Clichy": {"vault": WHITE, "ends": BLUE, "mouth": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
-	"Pigalle": {"vault": WHITE, "slats": true},
+	"Pigalle": METAL,
 	"Colonel Fabien": {"vault": WHITE, "seats": SHELL_BLUE},
 	"Belleville": {"vault": WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Couronnes": {"vault": WHITE, "seats": SHELL_RED},
@@ -77,7 +77,7 @@ const LOOKS := {
 	"Bréguet-Sabin": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
 	"Richard-Lenoir": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": MOSS, "front": LEVEL_WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
 	"Oberkampf": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
-	"République": {"vault": WHITE, "seats": SHELL_RED},
+	"République": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
 	"Jacques Bonsergent": {"vault": WHITE, "seats": SHELL_BLUE},
 	"Gare de l'Est": {"vault": WHITE, "seats": SHELL_RED},
 	"Gare du Nord": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
@@ -94,19 +94,20 @@ const LOOKS := {
 	"Louise Michel": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
 	"Porte de Champerret": {"vault": WHITE, "seats": SHELL_YELLOW},
 	"Pereire": {"vault": WHITE, "seats": SHELL_BLUE},
-	"Wagram": {"vault": WHITE, "frame": PALE, "seats": SHELL_GREEN},
+	"Wagram": METAL,
 	"Malesherbes": {"slats": true},
-	"3 Villiers": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"3 Villiers": METAL,
 	"Europe": {"vault": WHITE, "slats": true},
 	"Saint-Lazare": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": SAGE, "front": LEVEL_WHITE, "ledge": SAGE, "strip": CASE, "lamps": Color(0.17, 0.21, 0.17), "seats": Color(0.27, 0.275, 0.265)},
 	"Havre-Caumartin": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.52, 0.24, 0.03, 0.6), "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
 	"Opéra": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.13, 0.014, 0.020, 0.6), "ends": BORDEAUX, "front": LEVEL_WHITE, "ledge": BORDEAUX, "strip": CASE, "lamps": Color(0.14, 0.013, 0.021), "seats": Color(0.085, 0.022, 0.135)},
 	"Quatre-Septembre": {"wall": LEVEL_WHITE, "ends": OLIVE, "front": LEVEL_WHITE, "ledge": OLIVE, "strip": CASE, "lamps": Color(0.155, 0.145, 0.030), "seats": Color(0.155, 0.145, 0.030)},
-	"Bourse": {"vault": WHITE, "frame": PALE, "seats": SHELL_RED},
-	"Sentier": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "seats": SHELL_YELLOW},
+	"Bourse": METAL,
+	"Sentier": METAL,
 	"Réaumur-Sébastopol": {"vault": WHITE, "seats": SHELL_ORANGE},
-	"Arts et Métiers": {"vault": WHITE, "seats": SHELL_GREEN},
-	"Temple": {"vault": WHITE, "frame": PALE, "seats": SHELL_BLUE},
+	"Arts et Métiers": METAL,
+	"Temple": METAL,
+	"3 République": METAL,
 	"Parmentier": METAL,
 	"Saint-Maur": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"3 Père Lachaise": {"wall": [Color(0.70, 0.695, 0.65), UnderSkin.UPRIGHT], "beams": 4.62, "iron": Color(0.55, 0.33, 0.02, 0.6), "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
@@ -150,33 +151,33 @@ const LOOKS := {
 	"Buzenval": {"vault": WHITE, "seats": SHELL_BLUE},
 	"Maraîchers": {"strip": BAND, "seats": SHELL_GREEN},
 	"Porte de Montreuil": {"vault": WHITE, "frame": PALE, "seats": SHELL_ORANGE},
-	# Line 12, of the Nord-Sud company (1910): its tiles draw a double line around a field of the vault over each bay, in brown, or in green where one changes and at the ends, and give the name in white on blue. Five were clad in sheet metal.
-	# Nothing says what Marcadet, Lamarck, Trinité, Concorde, Sèvres-Babylone and Montparnasse looked like in 1984: they have the company's tiles here.
+	# Line 12, of the Nord-Sud company (1910): its tiles draw a double line around a field of the vault over each bay, in brown, or in green where one changes and at the ends, and give the name in white on blue. In 1959 and 1960 the walls of nearly all its
+	# stations went behind sheets of metal, and only Porte de la Chapelle and Solférino have never lost their tiles. Most were clad until about 2005; seven had been dressed anew before 1984.
 	"Porte de la Chapelle": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
-	"Marx Dormoy": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_BLUE},
-	"12 Marcadet-Poissonniers": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_GREEN},
-	"Jules Joffrin": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_RED},
-	"Lamarck-Caulaincourt": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_YELLOW},
-	"Abbesses": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "crown": Vector2(SPRING, 5.10), "seats": SHELL_YELLOW},
+	"Marx Dormoy": CLAD_BROWN,
+	"12 Marcadet-Poissonniers": CLAD_GREEN,
+	"Jules Joffrin": CLAD_BROWN,
+	"Lamarck-Caulaincourt": CLAD_BROWN,
+	"Abbesses": {"wall": PANELS, "ends": WHITE, "slats": true, "frame": GILT, "vault": NORD_BROWN, "crown": Vector2(SPRING, 5.10)},
 	"12 Pigalle": {"vault": WHITE, "mouth": BROWN, "ledge": BROWN, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
-	"Saint-Georges": METAL,
+	"Saint-Georges": CLAD_BROWN,
 	"Notre-Dame-de-Lorette": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": BLUE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
-	"Trinité": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_RED},
-	"12 Saint-Lazare": {"vault": WHITE, "frame": GREEN_TILES, "seats": SHELL_ORANGE},
+	"Trinité": CLAD_BROWN,
+	"12 Saint-Lazare": {"wall": BLUES, "strip": BAND, "seats": SHELL_ORANGE},
 	"12 Madeleine": {"vault": WHITE, "ends": RED, "front": WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
-	"12 Concorde": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
-	"Chambre des Députés": METAL,
+	"12 Concorde": CLAD_GREEN,
+	"Chambre des Députés": CLAD_BROWN,
 	"Solférino": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_GREEN},
 	"Rue du Bac": {"mouth": BROWN, "ledge": BROWN, "strip": CASE, "lamps": Color(0.33, 0.090, 0.014), "seats": SHELL_ORANGE},
-	"12 Sèvres-Babylone": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_BLUE},
+	"12 Sèvres-Babylone": CLAD_GREEN,
 	"Rennes": {"vault": WHITE, "slats": true},
-	"Notre-Dame-des-Champs": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_YELLOW},
-	"12 Montparnasse-Bienvenüe": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
-	"Falguière": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 2.0, "vault": NORD_BROWN, "seats": SHELL_YELLOW},
+	"Notre-Dame-des-Champs": CLAD_BROWN,
+	"12 Montparnasse-Bienvenüe": CLAD_GREEN,
+	"Falguière": CLAD_BROWN,
 	"12 Pasteur": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "ends": AMBER, "front": WHITE, "ledge": WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
-	"Volontaires": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_ORANGE},
-	"Vaugirard": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 3.0, "seats": SHELL_RED},
-	"Convention": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 1.0, "vault": NORD_BROWN, "seats": SHELL_BLUE},
+	"Volontaires": CLAD_BROWN,
+	"Vaugirard": CLAD_BROWN,
+	"Convention": CLAD_BROWN,
 	"Porte de Versailles": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Corentin Celton": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
 	"Mairie d'Issy": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
@@ -269,15 +270,30 @@ const LOOKS := {
 	"13 Invalides": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Champs-Élysées-Clemenceau": {"wall": LEVEL_WHITE, "vault": BLACK, "crown": Vector2(4.50, 4.50), "ends": OCHRE, "front": LEVEL_WHITE, "ledge": OCHRE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"13 Miromesnil": {"wall": [Color(0.60, 0.56, 0.44), UnderSkin.FLAT], "vault": BLACK, "crown": Vector2(4.50, 4.50), "mouth": [Color(0.60, 0.56, 0.44), UnderSkin.FLAT], "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_BLUE},
-	"13 Saint-Lazare": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "frame": GREEN_TILES, "seats": SHELL_ORANGE},
+	"13 Saint-Lazare": {"wall": BLUES, "strip": BAND, "seats": SHELL_ORANGE},
 	"Liège": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "slats": true},
 	"13 Place de Clichy": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
-	"La Fourche": {"wall": [SEA_GREEN, UnderSkin.UPRIGHT], "ends": WHITE, "frame": GILT, "seats": SHELL_YELLOW},
-	"Brochant": {"wall": [Color(0.20, 0.36, 0.17), UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "slats": true},
+	"La Fourche": CLAD_GREEN,
+	"Brochant": CLAD_BROWN,
 	"Porte de Clichy": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Mairie de Clichy": {"wall": LEVEL_WHITE, "vault": [Color(0.50, 0.49, 0.455), UnderSkin.PAINT], "crown": Vector2(4.50, 4.50), "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
-	"Guy Môquet": {"wall": [SEA_GREEN, UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "seats": SHELL_YELLOW},
-	"Porte de Saint-Ouen": {"wall": [SEA_GREEN, UnderSkin.SHEETS], "ends": WHITE, "frame": GILT, "slats": true},
+	"Guy Môquet": CLAD_BROWN,
+	"Porte de Saint-Ouen": CLAD_GREEN,
+	# Line 11 (1935), all of it by the CMP. In truth Châtelet has a third track, and Porte des Lilas too; that one and Télégraphe have a wall between their tracks. Arts et Métiers got its copper in 1994, Goncourt, Rambuteau and Place des Fêtes were changed
+	# after 1988: nothing says what those four looked like before, so they have the white tiles and honey-coloured frames of their neighbours here.
+	"Mairie des Lilas": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"11 Porte des Lilas": {"vault": WHITE, "between": true, "frame": HONEY, "slats": true},
+	"Télégraphe": {"between": true, "frame": HONEY, "seats": SHELL_YELLOW},
+	"11 Place des Fêtes": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Jourdain": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Pyrénées": {"frame": PALE, "seats": SHELL_ORANGE},
+	"11 Belleville": {"vault": WHITE, "frame": HONEY, "ends": MOSS, "front": WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Goncourt": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"11 République": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": RED, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"11 Arts et Métiers": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Rambuteau": {"vault": WHITE, "frame": HONEY, "seats": Color(0.55, 0.55, 0.52)},
+	"11 Hôtel de Ville": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"11 Châtelet": {"vault": WHITE, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
 }
 const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
 const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
@@ -286,7 +302,11 @@ const PIER := 0.80                        ## half as wide are its piers,
 const ARCHES := Vector2(2.30, 1.75)       ## and so high above the rails its arches begin, and rise (m).
 const USUAL := {"wall": WHITE, "vault": [Color(0.62, 0.61, 0.56), UnderSkin.PAINT], "mouth": WHITE, "lamps": Color(0.40, 0.40, 0.375), "strip": Vector2(0.10, 0.09), "seats": SHELL_ORANGE,
 	"crown": Vector2(SPRING, CROWN), "frame": Color(0.10, 0.10, 0.095, 0.7)}
-const METAL := {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "slats": true, "frame": Color(0.42, 0.29, 0.09, 0.8)}
+const METAL := {"wall": PANELS, "ends": WHITE, "slats": true, "frame": GILT}      ## The walls behind panels of sheet metal with green bars and golden frames lit from above, as in some sixty stations from 1952 on: a quick way to hide old tiles.
+const CLAD_BROWN := {"wall": PANELS, "ends": WHITE, "slats": true, "frame": GILT, "vault": NORD_BROWN}      ## The same where the vault above has the tiles of the Nord-Sud.
+const CLAD_GREEN := {"wall": PANELS, "ends": WHITE, "slats": true, "frame": GILT, "vault": NORD_GREEN}
+const PANELS := [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS]
+const BLUES := [Color(0.050, 0.135, 0.330), UnderSkin.MOUTON]      ## Only at Saint-Lazare: two shades of blue, and white.
 const WHITE := [Color(0.70, 0.695, 0.65), UnderSkin.TILE]
 const LEVEL_WHITE := [Color(0.70, 0.695, 0.65), UnderSkin.FLAT]
 const CREAM := [Color(0.60, 0.51, 0.33), UnderSkin.FLAT]      ## Tried in 1900, before the white tiles with a bevel: Porte Dauphine has kept them.
@@ -299,7 +319,6 @@ const MOSS := [Color(0.030, 0.125, 0.045), UnderSkin.FLAT]
 const SLATE := [Color(0.085, 0.130, 0.175), UnderSkin.FLAT]
 const OCHRE := [Color(0.38, 0.200, 0.035), UnderSkin.FLAT]
 const BLACK := [Color(0.030, 0.030, 0.029), UnderSkin.PAINT]
-const SEA_GREEN := Color(0.155, 0.33, 0.29)
 const GILT := Color(0.42, 0.29, 0.09, 0.8)
 const AMBER := [Color(0.50, 0.115, 0.010), UnderSkin.FLAT]
 const SAGE := [Color(0.155, 0.195, 0.155), UnderSkin.FLAT]
