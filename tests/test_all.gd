@@ -713,7 +713,139 @@ func _check_views() -> void:
 	check(alike.is_empty(), "near, medium and far are clearly different for every vehicle %s" % [alike])
 
 
+## A driver waiting at a light holds the foot brake, without shifting into reverse.
+func _check_foot_brake() -> void:
+	var road := StaticBody3D.new()
+	road.collision_layer = Layers.WORLD
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60.0, 2.0, 60.0)
+	cs.shape = box
+	cs.position.y = -1.0
+	road.add_child(cs)
+	world.add_child(road)
+	var v := VehicleFactory.create("landau", Color.WHITE)
+	world.add_child(v)
+	v.brake_reverses = false
+	for slope: float in [0.0, 10.0, 18.0]:
+		road.rotation.x = deg_to_rad(slope)
+		var b := road.global_basis
+		var across := slope == 18.0
+		var attitude := b * Basis(Vector3.UP, PI * 0.5) if across else b
+		v.place(b.y * v.ride_height, Vector3.FORWARD)
+		v.global_basis = attitude
+		v.reset_inputs(true)
+		await frames(180)
+		v.reset_inputs()
+		v.sleeping = false
+		v.brake_input = 1.0
+		v.steer_input = 0.3 if across else 0.0
+		v.linear_velocity = Vector3.ZERO if across else -attitude.z * 5.0
+		await frames(180)
+		var from := v.global_position
+		var fastest := 0.0
+		for i in 120:
+			await physics_frame
+			fastest = maxf(fastest, v.linear_velocity.length())
+		var drift := from.distance_to(v.global_position)
+		check(v.grounded_wheels == 4 and drift < 0.002 and fastest < 0.002,
+			"foot brake holds at %.0f degrees without oscillating (%.2f mm, peak %.4f m/s)" % [slope, drift * 1000.0, fastest])
+		if slope == 10.0:
+			v.brake_input = 0.03
+			await frames(60)
+			check(v.forward_speed < -0.3, "a light touch of the brake cannot hold the car on a steep hill")
+	v.queue_free()
+	road.queue_free()
+	await frames(2)
+
+
+## Signed distance travelled by a tire's tread during one tick, including when its angle wraps.
+func _tread_step(v: Vehicle, i: int, before: PackedFloat32Array) -> float:
+	return angle_difference(v.wheel_spin[i], before[i]) * v.wheel_radius
+
+
+func _check_wheel_motion() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	v.occupied = true
+	await _roll_at(v, 5.0)
+	v.steer_input = 1.0
+	var left := 0.0
+	var right := 0.0
+	for i in 180:
+		v.throttle = clampf((5.0 - v.forward_speed) * 0.5, 0.0, 1.0)
+		var before := v.wheel_spin.duplicate()
+		await physics_frame
+		if i >= 120:
+			left += _tread_step(v, 2, before)
+			right += _tread_step(v, 3, before)
+	check(left > 5.0 and right > 3.0 and right < 4.3,
+		"in a tight right turn the outside rear wheel rolls farther (%.2f m against %.2f m in one second)" % [left, right])
+
+	await _roll_at(v, -5.0)
+	var was := v.wheel_spin.duplicate()
+	await physics_frame
+	check(_tread_step(v, 0, was) < -0.07 and _tread_step(v, 3, was) < -0.07, "front and rear wheels turn backwards in reverse")
+	await _roll_at(v, 15.0)
+	v.handbrake = true
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(_tread_step(v, 0, was) > 0.2 and v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "handbrake locks just the rear wheels")
+	v.fly(true)
+	v.handbrake = false
+	await physics_frame
+	check(v.wheel_spin[2] == was[2] and v.wheel_spin[3] == was[3], "locked wheels stay still on takeoff")
+
+	await _roll_at(v, 25.0)
+	v.brake_input = 1.0
+	var skids := false
+	for i in 30:
+		was = v.wheel_spin.duplicate()
+		await physics_frame
+		if v.slide > 0.4:
+			for wheel in Vehicle.WHEELS:
+				var speed := _tread_step(v, wheel, was) * 60.0
+				if speed > 0.0 and speed < v.forward_speed * 0.85:
+					skids = true
+	check(skids, "during a straight braking skid a wheel falls behind the road speed")
+
+	# Make the driven axle break traction on demand, without retuning a production preset.
+	await _roll_at(v, 0.0)
+	v.engine_force *= 3.0
+	v.throttle = 1.0
+	was = v.wheel_spin.duplicate()
+	await physics_frame
+	check(v.slide > 0.25 and _tread_step(v, 0, was) > _tread_step(v, 2, was) + 0.04, "only the driven axle spins under power")
+	v.queue_free()
+	await frames(2)
+
+
+## How much room is there to miss an obstacle 15 m ahead? Compare at the same distance, even when braking.
+func _check_swerve() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	var offsets := PackedFloat32Array()
+	for pedal: float in [0.0, 0.2, 1.0]:
+		await _roll_at(v, 25.0)
+		var start := v.global_position
+		var prev := Vector3.ZERO
+		v.steer_input = 1.0
+		v.brake_input = pedal
+		for i in 60:
+			await physics_frame
+			var pos := v.global_position - start
+			if pos.z <= -15.0:
+				offsets.append(lerpf(prev.x, pos.x, (-15.0 - prev.z) / (pos.z - prev.z)))
+				break
+			prev = pos
+	check(offsets.size() == 3 and offsets[0] > 1.5 and offsets[1] > offsets[0] * 0.9 and offsets[2] < offsets[1] * 0.9 and offsets[2] > 1.0,
+		"the Golf can still steer under full braking and avoids better at 20%% brake (coast, light, full in m %s)" % [offsets])
+	v.queue_free()
+	await frames(2)
+
+
 func _test_handling() -> void:
+	await _check_foot_brake()
 	for kind: String in VehicleFactory.PRESETS:
 		var p: Dictionary = VehicleFactory.PRESETS[kind]
 		var weakest := minf(p["grip_f"], p["grip_r"])
@@ -721,6 +853,8 @@ func _test_handling() -> void:
 			"%s: full brakes leave some grip to steer with, and its tail is not loose by itself" % kind)
 	_check_views()
 	_add_ground()
+	await _check_wheel_motion()
+	await _check_swerve()
 	var brake := {}
 	var held := {}
 	var lean := {}
@@ -756,12 +890,15 @@ func _test_handling() -> void:
 			v.steer_input = 1.0
 			v.throttle = 1.0
 			await physics_frame
-			widest = maxf(widest, _tail_out(v))
+			widest = maxf(widest, v.rear_slip_angle())
 		tail[kind] = widest
 		v.steer_input = 0.0
 		v.throttle = 0.0
-		await frames(120)
-		check(_tail_out(v) < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
+		await frames(90)
+		if kind == "targa":
+			check(v.rear_slip_angle() < 9.0, "the Ferrari has caught its slide after 1.5 s (%.1f degrees)" % v.rear_slip_angle())
+		await frames(30)
+		check(v.rear_slip_angle() < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
 		v.queue_free()
 		await frames(2)
 	await _check_drops()
@@ -772,13 +909,6 @@ func _test_handling() -> void:
 	check(held["targa"] > held["golf1"] * 1.08 and held["golf1"] > held["rolltop"] * 1.15 and held["golf1"] > held["landau"] * 1.15, "they corner in the same order")
 	check(lean["rolltop"] > lean["golf1"] * 2.5 and lean["landau"] > lean["targa"] * 4.0, "soft cars lean, firm ones don't")
 	check(tail["e21"] > 12.0 and tail["v8gt"] > 12.0 and tail["golf1"] < 6.0 and tail["rolltop"] < 8.0, "the gas swings out the tail of a strong rear-wheel drive car only")
-
-
-## Angle between where a car points and where its rear axle goes, in degrees.
-func _tail_out(v: Vehicle) -> float:
-	var b := v.global_transform.basis
-	var rear := v.linear_velocity + v.angular_velocity.cross(b.z * v.wheelbase * 0.5)
-	return rad_to_deg(absf(atan2(rear.dot(b.x), maxf(-rear.dot(b.z), 0.1))))
 
 
 ## On its wheels at the start of the test track, already moving.
