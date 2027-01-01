@@ -51,10 +51,12 @@ static func run(t: SceneTree, stations: bool) -> void:
 static func _build(t: SceneTree, line: RailLine) -> StaticBody3D:
 	var keys := {}
 	for i in line.stations.size():
-		if line.station_open[i] == 1:
-			for x in range(-90, 91, 10):
+		for x in range(-90, 91, 10):
+			var s := line.station_at[i] + x
+			# Beside a station below ground, too, if the tracks come out into the open there (Saint-Marcel).
+			if line.station_open[i] == 1 or line.open_at(s) >= 0:
 				for off: float in [-14.0, 14.0]:
-					keys[City.chunk_of(line.at(line.station_at[i] + x, off))] = true
+					keys[City.chunk_of(line.at(s, off))] = true
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	var things := PackedVector3Array()     # trees, lamps, benches: where they are, and how far one keeps off them
@@ -269,7 +271,7 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	# One train is enough for the rest, and quicker.
 	trains.trains.resize(1)
 	trains.wake_up()
-	for title: String in (["Dupleix", "Edgar Quinet", "Bercy"] if line.name == "6" else ["Stalingrad", "Blanche"]):
+	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"]}[line.name]:
 		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
 	_on_the_tracks(t, w)

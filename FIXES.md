@@ -3,15 +3,15 @@
 - **Turns that clip the corner of a sidewalk** (measured on 2026-12-31, with a car's three tracks along every ordinary lane and turn). At 32 places one side climbs a step of more than 22 cm (up to 39), most of them on turns. The highest, in the game's x and z:
   (-4888, -5024) 39 cm, (-3243, -4225), (712, -3382), (-4876, -2589), (4716, -4503), (-1515, 3795), (5059, 936), (4616, -2769), (1016, 4284). Lead the turn around the corner (`COSTS` or `MOVED` in `tools/paris/clear_lanes.py`), or cut the corner back with a piece of roadway (`PLACES` in `across.py`).
 
-- **A piece of viaduct that leads nowhere stands in the Salpêtrière** (found on 2026-12-30): 200 m of it beside the Boulevard de l'Hôpital, from (1117, 1747) to (1206, 1570), without stairs, trains or a line at either end. It is a track of line 5, which runs below the ground there. `metro.py` takes every track inside the box of
-  a `Line`, and the box of line 6 from Nationale to Bercy reaches that far, so it got a deck at the height of line 6.
-  Leave out the tracks that come near none of the line's stations (in `Line.read`), or cut the box, and bake those sheets again, with their versions from afar. It needs the raw data, so it is work for the Mac.
-
 - **A vehicle that was just asked for can be pushed aside** (seen once on 2026-12-31, and not again in some 70 more rounds). The test "every vehicle finds its place in Rue Pierre Sarrazin" (group `commands`) found the van of the PTT 0.9 m from where it was put, on its wheels, 25 ticks later.
   Not proven, but likely: a car of the traffic drove into it. `VehicleSpawner.before_player` only looks for what stands in the place, not for who is about to be there (`on_lane` keeps 4 m more clear). If it comes back, let the test name the cars around it and their speed first.
 
 - **One of the two cars of the drive at dawn did not stand as it should** (seen once on 2026-12-31, and not again in 43 runs of the group `rendezvous`, nor in 800 rounds of letting the cars go at seven and fetching them again, nor in twenty minutes of traffic beside them). The cause is not known.
   The test "both stand on the road, and not on the street above" now names the car, its place and who drove beside it. If it comes back, start from there.
+
+- **Houses that lie flat on the ground** (found on 2026-12-31 beside the Gare d'Austerlitz). Where a house of the survey was gone or being torn down when the laser scan was made, its walls have no height and its roof is a sheet of zinc on the ground: 2,231 of more than 100 m² have their gutter less than 1.5 m
+  above the ground. The largest, in the game's x and z: (-6059, 2437), (-3986, 3981), (5003, -3028), (-231, -5240), (5585, -1903), (3053, -2709), (-4071, 4540). Some may be slabs over a car park, so look at the photos first. In `tools/paris/buildings.py` such a house could take the register's height, or that of its neighbours,
+  as those do that the scan doesn't know at all. Before the Gare d'Austerlitz the game takes two of them away (`RailPlots.GONE`), because line 5 passes right above; others lie flat south of the viaduct there.
 
 - **Straighten the white lines on the roads** (the owner's note of 2026-12-28).
 
@@ -32,16 +32,21 @@
      2. **Stations by rule: done on 2026-12-31** (`tools/paris/stations.py`, plans in `station_plans.json`). It finds the way from the stairs in the street to the platforms by itself, clear of cellars, streets and other lines: 243 of the 302 stations that the other lines have below ground come out without a hand.
         The plans of line 6 went from the game's script into the same file. Each line's plans are added when it is built (`python stations.py 2`), because they must see those that are there already, and because some want a look first.
         Left for the lines they belong to:
-        - Without any way in that fits, so by hand or through the hall of another line: Champs-Élysées–Clemenceau (1), Réaumur-Sébastopol (3), Denfert-Rochereau (4), Bréguet-Sabin (5), Jussieu and Pont Marie (7), Jaurès (7bis), Madeleine (8), La Motte-Picquet and Michel-Ange–Molitor (10), Trinité (12).
-        - Without stairs, because another line of the same name took them all: Nation (1), Montparnasse (12, 13), Pasteur and Sèvres-Babylone (12), Opéra (3), Louis Blanc (7), Invalides (8), Place des Fêtes (11), Gare de l'Est (5), both Michel-Ange (9). They want a connection to that line's hall.
-        - Without stairs in `metro_entrances.txt` within 190 m: Anatole France, Louise Michel, Pont de Levallois, Gallieni (3), Pelleport, Saint-Fargeau (3bis), Église de Pantin, Hoche, Stalingrad, Quai de la Rapée (5), Quatre Chemins, Riquet, Stalingrad, Château-Landon, Pierre Curie (7), Buttes-Chaumont (7bis), Charenton-Écoles,
+        - Without any way in that fits, so by hand or through the hall of another line: Champs-Élysées–Clemenceau (1), Réaumur-Sébastopol (3), Denfert-Rochereau (4), Jussieu and Pont Marie (7), Jaurès (7bis), Madeleine (8), La Motte-Picquet and Michel-Ange–Molitor (10), Trinité (12).
+        - Without stairs, because another line of the same name took them all: Nation (1), Montparnasse (12, 13), Pasteur and Sèvres-Babylone (12), Opéra (3), Louis Blanc (7), Invalides (8), Place des Fêtes (11), Gare de l'Est (4, 7), both Michel-Ange (9). They want a connection to that line's hall.
+        - Without stairs in `metro_entrances.txt` within 190 m: Anatole France, Louise Michel, Pont de Levallois, Gallieni (3), Pelleport, Saint-Fargeau (3bis), Quatre Chemins, Riquet, Stalingrad, Château-Landon, Pierre Curie (7), Buttes-Chaumont (7bis), Charenton-Écoles,
           École Vétérinaire, Liberté (8), Franklin D. Roosevelt (9), Ségur, Vaneau (10), Mairie des Lilas (11), Corentin Celton, Mairie d'Issy, Lamarck-Caulaincourt, Saint-Georges, Volontaires (12), Mairie de Clichy, both Malakoffs (13), Château de Vincennes, Saint-Mandé, Les Sablons, Pont de Neuilly (1). Cluny (10) was shut in 1984: trains only passed through.
           Each needs a line in `ADDED` (`rails.py`), as Picpus has.
      3. **Line 2: done on 2026-12-31**, with the MF 67 as its train (seven lines ran it): 25 stations, four of them on the viaduct from Barbès to Jaurès, the two truss bridges over the railways, and the first connections one can walk through, to line 6 at the Étoile and at the Nation.
         Simpler than it was: Nation has two platforms at the sides instead of an island, Porte Dauphine one station instead of two halves on its loop, and at Barbès and La Chapelle the stairs lie where our boulevard has room. The old station Victor Hugo, which one saw from the train, is not there.
         Its viaduct and that of line 6 have their bowed girders now. Left for later: the frames of the windows at La Chapelle were violet, it seems, from some year between 1974 and 1984 on. The knocks of the rail joints are missing.
         The next bake of its sheets gets the viaduct at the right height (`metro.py` has the heights of today): then `RailLine.again` is empty and `RailDeck` only draws the walls of the cuttings and the bowed girders.
-     4. Line 5, over the Viaduc d'Austerlitz and through the station's hall. Then the other lines of the MF 67: 3, 3bis, 7bis, 9 and 12.
+     4. **Line 5: done on 2026-12-31**: 20 stations, the gallery through the hall of the Gare d'Austerlitz, the viaduct over the Seine, Quai de la Rapée in its cutting, and the corridor to line 6 at the Place d'Italie.
+        Simpler than it was: Place d'Italie has two platforms at the sides instead of an island, Porte de Pantin two tracks instead of three, and at the Gare de l'Est line 7 will have platforms of its own, though both shared one.
+        `metro.py` had put 200 m of a second viaduct above the line's own in the Salpêtrière. The game takes it away (`RailLine.over`). A bake of those sheets with the `metro.py` of today leaves it out.
+        Saint-Marcel has one of its two entrances: the stairs on the side of the Salpêtrière would end inside our vault, which lies higher than the real one because the line comes up right behind it (`RailPlots.LIDS`).
+        Left for later: corridors to line 2 at Stalingrad and Jaurès, whose halls there lie below the viaduct and not in a plan of `stations.py`.
+        Then the other lines of the MF 67: 3, 3bis, 7bis, 9 and 12.
      5. The MF 77 and its lines: 7, 8 and 13.
      6. The MP 59 with lines 1 and 4, and its older sister MP 55 with line 11.
      7. Line 10 with its articulated trains (MA 51).

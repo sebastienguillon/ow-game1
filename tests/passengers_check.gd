@@ -84,7 +84,9 @@ static func run(t: SceneTree) -> void:
 	_rush_hour(t, w)
 	_full_car(t, w)
 	_ends(t, w)
-	_ways(t, w)
+	for line in trains.lines:
+		w.line = line
+		_ways(t, w)
 	# Far away nothing of it is left.
 	ride.finish_now()
 	player.global_position = Vector3(0.0, 40.0, -3000.0)
@@ -423,7 +425,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 					if x.state != Passengers.AWAY:
 						people._drop(x)
 	w.peds.clear()
-	t.check(joined >= 12 and wrong.is_empty(), "from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
+	t.check(joined >= 12 and wrong.is_empty(), "line " + line.name + ": from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
 	t.check(sways < 0.12, "nobody walks above the steps or sinks into them (at most %.2f m off)" % sways)
 
 

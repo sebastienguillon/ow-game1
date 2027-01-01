@@ -14,6 +14,7 @@ var name := ""
 var points: PackedVector3Array            ## The middle between the two tracks, at the height of the rails.
 var along: PackedFloat32Array             ## How far along each point lies (m).
 var open_air: PackedVector2Array          ## From where to where one can see the trains, with the pieces of tunnel that one sees into.
+var in_sight: PackedVector2Array          ## The same for a train in each of them: between two that lie closer together than it is long, it is seen in both at once (before the Quai de la Rapée).
 var mouths: Array[Vector4]                ## Where the tunnels begin: how far along, 1 if the tunnel lies towards the end of the line or else -1, how far one sees in, height of the street.
 var boards: PackedFloat32Array            ## Where metro.py has put a black board before each of them.
 var dug: PackedVector3Array               ## What is dug out of the ground: from, to, half its width.
@@ -39,7 +40,9 @@ var on_tyres := true                      ## Or on steel wheels, and then there 
 var bars: Array[PackedFloat32Array]       ## The steel that lies along it: RailBed.bars_of.
 var again: PackedVector3Array             ## Where the baked viaduct is wrong and RailDeck draws it anew: from, to, 1 for the ramp between two walls.
 var posts: PackedVector3Array             ## The columns below it: how far along, and how high the street lies on the right and on the left.
-var columns: PackedFloat32Array           ## How far along each pair of columns of the whole viaduct stands.
+var columns: PackedFloat32Array           ## How far along each pair of columns of the whole viaduct stands, or a pier in the place of one,
+var stones: PackedFloat32Array            ## and which of these are piers of stone.
+var over: PackedVector2Array              ## From where to where the baked map has another viaduct high above the line: it goes.
 
 var _piers: PackedFloat32Array            ## See piers_of.
 var _beside: PackedFloat32Array           ## See street_beside.
@@ -138,6 +141,8 @@ func _init(title: String, d: Dictionary) -> void:
 	again = d["again"]
 	posts = d["posts"]
 	columns = d["columns"]
+	stones = d["stones"]
+	over = d["over"]
 	_piers = d["piers"]
 	_where = [d["there"], d["back"]]
 	_speed = [d["there_speed"], d["back_speed"]]
@@ -158,6 +163,15 @@ func _init(title: String, d: Dictionary) -> void:
 		while at + 2 < n and along[at + 1] <= c * CELL:
 			at += 1
 		_first.append(at)
+	for i in open_air.size():
+		var all := open_air[i]
+		for k in range(i - 1, -1, -1):
+			if all.x - open_air[k].y < train_long + 20.0:
+				all.x = open_air[k].x
+		for k in range(i + 1, open_air.size()):
+			if open_air[k].x - all.y < train_long + 20.0:
+				all.y = open_air[k].y
+		in_sight.append(all)
 	for piece in open_air:
 		var some := ceili((piece.y - piece.x) / 120.0)
 		for k in some + 1:

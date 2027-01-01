@@ -314,7 +314,8 @@ func _is_inside(layout: UnderStation.Layout, p: Vector3) -> bool:
 		dark = 1.0
 		for d in layout.doors:
 			var off := p - d.foot()
-			var on_stairs := off.dot(d.down) < 0.0 and off.length() < 4.0 and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
+			# Their upper half counts by its height, because a corridor of the station may pass below it.
+			var on_stairs := off.dot(d.down) < 0.0 and (off.length() < 4.0 or off.y > 0.5 and off.length() < 12.0) and absf(off.x * d.down.z - off.z * d.down.x) < d.half + 0.5
 			dark = minf(dark, 0.0 if on_stairs else off.length() / DAWN)
 	else:
 		return false

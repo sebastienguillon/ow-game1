@@ -2,10 +2,12 @@ class_name RailRoom
 ## Keeps footpaths, parked cars and street furniture out of the stations, whose places were free on the baked map. `boxes` says where that is.
 
 const BENCH := 0.45                       ## Half as deep as what stands on the sidewalk.
+const TERRACE := 9.0                      ## No longer is that of a cafe.
 const CELL := 40.0
 const WALK := 8.2                         ## So far from the middle of the trench people pass the station Bel-Air.
 const ON_WAY := 4.2                       ## A parked car keeps so far from the points of a way, which lie up to 6 m apart.
 const OPEN_END := 6.0                     ## Where the tracks come up out of a cutting nobody crosses them for so long either (m).
+const PARAPET := 0.4                      ## The one above the mouth of a tunnel takes so much room (m).
 const CORNER := 4.0                       ## So far over the end of a cutting a path of the street may reach, and is pushed back (m).
 const BEHIND := 2.5                       ## to so far behind its end: a telephone booth stands closer to one.
 const BEFORE := 2.6                       ## Nothing stands so close before the first step of the stairs to a station (m).
@@ -42,7 +44,7 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 		for i in line.stations.size():
 			if RailStation.has(line, i):
 				var p := RailStation.pen(line, i, Vector3.ZERO)
-				var closed: bool = RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS] or line.stations[i] in RailStation.IN_THE_WAY
+				var closed: bool = RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS, RailStation.QUAY, RailStation.GALLERY] or line.stations[i] in RailStation.IN_THE_WAY
 				for f in RailStation.footprints(line, i):
 					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, closed))
 		for one in line.stairs:
@@ -62,10 +64,18 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 		for row in line.dug:
 			if Array(RailTrench.stations(line)).any(func(i: int) -> bool: return line.station_at[i] > row.x and line.station_at[i] < row.y):
 				continue                  # it has its own, above
-			var from := row.x - (OPEN_END if _is_open_end(line, row.x, -1.0) else 0.0)
-			var to := row.y + (OPEN_END if _is_open_end(line, row.y, 1.0) else 0.0)
+			var from := row.x - (OPEN_END if _is_open_end(line, row.x, -1.0) else PARAPET)
+			var to := row.y + (OPEN_END if _is_open_end(line, row.y, 1.0) else PARAPET)
+			var last := Vector2.ZERO
 			for piece in line.pieces(from, to, 24.0):
-				out.append(Box.new(line.at(piece.x, 0.0), line.at(piece.y, 0.0), row.z + 0.3, true))
+				var a := line.at(piece.x, 0.0)
+				var b := line.at(piece.y, 0.0)
+				var way := Vector2(b.x - a.x, b.z - a.z).normalized()
+				if last != Vector2.ZERO:
+					# In a bend there was a wedge between two of them: a path ended in it, beside the tracks.
+					a -= Vector3(way.x, 0.0, way.y) * (0.1 + (row.z + 0.3) * absf(tan(last.angle_to(way))))
+				last = way
+				out.append(Box.new(a, b, row.z + 0.3, true))
 		var passy := PassyStation.extent(line)
 		if passy != Vector2.ZERO:
 			out.append(Box.new(line.at(passy.x - 1.0, 0.0), line.at(line.station_at[line.stations.find("Passy")] + PassyStation.BASE + 1.0, 0.0), PassyStation.KEEP_OFF, true))
@@ -150,6 +160,51 @@ static func without_house(d: Dictionary, origin: Vector3, those: Array) -> void:
 			cafe[0] = number[int(cafes[i])]
 			open.append_array(cafe)
 	d["cafes"] = open
+
+
+## The cafes whose terrace lies in one of these, out of a chunk: without it they are shops like any other. Its tables go with the other things on the sidewalk.
+static func without_terraces(d: Dictionary, origin: Vector3, those: Array) -> void:
+	var cafes: PackedFloat32Array = d["cafes"]
+	if cafes.is_empty():
+		return
+	var f := ParisFacades.new()
+	var open := PackedFloat32Array()
+	for i in range(0, cafes.size(), ParisDetail.CAFE):
+		f.read(d["walls"], int(cafes[i]), d["homes"])
+		var p := f.a + f.along * (cafes[i + 1] + cafes[i + 2] * 0.5) * f.bay + f.out * cafes[i + 5] * 0.6 + origin
+		if not those.any(func(box: Box) -> bool: return box.has(p.x, p.z)):
+			open.append_array(cafes.slice(i, i + ParisDetail.CAFE))
+	d["cafes"] = open
+
+
+## Rows that begin with a place, without those that lie in one of the boxes: people on the terraces of cafes sat in the air above the tracks. A cafe's guests follow each other in their list. Where at least half of those
+## within `along` metres go, the others go too: its terrace is not there any more, and they would sit on nothing. After RailBed.lay, on any thread.
+static func outside(rows: PackedFloat32Array, width: int, along := 0.0) -> PackedFloat32Array:
+	var gone := {}
+	for i in range(0, rows.size(), width):
+		if RailBed.is_clear(Vector3(rows[i], 0.0, rows[i + 2]), BENCH):
+			continue
+		gone[i] = true
+		var others := []
+		var with_it := 1
+		for step: int in [-width, width]:
+			var k := i + step
+			while k >= 0 and k < rows.size() and Vector2(rows[k] - rows[i], rows[k + 2] - rows[i + 2]).length() < along:
+				others.append(k)
+				with_it += int(not RailBed.is_clear(Vector3(rows[k], 0.0, rows[k + 2]), BENCH))
+				k += step
+		if with_it * 2 > others.size():
+			for k: int in others:
+				gone[k] = true
+	var those := gone.keys()
+	those.sort()
+	var out := PackedFloat32Array()
+	var from := 0
+	for i: int in those:
+		out.append_array(rows.slice(from, i))
+		from = i + width
+	out.append_array(rows.slice(from))
+	return out
 
 
 ## The station in the trench is a little wider than the house that the footpaths go around: they keep to the middle of the sidewalk now.

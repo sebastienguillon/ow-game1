@@ -1,5 +1,5 @@
 // What hangs, stands and shines in the stations of the métro above the streets (RailStation.add_detail): seen from close by only.
-// UV2.x is the part, COLOR.rgb its colour, COLOR.a how much of the station's lamps it gets, UV in metres (or the place in the picture of the signs).
+// UV2.x is the part, UV2.y 1 in a closed room, where the lamps are on all day, COLOR.rgb its colour, COLOR.a how much of the station's lamps it gets, UV in metres (or the place in the picture of the signs).
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -20,6 +20,7 @@ void fragment() {
 	int part = int(UV2.x + 0.5);
 	vec3 c = COLOR.rgb;
 	vec3 glow = vec3(0.0);
+	float lamps = max(night, UV2.y);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.35;
 	if (part == GLASS) {
@@ -40,11 +41,11 @@ void fragment() {
 		SPECULAR = 0.5;
 	} else if (part == PAPER) {
 		vec3 ink = texture(signs, UV).rgb;
-		c = 0.004 + ink * mix(0.30 + 0.40 * ink, vec3(0.68), night);
+		c = 0.004 + ink * mix(0.30 + 0.40 * ink, vec3(0.68), lamps);
 		ROUGHNESS = 0.6;
 		SPECULAR = 0.2;
 	} else if (part == LAMP) {
-		glow = LAMPLIGHT * mix(1.2, 3.4, night);
+		glow = LAMPLIGHT * mix(1.2, 3.4, lamps);
 	} else if (part == LATTICE) {
 		// Two rows of flat bars that cross. What is between them is not there.
 		vec2 q = vec2(UV.x / 0.62, UV.y);
@@ -58,7 +59,7 @@ void fragment() {
 		}
 	}
 	if (part != GLASS && part != LAMP) {
-		glow = c * LAMPLIGHT * COLOR.a * mix(0.10, 0.75, night);
+		glow = c * LAMPLIGHT * COLOR.a * mix(0.10, 0.75, lamps);
 	}
 	ALBEDO = c;
 	EMISSION = glow;

@@ -71,7 +71,7 @@ WAYS = (
     ("13", "Asnières", ("Châtillon-Montrouge", "Gabriel Péri")),
 )
 LINES = tuple(dict.fromkeys(way[0] for way in WAYS))
-PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:2]}
+PINNED = {"2": metro.LINES[:1], "5": metro.LINES[1:3]}
 # Who passes above although it is younger: (the upper line, the lower one, a station near the place).
 # Most of them were found with --search: they keep stations shallow. At the Étoile one of two lines must lie deep, because both pass below line 6.
 OVER = (("7", "4", "Châtelet"), ("11", "4", "Châtelet"), ("11", "2", "Belleville"), ("7", "4", "Gare de l'Est"), ("8", "5", "Bastille"), ("8", "1", "Reuilly-Diderot"), ("9", "2", "Nation"),

@@ -26,7 +26,7 @@ const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
 const ALL_CARS := (1 << CARS) - 1
 const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
-const NUMBERS := {"2": 201, "6": 601}     ## On the front of the train in the first slot of each line.
+const NUMBERS := {"2": 201, "5": 501, "6": 601}     ## On the front of the train in the first slot of each line.
 const ASLEEP := 40                        ## Every so many ticks a line is asked whether somebody is near it.
 const KINDS := {                          ## A kind of train: the radius of its wheels, and how far their axles are from the middle of a car (m).
 	"mp73": Vector3(0.50, 4.25, 5.75),
@@ -352,12 +352,12 @@ func room_of(train: Train) -> Vector2:
 	if train == ridden:
 		return Vector2(-INF, INF)
 	var there := tunnel != null and tunnel.line == line and tunnel.below.y > tunnel.below.x
-	var out := tunnel.below if train.piece == BELOW else line.open_air[train.piece]
+	var out := tunnel.below if train.piece == BELOW else line.in_sight[train.piece]
 	if there:
 		for again in 2:
 			if tunnel.below.x < out.y + 1.0 and tunnel.below.y > out.x - 1.0:
 				out = Vector2(minf(out.x, tunnel.below.x), maxf(out.y, tunnel.below.y))
-			for piece in line.open_air:
+			for piece in line.in_sight:
 				if piece.x < out.y + 1.0 and piece.y > out.x - 1.0:
 					out = Vector2(minf(out.x, piece.x), maxf(out.y, piece.y))
 	return out

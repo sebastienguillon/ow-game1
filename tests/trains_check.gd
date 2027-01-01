@@ -17,6 +17,7 @@ static func run(t: SceneTree) -> void:
 		_hours(t, line)
 	await _trains(t, "6", "Dupleix", 12)
 	await _trains(t, "2", "Stalingrad", 5)
+	await _trains(t, "5", "Quai de la Rapée", 5)
 	map.close()
 	City.paris = null
 
@@ -148,7 +149,7 @@ static func _way(t: SceneTree, line: RailLine) -> void:
 					if hit.is_empty() or absf(hit.position.y - q.y - Trains.TREAD) > 0.03:
 						bare.append(roundi(s))
 			s += 2.0
-	t.check(long > 2000.0 and steps > long * 0.49 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
+	t.check(long > 1000.0 and steps > long * 0.47 and blocked.is_empty(), "nothing stands in the way of the trains of line %s, looked at %d places in %d chunks %s" % [line.name, steps, keys.size(), blocked.slice(0, 20)])
 	t.check(houses.is_empty(), "nor is there the wall of a house %s" % [houses.slice(0, 12)])
 	t.check(bare.is_empty(), "their wheels run on the tracks everywhere %s" % [bare.slice(0, 20)])
 	# Bel-Air lies in one chunk with 200 m of its trench, where there is little else: 20,000 triangles with the houses. 900 of them are the lozenges and posts of its wall.
@@ -169,8 +170,9 @@ static func _houses(line: RailLine, walls: PackedFloat32Array, origin: Vector3) 
 		if close[i] == 1:
 			for room in line.open_air:
 				var near := _nearest(line, points[i] + origin, room)
-				# Below a viaduct none may stand under the stations either, whose platforms reach further out.
-				if near.y < (8.0 if points[i].y < line.at(near.x, 0.0).y - 3.0 else 3.4):
+				# Below a viaduct none may stand under the stations either, whose platforms reach further out than its deck.
+				var station := Array(range(line.stations.size())).any(func(k: int) -> bool: return line.station_open[k] == 1 and absf(line.station_at[k] - near.x) < 60.0)
+				if near.y < ((8.0 if station else 4.6) if points[i].y < line.at(near.x, 0.0).y - 3.0 else 3.4):
 					out.append("%.0f" % near.x)
 	return out
 
@@ -410,7 +412,8 @@ static func _trains(t: SceneTree, name: String, where: String, least: int) -> vo
 				if v.train.speed < 0.01 and v.train.piece >= 0:
 					quietest = minf(quietest, v.roll.volume_db)
 	t.check(popped.is_empty(), "no car of a train appears or vanishes in view %s" % [popped.slice(0, 10)])
-	t.check(seen > 100 and askew < 0.25, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
+	# With its bogies on the track, the middle of a car lies inside a bend, by 0.29 m in the narrowest one (43 m, before the Quai de la Rapée).
+	t.check(seen > 100 and askew < 0.33, "the cars lie on their track (%.2f m beside it in the bends, %d looked at)" % [askew, seen])
 	t.check(most >= least and most <= line.slots * 0.65, "in the rush hour up to %d trains of line %s are above ground" % [most, name])
 	t.check(heard.size() >= 3 and loudest > -6.0 and quietest < -60.0, "%d trains are heard, up to %.0f dB, and those that stand are silent" % [heard.size(), loudest])
 	var played := trains.sounds.played

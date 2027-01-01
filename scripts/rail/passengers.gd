@@ -527,6 +527,8 @@ func count() -> Vector3i:
 
 ## The player has come here at once: nobody was here a moment ago, and everybody is where they would be.
 func settle() -> void:
+	if not player.is_inside_tree() and trains.ridden == null:
+		return      # in a car: nothing goes on here until the player gets out
 	_tick += 1
 	_look_at_car()
 	look_around()
@@ -616,7 +618,7 @@ func _open(line: RailLine, station: int, direction: int) -> Platform:
 			side.doors.append(Transform3D(facing, f * Vector3(out * TrainRide.OUT, TrainRide.PLATFORM, d)))
 	if side.below or RailStation.has(line, station):
 		var p := UnderStation.pen(line, station, Vector3.ZERO) if side.below else RailStation.pen(line, station, Vector3.ZERO)
-		for q in UnderStation.seats(line, station) if side.below else RailStation.seats():
+		for q in UnderStation.seats(line, station) if side.below else RailStation.seats(line, station):
 			if signf(q.y) == z:
 				var at := p.at(q.x, RailStation.LEVEL, q.y)
 				var look := p.at(q.x, RailStation.LEVEL, 0.0) - at
@@ -802,11 +804,14 @@ func _spot(side: Platform) -> Vector3:
 	var best := Vector3.ZERO
 	var low := 2.5 if side.below or side.line.dug_at(side.line.station_at[side.station]) > 0.0 else 1.9
 	var foot := side.ups[0].points[-1]
+	var narrow := RailStation.narrow(side.line, side.station, signf(side.line.track(side.direction))) if not side.below else INF
 	for again in 8:
 		var a := side.doors[_rng.randi() % side.doors.size()]
 		var b := side.doors[_rng.randi() % side.doors.size()]
 		var door := a if a.origin.distance_squared_to(foot) < b.origin.distance_squared_to(foot) else b
 		best = door * Vector3((0.9 + _rng.randf() * 0.95) * (1.0 if _rng.randf() < 0.5 else -1.0), 0.0, low - 0.9 + _rng.randf() * 1.9)
+		if narrow < INF and _is_far_out(side, best, narrow):
+			best = door * Vector3(0.9 + _rng.randf() * 0.95, 0.0, 0.7 + _rng.randf() * 0.7)
 		var near := best.distance_to(player.global_position)
 		for s in _all:
 			if s.side == side and (s.state == WAITS or s.state == GOES):
@@ -814,6 +819,12 @@ func _spot(side: Platform) -> Vector3:
 		if near > 0.75:
 			break
 	return best
+
+
+## Whether a place lies where a platform is only half as wide.
+static func _is_far_out(side: Platform, p: Vector3, narrow: float) -> bool:
+	var at_ := side.line.station_at[side.station]
+	return (side.line.beside(p, at_).x - at_) * RailStation.PLAN[side.line.stations[side.station]][1] > narrow - 1.0
 
 
 ## Adds the way along the platform to `to`, from where the path ends so far. Many stations lie in a bend, the tightest of 126 m: straight from one end to the other one would walk across the tracks.
