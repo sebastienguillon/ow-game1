@@ -186,7 +186,7 @@ static func crossings(line: RailLine) -> PackedStringArray:
 				var whose := "" if m == l else " of line " + m.line.name
 				if what != "":
 					break
-				if absf(on.x - at) < UnderStation.LONG + tight:
+				if absf(on.x - at) < m.line.half + tight:
 					if absf(on.y) < UnderStation.INSIDE + tight and y > -0.4 and y < UnderStation.vault_at(on.y, UnderStation.crown_of(m.line, m.station)) + 0.2 and not (one[3] and m == l):
 						what = "the vault" + whose
 				elif absf(on.y) < RailCut.HALF + tight and y > -0.4 and y < RailTunnel._arch(on.y) + 0.08 and absf(on.x - at) < 170.0:
@@ -251,7 +251,7 @@ static func clashes(line: RailLine) -> PackedStringArray:
 	for l: UnderStation.Layout in UnderStation.all(line):
 		var pen := UnderStation.pen(line, l.station, Vector3.ZERO)
 		var box := l.box
-		for x: float in [-UnderStation.LONG, 0.0, UnderStation.LONG]:
+		for x: float in [-line.half, 0.0, line.half]:
 			box = box.expand(pen.at(x, 0.0, 0.0)).expand(pen.at(x, 6.0, 8.0)).expand(pen.at(x, 6.0, -8.0))
 		var bodies: Array[RID] = []
 		var shapes: Array[Shape3D] = []
@@ -390,7 +390,7 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 			# Lids on what is open on purpose: both tunnels, and the stairs to the street.
 			var its := UnderStation.pen(m.line, m.station, -l.middle)
 			for end: float in [-1.0, 1.0]:
-				var x := end * (UnderStation.LONG + 0.02)
+				var x := end * (m.line.half + 0.02)
 				_lid(faces, its.at(x, RailBed.TOP - 0.1, -4.0), its.at(x, RailBed.TOP - 0.1, 4.0), its.at(x, 5.4, 4.0), its.at(x, 5.4, -4.0))
 			for d in m.doors:
 				var foot := d.foot() - l.middle - d.down * 0.02
@@ -465,7 +465,7 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 		PhysicsServer3D.free_rid(body)
 	PhysicsServer3D.free_rid(space)
 	t.check(open.is_empty(), "no wall below ground has a gap (%d rays) %s" % [rays, open.slice(0, 12)])
-	t.check(most.x < 14000 and slowest < 400000, "a station has %d triangles at most, %d for the physics, and takes a worker %.0f ms" % [most.x, most.y, slowest * 0.001])
+	t.check(most.x < 17000 and slowest < 400000, "a station has %d triangles at most, %d for the physics, and takes a worker %.0f ms" % [most.x, most.y, slowest * 0.001])
 
 
 ## The ways through the corridors of this line to the platforms of others: [what it is called, the way from platform to platform, the station it leads to].
@@ -576,7 +576,7 @@ static func _climb(t: SceneTree, line: RailLine) -> void:
 	var all: Array[Walker] = []
 	for l: UnderStation.Layout in UnderStation.all(line):
 		for side: float in [-1.0, 1.0]:
-			for x: float in [-34.0, 9.0]:
+			for x: float in [4.0 - line.half, 9.0]:
 				var w := Walker.new()
 				w.title = "%s %+d %.0f" % [l.title, side, x]
 				var s := line.station_at[l.station] + x
@@ -676,9 +676,11 @@ static func _wander(t: SceneTree, line: RailLine) -> void:
 				# A corridor may lead on to the station of another line, and from there to a third one: at Opéra somebody got from line 8 to line 7 by the hall of line 3.
 				var inside: bool = near[l].any(func(o: UnderStation.Layout) -> bool: return o.holds(p, 0.15) or RailTunnel._is_in(o.line, o.line.beside(p, o.line.station_at[o.station]), p))
 				if not inside:
-					# Up the stairs into the street, or into the tunnel, where nothing is built in this test.
+					# Up the stairs into the street, or into the tunnel, where nothing is built in this test: also that of the line they have walked over to (from line 9 to line 3 at Havre-Caumartin).
 					var on := line.beside(p, line.station_at[l.station])
-					var gone := absf(on.x - line.station_at[l.station]) > UnderStation.LONG - 0.5 and absf(on.y) < RailCut.HALF + 0.3 and p.y < l.middle.y + 3.0
+					var gone: bool = near[l].any(func(o: UnderStation.Layout) -> bool:
+						var there := o.line.beside(p, o.line.station_at[o.station])
+						return absf(there.x - o.line.station_at[o.station]) > o.line.half - 0.5 and absf(there.y) < RailCut.HALF + 0.3 and p.y < o.middle.y + 3.0)
 					for d: RailLine.Door in near[l].reduce(func(those: Array, o: UnderStation.Layout) -> Array: return those + o.doors, []):
 						gone = gone or absf((p - d.top).dot(d.down)) < d.end + 1.0 and absf((p - d.top).dot(Vector3(d.down.z, 0.0, -d.down.x))) < d.half + 0.3 and p.y > d.floor - 0.5
 					w.given_up = true
@@ -786,7 +788,7 @@ static func _knows(t: SceneTree, line: RailLine, trains: Trains) -> void:
 			var side := sides[k % sides.size()]
 			var path := UnderStation.way_up(line, l.station, side, k)
 			var p := UnderStation.pen(line, l.station, Vector3.ZERO)
-			for x: float in [28.0, 18.0, 8.0, -2.0, -12.0, -20.0]:
+			for x: float in [line.half - 10.0, 18.0, 8.0, -2.0, -12.0, -20.0]:
 				path.append(p.at(x, UnderStation.LEVEL, side * 5.2))
 			walks.append(["%s %d" % [l.title, k], path, l])
 	walks.append_array(_changes(line))
@@ -875,7 +877,7 @@ static func _from_train(t: SceneTree, line: RailLine, trains: Trains) -> void:
 			slow[1] = maxi(slow[1], Time.get_ticks_usec() - began)
 			settle.call()
 			s += 0.4
-			if s > middle - UnderStation.LONG - 20.0 and not there.call(l.station):
+			if s > middle - line.half - 20.0 and not there.call(l.station):
 				bare.append("%s: not there from %.0f m away" % [l.title, middle - s])
 				break
 		await t.physics_frame
