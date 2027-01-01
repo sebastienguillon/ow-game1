@@ -172,7 +172,7 @@ static func _has_station(key: Vector2i) -> bool:
 	for line in City.paris.rails:
 		for i in line.stations.size():
 			if line.station_open[i] == 2:
-				for s: float in [-RailStation.LONG, 0.0, RailStation.LONG]:
+				for s: float in [-line.half, 0.0, line.half]:
 					if City.chunk_of(line.at(line.station_at[i] + s, 0.0)) == key:
 						return true
 	return false
