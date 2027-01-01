@@ -1,16 +1,23 @@
-"""Streets that lead through the end of a bridge: the Quai de la Gare becomes the Quai d'Ivry below the Pont National, between two walls of limestone and under a flat ceiling.
+"""Streets that lead through the end of a bridge (`Passage`) or below another street (`Underpass`): the Quai de la Gare becomes the Quai d'Ivry below the Pont National, between two walls of limestone and under a flat ceiling.
 
 The deck is the ground there (City.ground_height), and the street lies some 7 m below it, open at both ends. G.UNDER is for the quays between an abutment and the river, with
 an arch of the bridge above them; here the bridge has nothing but ground, and the passage is cut into it.
 
 - `G.UNDERPASSES` says where the walls are and the curbs, and how high the ceiling. Its streets are in G.under(), so that nobody takes the heights of their lanes from the deck.
 - roads.py measures the width of a street in there between these curbs (`tarmac`), and paints its lines apart from those of the bridge (`low_lines`).
+- `outer_bridges.THROUGH` names the streets that go on below a boulevard around La Défense and at Joinville, one or several to a passage. All the rest follows from their lines and the walls of the boulevard:
+  the shape, the sidewalks, the height of the floor (even between the streets outside, whatever number of them) and that of the ceiling (THICK below the street above).
 - At the export `cut` opens the walls at both ends, and `build` draws the rest. The ground there gets the height of the street just outside (`Floor`), and so does the picture that the light works with (`light`).
 """
+import collections
 import functools
 
 import numpy as np
 import shapely
+import shapely.ops
+from scipy import ndimage, sparse
+from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Polygon
 
 import ground as G
@@ -22,7 +29,14 @@ DIM, REACH = .62, 6.0           # how much daylight is left deep inside, and wit
 BESIDE = 2.0                    # m around a passage where the light knows the street in it instead of the ground above
 PIER, PROUD = 1.7, .3           # the stones on both sides of an opening: how wide, and how far they stand out
 PLINTH, LEDGE = (.9, .05), (.45, .12)           # the foot of the walls, and the ledge that carries the ceiling: height and depth
+BEAM = (.5, .1)                 # over the opening of an Underpass: how high, and how far it stands out
+THICK, HIGHEST, WALKS, CELL = .7, 6.0, 1.6, 2.0                # below a street: how thick it is, how high the ceiling may be, the width of the sidewalks beside the other one, and the size of the pieces
+FIRM, BEFORE, FADE = 3.2, 7.0, 4.0               # m from the walls where the scan is right, and how far outside an opening the street is evened out, with its way back to the scan
 SOFFIT = .35                    # the bridge's own cornice begins that far below its top (crossings.py)
+
+
+def only_lines(g):
+    return shapely.union_all([q for q in shapely.get_parts(shapely.line_merge(shapely.union_all([q for q in shapely.get_parts(shapely.get_parts(g)) if q.geom_type == "LineString"]))) if q.length > .02])
 
 
 class Passage:
@@ -72,9 +86,208 @@ class Passage:
         return self.end(0, v) + (self.end(1, v) - self.end(0, v)) * rows, v
 
 
+    def height(self, levels, xy):
+        return Floor(self, levels).at(*self.place(xy))
+
+    def triangles(self, levels, bake):
+        return [(bake.quads(q), kind) for q, kind in strips(self, Floor(self, levels))]
+
+
+def paved(row, more):
+    """What the streets of a row of outer_bridges.THROUGH need, and so much more on both sides."""
+    return shapely.union_all([line.buffer(wide / 2 + .3 + more, cap_style="flat") for _, wide, line in row])
+
+
+@functools.cache
+def ways_through():
+    """The streets of every Underpass with their sidewalks: no railing of a garden stands across them."""
+    return shapely.union_all([paved(row, WALKS) for row in G.outer_towns.THROUGH])
+
+
+def on_grid(z, corner, xy):
+    xy = np.asarray(xy, float)
+    return ndimage.map_coordinates(z, [(xy[..., 1] - corner[1]) * 2, (xy[..., 0] - corner[0]) * 2], order=1, mode="nearest")
+
+
+def even_out(area, upper, ground):
+    """The floors of all Underpasses, each row of THROUGH at once with the street outside: {row: (heights on a grid of half a metre, its corner, the street outside that lies on it: Levels.at asks for that)}. Beside the boulevard's walls the scan has heights somewhere between both streets.
+    So only what it has in the middle of the roadway and more than FIRM from the walls holds, and from there the floor spreads out as evenly as a sheet of rubber, through below and to both sides. `upper`, the heights of the streets, get it as far as BEFORE."""
+    out = {}
+    decks = G.outer_towns.CARRIED
+    for k, row in enumerate(G.outer_towns.THROUGH):
+        all_ = [v for v in every() if isinstance(v, Underpass) and v.row == k]
+        open_ = shapely.union_all([v.openings for v in all_])
+        room = paved(row, WALKS).buffer(2).buffer(-2).intersection(open_.buffer(BEFORE + FADE)).union(shapely.union_all([v.shape for v in all_])) if all_ else Polygon()
+        if room.is_empty or not shapely.box(*area).intersects(room):
+            continue
+        x0, y0 = np.floor(np.array(room.bounds[:2])) - 4
+        nx, ny = (np.ceil(np.array(room.bounds[2:]) + 4 - (x0, y0)) * 2).astype(int)
+        y, x = np.mgrid[:ny, :nx]
+        x, y = x0 + x * .5 + .25, y0 + y * .5 + .25
+        col, line = ((x - area[0]) * 2).astype(int), ((area[3] - y) * 2).astype(int)
+        known = (col >= 0) & (line >= 0) & (col < upper.shape[1]) & (line < upper.shape[0])              # a sheet may see only a part
+        col, line = col.clip(0, upper.shape[1] - 1), line.clip(0, upper.shape[0] - 1)
+        on = shapely.contains_xy(room.buffer(.5), x, y)
+        away = shapely.distance(shapely.points(x, y), decks)
+        held = on & known & (away > FIRM) & shapely.contains_xy(paved(row, -1.0), x, y)
+        scan = ndimage.median_filter(ground[line, col], 5)
+        if not held.any():
+            out[k] = np.full(on.shape, np.median(scan[known])), (x0 + .25, y0 + .25), Polygon()
+            continue
+        number = np.where(on, np.cumsum(on).reshape(on.shape) - 1, -1)
+        pairs = np.concatenate([np.stack([number[:, :-1].ravel(), number[:, 1:].ravel()]), np.stack([number[:-1].ravel(), number[1:].ravel()])], axis=1)
+        pairs = pairs[:, (pairs >= 0).all(axis=0)]
+        i, j = np.concatenate([pairs, pairs[::-1]], axis=1)
+        m, fixed, given = on.sum(), held[on], scan[on]
+        free = ~fixed[i]
+        A = sparse.csr_matrix((np.concatenate([-np.ones(free.sum()), np.where(fixed, 1.0, np.bincount(i[free], minlength=m))]), (np.concatenate([i[free], np.arange(m)]), np.concatenate([j[free], np.arange(m)]))), shape=(m, m))
+        z = np.full(on.shape, np.nan)
+        z[on] = spsolve(A, np.where(fixed, given, 0.0))
+        z = z[tuple(ndimage.distance_transform_edt(np.isnan(z), return_distances=False, return_indices=True))]
+        z = ndimage.gaussian_filter(z, 1.5)
+        out[k] = z, (x0 + .25, y0 + .25), room.intersection(open_.buffer(BEFORE)).difference(decks).buffer(.02)
+        # Outside, and over to what lies around.
+        points = shapely.points(x, y)
+        weight = known * np.clip((BEFORE + FADE - shapely.distance(points, open_)) / FADE, 0, 1) * np.clip(1 - shapely.distance(points, room) / 1.5, 0, 1) * (away > 0)
+        upper[line[known], col[known]] += (weight * (z - upper[line, col]))[known].astype(upper.dtype)
+    return out
+
+
+class Underpass:
+    """Streets below another one. Its shape is what they need, with a sidewalk on both sides, of the ground between the outer faces of the walls: whatever part of its outline lies on these is an opening."""
+
+    def __init__(self, number, deck):
+        self.row, self.deck = number, deck
+        row = G.outer_towns.THROUGH[number]
+        room = lambda more: paved(row, more)
+        shape = room(WALKS).buffer(2).buffer(-2).intersection(deck)
+        shape = max(shapely.get_parts(shape), key=lambda g: g.area) if not shape.is_empty else Polygon()
+        shape = Polygon(shape.exterior, [h for h in shape.interiors if Polygon(h).area > 6]) if not shape.is_empty else shape
+        self.shape = G.snap(shape.simplify(.02)) if not shape.is_empty else shape
+        self.streets = [name for name, _, line in row if line.intersection(self.shape).length > .5]
+        # As wide as outside (ground.roadside). What is left of the sidewalks between two roadways is none.
+        road = room(0).buffer(4).buffer(-4).intersection(self.shape)
+        walks = [g for g in shapely.get_parts(self.shape.difference(road)) if g.area > 5]
+        self.road = G.only_areas(G.snap(self.shape.difference(shapely.union_all(walks))))
+        self.openings = only_lines(self.shape.exterior.intersection(deck.exterior.buffer(.03)))
+
+    @functools.cached_property
+    def pieces(self):
+        """Triangles in the plan (n, 3, 2), which share all their corners, with their kinds."""
+        x0, y0, x1, y1 = self.shape.bounds
+        walk = self.shape.difference(self.road)
+        curb = walk.intersection(self.road.buffer(T.CURB_WIDTH, join_style="mitre", mitre_limit=2))
+        gutter = self.road.intersection(walk.buffer(T.GUTTER_WIDTH, join_style="mitre", mitre_limit=2))
+        grid = [LineString([(x, y0 - 1), (x, y1 + 1)]) for x in np.arange(np.floor(x0), x1 + CELL, CELL)] + [LineString([(x0 - 1, y), (x1 + 1, y)]) for y in np.arange(np.floor(y0), y1 + CELL, CELL)]
+        net = shapely.union_all([g.boundary for g in (self.shape, self.road, curb, gutter)] + [g.intersection(self.shape) for g in grid], grid_size=G.SNAP)
+        faces = np.array([f for f in shapely.ops.polygonize(net) if self.shape.buffer(.01).contains(f.representative_point())], dtype=object)
+        inside = shapely.point_on_surface(faces)
+        kind = np.full(len(faces), G.SIDEWALK)
+        for g, k in ((self.road, G.STREET), (curb, G.CURB), (gutter, G.GUTTER)):
+            kind[shapely.within(inside, g)] = k
+        t, of = T.triangles(faces)
+        return t, kind[of]
+
+    def floor(self, levels):
+        """(heights on a grid of half a metre, its corner), worked out by `even_out` with the street outside."""
+        if self.row not in levels.below:
+            raise RuntimeError("the sheet around %d, %d was last made before underpass %d: bake.py ground for it too, a margin of 160 m counts" % (levels.x0, levels.y1, self.row))
+        return levels.below[self.row][:2]
+
+    def height(self, levels, xy):
+        return on_grid(*self.floor(levels), xy)
+
+    def above(self, levels, xy):
+        """The street or the slab on top. Asked a little inside it: beside its walls its height is that of the parapet or of the street below."""
+        xy = np.asarray(xy, float)
+        inner = self.deck.buffer(-2.5)
+        q = shapely.get_coordinates(shapely.shortest_line(shapely.points(xy.reshape(-1, 2)), inner)).reshape(-1, 2, 2)[:, 1]
+        return levels.at(np.full(len(q), T.UPPER), *q.T).reshape(xy.shape[:-1])
+
+    def ceiling(self, levels, xy):
+        """Right below the street on top, but no higher than HIGHEST: the slab of La Défense lies 9 m above its streets."""
+        return np.minimum(self.above(levels, xy) - THICK, self.height(levels, xy) + HIGHEST)
+
+    def triangles(self, levels, bake):
+        t, kind = self.pieces
+        lift = np.where(np.isin(kind, (G.STREET, G.GUTTER)), -T.STEP / 2, T.STEP / 2)
+        t = np.dstack([t, self.height(levels, t) + lift[:, None]])
+        return [(t[kind == k], k) for k in np.unique(kind)]
+
+    def edges(self, line):
+        """The sides of the triangles that lie on a line: (n, 2, 2), the passage on their left."""
+        t, _ = self.pieces
+        e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        return e[shapely.within(shapely.linestrings(e), line.buffer(.02))]
+
+    def draw(self, levels, bake, put):
+        stone = ((.60 / 3, .575 / 3, .53 / 3, 0.0), (bake.CONCRETE, bake.SURFACE))
+        beam, dark = ((.62 / 3, .59 / 3, .54 / 3, 0.0), (bake.CONCRETE, bake.SURFACE)), ((.40 / 3, .36 / 3, .31 / 3, 0.0), (bake.CONCRETE, bake.SURFACE))
+        shade = lambda xy: shapely.distance(shapely.points(xy), self.openings)
+        half = T.STEP / 2
+        for p, kind in self.triangles(levels, bake):
+            put(p, np.tile((0, 0, 1.0), (len(p), 1)), bake.finish_of(kind), shade)
+        # A lip below the edge of the street outside: where the wall bends, the two don't meet to the centimetre.
+        e = self.edges(self.openings)
+        d = e[:, 1] - e[:, 0]
+        away = np.column_stack([d[:, 1], -d[:, 0]]) / np.hypot(*d.T)[:, None] * .15
+        lip = np.stack([e[:, 0], e[:, 1], e[:, 1] + away, e[:, 0] + away], axis=1)
+        put(bake.quads(np.dstack([lip, self.height(levels, lip) - half - .015])), np.tile((0, 0, 1.0), (2 * len(e), 1)), bake.finish_of(G.STREET), shade)
+        t = self.pieces[0]
+        put(np.dstack([t, self.ceiling(levels, t)]), np.tile((0, 0, -1.0), (len(t), 1)), dark, shade)
+
+        def upright(e, low, high, look, shade=shade, side=1, off=0.0):
+            """Walls on these sides, which face the passage (side 1) or away from it, `off` metres in front of them."""
+            if not len(e):
+                return
+            d = e[:, 1] - e[:, 0]
+            n = np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None] * side
+            a, b = e[:, 0] + n * off, e[:, 1] + n * off
+            q = np.stack([np.column_stack([a, low[:, 0]]), np.column_stack([b, low[:, 1]]), np.column_stack([b, high[:, 1]]), np.column_stack([a, high[:, 0]])], axis=1)
+            put(bake.quads(q), np.repeat(np.column_stack([n, np.zeros(len(n))]), 2, axis=0), look, shade)
+        # The curbs, seen from the roadway. Then the walls, from the floor to the ceiling.
+        inner = only_lines(self.road.boundary.difference(self.shape.boundary.buffer(.03)))
+        if not inner.is_empty:
+            e = self.edges(inner)
+            middle, d = e.mean(axis=1), e[:, 1] - e[:, 0]
+            e = e[shapely.contains_xy(self.road, *(middle + np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None] * .05).T)]
+            z = self.height(levels, e)
+            upright(e, z - half, z + half, bake.finish_of(G.CURB))
+        walls = only_lines(self.shape.boundary.difference(self.openings.buffer(.03)))
+        e = self.edges(walls)
+        upright(e, self.height(levels, e) - .2, self.ceiling(levels, e), stone)
+        # The beam over each opening: a little proud of the wall, with an underside and both ends.
+        e = self.edges(self.openings)
+        top = self.ceiling(levels, e)
+        upright(e, top - .02, top + BEAM[0], beam, None, -1, BEAM[1])
+        d = e[:, 1] - e[:, 0]
+        n = -np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None]
+        for z, up in ((top - .02, -1.0), (top + BEAM[0], 1.0)):
+            a, b = (np.column_stack([e[:, k] + n * o, z[:, k]]) for k, o in ((0, BEAM[1]), (1, BEAM[1])))
+            c, f = (np.column_stack([e[:, k] - n * .1, z[:, k]]) for k in (1, 0))
+            put(bake.quads(np.stack([a, b, c, f], axis=1)), np.tile((0, 0, up), (2 * len(e), 1)), beam, None)
+        ends = collections.Counter(tuple(np.round(q, 2)) for q in e.reshape(-1, 2))
+        for k, (at, way) in enumerate((q, s) for a, b in e for q, s in ((a, -1), (b, 1))):
+            if ends[tuple(np.round(at, 2))] == 1:
+                i = k // 2
+                out, z = at + n[i] * BEAM[1], top[i, k % 2]
+                put(bake.quads(np.array([[(*at, z - .02), (*out, z - .02), (*out, z + BEAM[0]), (*at, z + BEAM[0])]])), np.tile((*(d[i] / np.hypot(*d[i]) * way), 0), (2, 1)), beam, None)
+
+
 @functools.cache
 def every():
-    return [Passage(*p) for p in G.UNDERPASSES]
+    return [Passage(*p) for p in G.UNDERPASSES] + [v for row in range(len(G.outer_towns.THROUGH)) for deck in shapely.get_parts(G.outer_towns.CARRIED) if (v := Underpass(row, deck)).shape.area > 20 and v.streets]
+
+
+@functools.cache
+def decks():
+    """What lies over an Underpass: there neither lines nor parked cars of the street below belong on the ground."""
+    return shapely.union_all([v.shape.buffer(.1) for v in every() if isinstance(v, Underpass)])
+
+
+def over_openings():
+    """Where the walls of a boulevard stand above the openings of an Underpass: in the plan they lie across the street."""
+    return shapely.union_all([v.openings.buffer(1.0, cap_style="flat") for v in every() if isinstance(v, Underpass)])
 
 
 def of(p):
@@ -119,7 +332,7 @@ def below(levels, xy, z, lift):
     for v in every():
         here = shapely.contains_xy(v.shape.buffer(.3), *np.asarray(xy, float).T)
         if here.any():
-            z[here] = Floor(v, levels).at(*v.place(np.asarray(xy)[here])) + lift
+            z[here] = v.height(levels, np.asarray(xy)[here]) + lift
     return z
 
 
@@ -138,7 +351,7 @@ def strips(v, floor):
 
 def ground(levels, area, bake):
     """The triangles of all floors, as bake.Tarmac wants them. Paint must lie on these: by the heights of Floor it sank into them."""
-    all_ = [(bake.quads(q), kind) for v in every() if v.shape.intersects(shapely.box(*area)) for q, kind in strips(v, Floor(v, levels))]
+    all_ = [q for v in every() if v.shape.intersects(shapely.box(*area)) for q in v.triangles(levels, bake)]
     return dict(pos=np.concatenate([np.zeros((0, 3, 3)), *(q for q, _ in all_)]), kind=np.concatenate([np.zeros(0, int), *(np.full(len(q), kind) for q, kind in all_)]))
 
 
@@ -147,18 +360,33 @@ def light(base, levels, area):
     x, y = np.meshgrid(area[0] + .5 + np.arange(base.shape[1]), area[3] - .5 - np.arange(base.shape[0]))
     for v in every():
         here = shapely.contains_xy(v.shape.buffer(BESIDE, join_style="mitre"), x, y)
-        if here.any():
+        if here.any() and isinstance(v, Underpass):
+            base[here] = v.height(levels, np.column_stack([x[here], y[here]]))
+        elif here.any():
             u, w = v.place(np.column_stack([x[here], y[here]]))
             base[here] = Floor(v, levels).at(u, np.clip(w, 0, v.width))
     return base
 
 
-def cut(t, area):
+def cut(t, area, levels):
     """Opens the walls below the deck at both ends."""
     import ring
     quad, normal, kind = t["quad"], t["quad_normal"], t["quad_kind"]
     for v in every():
         if not v.shape.intersects(shapely.box(*area)):
+            continue
+        if isinstance(v, Underpass):
+            quad, normal, kind = ring.opened_up(quad, normal, kind, v.openings.buffer(.12, cap_style="flat", join_style="mitre"), lambda x, y: (np.full(len(x), -1e3), v.ceiling(levels, np.column_stack([x, y]))))
+            # The corners of the boulevard's own walls, on their inner side: their feet took the height of the street below and hung down into it.
+            over = v.shape.buffer(-.15)
+            quad, normal, kind = ring.opened_up(quad, normal, kind, over, lambda x, y: (np.full(len(x), -1e3), v.ceiling(levels, np.column_stack([x, y]))))
+            pos = t["pos"].copy()
+            within = shapely.contains_xy(over, pos[:, :, 0], pos[:, :, 1]) | shapely.contains_xy(over, pos[:, :, 0].mean(axis=1), pos[:, :, 1].mean(axis=1))[:, None]
+            at = np.flatnonzero(within.any(axis=1))
+            high = v.above(levels, pos[at, :, :2])
+            low = within[at] & (pos[at, :, 2] < high - THICK)
+            pos[at, :, 2] = np.where(low, high, pos[at, :, 2])
+            t = {**t, "pos": pos}
             continue
         for k in (0, 1):
             a, b = (v.point(v.end(k, w), w) for w in (.01, v.width - .01))
@@ -174,19 +402,25 @@ def build(r, levels, bake, out):
 
     def put(q, facing, look, inside=None):
         """Quads (n, 4, 3), turned so that one bumps into them from the side they face."""
-        q = np.asarray(q, float).reshape(-1, 4, 3)
-        p = bake.quads(q)
+        p = bake.quads(np.asarray(q, float).reshape(-1, 4, 3))
+
+        def away(xy):
+            u, w = inside.place(xy)
+            return np.minimum(u - inside.end(0, w), inside.end(1, w) - u).clip(0)
+        faces(p, np.tile(np.asarray(facing, float), (len(p), 1)), look, away if inside is not None else None)
+
+    def faces(p, facing, look, shade=None):
+        """Triangles, turned towards `facing`, one direction each. shade: how far in a place lies."""
         color, finish = look
         color = np.tile(np.asarray(color, float), (len(p), 1))
-        if inside is not None:
-            u, w = inside.place(p[..., :2].mean(axis=1))
-            away = np.minimum(u - inside.end(0, w), inside.end(1, w) - u).clip(0)
+        if shade is not None:
+            away = shade(p[..., :2].mean(axis=1))
             color[:, :3] *= (DIM + (1 - DIM) * np.exp(-away / REACH))[:, None]
         n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
         size = np.linalg.norm(n, axis=1)
         some = size > 1e-7
         p, n, color = p[some], n[some] / size[some][:, None], color[some]
-        back = n @ np.asarray(facing, float) < 0
+        back = (n * facing[some]).sum(axis=1) < 0
         n[back] *= -1
         p[~back] = p[~back][:, ::-1]                                              # clockwise from outside
         p, n = bake.to_game(p), np.column_stack([n[:, 0], n[:, 2], -n[:, 1]])
@@ -194,6 +428,9 @@ def build(r, levels, bake, out):
 
     for v in every():
         if not v.shape.intersects(shapely.box(*r["area"])):
+            continue
+        if isinstance(v, Underpass):
+            v.draw(levels, bake, faces)
             continue
         floor, rows = Floor(v, levels), v.rows()
         half = T.STEP / 2

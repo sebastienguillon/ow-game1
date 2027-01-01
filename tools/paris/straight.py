@@ -725,7 +725,7 @@ def make(out, write, log=print):
                 count += 1, *n
     across.settle(net, out)
     changed = lanes.changed()
-    full = lanes.agree(changed)
+    _, full = lanes.agree(changed)
     write("roads.bin", {**net.packed(), DONE: b"\1"})
     log("  %d lanes lie straighter, of %d streets with paint, and %d turns follow them; %d parking spaces taken away; %d streets are too crooked for it" % (len(moved), painted, sum(w >= lanes.n for w in changed), full, crooked))
     log("  %d strokes of paint moved in %d chunks, %d taken away that lay in the middle of a lane" % (count[1], count[0], count[2]))
