@@ -859,6 +859,12 @@ LAKES = [((653868.2, 6864649.4), 58.0), ((645790.0, 6862864.0), 44.5), ((645647.
     ((645585.0, 6863968.0), 36.45), north_east.DAUMESNIL, north_east.SAINT_MANDE, *south.LAKES, *woods.LAKES, *outer_towns.LAKES]
 
 
+# Low ground by the river where the light takes the quay's own height for that of the street (terrain.base_map). Elsewhere it has the street above, 3 to 7 m higher, and whatever lies so far below a street gets the brown light of
+# a tunnel in its shade (city_covered in city_light.gdshaderinc). Here: the Île aux Cygnes below the Pont de Grenelle, with the Statue of Liberty, and the piece above the bridge. All other low quays still have brown shade.
+DAYLIGHT = [Polygon([(647135, 6861360), (647130, 6861348), (647132, 6861340), (647136, 6861338), (647149, 6861339), (647158, 6861343), (647173, 6861357), (647150, 6861380), (647145, 6861376)]),
+    Polygon([(647205, 6861437), (647168, 6861400), (647192, 6861378), (647224, 6861409), (647244, 6861439), (647236, 6861438), (647212, 6861412), (647203, 6861420)])]
+
+
 def lakes():
     """[(Polygon, level)], with the holes of their islands."""
     out = []

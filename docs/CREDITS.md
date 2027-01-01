@@ -9,7 +9,7 @@ Naming the authors is a courtesy.
 | Suits, sweater, wool trousers, full skirt, bobs with and without a fringe, flat shoes | `assets/people/` | MakeHuman community: MRT (Margaret Toigo) |
 | Dress, polo shirt, glasses | `assets/people/` | MakeHuman community: AEthelraed_Unraed, Namuhekam, spamrakuen |
 | Standing, talking, sitting, jumping, falling | `assets/people/` | Universal Animation Library, by Quaternius (quaternius.com) |
-| Statues on squares, fronts and tombs | `assets/paris/` (from `tools/paris/figures.npz`) | Bodies, their shapes and their skeleton: MakeHuman (github.com/makehumancommunity/makehuman, `data/`). Horses and lions: Poly Haven, "Horse Statue 01" by Rico Cilliers and "Lion Head" by Tina. Poses, clothes, wings and the other animals are made by `tools/paris/sculptor.py` |
+| Statues on squares, fronts and tombs | `assets/paris/` (from `tools/paris/figures.npz` and `liberty.npz`) | Bodies, their shapes and their skeleton: MakeHuman (github.com/makehumancommunity/makehuman, `data/`). Horses and lions: Poly Haven, "Horse Statue 01" by Rico Cilliers and "Lion Head" by Tina. Poses, clothes, wings and the other animals are made by `tools/paris/sculptor.py`, the Statue of Liberty by `liberty_figure.py` (head, hands and feet: the same body) |
 | Brick, plaster, concrete, paving, gravel, asphalt | `assets/surfaces/` | Poly Haven (polyhaven.com): textures by Jenelle van Heerden, Sergej Majboroda, Charlotte Baglioni, Dario Barresi, Rob Tuytel and Amal Kumar |
 | Grass | `assets/surfaces/` | ambientCG (ambientcg.com): "Grass005", by Lennart Demes |
 | Sky | `assets/surfaces/sky.exr` | Poly Haven: "Kloofendal 48d Partly Cloudy (Pure Sky)", by Greg Zaal and Jarod Guest |

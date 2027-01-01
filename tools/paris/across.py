@@ -144,8 +144,8 @@ GATES = {
 }
 
 
-def cut(corners, polygon):
-    """What is left of triangles outside a convex polygon, as triangles. corners: places (x and z first and third) with everything that belongs to them."""
+def cut(corners, polygon, inner=None):
+    """What is left of triangles outside a convex polygon, as triangles. corners: places (x and z first and third) with everything that belongs to them. inner: a list that gets what lies inside."""
     ring = np.array(polygon, float)
     assert shapely.Polygon(ring).equals(shapely.convex_hull(shapely.Polygon(ring))), "a piece of ground is not convex"
     if shapely.Polygon(ring).exterior.is_ccw:
@@ -173,6 +173,9 @@ def cut(corners, polygon):
             rest = on
             if len(rest) < 3:
                 break
+        else:
+            if inner is not None:
+                inner += [(rest[0], rest[i], rest[i + 1]) for i in range(1, len(rest) - 1)]
     out = np.array(out).reshape(-1, 3, corners.shape[2])
     return out[normals(out)[1] > 1e-6]
 
