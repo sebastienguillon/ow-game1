@@ -20,6 +20,7 @@ CATALOG = ROOT / 'docs/vehicle_colors.txt'
 HANDBOOK = ROOT / 'docs/VEHICLE_PALETTES.md'
 RUNTIME = ROOT / 'scripts/vehicles/vehicle_palettes.gd'
 FLEET = {'renault4_ptt', 'renault12_police', 'sc10', 'pr180', 'trafic_sos', 'jn90', 'berliet770'}  # presets that exist in one livery only
+TWO_TONE = {'espace'}  # presets whose second colour the shader works out from the first (SECOND_WARM and SECOND_COOL in shaders/car.gdshaderinc)
 # How strongly each colour draws the cars of 1984. A car divides its hundred among the colours it was sold in, and each colour
 # among its paints, unless `share` rows of the catalogue say otherwise. A colour that came in four shades counts twice, or the only
 # lime of a car was as common as all its blues. With these numbers 100 cars of the street in the game (without the fixed liveries)
@@ -83,7 +84,7 @@ def read_catalog():
                     raise ValueError(f'Unknown preset {own[1]!r} at line {number}')
                 kinds, restriction = [own[1]], ''
             # A single body paint cannot represent a livery or a required two-tone pairing, unless the model wears the rest of it.
-            eligible = [k for k in kinds if not restriction and (k in FLEET or (finish != 'L' and not accents))]
+            eligible = [k for k in kinds if not restriction and (k in FLEET or (finish != 'L' and (not accents or k in TWO_TONE)))]
             color = dict(name=name, code=code or None, hex=rgb(value), finish=FINISHES[finish],
                          period=period, source=int(ref), in_game=eligible)
             if restriction:
