@@ -5775,7 +5775,7 @@ func _check_paris_lights(map: ParisMap) -> void:
 		var n := int(map.signals[i + 4])
 		# street_things.py puts a light 2.4 m back and less than 4 m to the side of a crossing.
 		# At (2712, 3210) this is 60 m from the centre of the junction.
-		var crossing := INF
+		var to_crossing := INF
 		var nearest := INF
 		var phase := -1
 		for a: int in arms.get(n, PackedInt32Array()):      # its own street is the one along which it looks
@@ -5783,11 +5783,11 @@ func _check_paris_lights(map: ParisMap) -> void:
 			var turned := 50.0 * (1.0 - sin(atan2(-across.z, across.x) - map.signals[i + 3]))
 			for end: Vector3 in [r.arm_a[a], r.arm_b[a]]:
 				var d := Vector2(at.x - end.x, at.z - end.z).length() + turned
-				crossing = minf(crossing, d)
+				to_crossing = minf(to_crossing, d)
 				if a in lanes_in and d < nearest:
 					nearest = d
 					phase = r.arm_phase[a]
-		if crossing > 5.0:
+		if to_crossing > 5.0:
 			astray += 1
 		if phase >= 0 and phase != r.signals[i / ParisSignals.CELL]:        # at the edge of the map a few junctions have lights but no traffic
 			lying.append("(%.0f, %.0f)" % [at.x, at.z])
