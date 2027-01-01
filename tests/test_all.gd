@@ -6580,12 +6580,12 @@ func _mesh_tris(m: Mesh) -> int:
 	return tot
 
 
-## Can one look through a wheel along its axle? At a dozen places on each side some face must look back. Four wheels had been left open on the inner side.
+## Can one look through a wheel along its axle? At 45 places on each side some face must look back. Four wheels had been left open on the inner side, and ten more between the tire and the disc behind it: a ring 3 cm wide that a dozen places all missed.
 func _is_open(wheel: Mesh) -> bool:
 	var r := wheel.get_aabb().size.y * 0.5
 	var left := [PackedVector2Array(), PackedVector2Array()]  # the places not covered yet, from the inner and from the outer side
-	for i in 12:
-		var at := Vector2.from_angle(i * 1.9 + 0.4) * r * PackedFloat32Array([0.12, 0.3, 0.5, 0.8])[i % 4]
+	for i in 45:
+		var at := Vector2.from_angle(i * 1.9 + 0.4) * r * PackedFloat32Array([0.12, 0.3, 0.45, 0.55, 0.62, 0.67, 0.72, 0.8, 0.9])[i % 9]
 		left[0].append(at)
 		left[1].append(at)
 	for s in wheel.get_surface_count():

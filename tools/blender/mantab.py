@@ -815,7 +815,7 @@ def wheel():
     """The sports wheel: a deep bright rim, and a black star whose four narrow spokes are bright, with the nuts between them and a small cap."""
     t, n = .0890, 32
     tire = [(.0640, .186), (t, .214), (t, .246), (.0800, .269), (.0620, .2865), (.0360, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     rs, high_, low_ = (.0300, .0420, .0720, .1080, .1320), (.0420, .0440, .0420, .0350, .0290), (.0340, .0290, .0190, .0130, .0200)
     verts, faces, mats = [], [], []
     for i in range(n):

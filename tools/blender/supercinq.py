@@ -581,7 +581,7 @@ def wheel():
     """The steel wheel of the launch in its silver paint: eight long slots near the rim, a raised middle with four nuts."""
     t, n = .0725, 40
     tire = [(.0600, .176), (t, .205), (t, .234), (.0660, .253), (.0480, .2705), (.0300, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     rs, xs = (.0560, .1010, .1080, .1230, .1480, .1540), (.0505, .0500, .0420, .0390, .0370, .0360)
     verts, faces, mats = [], [], []
     for i in range(n):

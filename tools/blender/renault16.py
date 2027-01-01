@@ -646,7 +646,7 @@ def wheel():
     """The silver steel wheel: ten slots near the rim and a broad chrome cap with a nut in its middle."""
     t, n = .0775, 40
     tire = [(.0640, .184), (t, .212), (t, .244), (.0700, .264), (.0520, .2835), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 30)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 30)]
     parts.append(spin([(.0560, 0, None), (.0550, .0125, RIM), (.0450, .0135, RIM), (.0430, .0450, CHROME), (.0350, .0820, CHROME), (.0240, .1000, CHROME), (.0150, .1045, CHROME)], 24))
     # The disc around the cap: a raised ring, whose flank carries the slots.
     rs = (.1030, .1160, .1350, .1510, .1590)

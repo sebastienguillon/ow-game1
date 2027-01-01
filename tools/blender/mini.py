@@ -583,7 +583,7 @@ def wheel():
     """The plain steel wheel of ten inches in its silver paint, with a small bright cap over the nuts."""
     t = .0725
     tire = [(.0580, .1440), (t, .1720), (.0710, .1980), (.0600, .2240), (.0430, .2370), (.0240, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28),
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28),
              spin([(.0600, 0, None), (.0585, .0280, CHROME), (.0540, .0500, CHROME), (.0465, .0660, CHROME), (.0420, .0735, CHROME), (.0438, .0800, CHROME), (.0425, .0880, CHROME), (.0340, .0915, CHROME)], 26),
              spin([(.0350, .0860, None), (.0340, .0970, STEEL), (.0120, .1030, STEEL), (.0100, .1160, STEEL), (.0330, .1220, STEEL), (.0440, .1290, STEEL), (.0560, .1360, STEEL), (.0620, .1415, STEEL), (.0610, .1480, STEEL), (-.0520, .1490, TRIM), (-.0520, 0, TRIM)], 28)]
     for o in parts:

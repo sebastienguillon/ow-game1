@@ -681,7 +681,7 @@ def wheel():
     """The sports wheel of the GL: silver steel with a deep rim, eight round spokes between dark openings, and a black hub with a cap."""
     t, n = .0790, 32
     tire = [(.0640, .184), (t, .214), (t, .246), (.0710, .269), (.0530, .2875), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     # Rings from the hub to the rim; of the four steps of each spoke two stand out and two lie in the opening.
     rs, high_, low_ = (.0560, .0720, .0980, .1230, .1330), (.0440, .0520, .0500, .0370, .0300), (.0400, .0260, .0180, .0180, .0280)
     verts, faces, mats = [], [], []

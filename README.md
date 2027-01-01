@@ -1699,20 +1699,20 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Citroën Ami 8 | 60,624 | 18,678 | 2,685 | 1,528 | 12.1 s | 121 km/h |
 | Peugeot 104 ZS | 49,396 | 16,234 | 2,597 | 1,407 | 7.4 s | 155 km/h |
-| Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
-| Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
-| Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
-| Ford Taunus 1.6 GL | 66,489 | 22,738 | 2,999 | 1,680 | 8.0 s | 151 km/h |
-| Opel Manta B Berlinetta | 63,069 | 18,927 | 2,979 | 1,653 | 7.5 s | 168 km/h |
-| Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
-| Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
+| Renault Supercinq GTL | 54,315 | 16,630 | 2,902 | 1,695 | 7.7 s | 154 km/h |
+| Mini 1000 | 56,509 | 17,814 | 2,988 | 1,738 | 9.8 s | 131 km/h |
+| Ford Escort 1.3 GL | 61,181 | 21,042 | 2,804 | 1,456 | 7.3 s | 156 km/h |
+| Ford Taunus 1.6 GL | 66,713 | 22,850 | 2,999 | 1,680 | 8.0 s | 151 km/h |
+| Opel Manta B Berlinetta | 63,293 | 19,039 | 2,979 | 1,653 | 7.5 s | 168 km/h |
+| Renault 16 TL | 57,640 | 19,091 | 2,960 | 1,554 | 8.4 s | 149 km/h |
+| Simca 1301 GL | 61,985 | 19,151 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
-| Renault 25 V6 Injection | 74,153 | 22,678 | 2,915 | 1,690 | 6.3 s | 192 km/h |
-| Renault Espace 2000 TSE | 57,612 | 16,916 | 2,550 | 1,372 | 7.2 s | 171 km/h |
+| Renault 25 V6 Injection | 74,393 | 22,798 | 2,915 | 1,690 | 6.3 s | 192 km/h |
+| Renault Espace 2000 TSE | 57,852 | 17,036 | 2,550 | 1,372 | 7.2 s | 171 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |

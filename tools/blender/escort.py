@@ -621,7 +621,7 @@ def wheel():
     """The steel wheel of the GL in its silver paint: five long slots near the rim between raised spokes, and a flat cap with the nuts in four round holes."""
     t, n = .0775, 40
     tire = [(.0620, .184), (t, .214), (t, .243), (.0700, .264), (.0520, .2805), (.0320, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 28)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 28)]
     rs = (.0740, .0830, .1040, .1270, .1400, .1560)
     low_, high_ = (.0430, .0420, .0360, .0330, .0330, .0380), (.0470, .0490, .0480, .0420, .0360, .0380)
     verts, faces, mats = [], [], []
@@ -644,7 +644,7 @@ def wheel():
         a = math.tau * (i + .5) / 4
         at_ = (.0600, .0480 * math.cos(a), .0480 * math.sin(a))
         parts += [turned([(.0002, .0125), (.0006, .0110), (.0006, 0)], 10, TIRE, at_, (1, 0, 0)), turned([(.0008, .0070), (.0030, .0065), (.0034, 0)], 6, STEEL, at_, (1, 0, 0))]
-    parts.append(spin([(.0380, .1560, None), (.0420, .1620, STEEL), (.0540, .1690, STEEL), (.0660, .1740, STEEL), (.0680, .1830, STEEL), (-.0580, .1820, TRIM), (-.0580, 0, TRIM)], 26))
+    parts.append(spin([(.0380, .1560, None), (.0420, .1620, STEEL), (.0660, .1740, STEEL), (.0680, .1830, STEEL), (-.0580, .1820, TRIM), (-.0580, 0, TRIM)], 26))
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)

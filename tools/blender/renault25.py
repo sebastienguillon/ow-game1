@@ -760,7 +760,7 @@ def wheel():
     """Light alloy: five long windows at the rim and five round holes between them, and five nuts, each in a hollow of its own."""
     t = .0975
     tire = [(.0760, .206), (.0940, .226), (t, .250), (.0930, .272), (.0800, .2880), (.0480, RADIUS)]
-    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]])], 30)]
+    parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[:0:-1]] + [(.003 - tire[0][0], tire[0][1] - .006)])], 30)]
     parts.append(spin([(.0560, .1600, None), (.0600, .1720, RIM), (.0700, .1850, RIM), (.0800, .1900, RIM), (.0850, .2040, RIM), (.0700, .2080, RIM), (-.0700, .2080, TRIM), (-.0700, 0, TRIM)], 32))
     # The disc: rings of points, five times a window, a bridge, a hole's field and a bridge.
     turns = []
