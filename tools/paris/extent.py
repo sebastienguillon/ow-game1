@@ -59,8 +59,7 @@ OUTLINE = """
 ...........####################################################################################
 ............##################################################################################.
 """.split()
-# The map as it was until 2026-12-31. network.py lays out the lines of the metro as far as this one reaches: their stations in the suburbs beyond have no stairs yet, and with them line 10 would need another ring.
-# Whoever takes the lines further gives it OUTLINE instead.
+# The map as it was until 2026-12-31. network.py lays out the lines of the metro as far as this one reaches, but those in its WIDER (9 and 10) as far as OUTLINE does.
 METRO = """
 ...............############################################################....................
 ...............############################################################....................

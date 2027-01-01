@@ -230,7 +230,7 @@ func _tick(delta: float) -> void:
 func _look_at_player() -> void:
 	player_comes = false
 	var v := player_vehicle
-	if v == null or v.flight != null:
+	if v == null or v.flight != null or v.below:
 		return
 	var vel := v.linear_velocity
 	vel.y = 0.0
@@ -256,7 +256,7 @@ func player_at(t: float) -> Vector3:
 
 func _look_for_siren(delta: float) -> void:
 	var v := player_vehicle
-	if v == null or not v.on_call or v.flight != null:
+	if v == null or not v.on_call or v.flight != null or v.below:
 		if siren != null:
 			siren = null
 			_kept_free.clear()
@@ -515,6 +515,10 @@ func _review_parked() -> void:
 		var v := cars[i]
 		if v.controller != null:
 			continue
+		if v.stored:                      # in a tunnel that isn't there now (RailTunnel)
+			if not kept.has(v):
+				_release_vehicle(v)
+			continue
 		var u: RoadUser = _obstacles.get(v)
 		if u == null:
 			u = RoadUser.new()
@@ -591,6 +595,8 @@ func _shelve(v: Vehicle) -> void:
 	if v.door != null:
 		v.door.remove()
 	v.visible = false
+	v.stored = false
+	v.tunnel_at = -1.0
 	v.process_mode = Node.PROCESS_MODE_DISABLED   # also takes it out of the physics world
 	(_fleets[v.preset] as Fleet).idle.append(v)
 

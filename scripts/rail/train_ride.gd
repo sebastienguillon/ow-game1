@@ -16,6 +16,7 @@ const SEAT_UP := 0.02                     ## The bench is a little lower than th
 const BODY := 0.20                        ## Half as wide as somebody who squeezes past.
 const OUT := 1.50                         ## Beyond this they stand on the platform.
 const THROUGH := 1.5                      ## So fast somebody goes on through a wall between the tracks that a train has pushed them into (m/s).
+const KERB := RailStation.EDGE + 0.2      ## No closer to the middle of the line may somebody stand on a platform while a train is there (m).
 const AISLE := 0.13                       ## Between the benches one has to walk so close to the middle.
 const HIT := 3.0                          ## A train slower than this only pushes (m/s).
 const NEAR := 60.0                        ## Trains further away than this can't touch anybody (m).
@@ -54,6 +55,7 @@ var _direction := 0
 var _run := 0.0
 var _since := 0.0                         ## They got in (s).
 var _told := -1                           ## The station that the player was told about last.
+var bodies: TrainBodies                   ## Knows the trains beside the player's car.
 var _beside: Array[Trains.Train] = []     ## Those close by, while the player is on foot.
 var _pushed := Vector3.ZERO               ## Where to the last train has pushed somebody on the tracks.
 var _lamps: Array[OmniLight3D] = []       ## In the car, for whoever is in it. The walls of the trains shine by themselves.
@@ -97,7 +99,7 @@ func _process(delta: float) -> void:
 	# Without the player in it, the car that they stand beside.
 	var beside := passengers.looked_at if train == null and passengers != null else null
 	var f := frame_was.interpolate_with(frame, Engine.get_physics_interpolation_fraction()) if train != null else (Trains.frame_of(beside, passengers.looked_car) if beside != null else Transform3D.IDENTITY)
-	var middle := clampf(at.z if train != null else (f.affine_inverse() * player.global_position).z, -4.0, 4.0)
+	var middle := clampf(at.z if train != null else ((f.affine_inverse() * passengers.here()).z if beside != null else 0.0), -4.0, 4.0)
 	for k in 2:
 		_lamps[k].visible = train != null or beside != null
 		if _lamps[k].visible:
@@ -159,9 +161,9 @@ static func _yaw_of(b: Basis) -> float:
 
 ## Walls, benches, poles, and the doors on one side. `from`: where they were in the last tick.
 func _stay_inside(from: Vector3, delta: float) -> void:
-	var cab := car == 0 or car == train.line.cars - 1
 	var k := kind
-	at.z = clampf(at.z, -(k.cab if cab else k.end) + BODY, k.end - BODY)
+	var model := train.line.models[car]
+	at.z = clampf(at.z, -k.front_of(model) + BODY, k.end - BODY)
 	var side := Trains.door_side(train, car)
 	var wall := WALL - BODY
 	var out := at.x * side                # towards the side with the platforms
@@ -177,6 +179,8 @@ func _stay_inside(from: Vector3, delta: float) -> void:
 	elif out < -wall:
 		at.x = -side * wall
 	for middle in k.panes:
+		if not k.has_bench(model, middle):
+			continue
 		var z := at.z - middle
 		if absf(z) < k.bench.end.y + BODY and absf(at.x) > AISLE:
 			# Back the shorter way: into the aisle, or before the bench's back.
@@ -251,12 +255,12 @@ func finish_now() -> void:
 	rig.go_ashore()
 
 
-## At its last station the train goes back: what was its last car is now its first. The two with a cab keep their axes, but those between them count from the other end.
+## At its last station the train goes back: what was its last car is now its first. Those that change places with one that runs the other way keep their axes, such as the two with a cab. The others count from the other end.
 func _turn_round() -> void:
 	_direction = train.direction
 	if _direction == 1 and train.line.has_ring():
 		return                            # it has come around, and its first car is still the first
-	if car > 0 and car < train.line.cars - 1:
+	if train.line.turned[car] == train.line.turned[train.line.cars - 1 - car]:
 		at = Vector3(-at.x, at.y, -at.z)
 		if seat != Vector3.INF:
 			seat = Vector3(-seat.x, seat.y, -seat.z)
@@ -304,7 +308,7 @@ func in_the_open() -> bool:
 
 ## Where a car is along its line.
 static func place_of(t: Trains.Train, c: int) -> float:
-	return t.s + (0.5 * (t.line.cars - 1) - c) * t.line.kind.pitch * (1.0 if t.direction == 0 else -1.0)
+	return t.s + t.line.middles[c] * (1.0 if t.direction == 0 else -1.0)
 
 
 # --- Where to, and when --------------------------------------------------------------------------
@@ -349,7 +353,7 @@ func _tell() -> void:
 			more = " (fermée pour travaux)"
 		elif last:
 			more = ", terminus"
-		elif train.direction == 0 and line.station_at[i] < line.fork:
+		elif line.parts() and train.direction == 0 and line.station_at[i] < line.fork:
 			more = ", direction " + line.goes_to(train.ride)      # not every train goes there
 		game.hud.tell("Prochaine station : %s%s" % [line.stations[i], more])
 
@@ -384,7 +388,7 @@ func _hint_on_platform() -> String:
 	if line.is_last(platform.y, platform.x):
 		return "Terminus : les trains repartent de l’autre quai"
 	if not line.serves(platform.y, platform.x):
-		return "Ce quai n’est plus desservi"
+		return "Ce quai n’est pas desservi"
 	var to := "Direction %s" % line.towards(platform.y, platform.x)
 	var next := trains.next_at(line, platform.x, platform.y)
 	if next[0] == null:
@@ -496,7 +500,7 @@ func _keep_out(delta: float) -> void:
 		for c in t.line.cars:
 			var f := Trains.frame_of(t, c)
 			var local := f.affine_inverse() * p
-			if absf(local.x) > k.skin + 0.4 or local.z < -k.nose - 0.4 or local.z > k.end + 0.4 or local.y < -0.8 or local.y > 3.2:
+			if absf(local.x) > k.skin + (1.0 if local.y > 0.5 else 0.4) or local.z < -k.nose_of(t.line.models[c]) - 0.4 or local.z > k.end + 0.4 or local.y < -0.8 or local.y > 3.2:
 				continue
 			_touch(t, c, f, local)
 			return
@@ -506,14 +510,22 @@ func _keep_out(delta: float) -> void:
 func clear_way(from: Vector3, way: Vector3, far: float) -> float:
 	if train != null:
 		return far
+	if game.vehicle != null:
+		for b in bodies._bodies:
+			if b.node.collision_layer != 0:
+				far = _clear_of(b.train, b.car, from, way, far)
+		return far
 	for t in _beside:
-		var box := t.line.kind.box()
 		for c in t.line.cars:
-			var back := Trains.frame_of(t, c).affine_inverse()
-			var hit: Variant = box.intersects_segment(back * from, back * (from + way * far))
-			if hit != null and not box.has_point(back * from):
-				far = (back * from).distance_to(hit)
+			far = _clear_of(t, c, from, way, far)
 	return far
+
+
+func _clear_of(t: Trains.Train, c: int, from: Vector3, way: Vector3, far: float) -> float:
+	var box := t.line.kind.box(t.line.models[c])
+	var back := Trains.frame_of(t, c).affine_inverse()
+	var hit: Variant = box.intersects_segment(back * from, back * (from + way * far))
+	return (back * from).distance_to(hit) if hit != null and not box.has_point(back * from) else far
 
 
 func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
@@ -524,9 +536,13 @@ func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
 	if on_platform and t.open > 0.6 and absf(local.z - k.nearest_door(local.z)) < k.door_half - BODY + 0.02 and player.stun <= 0.0:
 		if out < OUT - 0.06:
 			_board(t, c, f, local)
+		elif player.global_position.y < t.line.at(place_of(t, c), 0.0).y + RailStation.LEVEL:
+			player.global_position.y += minf(t.line.at(place_of(t, c), 0.0).y + RailStation.LEVEL - player.global_position.y, 0.05)       # over the gap in a bend
+			player.velocity.y = maxf(player.velocity.y, 0.0)
 		return
-	var cab := c == 0 or c == t.line.cars - 1
-	if local.z < -(k.nose if cab else k.end) - 0.1 or absf(local.x) > k.skin + 0.32:
+	# In a bend the middle of a long car stands up to half a metre away from the platform. There its edge holds them, or they slipped into the gap and were pushed out on the other side, right through the train (Mairie de Montreuil).
+	var gap := KERB - absf(t.line.beside(player.global_position, place_of(t, c)).y) if on_platform else 0.0
+	if local.z < -k.nose_of(t.line.models[c]) - 0.1 or absf(local.x) > k.skin + 0.32 and gap < 0.01:
 		return
 	# On the platform they stay there. Off the tracks they go to the middle between them, or to the other side where there is room: not in a station, a tunnel or a cutting.
 	var way := side
@@ -545,5 +561,5 @@ func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
 	else:
 		var into := minf(player.velocity.dot(push), 0.0)
 		player.velocity -= push * into
-	var gone := k.skin + 0.33 - absf(local.x) if signf(local.x) == way else k.skin + 0.33 + absf(local.x)
+	var gone := maxf(k.skin + 0.33 - absf(local.x), gap) if signf(local.x) == way else k.skin + 0.33 + absf(local.x)
 	player.global_position += push * minf(gone, 0.25)

@@ -67,7 +67,11 @@ BAR_Z = 2.84                   # the bar across a large pane
 TAPER = None                   # from here on the cab gets narrower,
 FLOOR_END = NOSE - .13         # and so far reaches the bottom of it
 GUTTER = True
-NUMBERS = ("M.35", "N.45")     # the first figures of a car's number, with a cab and without
+ROOM_END = 6.59                # so far reaches the room of the passengers in a car with a cab
+NUMBERS = ("M.35", "N.45")     # the first figures of a car's number, with a cab and without,
+NUMBER_Y, NUMBER_Z = 6.80, 1.36        # where it stands on one with a cab,
+NUMBER_PART = LETTER           # and what it is made of
+MODELS = ((True, "motor"), (False, "trailer"))         # with a cab or without
 
 
 class Shape:
@@ -392,6 +396,10 @@ def cab(s):
 
 # --- The body -------------------------------------------------------------------------------
 
+def doors(cab_end):
+    return DOORS
+
+
 def windows(cab_end):
     """Every pane in a wall that is not in a door: middle and width."""
     return [(y, PANE_W) for y in PANES] + [(-SMALL_Y, SMALL_W)] + ([] if cab_end else [(SMALL_Y, SMALL_W)])
@@ -403,16 +411,16 @@ def wall(s, g, side, cab_end, level):
     skin = lambda d: lambda u, v: (side * (HALF + d), u, v)
     n = 4 if level == 0 else (1 if level == 1 else 0)
     ring = side_outline(front, -END, cab_end, level < 2 and not MF67)
-    openings = [frame(y, DOOR_W, DOOR_LO, DOOR_HI, .07, n) for y in DOORS]
+    openings = [frame(y, DOOR_W, DOOR_LO, DOOR_HI, .07, n) for y in doors(cab_end)]
     panes = [frame(y, w, PANE_LO, PANE_HI, .07, n) for y, w in windows(cab_end)]
     bend = [([(TAPER, FOOT), (TAPER + .001, FOOT), (TAPER + .001, 3.20), (TAPER, 3.20)], PAINT)] if TAPER and cab_end else []
     if level == 0:
-        cab_door = [frame(CAB_DOOR, CAB_W, DOOR_LO, DOOR_HI, .06, n)] if cab_end else []
+        cab_door = [frame(CAB_DOOR, CAB_W, DOOR_LO, DOOR_HI, .06, n)] if cab_end and CAB_DOOR else []
         s.plate([(ring, PAINT)] + bend + [(r, None) for r in openings + panes + cab_door], skin(0), out, (.62, .42))
         inner = lambda u, v: (side * WALL_X, u, v)
-        back = 6.59 if cab_end else END - .06
+        back = ROOM_END if cab_end else END - .06
         s.plate([([(-END + .06, FLOOR_Z), (back, FLOOR_Z), (back, 3.18), (-END + .06, 3.18)], WALL)] + [(frame(y, DOOR_W, FLOOR_Z - .1, DOOR_HI, .02, 1), None) for y in DOORS]
-                + [(r, None) for r in panes], inner, (-side, 0, 0), (.9, .7))
+                + [(r, None) for (y, w), r in zip(windows(cab_end), panes) if y < back], inner, (-side, 0, 0), (.9, .7))
         for r in openings:
             s.edge(r, skin(0), lambda u, v: (side * (LEAF_X - .045), u, v), RUBBER)
         for (y, w), r in zip(windows(cab_end), panes):
@@ -425,10 +433,10 @@ def wall(s, g, side, cab_end, level):
                 # The upper third slides down.
                 s.box((side * (HALF - .016), y, BAR_Z), (.028, w, .034), STEEL)
                 s.box((side * (HALF - .016), y, BAR_Z - .04), (.020, w, .012), RUBBER)
-        for y in DOORS:
+        for y in doors(cab_end):
             leaves(s, g, side, y)
             s.box((side * (HALF + .025), y, 1.187), (.07, 1.36, .036), STEEL)
-        if cab_end:
+        if cab_door:
             # The driver's door, in its frame, with a rail at each side.
             r = cab_door[0]
             s.edge(r, skin(0), skin(-.02), RUBBER)
@@ -442,20 +450,21 @@ def wall(s, g, side, cab_end, level):
                 s.tube([(side * (HALF - .01), y, 1.55), (side * (HALF + .055), y, 1.58), (side * (HALF + .055), y, 2.19), (side * (HALF - .01), y, 2.22)], .013, STEEL, 6)
             s.box((side * (HALF - .005), CAB_DOOR - .20, 2.05), (.03, .035, .12), STEEL)
         # The number of the car, low on its flank, and a gutter below the roof.
-        y = 6.80 if cab_end else 0.0
+        y = NUMBER_Y if cab_end else 0.0
         way = -side                                            # from letter to letter, as one reads them from outside
-        for k, text in enumerate(NUMBERS[0 if cab_end else 1]):
-            figure(s, text, (side * (HALF + .003), y - way * (.13 - .052 * k), 1.36), (side, 0, 0), .10, .8, LETTER, bold=.15)
-        for k in (0, 1):
+        title = NUMBERS[0 if cab_end else 1]
+        for k, text in enumerate(title):
+            figure(s, text, (side * (HALF + .003), y - way * (.13 - .052 * k), NUMBER_Z), (side, 0, 0), .10, .8, NUMBER_PART, bold=.15)
+        for k in (0, 1) if title else ():
             for d in range(10):
-                figure(s, str(d), (side * (HALF + .003), y - way * (.13 - .052 * (k + 4)), 1.36), (side, 0, 0), .10, .8, LETTER, DIGITS + 10 * (k + 3) + d, .15)
+                figure(s, str(d), (side * (HALF + .003), y - way * (.13 - .052 * (k + len(title))), NUMBER_Z), (side, 0, 0), .10, .8, NUMBER_PART, DIGITS + 10 * (k + 3) + d, .15)
         if GUTTER:
             s.box((side * (HALF + .006), (front - END) / 2, 3.235), (.022, front + END - .1, .014), PAINT)
         return
-    s.plate([(ring, PAINT)] + bend + [(r, GLASS) for r in panes] + [(frame(y + k * .335, LIT_W, LIT_LO, LIT_HI, .07, n), GLASS) for y in DOORS for k in (-1, 1)]
-            + ([(frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, n), GLASS)] if cab_end else []), skin(0), out, (1.9, 1.1) if level == 1 else None)
+    s.plate([(ring, PAINT)] + bend + [(r, GLASS) for r in panes] + [(frame(y + k * .335, LIT_W, LIT_LO, LIT_HI, .07, n), GLASS) for y in doors(cab_end) for k in (-1, 1)]
+            + ([(frame(CAB_DOOR, .34, LIT_LO, LIT_HI - .02, .06, n), GLASS)] if cab_end and CAB_DOOR else []), skin(0), out, (1.9, 1.1) if level == 1 else None)
     if level == 1:
-        for y in DOORS:
+        for y in doors(cab_end):
             s.box((side * (HALF + .025), y, 1.187), (.07, 1.36, .036), STEEL, skip="%sx -y +y" % ("-" if side > 0 else "+"))
             s.box((side * (HALF + .001), y, 1.70), (.006, .035, .96), RUBBER, skip="%sx -y +y -z +z" % ("-" if side > 0 else "+"))
 
@@ -527,7 +536,7 @@ def end_wall(s, g, y, way, level):
     s.plate([(frame(0, .50, 2.20, 3.10, .06, 4, .02), RUBBER), (hole, None)], at(.004), (0, way, 0))
     s.edge(hole, at(.004), at(-.06), RUBBER)
     g.plate([(hole, GLASS)], at(-.02), (0, way, 0))
-    s.plate([([(-WALL_X, FLOOR_Z), (WALL_X, FLOOR_Z), (WALL_X, 3.2), (.75, 3.31), (-.75, 3.31), (-WALL_X, 3.2)], WALL), (hole, None)], at(-.06), (0, -way, 0), (.6, .6))
+    s.plate([([(-WALL_X, FLOOR_Z), (WALL_X, FLOOR_Z), (WALL_X, 3.18), (1.02, 3.265), (.75, 3.31), (0, 3.325), (-.75, 3.31), (-1.02, 3.265), (-WALL_X, 3.18)], WALL), (hole, None)], at(-.06), (0, -way, 0), (.6, .6))
     # The joint of the door, a handle, the coupling with its hoses.
     for x in (-.36, .36):
         s.box((x, y + way * .002, 2.16), (.012, .008, 1.96), RUBBER, skip="-y" if way > 0 else "+y")
@@ -540,7 +549,7 @@ def end_wall(s, g, y, way, level):
 # --- Inside -------------------------------------------------------------------------------
 
 def inside_of(s, cab_end):
-    back = 6.59 if cab_end else END - .06
+    back = ROOM_END if cab_end else END - .06
     a, b = -END + .06, back
     s.quad((-WALL_X, a, FLOOR_Z), (WALL_X, a, FLOOR_Z), (WALL_X, b, FLOOR_Z), (-WALL_X, b, FLOOR_Z), (0, 0, 1), FLOOR)
     ceiling = [(WALL_X, 3.18), (1.02, 3.265), (.75, 3.31), (0, 3.325), (-.75, 3.31), (-1.02, 3.265), (-WALL_X, 3.18)]
@@ -713,6 +722,11 @@ def light_inside(p):
     return .16 if p.z < FOOT else 0.0
 
 
+def light_of(name):
+    """The same for each of the models."""
+    return light_inside
+
+
 def main():
     bpy.ops.wm.read_homefile(use_empty=True)
     kit.MATS.clear()
@@ -730,7 +744,7 @@ def main():
             b.inputs["Emission Strength"].default_value = 4
         kit.MATS[i] = m
     objects = []
-    for cab_end, name in ((True, "motor"), (False, "trailer")):
+    for cab_end, name in MODELS:
         made = [*build(cab_end, 0, name), *build(cab_end, 1, name + "_far"), *build(cab_end, 2, name + "_tiny")]
         print("TRIS", name, [kit.count(o) for o in made])
         objects += made
@@ -739,7 +753,7 @@ def main():
         return
     for o in objects:
         if not o.name.endswith("_glass"):
-            kit.shade_open_sky(o, .006, bright=light_inside if "_" not in o.name else None)
+            kit.shade_open_sky(o, .006, bright=light_of(o.name) if "_" not in o.name else None)
         kit.tag(o)
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:

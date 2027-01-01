@@ -151,9 +151,10 @@ func _follow(v: Voice, ear: Vector3, delta: float, look: bool) -> void:
 	var fast := maxf(speed / REFERENCE, 0.001)
 	v.roll.position = at
 	v.gears.position = at
-	v.roll.volume_db = maxf(ROLL_DB + common + 25.0 * log(fast) / log(10.0), SILENT)
+	var roar := v.train.line.kind.roar
+	v.roll.volume_db = maxf(ROLL_DB + common + roar + 25.0 * log(fast) / log(10.0), SILENT)
 	v.roll.pitch_scale = clampf(pow(fast, 0.35), 0.5, 1.25) * bent
-	v.gears.volume_db = maxf(ROLL_DB + common + 20.0 * log(fast) / log(10.0) + lerpf(COASTS, PULLS, clampf(effort / 0.6, 0.0, 1.0)), SILENT)
+	v.gears.volume_db = maxf(ROLL_DB + common + 2.0 * roar + 20.0 * log(fast) / log(10.0) + lerpf(COASTS, PULLS, clampf(effort / 0.6, 0.0, 1.0)), SILENT)
 	v.gears.pitch_scale = clampf(fast, 0.05, 2.2) * bent
 	_stand(v, at)
 

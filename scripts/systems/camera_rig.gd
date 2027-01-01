@@ -38,7 +38,7 @@ var _ball: PhysicsShapeQueryParameters3D
 var _ray: PhysicsRayQueryParameters3D
 var _hidden: Person              ## Whose body is not drawn, because the camera stands in it.
 var _moving_over := 0.0          ## 1 when it has just turned to another target, 0 when it is there.
-var beside: TrainRide            ## Knows the trains near somebody on foot. Null where there are none.
+var beside: TrainRide            ## Knows the trains near the player. Null where there are none.
 var _ride: TrainRide             ## Whoever rides a train is seen from inside it, see _in_train.
 var _spot := Vector3.ZERO        ## The point it turns around, in the axes of the car,
 var _car_yaw := 0.0              ## and which way that looks.
@@ -184,10 +184,12 @@ func _process(delta: float) -> void:
 		fov = 70.0 + clampf(speed / 45.0, 0.0, 1.0) * 14.0
 		_pivot = _pivot.lerp(t.origin + Vector3.UP * lift_of(v), 1.0 - exp(-lerpf(14.0, 4.0, _moving_over) * delta))
 		arm.position = Vector3(SHOULDER * _moving_over, 0.0, 0.0)
+		arm.collision_mask = Layers.WORLD
 	else:
 		_head = t.origin + Vector3.UP * 1.55
 		_pivot = _pivot.lerp(_head, 1.0 - exp(-lerpf(20.0, 4.0, _moving_over) * delta))
 		arm.position = Vector3(SHOULDER * (1.0 - _moving_over), 0.0, 0.0)
+		arm.collision_mask = Layers.WORLD
 	if distance_override > 0.0:
 		desired_dist = distance_override
 		arm.collision_mask = 0
@@ -199,7 +201,7 @@ func _process(delta: float) -> void:
 		_hide(null)
 	else:
 		room = _keep_inside(delta)
-	if beside != null and not vehicle_mode and distance_override <= 0.0:
+	if beside != null and distance_override <= 0.0:
 		_dist = minf(_dist, maxf(beside.clear_way(_pivot + basis * arm.position, basis.z, _dist + 0.3) - 0.3, 0.5))
 	arm.spring_length = minf(_dist, room)
 	camera.position.z = minf(camera.position.z, arm.spring_length)      # the arm itself only looks at its next tick, and by then the camera has turned into a wall
@@ -241,7 +243,7 @@ func _hide(who: Person) -> void:
 		who.show_body(false)
 
 
-const ROOM := AABB(Vector3(-1.0, 1.4, -6.35), Vector3(2.0, 1.65, 13.35))       ## Where the camera may be in a car of a train.
+const ROOM := Vector3(1.0, 1.4, 3.05)     ## Where the camera may be in a car of a train: so far to the sides, from this height to that. Its ends are those of the car.
 
 ## In a train everything counts in the axes of the car, and the view turns with it: from behind the player as far as the walls allow, through their eyes, or from outside as long as there is
 ## no tunnel. Between views it cuts, because on the way it would pass through a wall.
@@ -273,14 +275,16 @@ func _in_train(delta: float) -> void:
 	else:
 		var back := f.basis.inverse() * basis.z
 		var room := 0.0
+		var low := Vector3(-ROOM.x, ROOM.y, 0.2 - _ride.kind.front_of(_ride.train.line.models[_ride.car]))
+		var high := Vector3(ROOM.x, ROOM.z, _ride.kind.end - 0.18)
 		if want == TrainRide.SHOULDER:
 			spot += f.basis.inverse() * basis.x * 0.28
 			if _moving_over <= 0.0:
-				spot = spot.clamp(ROOM.position, ROOM.end)
+				spot = spot.clamp(low, high)
 			room = 2.6
 			for axis in 3:
 				if absf(back[axis]) > 0.001:
-					room = minf(room, maxf(((ROOM.end if back[axis] > 0.0 else ROOM.position)[axis] - spot[axis]) / back[axis], 0.0))
+					room = minf(room, maxf(((high if back[axis] > 0.0 else low)[axis] - spot[axis]) / back[axis], 0.0))
 		_dist = maxf(lerpf(_dist, room, 1.0 - exp(-8.0 * delta)), 0.0)
 		if room < _dist:
 			_dist = lerpf(room, _dist, _moving_over)

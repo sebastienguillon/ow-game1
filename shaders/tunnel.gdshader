@@ -9,6 +9,8 @@ uniform float back = 0.0;       // then its place is this less the one on the li
 uniform vec3 train = vec3(-1000.0, 0.0, 0.0);      // the middle of the train along the line, its track beside the middle, how bright its windows are
 uniform float half_long = 37.7;                     // half as long is it
 
+#include "beam.gdshaderinc"
+
 const int WALL = 0;             // sooty masonry
 const int STEEL = 1;
 const int STONES = 2;
@@ -68,6 +70,9 @@ void fragment() {
 				+ 0.75 * smoothstep(0.5 + soft, 0.5 - soft, abs(at - 5.625));
 		float level = smoothstep(1.75 - 0.7 * off, 2.25, UV2.y) * smoothstep(3.25 + 0.5 * off, 2.95 - 0.2 * off, UV2.y);
 		light += TUBES * train.z * min(pane, 1.0) * mix(level, 0.35, 0.18) * smoothstep(half_long - 0.3, half_long - 1.7, abs(x)) * 0.55 / (1.0 + off * off * 0.55);
+	}
+	if (beam_from.w > 0.0) {
+		light += headlamps((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(cross(dFdy(VERTEX), dFdx(VERTEX)), 0.0)).xyz));
 	}
 	ALBEDO = c * light;
 }

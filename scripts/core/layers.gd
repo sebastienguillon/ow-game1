@@ -9,3 +9,4 @@ const PEDESTRIANS := 8
 const DEBRIS := 16      ## Knocked-down pedestrians.
 const EDGE := 32        ## The edge of the map, for everybody but the player (see Holodeck).
 const LOOSE := 64       ## What a car has knocked over (PhoneBooths). Cars push it, but are not held up by it.
+const TRAINS := 128     ## The trains beside the player's car (TrainBodies). Nobody but cars runs into them.

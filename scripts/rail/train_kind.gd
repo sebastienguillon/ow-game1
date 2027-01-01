@@ -1,18 +1,22 @@
 class_name TrainKind
 extends RefCounted
 ## The sizes of a train that the game has to know: how its cars are strung together, and where one sits, stands and gets in. A line runs with one of them (RailLine.kind).
-## The numbers are those of the scripts in tools/blender (mp73.py, mp59.py, mf77.py): change both together. In a car's own axes: -z is its front, x its right.
+## The numbers are those of the scripts in tools/blender (mp73.py, mp59.py, mf77.py, ma51.py): change both together. In a car's own axes: -z is its front, x its right.
 
-const LAYOUTS := 4                        ## So many ways there are to fill a car with people, see `layout`.
+const LAYOUTS := 7                        ## So many ways there are to fill a car with people, see `layout`.
+
+enum { MOTOR, TRAILER, INNER }            ## The models of its cars: with a cab, without one, and with a nose but no cab behind it (only in the articulated train).
 
 var name := ""
 var wheels := Vector3.ZERO                ## Their radius, and how far the two axles of a bogie are from the middle of the car (m).
 var bogie := 5.0                          ## From the middle of a car to the middle of its bogies.
 var pitch := 14.79                        ## From the middle of a car to the next.
 var long := 16.24                         ## What a train of a single car would measure over its couplings.
+var strung := PackedFloat32Array()        ## Where the cars of an articulated train are, from its middle towards the front (m). Empty: all are `pitch` apart.
 var nose := 8.12                          ## So far a car with a cab reaches,
 var end := 7.18                           ## and the inside of an end without one,
-var cab := 6.55                           ## and that of an end with one.
+var cab := 6.55                           ## and that of an end with one,
+var hall := 0.0                           ## or with a nose but no cab behind it.
 var skin := 1.21                          ## Half the width.
 var doors: Array[float] = []              ## Their middles.
 var door_half := 0.62
@@ -24,6 +28,7 @@ var lounge := Rect2()                     ## The sofa along the right wall at th
 var seats: Array[Transform3D] = []        ## The back of each seat, at the height of the floor; whoever sits there looks along -z. First those on the benches, then those of the rear lounge, then the front one.
 var on_benches := 0                       ## So many of them are on the benches,
 var in_motor := 0                         ## and so many are in a car with a cab.
+var roar := 0.0                           ## So much louder than the others it rolls, and its gears whine twice that (dB).
 
 static var _all := {}
 
@@ -34,6 +39,8 @@ static func of(title: String) -> TrainKind:
 		k.name = title
 		if title == "mf77":
 			k._make_white()
+		elif title == "ma51":
+			k._make_articulated()
 		else:
 			k._make_old(title.begins_with("mp"))
 		k._put_seats()
@@ -67,6 +74,21 @@ func _make_white() -> void:
 	lounge = Rect2(0.62, 5.62, 0.53, 1.50)
 
 
+## The MA 51: twice three bodies, on bogies that two of them share. All have their doors at the same places, and the long ones a third pair of benches at the front.
+func _make_articulated() -> void:
+	wheels = Vector3(0.43, 3.85, 6.15)
+	pitch = 10.0
+	long = 16.62
+	strung = [28.48, 18.48, 8.48, -8.48, -18.48, -28.48]
+	nose = 8.31
+	end = 4.72
+	cab = 5.50
+	hall = 7.60
+	doors = [-3.35, 0.0, 3.35]
+	panes = [-1.675, 1.675, -4.85]
+	roar = 3.5          # "As loud as a Sprague", everybody says who rode in it: a guess.
+
+
 const SIDE: Array[float] = [0.41, 0.83]   ## The two seats of a bench, from the middle of the car.
 const REST := 0.70                        ## From the middle between two benches to their backs.
 
@@ -87,6 +109,42 @@ func _put_seats() -> void:
 				in_motor = seats.size()
 	else:
 		in_motor = seats.size()
+
+
+## How many cars a train has that is so long (m).
+func cars_in(metres: float) -> int:
+	return strung.size() if strung.size() > 0 else 1 + roundi((metres - long) / pitch)
+
+
+## From the middle of a train to the middle of one of its cars, towards its front (m).
+func middle_of(car: int, cars: int) -> float:
+	return strung[car] if strung.size() > 0 else (0.5 * (cars - 1) - car) * pitch
+
+
+## Whether a car runs backwards: the last one, and each that ends an element.
+func is_turned(car: int, cars: int) -> bool:
+	return car % 3 == 2 if strung.size() > 0 else car == cars - 1
+
+
+func model_of(car: int, cars: int) -> int:
+	if car == 0 or car == cars - 1:
+		return MOTOR
+	return INNER if strung.size() > 0 and car % 3 != 1 else TRAILER
+
+
+## How far the room of the passengers reaches towards the front of such a model.
+func front_of(model: int) -> float:
+	return cab if model == MOTOR else (hall if model == INNER else end)
+
+
+## And how far the car itself does.
+func nose_of(model: int) -> float:
+	return end if model == TRAILER else nose
+
+
+## Whether there are benches around one of `panes` in such a model.
+func has_bench(model: int, pane: float) -> bool:
+	return -pane < front_of(model)
 
 
 func nearest_door(z: float) -> float:
@@ -135,17 +193,37 @@ func facing(at: Vector3) -> float:
 
 
 ## How a car is filled with people: 0 is the only way for the older trains. The white ones have lounges, but none beside the driver, and their last car can't share the people of the first by turning them round.
+## Nor can the long cars of the articulated train, which have more benches in front than behind.
 func layout(car: int, cars: int) -> int:
+	if strung.size() > 0:
+		return 5 if car % 3 == 1 else (6 if is_turned(car, cars) else 4)
 	if not lounge.has_area():
 		return 0
 	return 1 if car == 0 else (3 if car == cars - 1 else 2)
 
 
+## The last of its ways.
+func last_layout() -> int:
+	return 6 if strung.size() > 0 else (3 if lounge.has_area() else 0)
+
+
+## Which kind a way belongs to, and on which side the doors open on such a car.
+static func kind_of(way: int) -> TrainKind:
+	return of("mp73" if way == 0 else ("mf77" if way < 4 else "ma51"))
+
+
+static func side_of(way: int) -> float:
+	return -1.0 if way == 3 or way == 6 else 1.0
+
+
 ## How many seats such a car has: the first ones of the list.
 func seats_in(way: int) -> int:
+	if way == 5:
+		return seats.size() - 2 * 2 * SIDE.size()
 	return in_motor if way % 2 == 1 else seats.size()
 
 
 ## Half its width and its length, for whatever must not look into it.
-func box() -> AABB:
-	return AABB(Vector3(-skin, 0.3, -pitch * 0.5), Vector3(2.0 * skin, 3.2, pitch))
+func box(model: int) -> AABB:
+	var front := pitch * 0.5 if model == TRAILER else maxf(nose, pitch * 0.5)
+	return AABB(Vector3(-skin, 0.3, -front), Vector3(2.0 * skin, 3.2, front + pitch * 0.5))
