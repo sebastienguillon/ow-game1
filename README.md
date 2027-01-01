@@ -399,7 +399,8 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
   The Pont de Bercy has its width of today.
 - In the west, the car works of Javel stand where a park, a hospital and offices are today: closed in 1975 and half torn down by 1984, with halls in the north and waste ground in
   the south. The halls are invented, and so are the sheds of the goods station beside them. The railway to Auteuil still lies in its cutting. Quays and the expressway
-  by the river pass under the bridges there. Elsewhere, a street ends at a dark arch where another one lies above it. Only the ring road, its slip roads and the motorways go on in tunnels.
+  by the river pass under the bridges there. The streets below the boulevard around La Défense and one at Joinville lead through as well.
+  Elsewhere, a street ends at a dark arch where another one lies above it. Of the rest, only the ring road, its slip roads and the motorways go on in tunnels.
 - In the north, the goods stations of the Batignolles and la Chapelle, the Citroën works of Levallois and the warehouses of Aubervilliers are back, with halls and tracks drawn from a map of 1979 and aerial
   photos. The museum of La Villette and the Géode are shown finished, although they opened in 1986 and 1985: in 1984 both were still being built. The Seine lies 3 m lower at Neuilly and Levallois than in the city, because of the dam at Suresnes.
 - In the woods, roads that were closed to cars since are open again. Roland-Garros has the stadium of 1928 and the court of 1980, without a roof, and Longchamp the two stands of the 1960s. The zoo and the Parc des Princes
@@ -2639,6 +2640,20 @@ The Quai de la Gare ended on both sides of the bridge at a dark arch. Now it lea
 | All cars together stand on junctions | 119 s | 119 s | 203 s | 158 s |
 
 Elsewhere the difference is chance: one jam in a single run makes 0.8 of the 2.29%.
+
+### Under the boulevard around La Défense (1 January 2027)
+
+The streets below the boulevard at La Défense and Puteaux, and one at Joinville, ended in painted arches. Now they lead through at nine places (`Underpass` in `tools/paris/passages.py`), and some 5 km of streets behind them have traffic again.
+The slab beside the CNIT, and the three streets side by side east of it, have upright walls where the ground used to slope from one level to the next (`tools/paris/slab.py`, `_steps` in `outer_towns.py`).
+`tests/flow.gd` with 120 cars, 150 s each, from 10 places around them, two runs each. The older parts of the city were measured the day before, from 16 places, one run each:
+
+| | Around the new ways through | Older parts of the city |
+|---|---|---|
+| Mean speed | 5.19 m/s | 5.61 m/s |
+| Wait for more than 30 s | 1.56% | 1.58% |
+| All cars together stand on junctions | 137 s | 156 s |
+
+The most waiting is beside the roundabout at Puteaux (from -7650, -3850): 3.4%.
 
 ### Two lights in a row (30 December 2026)
 

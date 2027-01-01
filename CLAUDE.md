@@ -322,13 +322,24 @@ and the holodeck fills the rest.
   The light's picture of the street heights (`base_map`) has the river's bank below a bridge, something between deck and street: half of the passage got the brown light of a tunnel, with a jagged edge. `light` puts the passage's own street in there.
   Paint must lie on the triangles of the floor (`ground`), not on the heights of `Floor`: 1.6 cm of difference were enough to split a dash in two.
   The test `_check_passage` looks through it and looks for lanes both ways. The survey's islands on that quay were a cycle track laid long after 1984.
+- **Streets that go on below another street** (`Underpass` in `passages.py`, the owner's request, 2027-01-01: around La Défense and at Joinville they ended in painted arches with a slope of earth before them). A line in `THROUGH` of `outer_bridges.py` names the streets of the register and their widths,
+  all those that meet down there in one row. Shape, sidewalks, openings, floor and ceiling follow from that and from the boulevard's pieces in `STREETS` and `WALLS`. Take the streets out of `CUT`; arches of `MOUTHS` on their lines go by themselves.
+  - Beside the boulevard's walls the scan has heights between both streets, which was the slope. `even_out` works out the floor and the street before it as one even surface, held by the scan in the middle of the roadway and more than `FIRM` from the walls only.
+  - The boulevard needs its walls in one piece, also right above an opening: `ground.open_streets` took short ones for walls across a street (`KEPT` in `outer_towns.py` holds them now). `passages.cut` opens them up to the ceiling.
+    Where such a wall bends, its inner corner takes the height of the street below and hung down into it as a spike: `cut` lifts whatever lies within the passage.
+  - A way through brings back the traffic of everything behind it: a quarter of 5 km here, whose ground no car had ever tested. Look at those lanes too. The scan was right there, but `strange` had thrown away a boulevard on a viaduct, 8 m high: into `SURE` with it, and walls on both sides.
+- **The edges of the slab at La Défense** beside the CNIT are in `slab.py` (the owner's request, 2027-01-01): no survey has walls there, so the ground slumped from the slab to the street, and the scan has a building of 2011 over the avenue. Each level there is a plane (`PLANES`) that ends at a wall (`WALLS`): give both, or the ground slopes again.
+  - Where a landmark's outline covers open ground at two heights (the vault of the CNIT), the survey's house swallows walls and floor, and the landmark lays a single floor that slopes from one to the other. `HALL` takes such a place out of both, with a strip of the upper ground around it.
+  - A sheet whose margin of 160 m touches an `Underpass` needs its step ground too, or its export stops ("was last made before underpass"): seven sheets for nine passages.
+  - The same fault lay east of there at Puteaux, where three streets run side by side at three levels (`_steps` in `outer_towns.py`). It showed once traffic came back: whenever a way through opens a quarter, look at the ground of its streets for slopes that the scan has as sharp edges.
+  - A ceiling lies at most `HIGHEST` above its street. What is left between it and the street above is solid.
 - What the survey calls a sidewalk or a court can be a railway's gravel, a hospital's grounds or a garden: `parks.ballast` and `parks.yards` sort that out,
   and `WITH_LANES` in `ground.py` names the gardens whose paths the survey turns into lanes.
 - The distant ground takes its colour from the kinds of ground really there (`tones` in `bake.py`). Change a ground tint and check it from the air:
   the loaded chunks must not stand out from those beyond.
 - `outer_towns.py` holds them for the suburbs that joined on 2026-12-31, on both sides of the city. `outer_bridges.py` lists the streets there that cross others, a railway or water (worked out from the register and the scan beside their ends),
   and `west_yards.py` the works of Renault at Billancourt and on the Île Seguin. What belongs to La Défense since 1984 is in its `LATER`, houses and towers both: the works on the Grande Arche only began in 1985.
-  The boulevard around La Défense and the streets under its slab have a single level like everything else: they stop at dark arches. The towers and the CNIT are landmarks (`defense.py`), on the ground of the slab as the scan has it.
+  The streets below the boulevard around La Défense lead through (`THROUGH`), those under its slab stop at dark arches. The towers and the CNIT are landmarks (`defense.py`), on the ground of the slab as the scan has it.
   Lessons from the bridges there:
   - Beside a quay that passes below a bridge no survey has the wall between the two streets, and without it the ground slopes across the lanes. `BESIDE` has these walls, read off the scan where it steps down by more than 1 m. Their ends must reach the deck, and the ground between deck and wall needs a line in
     `LOW`: the scan sees the bridge there where it fans out, and `ends_of_bridges` in `terrain.py` lifted the quay up to it.

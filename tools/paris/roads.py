@@ -423,7 +423,11 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
                 lanes.append(dict(points=q, street=i, way=way, k=k, n=s.lanes[way], start=arm_of[i, way], end=arm_of[i, 1 - way], under=G.under(s.p),
                     speed=s.speed if hasattr(s, "fast") else 13.5 if s.major and s.width > 7 else 10.5 if s.width > 5 else 8.0,
                     **({"pieces": s.pieces} if hasattr(s, "fast") else {})))
-    solid = np.concatenate([F[np.isin(kinds, (G.WALL, G.HOUSE))], *(shapely.get_parts(v["fence"]) for v in r["parks"].values()), shapely.get_parts(standing)])
+    walls, gates = np.isin(kinds, (G.WALL, G.HOUSE)), passages.over_openings()
+    open_f = F.copy()                                                                    # without the walls that a street passes under
+    over = walls & shapely.intersects(F, gates)
+    open_f[over] = shapely.difference(F[over], gates)
+    solid = np.concatenate([shapely.get_parts(open_f[walls]), *(shapely.get_parts(v["fence"]) for v in r["parks"].values()), shapely.get_parts(standing)])
     whole = shapely.get_type_id(solid) == 3
     whole[whole] = shapely.area(shapely.polygons(shapely.get_exterior_ring(solid[whole]))) < 900
     solid[whole] = shapely.polygons(shapely.get_exterior_ring(solid[whole]))            # nobody drives through what a wall surrounds
@@ -567,7 +571,7 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
     ring.ease(lanes, turns, log)
     ring.keep(lanes, turns)
     usual = [w for w in lanes + turns if "pieces" not in w]
-    for x, y, k in in_the_way(F, kinds, usual):
+    for x, y, k in in_the_way(open_f, kinds, usual):
         log("  WARNING: %s in a lane at game position %.0f, %.0f" % (k, x - 652000, 6861800 - y))
     open_ = ring.in_the_open([w for w in lanes + turns if "pieces" in w])
     walls = STRtree(F[(kinds == G.WALL) | (kinds == G.HOUSE)])
@@ -583,8 +587,9 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
     planted = beside(planted, usual + [dict(points=shapely.get_coordinates(l)) for l in open_], log)
     paths, links = footpaths(r, F, kinds, arms, nodes, planted[:, :2], [c["area"] for c in cafes], log, closed.union(standing))
     level = [w["points"] for w in usual if "street" not in w or streets[w["street"]].p["position_par_rapport_au_sol"] == "0"] + [shapely.get_coordinates(l) for l in open_]       # not on bridges
-    spaces = parking(streets, arms, tarmac, shapely.union_all([d[0] for d in r["decks"]]), level, standing, log)
-    marks, low_marks = lines([s for s in streets if not hasattr(s, "fast")], arms, nodes, arm_of, shapely.union_all([d[0] for d in r["decks"]]), log)
+    over = shapely.union_all([*(d[0] for d in r["decks"]), passages.decks()])
+    spaces = parking(streets, arms, tarmac, over, level, standing, log)
+    marks, low_marks = lines([s for s in streets if not hasattr(s, "fast")], arms, nodes, arm_of, over, log)
     for s in streets:
         s.partner = [bool(o) for o in s.partner]             # to save them
     return dict(streets=streets, nodes=nodes, arms=arms, lanes=lanes, turns=turns, lost=lost, paths=paths, links=links, spaces=spaces, planted=planted,

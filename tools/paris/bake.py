@@ -612,7 +612,7 @@ def under_bridges(n, places, z, r, levels):
     arms[[a for l in n["lanes"] if l["under"] for a in (l["start"], l["end"])]] = True
     nodes = np.bincount(of, arms, len(n["nodes"])) == np.maximum(np.bincount(of, minlength=len(n["nodes"])), 1)
     flags = np.concatenate([flags, nodes, arms, arms, np.zeros(len(n["spaces"]), bool)])
-    low = np.flatnonzero(flags[places] & shapely.contains_xy(shapely.union_all([g for g, _, _ in r["decks"]]).buffer(.05), xy))
+    low = np.flatnonzero(flags[places] & shapely.contains_xy(shapely.union_all([*(g for g, _, _ in r["decks"]), passages.decks()]).buffer(.05), xy))
     z = z.copy()
     z[low] = X.below(levels, xy[low], -T.STEP / 2)
     return z
@@ -915,7 +915,7 @@ def replace_houses(b, t, levels, area, famous, out, mine, floors):
     """The other buildings of a sheet, and paving below the landmarks. t: the finished ground, mine: the sheet's core. floors: takes the triangles of those one drives on."""
     B = b["buildings"]
     tree, gone = shapely.STRtree(np.array([h["poly"] for h in B], dtype=object)), set()
-    pits = shapely.union_all(MC.pits() + zoo.pits())
+    pits = shapely.union_all(MC.pits() + zoo.pits() + [G.outer_towns.slab.HALL])
     around = Tarmac(t, tuple(k for k in range(14) if k != G.WALL)) if famous else None
     there = shapely.polygons(t["pos"][:, :, :2]) if famous else None
     solid_ground = shapely.STRtree(there) if famous else None
@@ -1537,14 +1537,14 @@ def export_sheet(i, j, log):
     ways_down = MM.works(t, frame, Tarmac, log)
     t = MM.cut(t, [w.e for w in ways_down], SA)
     below, sills, parapets = MM.build(ways_down, sys.modules[__name__], steps)
-    t = passages.cut(t, area)
+    t = passages.cut(t, area, levels)
     tinted = [(r["ballast"], BALLAST), *r["tinted"]]                  # between the tracks the gravel is grey and brown
     ground_triangles(t, out, tinted)
     if r["decks"]:
         ways = ring.in_the_open([*n_["lanes"], *n_["turns"]])
         X.build(r, levels, sys.modules[__name__], bridges, shapely.STRtree([w for w in ways if w.intersects(frame)]))
-        passages.build(r, levels, sys.modules[__name__], bridges)
-        out.add_all(bridges)
+    passages.build(r, levels, sys.modules[__name__], bridges)
+    out.add_all(bridges)
     n_ground = sum(len(a) for a in out.p)
     # The raised water belongs in both views, after the triangles that stop the player.
     water = Triangles()
