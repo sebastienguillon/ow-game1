@@ -1590,6 +1590,8 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The bonnet has a flat face in the middle, a fold on each side and a narrow bevel above the wing, and both folds run on into the lip over the lamps. The black band runs around the whole car and turns into both bumpers.
 - **Renault Espace 2000 TSE.** The first people carrier of 1984, on sale since that summer: hardly anybody had one yet ([picture](docs/screenshots/120-renault-espace.jpg)). It is measured in photos of one car from all four corners.
   - Bonnet and windscreen fall in almost one line, so the cabin reaches over the front wheels. `Cabin` in `espace.py` leaves their wells standing, as `Family` does with those behind.
+  - The bonnet falls in a straight line, and so does the wing beside it, which rolls over into a flat flank (`wing`). Until 2027-01-01 that edge was a soft bulge that widened towards the middle of the wing and looked like a bump.
+  - Its wheel arches have no lip: the panel rolls inwards, narrow above the wheel and in a wide curve beside the sill (`folded`, `edge_of`).
   - It has two paints. Roof, pillars, sills and bumpers wear the second one (`SECOND` in `carkit.py`): the shader makes it brown on a warm colour and grey on a cool one, as Renault paired them.
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
@@ -1715,7 +1717,7 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
 | Renault 25 V6 Injection | 73,885 | 23,280 | 2,948 | 1,690 | 6.3 s | 192 km/h |
-| Renault Espace 2000 TSE | 57,852 | 17,036 | 2,550 | 1,372 | 7.2 s | 171 km/h |
+| Renault Espace 2000 TSE | 59,674 | 17,482 | 2,821 | 1,504 | 7.2 s | 171 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |
