@@ -35,7 +35,7 @@ The counts include all documented options, even those excluded from the current 
 | [Fiat Ritmo Abarth (130 TC)](#fiat-ritmo-abarth-130-tc) | 1983–1984 · early three-door 130 TC | `ritmo` | 6 | 6 |
 | [Ford Escort Mk III](#ford-escort-mk-iii) | 1982 · Escort 1.3 GL, five-door hatchback | `escort` | 13 | 13 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
-| [Ford Mustang (1967)](#ford-mustang-1967) | 1967 · first-generation Hardtop Coupé 289 V8 | `mustang` | 18 | 16 |
+| [Ford Mustang (1967)](#ford-mustang-1967) | 1967 · first-generation Hardtop Coupé 289 V8 | Future | 18 | 0 |
 | [Ford Mustang (Le Marginal)](#ford-mustang-le-marginal) | 1983 · modified 1967 Hardtop Coupé (9 TL 75, chassis 7T01A120268) | `mustang_marginal` | 1 | 1 |
 | [Ford Taunus (TC2)](#ford-taunus-tc2) | 1976–1979 · Taunus 1.6 GL, four-door saloon | `taunus` | 17 | 14 |
 | [Jaguar XJ6](#jaguar-xj6) | 1979–1984 · Series III XJ6 4.2 and Sovereign 4.2 · European LHD | Future | 25 | 0 |
@@ -1058,28 +1058,28 @@ The 1.1 L mesh predates the 1981 facelift. Its selection uses the standard, sign
 
 ## Ford Mustang (1967)
 
-**Preset `mustang`** · 1967 · first-generation Hardtop Coupé 289 V8 · Factory 1967 paint code charts and dated 1967 hardtops
+**Future vehicle** · 1967 · first-generation Hardtop Coupé 289 V8 · Factory 1967 paint code charts and dated 1967 hardtops
 
 First-generation 1967 Ford Mustang Hardtop Coupé (body code 65A, 289 cu in V8, LHD), distinguished from 1968 by smooth unmarked fenders, twin-louver side scoops, horizontal grille corral bars and F O R D letters across the hood lip. The palette lists the sixteen regular 1967 Mustang exterior colours (code Y Dark Moss Green Metallic first), plus two special-order or wider-line 1967 Ford shades held back from general traffic.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Dark Moss Green Metallic | `Y` | `#2c352b` | metallic | 1967 · 1 | **Default** 4% |
-| Candyapple Red | `T` | `#8b1e24` | solid | 1967 · 1 | In game 13% |
-| Wimbledon White | `M` | `#eae6df` | solid | 1967 · 1 | In game 11% |
-| Raven Black | `A` | `#141517` | solid | 1967 · 1 | In game 4% |
-| Nightmist Blue Metallic | `K` | `#1b2a42` | metallic | 1967 · 1 | In game 3% |
-| Brittany Blue Metallic | `Q` | `#7a96ab` | metallic | 1967 · 1 | In game 3% |
-| Acapulco Blue Metallic | `D` | `#1e5178` | metallic | 1967 · 1 | In game 3% |
-| Lime Gold Metallic | `I` | `#8c8c5e` | metallic | 1967 · 1 | In game 7% |
-| Sauterne Gold Metallic | `Z` | `#8a7b55` | metallic | 1967 · 1 | In game 3% |
-| Vintage Burgundy Metallic | `X` | `#4a2229` | metallic | 1967 · 1 | In game 13% |
-| Burnt Amber Metallic | `V` | `#6e3e29` | metallic | 1967 · 1 | In game 3% |
-| Clearwater Aqua Metallic | `W` | `#4b7e82` | metallic | 1967 · 1 | In game 3% |
-| Frost Turquoise Metallic | `B` | `#82b2b0` | metallic | 1967 · 1 | In game 7% |
-| Silver Frost Metallic | `4` | `#a2a8ab` | metallic | 1967 · 1 | In game 7% |
-| Pebble Beige | `6` | `#d6cebe` | solid | 1967 · 1 | In game 7% |
-| Springtime Yellow | `8` | `#ebd978` | solid | 1967 · 1 | In game 8% |
+| Dark Moss Green Metallic | `Y` | `#2c352b` | metallic | 1967 · 1 | Candidate |
+| Candyapple Red | `T` | `#8b1e24` | solid | 1967 · 1 | Candidate |
+| Wimbledon White | `M` | `#eae6df` | solid | 1967 · 1 | Candidate |
+| Raven Black | `A` | `#141517` | solid | 1967 · 1 | Candidate |
+| Nightmist Blue Metallic | `K` | `#1b2a42` | metallic | 1967 · 1 | Candidate |
+| Brittany Blue Metallic | `Q` | `#7a96ab` | metallic | 1967 · 1 | Candidate |
+| Acapulco Blue Metallic | `D` | `#1e5178` | metallic | 1967 · 1 | Candidate |
+| Lime Gold Metallic | `I` | `#8c8c5e` | metallic | 1967 · 1 | Candidate |
+| Sauterne Gold Metallic | `Z` | `#8a7b55` | metallic | 1967 · 1 | Candidate |
+| Vintage Burgundy Metallic | `X` | `#4a2229` | metallic | 1967 · 1 | Candidate |
+| Burnt Amber Metallic | `V` | `#6e3e29` | metallic | 1967 · 1 | Candidate |
+| Clearwater Aqua Metallic | `W` | `#4b7e82` | metallic | 1967 · 1 | Candidate |
+| Frost Turquoise Metallic | `B` | `#82b2b0` | metallic | 1967 · 1 | Candidate |
+| Silver Frost Metallic | `4` | `#a2a8ab` | metallic | 1967 · 1 | Candidate |
+| Pebble Beige | `6` | `#d6cebe` | solid | 1967 · 1 | Candidate |
+| Springtime Yellow | `8` | `#ebd978` | solid | 1967 · 1 | Candidate |
 | Arcadian Blue | `F` | `#89aec6` | solid | 1967 · 2 | Wider 1967 Ford line and special-order Mustang paint. |
 | Dusk Rose | `S` | `#c99ea6` | solid | 1967 · 2 | Special-order 1967 Mustang paint. |
 

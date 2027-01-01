@@ -164,8 +164,12 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
-| Ford Mustang 289 (1967) | `--car=mustang` |
 | Ford Mustang 289 (*Le Marginal*, parked near 6 rue Puget in the 18e) | `--car=mustang_marginal` |
+
+The only Mustang in Paris is the dark green **9 TL 75** from *Le Marginal*. Eight photos established the
+1967 hardtop's shape. Five views from the film, scaled to the 2.743 m wheelbase, gave the positions of
+the six round rear lamps and estimates for the wider arches, track and tyres. The body has 45,342 triangles,
+the glass 494 in game and each wheel 2,223. At increasing distances the car uses 24,800, 2,918 and 1,645 triangles.
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
 `blender --background --python tools/blender/golf1.py -- assets/vehicles`. Both Renault 5s come from

@@ -87,7 +87,7 @@ Each of the 20 arrondissements in `ParisDistricts.INFO` maps to one of three wea
 
 ---
 
-## 4. Current Fleet Shares (81 Models)
+## 4. Current Fleet Shares (80 Models)
 
 Effective traffic shares across the three Paris neighborhood profiles:
 
@@ -153,7 +153,6 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `ritmo` | Fiat Ritmo Abarth 130 TC | `sports` | 0.11 | 1.3% | 0.5% | 0.2% |
 | `manta` | Opel Manta A GT/E | `sports` | 0.06 | 0.7% | 0.3% | 0.1% |
 | `mantab` | Opel Manta B Berlinetta | `sports` | 0.15 | 1.7% | 0.7% | 0.3% |
-| `mustang` | Ford Mustang 289 (1967) | `sports` | 0.02 | 0.2% | 0.1% | 0.04% |
 | `mustang_marginal` | Ford Mustang 289 (*Le Marginal*, `9 TL 75`) | `sports` | 0 | never drawn: parked near 6 rue Puget, Paris 18e (`ParisParking.ONE_OF_A_KIND`) | | |
 | `landau` | Lincoln Town Car | `luxury` | 0.01 | 0.2% | — | — |
 | `corniche` | Rolls-Royce Corniche | `luxury` | 0.02 | 0.3% | 0.1% | 0.02% |

@@ -726,7 +726,7 @@ paint|Seeblau||5786a1|M|1982|1|Only documented here after the 1981 Fiesta faceli
 paint|Imperial Red||963335|M|1982|1|Only documented here after the 1981 Fiesta facelift.|
 paint|Jade Green||598779|M|1976|2||
 
-vehicle|Ford Mustang (1967)|mustang|1967 · first-generation Hardtop Coupé 289 V8|Factory 1967 paint code charts and dated 1967 hardtops
+vehicle|Ford Mustang (1967)||1967 · first-generation Hardtop Coupé 289 V8|Factory 1967 paint code charts and dated 1967 hardtops
 photo|1967 Ford Mustang Hardtop - front-right Dark Moss Green - Wikimedia Commons.jpg|Unmodified 1967 Hardtop Coupé in Dark Moss Green Metallic (code Y), showing the horizontal-bar grille corral, smooth fenders without side markers, twin-louver side scoops and F O R D hood letters.
 notes|First-generation 1967 Ford Mustang Hardtop Coupé (body code 65A, 289 cu in V8, LHD), distinguished from 1968 by smooth unmarked fenders, twin-louver side scoops, horizontal grille corral bars and F O R D letters across the hood lip. The palette lists the sixteen regular 1967 Mustang exterior colours (code Y Dark Moss Green Metallic first), plus two special-order or wider-line 1967 Ford shades held back from general traffic.
 source|PaintRef · 1967 Ford Mustang factory exterior paint codes and Ditzler/PPG cross-references|https://paintref.com/cgi-bin/colorcodedisplay.cgi?model=Mustang&year=1967
@@ -753,7 +753,7 @@ paint|Dusk Rose|S|c99ea6|S|1967|2|Special-order 1967 Mustang paint.|
 
 vehicle|Ford Mustang (Le Marginal)|mustang_marginal|1983 · modified 1967 Hardtop Coupé (9 TL 75, chassis 7T01A120268)|Film stills and restoration records of Jean-Michel Brault's car
 folder|Ford Mustang (1967)
-photo|1967 Ford Mustang Hardtop - front-right Dark Moss Green - Wikimedia Commons.jpg|The stock 1967 dark green hardtop shows the base body; the Le Marginal car (9 TL 75) wears a slightly darker bespoke dark metallic green paint over flared arches, hood scoops and twin Cibié grille lamps.
+photo|Le Marginal - 9 TL 75.jpg|The car at 69 seconds in Le Marginal.mkv. The bespoke dark metallic green continues over the flared arches and the single bonnet scoop. The window trim, wheel centres and side intakes are dark.
 notes|One-of-a-kind cameo vehicle from Jacques Deray's Le Marginal (1983), based on chassis 7T01A120268 (1967 Hardtop 289 4V, first registered in France 5 December 1966) and modified by Jo Coté for Rémy Julienne's stunt team. Kept separate from the stock 1967 customer palette because it carries a single bespoke dark metallic green finish.
 source|Derrière le Volant · history and restoration of the Le Marginal 1967 Ford Mustang (7T01A120268)|https://www.derrierelevolant.net/
 source|PaintRef · 1967 Ford Mustang Dark Moss Green reference|https://paintref.com/cgi-bin/colorcodedisplay.cgi?model=Mustang&year=1967
