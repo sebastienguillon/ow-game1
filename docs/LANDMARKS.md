@@ -32,9 +32,9 @@ A line under a section's title is a place that is good: right shape, height, bay
 | Town halls | 25 | 33 | 0 | – | – | – | – |
 | Theatres and cinemas | 18 | 31 | 0 | – | – | – | – |
 | Department stores, hotels, banks, cafes | 18 | 34 | 0 | – | – | – | – |
-| Buildings of the 20th century | 49 | 146 | 1 | – | 0.3 h | – | 0.3 h |
+| Buildings of the 20th century | 50 | 147 | 0 | – | – | – | – |
 | Stations, sport, industry, markets | 29 | 44 | 0 | – | – | – | – |
-| **All** | 556 | 945 | 1 | – | 0.3 h | – | 0.3 h |
+| **All** | 557 | 946 | 0 | – | – | – | – |
 <!-- /totals -->
 
 ## What is invented
@@ -65,6 +65,7 @@ Photographs from the street were found for nearly everything that one sees from 
 - **The Louvre**: the way La Fayette looks in the Cour Napoléon (he stood there until the works for the pyramid) and the paths and beds of its two round gardens, read from aerial photos of 1965 to 1980. The arches for people on foot at the two gates stand open day and night. The doors beside the four ways into the Cour Carrée and their vaults: photos show them, but no measured drawing, so their inside is plain and what lies behind the side doors is dark. The front on Rue de Rivoli east of the
   Pavillon de Marengo follows an engraving of 1756 and photos of today.
 - **Hôpital Lariboisière**: the fronts of the wing behind the wards, the sheds and the wall on Boulevard de la Chapelle. They made way for the new hospital of the 2020s, and only aerial photos from 1950 to 2005 show where they stood.
+- **Total petrol station, 1 rue Pajol / Place de la Chapelle** (`pajol_station.py`): replaces the post-2005 CROUS Pajol student residence (`227996552`). Its corner lot, low service wings, open drive-through forecourt, and canopy footprint follow IGN aerial photos of 1950 to 1980; the translucent glass-block office (*carreaux de verre*), mechanical fuel pumps, garage bay doors, and 1982 TOTAL fascia and price totem (verified December 1984 franc prices from `docs/PERIOD_DETAILS.md`) follow *Tchao Pantin* (1983) and contemporary French urban Total stations.
 
 ## Names on the buildings
 
@@ -73,7 +74,7 @@ but the letters are not always:
 
 - **Seen in a photo of those years**: the Samaritaine (September 1985: letters on the roof, a second line on the front, dark blue boards with a yellow script), the hotel Concorde La Fayette with the yellow tubes "10e anniversaire" (it opened in 1974, so they hung there in 1984, though the photo's title says 1989) and the
   Palais des Congrès, the Grand Hôtel (1984), the Moulin Rouge with the cinema Paramount Montmartre beside it (1979, 1980 and 1983), the Closerie des Lilas (1983: white script on the canvas at the west end of the terrace; its other letters follow later photos),
-  the Hilton (1981: on the end wall towards the Eiffel Tower).
+  the Hilton (1981: on the end wall towards the Eiffel Tower), and the Total petrol station at 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*, 1983: red TOTAL capitals with 1982 tri-color bands and December 1984 franc prices).
 - **Old and still there**, so also in 1984: BAZAR DE L'HOTEL DE VILLE on the frieze of its rotunda, the Printemps' mosaics, F. POTIN in relief on Boulevard de Sébastopol, the mosaics THÉ and LUNCHS in Rue de Rennes under Tati's gingham (Tati since 1978), the Comptoir d'escompte's gilded frieze
   (the bank in it was the BNP), LVTETIA, CERAMIC HOTEL.
 - **The name of that year in letters from photos of other years**: the Galeries Lafayette, the Société Générale (1920s), the Claridge (the hotel had closed around 1977, its letters stayed), the Ritz, the Café de la Paix, the Flore, the Deux Magots, Lipp, the Coupole, Maxim's, Fouquet's. The Bon Marché was "Au Bon Marché" until 1989.
@@ -644,10 +645,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - The towers of 1960 to 1984, with those that make room for what is newer `towers_massena` (1225, 3800), `towers_ivry` (1500, 3680), `towers_cheops` (1500, 2330), `towers_dunois` (1420, 2390), `towers_nationale` (1260, 2650), `towers_chateau` (845, 2722), `tower_clisson` (1347, 3045), `towers_glaciere` (188, 2381), `tower_tolbiac` (207, 3722), `tower_choisy` (932, 3359), `tower_italie` (767, 3763), `towers_vitruve` (4590, -483), `tower_vitruve` (4621, -320), `towers_fetes` (3605, -2576), `towers_compans` (3490, -2630), `tower_belleville` (3811, -1813), `tower_borrego` (4337, -2133), `towers_sabliere` (1017, -4813), `tower_boucry` (1288, -4456), `tower_tristan` (1096, -4511), `tower_paris_seine` (2382, -3790), `tower_riquet` (2354, -4175), `tower_jaures` (2847, -3477), `towers_michelet_w` (2170, -4560), `towers_michelet_e` (2355, -4540), `tower_villette` (3115, -5224), `towers_quatre_chemins` (2965, -5411), `tower_mars` (-4351, 256), `tower_evasion` (-4300, 340), `tower_panorama` (-4404, 274), `blocks_grenelle` (-4322, 360), `tower_bagnolet` (5169, -954), `hotel_bagnolet` (5184, -1053), `towers_procession` (-2583, 2150), `towers_alleray` (-2450, 2349), `tower_falguiere` (-2712, 1866), `towers_vaugirard` (-2336, 1700), `towers_vanves` (-2634, 2965), `tower_lacretelle` (-3845, 2332), `tower_mirabeau` (-4893, 815), `tower_convention` (-5086, 1053), `tower_maine` (-1806, 1674), `tower_levallois` (-3524, -4306), `towers_levallois` (-3602, -4147), `towers_boulogne` (-6340, 4100), `crescent_boulogne` (-6359, 3988), `tower_charenton` (4580, 3950), `towers_rapee` (1820, 1100), `towers_gamma` (1950, 1240), `towers_charolais` (2875, 955), `tower_essor` (3919, -4134), `blocks_essor` (3946, -4100), `tower_cambronne` (-2870, 1033), `crescent_malakoff` (-2870, 3640), `tower_pyrenees` (3897, -115), `hospital_bichat` (-932, -5020), `later_sequana` (-5665, 2289), `later_ivry` (2897, 3104), `later_duo` (2662, 3282), `later_clichy` (-2033, -5028), `later_orion` (5118, 29), `later_plaza` (-3578, -4108)
 - CNIT, La Défense `cnit` (-7780, -4330)
 - La Défense, the slab of Esso and the towers of the first two generations `defense_corolles` (-7310, -4160), `defense_vosges` (-7234, -4272), `defense_reflets` (-7203, -4073), `defense_manhattan` (-7109, -3999), `defense_gan` (-7003, -3894), `defense_uap` (-6871, -3882), `defense_nobel` (-6888, -3690), `defense_neptune` (-6697, -3957), `defense_pyramide` (-7554, -3982), `defense_ariane` (-7458, -3945), `defense_franklin` (-7694, -3913), `defense_boieldieu` (-7808, -3941), `defense_fiat` (-7586, -4298), `defense_villon` (-7612, -3782), `defense_2000` (-7352, -3825), `defense_eve` (-7050, -3747), `defense_alsace` (-7046, -4073), `towers_charras` (-6863, -4525), `defense_esso` (-7419, -4110)
-
-| | | | | | |
-|---|---|---|---|---|---:|
-| B | Total petrol station, 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*) | 1092, -3398 | house | Post-2005 CROUS residence (`227996552`) stands where the 1984 Total station stood; replace with forecourt, canopy, glass-block office, pumps and 1984 prices | 20 |
+- Total petrol station, 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*) `pajol_station` (1092, -3398)
 
 ## Places: Stations, sport, industry, markets
 

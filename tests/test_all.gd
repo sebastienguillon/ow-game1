@@ -3840,8 +3840,12 @@ func _check_montmartre(game: Node) -> void:
 		var end := await _climb(game, way)
 		check(end.distance_to(Vector3(way[-1].x, end.y, way[-1].y)) < 2.0 and end.y > City.ground_height(way[0].x, way[0].y) + 12.0,
 				"the player can climb the stairs from %s to %s (stops at %s)" % [way[0], way[-1], end])
+	barred = await _barred(game, [Vector4(1086.0, -3377.0, 1087.1, -3387.8), Vector4(1087.1, -3387.8, 1095.7, -3390.4),
+			Vector4(1095.7, -3390.4, 1104.5, -3395.0), Vector4(1087.1, -3387.8, 1085.8, -3392.1),
+			Vector4(1085.8, -3392.1, 1094.4, -3394.7), Vector4(1094.4, -3394.7, 1104.5, -3395.0)], 0.9)
+	check(barred.is_empty(), "both drive-through lanes of the Total petrol station at 1 rue Pajol are open (barred at %s)" % [barred])
 	await _check_landmark_fronts(game, [Vector4(-172.3, -3530, -173.82, -3551.94), Vector4(-971.3, -3297.18, -968.92, -3304.02),
-			Vector4(-604.94, -3659.55, -607.76, -3665.20)])
+			Vector4(-604.94, -3659.55, -607.76, -3665.20), Vector4(1089.0, -3395.0, 1089.0, -3399.5)])
 
 
 ## From the Bastille to Père-Lachaise and from the Gare de Lyon to La Villette.
