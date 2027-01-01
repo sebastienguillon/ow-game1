@@ -110,6 +110,7 @@ const PLACES := [
 	[-600.0, 3750.0, 330.0, "students"],      # Cité universitaire
 	[-1018.0, -1959.0, 520.0, "business"],    # Opéra, the department stores
 	[-1515.0, -2498.0, 330.0, "business"],    # Saint-Lazare
+	[-7350.0, -4100.0, 800.0, "business"],    # La Défense
 	[-2750.0, -1750.0, 700.0, "business"],    # Champs-Élysées
 	[-1762.0, 1357.0, 330.0, "business"],     # Montparnasse
 	[1979.0, 1108.0, 230.0, "business"],      # Gare de Lyon
@@ -119,6 +120,7 @@ const PLACES := [
 	[-1700.0, -4400.0, 600.0, "popular"],     # the Épinettes
 	[-5700.0, -3500.0, 1100.0, "bourgeois"],  # Neuilly
 	[-5600.0, 3400.0, 1300.0, "middle"],      # Issy, Vanves
+	[-7600.0, 1500.0, 1700.0, "middle"],      # Boulogne
 	[5900.0, 1000.0, 1300.0, "middle"],       # Vincennes, Saint-Mandé
 ]
 const CORE := .67            ## Up to this share of the radius nobody is taken for a neighbour.

@@ -99,7 +99,8 @@ outdoor stairs, the street names of 1984, then the area grown east again to the 
 half of Père-Lachaise, then south again to Bercy, the Butte-aux-Cailles, Alésia and the Porte de Versailles, then west to Passy, Auteuil, Javel, the
 Porte Maillot and the edge of the Bois de Boulogne, with the landmarks of the west, then north and east in one piece to Levallois, Clichy, Saint-Ouen, Aubervilliers, Pantin, Bagnolet, Montreuil and the edge of
 the Bois de Vincennes, with La Villette, Charonne and the Nation, then along the southern edge from Issy over Montrouge and Gentilly to Ivry and Charenton, then the whole ring road with the two woods, the Bois de Boulogne down to the Seine and the
-Bois de Vincennes with its castle. All of Paris is there (142 km², 19 × 10.4 km from end to end). The map is not a rectangle: the ring road and the woods are its limits (the owner's decision of 2026-12-27),
+Bois de Vincennes with its castle, then the suburbs on the other side of the Seine and around both woods (2026-12-31): La Défense, Puteaux, Suresnes, Saint-Cloud, Sèvres and Billancourt in the west, Romainville, Montreuil,
+Fontenay, Nogent and Joinville in the east. All of Paris is there and a good part of what lies around it (177 km², 19 × 10.4 km from end to end). The map is not a rectangle: its outline follows a line the owner drew,
 and the holodeck fills the rest.
 
 - `City.paris` (a `ParisMap`, or null in the invented city) switches everything. `scripts/paris/` has a version of each part that depends on
@@ -111,7 +112,7 @@ and the holodeck fills the rest.
   about 5 GB, not in git). Never edit those files; change the script and bake: `bake.py` does everything in 50 minutes on an M4 Max with `BAKE_SHEETS=8`,
   `bake.py terrain` (or `buildings`, `roads`, `export`) goes on from that step, `bake.py around` only makes what lies beyond the
   area. Each step's file starts with what it does. The files are not in git: see the next point.
-- **The baked map is not in git** (the owner's decision, 2026-12-30). It travels in some 270 packs as files of the releases of [ow-game1-map](https://github.com/sebastienguillon/ow-game1-map), a repository that holds nothing else, and `assets/paris.packs` names the version of each pack that belongs to the code. `tools/map_files.py` does all of it
+- **The baked map is not in git** (the owner's decision, 2026-12-30). It travels in some 320 packs as files of the releases of [ow-game1-map](https://github.com/sebastienguillon/ow-game1-map), a repository that holds nothing else, and `assets/paris.packs` names the version of each pack that belongs to the code. `tools/map_files.py` does all of it
   (its first lines say how; `tests/map_files_test.py` tests it):
   - `python tools/map_files.py get` after every pull, merge or change of branch, and in a new worktree. `play.cmd`, `demo.cmd`, `editor.cmd`, `bench.cmd` and `run_tests.cmd` do it by themselves; whoever starts Godot directly must do it (the game warns, and a check in `paris_map` fails).
     What another worktree on the same machine has is copied from there.
@@ -122,7 +123,7 @@ and the holodeck fills the rest.
     Two lines that stand next to each other can conflict although each side changed only one of them: take the changed one of each.
 - **`extent.py` says how large the map is**: `AREA`, the rectangle around it in whole sheets, and `OUTLINE`, a drawing of it in squares of 200 m. Sheets and chunks outside don't exist (`SHEETS`, `CHUNKS` in `bake.py`,
   `ParisMap.sheets()` in the game). To add a corner, draw more squares. Only a new column in the west changes the numbers of the chunks.
-- The map is baked in 188 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
+- The map is baked in 230 sheets of 1000 × 800 m, three at a time by default (`BAKE_SHEETS`), each with a margin of 160 m that must give the same result as in the neighbour.
   A sheet judges a face by the part it sees, so `seams.py` settles differences after the step ground. Every bake ends with `seams`, which lists what is
   left: a few harmless places (two on 2026-12-26), never a long edge. The test `_check_sheet_edges` measures the finished ground on both sides of every edge. `bake.py terrain 2_1` does one sheet only. If that changes a lane or a parked car anywhere, their numbers change and it writes all sheets again. A step starts new processes that read the scripts again:
   do not edit them while one runs. Each process does one sheet, and it must stay that way: `grounds` in `woods.py` and `pitches` in `parks.py` keep what the window of their
@@ -132,6 +133,7 @@ and the holodeck fills the rest.
 - `open_streets` drops hand-drawn walls too: those that the line of a street crosses, those with roadway along most of their outline, and short ones (outline under 30 m) within 3 m of a bridge. Look there first when one doesn't show up,
   and give a wall between two roadways a strip in `SCRUBBED` as its foot (the ramps at Conflans).
 - After every enlargement, compare the heights of the ground (`ground_i_j.bin`) with those of the map before: whatever changed in the old part needs a reason. A rule written for new streets had laid the Pont de Bir-Hakeim 1.5 m too high.
+- What lies beyond the map (`around.py`) has a `later` of its own for towers built since 1984, and cuts off peaks of the ground: the scan takes the roof of the Grande Arche for the ground, which stood behind La Défense as a white pyramid 100 m high. `bake.py around` makes it anew in three minutes, on its own.
 - Two sheets work out the heights along their common edge apart. At the export each takes them over from its neighbour in the west and the north (`seams.rims` saves them after the
   step terrain, `seams.meet` applies them). Whatever puts ground of its own on an edge later (the floor under a landmark) must take them from there too (`pave`, `Everywhere`).
   Where the neighbour's nearest point lies on the other side of a wall (more than 0.6 m off), `meet` looks along its row of the same kind of ground. Two gaps in the lanes came from that.
@@ -148,6 +150,7 @@ and the holodeck fills the rest.
   Look up what the new streets were called in 1984: `THEN` in `street_things.py` has the renamed ones, `NAMELESS` those opened or named since (no plate).
   `street_things.names_picture` picks the column count for `names.png`. The shader divides the texture dimensions by the plate
   size (256 × 132). If that size changes, update `paris.gdshader` too. Reimport the texture before checking street signs.
+  One picture holds 7,936 plates at most (16,384 pixels each way), so the names beyond that are in `names_2.png` (`ParisPlates` gives each chunk's material the right one).
   `plates.txt` fixes the number of every plate: add names at its end, never remove lines, or all chunks change. `names_since.py` lists what the
   city's register says about names given since 1984.
 - The heights and the light of the streets have a pixel per metre in the 3 × 3 sheets around the player (`ParisMap._follow_street`) and one per 4 m beyond. That second picture and the plan for the minimap
@@ -322,6 +325,24 @@ and the holodeck fills the rest.
   and `WITH_LANES` in `ground.py` names the gardens whose paths the survey turns into lanes.
 - The distant ground takes its colour from the kinds of ground really there (`tones` in `bake.py`). Change a ground tint and check it from the air:
   the loaded chunks must not stand out from those beyond.
+- `outer_towns.py` holds them for the suburbs that joined on 2026-12-31, on both sides of the city. `outer_bridges.py` lists the streets there that cross others, a railway or water (worked out from the register and the scan beside their ends),
+  and `west_yards.py` the works of Renault at Billancourt and on the Île Seguin. What belongs to La Défense since 1984 is in its `LATER`, houses and towers both: the works on the Grande Arche only began in 1985.
+  The boulevard around La Défense and the streets under its slab have a single level like everything else: they stop at dark arches. The towers and the CNIT are landmarks (`defense.py`), on the ground of the slab as the scan has it.
+  Lessons from the bridges there:
+  - Beside a quay that passes below a bridge no survey has the wall between the two streets, and without it the ground slopes across the lanes. `BESIDE` has these walls, read off the scan where it steps down by more than 1 m. Their ends must reach the deck, and the ground between deck and wall needs a line in
+    `LOW`: the scan sees the bridge there where it fans out, and `ends_of_bridges` in `terrain.py` lifted the quay up to it.
+  - Where streets fan out above a quay, the end of the bridge is a piece of its own (`WIDE`). It ends where the lower street begins that is not covered by it, never beyond the outline in the photo.
+  - A bridge that nobody gave spans in `BRIDGES` of `crossings.py` gets three stone arches, and its piers stand in the streets on the quays. Give the spans in metres. `FLAT` is for arches over a quay: anything rounder is too low at its sides.
+  - The floor of a street below the end of a bridge (`UNDER`) must be as high as the street on both sides of it, or cars meet a step of up to 1.7 m in the dark. Guessed from the scan it was wrong at four bridges: compare it with the finished ground right outside the deck.
+  - A narrow deck (the footbridge of the Avre) sags in the smoothed scan, which takes in the water beside it. `DECK_ENDS` gives the heights of both ends.
+  - The register draws roads under construction beside the ones they replace (the A186 at Montreuil, today a tram): two streets on one roadway, and cars waiting in each other's lanes. The old ones stay, the new ones go into `GONE`, by the full number of the register.
+  - The register's slip roads of kind "1" get a deck in `overpasses.py`, and its parapets ran on across the bridge they lead onto: seven lanes at the Pont de Sèvres. `joins` there leaves them out where a roadway lies at the same height outside. After a bake, the walls that `across.py` lists are looked at
+    before `clear_lanes.py`, which leads around some of them only: ask `across.warn` once more for the finished map.
+  - A deck in `SEINE` must not reach into the junction behind it, or its parapet stands in the turns (both ends at Saint-Cloud). `LOW` must not reach beyond the deck in the middle, or it digs a trench across the street.
+  - Outside the city a street within 15 m of the river belongs to the street, not to the quay: `classify` in `ground.py` had made low quays of 7 hectares of roadway.
+  - A table in one of these files does nothing until `ground.py` adds it to its own: `SURE` was missing there for a day, and nothing said so.
+  - The part of a deck open to cars (the last entry of its line in `SEINE`) must hold all its lanes. A turn that runs over the sidewalk of a deck above a street takes the height of that street.
+  No street survey reaches there, so the stations of the métro beyond the city's border have no stairs (`metro_entrances.txt` comes from it).
 - `former.py` rebuilds quarters that were torn down after 1984 and are in no survey: the wine warehouses of Bercy, the goods yards of Austerlitz, Tolbiac, Masséna and Javel, the car works of Javel,
   the navy's grounds at the Porte de Sèvres and the station of Auteuil. `north_yards.py` lists those of the north, hall by hall and track by track: the Batignolles, la Chapelle, Levallois (the works of the 2CV),
   Aubervilliers, Charenton and the open ground of la Villette. Add a lost quarter there, not in `former.py`.
@@ -340,7 +361,7 @@ and the holodeck fills the rest.
 - After every enlargement, look at the drawn plan of each part (`plan` in `sheet_i_j.bin`, or the map screen zoomed in): green that is grey, or an edge as straight as a sheet's, shows there
   and not from the street. A lawn beside a road without curbs in the survey counted as roadway (5 hectares by the Lac Daumesnil): `classify` leaves out what is wider than 50 m, and in the Bois de
   Boulogne `add_curbs` parts road and lawn. `MEADOWS` in `north_east.py` lists grass that the survey calls a drive. Islands around a monument that it has as roadway or as sidewalk are in `ISLES` and `BEDS` of `ground.py`. Service roads through a garden make asphalt of it: into `GONE` with them.
-- **Famous buildings**: 982 models in 71 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
+- **Famous buildings**: 1,006 models in 72 scripts. **[docs/LANDMARKS.md](docs/LANDMARKS.md) lists them all** with their places, what is invented and what is left out on purpose. **[docs/LANDMARK_TOOLS.md](docs/LANDMARK_TOOLS.md) says how they are made**:
   the way of working with `lab.py` (photos, plan, scan and the model side by side, without a bake) and `street.py` (any building as one sees it from the street, its walls laid flat in metres), which script holds what, what a drawing function returns, and what the sources get wrong. Read it before adding or improving one, look for a tool
   before drawing a door or a chimney, and write the building into the list (`python tools/landmark_list.py --check`).
   - `build` returns what stands on the ground apart from the triangles: people walk under arches. Look at the survey's plan and the laser scan's heights first: both hold things of today (building sites, tents). The neighbors of a replaced house get
@@ -368,7 +389,7 @@ and the holodeck fills the rest.
   - **Posters on hoardings** (`ParisPosters`, no bake needed): a line in `HOARDINGS` puts painted panels in front of a house, with framed posters under a lamp. The panels go into the chunk's mesh and collision when it is read (`stand_in`),
     the posters into its detail (`build`). Both ends must touch a house, and the heights are those of the finished ground. `clear_paths` moves the footpaths out of the way when the map is opened. The tests `_check_hoardings` and `_check_poster` look at every one.
     Printed black turns grey on paper that shines, and in the sun the film draws all light tones together, so that white letters vanish in clouds: `poster.gdshader` makes up for both. Joints between panels are a dark shade of the paint, because black ones look dashed.
-  - **Telephone booths** (`PhoneBooths`, `PhoneModel`): `tools/paris/phones.py` puts some 3,900 of them on the finished map (`phones.bin`, 8 minutes on two cores, every bake ends with it). Run it again after every change to `roads.bin`, a sheet, or
+  - **Telephone booths** (`PhoneBooths`, `PhoneModel`): `tools/paris/phones.py` puts some 4,100 of them on the finished map (`phones.bin`, 8 minutes on two cores, every bake ends with it). Run it again after every change to `roads.bin`, a sheet, or
     what stands on the sidewalks: the test `_look_at_booths` finds those that stand in the way since. A place that a film or a dated picture shows goes into its table `KNOWN`. The one of "Le Père Noël est une ordure" (`FILM`) was measured: never move it.
     `PhoneBooths.clear_paths` leads the footpath past it when the map is opened.
     - The height of the triangles is not enough: under the end of a bridge and beside a wall `ground_height` says something else, and booths stood there with a corner in the air. Both must agree (`SAME`).
@@ -618,7 +639,7 @@ and the holodeck fills the rest.
 - **The command line** (F2), the directory (*Annuaire*) for the player: `Commands` knows what can be typed and ranks the suggestions, `CommandLine` shows them on the Minitel, `Game.run_command` acts. A new command needs an entry in `LIST`, its choices in `_choices` and a branch in
   `run_command`. New vehicles are suggested by themselves, by `VehicleFactory.DISPLAY_NAMES`: two with the same name need a `REMARKS` entry, other words for one go into `ALSO`. The test group `commands` spawns every kind in Paris.
   `VehicleSpawner` finds the room for one.
-- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 794 famous buildings (`Monuments`) and 7,000 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
+- **Finding a place by name**: `ParisPlaces` searches the landmarks (`CityMap.PLACES` and `LOCAL_PLACES`), the ring road, 812 famous buildings (`Monuments`) and 8,700 streets, for the command line (`gps`), F on the map and `--gps=`. It prepares the names once, all in one
   long text, and then asks each whole name whether it contains a word, instead of taking it apart (3 to 8 ms per letter on the NUC). Whatever has thousands of choices needs such a way of its own, not `Commands._rank`.
   Names in other languages go into `ALSO`, short forms into `SHORT`. The test `_check_places` lists what must be found first.
   `Monuments` is written by `tools/monument_names.py`, from a table of the French names of 1984 and the places in docs/LANDMARKS.md: a new landmark needs a line there. Whoever types "Danton" gets the street before the statue (`LESSER`).

@@ -99,12 +99,25 @@ def heights_along(rows, u, z, kind=None, most=.6):
             continue
         at = u[m][:, None]
         high = near[:, 1] + (near[:, 3] - near[:, 1]) * np.clip((at - near[:, 0]) / (near[:, 2] - near[:, 0]), 0, 1)
-        cost = np.abs(high - z[m][:, None]) + np.where(np.maximum(near[:, 0] - at, at - near[:, 2]) > .01, np.inf, 0)
+        cost = np.abs(high - z[m][:, None]) + np.where(np.maximum(near[:, 0] - at, at - near[:, 2]) > .015, np.inf, 0)
         if kind is not None:
             cost += .03 * (near[:, 4] != kind[m][:, None])
         best = cost.argmin(axis=1)
         s = cost[np.arange(len(m)), best] < most
         out[m[s]] = high[s, best[s]]
+    return out
+
+
+def only_height(rows, u, z):
+    """The height of a rim at the places u where it has a single level, whatever the difference: a ditch that one of two sheets took for a building site,
+    or a wall that only one of them has. It runs out towards the edge then. NAN where the rim has a wall."""
+    out = np.full(len(u), np.nan)
+    for n in range(len(u)):
+        there = rows[(rows[:, 0] < u[n] + .03) & (rows[:, 2] > u[n] - .03)]
+        if len(there) and not (there[:, 4] == G.WALL).any():
+            high = there[:, 1] + (there[:, 3] - there[:, 1]) * np.clip((u[n] - there[:, 0]) / (there[:, 2] - there[:, 0]), 0, 1)
+            if np.ptp(high) < .25 and abs(high.mean() - z[n]) < 5:
+                out[n] = high[np.abs(high - z[n]).argmin()]
     return out
 
 
@@ -125,6 +138,7 @@ def meet(t, core, rim_of):
         across = rim_of(1, 1)
         for rows, mine in ((rim, ~corner), (across[axis, at] if across is not None else rim, corner)):
             z = heights_along(rows, pos[i[mine], k[mine], 1 - axis], pos[i[mine], k[mine], 2], kinds[i[mine]])
+            z = np.where(np.isnan(z), only_height(rows, pos[i[mine], k[mine], 1 - axis], pos[i[mine], k[mine], 2]), z)
             s = ~np.isnan(z)
             pos[i[mine][s], k[mine][s], 2] = z[s]
         knots = np.unique(np.concatenate([rim[:, 0], rim[:, 2]]))

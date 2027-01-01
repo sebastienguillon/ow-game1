@@ -7,7 +7,8 @@ extends RefCounted
 ## ~11.3 MB VRAM) backed by a seekable per-plate compressed cache in user:// (~4.5 MB on disk).
 ## paris.gdshader reads textureSize(names, 0) / vec2(256.0, 132.0), so zero shader changes are needed.
 
-const SOURCE := "res://assets/paris/names.png"
+## The plates of the second picture follow those of the first one (names_picture in street_things.py): one alone has room for 7,936.
+const SOURCES: Array[String] = ["res://assets/paris/names.png", "res://assets/paris/names_2.png"]
 const CACHE_PATH := "user://paris_plates_v1.bin"
 const MAGIC := "PPL1"
 const PLATE_W := 256
@@ -150,11 +151,13 @@ static func _reset_tables() -> void:
 
 
 static func _source_sig() -> Array:
-	var mtime := FileAccess.get_modified_time(SOURCE)
+	var mtime := 0
 	var sz := 0
-	var f := FileAccess.open(SOURCE, FileAccess.READ)
-	if f != null:
-		sz = f.get_length()
+	for source in SOURCES:
+		mtime += FileAccess.get_modified_time(source)
+		var f := FileAccess.open(source, FileAccess.READ)
+		if f != null:
+			sz += f.get_length()
 	return [mtime, sz]
 
 
@@ -189,39 +192,12 @@ static func _open_cache() -> bool:
 ## One-time cold build: decodes the 6 MB lossless names.png directly (never loading the 126.5 MB .ctex),
 ## slices and ZSTD-compresses each 256 x 132 plate in parallel, and writes the seekable cache file.
 static func _build_cache() -> void:
-	var img: Image
-	var png_bytes := FileAccess.get_file_as_bytes(SOURCE)
-	if not png_bytes.is_empty():
-		img = Image.new()
-		if img.load_png_from_buffer(png_bytes) != OK:
-			img = null
-	if img == null:
-		var tex := ResourceLoader.load(SOURCE, "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
-		if tex == null:
-			return
-		img = tex.get_image()
-		if img == null:
-			return
-		if img.is_compressed():
-			img.decompress()
-	if img.get_format() != Image.FORMAT_L8 and img.get_format() != Image.FORMAT_R8:
-		img.convert(Image.FORMAT_R8)
-	var src_w := img.get_width()
-	var src_h := img.get_height()
-	var src_cols := src_w / PLATE_W
-	var src_rows := src_h / PLATE_H
-	var count := src_cols * src_rows
-	if count <= 0:
-		return
 	var blobs: Array = []
-	blobs.resize(count)
-	var job := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		var cx := (i % src_cols) * PLATE_W
-		var cy := (i / src_cols) * PLATE_H
-		var buf := img.get_region(Rect2i(cx, cy, PLATE_W, PLATE_H)).get_data()
-		blobs[i] = buf.compress(FileAccess.COMPRESSION_ZSTD)
-	, count, -1, true, "Paris plate cache")
-	WorkerThreadPool.wait_for_group_task_completion(job)
+	for source in SOURCES:
+		blobs.append_array(_plates_of(source))
+	var count := blobs.size()
+	if count == 0:
+		return
 	var offsets := PackedInt32Array()
 	offsets.resize(count + 1)
 	var pos := 0
@@ -243,6 +219,44 @@ static func _build_cache() -> void:
 	for i in count:
 		f.store_buffer(blobs[i] as PackedByteArray)
 	f.close()
+
+
+## The plates of one picture, each of them packed.
+static func _plates_of(source: String) -> Array:
+	var img: Image
+	var png_bytes := FileAccess.get_file_as_bytes(source)
+	if not png_bytes.is_empty():
+		img = Image.new()
+		if img.load_png_from_buffer(png_bytes) != OK:
+			img = null
+	if img == null:
+		var tex := ResourceLoader.load(source, "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+		if tex == null:
+			return []
+		img = tex.get_image()
+		if img == null:
+			return []
+		if img.is_compressed():
+			img.decompress()
+	if img.get_format() != Image.FORMAT_L8 and img.get_format() != Image.FORMAT_R8:
+		img.convert(Image.FORMAT_R8)
+	var src_w := img.get_width()
+	var src_h := img.get_height()
+	var src_cols := src_w / PLATE_W
+	var src_rows := src_h / PLATE_H
+	var count := src_cols * src_rows
+	if count <= 0:
+		return []
+	var blobs: Array = []
+	blobs.resize(count)
+	var job := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var cx := (i % src_cols) * PLATE_W
+		var cy := (i / src_cols) * PLATE_H
+		var buf := img.get_region(Rect2i(cx, cy, PLATE_W, PLATE_H)).get_data()
+		blobs[i] = buf.compress(FileAccess.COMPRESSION_ZSTD)
+	, count, -1, true, "Paris plate cache")
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	return blobs
 
 
 static func _make_atlas() -> void:

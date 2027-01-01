@@ -19,6 +19,7 @@ import ground as G
 import north_east
 import south
 import sources
+import outer_towns
 import terrain as T
 import west
 import zoo
@@ -330,6 +331,8 @@ def tombs(r, levels, stems, put, height):
             v, o = np.array([-u[1], u[0]]), c.mean(axis=0)
             s, t = (c - o) @ u, (c - o) @ v
             a, b = np.meshgrid(np.arange(s.min() + 2.4, s.max() - 2, 4.5), np.arange(t.min() + 1.2, t.max() - .9, 2.75))
+            if not a.size:
+                continue                             # too narrow for a single row
             q = o + a[..., None] * u + b[..., None] * v
             shapely.prepare(plot)
             ok = np.all([shapely.contains_xy(plot, *np.moveaxis(q + e * 2.2 * u + f * v, -1, 0)) for e in (-1, 0, 1) for f in (-1, 1)], axis=0)
@@ -506,7 +509,7 @@ def lay_out(faces, kinds, r):
             F, kinds, gone = np.concatenate([F, more]), np.concatenate([kinds, [k for _, k in left]]).astype(kinds.dtype), np.concatenate([gone, np.zeros(len(left), bool)])
     # The gardens behind the houses: lawn, with a gravel path along the edge. Not in the squares, and not in the old part, where all is drawn by hand.
     squares = [g for g, p in register("zone_d_activite_ou_d_interet", "Espace public", frame, True) if p["nature_detaillee"] in ("Place", "Esplanade", "Parvis", "Carrefour", "Rond-point", "Promenade", "Terrasse")
-        and p["toponyme"] not in north_east.OTHER_GARDENS + south.OTHER_GARDENS]
+        and p["toponyme"] not in north_east.OTHER_GARDENS + south.OTHER_GARDENS + outer_towns.OTHER_GARDENS]
     away = shapely.union_all([OLD_PART, *G.SCRUBBED, *G.PAVED, *(Polygon(g) for g in PARKS["yards"].court), *(g.buffer(4) for g in squares), *(Polygon(g).buffer(2) for g in G.GARDENS.values())]).union(shapely.union_all(F[np.isin(kinds, (G.STREET, G.BRIDGE))], grid_size=G.SNAP).buffer(13)).difference(G.WASTE)
     away = away.union(r["ballast"])
     open_ = np.isin(kinds, (G.SIDEWALK, G.COURT)) & ~gone
@@ -516,7 +519,7 @@ def lay_out(faces, kinds, r):
     estates = (kinds == G.LANE) & ~gone & (shapely.area(F) > 4000)
     if estates.any():
         woods = shapely.union_all([g.buffer(14) for g in register("zone_de_vegetation", ("Bois", "For", "Haie"), frame)]).buffer(-4)
-        woods = woods.union(shapely.union_all(north_east.MEADOWS + south.MEADOWS))
+        woods = woods.union(shapely.union_all(north_east.MEADOWS + south.MEADOWS + outer_towns.MEADOWS))
         drives = shapely.union_all([l.buffer(1.7 if p["nature"] in ("Sentier", "Escalier") else (p["largeur_de_chaussee"] or 4) / 2 + 1) for l, p, _ in r["lanes"]])
         open_ |= estates
         yards = yards.union(shapely.union_all(F[estates], grid_size=G.SNAP).intersection(woods).difference(shapely.union_all([away, drives, *G.COBBLED])))
