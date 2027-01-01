@@ -29,7 +29,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
 import across
-from circles import PARKED, Network
+from circles import PARKED, RIGHT, Network, curve
 from packed import read
 from walks import Ground
 
@@ -341,6 +341,39 @@ class Lanes:
                 share = np.cos(np.clip(far / min(SWING, long[-1]), 0, 1) * np.pi / 2) ** 2
                 self.put(self.n + t, p + d * share[:, None])
 
+    def pont_neuf(self):
+        """From Quai du Louvre the right lane ended 1.5 m beyond the way onto the bridge. Its turn doubled back on itself.
+        Give the bend the last metres of the quay and the first metres of the short lane to the next junction."""
+        l, s, off = self.at((-257.5, -452.0))
+        turns = self.from_.get(l, ())
+        right = [t for t in turns if self.net.kind[t] == RIGHT]
+        lane = self.net.lanes[l]
+        at = along(lane)
+        if abs(off) > .6 or len(right) != 1 or at[-1] - s < 3:
+            return
+        t = right[0]
+        m = self.net.b[t]
+        onto = self.net.lanes[m]
+        if len(self.into[m]) != 1 or np.hypot(*(onto[0, [0, 2]] - (-252.8, -449.5))) > 1:
+            return
+        p = np.array([np.interp(s, at, v) for v in lane.T])
+        before = np.vstack([lane[at < s - .3], p])
+        distances = along(onto)
+        after = np.vstack([[np.interp(3.8, distances, v) for v in onto.T], onto[distances > 4.1]])
+        if len(before) < 2 or len(after) < 2:
+            return
+        self.put(l, before)
+        self.put(m, after)
+        for u in turns:
+            if u != t:              # Whoever goes straight on follows the same line as before.
+                self.put(self.n + u, np.vstack([p, lane[(at > s + .3) & (at < at[-1])], self.net.turns[u]]))
+        unit = lambda d: d / np.hypot(*d)
+        a, b = before[-2:, [0, 2]], after[:2, [0, 2]]
+        q = curve(a[1], unit(a[1] - a[0]), b[0], unit(b[1] - b[0]))
+        bend = np.column_stack([q[:, 0], self.ground.at(q), q[:, 1]])
+        bend[0], bend[-1] = before[-1], after[0]
+        self.put(self.n + t, bend)
+
     def settle(self):
         """On a steep slope shifted() can keep the old height at one point and take the new one at the next. Lay the whole swing on the ground, also on a finished map."""
         for name in ON_GROUND:
@@ -470,6 +503,7 @@ def make(out, write, log=print):
     ghosts(out, write, log)
     net = Network(read(os.path.join(out, "roads.bin")))
     lanes = Lanes(net, out)
+    lanes.pont_neuf()
     for name, some in MOVED.items():
         # Moved once, one lane can lie where the other one was, so all of them count: until 2026-12-31 it went on into the other one if this ran again.
         found = [lanes.at(place) for place, *_ in some]
