@@ -22,6 +22,8 @@ class Box:
 	var half: float
 	var whole: bool
 	var trees := false                    # none grows here either
+	var low := -INF                       # Nothing of a house below this height belongs to it (m in the game).
+	var also: Box                         # The other part of an outline that no single box fits: each corner lies in one of them.
 
 	func _init(a: Vector3, b: Vector3, wide: float, closed: bool) -> void:
 		from = Vector2(a.x, a.z)
@@ -36,6 +38,9 @@ class Box:
 		var on := d.dot(way)
 		return on > -more and on < long + more and absf(d.dot(way.orthogonal())) < half + more
 
+	func takes(p: Vector3) -> bool:
+		return p.y > low and has(p.x, p.z) or also != null and also.takes(p)
+
 
 ## Of all stations. Each of the stairs in the middle of a boulevard is one, too, and so is each cutting: the survey has footpaths along the tracks there, on both sides of them.
 static func boxes(lines: Array[RailLine]) -> Array[Box]:
@@ -44,7 +49,7 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 		for i in line.stations.size():
 			if RailStation.has(line, i):
 				var p := RailStation.pen(line, i, Vector3.ZERO)
-				var closed: bool = RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS, RailStation.QUAY, RailStation.GALLERY, RailStation.BANK] or line.stations[i] in RailStation.IN_THE_WAY
+				var closed: bool = RailStation.PLAN[line.stations[i]][0] in [RailStation.HOUSE, RailStation.WINGS, RailStation.QUAY, RailStation.GALLERY, RailStation.BANK, RailStation.BASIN] or line.stations[i] in RailStation.IN_THE_WAY
 				for f in RailStation.footprints(line, i):
 					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, closed))
 		for one in line.stairs:
@@ -90,7 +95,7 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 
 ## Whether the tracks come out into the open where a cutting ends at `s` (`way`: 1 or -1), and don't go into a tunnel or on in a wider or narrower cutting.
 static func _is_open_end(line: RailLine, s: float, way: float) -> bool:
-	return line.dug_at(s + way * 0.5) == 0.0 and RailCut.light(line, s) == 1.0 and not RailBank.is_over_street(line, s) and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
+	return line.dug_at(s + way * 0.5) == 0.0 and RailCut.light(line, s) == 1.0 and not RailBank.is_over_street(line, s) and not RailBastille.goes_on(line, s) and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
 
 
 ## The ways from the footpaths to the stairs of the stations below the ground, which there are only once there are footpaths. What stands on the sidewalk there goes, and a railing has a gap: a hedge and the fence of the park
@@ -211,7 +216,7 @@ static func without_house(d: Dictionary, origin: Vector3, those: Array) -> void:
 	for i in range(0, walls.size(), ParisFacades.WALL):
 		var free := true
 		for box: Box in those:
-			free = free and not (box.has(walls[i] + origin.x, walls[i + 2] + origin.z) and box.has(walls[i + 3] + origin.x, walls[i + 5] + origin.z))
+			free = free and not (box.takes(Vector3(walls[i], walls[i + 1], walls[i + 2]) + origin) and box.takes(Vector3(walls[i + 3], walls[i + 4], walls[i + 5]) + origin))
 		number.append(left.size() / ParisFacades.WALL if free else -1)
 		if free:
 			left.append_array(walls.slice(i, i + ParisFacades.WALL))

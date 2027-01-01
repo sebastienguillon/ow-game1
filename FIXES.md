@@ -79,21 +79,26 @@
         **Line 13: done on 2027-01-01**: 22 stations, the bank beside the railway at Malakoff with its five bridges (`RailBank`), the station on it (`RailMalakoff`), and the trains that come from behind the edge of the map (`RailLine.edge`).
         Simpler than it was: Liège and the Invalides have one station instead of two halves, La Fourche one level instead of two, and the platforms of the Invalides wear a guess: nobody says which colour Andreu and Motte gave them.
         Missing: the ceramic pictures of Liège (1982), the copies of Rodin's statues at Varenne, and the lift and the second way in at Mairie de Clichy. The stairs there and at Plateau de Vanves are lines in `ADDED`. The real way into that one is a square house above it, which the map has as an ordinary one: ours are in the sidewalk before it.
-        No way was found to line 2 at the Place de Clichy, and none straight to line 3 at Saint-Lazare: one goes through the hall of line 12. Duroc waits for line 10, Champs-Élysées-Clemenceau for line 1.
+        No way was found to line 2 at the Place de Clichy, and none straight to line 3 at Saint-Lazare: one goes through the hall of line 12. Duroc waits for line 10.
         The next bake of its sheets could leave out the railway's gravel and the plain decks along the bank (`RailBank.gone`, `RailBank.cut`).
      6. The MP 59 with lines 1 and 4, and its older sister MP 55 with line 11.
         **The trains and line 11: done on 2027-01-01** (`tools/blender/mp59.py` builds both): 13 stations, all below the ground.
         Simpler than it was: Châtelet and Porte des Lilas have two tracks instead of three, and the platforms of Mairie des Lilas are as wide as elsewhere. Nobody says what Arts et Métiers, Goncourt, Rambuteau and the Place des Fêtes looked like before they were changed later: they have the tiles of their neighbours.
         The stairs at Mairie des Lilas are a line in `ADDED`, 12 m from where the photo of today has them: the station lies so close below the street that no corridor fits over its vault. Its second stairs, on the island before the Rue du Garde-Chasse, are missing for the same reason.
-        Hôtel de Ville waits for line 1.
+        No way was found to line 1 at the Hôtel de Ville: the hall of line 11 is walled in by its own corridors. It needs another plan (`--again`), and the groups `under_11` and `under_1` after that.
         **Line 4: done on 2027-01-01**: 26 stations, all below the ground, with platforms of 92 m for trains of six cars (`LONGER` in `stations.py`, `RailLine.half`).
         Simpler than it was: the Porte d'Orléans has two tracks instead of three, with platforms at the sides instead of islands with columns. The tall round shafts of steel with the stairs at both ends of Cité and Saint-Michel, the high hall at the end of the Gare du Nord and the lifts are missing.
         Nobody says which colour Andreu and Motte gave the Gare du Nord (ours is orange), or what colour the seats had at the stations with white tiles. Two photos of 2009 on Wikimedia Commons show the first ("Metro de Paris - Ligne 4 - Gare du Nord 01.jpg").
         At Denfert-Rochereau the corridor to line 6 is 164 m long, because only the far end of the station has room for a hall. At Strasbourg-Saint-Denis the plan uses stairs that `stations.py` by itself would give to line 9: `--again` there loses them.
-        The corridor at the Châtelet waits for line 1, whose tunnel lies between those of line 4 and lines 7 and 11. No way was found to line 10 at Odéon yet, because that line doesn't run.
-        Left: line 1, with Bastille in the open beside the canal.
+        No way was found to line 10 at Odéon yet, because that line doesn't run.
+        **Line 1: done on 2027-01-01**: 23 stations, with Bastille in the open over the canal (`RailBastille`).
+        Simpler than it was: Porte Maillot and Porte de Vincennes are one station instead of two halves, and the platform at Vincennes from which the trains left was white with red lamps. Nobody says what the Étoile, Champs-Élysées-Clemenceau, the Gare de Lyon, Reuilly-Diderot and the Nation looked like: they have white tiles.
+        The stairs of the five stations beyond the city's border are lines in `ADDED`. Only those of Vincennes stand where they really are; the others are in the sidewalk beside them.
+        At the Bastille one changes to lines 5 and 8 through the street. In truth all three meet in a hall below the Place, where a part of the fortress stands.
      7. Line 10 with its articulated trains (MA 51).
      8. What is left of the connections: corridors between the stations of different lines, piece by piece as both sides are there.
+     9. Line 9 to its real ends. It stops at the Porte de Saint-Cloud and the Porte de Montreuil, because `network.py` lays out the lines on the smaller map of before (`extent.METRO`). Marcel Sembat, Billancourt, Pont de Sèvres, Robespierre, Croix de Chavaux and Mairie de Montreuil are on the larger one.
+        All six need lines in `ADDED` for their stairs, as those of line 1 beyond the city's border.
      What is known about 1984, with the sources, is in the research folder, `Metro/` (`Notes.md`, and `Trains of the other lines.md` for who ran where). The RER is not among them: it belongs to the railway below.
      - **To measure**: frame times on the Windows PC since the corridors stay there while one rides (#26). Not worth a run of its own: the change costs a worker 30 ms a piece and the main thread 1.4 ms at most (on the Mac). Measure it together with line 2, because that one must be measured anyway: a ride through Nation, the walk down at Denfert, the platform of Barbès, and a ride from there over the bridges to Jaurès.
 - **The railway, with its main stations and trains** (the owner's wish, 2026-12-30). Build Montparnasse, Saint-Lazare, the Nord, the Est, Austerlitz and the Gare de Lyon whole, with halls, platforms and signs, and let trains run that vanish beyond the edge of the map.

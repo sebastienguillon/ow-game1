@@ -448,10 +448,6 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 		RailRoom.without_terraces(d, origin, _rooms[key])
 	if _ways.has(key):
 		RailRoom.open_ways(d, origin, _ways[key])
-	for one: RailStairs in _stairs.get(key, []):
-		var things: PackedFloat32Array = d["things"]
-		things.append_array(UnderStation.without_gates(one.things(origin), origin, _gates.get(key, [])))
-		d["things"] = things
 	if _homes.has(key):
 		RailRoom.without_house(d, origin, _homes[key])
 	if _plots.has(key):
@@ -459,6 +455,10 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 		for line in _lines:
 			d["things"] = RailRoom.without_things(d["things"], origin, RailPlots.lids(line))
 		RailRoom.without_house(d, origin, _plots[key])
+	for one: RailStairs in _stairs.get(key, []):        # after the lids: one right beside some stairs took their railing along
+		var things: PackedFloat32Array = d["things"]
+		things.append_array(UnderStation.without_gates(one.things(origin), origin, _gates.get(key, [])))
+		d["things"] = things
 	for part: Array in _trench.get(key, []):
 		if int(part[2].x) == RailTrench.RIM or int(part[2].x) == RailTrench.DECK:
 			var rails: PackedFloat32Array = d["rails"]
@@ -470,6 +470,10 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			var rails: PackedFloat32Array = d["rails"]
 			rails.append_array(RailQuay.railing(RailStation.pen(line, part[1], -origin), part[2]))
 			d["rails"] = rails
+		elif RailStation.PLAN[line.stations[part[1]]][0] == RailStation.BASIN:
+			var rails: PackedFloat32Array = d["rails"]
+			rails.append_array(RailBastille.railing(RailStation.pen(line, part[1], -origin), part[2]))
+			d["rails"] = rails
 	for part: Array in _decks.get(key, []):
 		if part[1].x == RailMarne.COVER:
 			RailMarne.lift(_lines[part[0]], part[1], d, origin)
@@ -479,7 +483,7 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			rails.append_array(row)
 			d["rails"] = rails
 	for m: Array in _mouths.get(key, []):
-		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):
+		if PassyStation.has_mouth(_lines[m[0]], m[1]):
 			var row: PackedFloat32Array = PassyStation.railing(_lines[m[0]], m[1], -origin)
 			var rails: PackedFloat32Array = d["rails"]
 			rails.append_array(row)

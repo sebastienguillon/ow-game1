@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro) and [line 4](#line-4-of-the-métro) of the métro. Lines 1 and 10 are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro), [line 4](#line-4-of-the-métro) and [line 1](#line-1-of-the-métro) of the métro. Line 10 is still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -629,6 +629,18 @@ The line that crosses the whole city from north to south (2027-01-01): 11.1 km w
   Odéon, Denfert-Rochereau and Alésia are clad in the sheet metal of the 1960s, and the Porte d'Orléans and Château d'Eau lie right below the street under beams of iron.
 - **Three stations have no stairs of their own:** one gets to the Gare de l'Est through line 7, to Réaumur-Sébastopol through line 3 and to Raspail through line 6.
 - **Changing trains.** Corridors lead to line 12 at Marcadet-Poissonniers and at Montparnasse (and from there on to lines 6 and 13), to line 5 at the Gare du Nord, to line 8 at Strasbourg-Saint-Denis (and from there on to line 9), and to line 6 at Denfert-Rochereau.
+
+### Line 1 of the métro
+
+The oldest line, of 1900 (2027-01-01): 15.3 km with 23 stations, from the Pont de Neuilly below the Champs-Élysées, past the Louvre and the Hôtel de Ville, over the canal at the Bastille and on to the Château de Vincennes, in 30 minutes.
+
+- **The trains** are the MP 59 with six cars, as on line 4.
+- **Bastille** is the one place where it sees the sky: two platforms in a cutting at the end of the basin, across the canal, half of them in a sharp bend. A roof of sheet metal hangs over each, a row of windows looks out on the boats, and from Boulevard Bourdon one looks down on the trains. The walls wear the sheet metal and the red seats of the 1960s.
+- **Louvre** has been a small museum since 1968: walls of pale stone below a dark ceiling, and lit showcases and niches with copies instead of posters. The pieces in ours are made up.
+- **The other stations.** Seven wear the sheet metal of the 1960s (Les Sablons, Argentine, George V, Saint-Paul, Saint-Mandé-Tourelle...), each with bars of its own colour. Concorde, Tuileries, the Hôtel de Ville and the Gare de Lyon lie right below the street under beams of iron.
+- **Two stations have no stairs of their own:** one gets to Concorde through line 12 and to the Nation through line 2.
+- **Changing trains.** Corridors lead to line 2 at the Étoile, to line 13 at Champs-Élysées-Clemenceau, to line 9 at Franklin D. Roosevelt, to line 7 at Palais-Royal, to lines 4 and 11 at the Châtelet (126 and 254 m: the longest walk of the network, as it was then) and to line 8 at Reuilly-Diderot.
+  At the Bastille one changes through the street, and at the Hôtel de Ville there is no way to line 11 yet.
 
 ### The invented city
 
@@ -2867,7 +2879,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other seven lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- Line 10 of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

@@ -63,7 +63,7 @@ ALONG = 48.7                # The wide part of a cutting reaches so far from the
 # sheet is baked again, they go from here. Picpus: the low wall that the street survey has around them, with the knobs of Guimard's two lamps.
 # For each line, as in that list. Those of line 5 are measured in the IGN's photo from above; the one of Église de Pantin near Rue Delizy is left out, because it would lie in two chunks.
 # The one of Stalingrad is on the strip below the viaduct of line 2, between two of its columns, where the open data has stairs of its own.
-PITS = {"Buttes-Chaumont": .02}     # Here the game lays a lid over a pit beside the stairs (RailPlots.LIDS): what lies so much lower than their first step is not the street (m).
+PITS = {"Buttes-Chaumont": .02, "Château de Vincennes": .12}     # Here the game lays a lid over a pit beside the stairs (RailPlots.LIDS): what lies so much lower than their first step is not the street (m).
 ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          "5": ("d;656178.00;6865862.90;199.5;3.00;5.50;Hoche", "d;656182.60;6865843.90;199.5;3.00;5.50;Hoche",
                "d;656981.60;6866088.80;198.5;2.75;5.00;Église de Pantin", "d;656990.40;6866090.00;198.5;2.75;5.00;Église de Pantin", "d;656992.20;6866066.80;199.0;4.50;5.60;Église de Pantin",
@@ -93,7 +93,12 @@ ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
                 "n;651119.62;6864243.60;-6.2;2.20;5.50;Trinité-d'Estienne d'Orves", "n;649206.30;6860368.16;177.0;2.20;5.30;Volontaires", "n;649518.35;6860551.29;-60.5;2.70;5.50;Pasteur",
                 "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy"),
          # At the corner where the photo of today has such stairs, but 12 m further east and 5 m from the curb: there the vault of the station lies right below the steps, with no room for a corridor above it.
-         "11": ("d;657194.00;6864562.50;197.5;2.30;5.50;Mairie des Lilas",)}
+         "11": ("d;657194.00;6864562.50;197.5;2.30;5.50;Mairie des Lilas",),
+         # Beyond the city's border on both sides. Those of Vincennes lie where they really do: the map has their first steps there, as of any stairs outdoors, in a pit with a parapet, which RailPlots.LIDS takes away.
+         # The others are in the sidewalks beside the entrances of today, where the register's sidewalk leaves room for them.
+         "1": ("d;658900.09;6860617.96;130.5;3.20;5.50;Château de Vincennes", "d;658011.35;6860752.47;-8.2;2.70;5.50;Bérault", "d;658015.00;6860774.00;-7.9;2.70;5.50;Bérault",
+               "d;657428.62;6860836.46;172.0;2.70;5.50;Saint-Mandé", "d;657458.00;6860854.00;171.7;2.70;5.50;Saint-Mandé", "d;646584.66;6864839.35;153.7;2.70;5.50;Les Sablons",
+               "d;646553.56;6864816.13;-26.4;2.70;5.50;Les Sablons", "d;645744.57;6865272.19;153.6;2.70;5.50;Pont de Neuilly", "d;645715.25;6865217.34;153.7;2.70;5.50;Pont de Neuilly")}
 HIGHEST = 1.2                       # The stone around such stairs follows the highest ground beside it, but no further up than that (m): Lamarck-Caulaincourt lies at the foot of a terrace.
 RIMS = (-8.1, -6, -5, 5, 6, 8.1)    # Beside a trench the game wants to know how high the street lies: so far to the left of the line (m).
 
@@ -108,6 +113,8 @@ class Way:
     ours: stations in the open air that the game draws and not metro.py: the middle of the platforms (x and z in the game), so far before the first piece of `track` that the rails
     lie level (m), half the width of what is dug out, and how far that reaches before and behind the middle (m).
     cuts: trenches that metro.py doesn't know, each a list of points by hand: x, z and the height of the rails, all in the game. They begin and end below the street, at the mouths.
+    open_from: the same for a line that network.py lays out: only where one sees the sky (from x and z to x and z in the game). If its platforms reach further than that, the mouth of the tunnel lies at their end. `covered` has the
+    height of both mouths.
     train: which model runs there (Trains.KINDS), slots: how many of them share the way there and back in the rush hour, a multiple of 4. drawn: its path is made here, and not in network.py.
     walled: the map has no walls around the cuttings before its mouths. piers: its stations above the streets stand on stone (scripts/rail/rail_canopy.gd).
     stones: where a pier of stone stands below the viaduct and not a pair of columns (x and z in the game).
@@ -118,8 +125,8 @@ class Way:
     streets: for a line that comes from behind the edge of the map under the sky (network.EDGES): from where to where a street passes below its bank (x and z in the game, twice), in the order of the line."""
 
     def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=(), train="mp73", slots=40,
-                 drawn=False, walled=False, piers=False, stones=(), covered=(), bound="", other="", origin="", streets=()):
-        self.streets = streets
+                 drawn=False, walled=False, piers=False, stones=(), covered=(), bound="", other="", origin="", streets=(), open_from=()):
+        self.streets, self.open_from = streets, open_from
         self.covered = dict(covered)
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
         self.loops, self.cuts, self.train, self.slots, self.drawn, self.walled, self.piers, self.stones = loops, cuts, train, slots, drawn, walled, piers, stones
@@ -162,11 +169,14 @@ LINES = {
     "11": Way("METRO 11", "Mairie des Lilas", (), long=60.61, stay=20.0, train="mp55", slots=16),
     # The MP 59 with six cars, which are all its platforms hold: they are longer than those of any other line but 1.
     "4": Way("METRO 4", "Porte de Clignancourt", (), long=90.19, stay=20.0, train="mp59", slots=36),
+    # The oldest one, with the same trains. It comes up at the Bastille, over the canal (scripts/rail/rail_bastille.gd).
+    "1": Way("METRO 1", "Château de Vincennes", (), long=90.19, stay=20.0, train="mp59", slots=44, ours={"Bastille": (1688.91, 289.98, 0.0, 7.9, 60.0, 46.05)}, open_from=(((1707.15, 295.96), (1638.03, 258.55)),), covered={-1: 4.6, 1: 6.3}),
 }
 for name, way in LINES.items():
     way.half = PLATFORM + stations.LONGER.get(name, 0.0)
 # As the signs had it in 1984, where the open data writes something else.
 NAMES = {"Malakoff - Rue Étienne Dolet": "Malakoff-Rue Étienne Dolet", "Malakoff - Plateau de Vanves": "Malakoff-Plateau de Vanves", "Champs-Élysées – Clemenceau": "Champs-Élysées-Clemenceau", "Basilique de Saint-Denis": "Saint-Denis-Basilique",
+         "Louvre-Rivoli": "Louvre", "Saint-Mandé": "Saint-Mandé-Tourelle",
          "Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
          "Pereire-Levallois": "Pereire", "Quatre Septembre": "Quatre-Septembre", "Réaumur Sébastopol": "Réaumur-Sébastopol", "Rue Saint-Maur": "Saint-Maur",
          "Michel Ange-Auteuil": "Michel-Ange-Auteuil", "Michel Ange-Molitor": "Michel-Ange-Molitor", "Chaussée d'Antin - La Fayette": "Chaussée d'Antin", "Grands Boulevards": "Rue Montmartre", "Rue des Boulets": "Boulets-Montreuil",
@@ -362,6 +372,10 @@ def laid(way, p, mine, net, ground):
             a, b = line.project(Point(c[0])), line.project(Point(c[-1]))
             if max(line.distance(Point(q)) for q in c) < 2:
                 tracks.append((a, b, c) if a < b else (b, a, c[::-1]))
+    for ends in way.open_from:
+        a, b = (line.project(Point(652000 + x, 6861800 - y)) for x, y in ends)
+        at = np.unique(np.concatenate([[a, b], s[(s > a + .5) & (s < b - .5)]]))
+        tracks.append((a, b, np.column_stack([np.interp(at, s, q) for q in (xy[:, 0], xy[:, 1], z)])))
     tracks.sort(key=lambda q: q[0])
     for k in range(len(tracks) - 1, 0, -1):
         # The register leaves out what lies in a hall: line 5 in the Gare d'Austerlitz.
@@ -410,7 +424,7 @@ def in_the_open(way, out, stations, ground):
     stops = sorted((whole.project(Point(middles.get(name, (x, y)))), NAMES.get(name, name), name in middles) for name, x, y in stations)
     mouths, dug, seen, trench = [], [], [], []
     wide = {NAMES.get(name, name): q[3:] for name, q in way.ours.items()}
-    cut = [Point(c[0]) for c in map(by_hand, way.cuts)]
+    cut = [Point(c[0]) for c in map(by_hand, way.cuts)] + [Point(652000 + x, 6861800 - z) for (x, z), _ in way.open_from]
 
     def deep(at, w):
         return min([DEPTH] + [(p - at) * w - way.half for p, name, is_open in stops if not is_open and (p - at) * w > way.half])
@@ -433,14 +447,19 @@ def in_the_open(way, out, stations, ground):
             continue
         if any(abs(whole.project(p) - a) < 1 for p in cut):
             # A trench is dug out from mouth to mouth, wider at its platforms.
-            for end, w in ((a, -1), (b, 1)):
-                at, street = front(c, s, end, w, ground)
-                mouths.append((at, w, deep(at, w), street, end))
-                ends.append(at)
             p, (room, before, beyond) = next((p, wide[name]) for p, name, _ in stops if a < p < b)
-            dug += [(ends[0], p - before, TRENCH), (p - before, p + beyond, room), (p + beyond, ends[1], TRENCH)]
+            sees = []
+            for end, w in ((a, -1), (b, 1)):
+                at, street = front(c, s, end, w, ground) if not way.open_from else (end, 0.0)
+                ends.append(at)
+                if way.open_from:                              # The platforms go on below the street, and so does the daylight as far as the mouths are concerned.
+                    at, street = (max if w > 0 else min)(at, p + w * (way.half + .05)), way.covered[w]
+                mouths.append((at, w, deep(at, w), street, end))
+                sees.append(at + w * deep(at, w))
+            lo, hi = max(p - before, ends[0]), min(p + beyond, ends[1])
+            dug += [(e, f, k) for e, f, k in ((ends[0], lo, TRENCH), (lo, hi, room), (hi, ends[1], TRENCH)) if f - e > .01]
             trench.append((ends[0], ends[1]))
-            seen.append((ends[0] - deep(ends[0], -1), ends[1] + deep(ends[1], 1)))
+            seen.append(tuple(sees))
             continue
         for end, w in ((a, -1), (b, 1)):
             at, street = front(c, s, end, w, ground)

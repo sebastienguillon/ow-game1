@@ -75,6 +75,8 @@ LINES = {
     "4": ((176, 62, 140), (240, 240, 236), """Porte de Clignancourt, Simplon, Marcadet-Poissonniers: 12, Château Rouge, Barbès-Rochechouart: 2, Gare du Nord: 5 RER, Gare de l'Est: 5 7, Château d'Eau, Strasbourg-Saint-Denis: 8 9,
           Réaumur-Sébastopol: 3, Étienne Marcel, Les Halles: RER, Châtelet: 1 7 11 RER, Cité, Saint-Michel, Odéon: 10, Saint-Germain-des-Prés, Saint-Sulpice, Saint-Placide, Montparnasse-Bienvenüe: 6 12 13, Vavin, Raspail: 6,
           Denfert-Rochereau: 6 RER, Mouton-Duvernet, Alésia, Porte d'Orléans"""),
+    "1": ((250, 200, 32), (20, 24, 28), """Pont de Neuilly, Les Sablons, Porte Maillot, Argentine, Charles de Gaulle-Étoile: 2 6 RER, George V, Franklin D. Roosevelt: 9, Champs-Élysées-Clemenceau: 13, Concorde: 8 12, Tuileries,
+          Palais-Royal: 7, Louvre, Châtelet: 4 7 11 RER, Hôtel de Ville: 11, Saint-Paul, Bastille: 5 8, Gare de Lyon: RER, Reuilly-Diderot: 8, Nation: 2 6 9 RER, Porte de Vincennes, Saint-Mandé-Tourelle, Bérault, Château de Vincennes"""),
     "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
 # Lines that end in a ring: the station before it, and what the signs name as their end.
