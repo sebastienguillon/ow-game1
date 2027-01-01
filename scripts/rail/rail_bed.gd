@@ -80,6 +80,8 @@ static func lay(lines: Array[RailLine]) -> void:
 		if not line.on_tyres:
 			for room in line.open_air:
 				_take_away([n, room.x, room.y, OLD_RAILS.x, OLD_RAILS.y, -0.3, 0.1])
+		for row in RailMarne.gone(line):
+			_take_away([n] + row)
 		for part in RailDeck.parts(line):
 			_list(_decks, City.chunk_of(line.at((part.y + part.z) * 0.5, 0.0)), [n, part])
 		var wrong: Array[Vector2] = []
@@ -273,6 +275,9 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		UnderStation.open_gates(d, _gates[key], shift)
 	if _holes.has(key):
 		RailCut.dig(d, _holes[key], shift, [mb, solid])
+	for part: Array in _decks.get(key, []):
+		if part[1].x == RailMarne.END:
+			RailMarne.clear(_lines[part[0]], part[1], d, shift)
 	for place: Array in _quays.get(key, []):
 		RailQuay.clear(_lines[place[0]], place[1], d, shift)
 	if _great_halls.has(key):
@@ -451,9 +456,12 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 			rails.append_array(RailQuay.railing(RailStation.pen(line, part[1], -origin), part[2]))
 			d["rails"] = rails
 	for part: Array in _decks.get(key, []):
-		if int(part[1].x) == RailDeck.WALL:
+		if part[1].x == RailMarne.COVER:
+			RailMarne.lift(_lines[part[0]], part[1], d, origin)
+		var row := RailDeck.railing(_lines[part[0]], part[1], -origin)
+		if not row.is_empty():
 			var rails: PackedFloat32Array = d["rails"]
-			rails.append_array(RailDeck.railing(_lines[part[0]], part[1], -origin))
+			rails.append_array(row)
 			d["rails"] = rails
 	for m: Array in _mouths.get(key, []):
 		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):

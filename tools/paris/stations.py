@@ -4,6 +4,7 @@
     python stations.py 2 9           plans the stations of these lines that have no plan yet, clear of all other plans and of the tunnels of all fifteen lines, and adds them to the file (line 2: 25 s, all lines: two minutes)
     python stations.py --at "Nation, Avron"       only these ones
     python stations.py --connect 2 6              a corridor from each station of line 2 to that of line 6 with the same name, inside the gates of both (10 s each); with --at and --again as above
+    python stations.py --through 8 3 --at Opéra   for a station that has no stairs left: a room over its tunnel, and from there a corridor to the hall of line 3 with the same name, whose stairs one takes
     ... --again                      also those that have a plan: it is lost
     ... --picture out_%d.png         draws what was planned or asked
     ... --dry                        writes nothing
@@ -1162,6 +1163,22 @@ class Planner:
                 why = wrong[0]
         return why
 
+    def through(self, stop, q, doors, others):
+        """A plan for a station that no stairs in the street are left for: a room over the tunnel with the stairs to the platforms, and a corridor to the hall of the plan q, the same station on another line. One comes from the street through that."""
+        good, why = [], []
+        b = self.below(stop, [], [q, *others], [r.middle for r in q.rooms.values()])
+        for on in ON:
+            for way in (1, -1):
+                p, wrong = self.over_the_tunnel(stop, way, b, [q, *others], stop.forks(way, on))
+                if p:
+                    wrong = self.connect(p, q, doors, others)
+                    if isinstance(wrong, Way):
+                        good.append((sum(flat(a, b) for a, b in zip(wrong.path, wrong.path[1:])), len(good), p))
+                        continue
+                    wrong = "%+d: %s" % (way, wrong)
+                why.append(wrong)
+        return min(good)[2] if good else "; ".join(dict.fromkeys(why))
+
     def join(self, b, from_, one, to, other, half):
         g = b.graph(b.levels(one.middle[1], other.middle[1]), half)
         got = g.route([one.door(w, z) + (c,) for w, z, c in from_], [other.door(w, z) + (c,) for w, z, c in to])
@@ -1347,7 +1364,7 @@ def plain(name):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", name).split())
 
 
-SAME = {"europe simone veil": "europe", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
+SAME = {"pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
         "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul"}
 
 
@@ -1414,7 +1431,7 @@ def known(name):
     return SAME.get(plain(name), plain(name))
 
 
-FIRST = {"gare de l est": "5", "stalingrad": "5", "opera": "3", "reaumur sebastopol": "3", "michel ange auteuil": "9", "michel ange molitor": "9"}      # Where stairs are scarce, this line gets them all, because it runs first. The others share its hall some day.
+FIRST = {"gare de l est": "5", "stalingrad": "5", "opera": "3", "reaumur sebastopol": "3", "michel ange auteuil": "9", "michel ange molitor": "9", "invalides": "8"}      # Where stairs are scarce, this line gets them all, because it runs first. The others share its hall some day.
 
 
 def hubs(stops, doors):
@@ -1577,6 +1594,19 @@ def connect(k):
     return k, None, got, 0
 
 
+def through(k, line, name):
+    """A plan without stairs in the street for a station of this line, by the number of the plan that one gets there through."""
+    q = work["plans"][k]
+    stop = next(s for h in work["hubs"] for s, _ in h if s.line == line and s.name == name)
+    near = [d for d in work["doors"] if any(flat(d.foot(), m) < REACH for m in (*(r.middle for r in q.rooms.values()), stop.at(LONG, 0, 0), stop.at(-LONG, 0, 0)))]
+    p = Planner(work["city"]).through(stop, q, near, [o for o in around(stop, work["plans"]) if o is not q])
+    if isinstance(p, Plan):
+        p.near, p.cost = near, 0
+        p.below = Planner(work["city"]).below(stop, [], [], [r.middle for r in q.rooms.values()])
+        p.below.occ, p.below.free_at = None, None
+    return stop, p
+
+
 def main(args):
     import network
     import rails
@@ -1605,7 +1635,20 @@ def main(args):
                 print("  %s, from line %s to line %s: %s" % (plans[i]["name"], from_, to, "%.0f m" % long if p else got))
         if not dry:
             save(plans)
-    if "--connect" in args:
+    if "--through" in args:
+        line, by = args[args.index("--through") + 1:][:2]
+        have = set(map(key, plans))
+        those = [(k, line, s.name) for h in hubs(stops_of(net), doors) for s, _ in h if s.line == line and (line, known(s.name)) not in have and (not places or known(s.name) in places)
+                 for k, q in enumerate(plans) if key(q) == (by, known(s.name))]
+        with concurrent.futures.ProcessPoolExecutor(3, initializer=start, initargs=(net, doors, plans)) as pool:
+            for stop, p in pool.map(through, *zip(*those)) if those else ():
+                if isinstance(p, Plan):
+                    drawn.append(p)
+                    plans.append(p.write())
+                print("  %s, through line %s: %s" % (stop, by, "%.0f m" % sum(flat(a, b) for a, b in zip(p.ways[-1].path, p.ways[-1].path[1:])) if isinstance(p, Plan) else p))
+        if not dry:
+            save(plans)
+    if "--connect" in args or "--through" in args:
         pass
     elif not lines and not places:
         with concurrent.futures.ProcessPoolExecutor(5, initializer=start, initargs=(net, doors, plans)) as pool:

@@ -53,6 +53,7 @@ AXLES = (-5.75, -4.25, 4.25, 5.75)
 WHEEL_R = .50
 MF67 = "--mf67" in kit.ARGS    # the MF 67 instead, on steel wheels
 KIND = "mf67" if MF67 else "mp73"
+PITCH = 14.79                  # from the middle of a car to the next
 if MF67:
     AXLES, WHEEL_R = (-6.0, -4.0, 4.0, 6.0), .43       # Trains.KINDS has the same
 CAB_DOOR, CAB_W = 7.595, .55
@@ -746,14 +747,14 @@ def pictures(objects, folder, shots):
     sun.data.energy = 3
     sun.rotation_euler = (math.radians(50), 0, math.radians(130))
     scene.collection.objects.link(sun)
-    place = {"motor": 0, "motor_glass": 0, "trailer": -14.79, "trailer_glass": -14.79}
+    place = {"motor": 0, "motor_glass": 0, "trailer": -PITCH, "trailer_glass": -PITCH}
     for o in objects:
         o.hide_render = o.name not in place
         o.location.y = place.get(o.name, 0)
     if "--far" in kit.ARGS:
         for o in objects:
             o.hide_render = not o.name.endswith("_far")
-            o.location.y = -14.79 if o.name.startswith("trailer") else 0
+            o.location.y = -PITCH if o.name.startswith("trailer") else 0
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     scene.collection.objects.link(cam)
     scene.camera = cam

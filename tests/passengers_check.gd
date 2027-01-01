@@ -23,9 +23,11 @@ class Crew:
 		people.step(DT)
 		took.append(people.last_ms)
 
-	## Turns the clock so that the first train is at a moment of its way in one direction.
-	func bring(at: float, direction: int) -> void:
-		trains.skip(at + line.begin(direction) - trains.clock)
+	var first: Trains.Train
+
+	## Turns the clock so that the train `first` is at a moment of a ride.
+	func bring(at: float, on: int) -> void:
+		first = trains.bring(line, on, at)
 		if ride.aboard():
 			ride.catch_up()
 		people.skipped()
@@ -114,6 +116,8 @@ static func _free_skeletons(people: Passengers) -> int:
 static func _loads(t: SceneTree, w: Crew) -> void:
 	var from := Time.get_ticks_msec()
 	WorkerThreadPool.wait_for_task_completion(w.people._task)
+	w.people._ask_loads(w.people._loads.size())           # those of the white trains too
+	WorkerThreadPool.wait_for_task_completion(w.people._task)
 	w.people._task = -1
 	var out := []
 	var most := 0
@@ -124,16 +128,18 @@ static func _loads(t: SceneTree, w: Crew) -> void:
 		var box := AABB(v[0], Vector3.ZERO)
 		for p in v:
 			box = box.expand(p)
-		if box.position.x < -1.17 or box.end.x > 1.17 or box.position.y < TrainRide.FLOOR - 0.06 or box.end.y > 3.32 or box.position.z < -7.1 or box.end.z > 7.1:
+		# An elbow on the sofa goes into the end of a white car, which is 0.3 m thick.
+		var end: float = l.kind.end + (0.12 if l.kind.lounge.has_area() else 0.0)
+		if box.position.x < -1.17 or box.end.x > 1.17 or box.position.y < TrainRide.FLOOR - 0.06 or box.end.y > 3.32 or box.position.z < -end or box.end.z > end:
 			out.append(box)
 		if box.end.y < 2.3:
 			out.append("too low: %.2f" % box.end.y)
 		for k in l.seats:
 			seats[k] = true
-	t.check(w.people._loads.size() == 9 and out.is_empty(), "those in the cars are inside of them (wrong: %s)" % [out])
+	t.check(w.people._loads.size() == 9 * TrainKind.LAYOUTS and out.is_empty(), "those in the cars are inside of them (wrong: %s)" % [out])
 	t.check(most < 14000, "a full car has %d triangles of people at most" % most)
 	t.check((Time.get_ticks_msec() - from) < 8000, "they are put together in %.1f s more on a worker" % ((Time.get_ticks_msec() - from) * 0.001))
-	for i in 12:
+	for i in w.people._loads.size() + 2:
 		w.people._show_loads()
 
 
@@ -216,7 +222,7 @@ static func _full_car(t: SceneTree, w: Crew) -> void:
 	var people := w.people
 	var station := line.stations.find("Bir-Hakeim")
 	w.bring(line.stop(0, station).x + 3.0, 0)
-	var train := w.trains.trains[0]
+	var train := w.first
 	w.ride._board(train, 2, Trains.frame_of(train, 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
 	for i in 14:
 		w.tick()
@@ -252,8 +258,8 @@ static func _full_car(t: SceneTree, w: Crew) -> void:
 	# One seat after the other, as the player would try them.
 	var free := 0
 	var wrong := 0
-	for k in Passengers.SEAT_COUNT:
-		var o := Passengers.seat_of(k).origin
+	for k in line.kind.seats.size():
+		var o := Passengers.seat_of(line.kind, k).origin
 		w.ride.at = Vector3(signf(o.x) * TrainRide.AISLE, TrainRide.FLOOR, o.z)
 		var got := w.ride.free_seat()
 		if got != Vector3.INF:
@@ -385,7 +391,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 				var out := people._new()
 				out.train = train
 				out.car = 1
-				out.at = Passengers.stand_of(6, Trains.door_side(train, 1))
+				out.at = Passengers.stand_of(line.kind, 6, Trains.door_side(train, 1))
 				people._get_out(out, side)
 				# Whoever leaves a station below ground is dropped where nobody sees it: here somebody looks.
 				var from := w.player.global_position
@@ -401,7 +407,7 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 					up.leg = 1
 				var alive := w.peds.alive
 				var ticks := 0
-				while ticks < 220 * 60 and (out.state == Passengers.GETS_OUT or up.state == Passengers.GOES):
+				while ticks < 280 * 60 and (out.state == Passengers.GETS_OUT or up.state == Passengers.GOES):
 					ticks += 1
 					people._tick += 1
 					for x: Passengers.Someone in [out, up]:
@@ -443,7 +449,7 @@ static func _around(t: SceneTree, w: Crew) -> void:
 	w.ride.finish_now()
 	w.player.global_position = line.at(line.ring.x, 0.0)
 	w.bring(line.rides[0] - 6.0, 0)
-	var train := w.trains.trains[0]
+	var train := w.first
 	w.ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, 1.4))
 	for i in 60:
 		w.tick()
@@ -470,16 +476,18 @@ static func _around(t: SceneTree, w: Crew) -> void:
 static func _ends(t: SceneTree, w: Crew) -> void:
 	var line := w.line
 	var people := w.people
-	for direction in 2:
-		var last := line.stations.size() - 1 if direction == 0 else 0
-		if not line.is_last(direction, last):
-			_around(t, w)
+	for on in mini(line.rides.size(), 3):
+		var direction := on % 2
+		var last := line.lasts[on]
+		if last < 0:
+			if line.has_ring():
+				_around(t, w)
 			continue
-		var stop := line.stop(direction, last)
+		var stop := line.stop(on, last)
 		w.ride.finish_now()
 		w.player.global_position = line.at(line.station_at[last], line.track(direction) * 2.4) + Vector3.UP * RailStation.LEVEL
-		w.bring(line.stop(direction, absi(last - 1)).y + 5.0, direction)
-		var train := w.trains.trains[0]
+		w.bring(line.last_but_one[on] + 5.0, on)
+		var train := w.first
 		w.ride._board(train, 2, Trains.frame_of(train, 2), Vector3(0.0, TrainRide.FLOOR, 1.4))
 		for i in 14:
 			w.tick()
@@ -522,21 +530,21 @@ static func _ends(t: SceneTree, w: Crew) -> void:
 		t.check(w.ride.game.asked > asked and absf(train.s - line.station_at[last]) > 140.0 and next["station"] == last and next["direction"] == 1 - direction,
 			"%s: the train stops %.0f m behind it, and goes on to the other platform (%s)" % [title, absf(train.s - line.station_at[last]), next])
 		w.ride.finish_now()
-		stop = line.stop(1 - direction, last)
+		stop = line.stop(on ^ 1, last)
 		w.player.global_position = line.at(line.station_at[last], line.track(1 - direction) * 2.4) + Vector3.UP * RailStation.LEVEL
-		w.bring(stop.x - 8.0, 1 - direction)
+		w.bring(stop.x - 8.0, on ^ 1)
 		var off := 0
-		var on := {}
+		var gets_in := {}
 		var loads := 0
 		while train.t < stop.y + 1.0:
 			w.tick()
 			for x in people._all:
 				if x.train == train and x.state == Passengers.GETS_IN:
-					on[x.n] = true
+					gets_in[x.n] = true
 				off += 1 if x.train == train and x.state == Passengers.GETS_OUT else 0
 			for c in train.line.cars:
 				loads += 1 if people._shown.has(train.id + c) else 0
-		t.check(on.size() >= line.cars * 8 / 5 and off == 0 and loads == 0, "%s: it comes back empty (%d, %d get out), and %d get in" % [title, loads, off, on.size()])
+		t.check(gets_in.size() >= line.cars * 8 / 5 and off == 0 and loads == 0, "%s: it comes back empty (%d, %d get out), and %d get in" % [title, loads, off, gets_in.size()])
 	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
 	for i in 100:
 		w.tick()
