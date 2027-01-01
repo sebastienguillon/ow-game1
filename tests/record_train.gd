@@ -39,7 +39,7 @@ func _bring(before: float) -> void:
 	var trains: Trains = game.trains
 	var line := RailLine.named(trains.lines, args.get("line", "6"))
 	var lo := 0.0
-	var hi := line.ride
+	var hi := line.rides[0]
 	while hi - lo > 0.01:
 		var m := (lo + hi) * 0.5
 		if line.where(0, m) < place:

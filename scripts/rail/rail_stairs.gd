@@ -1,11 +1,13 @@
 class_name RailStairs
-## Stairs in a sidewalk down to a station below ground which the baked map lacks (`ADDED` in tools/paris/rails.py: Picpus, Stalingrad and the end of line 5). rails.bin has them as bake.py would have built them, and they go into
+## Stairs in a sidewalk down to a station below ground which the baked map lacks (`ADDED` in tools/paris/rails.py: Picpus, Stalingrad, the ends of lines 3 and 5, and the two station houses of line 3bis, which stand over theirs). rails.bin has them as bake.py would have built them, and they go into
 ## their chunk when it is read, on worker threads: the hole, the steps with the stone around them, what people stand on and run against, and the ironwork.
 
 const LOW_WALL := 0.25                    ## What the street survey has there is higher than this,
+const ROW := 28                           ## Numbers for each (rails.added_to).
 const AROUND := 0.5                       ## and may stand so far outside the new stone.
 
 var corners := PackedVector2Array()       ## Of the hole (xz): right and left of the first step, seen on the way down, are the first and the last.
+var house: RailRoom.Box                   ## What the house over them takes, or null (tools/paris/plumet.py). It stands in the place of a plain one on the baked map, which has to go.
 var _slope := PackedVector3Array()        ## What one walks on, as far as one sees the sky.
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
@@ -20,12 +22,14 @@ static func read(d: Dictionary) -> Array[RailStairs]:
 	var out: Array[RailStairs] = []
 	var rows: PackedFloat32Array = d.get("added", PackedFloat32Array())
 	var at := Vector3i.ZERO
-	for i in range(0, rows.size(), 23):
+	for i in range(0, rows.size(), ROW):
 		var one := RailStairs.new()
 		for k in range(i + 3, i + 11, 2):
 			one.corners.append(Vector2(rows[k], rows[k + 1]))
 		for k in range(i + 11, i + 23, 3):
 			one._slope.append(Vector3(rows[k], rows[k + 1], rows[k + 2]))
+		if rows[i + 27] > 0.0:
+			one.house = RailRoom.Box.new(Vector3(rows[i + 23], 0.0, rows[i + 24]), Vector3(rows[i + 25], 0.0, rows[i + 26]), rows[i + 27], true)
 		var to := at + Vector3i(int(rows[i]) * 3, int(rows[i + 1]) * 3, int(rows[i + 2]) * ParisDetail.THING)
 		one._v = (d["added_v"] as PackedVector3Array).slice(at.x, to.x)
 		one._n = (d["added_n"] as PackedVector3Array).slice(at.x, to.x)
@@ -52,18 +56,23 @@ func room() -> RailRoom.Box:
 	return RailRoom.Box.new(Vector3(from.x, 0.0, from.y), Vector3(to.x, 0.0, to.y), corners[0].distance_to(corners[3]) * 0.5 + 0.3, true)
 
 
+## What is dug out for them.
+func hole() -> RailCut.Hole:
+	var out := RailCut.Hole.new()
+	out.corners = corners
+	out.bottom = Vector2.ONE * (_slope[2].y - 1.0)
+	out.beside = Vector2(-1.0, -1.0)
+	out.half = corners[0].distance_to(corners[3]) * 0.5
+	out.box = Rect2(corners[0], Vector2.ZERO)
+	for p in corners:
+		out.box = out.box.expand(p)
+	return out
+
+
 ## Into what a chunk's file holds. shift: from the city to the chunk.
 func stand_in(d: Dictionary, shift: Vector3) -> void:
 	_without_low_wall(d, shift)
-	var hole := RailCut.Hole.new()
-	hole.corners = corners
-	hole.bottom = Vector2.ONE * (_slope[2].y - 1.0)
-	hole.beside = Vector2(-1.0, -1.0)
-	hole.half = corners[0].distance_to(corners[3]) * 0.5
-	hole.box = Rect2(corners[0], Vector2.ZERO)
-	for p in corners:
-		hole.box = hole.box.expand(p)
-	RailCut.dig(d, [hole] as Array[RailCut.Hole], shift, [MeshBuilder.new(), MeshBuilder.new()])       # the stone stands where walls would come
+	RailCut.dig(d, [hole()] as Array[RailCut.Hole], shift, [MeshBuilder.new(), MeshBuilder.new()])       # the stone stands where walls would come
 	var v: PackedVector3Array = d["v"]
 	var index: PackedInt32Array = d["i"]
 	var first := v.size()

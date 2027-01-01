@@ -271,9 +271,10 @@ static func _ride(t: SceneTree, line: RailLine) -> void:
 	# One train is enough for the rest, and quicker.
 	trains.trains.resize(1)
 	trains.wake_up()
-	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"]}[line.name]:
+	for title: String in {"6": ["Dupleix", "Edgar Quinet", "Bercy"], "2": ["Stalingrad", "Blanche"], "5": ["Gare d'Austerlitz", "Quai de la Rapée", "Laumière"], "3": ["Opéra", "Gallieni"], "3bis": ["Pelleport"], "9": ["Rue Montmartre"], "12": ["Abbesses"], "7bis": ["Botzaris", "Danube"]}[line.name]:
 		_at_the_doors(t, w, title)
 	_round_the_end(t, w, game)
+	await t.process_frame                  # what the tunnel has put away is freed at the end of a picture only, and all of this happens in one: an old wall stood in the way
 	_on_the_tracks(t, w)
 	t.paused = false
 	_let_go()
@@ -291,18 +292,22 @@ class Crew:
 	var player: Player
 	var rig: CameraRig
 	var line: RailLine
+	var real := false                     ## Whether a tick takes as long as in the game while the workers build a tunnel: otherwise a train runs away from them here.
 
 	func tick() -> void:
+		var until := Time.get_ticks_usec() + 16600
 		trains.focus = player.global_position
 		if player.is_physics_processing():
 			player.camera_yaw = rig.yaw
 			player._physics_process(DT)
 		trains.step(DT)
 		ride._physics_process(DT)
+		if real and not trains.tunnel._at_work.is_empty():
+			OS.delay_usec(maxi(until - Time.get_ticks_usec(), 0))
 
 	## Turns the clock so that the first train is at a moment of its way in one direction.
 	func bring(t: float, direction: int) -> void:
-		trains.skip(t + direction * (line.ride + line.turn) - trains.clock)
+		trains.skip(t + line.begin(direction) - trains.clock)
 
 	func look(way: Vector3) -> void:
 		rig.yaw = atan2(-way.x, -way.z)
@@ -315,7 +320,7 @@ class Crew:
 		for x in trains.trains:
 			if x.piece < 0 or not x.in_service or x.distance > 60.0:
 				continue
-			for c in Trains.CARS:
+			for c in x.line.cars:
 				var p := Trains.frame_of(x, c).affine_inverse() * player.global_position
 				if absf(p.z) < TrainRide.END and p.y > -0.8 and p.y < 3.0:
 					deep = maxf(deep, TrainRide.SKIN - absf(p.x))
@@ -332,6 +337,8 @@ static func _at_the_doors(t: SceneTree, w: Crew, title: String) -> void:
 	var got_in := 0
 	var tries := 0
 	for direction in 2:
+		if not line.serves(direction, station):
+			continue
 		var side := signf(line.track(direction))
 		var stop := line.stop(direction, station)
 		for k in 14:
@@ -359,7 +366,7 @@ static func _at_the_doors(t: SceneTree, w: Crew, title: String) -> void:
 						wrong.append("%.0f, way %d" % [place, direction])
 					break
 	_let_go()
-	t.check(got_in >= 5 and got_in < tries and wrong.is_empty(), "%s: whoever walks into a train gets in by an open door only (%d of %d) %s" % [title, got_in, tries, wrong])
+	t.check(got_in * 28 >= tries * 5 and got_in < tries and wrong.is_empty(), "%s: whoever walks into a train gets in by an open door only (%d of %d) %s" % [title, got_in, tries, wrong])
 	t.check(deepest < 0.12, "everywhere else its side holds them, moving or not (%.2f m deep)" % deepest)
 
 
@@ -374,7 +381,7 @@ static func _inside(t: SceneTree, w: Crew, rng: RandomNumberGenerator, game: Stu
 	var times := PackedInt32Array()
 	var next := 0.0
 	var first := line.stations.find("Bir-Hakeim")
-	for c in Trains.CARS:
+	for c in line.cars:
 		w.ride.finish_now()
 		w.bring(line.stop(0, first).x + 6.0, 0)
 		var train := w.trains.trains[0]
@@ -410,7 +417,7 @@ static func _inside(t: SceneTree, w: Crew, rng: RandomNumberGenerator, game: Stu
 			elif turned == w.ride.changed:
 				leap = maxf(leap, w.ride.at.distance_to(was))
 				var at := w.ride.at
-				var cab := c == 0 or c == Trains.CARS - 1
+				var cab := c == 0 or c == line.cars - 1
 				if absf(at.x) > TrainRide.WALL - TrainRide.BODY + 0.01 and absf(at.z - TrainRide._nearest_door(at.z)) > TrainRide.DOOR_HALF:
 					in_things += 1
 				if at.z < -(TrainRide.CAB if cab else TrainRide.END) or at.z > TrainRide.END:
@@ -432,9 +439,12 @@ static func _inside(t: SceneTree, w: Crew, rng: RandomNumberGenerator, game: Stu
 static func _round_the_end(t: SceneTree, w: Crew, game: Stub) -> void:
 	var line := w.line
 	for direction in 2:
-		for c: int in [0, 1, 2, 4]:
+		if direction == 0 and line.has_ring():
+			_around_the_ring(t, w, game)
+			continue
+		for c: int in ([0, 1, 2, 4] if line.cars == 5 else range(line.cars)):
 			w.ride.finish_now()
-			w.bring(line.ride - 2.0, direction)
+			w.bring(line.rides[direction] - 2.0, direction)
 			var train := w.trains.trains[0]
 			w.trains.step(DT)
 			w.ride._board(train, c, Trains.frame_of(train, c), Vector3(0.1, TrainRide.FLOOR, 2.9))
@@ -456,6 +466,35 @@ static func _round_the_end(t: SceneTree, w: Crew, game: Stub) -> void:
 			t.check(there, "from the last station, way %d, car %d, one gets to %s with open doors" % [direction, c, line.stations[next.get("station", 0)]])
 
 
+## Where a ring comes back, the train counts its way from the other end from one tick to the next. Whoever is in it notices nothing.
+static func _around_the_ring(t: SceneTree, w: Crew, game: Stub) -> void:
+	var line := w.line
+	for c in line.cars:
+		w.ride.finish_now()
+		w.player.velocity = Vector3.ZERO     # that of the train before
+		w.real = true
+		w.bring(line.rides[0] - 4.0, 0)
+		var train := w.trains.trains[0]
+		w.trains.step(DT)
+		w.ride._board(train, c, Trains.frame_of(train, c), Vector3(0.1, TrainRide.FLOOR, 2.9))
+		w.tick()
+		game.asked = 0
+		game.hud.said.clear()
+		var last := w.player.global_position
+		var step := Vector2(INF, 0.0)
+		while train.direction == 0 or train.t < 4.0:
+			w.tick()
+			var went := w.player.global_position.distance_to(last) / DT - train.speed
+			last = w.player.global_position
+			step = Vector2(minf(step.x, went), maxf(step.y, went))
+		var next := w.ride.next_stop()
+		t.check(w.ride.aboard() and w.ride.car == c and game.asked == 0 and step.x > -0.8 and step.y < 0.8 and line.stations[next["station"]] == "Botzaris" and next["direction"] == 1 and not " ".join(game.hud.said).contains("erminus"),
+			"around the ring in car %d: next is %s, and the player goes %.1f to %.1f m/s faster than the train %s" % [c, line.stations[next["station"]], step.x, step.y, game.hud.said])
+		var tunnel := w.trains.tunnel
+		t.check(tunnel.below.x < tunnel.by - 60.0 and tunnel.below.y > tunnel.by + 60.0, "and the tunnel is there from %.0f m before the train to %.0f m behind it" % [tunnel.below.y - tunnel.by, tunnel.by - tunnel.below.x])
+	w.real = false
+
+
 ## Somebody on the tracks when a train comes: thrown aside or pushed ahead, but never in it for good, and on their feet afterwards with room around them.
 static func _on_the_tracks(t: SceneTree, w: Crew) -> void:
 	var line := w.line
@@ -475,7 +514,9 @@ static func _on_the_tracks(t: SceneTree, w: Crew) -> void:
 		if line.station_open[i] == 0:
 			continue
 		for direction in 2:
-			for off: float in [-30.0, 12.0, 52.0]:
+			if not line.serves(direction, i):
+				continue
+			for off: float in [-30.0, 12.0, 52.0, line.train_long * 0.5 - 0.6]:       # the last is right before its nose where it stops: there it is slow and throws nobody over
 				for beside: float in [-0.7, 0.0, 0.7]:
 					if (looked + i) % 4 != 0:
 						looked += 1

@@ -49,6 +49,8 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 					out.append(Box.new(p.at(f.x, 0.0, f.z), p.at(f.y, 0.0, f.z), f.w, closed))
 		for one in line.stairs:
 			out.append(one.room())
+			if one.house != null:
+				out.append(one.house)
 		for one in line.doors:
 			# A tree stood right before the stairs of Ternes.
 			var free := Box.new(one.top - one.down * BEFORE, one.top, 0.5, false)
@@ -88,6 +90,67 @@ static func boxes(lines: Array[RailLine]) -> Array[Box]:
 ## Whether the tracks come out into the open where a cutting ends at `s` (`way`: 1 or -1), and don't go into a tunnel or on in a wider or narrower cutting.
 static func _is_open_end(line: RailLine, s: float, way: float) -> bool:
 	return line.dug_at(s + way * 0.5) == 0.0 and not line.mouths.any(func(m: Vector4) -> bool: return absf(m.x - s) < 0.5)
+
+
+## The ways from the footpaths to the stairs of the stations below the ground, which there are only once there are footpaths. What stands on the sidewalk there goes, and a railing has a gap: a hedge and the fence of the park
+## stood before the stairs of Buttes-Chaumont, and nobody got down.
+static func ways(line: RailLine, roads: ParisRoads) -> Array[Box]:
+	var out: Array[Box] = []
+	for l: UnderStation.Layout in UnderStation.all(line):
+		for k in l.doors.size():
+			var path := UnderStation.street(line, l.station, k, roads)
+			path.append(l.doors[k].top - l.doors[k].down * 1.6)
+			for i in path.size() - 1:
+				out.append(Box.new(path[i], path[i + 1], 0.5, false))
+	return out
+
+
+## A chunk without what stands in these ways. The tables of a cafe stay, with the people who sit at them: no way leads through a terrace.
+static func open_ways(d: Dictionary, origin: Vector3, those: Array) -> void:
+	var things: PackedFloat32Array = d["things"]
+	var left := PackedFloat32Array()
+	for i in range(0, things.size(), ParisDetail.THING):
+		var kind: String = ParisDetail.KINDS[int(things[i])]
+		if kind in ["cafe", "menu"] or kind.begins_with("metro") or not those.any(func(box: Box) -> bool: return box.has(things[i + 1] + origin.x, things[i + 3] + origin.z, BENCH)):
+			left.append_array(things.slice(i, i + ParisDetail.THING))
+	d["things"] = left
+	var rails: PackedFloat32Array = d["rails"]
+	var parted := PackedFloat32Array()
+	var hits: PackedVector3Array = d["hit"]
+	for i in range(0, rails.size(), ParisDetail.RAIL):
+		var a := Vector3(rails[i], rails[i + 1], rails[i + 2])
+		var b := Vector3(rails[i + 3], rails[i + 4], rails[i + 5])
+		var from := Vector2(a.x + origin.x, a.z + origin.z)
+		var to := Vector2(b.x + origin.x, b.z + origin.z)
+		var long := from.distance_to(to)
+		var gap := Vector2(INF, -INF)
+		for box: Box in those:
+			if long > 0.01 and Geometry2D.segment_intersects_segment(from, to, box.from, box.from + box.way * box.long) != null:
+				var at: Vector2 = Geometry2D.segment_intersects_segment(from, to, box.from, box.from + box.way * box.long)
+				var wide := (box.half + BENCH) / maxf(absf((to - from).normalized().dot(box.way.orthogonal())), 0.4)
+				gap = Vector2(minf(gap.x, from.distance_to(at) - wide), maxf(gap.y, from.distance_to(at) + wide))
+		if gap.x > gap.y:
+			parted.append_array(rails.slice(i, i + ParisDetail.RAIL))
+			continue
+		var high := Vector3.UP * rails[i + 6]
+		var kept := PackedVector3Array()
+		for k in range(0, hits.size(), 3):
+			if not _is_of(a, b, hits[k]) or not _is_of(a, b, hits[k + 1]) or not _is_of(a, b, hits[k + 2]):
+				kept.append_array(hits.slice(k, k + 3))
+		hits = kept
+		for piece: Vector2 in [Vector2(0.0, gap.x), Vector2(gap.y, long)]:
+			if piece.y - piece.x > 0.1:
+				var p := a.lerp(b, piece.x / long)
+				var q := a.lerp(b, piece.y / long)
+				parted.append_array([p.x, p.y, p.z, q.x, q.y, q.z, rails[i + 6]])
+				hits.append_array([p, q, q + high, p, q + high, p + high, q, p, p + high, q, p + high, q + high])
+	d["rails"] = parted
+	d["hit"] = hits
+
+
+## Whether a corner of something solid belongs to a railing between two points.
+static func _is_of(a: Vector3, b: Vector3, q: Vector3) -> bool:
+	return Vector2(q.x - a.x, q.z - a.z).length_squared() < 0.0004 or Vector2(q.x - b.x, q.z - b.z).length_squared() < 0.0004
 
 
 ## When the map is opened.

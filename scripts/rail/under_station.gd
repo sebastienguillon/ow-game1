@@ -31,8 +31,9 @@ enum { STREET = -1, PLATFORM = -2, LINE = -3 }      ## Where a way can end but a
 
 ## What the platforms looked like in 1984 (the notes in the research folder say how one knows). `wall`, `vault`, `ends` (and `front`, the end with the ways in, if that is another): colour and part of
 ## under.gdshader. `mouth`: the stairs down to the platforms. `lamps`: the casing of the tubes, `strip`: half its width and its height. `seats`: the colour of the shells, or `slats`: of wood.
-## `crown`: the heights of SPRING and CROWN where the street lies lower. `beams`: no vault but a level ceiling of iron and brick at this height, where a station lies right below the street. `frame`: around the posters.
+## `crown`: the heights of SPRING and CROWN where the street lies lower. `beams`: no vault but a level ceiling of iron (in the colour `iron`) and brick at this height, where a station lies right below the street. `frame`: around the posters.
 ## The French Wikipedia says of each station when it was changed. A name with the number of a line before it holds for that line only.
+## `between`: a wall with large arches between the two tracks.
 ##  `ledge`: the tiled bench along the walls that Andreu and Motte put below them. `cream`: tiles of that colour on the risers of the stairs and the edge of the platforms.
 const LOOKS := {
 	"Charles de Gaulle-Étoile": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_RED},
@@ -87,7 +88,113 @@ const LOOKS := {
 	"Porte de Pantin": {"vault": WHITE, "seats": SHELL_ORANGE},
 	"Hoche": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": Color(0.115, 0.052, 0.025, 0.5), "seats": SHELL_BLUE},
 	"Église de Pantin": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": AMBER, "front": LEVEL_WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	# Line 3. Four of its stations lie right below the street, under beams in the colour of their lamps. Gallieni and Porte de Bagnolet are of 1971. "Ouï-dire", which dressed two of them later, is not there yet.
+	"Pont de Levallois": {"vault": WHITE, "seats": SHELL_RED},
+	"Anatole France": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "seats": SHELL_YELLOW},
+	"Louise Michel": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": RED, "front": LEVEL_WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"Porte de Champerret": {"vault": WHITE, "seats": SHELL_YELLOW},
+	"Pereire": {"vault": WHITE, "seats": SHELL_BLUE},
+	"Wagram": {"vault": WHITE, "frame": PALE, "seats": SHELL_GREEN},
+	"Malesherbes": {"slats": true},
+	"3 Villiers": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"Europe": {"vault": WHITE, "slats": true},
+	"Saint-Lazare": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": SAGE, "front": LEVEL_WHITE, "ledge": SAGE, "strip": CASE, "lamps": Color(0.17, 0.21, 0.17), "seats": Color(0.27, 0.275, 0.265)},
+	"Havre-Caumartin": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.52, 0.24, 0.03, 0.6), "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Opéra": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.13, 0.014, 0.020, 0.6), "ends": BORDEAUX, "front": LEVEL_WHITE, "ledge": BORDEAUX, "strip": CASE, "lamps": Color(0.14, 0.013, 0.021), "seats": Color(0.085, 0.022, 0.135)},
+	"Quatre-Septembre": {"wall": LEVEL_WHITE, "ends": OLIVE, "front": LEVEL_WHITE, "ledge": OLIVE, "strip": CASE, "lamps": Color(0.155, 0.145, 0.030), "seats": Color(0.155, 0.145, 0.030)},
+	"Bourse": {"vault": WHITE, "frame": PALE, "seats": SHELL_RED},
+	"Sentier": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "seats": SHELL_YELLOW},
+	"Réaumur-Sébastopol": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"Arts et Métiers": {"vault": WHITE, "seats": SHELL_GREEN},
+	"Temple": {"vault": WHITE, "frame": PALE, "seats": SHELL_BLUE},
+	"Parmentier": METAL,
+	"Saint-Maur": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"3 Père Lachaise": {"wall": [Color(0.70, 0.695, 0.65), UnderSkin.UPRIGHT], "beams": 4.62, "iron": Color(0.55, 0.33, 0.02, 0.6), "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Gambetta": {"strip": BAND, "seats": SHELL_ORANGE},
+	"Porte de Bagnolet": {"wall": BEIGE, "vault": [Color(0.17, 0.155, 0.13), UnderSkin.PAINT], "mouth": BEIGE, "strip": BAND, "seats": SHELL_RED},
+	"Gallieni": {"wall": BEIGE, "crown": Vector2(4.50, 4.50), "mouth": BEIGE, "strip": BAND, "seats": SHELL_YELLOW},
+	# Line 3bis. The honey-coloured frames are of the 1920s.
+	"3bis Gambetta": {"vault": WHITE, "seats": SHELL_YELLOW},
+	"Pelleport": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "slats": true},
+	"Saint-Fargeau": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "slats": true},
+	"Porte des Lilas": {"cream": Color(0.56, 0.49, 0.34), "frame": HONEY, "seats": SHELL_GREEN},
+	# Line 9, of 1922 to 1937: honey-coloured frames all along it. Its long stations and those in two halves are ordinary ones here, and the vault of the Porte de Montreuil, the widest of all, too.
+	"Porte de Saint-Cloud": {"vault": WHITE},
+	"Exelmans": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Michel-Ange-Molitor": {"vault": WHITE, "frame": HONEY, "seats": SHELL_BLUE},
+	"Michel-Ange-Auteuil": {"vault": WHITE, "frame": HONEY, "mouth": BROWN, "ledge": BROWN, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Jasmin": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Ranelagh": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"La Muette": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "beams": 4.62, "ends": WHITE, "slats": true, "frame": Color(0.42, 0.29, 0.09, 0.8)},
+	"Rue de la Pompe": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"9 Trocadéro": {"vault": WHITE, "mouth": MOSS, "ends": MOSS, "front": WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Iéna": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Alma-Marceau": {"vault": WHITE, "mouth": BLUE, "frame": HONEY, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Franklin D. Roosevelt": {"wall": [Color(0.40, 0.25, 0.075), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.44, 0.30, 0.09, 0.85), "strip": BAND, "seats": Color(0.55, 0.55, 0.52)},
+	"Saint-Philippe du Roule": {"vault": WHITE, "mouth": AMBER, "frame": HONEY, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Miromesnil": {"wall": CREAM_UPRIGHT, "mouth": CREAM_UPRIGHT, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_BLUE},
+	"Saint-Augustin": {"vault": WHITE, "frame": HONEY, "seats": SHELL_ORANGE},
+	"9 Havre-Caumartin": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Chaussée d'Antin": {"vault": WHITE, "ledge": BROWN, "seats": SHELL_BLUE},
+	"Richelieu-Drouot": {"vault": WHITE, "mouth": AMBER, "frame": HONEY, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Rue Montmartre": {"wall": [Color(0.70, 0.695, 0.65), UnderSkin.UPRIGHT], "crown": Vector2(4.50, 4.50), "ends": MOSS, "front": LEVEL_WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Bonne Nouvelle": {"vault": WHITE, "frame": HONEY, "seats": SHELL_ORANGE},
+	"Strasbourg-Saint-Denis": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"9 République": {"vault": WHITE, "ends": YELLOW, "front": WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"9 Oberkampf": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Saint-Ambroise": {"vault": WHITE, "frame": HONEY, "slats": true},
+	"Voltaire": {"vault": WHITE, "frame": HONEY, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Charonne": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	"Boulets-Montreuil": {"vault": WHITE, "strip": BAND, "seats": SHELL_YELLOW},
+	"9 Nation": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"Buzenval": {"vault": WHITE, "seats": SHELL_BLUE},
+	"Maraîchers": {"strip": BAND, "seats": SHELL_GREEN},
+	"Porte de Montreuil": {"vault": WHITE, "frame": PALE, "seats": SHELL_ORANGE},
+	# Line 12, of the Nord-Sud company (1910): its tiles draw a double line around a field of the vault over each bay, in brown, or in green where one changes and at the ends, and give the name in white on blue. Five were clad in sheet metal.
+	# Nothing says what Marcadet, Lamarck, Trinité, Concorde, Sèvres-Babylone and Montparnasse looked like in 1984: they have the company's tiles here.
+	"Porte de la Chapelle": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
+	"Marx Dormoy": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_BLUE},
+	"12 Marcadet-Poissonniers": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_GREEN},
+	"Jules Joffrin": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_RED},
+	"Lamarck-Caulaincourt": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_YELLOW},
+	"Abbesses": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "crown": Vector2(SPRING, 5.10), "seats": SHELL_YELLOW},
+	"12 Pigalle": {"vault": WHITE, "mouth": BROWN, "ledge": BROWN, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Saint-Georges": METAL,
+	"Notre-Dame-de-Lorette": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": BLUE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"Trinité": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_RED},
+	"12 Saint-Lazare": {"vault": WHITE, "frame": GREEN_TILES, "seats": SHELL_ORANGE},
+	"12 Madeleine": {"vault": WHITE, "ends": RED, "front": WHITE, "ledge": RED, "strip": CASE, "lamps": Color(0.34, 0.016, 0.010), "seats": SHELL_RED},
+	"12 Concorde": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
+	"Chambre des Députés": METAL,
+	"Solférino": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_GREEN},
+	"Rue du Bac": {"mouth": BROWN, "ledge": BROWN, "strip": CASE, "lamps": Color(0.33, 0.090, 0.014), "seats": SHELL_ORANGE},
+	"12 Sèvres-Babylone": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_BLUE},
+	"Rennes": {"vault": WHITE, "slats": true},
+	"Notre-Dame-des-Champs": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_YELLOW},
+	"12 Montparnasse-Bienvenüe": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "seats": SHELL_ORANGE},
+	"Falguière": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 2.0, "vault": NORD_BROWN, "seats": SHELL_YELLOW},
+	"12 Pasteur": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "ends": AMBER, "front": WHITE, "ledge": WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Volontaires": {"vault": NORD_BROWN, "frame": BROWN_TILES, "nord": BROWN_TILES, "seats": SHELL_ORANGE},
+	"Vaugirard": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 3.0, "seats": SHELL_RED},
+	"Convention": {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "frame": Color(0.42, 0.29, 0.09, 0.8), "bars": 1.0, "vault": NORD_BROWN, "seats": SHELL_BLUE},
+	"Porte de Versailles": {"vault": NORD_GREEN, "frame": GREEN_TILES, "nord": GREEN_TILES, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Corentin Celton": {"vault": WHITE, "frame": HONEY, "seats": SHELL_RED},
+	"Mairie d'Issy": {"vault": WHITE, "frame": HONEY, "seats": SHELL_YELLOW},
+	# Line 7bis. On its ring only one of the two platforms is in use, and the other lies in the dark. In truth Louis Blanc, Place des Fêtes and Pré-Saint-Gervais have a single one between two tracks.
+	"Louis Blanc": {"vault": WHITE, "seats": SHELL_RED},
+	"7bis Jaurès": {"vault": WHITE, "seats": SHELL_GREEN},
+	"Bolivar": {"vault": WHITE, "seats": SHELL_BLUE},
+	"Buttes-Chaumont": {"vault": WHITE, "between": true, "seats": SHELL_GREEN},
+	"Botzaris": {"vault": WHITE, "between": true, "seats": SHELL_YELLOW},
+	"Place des Fêtes": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Pré-Saint-Gervais": {"vault": WHITE, "slats": true},
+	"Danube": {"vault": WHITE, "between": true, "seats": SHELL_BLUE},
 }
+const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
+const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
+const PIERS := 12                         ## So many arches it has,
+const PIER := 0.80                        ## half as wide are its piers,
+const ARCHES := Vector2(2.30, 1.75)       ## and so high above the rails its arches begin, and rise (m).
 const USUAL := {"wall": WHITE, "vault": [Color(0.62, 0.61, 0.56), UnderSkin.PAINT], "mouth": WHITE, "lamps": Color(0.40, 0.40, 0.375), "strip": Vector2(0.10, 0.09), "seats": SHELL_ORANGE,
 	"crown": Vector2(SPRING, CROWN), "frame": Color(0.10, 0.10, 0.095, 0.7)}
 const METAL := {"wall": [Color(0.55, 0.52, 0.41), UnderSkin.SHEETS], "ends": WHITE, "slats": true, "frame": Color(0.42, 0.29, 0.09, 0.8)}
@@ -101,6 +208,17 @@ const RED := [Color(0.31, 0.020, 0.013), UnderSkin.FLAT]
 const YELLOW := [Color(0.55, 0.33, 0.02), UnderSkin.FLAT]
 const MOSS := [Color(0.030, 0.125, 0.045), UnderSkin.FLAT]
 const AMBER := [Color(0.50, 0.115, 0.010), UnderSkin.FLAT]
+const SAGE := [Color(0.155, 0.195, 0.155), UnderSkin.FLAT]
+const BORDEAUX := [Color(0.14, 0.013, 0.021), UnderSkin.FLAT]
+const OLIVE := [Color(0.150, 0.140, 0.028), UnderSkin.FLAT]
+const BEIGE := [Color(0.52, 0.43, 0.29), UnderSkin.UPRIGHT]
+const HONEY := Color(0.33, 0.155, 0.035, 0.5)                ## Those that the CMP baked between the wars, with plants on them,
+const CREAM_UPRIGHT := [Color(0.60, 0.56, 0.44), UnderSkin.UPRIGHT]
+const BROWN_TILES := Color(0.23, 0.068, 0.015, 0.5)
+const GREEN_TILES := Color(0.080, 0.120, 0.033, 0.5)
+const NORD_BROWN := [BROWN_TILES, UnderSkin.NORD]
+const NORD_GREEN := [GREEN_TILES, UnderSkin.NORD]
+const PALE := Color(0.62, 0.615, 0.58, 0.35)                 ## Frames of white ceramic.
 const ORANGE := Color(0.52, 0.125, 0.014)
 const SHELL_RED := Color(0.27, 0.010, 0.008)
 const SHELL_ORANGE := Color(0.52, 0.115, 0.010)
@@ -142,7 +260,7 @@ class Room:
 
 	func has(p: Vector3, more := 0.0) -> bool:
 		var d := p - middle
-		return absf(d.dot(ahead)) < half.x + more and absf(d.dot(left)) < half.y + more and d.y > -1.2 and d.y < high + 0.6
+		return absf(d.dot(ahead)) < half.x + more and absf(d.dot(left)) < half.y + more and d.y > -1.2 and d.y < high - 0.2
 
 
 ## A corridor or a flight of stairs.
@@ -173,6 +291,15 @@ class Layout:
 	var doors: Array[RailLine.Door] = []  ## The stairs in the sidewalks that are open.
 	var box := AABB()
 
+	## Those that one sees from here through the hall of a linked one: three lines meet at République and at the Nation.
+	func beyond() -> Array[Layout]:
+		var out: Array[Layout] = []
+		for one in linked:
+			for other in one.linked:
+				if other != self and other not in linked and other not in out:
+					out.append(other)
+		return out
+
 	## Whether somebody is in one of the rooms or corridors, not on the platforms.
 	func holds(p: Vector3, more := 0.4) -> bool:
 		if not box.grow(more + 1.0).has_point(p):
@@ -184,7 +311,7 @@ class Layout:
 			for k in w.path.size() - 1:
 				var a := w.path[k]
 				var on := Geometry3D.get_closest_point_to_segment(p, a, w.path[k + 1])
-				if Vector2(p.x - on.x, p.z - on.z).length() < (w.corners[k + 1] if on == w.path[k + 1] else w.half) + more and p.y > on.y - 1.5 and p.y < on.y + 3.2:
+				if Vector2(p.x - on.x, p.z - on.z).length() < (w.corners[k + 1] if on == w.path[k + 1] else w.half) + more and p.y > on.y - 1.5 and p.y < on.y + 2.4:          # with 3.2 it counted the street above the highest of them
 					return true
 		return false
 
@@ -434,11 +561,12 @@ static func _before_way(out: Layout, side: float) -> Vector3:
 
 
 ## From the nearest footpath to where `way_up` begins, without that point, or nothing if there is no footpath near or a roadway lies in between. The heights are left at 0. Main thread only.
-static func street(line: RailLine, station: int, stairs := 0) -> PackedVector3Array:
+static func street(line: RailLine, station: int, stairs := 0, roads: ParisRoads = null) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	if roads == null:
+		roads = City.paris.roads
 	var door := layout(line, station).doors[stairs]
 	var to := door.top - door.down * 1.6
-	var roads := City.paris.roads
 	var node := roads.walk_node(to, FOOTPATH)
 	if node < 0:
 		return out
@@ -735,6 +863,9 @@ static func _draw_way(out: Layout, w: Way, origin: Vector3, skin: UnderSkin, thi
 	var path := PackedVector3Array()
 	for q in w.path:
 		path.append(q - origin)
+	if w.to[0] == "platform":
+		# A little through the wall there: the plan knows the place to some millimetres only, and one saw the gap (Exelmans).
+		path[-1] += (path[-1] - path[-2]).normalized() * 0.005
 	var far := 0.0
 	var poster := out.ways.find(w) * 2 + hash(out.title) % 8
 	skin.lamps.clear()
@@ -820,9 +951,10 @@ static func draw_platforms(line: RailLine, station: int, origin: Vector3, skin: 
 	var look := look_of(line, station)
 	skin.lamps.clear()
 	for k in RailStation.BAYS * 2:
-		for side: float in [-1.0, 1.0]:
+		for side: float in in_use(line, station):
 			skin.lamps.append(p.at(-LONG + (k + 0.5) * RailStation.BAY * 0.5, STRIP.y - 0.05, side * STRIP.x))
 	skin.strong = 1.75
+	skin.bars = look.get("bars", 0.0)
 	var crown: Vector2 = look["crown"]
 	var shape := PackedVector2Array([Vector2(INSIDE, LEVEL + UnderSkin.PLINTH), Vector2(INSIDE, crown.x)])
 	var looks := PackedVector2Array([Vector2(-1.0, 0.0), Vector2(-1.0, 0.0)])
@@ -844,7 +976,7 @@ static func draw_platforms(line: RailLine, station: int, origin: Vector3, skin: 
 	var up := PackedVector2Array([Vector2(0.0, 1.0), Vector2(0.0, 1.0)])
 	for side: float in [-1.0, 1.0]:
 		var towards := PackedVector2Array([Vector2(-side, 0.0), Vector2(-side, 0.0)])
-		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * INSIDE, LEVEL), Vector2(side * INSIDE, LEVEL + UnderSkin.PLINTH)]), towards, UnderSkin.PLINTH_TINT, UnderSkin.PLAIN, left_out[0 if side > 0.0 else 1])
+		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * INSIDE, LEVEL), Vector2(side * INSIDE, LEVEL + UnderSkin.PLINTH)]), towards, look.get("nord", UnderSkin.PLINTH_TINT), UnderSkin.PLAIN, left_out[0 if side > 0.0 else 1])
 		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * (EDGE + 0.42), LEVEL), Vector2(side * 5.4, LEVEL), Vector2(side * INSIDE, LEVEL)]), PackedVector2Array([up[0], up[0], up[0]]), UnderSkin.FLOOR_TINT, UnderSkin.ASPHALT)
 		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * EDGE, LEVEL), Vector2(side * (EDGE + 0.42), LEVEL)]), up, EDGE_TINT, UnderSkin.ASPHALT)
 		_sweep(p, skin, steps, PackedVector2Array([Vector2(side * EDGE, LEVEL - 0.20), Vector2(side * EDGE, LEVEL)]), towards, look.get("cream", EDGE_TINT), UnderSkin.PLAIN)
@@ -860,8 +992,63 @@ static func draw_platforms(line: RailLine, station: int, origin: Vector3, skin: 
 		_beam(p, skin, bar[0], bar[1], bar[2], bar[3], Color(0.10, 0.07, 0.055) if bar[4] > 0.0 else RailBed.STEEL)
 	_draw_ends(p, out, look, skin, things)
 	for k in RailStation.BAYS:
-		for side: float in [-1.0, 1.0]:
+		for side: float in in_use(line, station):
 			_furnish(p, k, side, title, look, _is_door(out, k, side), things)
+
+
+## The sides of a station where trains stop: 1 on the left of the line, -1 on its right.
+static func in_use(line: RailLine, station: int) -> Array[float]:
+	var out: Array[float] = []
+	for side: float in [-1.0, 1.0]:
+		if line.serves(RailStation.direction_at(line, side), station):
+			out.append(side)
+	return out
+
+
+## The wall between the two tracks. Returns what of it is solid, for it stands by itself.
+static func draw_between(line: RailLine, station: int, origin: Vector3, skin: UnderSkin) -> PackedVector3Array:
+	var look := look_of(line, station)
+	if not look.has("between"):
+		return PackedVector3Array()
+	const ROUND := 12
+	var before := skin.hits.size()
+	var p := RailPen.new(line, line.station_at[station], 1.0, -origin)
+	var tint: Color = look["wall"][0]
+	var part: int = look["wall"][1]
+	var top := vault_at(BETWEEN, look["crown"]) + 0.02
+	var one := 2.0 * LONG / PIERS
+	var half := one * 0.5 - PIER
+	for k in PIERS:
+		var m := -LONG + (k + 0.5) * one
+		# How far along, and how high the wall begins there.
+		var line_ := PackedVector2Array([Vector2(m - one * 0.5, RailBed.TOP), Vector2(m - half, RailBed.TOP)])
+		for j in ROUND + 1:
+			line_.append(Vector2(m - half * cos(PI * j / ROUND), ARCHES.x + ARCHES.y * sin(PI * j / ROUND)))
+		line_.append(Vector2(m + half, RailBed.TOP))
+		line_.append(Vector2(m + one * 0.5, RailBed.TOP))
+		for j in line_.size() - 1:
+			var a := line_[j]
+			var b := line_[j + 1]
+			var ahead := p.at(m + 1.0, 0.0, 0.0) - p.at(m - 1.0, 0.0, 0.0)
+			if b.x - a.x > 0.001:
+				for side: float in [-1.0, 1.0]:
+					var z := side * BETWEEN
+					skin.both(p.at(a.x, a.y, z), p.at(b.x, b.y, z), p.at(b.x, top, z), p.at(a.x, top, z), p.at(m, 0.0, side) - p.at(m, 0.0, 0.0), tint, part,
+						PackedVector2Array([Vector2(a.x + LONG, a.y), Vector2(b.x + LONG, b.y), Vector2(b.x + LONG, top), Vector2(a.x + LONG, top)]))
+			if j > 0 and j < line_.size() - 2:
+				# The inner side of the arch looks into it.
+				var into := ahead.normalized() * (m - (a.x + b.x) * 0.5) + Vector3.UP * (RailBed.TOP - (a.y + b.y) * 0.5 if j > 1 and j < line_.size() - 3 else 0.0)
+				var on := a.distance_to(b)
+				skin.both(p.at(a.x, a.y, -BETWEEN), p.at(b.x, b.y, -BETWEEN), p.at(b.x, b.y, BETWEEN), p.at(a.x, a.y, BETWEEN), into, tint, UnderSkin.PLAIN,
+					PackedVector2Array([Vector2(0.0, 0.0), Vector2(on, 0.0), Vector2(on, 2.0 * BETWEEN), Vector2(0.0, 2.0 * BETWEEN)]))
+	# Where it ends, towards the tunnels.
+	for end: float in [-1.0, 1.0]:
+		var foot := RailBed.TOP
+		skin.both(p.at(end * LONG, foot, -BETWEEN), p.at(end * LONG, foot, BETWEEN), p.at(end * LONG, top, BETWEEN), p.at(end * LONG, top, -BETWEEN), p.at(end * (LONG + 1.0), 0.0, 0.0) - p.at(end * LONG, 0.0, 0.0), tint, part,
+			PackedVector2Array([Vector2(0.0, foot), Vector2(2.0 * BETWEEN, foot), Vector2(2.0 * BETWEEN, top), Vector2(0.0, top)]))
+	var out := skin.hits.slice(before)
+	skin.hits.resize(before)
+	return out
 
 
 ## The ceiling of a station right below the street: beams of iron from wall to wall, and low arches of painted brick from one to the next.
@@ -879,7 +1066,8 @@ static func _ceiling(p: RailPen, skin: UnderSkin, steps: int, look: Dictionary, 
 		for k in PARTS + 1:
 			var u := float(k) / PARTS
 			for z in ACROSS:
-				at.append(p.at(from + u * long, high + ARCH * sin(PI * u), z))
+				# Straight from beam to beam, as the walls are: in a bend there was a slit of 2 cm between them (La Muette).
+				at.append(p.at(from, high, z).lerp(p.at(from + long, high, z), u) + Vector3.UP * ARCH * sin(PI * u))
 				normals.append((ahead * cos(PI * u) * ARCH * PI / long + Vector3.DOWN).normalized())
 				uv.append(Vector2(from + LONG + u * long, z))
 		skin.sheet(at, normals, uv, ACROSS.size(), look["vault"][0], look["vault"][1])
@@ -889,10 +1077,10 @@ static func _ceiling(p: RailPen, skin: UnderSkin, steps: int, look: Dictionary, 
 			for k in PARTS:
 				var a := at[k * ACROSS.size() + (0 if side < 0.0 else ACROSS.size() - 1)]
 				var b := at[(k + 1) * ACROSS.size() + (0 if side < 0.0 else ACROSS.size() - 1)]
-				skin.patch(p.at(from + long * k / PARTS, high, side * INSIDE), p.at(from + long * (k + 1) / PARTS, high, side * INSIDE), b, a, p.at(from, 0.0, 0.0) - p.at(from, 0.0, side), look["wall"][0], look["wall"][1],
+				skin.patch(Vector3(a.x, at[0].y, a.z), Vector3(b.x, at[0].y, b.z), b, a, p.at(from, 0.0, 0.0) - p.at(from, 0.0, side), look["wall"][0], look["wall"][1],
 					PackedVector2Array([Vector2(from + LONG + long * k / PARTS, high), Vector2(from + LONG + long * (k + 1) / PARTS, high), Vector2(from + LONG + long * (k + 1) / PARTS, b.y), Vector2(from + LONG + long * k / PARTS, a.y)]))
 			if j > 0:
-				var silver := Color(0.36, 0.365, 0.35, 0.62)
+				var silver: Color = look.get("iron", Color(0.36, 0.365, 0.35, 0.62))
 				var plain := Vector2(RailStation.PLAIN, 0.0)
 				p.box(things, side, from - 0.13, from + 0.13, 0.0, INSIDE, high - BEAM, high - BEAM + 0.03, silver, plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS)
 				p.box(things, side, from - 0.015, from + 0.015, 0.0, INSIDE, high - BEAM + 0.03, high + 0.03, silver.darkened(0.25), plain, RailPen.ENDS)
@@ -925,8 +1113,12 @@ static func _furnish(p: RailPen, k: int, side: float, title: String, look: Dicti
 	if door:
 		pass
 	elif (k + 1) % 3 == 0:
-		p.box(things, side, m - 1.29, m + 1.29, INSIDE - 0.05, INSIDE - 0.012, 2.62, 3.10, IRON, plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS)
-		p.sign_at(things, title, m, 2.86, side * (INSIDE - 0.052), 2.55, 0.466, Vector2(0.0, -side), 0.85, RailStation.SIGN)
+		if look.has("nord"):
+			p.box(things, side, m - 1.46, m + 1.46, INSIDE - 0.03, INSIDE, 2.60, 3.34, look["nord"], plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS)
+			p.sign_at(things, "nord " + title, m, 2.97, side * (INSIDE - 0.032), 2.92, 0.74, Vector2(0.0, -side), 0.85, RailStation.SIGN)
+		else:
+			p.box(things, side, m - 1.29, m + 1.29, INSIDE - 0.05, INSIDE - 0.012, 2.62, 3.10, IRON, plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS)
+			p.sign_at(things, title, m, 2.86, side * (INSIDE - 0.052), 2.55, 0.466, Vector2(0.0, -side), 0.85, RailStation.SIGN)
 		if look.has("slats"):
 			RailStation._bench(p, things, side, m)
 		else:
@@ -978,7 +1170,7 @@ static func seats(line: RailLine, station: int) -> PackedVector3Array:
 	for k in RailStation.BAYS:
 		if (k + 1) % 3 == 0:
 			for side: float in [-1.0, 1.0]:
-				if _is_door(layout(line, station), k, side):
+				if _is_door(layout(line, station), k, side) or not side in in_use(line, station):
 					continue
 				for q: float in [SEATS[0], SEATS[2], SEATS[4]]:
 					out.append(Vector3(-LONG + (k + 0.5) * RailStation.BAY + q * 0.60, side * (INSIDE - 0.44), side))
@@ -1006,6 +1198,9 @@ static func _sweep_piece(p: RailPen, skin: UnderSkin, steps: int, first: int, la
 	var rows := PackedFloat32Array([shape[0].y])
 	for k in range(1, shape.size()):
 		rows.append(rows[-1] + shape[k].distance_to(shape[k - 1]))
+	if part == UnderSkin.NORD:
+		for k in rows.size():
+			rows[k] = minf(rows[k], rows[-1] - rows[k])      # from the nearer wall. The last one is 0 and comes last.
 	for j in range(first, last + 1):
 		var x := lerpf(-LONG, LONG, float(j) / steps)
 		var left := (p.at(x, 0.0, 1.0) - p.at(x, 0.0, 0.0)).normalized()
@@ -1083,6 +1278,8 @@ static func _draw_ends(p: RailPen, out: Layout, look: Dictionary, skin: UnderSki
 		var around := holes.slice(1)
 		around.append([INSIDE, RailCut.HALF, 0.0, -1.0, 0.0])
 		_pierced_end(skin, foot, left, top, hint, around, look["front" if end > 0.0 else "ends"])
+		if look.has("nord"):
+			p.sign_at(things, "nord to " + ("Montparnasse" if end * p.way > 0.0 else "Montmartre"), end * (LONG - 0.03), (RailTunnel._arch(0.0) + look["crown"].y) * 0.5, 0.0, 2.60, 0.475, Vector2(-end, 0.0), 0.8, RailStation.SIGN)
 		for side: float in [-1.0, 1.0]:
 			# The ends of the platforms in the opening of the tunnel.
 			var a := p.at(end * LONG, RailBed.TOP, side * EDGE)
@@ -1128,7 +1325,8 @@ static func _pierced_end(skin: UnderSkin, foot: Vector3, left: Vector3, top: Cal
 # --- The gate at the foot of the stairs in the sidewalk ------------------------------------------
 
 ## Takes the gate of the open stairs out of what a chunk's file holds: what stops people there, and the dark box behind it. Their side walls, which go straight down to the lowest step, end below
-## the steps: there can be a room under the upper ones. `shift`: from the city to the chunk.
+## the steps: there can be a room under the upper ones. And what stops a head under the edge of the sidewalk rises by LIFT there: where the street falls away over them, the ceiling hangs lower (1.74 m above
+## the steps at Bonne Nouvelle), and whoever went down got stuck. The edge that one sees curves up as well. `shift`: from the city to the chunk.
 static func open_gates(d: Dictionary, those: Array, shift: Vector3) -> void:
 	var v: PackedVector3Array = d["v"]
 	var index: PackedInt32Array = d["i"]
@@ -1148,6 +1346,11 @@ static func open_gates(d: Dictionary, those: Array, shift: Vector3) -> void:
 				for door: RailLine.Door in those:
 					var o := q - shift - door.top
 					var z := o.x * door.down.z - o.z * door.down.x
+					if absf(q.y - door.ceiling) < 0.02 and absf(z) < door.half + 0.05:
+						var on := o.x * door.down.x + o.z * door.down.z
+						var side := hits[k + (j + 1) % 3] + hits[k + (j + 2) % 3] - q * 2.0
+						if on > 2.0 and on < door.end - 0.5 and absf(side.x * door.down.z - side.z * door.down.x) > 0.1:
+							q.y += LIFT
 					if absf(q.y - door.floor) < 0.02 and absf(o.x * door.down.x + o.z * door.down.z) < 0.05 and absf(absf(z) - door.half) < 0.05:
 						q.y = door.floor + (door.top.y - door.floor) * FOOT
 				left.append(q)

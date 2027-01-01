@@ -663,11 +663,18 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 			p.sign_at(mb, "plan " + p.line.name, (span.x + span.y) * 0.5, y + 1.75, s * (HOUSE_WIDE - 0.30), 3.6, 0.226, Vector2(0.0, -s), 0.9, SIGN)
 
 
-## The end of the line that the trains at a platform go to: they keep to the right.
+## Which trains stop at a platform: they keep to the right.
+static func direction_at(line: RailLine, side: float) -> int:
+	return 0 if side == line.side else 1
+
+
+## The end of the line that they go to.
 static func _bound_for(p: RailPen, side: float) -> String:
-	if p.middle == p.line.station_at[0 if side != p.line.side else -1]:
+	var station := p.line.station_at.find(p.middle)
+	var direction := direction_at(p.line, side)
+	if p.line.is_last(direction, station):
 		return p.line.name + " terminus"
-	return p.line.name + " to " + p.line.stations[-1 if side == p.line.side else 0]
+	return p.line.name + " to " + p.line.towards(direction, station)
 
 
 static func _fit_bay(p: RailPen, i: int, cutting: bool, title: String, mb: MeshBuilder) -> void:

@@ -111,6 +111,7 @@ static func open() -> ParisMap:
 	m._lamp_grid = SpatialGrid.from_floats(m._lamp_data, 4, 0, 2, LAMP_CELL, true)
 	WorkerThreadPool.wait_for_task_completion(guests_job)
 	WorkerThreadPool.wait_for_task_completion(roads_job)
+	RailBed.lay_ways(m.roads)
 	MetroTicket.tell(3, 4)
 	return m
 
@@ -375,10 +376,11 @@ func _take(i: int) -> void:
 	else:
 		_read[i] = read(_ground_file(i))
 	var heights: PackedByteArray = _read[i]["ground"]
+	var from := corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25)
 	for line in RailBed.lines():
-		for one in line.stairs:
-			one.settle(heights, corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25), _sheet.x + 1)
-		RailPlots.settle(line, heights, corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25), _sheet.x + 1)
+		RailPlots.settle(line, heights, from, _sheet.x + 1)
+		for one in line.stairs:               # they may lead down where others were closed
+			one.settle(heights, from, _sheet.x + 1)
 	_ground[i] = heights
 	_floor[i] = _read[i]["floor"]
 	_read[i] = {}

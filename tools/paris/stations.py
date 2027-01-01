@@ -239,10 +239,10 @@ def tie(plans):
 
 
 class Stop:
-    """A station on its line: the points around it as RailLine has them, so that places beside the line come out the same."""
+    """A station on its line: the points around it as RailLine has them, so that places beside the line come out the same. only: the direction whose trains alone stop there, or None."""
 
-    def __init__(self, line, name, points, at):
-        self.line, self.name, self.points = line, name, points
+    def __init__(self, line, name, points, at, only=None):
+        self.line, self.name, self.points, self.only = line, name, points, only
         self.s = np.append(0, np.cumsum(np.hypot(*np.diff(points[:, [0, 2]], axis=0).T)))
         self.middle = at
         d = np.diff(points[:, [0, 2]], axis=0)
@@ -1348,7 +1348,7 @@ def plain(name):
 
 
 SAME = {"europe simone veil": "europe", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
-        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint paul": "saint paul"}
+        "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul"}
 
 
 def all_doors(folder, more=(), near=lambda x, z: True):
@@ -1406,7 +1406,7 @@ def stops_of(net):
                     at = more[::-1] + at
                 else:
                     at += more
-        out.append(Stop(t.line, t.name, p[at], s))
+        out.append(Stop(t.line, t.name, p[at], s, t.only))
     return out
 
 
@@ -1414,7 +1414,7 @@ def known(name):
     return SAME.get(plain(name), plain(name))
 
 
-FIRST = {"gare de l est": "5", "stalingrad": "5", "opera": "3", "reaumur sebastopol": "3"}      # Where stairs are scarce, this line gets them all, because it runs first. The others share its hall some day.
+FIRST = {"gare de l est": "5", "stalingrad": "5", "opera": "3", "reaumur sebastopol": "3", "michel ange auteuil": "9", "michel ange molitor": "9"}      # Where stairs are scarce, this line gets them all, because it runs first. The others share its hall some day.
 
 
 def hubs(stops, doors):
@@ -1645,6 +1645,9 @@ def main(args):
             if isinstance(p, Plan):
                 drawn.append(p)
                 plans.append(p.write())
+                if p.stop.only is not None:
+                    # The other platform is out of use, and no stairs lead there: trains keep to the right.
+                    plans[-1]["ways"] = [w for w in plans[-1]["ways"] if w[1][:2] != ["platform", 1.0 if p.stop.only == 0 else -1.0]]
                 print("  %s: %d of %d stairs, %.0f%s" % (p.stop, len(p.doors), len(p.near), p.cost, "".join("; " + q for q in p.notes)))
             else:
                 bad += 1

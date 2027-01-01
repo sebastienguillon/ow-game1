@@ -25,6 +25,7 @@ const ENDED := -2                         ## Instead of a station: they were tol
 const SEAT_UP := 0.02                     ## The bench is a little lower than the chairs that people sit on elsewhere.
 const BODY := 0.20                        ## Half as wide as somebody who squeezes past.
 const OUT := 1.50                         ## Beyond this they stand on the platform.
+const THROUGH := 1.5                      ## So fast somebody goes on through a wall between the tracks that a train has pushed them into (m/s).
 const AISLE := 0.13                       ## Between the benches one has to walk so close to the middle.
 const HIT := 3.0                          ## A train slower than this only pushes (m/s).
 const NEAR := 60.0                        ## Trains further away than this can't touch anybody (m).
@@ -62,6 +63,7 @@ var _run := 0.0
 var _since := 0.0                         ## They got in (s).
 var _told := -1                           ## The station that the player was told about last.
 var _beside: Array[Trains.Train] = []     ## Those close by, while the player is on foot.
+var _pushed := Vector3.ZERO               ## Where to the last train has pushed somebody on the tracks.
 var _lamps: Array[OmniLight3D] = []       ## In the car, for whoever is in it. The walls of the trains shine by themselves.
 var _shut := 0.0                          ## How much of the streets the car keeps out, for the ear.
 var _hint := ""
@@ -81,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	if train != null:
 		_ride(delta)
 	elif player.is_inside_tree() and player.is_physics_processing():
-		_keep_out()
+		_keep_out(delta)
 
 
 ## The lamps of the car go with it, and make up for the daylight.
@@ -165,7 +167,7 @@ static func _yaw_of(b: Basis) -> float:
 
 ## Walls, benches, poles, and the doors on one side. `from`: where they were in the last tick.
 func _stay_inside(from: Vector3, delta: float) -> void:
-	var cab := car == 0 or car == Trains.CARS - 1
+	var cab := car == 0 or car == train.line.cars - 1
 	at.z = clampf(at.z, -(CAB if cab else END) + BODY, END - BODY)
 	var side := Trains.door_side(train, car)
 	var wall := WALL - BODY
@@ -258,7 +260,9 @@ func finish_now() -> void:
 ## At its last station the train goes back: what was its last car is now its first. The two with a cab keep their axes, but those between them count from the other end.
 func _turn_round() -> void:
 	_direction = train.direction
-	if car > 0 and car < Trains.CARS - 1:
+	if _direction == 1 and train.line.has_ring():
+		return                            # it has come around, and its first car is still the first
+	if car > 0 and car < train.line.cars - 1:
 		at = Vector3(-at.x, at.y, -at.z)
 		if seat != Vector3.INF:
 			seat = Vector3(-seat.x, seat.y, -seat.z)
@@ -266,7 +270,7 @@ func _turn_round() -> void:
 			rises = Vector3(-rises.x, rises.y, -rises.z)
 		_velocity = -_velocity
 		_heading += PI
-	car = Trains.CARS - 1 - car
+	car = train.line.cars - 1 - car
 	trains.ridden_car = car
 	at_was = at
 	frame = Trains.frame_of(train, car)
@@ -306,7 +310,7 @@ func in_the_open() -> bool:
 
 ## Where a car is along its line.
 static func place_of(t: Trains.Train, c: int) -> float:
-	return t.s + (2 - c) * Trains.PITCH * (1.0 if t.direction == 0 else -1.0)
+	return t.s + (0.5 * (t.line.cars - 1) - c) * Trains.PITCH * (1.0 if t.direction == 0 else -1.0)
 
 
 # --- Where to, and when --------------------------------------------------------------------------
@@ -322,8 +326,8 @@ func next_stop() -> Dictionary:
 		for k in n:
 			var i := k if d == 0 else n - 1 - k
 			var arrives := line.stop(d, i).x
-			if line.station_open[i] != 0 and (turned == 1 or arrives > train.t + 5.0):
-				return {"station": i, "direction": d, "at": arrives, "wait": arrives - train.t + (line.ride + line.turn if turned == 1 else 0.0)}
+			if line.station_open[i] != 0 and line.serves(d, i) and (turned == 1 or arrives > train.t + 5.0):
+				return {"station": i, "direction": d, "at": arrives, "wait": arrives - train.t + (line.rides[first] + line.turn_after(first) if turned == 1 else 0.0)}
 	return {}
 
 
@@ -331,7 +335,11 @@ func next_stop() -> Dictionary:
 func _tell() -> void:
 	var line := train.line
 	var i := line.next_station(train.direction, train.t)
-	if i < 0 or train.t < 0.0 or _told == ENDED:
+	if train.t < 0.0 or _told == ENDED:
+		return
+	if i < 0 and line.has_ring():
+		i = line.next_station(1, 0.0)     # the way on belongs to the other direction
+	if i < 0:
 		return
 	var last := line.is_last(train.direction, i)
 	if last and train.t > line.stop(train.direction, i).x:
@@ -371,7 +379,9 @@ func _hint_on_platform() -> String:
 	var line := platform_line
 	if line.is_last(platform.y, platform.x):
 		return "Terminus : les trains repartent de l’autre quai"
-	var to := "Direction %s" % line.stations[line.stations.size() - 1 if platform.y == 0 else 0]
+	if not line.serves(platform.y, platform.x):
+		return "Ce quai n’est plus desservi"
+	var to := "Direction %s" % line.towards(platform.y, platform.x)
 	var next := trains.next_at(line, platform.x, platform.y)
 	if next[0] == null:
 		return to + " : pas de train avant 5 h 30"
@@ -465,7 +475,10 @@ func _sit(delta: float, yaw: float) -> void:
 # --- Beside a train ------------------------------------------------------------------------------
 
 ## Whoever walks through an open door is aboard. Everywhere else a train is a wall, and on the tracks one that comes closer.
-func _keep_out() -> void:
+func _keep_out(delta: float) -> void:
+	if trains.tunnel.is_in_wall(player.global_position):
+		player.global_position += _pushed * THROUGH * delta
+		trains.tunnel.give_way()
 	var p := player.global_position
 	_beside.clear()
 	for t in trains.awake:
@@ -473,7 +486,7 @@ func _keep_out() -> void:
 			continue
 		_beside.append(t)
 	for t in _beside:
-		for c in Trains.CARS:
+		for c in t.line.cars:
 			var f := Trains.frame_of(t, c)
 			var local := f.affine_inverse() * p
 			if absf(local.x) > SKIN + 0.4 or local.z < -NOSE - 0.4 or local.z > END + 0.4 or local.y < -0.8 or local.y > 3.2:
@@ -487,7 +500,7 @@ func clear_way(from: Vector3, way: Vector3, far: float) -> float:
 	if train != null:
 		return far
 	for t in _beside:
-		for c in Trains.CARS:
+		for c in t.line.cars:
 			var back := Trains.frame_of(t, c).affine_inverse()
 			var hit: Variant = BODY_BOX.intersects_segment(back * from, back * (from + way * far))
 			if hit != null and not BODY_BOX.has_point(back * from):
@@ -503,7 +516,7 @@ func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
 		if out < OUT - 0.06:
 			_board(t, c, f, local)
 		return
-	var cab := c == 0 or c == Trains.CARS - 1
+	var cab := c == 0 or c == t.line.cars - 1
 	if local.z < -(NOSE if cab else END) - 0.1 or absf(local.x) > SKIN + 0.32:
 		return
 	# On the platform they stay there. Off the tracks they go to the middle between them, or to the other side where there is room: not in a station, a tunnel or a cutting.
@@ -512,6 +525,9 @@ func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
 		var s := place_of(t, c)
 		way = side if out > 0.3 and t.line.dug_at(s) == 0.0 and t.line.is_open(s) and not t.line.in_station(s, 41.0) else -side
 	var push := f.basis.x * way
+	if not on_platform:
+		trains.tunnel.give_way()
+		_pushed = push
 	if t.speed > HIT and not on_platform and player.stun <= 0.0:
 		player.stun = 1.6
 		player.velocity = push * 2.0 + Vector3.UP * 2.2

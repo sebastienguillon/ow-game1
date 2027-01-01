@@ -57,7 +57,7 @@ func _run() -> void:
 	for t in trains.trains:
 		if t.piece < 0 or t.distance > 60.0:
 			continue
-		for c in Trains.CARS:
+		for c in t.line.cars:
 			for z in TrainRide.DOORS:
 				var p := Trains.frame_of(t, c) * Vector3(Trains.door_side(t, c) * 1.9, 0.9, z)
 				if p.distance_to(game.player.global_position) < best.distance_to(game.player.global_position):

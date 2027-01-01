@@ -25,7 +25,7 @@ class Crew:
 
 	## Turns the clock so that the first train is at a moment of its way in one direction.
 	func bring(at: float, direction: int) -> void:
-		trains.skip(at + direction * (line.ride + line.turn) - trains.clock)
+		trains.skip(at + line.begin(direction) - trains.clock)
 		if ride.aboard():
 			ride.catch_up()
 		people.skipped()
@@ -344,12 +344,16 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 	var ways := 0
 	var longest := 0.0
 	var sways := 0.0                       # how far above or below their path anybody walks (m)
+	var swayed := ""
 	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
 	w.peds.clear()
 	for i in line.stations.size():
 		if line.station_open[i] == 0:
 			continue
+		w.peds.clear()                     # or there is no room for more of them after sixty
 		for direction in 2:
+			if not line.serves(direction, i):
+				continue
 			var side := people._open(line, i, direction)
 			side.soon = 10.0              # nobody sits down on a bench
 			var all := side.ups
@@ -411,7 +415,10 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 						var b := up.path[up.leg]
 						var flat := Vector2(b.x - a.x, b.z - a.z)
 						var share := clampf(Vector2(up.pos.x - a.x, up.pos.z - a.z).dot(flat) / maxf(flat.length_squared(), 0.0001), 0.0, 1.0)
-						sways = maxf(sways, absf(up.pos.y - lerpf(a.y, b.y, share)))
+						var sway := absf(up.pos.y - lerpf(a.y, b.y, share))
+						if sway > sways:
+							sways = sway
+							swayed = "%s at %s" % [title, up.pos.snapped(Vector3.ONE * 0.1)]
 				w.player.global_position = from
 				longest = maxf(longest, ticks * DT)
 				if up.state != Passengers.WAITS or absf(up.pos.y - side.middle.y - RailStation.LEVEL) > 0.5:
@@ -425,8 +432,38 @@ static func _ways(t: SceneTree, w: Crew) -> void:
 					if x.state != Passengers.AWAY:
 						people._drop(x)
 	w.peds.clear()
-	t.check(joined >= 12 and wrong.is_empty(), "line " + line.name + ": from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
-	t.check(sways < 0.12, "nobody walks above the steps or sinks into them (at most %.2f m off)" % sways)
+	t.check(joined >= mini(12, line.stations.size()) and wrong.is_empty(), "line " + line.name + ": from every train one gets to the street, and from there to every platform, in %.0f s at most; on %d of %d ways the crowd takes them over (wrong: %s)" % [longest, joined, ways, wrong.slice(0, 12)])
+	t.check(sways < 0.12, "nobody walks above the steps or sinks into them (at most %.2f m off, %s)" % [sways, swayed])
+
+
+## Around a ring nobody notices that the train goes the other way now: everybody stays, and nobody jumps.
+static func _around(t: SceneTree, w: Crew) -> void:
+	var line := w.line
+	var people := w.people
+	w.ride.finish_now()
+	w.player.global_position = line.at(line.ring.x, 0.0)
+	w.bring(line.rides[0] - 6.0, 0)
+	var train := w.trains.trains[0]
+	w.ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, 1.4))
+	for i in 60:
+		w.tick()
+	var there := people.count().y
+	var loads := people._shown.size()
+	var longest := 0.0
+	var before := {}
+	var least := there
+	while train.direction == 0 or train.t < 5.0:
+		w.tick()
+		least = mini(least, people.count().y)
+		for x in people._all:
+			if x.train != train or x.state == Passengers.AWAY:
+				before.erase(x.n)
+			else:
+				if before.has(x.n):
+					longest = maxf(longest, (before[x.n] as Vector3).distance_to(x.pos) - train.speed / 60.0)
+				before[x.n] = x.pos
+	t.check(there >= 5 and least == there and people._shown.size() == loads and loads == line.cars - 1 and longest < 0.06, "line %s: around the ring all %d stay in the player's car, and those in the %d others (%.2f m in a tick)" % [line.name, there, loads, longest])
+	w.ride.finish_now()
 
 
 ## At both ends of the line: everybody gets out at the last station, nobody waits there, the train rolls out of sight before it stops, and comes back empty to the other platform, where others get in.
@@ -435,6 +472,9 @@ static func _ends(t: SceneTree, w: Crew) -> void:
 	var people := w.people
 	for direction in 2:
 		var last := line.stations.size() - 1 if direction == 0 else 0
+		if not line.is_last(direction, last):
+			_around(t, w)
+			continue
 		var stop := line.stop(direction, last)
 		w.ride.finish_now()
 		w.player.global_position = line.at(line.station_at[last], line.track(direction) * 2.4) + Vector3.UP * RailStation.LEVEL
@@ -471,7 +511,7 @@ static func _ends(t: SceneTree, w: Crew) -> void:
 		for x in people._all:
 			stays += 1 if x.train == train and x.state in [Passengers.ABOARD, Passengers.MOVES] else 0
 		var title := line.stations[last]
-		t.check(there >= 8 and out.size() >= 14 and sits + stays == 0 and waits == 0 and people._shown.is_empty(), "%s: of the %d in the player's car and all others %d get out, %d stay, and %d wait for a train that goes nowhere" % [title, there, out.size(), sits + stays, waits])
+		t.check(there >= 8 and out.size() >= line.cars * 14 / 5 and sits + stays == 0 and waits == 0 and people._shown.is_empty(), "%s: of the %d in the player's car and all others %d get out, %d stay, and %d wait for a train that goes nowhere" % [title, there, out.size(), sits + stays, waits])
 		t.check(jumps.is_empty(), "%s: nobody jumps on their way out (wrong: %s)" % [title, jumps])
 		# Whoever stays aboard rolls into the loop with it, and then the game goes on to the other platform.
 		var asked: int = w.ride.game.asked
@@ -494,9 +534,9 @@ static func _ends(t: SceneTree, w: Crew) -> void:
 				if x.train == train and x.state == Passengers.GETS_IN:
 					on[x.n] = true
 				off += 1 if x.train == train and x.state == Passengers.GETS_OUT else 0
-			for c in Trains.CARS:
+			for c in train.line.cars:
 				loads += 1 if people._shown.has(train.id + c) else 0
-		t.check(on.size() >= 8 and off == 0 and loads == 0, "%s: it comes back empty (%d, %d get out), and %d get in" % [title, loads, off, on.size()])
+		t.check(on.size() >= line.cars * 8 / 5 and off == 0 and loads == 0, "%s: it comes back empty (%d, %d get out), and %d get in" % [title, loads, off, on.size()])
 	w.player.global_position = Vector3(0.0, 40.0, -3000.0)
 	for i in 100:
 		w.tick()
