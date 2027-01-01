@@ -24,6 +24,10 @@
   above the ground. The largest, in the game's x and z: (-6059, 2437), (-3986, 3981), (5003, -3028), (-231, -5240), (5585, -1903), (3053, -2709), (-4071, 4540). Some may be slabs over a car park, so look at the photos first. In `tools/paris/buildings.py` such a house could take the register's height, or that of its neighbours,
   as those do that the scan doesn't know at all. Before the Gare d'Austerlitz the game takes two of them away (`RailPlots.GONE`), because line 5 passes right above; others lie flat south of the viaduct there.
 
+- **Brown shade on the low quays** (found on 2027-01-01 below the Pont de Grenelle). The light knows one height of the street per metre, and along the river that is often the street above and not the low quay. Whatever lies more than 3 m below it counts as covered (`city_covered` in `city_light.gdshaderinc`),
+  so shade down there is lit like the inside of a tunnel: 34 hectares in 435 places, a few of them real tunnels. A wall that stands along the edge of such a place gets brown and grey stripes, as at the foot of the Île aux Cygnes on both sides. The largest, in the game's x and z: (6282, 4238), (-2894, -971), (-2889, -1102), (-8343, 420), (-4891, 658), (6210, 4118), (-5350, 1237), (-4102, -334), (-2229, -984), (-1793, -879).
+  Only the Île aux Cygnes beside the Statue of Liberty is mended: `DAYLIGHT` in `tools/paris/ground.py` gives the light the quay's own height there, and `light` in `again.py` does the same for the finished map. For all of them a rule is better than a table: low ground with nothing above it. It changes most sheets along the river, so most of the map has to be uploaded again.
+
 ## Wishes for later
 
 - **The métro network, one can ride it** (the owner's wish, 2026-12-30: real rides, no jumps). Agreed in four steps:

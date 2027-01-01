@@ -14,8 +14,8 @@ import shapely.affinity
 from shapely.geometry import Point, Polygon, box
 from shapely.geometry.polygon import orient
 
-import figures
 import lettering as LT
+import liberty as LI
 import louvre as LV
 import monuments as MO
 import palaces as PA
@@ -23,7 +23,6 @@ import towers as TW
 from churches import GOLD, SLATE, between, column, pediment, plane, round_top, tent
 from churches_west import TRAVERTINE, order
 from fronts import GLOW
-from louvre import BRONZE
 from monuments import lettering, limb
 from monuments_south import CONCRETE, bars
 from notre_dame import DARK, GLASS, IRON, LEAD, STONE, UP, WOOD, Frame, Model, disc, wall
@@ -1001,23 +1000,19 @@ def auteuil(m, plans):
 # --- The Statue of Liberty -----------------------------------------------------------------------------------------------------------------------------
 
 def liberty(m, plans):
-    """Bartholdi's statue at a fifth of its size, given by the Americans of Paris in 1889, on the point of the Île aux Cygnes. u: the way she looks, down the Seine."""
-    F = Frame((0, 0, 0), (1, 0, 0))
-    for r, y0, y1 in ((3.6, -4.0, .7), (2.75, .7, 1.15), (2.45, 1.15, 1.5)):
-        m.block(F, -r, r, y0, y1, -r, r)
-    for n in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)):
-        G = Frame((0, 0, 0), n)
-        for (r0, y0), (r1, y1) in (((2.2, 1.5), (1.72, 9.6)), ((1.5, 10.3), (1.42, 11.0))):
-            m.quads([G.at(np.array([[-r0, y0], [r0, y0], [r1, y1], [-r1, y1]]), np.array([r0, r0, r1, r1]))], [np.array(n, float)], STONE)
-        m.ledge(G, -2.25, 2.25, 1.5, .4, 2.15, .16)
-        m.ledge(G, -1.8, 1.8, 9.5, .8, 1.68, .42)
-        m.relief(G, box(-1.0, 3.6, 1.0, 6.4).difference(box(-.9, 3.7, .9, 6.3)), 1.92, 2.08, STONE)
-        for k in range(4):                                                                       # the dates of two independences
-            m.block(G, -.7 + .06 * k, .7 - .06 * k, 5.7 - .5 * k, 5.84 - .5 * k, 1.9, 2.0, BRONZE)
-    m.block(F, -1.8, 1.8, 10.25, 10.3, -1.8, 1.8)
-    m.block(F, -1.42, 1.42, 10.9, 11.0, -1.42, 1.42)
-    figures.put(m, F, "liberty", 0, 11.0, 0, 11.5 * figures.TALL / 2.36, VERDIGRIS)                # from her feet to the tip of the torch
-    return box(-3.6, -3.6, 3.6, 3.6)
+    """Bartholdi's statue on the point of the Île aux Cygnes: liberty.py. u: the way she looks, down the Seine."""
+    return LI.draw(m)
+
+
+def liberty_tint(c, finish, p):
+    """Her patina, and the stones of her pedestal. p: the corners in Lambert 93."""
+    x, y, angle, ground, _ = PLACES["liberty"]
+    a = math.radians(angle)
+    return LI.tint(c, finish == VERDIGRIS, (p - [x, y, ground]) @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]).T)
+
+
+TINTED = {"liberty": liberty_tint}                            # landmarks with a colour for each corner of their triangles: colors() in bake.py
+USES = (LI,)
 
 
 # --- Where they stand -----------------------------------------------------------------------------------------------------------------------------
@@ -1032,7 +1027,7 @@ PLACES = {
     "radio": (647038.1, 6861631.5, 0.0, 33.0, tuple("0000000%d" % k for k in (309681539, 245171313, 245171315, 253237579, 253237580, 253237581, 253237582, 253237583))),
     "congres": (647470.0, 6864630.0, 0.0, 37.0, ("0000000000155454", "0000000253247796", "0000000253247800")),
     "auteuil": (646397.0, 6861035.5, 147.0, 40.0, ("0000000245161143",)),
-    "liberty": (647142.2, 6861350.2, -115.0, 28.6, ())}
+    "liberty": (647143.3, 6861350.58, -135.0, 28.6, ())}                     # the middle of the survey's outline of her pedestal
 
 
 def build(name, homes, survey, part=0):
