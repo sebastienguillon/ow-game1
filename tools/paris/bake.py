@@ -1759,6 +1759,9 @@ def assemble(log):
     import island                                            # it needs this file itself
     island.make(OUT, write, log)
     written()
+    import pajol_station
+    pajol_station.make(OUT, write, log)
+    written()
     straight.make(OUT, write, log)
     written()
     clear_lanes.make(OUT, write, log)

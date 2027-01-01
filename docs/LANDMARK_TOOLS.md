@@ -57,6 +57,7 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | `liberty_figure.py`, `liberty.py` | A single famous statue, measured in photos of her: `liberty_figure.py` sculpts her from tubes, traced folds and the body of `sculptor.py` (needs Blender), and writes her points with a colour each to `liberty.npz`. The next one of that kind can go the same way |
 | `again.py` | Puts a changed statue or monument into the finished map in 20 s, without a bake and without the raw data: `python again.py liberty`. Only where it replaces no house. Then run `overview.py` |
 | `island.py` | Stairs, terraces and a footbridge drawn by hand on the finished map, with ground, walls, heights to stand on and footpaths: the two ends of the Île aux Cygnes. `Place` can do others |
+| `pajol_station.py` | The 1984 Total petrol station at 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*), drawn on the finished map (and called at the end of `bake.py`), replacing the 2005 CROUS Pajol building (`227996552`) |
 | `sculptor.py`, `sculptures.py`, `figures.py` | The statues. `sculptures.py` says how each stands and what it wears, `sculptor.py` carves them in Blender into `figures.npz`, `figures.put` sets one up. A change there makes all landmarks anew |
 
 **Buildings**

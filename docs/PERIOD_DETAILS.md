@@ -35,7 +35,7 @@ Where the game could show a price:
 
 | Place | What it says | State |
 |---|---|---|
-| Petrol pumps | Super, ordinaire and gazole per litre. The best place of all: large figures, seen from the car. First site researched: the 1984 Total corner station at 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*) | researched (`Places/Total station La Chapelle/`) |
+| Petrol pumps | Super, ordinaire and gazole per litre. The best place of all: large figures, seen from the car. First site built: the 1984 Total corner station at 1 rue Pajol / Place de la Chapelle (*Tchao Pantin*, `tools/paris/pajol_station.py`) | done (first station, `feat/tchao-pantin-station`) |
 | Board before a café (`menu` in `tools/paris/street_things.py`) | It stands there already, with strokes instead of writing: the dish of the day and its price | idea |
 | Café windows | The list of prices, at the counter and at a table (two prices for the same coffee) | idea |
 | Greengrocers, butchers, fishmongers, bakeries | Slates with a price per kilo stuck between the goods, prices painted on the pane | idea |

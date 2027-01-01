@@ -881,7 +881,7 @@ verre: Maison de verre | chareau
 molitor: Piscine Molitor
 cailles: Piscine de la Butte-aux-Cailles
 amiraux: Piscine des Amiraux | sauvage
-cnit: CNIT | la defense exposition salon voute
+cnit: =CNIT | la defense exposition salon voute
 defense_corolles: Place des Corolles | la defense tours
 defense_vosges: Tour Septentrion | la defense
 defense_reflets: Place des Reflets | la defense tour
@@ -963,6 +963,7 @@ later_duo: -
 later_clichy: -
 later_orion: -
 later_plaza: -
+pajol_station: Station Total, place de la Chapelle | tchao pantin pajol essence
 
 # Stations, sport, industry, markets
 gare_du_nord: =Gare du Nord

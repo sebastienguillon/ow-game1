@@ -121,6 +121,15 @@ const PALETTES := {
 		Color("233a51"), Color("bc9853"), Color("a7aaab"), Color("e6ca70"), Color("93b0c1"),
 		Color("986843"), Color("326758"), Color("d94030"), Color("499a83"), Color("598779"),
 	],
+	"mustang": [
+		Color("2c352b"), Color("8b1e24"), Color("eae6df"), Color("141517"), Color("1b2a42"),
+		Color("7a96ab"), Color("1e5178"), Color("8c8c5e"), Color("8a7b55"), Color("4a2229"),
+		Color("6e3e29"), Color("4b7e82"), Color("82b2b0"), Color("a2a8ab"), Color("d6cebe"),
+		Color("ebd978"),
+	],
+	"mustang_marginal": [
+		Color("1e2c20"),
+	],
 	"taunus": [
 		Color("eeebe1"), Color("b7bbbd"), Color("c2ab82"), Color("bf9654"), Color("b63229"),
 		Color("a93e3e"), Color("2f9468"), Color("638447"), Color("e99d31"), Color("e36c2c"),
@@ -550,6 +559,15 @@ const PAINT_NAMES := {
 		"Midnight Blue", "Solar Gold", "Pigeon Grey", "Prairie Yellow", "Arctic Blue",
 		"Aztec Bronze", "Fir Green", "Sun Red", "Crystal Green", "Jade Green",
 	],
+	"mustang": [
+		"Dark Moss Green Metallic", "Candyapple Red", "Wimbledon White", "Raven Black", "Nightmist Blue Metallic",
+		"Brittany Blue Metallic", "Acapulco Blue Metallic", "Lime Gold Metallic", "Sauterne Gold Metallic", "Vintage Burgundy Metallic",
+		"Burnt Amber Metallic", "Clearwater Aqua Metallic", "Frost Turquoise Metallic", "Silver Frost Metallic", "Pebble Beige",
+		"Springtime Yellow",
+	],
+	"mustang_marginal": [
+		"Dark Metallic Green (Le Marginal)",
+	],
 	"taunus": [
 		"Diamantweiß", "Stratosilber", "Inkagold", "Heliosgold", "Venezianischrot",
 		"Jupiterrot", "Signalgrün", "Marsgrün", "Signalgelb", "Signalorange",
@@ -882,6 +900,7 @@ const PAINT_SHARES := {
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
 	"escort": [12.449, 20.11, 5.746, 8.126, 8.126, 3.386, 5.417, 9.576, 5.417, 11.491, 3.386, 3.386, 3.386],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],
+	"mustang": [3.589, 12.563, 10.999, 3.589, 3.384, 3.384, 3.384, 7.179, 2.991, 12.563, 2.991, 3.384, 7.179, 7.179, 7.179, 8.461],
 	"taunus": [11.364, 10.489, 2.523, 3.09, 12.98, 12.98, 7.417, 7.417, 8.741, 7.867, 6.993, 2.523, 2.523, 3.09],
 	"countach": [35.0, 25.0, 20.0, 5.0, 2.0, 2.6, 2.6, 2.6, 2.6, 2.6],
 	"rancho": [4.375, 18.375, 10.5, 4.375, 10.5, 4.375, 18.375, 9.9, 4.375, 14.849],
