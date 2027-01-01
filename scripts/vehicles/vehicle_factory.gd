@@ -10,7 +10,7 @@ const KINDS := ["rolltop", "fiesta", "escort", "gs", "peugeot504", "coupe", "sol
 	"laureate", "e21", "targa", "targa_open", "bx", "cinquecento", "v8gt", "hatch205", "renault4", "renault4_f4", "renault4_ptt",
 	"renault12", "renault12_police", "peugeot305", "peugeot505", "cx", "sc10", "peugeot504_taxi", "peugeot505_taxi", "w123_taxi", "talbot1510_taxi",
 	"alfasud", "typeh", "porsche911", "porsche911_open", "pr180", "w115", "beetle", "volvo245", "audi80", "estafette", "corniche", "trafic", "ritmo", "j9",
-	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770", "mustang", "mustang_marginal"]
+	"sg2", "trafic_sos", "renault14", "renault16", "simca1301", "taunus", "simca1100", "talbot1308", "talbot1510", "horizon", "samba", "visa", "peugeot104", "supercinq", "mini", "ami8", "jn90", "manta", "mantab", "countach", "renault20", "renault30", "renault25", "espace", "rancho", "w116", "mulsanne", "f275", "testarossa", "camargue", "berliet770", "mustang_marginal"]
 const DISPLAY_NAMES := {
 	"w123": "Mercedes-Benz 230 E",
 	"j7": "Peugeot J7",
@@ -93,7 +93,6 @@ const DISPLAY_NAMES := {
 	"renault30": "Renault 30 TX",
 	"renault25": "Renault 25 V6 Injection",
 	"espace": "Renault Espace 2000 TSE",
-	"mustang": "Ford Mustang 289 (1967)",
 	"mustang_marginal": "Ford Mustang 289 (Le Marginal)",
 }
 const MID_RANGE := 36.0         ## Physics Vehicle switches from full body+wheels to mid mesh here (m).
@@ -390,25 +389,12 @@ const PRESETS := {
 		"sound": "coupe", "loops": [850, 1600, 2700, 3800, 6100],
 		"horn": "german", "door": "german", "starter": "coupe", "pitch": 0.95, "tone": 5200.0, "crackle": 0.30,
 	},
-	# 1967 Ford Mustang Hardtop Coupé 289 V8 (4,736 cc, 4-speed manual): long bonnet, short deck, tail-happy live rear axle.
-	"mustang": {
-		"model": "mustang", "seat": Vector3(-0.380, 0.395, 0.320), "lamps": 0.648,
-		"length": 4.66, "body_z": -0.02, "width": 1.80, "body_h": 0.69, "clearance": 0.14,
-		"cabin_front": -0.45, "cabin_rear": 1.38, "cabin_h": 0.39,
-		"wheelbase": 2.743, "track": 1.473, "wheel_r": 0.314,
-		"rest": 0.310, "sag": 0.088, "com_h": 0.34, "mass": 1280.0, "engine": 7450.0, "power": 132000.0, "top": 53.5,
-		"front": 0.55, "grip_f": 1.18, "grip_r": 1.12, "slip": 0.11, "hold": 0.88, "traction": 0.86, "handbrake": 0.45, "drive": "rwd",
-		"steer": 34.0, "wheel": 2.6, "level": 0.58, "damp": 0.42, "brake": 10.2, "swing": 1.04,
-		"idle": 750.0, "redline": 5800.0, "gears": [15.5, 27.0, 41.0, 56.0],
-		"sound": "v8sport", "loops": [750, 1500, 2400, 3600, 6000],
-		"horn": "landau", "door": "landau", "starter": "landau", "pitch": 0.96, "tone": 6200.0, "crackle": 0.75,
-	},
-	# Belmondo's 1967 Ford Mustang from Le Marginal (1983, plate 9 TL 75): lowered, flared arches, wide tyres, tuned 289 V8.
+	# Belmondo's 1967 Ford Mustang from Le Marginal (1983, plate 9 TL 75). The film gives the tyre diameter and approximate track under the flared arches.
 	"mustang_marginal": {
-		"model": "mustang_marginal", "seat": Vector3(-0.380, 0.363, 0.320), "lamps": 0.616,
-		"length": 4.66, "body_z": -0.02, "width": 1.89, "body_h": 0.69, "clearance": 0.11,
+		"model": "mustang_marginal", "seat": Vector3(-0.380, 0.395, 0.320), "lamps": 0.656,
+		"length": 4.60, "body_z": -0.02, "width": 1.94, "body_h": 0.72, "clearance": 0.14,
 		"cabin_front": -0.45, "cabin_rear": 1.38, "cabin_h": 0.39,
-		"wheelbase": 2.743, "track": 1.564, "track_rear": 1.584, "wheel_r": 0.310,
+		"wheelbase": 2.743, "track": 1.632, "track_rear": 1.660, "wheel_r": 0.338,
 		"rest": 0.285, "sag": 0.072, "com_h": 0.315, "mass": 1260.0, "engine": 9200.0, "power": 175000.0, "top": 62.5,
 		"front": 0.54, "grip_f": 1.30, "grip_r": 1.24, "slip": 0.095, "hold": 0.86, "traction": 0.90, "handbrake": 0.42, "drive": "rwd",
 		"steer": 34.0, "wheel": 2.9, "level": 0.74, "damp": 0.52, "brake": 11.4, "swing": 0.98,

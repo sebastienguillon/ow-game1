@@ -328,6 +328,29 @@ func _check_headlamps(v: Vehicle) -> void:
 		# One lamp above the plate, or two right beside it (the Rancho): reversing lamps sit further out.
 		var beside := maxf(-behind.position.x, behind.end.x) < 0.32 and behind.size.y < 0.1
 		check(behind.size.length() < 0.3 or beside, "and behind it only the lamp of its number plate shines white (%.2f m)" % behind.size.length())
+		if model == "mustang_marginal":
+			_check_mustang_tail(part, points, uv)
+
+
+## 9 TL 75 has six separate round lenses. Only the two inner ones on either side light up under braking.
+func _check_mustang_tail(part: String, points: PackedVector3Array, uv: PackedVector2Array) -> void:
+	var lenses := {}
+	var correct := true
+	for i in points.size():
+		var p := points[i]
+		var material := roundi(uv[i].x)
+		if p.z < 0.0 or material not in [4, 12]:      # tail red, amber
+			continue
+		var slot := roundi((absf(p.x) - 0.409) / 0.144)
+		var centre := Vector2(0.409 + slot * 0.144, 0.646)
+		if slot < 0 or slot > 2 or material != (12 if slot == 2 else 4) or Vector2(absf(p.x), p.y).distance_to(centre) > 0.065:
+			correct = false
+		var key := slot if p.x < 0.0 else slot + 3
+		var bounds: AABB = lenses.get(key, AABB(p, Vector3.ZERO))
+		lenses[key] = bounds.expand(p)
+	for lens: AABB in lenses.values():
+		correct = correct and lens.size.x > 0.09 and lens.size.y > 0.09
+	check(correct and lenses.size() == 6, "the Mustang's %s has four red rear lamps and two amber outer lamps" % part)
 
 
 ## Headlamps that rise at night: every version of the car has them, they come up high enough to shine ahead, and they follow the
@@ -1030,7 +1053,12 @@ func _check_room(v: Vehicle) -> void:
 	for p: Vector3 in Look.car_mesh(v.preset.trim_suffix("_taxi"), "body").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:      # without the sign on it
 		if absf(p.x - v.occupant.position.x) < 0.25 and absf(p.z - v.occupant.position.z) < 0.4:
 			roof = maxf(roof, p.y)
-	var covered := not v.body_mesh.mesh.generate_triangle_mesh().intersect_ray(v.occupant.position + Vector3.UP * 0.6, Vector3.UP).is_empty()
+	var above := v.occupant.position + Vector3.UP * 0.6
+	var covered := not v.body_mesh.mesh.generate_triangle_mesh().intersect_ray(above, Vector3.UP).is_empty()
+	if not covered:
+		# A closed glass sunroof sits in the same mesh as the windows.
+		var glass := Look.car_mesh(VehicleFactory.preset_of(v.preset)["model"], "glass")
+		covered = not glass.generate_triangle_mesh().intersect_ray(above, Vector3.UP).is_empty()
 	check(covered != (v.preset in OPEN_CARS.values()), "%s has %s" % [v.preset, "a roof" if covered else "no roof"])
 	if covered:
 		roof -= 0.04      # its thickness; without one the head only has to stay below the hoop and the windscreen
