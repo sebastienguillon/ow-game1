@@ -1675,10 +1675,14 @@ Each is one skin through the lines of the real car, measured in photos solved to
   The body was measured in eight photos whose cameras were solved together. Seven of them were taken with a telephone from close by, and left the length of nose and tail open by some centimetres. An old press picture, taken from far away with a long lens, settled both ends.
   `renault30.py` takes the body from `renault20.py` and only has what is different.
 - **Renault 25 V6 Injection.** The big hatchback of 1984, at the dealers since that spring and still rare ([picture](docs/screenshots/119-renault-25-v6.jpg)). It is measured in photos of three cars at once.
-  - Its rear window is bent around both corners. It is one surface worked out from level curves (`Bubble` in `renault25.py`), and the roof, the pillars and the lid are cut from the same one.
-  - Lamps, painted slats and grille lie in a single opening below the lip of the bonnet. The black band runs around the whole car and turns into both bumpers.
+  - Its rear window is bent around both corners. It is one surface worked out from level curves (`Bubble` in `renault25.py`), and the roof, the pillars and the lid are cut from the same one. An even strip of paint lies between the window's bright frame and the joint of the hatch, and the frame meets in a sharp corner at the foot.
+    The short lip at its tail is pressed into the hatch, not put on.
+  - Each front lamp is a single pane of glass, flush with the bonnet's lip (`headlamps`). Behind it lie the fluted bowl of the main beam, a thin wall and the corner with its small cells. Until 2027-01-01 these were three lamps side by side.
+  - The bonnet has a flat face in the middle, a fold on each side and a narrow bevel above the wing, and both folds run on into the lip over the lamps. The black band runs around the whole car and turns into both bumpers.
 - **Renault Espace 2000 TSE.** The first people carrier of 1984, on sale since that summer: hardly anybody had one yet ([picture](docs/screenshots/120-renault-espace.jpg)). It is measured in photos of one car from all four corners.
   - Bonnet and windscreen fall in almost one line, so the cabin reaches over the front wheels. `Cabin` in `espace.py` leaves their wells standing, as `Family` does with those behind.
+  - The bonnet falls in a straight line, and so does the wing beside it, which rolls over into a flat flank (`wing`). Until 2027-01-01 that edge was a soft bulge that widened towards the middle of the wing and looked like a bump.
+  - Its wheel arches have no lip: the panel rolls inwards, narrow above the wheel and in a wide curve beside the sill (`folded`, `edge_of`).
   - It has two paints. Roof, pillars, sills and bumpers wear the second one (`SECOND` in `carkit.py`): the shader makes it brown on a warm colour and grey on a cool one, as Renault paired them.
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
@@ -1734,8 +1738,10 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Between two creases along the flank lies a shallow hollow, which runs out over both wheel arches. It only shows in the light, because each of its walls has normals of its own.
   - The black panel behind the side window is painted on the pressing itself, and the bright drip rail runs past it and ends in the air.
   - One mirror, on the driver's side; the wiper of the hatch rests to the right.
-- **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in seven photos of four cars at once.
-  - Its rear corners are cut off at 45°, and the lamps lie on that bevel. They are a surface of their own between four measured points (`on_lamp` in `supercinq.py`): laid on the skin, their edges followed its rows.
+  - The panel below the rear bumper leans in under the car (`TUCK`), with a notch in its edge on the left (`NOTCH`). The silencer lies lengthwise behind it, and its pipe turns out to the side through the notch, open and dark inside.
+- **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in thirteen photos at once. Front and rear were drawn anew on 2027-01-01.
+  - The bonnet comes down between the lamps to a lip above the grille, and the wing goes straight on beside each lamp. Until then a black wall stood between lamp and wing, which framed the lamps in black, and the front bumper was a thick bar.
+  - Its rear corners look cut off at 45°, but they are rounded, and the lamps with the dark pillar above them lie on that surface. Lamp and metal come from the same two measured edges and the bulge between them (`rounded_corner` in `supercinq.py`).
   - The edges of the dark panels are painted on the pressing itself. The lip of an arch that is half painted and half dark is one piece with the border as a row of its own: two pieces that meet there stood up in a spike.
 - **Mini 1000.** The Mark IV as France bought it at the end of the 1970s ([picture](docs/screenshots/122-mini-1000.jpg)). It is measured in photos of three cars.
   - The wings come forward to meet the rings of the lamps. The skin of the body has no room for that: a painted collar (`collar` in `mini.py`) leaves it evenly all around and ends under the ring.
@@ -1745,10 +1751,13 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Its tail lamps are three tiers with fields that run through all of them. The white field lights up with nothing: there is a plain reflector behind it.
 - **Ford Taunus 1.6 GL.** The saloon of 1976 with four doors ([picture](docs/screenshots/124-ford-taunus.jpg)), measured in nine photos of six cars. The Cortina Mk IV has the same body and lent three of them.
   - Its lamps and its grille lie on an even plane of their own (`panel` in `taunus.py`): the lip of the bonnet stands 1 cm over them, and laid on the skin the upper half of the orange lamps sank behind their black seal.
+  - The front edge of its boot lid follows the foot of the rear window (`edge` and `foot`), and each of its corners is cut off straight, with a small triangle of fixed metal before it.
   - The slots in the rear pillars are the rear faces of three ribs, so they are dark from behind and hardly to be seen from the side. In the version for the far distance they are left out: as a dark field they made another car of it.
 - **Opel Manta B Berlinetta.** The 1.9 S coupé of 1978 with its black vinyl roof ([picture](docs/screenshots/125-opel-manta-b.jpg)), measured in ten photos.
   - Bonnet and boot lid lie on a nose and a tail that lean, so their heights are given where they really are, and `solved` looks for the place on the skin that ends up there.
   - The vinyl stops in the middle of the pressing. `edged` in `mantab.py` splits it along the foot of the rear window and of its pillars: chosen face by face, the edge had teeth.
+  - Its rear pillar is one flat face from the bright strip over the side windows to the rear window (`FLAT`, `corner`). It ends in a straight line from the tip of those windows to the corner of the rear one, and goes on as an even strip beside the boot lid (`EDGE_X`, `EDGE_Z`).
+  - The two folds of the bonnet are crisp at the screen and end in a soft corner beside the lamp (`soft`). A pair of columns lies on each edge of a fold (`across`), or the shading would melt them away.
   - The model name on the boot is a stencil of thirteen pieces, traced in a photo of it.
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
@@ -1784,22 +1793,22 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
-| Citroën Ami 8 | 59,864 | 18,358 | 2,588 | 1,480 | 12.1 s | 121 km/h |
-| Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
-| Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
-| Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
-| Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
-| Ford Taunus 1.6 GL | 64,387 | 22,268 | 2,942 | 1,690 | 8.0 s | 151 km/h |
-| Opel Manta B Berlinetta | 62,635 | 18,863 | 2,969 | 1,689 | 7.5 s | 168 km/h |
-| Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
-| Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
+| Citroën Ami 8 | 60,624 | 18,678 | 2,685 | 1,528 | 12.1 s | 121 km/h |
+| Peugeot 104 ZS | 49,396 | 16,234 | 2,597 | 1,407 | 7.4 s | 155 km/h |
+| Renault Supercinq GTL | 58,029 | 18,138 | 2,958 | 1,741 | 7.7 s | 154 km/h |
+| Mini 1000 | 56,509 | 17,814 | 2,988 | 1,738 | 9.8 s | 131 km/h |
+| Ford Escort 1.3 GL | 61,205 | 21,048 | 2,804 | 1,456 | 7.3 s | 156 km/h |
+| Ford Taunus 1.6 GL | 66,713 | 22,850 | 2,999 | 1,680 | 8.0 s | 151 km/h |
+| Opel Manta B Berlinetta | 63,293 | 19,039 | 2,979 | 1,653 | 7.5 s | 168 km/h |
+| Renault 16 TL | 57,640 | 19,091 | 2,960 | 1,554 | 8.4 s | 149 km/h |
+| Simca 1301 GL | 61,985 | 19,151 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
-| Renault 25 V6 Injection | 74,153 | 22,678 | 2,915 | 1,690 | 6.3 s | 192 km/h |
-| Renault Espace 2000 TSE | 57,612 | 16,916 | 2,550 | 1,372 | 7.2 s | 171 km/h |
+| Renault 25 V6 Injection | 73,885 | 23,280 | 2,948 | 1,690 | 6.3 s | 192 km/h |
+| Renault Espace 2000 TSE | 59,674 | 17,482 | 2,821 | 1,504 | 7.2 s | 171 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |
