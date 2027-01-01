@@ -131,6 +131,24 @@ class Ground:
         return ((g[b, a] * (1 - u) + g[b, a + 1] * u) * (1 - v) + (g[b + 1, a] * (1 - u) + g[b + 1, a + 1] * u) * v) * .01
 
 
+def thinned(q, within):
+    """The points of a way (x, height, z) that it needs: straight from one to the next, it passes the others within so many metres seen from above and in height. Seen from above alone, a lane went through the top of a rise and hung over dips."""
+    keep, todo = {0, len(q) - 1}, [(0, len(q) - 1)]
+    while todo:
+        i, j = todo.pop()
+        if j - i < 2:
+            continue
+        way, off = q[j] - q[i], q[i + 1:j] - q[i]
+        t = np.clip(off[:, [0, 2]] @ way[[0, 2]] / max(way[[0, 2]] @ way[[0, 2]], 1e-9), 0, 1)
+        off = abs(off - t[:, None] * way)
+        worst = np.maximum(np.hypot(off[:, 0], off[:, 2]) / within[0], off[:, 1] / within[1])
+        if worst.max() > 1:
+            k = i + 1 + int(worst.argmax())
+            keep.add(k)
+            todo += [(i, k), (k, j)]
+    return q[sorted(keep)]
+
+
 class Network:
     """Lanes and turns of roads.bin as lists that can grow."""
 
@@ -157,8 +175,8 @@ class Network:
                     self.against[j].append(i)
 
     def clash(self, i, j):
-        """Whether two cars on these turns, from different lanes, would touch."""
-        q, p = self.turns[i], self.turns[j]
+        """Whether two cars on these turns, from different lanes, would touch: the rule of roads.py. Seen from above: given x, height and z, np.hypot takes the third for the place where its result goes, and says nothing."""
+        q, p = (self.turns[t][:, [0, 2]] for t in (i, j))
         gap, clear = np.hypot(*(q[:, None] - p[None]).transpose(2, 0, 1)), CLEAR
         if self.end[self.a[i]] == self.end[self.a[j]]:              # side by side
             clear = min(clear, gap[0, 0] - .15)

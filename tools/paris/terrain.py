@@ -584,6 +584,8 @@ def base_map(levels, area):
     if lakes:
         on = G.paint(np.array([g for g, _ in lakes], dtype=object), range(len(lakes)), area)[::2, ::2]
         base[on >= 0] = np.array([z for _, z in lakes])[on[on >= 0]]
+    low = (G.paint(np.array(G.DAYLIGHT, dtype=object), range(len(G.DAYLIGHT)), area)[::2, ::2] >= 0) & np.isin(levels.kind[::2, ::2], (QUAY, LAWN))
+    base[low] = levels.maps[LOW][::2, ::2][low]
     return base
 
 

@@ -1,18 +1,22 @@
 """Where a bus fits (assets/paris/buses.bin): the lanes and turns one of 11 m gets through, and the parking spaces kept free for it. And
 where an articulated one of 18 m does.
 
-  python buses.py          (eight minutes on two cores and 7 GB of memory; bake.py does it at the end of every bake)
+  python buses.py          (25 minutes on the development PC with BAKE_SHEETS=3, in up to 6 GB; bake.py does it at the end of every bake)
 
 A bus is driven along every lane and turn with the steering of AIDriver.drive(), and the room beside its body is measured on the
 finished map: to walls and barriers, to what stands on the sidewalk, to parked cars, to the footpaths, and to the cars that come the other way.
 Where only parked cars are in the way on a major street, they are taken out: "free" lists those spaces. "reach" says how far a bus can go on
 from the start of each lane: ParisDriver puts buses only where it is long, and turns only where it stays long. All other lanes are for cars alone.
 "long_reach" and "long_takes" say the same for the articulated bus. It is tried where the other one gets through, with the same spaces free.
+
+What stands around the lanes is looked at in STRIPS from west to east (`Around`), each by a process that returns the least room on every way through it.
+With all of it in memory at once, as until 2027-01-01, the map with the suburbs took more than 8 GB.
 """
 import os
 import sys
+import tempfile
 from collections import namedtuple
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -40,6 +44,7 @@ FAR = 6000.0
 LOW, HIGH = .35, 2.9    # what stands lower than this, or hangs higher, does not matter
 SIZE = {**ST.STOPS, "kiosk": 1.2, "cafe": .47, "planter": .25}          # half widths, as in ParisChunks.build()
 CELL = 2.0
+STRIPS = 12
 
 
 def resample(q):
@@ -172,66 +177,124 @@ def follow(out, bus):
     return rear
 
 
-def room(out, ends, about, tree, front, rear, skip=0, gone=None):
-    """The least distance from a body (so long before and behind its point) to every kind of obstacle on each way, and the pairs (way, point) with
-    parked cars too close. `skip`: leaves out so many steps at the start. `gone`: points that do not count."""
-    full = len(out)
-    some = np.flatnonzero(ends > skip + 1)
-    ways = [out[k][skip:ends[k]:2] for k in some]
-    if not ways:
-        return np.full((full, len(ROOM)), 9.0), np.zeros((0, 2), int)
-    who = np.repeat(np.arange(len(ways)), [len(w) for w in ways])
-    q = np.concatenate(ways)
-    # Which way the street goes here, where the way begins and where it ends: a turning bus meets those who wait in the street it enters.
-    along = np.column_stack([q[:, 2], *(np.array([w[k, 2] for w in ways])[who] for k in (0, -1))])
-    best = np.full((len(ways), len(ROOM)), 9.0)
+def driven(job):
+    """Drives a bus along some ways. Returns which they are, how far each strays, and for each part of the bus: a row for every second point (x, z, heading, height), the way each row belongs to, which
+    ways there are, and the headings at their start and their end: a turning bus meets those who wait in the street it enters."""
+    some, paths, ahead, bus = job
+    out, ends, off = drive(paths, ahead, bus)
+    parts = [(out, 0)]
+    if bus.joint:
+        # Its rear part counts from where it stands on this way with its whole length. Before that, the way before this one tells.
+        parts.append((follow(out, bus), int((bus.joint + bus.reach + bus.behind) / STEP)))
+    rows = []
+    for way, skip in parts:
+        those = [k for k in range(len(some)) if ends[k] > skip + 1]
+        q = [way[k][skip:ends[k]:2] for k in those]
+        rows.append((np.concatenate(q or [np.zeros((0, 4))]), np.repeat(some[those], [len(w) for w in q]), some[those], np.array([(w[0, 2], w[-1, 2]) for w in q]).reshape(-1, 2)))
+    return some, off, rows
+
+
+def gather(job):
+    """Puts what stands in one strip into files. Returns how many points that are, and from where to where they reach."""
+    folder, k, paths, nearby = job
+    with np.load(os.path.join(folder, "own_%d.npz" % k)) as f:
+        at, about, number = [f["at"]], [f["about"]], f["number"]
+    for path in paths:
+        p, more = obstacles(path, nearby)
+        at.append(p)
+        about.append(more)
+    at = np.concatenate(at)
+    np.save(os.path.join(folder, "at_%d.npy" % k), at)
+    np.save(os.path.join(folder, "about_%d.npy" % k), np.concatenate(about))
+    np.save(os.path.join(folder, "number_%d.npy" % k), np.append(number, np.full(len(at) - len(number), -1)))
+    return len(at), *((at[:, 0].min(), at[:, 0].max()) if len(at) else (0.0, 0.0))
+
+
+def beside(job):
+    """The least distance from a body (so long before and behind its point) to every kind of obstacle of a strip, for each way through it, and the pairs (way, point) with parked cars too close."""
+    folder, k, first, last, front, rear = job
+    load = lambda name, **more: np.load(os.path.join(folder, name + ".npy"), **more)
+    at, about, number, gone = load("at_%d" % k), load("about_%d" % k), load("number_%d" % k), load("gone")
+    tree = cKDTree(at, leafsize=32)
+    rows, who, turned = load("rows", mmap_mode="r")[first:last], load("who", mmap_mode="r")[first:last], load("turned")
+    best = np.full((len(turned), len(ROOM)), 9.0)
     touched = [np.zeros((0, 2), int)]
-    c, s = np.cos(q[:, 2]), np.sin(q[:, 2])
     half = (front + rear) / 2
-    middle = q[:, :2] + (front - rear) / 2 * np.column_stack([c, s])
-    for part in np.array_split(np.arange(len(q)), max(len(q) // 3000, 1)):
-        hits = tree.query_ball_point(middle[part], np.hypot(half, HALF) + .8)
+    for part in range(0, len(rows), 3000):
+        q, w = np.array(rows[part:part + 3000]), np.array(who[part:part + 3000])
+        c, s = np.cos(q[:, 2]), np.sin(q[:, 2])
+        middle = q[:, :2] + (front - rear) / 2 * np.column_stack([c, s])
+        hits = tree.query_ball_point(middle, np.hypot(half, HALF) + .8)
         n = np.array([len(h) for h in hits])
         if not n.sum():
             continue
-        b, a = np.concatenate([np.asarray(h, int) for h in hits if h]), np.repeat(part, n)
+        b, a = np.concatenate([np.asarray(h, int) for h in hits if h]), np.repeat(np.arange(len(q)), n)
         p = about[b]
-        ok = (p[:, 1] > q[a, 3] + LOW) & (p[:, 0] < q[a, 3] + HIGH)
-        if gone is not None:
-            ok &= ~gone[b]
+        ok = (p[:, 1] > q[a, 3] + LOW) & (p[:, 0] < q[a, 3] + HIGH) & ~gone[number[b]]
         a, b, p = a[ok], b[ok], p[ok]
-        dx, dz = (tree.data[b] - middle[a]).T
+        dx, dz = (at[b] - middle[a]).T
         u, v = np.abs(dx * c[a] + dz * s[a]) - half, np.abs(dz * c[a] - dx * s[a]) - HALF
         gap = np.where((u > 0) & (v > 0), np.hypot(u, v), np.maximum(u, v)) - p[:, 2]
         kind = p[:, 3].astype(int)
         # Only lanes against its own street: those that go the same way or cross are a matter of who goes first.
+        along = np.column_stack([q[:, 2], turned[w]])
         gap[(kind == ONCOMING) & (np.cos(p[:, 4, None] - along[a]) > -.9).all(1)] = 9.0
-        np.minimum.at(best, (who[a], kind), gap)
+        np.minimum.at(best, (w[a], kind), gap)
         close = (kind == PARKED) & (gap < ROOM[PARKED])
-        touched.append(np.unique(np.column_stack([some[who[a[close]]], b[close]]), axis=0))
-    every = np.full((full, len(ROOM)), 9.0)
-    every[some] = best
-    return every, np.concatenate(touched)
+        touched.append(np.unique(np.column_stack([w[a[close]], number[b[close]]]), axis=0))
+    return best, np.concatenate(touched)
 
 
-def on_threads(paths, ahead, about, tree, bus=SC10, gone=None):
-    """room() for many ways, those of about the same length together. A way shorter than two points passes."""
-    best, away, touched = np.full((len(paths), len(ROOM)), 9.0), np.zeros(len(paths)), [np.zeros((0, 2), int)]
-    order = np.array(sorted((k for k in range(len(paths)) if len(paths[k]) > 2), key=lambda k: len(paths[k])))
+class Around:
+    """Everything a bus could run into, in strips. parked: points around the parked cars; own: what else is in no chunk; all of it packed."""
 
-    def work(some):
-        out, ends, off = drive([paths[k] for k in some], ahead, bus)
-        near, cars = room(out, ends, about, tree, bus.front, bus.rear, gone=gone)
-        if bus.joint:
-            # Its rear part counts from where it stands on this way with its whole length. Before that, the way before this one tells.
-            behind, _ = room(follow(out, bus), ends, about, tree, bus.before, bus.behind, int((bus.joint + bus.reach + bus.behind) / STEP), gone)
-            near = np.minimum(near, behind)
-        return some, off, near, cars
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        for some, off, near, cars in pool.map(work, np.array_split(order, max(len(order) // 250, 1))):
-            best[some], away[some] = near, off
-            touched.append(np.column_stack([some[cars[:, 0]], cars[:, 1]]))
-    return best, away, np.concatenate(touched)
+    def __init__(self, out, folder, pool, nearby, parked, own):
+        self.folder, self.pool, self.parked = folder, pool, len(parked[0])
+        names = [f for f in os.listdir(out) if f.startswith("chunk_")]
+        column = np.array([int(f.split("_")[1]) for f in names])
+        west = column.min()
+        size = np.bincount(column - west, [os.path.getsize(os.path.join(out, f)) for f in names])
+        strip = np.minimum((np.cumsum(size) - size / 2) / size.sum() * STRIPS, STRIPS - 1).astype(int)          # of each column of chunks: all strips have about as much in them
+        at, about = (np.concatenate(q) for q in zip(parked, *own))
+        number = np.where(np.arange(len(at)) < self.parked, np.arange(len(at)), -1)
+        mine = strip[np.clip((at[:, 0] // 200).astype(int) - west, 0, len(strip) - 1)]
+        for k in range(STRIPS):
+            np.savez(os.path.join(folder, "own_%d.npz" % k), at=at[mine == k], about=about[mine == k], number=number[mine == k])
+        self.strips = list(pool.map(gather, [(folder, k, sorted(os.path.join(out, f) for f, c in zip(names, column) if strip[c - west] == k), nearby) for k in range(STRIPS)]))
+
+    def room(self, paths, ahead, bus=SC10, gone=()):
+        """The least distance to every kind of obstacle on each way, how far it strays, and the pairs (way, point of a parked car) that come too close. gone: numbers of the points that do not count.
+        A way shorter than two points passes."""
+        best, away, touched = np.full((len(paths), len(ROOM)), 9.0), np.zeros(len(paths)), [np.zeros((0, 2), int)]
+        # Those of about the same length together.
+        order = np.array(sorted((k for k in range(len(paths)) if len(paths[k]) > 2), key=lambda k: len(paths[k])))
+        bodies = [[] for _ in range(2 if bus.joint else 1)]
+        for some, off, rows in self.pool.map(driven, [(some, [paths[k] for k in some], ahead, bus) for some in np.array_split(order, max(len(order) // 250, 1))]):
+            away[some] = off
+            for body, more in zip(bodies, rows):
+                body.append(more)
+        save = lambda name, value: np.save(os.path.join(self.folder, name + ".npy"), value)
+        less = np.zeros(self.parked + 1, bool)          # the last one stands for all that is no parked car
+        less[np.asarray(gone, int)] = True
+        save("gone", less)
+        for body, (front, rear) in zip(bodies, ((bus.front, bus.rear), (bus.before, bus.behind))):
+            rows, who, which, headings = (np.concatenate(q) for q in zip(*body))
+            body.clear()
+            # From west to east, so that what belongs to a strip lies in one piece.
+            west = np.argsort(rows[:, 0], kind="stable")
+            x = rows[west, 0]
+            save("rows", rows[west])
+            save("who", who[west])
+            turned = np.zeros((len(paths), 2))
+            turned[which] = headings
+            save("turned", turned)
+            del rows, who, west
+            far = front + rear + HALF + 1.0
+            jobs = [(self.folder, k, *np.searchsorted(x, (low - far, high + far)).tolist(), front, rear) for k, (count, low, high) in enumerate(self.strips) if count]
+            for near, cars in self.pool.map(beside, jobs):
+                np.minimum(best, near, out=best)
+                touched.append(cars)
+        return best, away, np.concatenate(touched)
 
 
 def reaches(length, ok, a, b, ends):
@@ -262,44 +325,39 @@ def make(out, write, log=print):
     on = np.concatenate([q for q in lanes + turns if len(q)])[:, [0, 2]]
     nearby = Nearby(on)
 
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        points = list(pool.map(lambda f: obstacles(os.path.join(out, f), nearby), sorted(f for f in os.listdir(out) if f.startswith("chunk_"))))
-    # Parked cars, as points around them. Both arrays of numbers begin with these: a point's number tells the space.
+    # Parked cars, as points around them. A point's number tells the space.
     spaces, facing = r["spaces"].reshape(-1, 3).astype(float), r["space_ways"].reshape(-1, 2).astype(float)
     around = np.array([(u, v) for u in (-.88, .88) for v in np.linspace(-2.25, 2.25, 8)] + [(u, v) for u in (-.4, 0, .4) for v in (-2.25, 2.25)])
     side = np.column_stack([-facing[:, 1], facing[:, 0]])
     cars = spaces[:, None, [0, 2]] + around[:, 0, None] * side[:, None] + around[:, 1, None] * facing[:, None]
     low = np.repeat(spaces[:, 1], len(around))
-    points.insert(0, packed(np.column_stack([cars.reshape(-1, 2), low, low + 1.4, np.zeros(len(low)), np.full(len(low), PARKED), np.zeros(len(low))])))
+    parked = packed(np.column_stack([cars.reshape(-1, 2), low, low + 1.4, np.zeros(len(low)), np.full(len(low), PARKED), np.zeros(len(low))]))
     # Footpaths. Those that cross a street without a crosswalk are left out: there people look out for cars as well.
     walk, links = r["walk"].reshape(-1, 2).astype(float), r["links"].reshape(-1, 3)
     p, _ = spread(walk[links[links[:, 2] < 0, 0]], walk[links[links[:, 2] < 0, 1]], .8)
     p = p[nearby(p)]
     p = p[cKDTree(on).query(p, distance_upper_bound=1.0)[0] > .95]
-    points.append(packed(np.column_stack([p, np.full(len(p), -1e6), np.full(len(p), 1e6), np.zeros(len(p)), np.full(len(p), PEOPLE), np.zeros(len(p))])))
+    own = [packed(np.column_stack([p, np.full(len(p), -1e6), np.full(len(p), 1e6), np.zeros(len(p)), np.full(len(p), PEOPLE), np.zeros(len(p))]))]
     # The other lanes, as wide as a car.
     for q in lanes:
         if len(q) > 1:
             d = np.gradient(q[:, [0, 2]], axis=0)
-            points.append(packed(np.column_stack([q[:, 0], q[:, 2], q[:, 1], q[:, 1] + 1.4, np.full(len(q), .88), np.full(len(q), ONCOMING), np.arctan2(d[:, 1], d[:, 0])])[::3]))
-    # One after the other, or for a moment the memory holds all of them twice.
-    total = sum(len(at) for at, _ in points)
-    pieces, at, about, done = points[::-1], np.empty((total, 2)), np.empty((total, 5), np.float32), 0
-    del points
-    while pieces:
-        a_, b_ = pieces.pop()
-        at[done:done + len(a_)], about[done:done + len(a_)] = a_, b_
-        done += len(a_)
-    tree = cKDTree(at, leafsize=32)
+            own.append(packed(np.column_stack([q[:, 0], q[:, 2], q[:, 1], q[:, 1] + 1.4, np.full(len(q), .88), np.full(len(q), ONCOMING), np.arctan2(d[:, 1], d[:, 0])])[::3]))
+    with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(int(os.environ.get("BAKE_SHEETS", 3))) as pool:
+        return judged(Around(out, folder, pool, nearby, parked, own), r, lanes, turns, length, streets, some, len(around), write, log)
 
+
+def judged(near, r, lanes, turns, length, streets, some, corners, write, log):
+    """Which lanes and turns let a bus through: writes buses.bin. near: an Around; some: the turns that are tried; corners: so many points stand for each parked car."""
+    a, b = r["turn_from"], r["turn_to"]
     n = int(BEFORE / STEP)
     ways = [np.concatenate([lanes[a[t]][-n:], turns[t], lanes[b[t]][:n]]) for t in some]
     kept = np.flatnonzero(streets)
-    lane_room, lane_off, lane_cars = on_threads([lanes[l] for l in kept], AHEAD_LANE, about, tree)
-    turn_room, turn_off, turn_cars = on_threads(ways, AHEAD, about, tree)
+    lane_room, lane_off, lane_cars = near.room([lanes[l] for l in kept], AHEAD_LANE)
+    turn_room, turn_off, turn_cars = near.room(ways, AHEAD)
     major = r["lane_speed"] > MAJOR
     # Only the major streets give up parking spaces.
-    fits = lambda near, off, gives: (near >= np.where(np.arange(len(ROOM)) == PARKED, np.where(gives[:, None], -9, ROOM), ROOM)).all(1) & (off < OFF)
+    fits = lambda room, off, gives: (room >= np.where(np.arange(len(ROOM)) == PARKED, np.where(gives[:, None], -9, ROOM), ROOM)).all(1) & (off < OFF)
     ok = np.zeros(len(lanes), bool)
     ok[kept[fits(lane_room, lane_off, major[kept])]] = True
     passes = np.zeros(len(turns), bool)
@@ -310,18 +368,17 @@ def make(out, write, log=print):
     # Buses go where they can go on: only there does anybody have to give up a parking space.
     good = reach >= 500.0
     used = np.concatenate([lane_cars[good[kept[lane_cars[:, 0]]], 1], turn_cars[(passes & good[a] & good[b])[some[turn_cars[:, 0]]], 1]])
-    free = np.unique(used // len(around))
+    free = np.unique(used // corners)
     # The articulated bus, where the other one goes on.
     kept_long = np.flatnonzero(ok)
     some_long = np.flatnonzero(passes)
-    gone = np.zeros(total, bool)
-    gone[(free[:, None] * len(around) + np.arange(len(around))).ravel()] = True
+    gone = (free[:, None] * corners + np.arange(corners)).ravel()
     n = int(BEFORE_LONG / STEP)
     ways = [np.concatenate([lanes[a[t]][-n:], turns[t], lanes[b[t]][:n]]) for t in some_long]
-    long_lane, off, _ = on_threads([lanes[l] for l in kept_long], AHEAD_LANE, about, tree, PR180, gone)
+    long_lane, off, _ = near.room([lanes[l] for l in kept_long], AHEAD_LANE, PR180, gone)
     fine = np.zeros(len(lanes), bool)
     fine[kept_long[(long_lane >= ROOM).all(1) & (off < OFF)]] = True
-    long_turn, off, _ = on_threads(ways, AHEAD, about, tree, PR180, gone)
+    long_turn, off, _ = near.room(ways, AHEAD, PR180, gone)
     rounds = np.zeros(len(turns), bool)
     rounds[some_long[(long_turn >= ROOM).all(1) & (off < OFF)]] = True
     long_reach = reaches(length, fine, a[rounds], b[rounds], ends)
@@ -331,7 +388,7 @@ def make(out, write, log=print):
     far = long_reach >= 1000.0
     log("  articulated buses: %d lanes (%.0f km) and %d turns" % (far.sum(), length[far].sum() / 1000, (rounds & far[a] & far[b]).sum()))
     log("  buses: %d lanes (%.0f km) and %d turns, %.0f%% of the major streets; %d of %d parking spaces stay free" % (
-        good.sum(), length[good].sum() / 1000, (passes & good[a] & good[b]).sum(), 100 * length[good & major].sum() / length[major].sum(), len(free), len(spaces)))
+        good.sum(), length[good].sum() / 1000, (passes & good[a] & good[b]).sum(), 100 * length[good & major].sum() / length[major].sum(), len(free), r["spaces"].size // 3))
     return dict(reach=reach, passes=passes, free=free, lane_room=lane_room, turn_room=turn_room, kept=kept, some=some,
                 long_reach=long_reach, rounds=rounds, long_lane=long_lane, long_turn=long_turn, kept_long=kept_long, some_long=some_long)
 

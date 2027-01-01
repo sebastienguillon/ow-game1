@@ -1684,13 +1684,14 @@ func _check_flight(game: Node) -> void:
 	v.flight.lever = 0.0
 	await frames(120)
 	before = heading_of(v)
-	at = v.global_position
+	# It turns around its centre of mass, which lies up to half a metre ahead of its middle (the CX).
+	at = v.to_global(v.center_of_mass)
 	Input.action_press("steer_right")
 	await frames(60)
 	leans = rad_to_deg(asin(v.global_basis.x.y))
 	Input.action_release("steer_right")
 	turned = rad_to_deg(angle_difference(heading_of(v), before))
-	check(turned > 25.0 and turned < 60.0 and absf(leans) < 2.0 and v.global_position.distance_to(at) < 0.3, "hovering, it turns on the spot (%.0f degrees)" % turned)
+	check(turned > 25.0 and turned < 60.0 and absf(leans) < 2.0 and v.to_global(v.center_of_mass).distance_to(at) < 0.3, "hovering, it turns on the spot (%.0f degrees)" % turned)
 	var nearest := INF
 	for kmh: float in [100.0, Flight.FASTEST]:
 		v.flight.lever = Flight.NOTCHES.find(kmh)
@@ -2249,6 +2250,7 @@ func _test_paris_places() -> void:
 	await _check_monuments(game)
 	await _check_under_bridges(game)
 	await _check_passage(game)
+	await _check_island(game)
 	await _check_louvre_passages(game)
 	await _check_arches(game)
 	await _check_below_the_street(game)
@@ -2369,8 +2371,16 @@ func _check_deep_stations(game: Node) -> void:
 		var was: bool = ride.aboard()
 		var way := ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
 		game.rig.yaw = atan2(-way.x, -way.z)
+		# A train that was asleep opens its doors only when its turn comes (Trains.awake), up to half a second later.
+		for i in 120:
+			if not ride.aboard() or ride.train.open > 0.99:
+				break
+			await physics_frame
 		Input.action_press("move_forward")
-		await frames(60)
+		for i in 120:
+			if not ride.aboard():
+				break
+			await physics_frame
 		Input.action_release("move_forward")
 		await frames(10)
 		var at: Vector3 = game.player.global_position
@@ -2892,6 +2902,8 @@ func _test_paris_map() -> void:
 	_check_circles(map)
 	_check_rond_point(map)
 	_check_painted_lanes(map)
+	_check_straight_lines(map)
+	_check_ways_apart(map.roads)
 	var paths := _paths_by_place(map)
 	var edges := {}
 	var parks := {"trees": 0, "afloat": 0, "in_way": 0, "rails": 0, "barred": []}
@@ -3810,6 +3822,68 @@ func _check_under_bridges(game: Node) -> void:
 	check(groups.size() >= 5 and bad.is_empty(), "the quays lead under %d bridges (%d places looked at%s)" % [groups.size(), places, "" if bad.is_empty() else ", %d wrong: %s" % [bad.size(), "; ".join(bad.slice(0, 5))]])
 
 
+## The ways onto the Île aux Cygnes (tools/paris/island.py): the player walks from the alley up to both bridges and back, and down to the low terrace. Until 2027-01-01 the
+## alley ended at a wall below either bridge. Somebody real has to walk, because the railings are solid in places where nobody sees them.
+func _check_island(game: Node) -> void:
+	# Each end has axes of its own there: a place, the direction along it, then points with how far along, how far to the side and how high.
+	const ENDS := {
+		"up to the Pont de Bir-Hakeim": [Vector2(-4285.065, -150.065), Vector2(0.8411, -0.5409),
+				[Vector3(-6.25, 1.8, 4.03), Vector3(-1.2, 2.0, 4.03), Vector3(6.85, 4.0, 7.55), Vector3(9.4, 3.2, 7.55), Vector3(12.6, 1.4, 7.8), Vector3(12.6, 14.0, 7.8)]],
+		"up to the Pont de Bir-Hakeim by the other flight": [Vector2(-4285.065, -150.065), Vector2(0.8411, -0.5409),
+				[Vector3(-1.67, -4.65, 4.03), Vector3(-1.2, -2.2, 4.03), Vector3(6.85, -0.4, 7.55), Vector3(9.4, -0.2, 7.55), Vector3(12.6, 1.4, 7.8)]],
+		"up to the Pont de Grenelle": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-7.6, 11.8, 4.25), Vector3(-4.1, 12.5, 3.85), Vector3(-2.9, 12.3, 3.85), Vector3(-1.8, 10.5, 3.85), Vector3(-1.8, 2.9, 6.97), Vector3(0.6, 1.65, 6.97), Vector3(34.9, 1.65, 9.37), Vector3(36.08, 1.65, 9.5), Vector3(36.1, 9.0, 9.5)]],
+		"down to the low terrace": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-2.9, 12.3, 3.85), Vector3(4.1, 12.8, 3.85), Vector3(10.6, 12.8, 1.35), Vector3(22.6, 12.6, 1.35), Vector3(31.5, 12.0, 1.0)]],
+		"down to the low terrace on the other side": [Vector2(-4795.0, 384.0), Vector2(-0.6945, 0.7195),
+				[Vector3(-1.8, -9.6, 3.85), Vector3(-2.9, -11.6, 3.85), Vector3(3.9, -11.6, 3.85), Vector3(10.7, -11.6, 1.35), Vector3(22.6, -11.3, 1.35), Vector3(31.5, -10.0, 1.0)]],
+	}
+	var player: Player = game.player
+	var roads: ParisRoads = City.paris.roads
+	for name: String in ENDS:
+		var o: Vector2 = ENDS[name][0]
+		var u := (ENDS[name][1] as Vector2).normalized()
+		var side := Vector2(u.y, -u.x)
+		var way: Array[Vector3] = []
+		for p: Vector3 in ENDS[name][2]:
+			var at := o + u * p.x + side * p.y
+			way.append(Vector3(at.x, p.z, at.y))
+		await _visit(game, Vector2(way[0].x, way[0].z))
+		var back := way.duplicate()
+		back.reverse()
+		for walk: Array[Vector3] in [way, back]:
+			player.teleport(walk[0] + Vector3.UP * 0.3)
+			await frames(20)
+			var wrong := ""
+			for i in range(1, walk.size()):
+				var goal := walk[i]
+				var until := 60 + int(walk[i - 1].distance_to(goal) / 4.0 * 60.0 * 1.3)
+				while Vector2(goal.x - player.global_position.x, goal.z - player.global_position.z).length() > 0.25 and until > 0:
+					player.guide = goal
+					player.guide_speed = 4.0
+					await physics_frame
+					until -= 1
+				if until == 0 or absf(player.global_position.y - goal.y) > 0.6:
+					wrong = "%s on the way to %s" % [player.global_position, goal]
+					break
+			player.guide = Vector3.INF
+			await physics_frame
+			check(wrong.is_empty(), "one walks %s%s%s" % [name, " and back" if walk == back else "", "" if wrong.is_empty() else ": stuck at " + wrong])
+		# The crowd walks there, too, at the right height.
+		var at := (way[1] + way[2]) * 0.5
+		var near := INF
+		for i in range(0, roads.links.size(), 3):
+			var a := roads.walk[roads.links[i]]
+			var b := roads.walk[roads.links[i + 1]]
+			var on := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), a, b)
+			near = minf(near, on.distance_to(Vector2(at.x, at.z)))
+		check(near < 0.5, "a footpath leads %s (%.1f m)" % [name, near])
+		var off := 0.0
+		for p in way:
+			off = maxf(off, absf(City.ground_height(p.x, p.z) - p.y))
+		check(off < 0.6, "the height to stand on is that of the stairs %s (%.2f m off)" % [name, off])
+
+
 ## The four vaulted ways into the square court of the Louvre: one can walk straight through, and nowhere between a front and its vault is there a gap to look out of (until 2026-12-30 the vaults
 ## began up to 2 m behind the walls). Seen from inside, as the player does: a wall that faces the other way counts as none.
 func _check_louvre_passages(game: Node) -> void:
@@ -4631,7 +4705,7 @@ func _check_clear_lanes(map: ParisMap) -> void:
 		Vector3(3813, 4, 3909), Vector3(3896, 4, 3951), Vector3(3901, 10, 3971), Vector3(3924, 11, 3666), Vector3(3926, 5, 3684), Vector3(4041, 12, 3752), Vector3(4107, 61, -2782),
 		Vector3(4116, 63, -2748), Vector3(4198, 18, 3562), Vector3(4566, 6, 4485), Vector3(4622, 4, 4487), Vector3(4624, 4, 4460), Vector3(4813, 6, 4050), Vector3(4826, 56, -1162),
 		Vector3(4857, 57, -1217), Vector3(4883, 53, -1093), Vector3(4920, 59, -1306), Vector3(4939, 50, -1040), Vector3(4993, 46, -1110), Vector3(4994, 47, -1022),
-		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210),
+		Vector3(5018, 23, 1217), Vector3(5035, 32, 36), Vector3(5088, 50, -1046), Vector3(5571, 60, -870), Vector3(7989, 35, 4138), Vector3(8518, 27, 4031), Vector3(8548, 29, 3210), Vector3(8720, 27, 3235),
 		# Streets below the boulevard around La Défense and at Joinville, both ends of each (THROUGH in outer_bridges.py): dark arches with a slope before them until 2027-01-01.
 		Vector3(-8110, 38, -3857), Vector3(-8098, 38, -3864), Vector3(-8102, 38, -3813), Vector3(-8090, 38, -3819), Vector3(-7872, 28, -3676),
 		Vector3(-7888, 28, -3694), Vector3(-7737, 20, -3698), Vector3(-7745, 20, -3679), Vector3(-7748, 20, -3659), Vector3(-7458, 5, -3727), Vector3(-7446, 4, -3712), Vector3(-7357, 2, -3709),
@@ -4926,6 +5000,108 @@ func _check_painted_lanes(map: ParisMap) -> void:
 				"traffic gets to all %d lanes of %s and on from there (%d lanes, %d of them cut off)" % [PAINTED[name][1], name, lanes.size(), lanes.values().count(false)])
 
 
+## Where the white lines swung out and back beside today's islands, bus lanes and bays, by 0.75 m and more (tools/paris/straight.py leads them straight on).
+const STRAIGHT: Array[Vector2] = [
+	Vector2(-2233.0, 3355.0), Vector2(-5893.0, -32.0), Vector2(1818.0, -2362.0), Vector2(-2980.0, -3447.0), Vector2(-3095.0, 3042.0), Vector2(610.0, -872.0),
+	Vector2(-1833.0, 1865.0), Vector2(1247.0, -3807.0), Vector2(2312.0, -542.0), Vector2(576.0, 3720.0), Vector2(446.0, -4886.0), Vector2(-458.0, -4820.0),
+	Vector2(-4005.0, 98.0), Vector2(832.0, 2266.0), Vector2(-201.0, 1396.0), Vector2(-1437.0, 2859.0),
+]
+
+
+## A line that swings out and back turns more than its street does. The paint has to go along with the lanes: beside them, and in the same direction.
+func _check_straight_lines(map: ParisMap) -> void:
+	const REACH := 25.0
+	const STEP := 4.0
+	var r := map.roads
+	var bad := {}
+	var lines := 0
+	var dashes := 0
+	for at in STRAIGHT:
+		var lanes: Array[PackedVector2Array] = []
+		for l in r.lanes_near(Vector3(at.x, map.ground_height(at.x, at.y), at.y), 60.0):
+			var way := PackedVector2Array()
+			for p in r.lane_points.slice(r.lane_at[l], r.lane_at[l + 1]):
+				# One point every STEP: a piece of a few decimetres says little about which way a lane goes.
+				while not way.is_empty() and way[-1].distance_to(Vector2(p.x, p.z)) >= STEP:
+					way.append(way[-1].move_toward(Vector2(p.x, p.z), STEP))
+				if way.is_empty():
+					way.append(Vector2(p.x, p.z))
+			if r.lane_fast[l] == 0 and way.size() > 1 and _from_line(at, way)[0] < REACH + 5.0:
+				lanes.append(way)
+		var most := 0.0
+		for way in lanes:
+			if _from_line(at, way)[0] > 8.0:
+				continue
+			lines += 1
+			var turned := 0.0
+			var ahead := 0.0
+			for i in range(1, way.size() - 1):
+				if way[i - 1].distance_to(at) < REACH and way[i].distance_to(at) < REACH and way[i + 1].distance_to(at) < REACH:
+					var turn := way[i - 1].direction_to(way[i]).angle_to(way[i].direction_to(way[i + 1]))
+					turned += absf(turn)
+					ahead += turn
+			most = maxf(most, turned - absf(ahead))
+		if most > 0.05:
+			bad[at] = "swings out and back by %.1f degrees" % rad_to_deg(most)
+		var seen := 0
+		for i in range(floori((at.x - REACH) / City.CHUNK), floori((at.x + REACH) / City.CHUNK) + 1):
+			for j in range(floori((at.y - REACH) / City.CHUNK), floori((at.y + REACH) / City.CHUNK) + 1):
+				for dash: PackedVector2Array in _dashes_of(Vector2i(i, j)):
+					var middle := (dash[0] + dash[1]) / 2.0
+					if middle.distance_to(at) > REACH - 5.0:
+						continue
+					var nearest := [INF, Vector2.ZERO]
+					for way in lanes:
+						var found := _from_line(middle, way)
+						if found[0] < nearest[0]:
+							nearest = found
+					if nearest[0] > 3.0:
+						continue
+					seen += 1
+					var askew := rad_to_deg(acos(minf(absf(dash[0].direction_to(dash[1]).dot(nearest[1])), 1.0)))
+					if nearest[0] < 1.0 or askew > 4.0:
+						bad[at] = "a dash %.1f m from the middle of a lane, %.1f degrees askew" % [nearest[0], askew]
+		dashes += seen
+		if seen < 3:
+			bad[at] = "hardly any paint there"
+	check(bad.is_empty() and lines >= STRAIGHT.size(), "lanes and white lines run straight at %d places where they swung out and back (%d lanes, %d dashes, wrong: %s)" % [STRAIGHT.size(), lines, dashes, bad])
+
+
+## How far a place is from a line, and which way that leads there.
+func _from_line(p: Vector2, way: PackedVector2Array) -> Array:
+	var best := [INF, Vector2.ZERO]
+	for i in way.size() - 1:
+		var far := Geometry2D.get_closest_point_to_segment(p, way[i], way[i + 1]).distance_to(p)
+		if far < best[0]:
+			best = [far, way[i].direction_to(way[i + 1])]
+	return best
+
+
+## The dashes between the lanes of a chunk: both ends of each. Paint lies there in strokes of two triangles, after the ground.
+func _dashes_of(key: Vector2i) -> Array[PackedVector2Array]:
+	const PAINT := Vector2(6.0, 9.0)
+	var d := ParisMap.read_chunk(key)
+	var v: PackedVector3Array = d["v"]
+	var u: PackedVector2Array = d["u"]
+	var index: PackedInt32Array = d["i"]
+	var o := Vector2(key) * City.CHUNK
+	var out: Array[PackedVector2Array] = []
+	var t := int(d["ground"]) * 3
+	while t < index.size():
+		if not u[index[t]].is_equal_approx(PAINT):
+			t += 3
+			continue
+		var c := PackedVector2Array()
+		for k: int in [index[t], index[t + 1], index[t + 2], index[t + 3]]:
+			c.append(o + Vector2(v[k].x, v[k].z))
+		t += 6
+		var long := c[1].distance_to(c[2])
+		var wide := c[0].distance_to(c[1])
+		if absf(long - 3.05) < 0.25 and wide < 0.146:
+			out.append(PackedVector2Array([(c[0] + c[1]) / 2.0, (c[2] + c[3]) / 2.0]))
+	return out
+
+
 ## Which lanes one gets to from some, by the turns that lead from the lanes `from` to the lanes `to`.
 func _driven_from(r: ParisRoads, starts: Array[int], from: PackedInt32Array, to: PackedInt32Array) -> PackedByteArray:
 	var on := {}
@@ -5046,6 +5222,32 @@ func _check_stops(r: ParisRoads) -> void:
 					far += a.distance_to(b)
 					k += 1 if out else -1
 	check(crossed.size() <= r.lanes * 0.0006, "nor of those on the lanes that lead there and away (%d in the way%s)" % [crossed.size(), "" if crossed.is_empty() else ": " + ", ".join(crossed.values().slice(0, 6))])
+
+
+## Drivers wait for whoever is on a turn that gets in their way. Two turns that pass well clear of each other must not count as such, or junctions let one car through at a time.
+func _check_ways_apart(r: ParisRoads) -> void:
+	var pairs := 0
+	var clear := PackedStringArray()
+	for t in r.turn_from.size():
+		var way := r.turn_points.slice(r.turn_at[t], r.turn_at[t + 1])
+		for i in range(r.against_at[t], r.against_at[t + 1]):
+			var u := r.against[i]
+			if u < t:
+				continue
+			pairs += 1
+			if r.turn_to[u] != r.turn_to[t] and not _ways_meet(way, r.turn_points.slice(r.turn_at[u], r.turn_at[u + 1])):
+				clear.append("(%.0f, %.0f)" % [way[0].x, way[0].z])
+	check(pairs > 50000 and clear.size() < 25, "nobody waits for a car that passes well clear (of %d pairs of turns %d lie more than 3 m apart: %s)" % [pairs, clear.size(), ", ".join(clear.slice(0, 5))])
+
+
+## Whether two ways come closer than 3 m, seen from above, by the places they are drawn through.
+func _ways_meet(one: PackedVector3Array, other: PackedVector3Array) -> bool:
+	for p in one:
+		for q in other:
+			var d := q - p
+			if d.x * d.x + d.z * d.z < 9.0:
+				return true
+	return false
 
 
 ## Where two ways of the ring road and its slip roads run together (tools/paris/merges.py), those on both must know of it, and mean the same place.
