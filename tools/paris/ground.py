@@ -1355,7 +1355,9 @@ def islands(r, told=None):
     road = shapely.union_all(F[drive | (kinds == LANE)], grid_size=SNAP)
     # What a disc 1 m wide can't get past, seen from the roadway: with sharp corners, or the tips of all refuges would be gone.
     way = dict(join_style="mitre", mitre_limit=3)
-    thin = shapely.set_precision(shapely.buffer(shapely.buffer(road, NARROW / 2, **way), -NARROW / 2, **way).difference(road), SNAP)
+    # Two sheets of 230 made GEOS give up here: a buffer with sharp corners can cross itself, and without the grid it stumbles over lines that lie on each other.
+    sound = lambda g: only_areas(shapely.set_precision(shapely.make_valid(g, method="structure", keep_collapsed=False), SNAP))
+    thin = shapely.difference(sound(shapely.buffer(sound(shapely.buffer(road, NARROW / 2, **way)), -NARROW / 2, **way)), road, grid_size=SNAP)
     P = np.array([g for g in shapely.get_parts(thin) if g.geom_type == "Polygon" and g.area > .1], dtype=object)
     if not len(P):
         return []
@@ -1399,9 +1401,10 @@ def islands(r, told=None):
     # The faces themselves, so that no splinter stays along their edges.
     i, j = STRtree(F[ground]).query(goes, predicate="intersects")
     ok = kinds[ground[j]] != HOUSE
-    all_ = only_areas(shapely.set_precision(shapely.union_all(shapely.intersection(shapely.buffer(goes[i[ok]], .03, join_style="mitre"), F[ground[j[ok]]])), SNAP))
+    parts = shapely.intersection(shapely.buffer(goes[i[ok]], .03, join_style="mitre"), F[ground[j[ok]]], grid_size=SNAP)
+    all_ = only_areas(shapely.union_all([only_areas(g) for g in parts], grid_size=SNAP))
     decks = shapely.union_all([d for d, _, _ in r["decks"]])
-    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks)), STREET), (only_areas(all_.intersection(decks)), BRIDGE)) if g.area > .05]
+    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks, grid_size=SNAP)), STREET), (only_areas(all_.intersection(decks, grid_size=SNAP)), BRIDGE)) if g.area > .05]
 
 
 def strips(r, told=None):
@@ -1590,7 +1593,7 @@ def refuges(r, told=None):
     if not len(goes):
         return []
     all_, decks = only_areas(shapely.set_precision(shapely.union_all(goes), SNAP)), shapely.union_all([d for d, _, _ in r["decks"]])
-    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks)), STREET), (only_areas(all_.intersection(decks)), BRIDGE)) if g.area > .05]
+    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks, grid_size=SNAP)), STREET), (only_areas(all_.intersection(decks, grid_size=SNAP)), BRIDGE)) if g.area > .05]
 
 
 def on_cores(work, those):
