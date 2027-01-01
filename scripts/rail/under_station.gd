@@ -34,7 +34,8 @@ enum { STREET = -1, PLATFORM = -2, LINE = -3 }      ## Where a way can end but a
 ## `crown`: the heights of SPRING and CROWN where the street lies lower. `beams`: no vault but a level ceiling of iron (in the colour `iron`) and brick at this height, where a station lies right below the street. `frame`: around the posters.
 ## The French Wikipedia says of each station when it was changed. A name with the number of a line before it holds for that line only.
 ## `between`: a wall with large arches between the two tracks, or with openings that have rounded corners (how high above the rails, and the radius of the corners).
-##  `ledge`: the tiled bench along the walls that Andreu and Motte put below them. `cream`: tiles of that colour on the risers of the stairs and the edge of the platforms.
+## `bars`: which colour stands between sheets of metal (BARS in under.gdshader). `cases`: lit showcases with copies from the museum instead of posters (Louvre).
+## `ledge`: the tiled bench along the walls that Andreu and Motte put below them. `cream`: tiles of that colour on the risers of the stairs and the edge of the platforms.
 const LOOKS := {
 	"Charles de Gaulle-Étoile": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_RED},
 	"Kléber": {"wall": [Color(0.46, 0.39, 0.27), UnderSkin.UPRIGHT], "strip": Vector2(0.20, 0.10), "seats": SHELL_BLUE},
@@ -322,6 +323,29 @@ const LOOKS := {
 	"Mouton-Duvernet": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
 	"Alésia": METAL,
 	"Porte d'Orléans": {"beams": 4.62, "seats": SHELL_GREEN},
+	# Line 1 (1900, and out to Neuilly and Vincennes in the 1930s). What its page says of each, and photos from before the works of 2007 to 2011: seven wore sheets of metal. Louvre has been a small museum since 1968. Nothing tells what the Étoile,
+	# Champs-Élysées-Clemenceau, the Gare de Lyon, Reuilly-Diderot and the Nation looked like: they have white tiles. In truth the platform that one leaves from at Vincennes was white with red lamps, and Porte Maillot and Porte de Vincennes are two halves each.
+	"Pont de Neuilly": {"vault": WHITE, "frame": HONEY, "seats": SHELL_GREEN},
+	"Les Sablons": METAL,
+	"Porte Maillot": {"vault": WHITE, "seats": SHELL_YELLOW},
+	"Argentine": {"wall": PANELS, "ends": WHITE, "slats": true, "frame": GILT, "bars": 2.0},
+	"1 Charles de Gaulle-Étoile": {"vault": WHITE, "seats": SHELL_RED},
+	"George V": METAL,
+	"1 Champs-Élysées-Clemenceau": {"vault": WHITE, "seats": SHELL_GREEN},
+	"1 Concorde": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.36, 0.030, 0.125, 0.6), "ends": PINK, "front": LEVEL_WHITE, "ledge": PINK, "strip": CASE, "lamps": Color(0.42, 0.035, 0.145), "seats": Color(0.42, 0.030, 0.135)},
+	"Tuileries": {"beams": 4.62, "seats": SHELL_BLUE},
+	"1 Palais-Royal": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "ends": VIOLET, "front": LEVEL_WHITE, "ledge": VIOLET, "strip": CASE, "lamps": Color(0.115, 0.040, 0.165), "seats": Color(0.105, 0.030, 0.150)},
+	"Louvre": {"wall": STONE_SLABS, "vault": BLACK, "ends": STONE_SLABS, "mouth": STONE_SLABS, "cases": true, "lamps": Color(0.035, 0.035, 0.034), "slats": true},
+	"1 Châtelet": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Hôtel de Ville": {"wall": LEVEL_WHITE, "beams": 4.62, "iron": Color(0.58, 0.58, 0.55, 0.6), "ends": LEVEL_WHITE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_RED},
+	"Saint-Paul": METAL,
+	"Gare de Lyon": {"beams": 4.62, "seats": SHELL_ORANGE},
+	"1 Reuilly-Diderot": {"vault": WHITE, "seats": SHELL_RED},
+	"1 Nation": {"vault": WHITE, "seats": SHELL_RED},
+	"Porte de Vincennes": {"wall": PANELS, "vault": CREAM, "ends": WHITE, "slats": true, "frame": GILT, "bars": 4.0},
+	"Saint-Mandé-Tourelle": {"wall": PANELS, "vault": WHITE, "ends": WHITE, "slats": true, "frame": GILT, "bars": 2.0},
+	"Bérault": {"seats": SHELL_GREEN},
+	"Château de Vincennes": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
 }
 const LIFT := 0.2                         ## So much higher is the edge above the stairs in the street for a head than the ceiling behind it.
 const BETWEEN := 0.25                     ## Half as thick is the wall between two tracks. A train passes 0.3 m beside it, so whoever stands on the tracks then must get through it: RailTunnel.give_way.
@@ -353,6 +377,8 @@ const PEACH := [Color(0.62, 0.36, 0.17), UnderSkin.FLAT]
 const SAGE := [Color(0.155, 0.195, 0.155), UnderSkin.FLAT]
 const BORDEAUX := [Color(0.14, 0.013, 0.021), UnderSkin.FLAT]
 const VIOLET := [Color(0.105, 0.035, 0.150), UnderSkin.FLAT]
+const PINK := [Color(0.38, 0.030, 0.125), UnderSkin.FLAT]
+const STONE_SLABS := [Color(0.44, 0.365, 0.255), UnderSkin.SLABS]      ## Of Burgundy: only at the Louvre.
 const OLIVE := [Color(0.150, 0.140, 0.028), UnderSkin.FLAT]
 const BEIGE := [Color(0.52, 0.43, 0.29), UnderSkin.UPRIGHT]
 const HONEY := Color(0.33, 0.155, 0.035, 0.5)                ## Those that the CMP baked between the wars, with plants on them,
@@ -1292,6 +1318,9 @@ static func _furnish(p: RailPen, k: int, side: float, title: String, look: Dicti
 			p.box(things, side, m - 1.5, m + 1.5, INSIDE - 0.42, INSIDE - 0.34, LEVEL + 0.30, LEVEL + 0.36, IRON, plain, RailPen.TOP | RailPen.BELOW | RailPen.SIDES | RailPen.ENDS)
 			for x: float in [-1.15, 1.15]:
 				p.box(things, side, m + x - 0.03, m + x + 0.03, INSIDE - 0.41, INSIDE - 0.35, LEVEL, LEVEL + 0.30, IRON, plain, RailPen.SIDES | RailPen.ENDS)
+	elif look.has("cases"):
+		if k > 0 and k < p.line.bays - 1:
+			_showcase(p, things, side, m, k * 2 + int(side > 0.0))
 	elif k > 0 and k < p.line.bays - 1:
 		var which := posmod(k * 5 + (3 if side > 0.0 else 0) + hash(title) % 8, StationSigns.POSTERS)
 		p.box(things, side, m - 1.56, m + 1.56, INSIDE - 0.045, INSIDE, 1.18, 3.38, look["frame"], plain, RailPen.TOP | RailPen.BELOW | RailPen.ENDS | RailPen.NEAR)
@@ -1302,6 +1331,55 @@ static func _furnish(p: RailPen, k: int, side: float, title: String, look: Dicti
 		p.box(things, side, m + 0.77, m + 0.83, 4.63, 6.57, 3.19, 3.57, IRON, plain, RailPen.TOP | RailPen.BELOW | RailPen.SIDES)
 		for q: float in [4.9, 6.3]:
 			p.box(things, side, m + 0.785, m + 0.815, q - 0.012, q + 0.012, 3.57, vault_at(q, look["crown"]) + 0.02, IRON, plain, RailPen.SIDES | RailPen.ENDS)
+
+
+## Copies from the museum above, in a lit case at eye level or in a niche down to the platform. What stands in them is turned on a lathe, none of it after a real piece.
+const VASE: Array[Vector2] = [Vector2(0.055, 0.0), Vector2(0.040, 0.03), Vector2(0.115, 0.15), Vector2(0.145, 0.28), Vector2(0.105, 0.40), Vector2(0.050, 0.47), Vector2(0.070, 0.53)]
+const BOWL: Array[Vector2] = [Vector2(0.070, 0.0), Vector2(0.035, 0.05), Vector2(0.130, 0.13), Vector2(0.185, 0.24)]
+const HEAD: Array[Vector2] = [Vector2(0.110, 0.0), Vector2(0.110, 0.14), Vector2(0.060, 0.15), Vector2(0.060, 0.21), Vector2(0.095, 0.30), Vector2(0.095, 0.40), Vector2(0.060, 0.48), Vector2(0.0, 0.50)]
+const FIGURE: Array[Vector2] = [Vector2(0.23, 0.0), Vector2(0.18, 0.40), Vector2(0.16, 0.70), Vector2(0.20, 0.92), Vector2(0.23, 1.10), Vector2(0.11, 1.18), Vector2(0.065, 1.22), Vector2(0.095, 1.31), Vector2(0.090, 1.42), Vector2(0.05, 1.48), Vector2(0.0, 1.49)]
+const MARBLE := Color(0.60, 0.56, 0.47, 0.85)
+const CLAY := Color(0.30, 0.095, 0.035, 0.9)
+const GRANITE := Color(0.085, 0.080, 0.075, 1.0)
+
+static func _showcase(p: RailPen, things: MeshBuilder, side: float, m: float, which: int) -> void:
+	var plain := Vector2(RailStation.PLAIN, 0.0)
+	var tall := which % 4 == 1
+	var half := 0.55 if tall else 0.95
+	var low := LEVEL + (0.02 if tall else 0.95)
+	var high := LEVEL + (2.32 if tall else 2.05)
+	var deep := 0.34
+	var frame := Color(0.36, 0.30, 0.21, 0.55) if tall else Color(0.020, 0.019, 0.018, 0.5)
+	var lit := Color(0.72, 0.62, 0.44, 1.0)
+	p.box(things, side, m - half, m + half, INSIDE - 0.02, INSIDE, low, high, lit, plain, RailPen.NEAR)
+	for x: float in [-1.0, 1.0]:
+		p.box(things, side, m + x * half - 0.045, m + x * half + 0.045, INSIDE - deep, INSIDE, low - 0.05, high + 0.05, frame, plain, RailPen.ALL)
+	for y: float in [low - 0.025, high + 0.025]:
+		p.box(things, side, m - half, m + half, INSIDE - deep, INSIDE, y - 0.03, y + 0.03, frame, plain, RailPen.TOP | RailPen.BELOW | RailPen.NEAR)
+	p.box(things, side, m - half + 0.10, m + half - 0.10, INSIDE - deep + 0.05, INSIDE - deep + 0.09, high - 0.035, high - 0.005, Color.WHITE, Vector2(RailStation.GLOW, 0.0), RailPen.BELOW | RailPen.FAR)
+	var z := INSIDE - 0.18
+	if tall:
+		p.box(things, side, m - 0.26, m + 0.26, INSIDE - 0.32, INSIDE - 0.04, low, low + 0.55, frame.darkened(0.3), plain, RailPen.TOP | RailPen.NEAR | RailPen.ENDS)
+		_turned(p, things, side, m, z, low + 0.55, FIGURE, 0.55, GRANITE if which % 8 == 1 else MARBLE)
+		return
+	var row: Array = [[VASE, CLAY], [BOWL, CLAY], [HEAD, MARBLE], [VASE, GRANITE], [HEAD, GRANITE], [VASE, MARBLE], [BOWL, MARBLE]]
+	for k in 3:
+		var one: Array = row[(which * 3 + k * 2) % row.size()]
+		_turned(p, things, side, m + (k - 1) * 0.58, z, low, one[0], 0.85, one[1])
+
+
+## Something round, from the radius and the height of each ring. `flat`: how deep it is for its width.
+static func _turned(p: RailPen, things: MeshBuilder, side: float, m: float, z: float, y: float, rings: Array[Vector2], flat: float, tint: Color) -> void:
+	const PARTS := 10
+	for k in rings.size() - 1:
+		for i in PARTS:
+			var a := TAU * i / PARTS
+			var b := TAU * (i + 1) / PARTS
+			var c: Array[Vector3] = []
+			for q: Vector2 in [Vector2(a, k), Vector2(b, k), Vector2(b, k + 1), Vector2(a, k + 1)]:
+				var ring := rings[int(q.y)]
+				c.append(Vector3(m + cos(q.x) * ring.x, y + ring.y, side * (z + sin(q.x) * ring.x * flat)))
+			p.quad(things, c[0], c[1], c[2], c[3], Vector3(cos((a + b) * 0.5), signf(rings[k].x - rings[k + 1].x) * 0.2, side * sin((a + b) * 0.5)), tint, Vector2(RailStation.PLAIN, 0.0))
 
 
 ## One of Joseph-André Motte's shells, on the beam that carries five of them.
