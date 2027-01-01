@@ -31,9 +31,10 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 - It gets `(m, plans)`, or `(m, plans, site)` for buildings between neighbours (`mansions.sited`), draws into `m`, and **returns the plan that nobody can walk through**. From that alone comes the physics: a wall 14 m high around it.
   Whatever people should walk on or bump into besides (steps, bridges, floors, low walls) comes from the module's `walks(name)`. An arch one can pass must be left out of the plan.
 - `churches_parish.with_front` works the plan out for churches: whatever is closed at the height of a chest is solid, so porches stay open between their pillars.
-- Under the houses it replaces the survey has no ground: the bake paves there (`bare` in `bake.py`), and nowhere else. A sheet of paving under every plan stood out of the slopes beside statues until 2026-12-30. A hole in the ground is a polygon in `monuments_centre.PITS` (Lambert 93), with its floor and walls in `walks` (the crater of the Halles, the memorial of the
+- Under the houses it replaces the survey has no ground: the bake paves there (`bare` in `bake.py`), and nowhere else. A sheet of paving under every plan stood out of the slopes beside statues until 2026-12-30. Where the survey itself has a hole for a pedestal (the Statue of Liberty), its edge tells the size and the direction: the model must cover it, and `STEEP` keeps paving out of it. A hole in the ground is a polygon in `monuments_centre.PITS` (Lambert 93), with its floor and walls in `walks` (the crater of the Halles, the memorial of the
   Déportation) or, where nobody gets in, in the model alone (the lower niche of the monument Aux Morts, which the hill behind had filled with lawn).
 - `REACH` in a module: its models are drawn whole up to 260 m, simplified up to `REACH`, and not at all beyond. For everything small (statues, tombs, fountains). Without it a building is seen from anywhere.
+- `TINTED` names models with a colour of their own for each corner (`{name: function(colours, finishes, corners)}`): the patina of the Statue of Liberty and the stones of her pedestal.
 - `AGAINST` names models that cover the whole wall of an ordinary house behind them, which loses its windows there (the fountain of Saint-Michel).
 - A park's basin under a fountain with a model isn't drawn (`pools` in `bake.py`). New fountains need a line in `FOUNTAINS` in `sounds.py`, or they are silent.
 - Trees whose crown touches a model are dropped. Paths, parked cars and street furniture keep clear of its plan.
@@ -53,6 +54,8 @@ the finishes, or the houses and the ground around it. So a script that uses the 
 | `tower_blocks.py` | Towers. `dress` takes a different look for each side (`looks`) or for parts of one wall from left to right (`[(2.0, look), (None, look)]`), `turned` moves bays from storey to storey, `decks` lays balconies around, `STEPS` has roofs at several heights, `waisted` and `lifted` (`front_de_seine.py`) put a tower on a waist |
 | `chapels_small.py` | Chapels in courts: `front_of` (a gable with a door), `modern` (a low hall of the 1960s), `tilted` (folded roofs), `porch` |
 | `pedestals.py` | What statues, fountains and tombs stand on: mouldings, basins, jets, bowls, railings, chains, rocks, vases, masks, and `bust`: head and shoulders cut from any statue whose arms hang down |
+| `liberty_figure.py`, `liberty.py` | A single famous statue, measured in photos of her: `liberty_figure.py` sculpts her from tubes, traced folds and the body of `sculptor.py` (needs Blender), and writes her points with a colour each to `liberty.npz`. The next one of that kind can go the same way |
+| `again.py` | Puts a changed statue or monument into the finished map in 20 s, without a bake and without the raw data: `python again.py liberty`. Only where it replaces no house. Then run `overview.py` |
 | `sculptor.py`, `sculptures.py`, `figures.py` | The statues. `sculptures.py` says how each stands and what it wears, `sculptor.py` carves them in Blender into `figures.npz`, `figures.put` sets one up. A change there makes all landmarks anew |
 
 **Buildings**
