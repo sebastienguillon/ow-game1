@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro) and [line 13](#line-13-of-the-métro) of the métro. The other four lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro) and [line 11](#line-11-of-the-métro) of the métro. The other three lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -544,8 +544,8 @@ The third line that one can ride (2026-12-31), with the MF 67 as on line 2: 11.5
 The fourth line that one can ride (2026-12-31), again with the MF 67: 12.1 km with 25 stations, from the Pont de Levallois by way of Saint-Lazare, the Opéra and République to Gallieni in Bagnolet, in 28 minutes, and below the ground all the way.
 
 - **The stations** are those of the shopping streets, and more of them wear their colours of the 1970s than elsewhere. Saint-Lazare, Havre-Caumartin, Opéra and Père Lachaise lie right below the street, under a level ceiling of brick between iron beams: silver, orange, dark red and yellow, like the lamps and benches there.
-  Louise Michel is red, Quatre-Septembre olive, Saint-Maur orange. Sentier and Parmentier still have the sheet metal of the years around 1960, Malesherbes and Europe their wooden benches. Porte de Bagnolet and Gallieni are of 1971, with upright beige tiles and broad bands of lamps.
-  The dress that two of them got later, Arts et Métiers and République, is not there yet.
+  Louise Michel is red, Quatre-Septembre olive, Saint-Maur orange. Eight still have the sheet metal of the years around 1960, among them Wagram, Bourse, Temple and République, Malesherbes and Europe their wooden benches. Porte de Bagnolet and Gallieni are of 1971, with upright beige tiles and broad bands of lamps.
+  The dress that Arts et Métiers and République got later is not there yet.
 - **The stairs** of Louise Michel are inside a house and those of Gallieni in the shopping centre. Ours are in the sidewalk close by.
 - **Changing trains.** Corridors lead to line 2 at Villiers and Père Lachaise, to line 5 at République, and from line 3 to line 3bis at Gambetta.
 - **Line 3bis** has had a life of its own since 1971: 1.3 km with four stations, from Gambetta to the Porte des Lilas, in three minutes. Its trains have three cars.
@@ -558,7 +558,8 @@ Two long lines right through the city (2026-12-31), with the MF 67 and below the
 - **Line 9** runs for 15.3 km with 31 stations, from the Porte de Montreuil by way of the Nation, République, the Grands Boulevards, Saint-Augustin, the Trocadéro and the Rue de la Pompe to the Porte de Saint-Cloud, in 35 minutes. Beyond both ends the real one goes on, outside the map.
 - **Line 12** runs for 14.1 km with 28 stations, from the Porte de la Chapelle over Montmartre, Saint-Lazare, the Concorde and Montparnasse to the Mairie d'Issy, in 33 minutes. Abbesses and Lamarck-Caulaincourt lie deep below the hill: many stairs to climb.
 - **The Nord-Sud.** Another company built line 12, in 1910, and was richer than the first. In its stations a double line of coloured tiles runs around a field of the vault over each bay, brown, or green where one changes and at the ends. The name stands in large white letters on blue tiles, and over the mouth of each tunnel one still reads in which direction it leads: Montmartre or Montparnasse, once the ends of the line.
-  Five stations hid that behind sheet metal in the 1950s and still do in 1984: Convention with blue bars, Falguière with yellow and Vaugirard with red ones. Notre-Dame-de-Lorette is blue, the Madeleine red and the Rue du Bac orange, like the lamps and benches of the 1970s there.
+  In 1984 one sees little of that below the vault: in 1959 and 1960 the walls of nearly all its stations went behind sheets of metal with bars in the green of water and golden frames for the posters. Only Porte de la Chapelle and Solférino have always shown their tiles.
+  Notre-Dame-de-Lorette is blue, the Madeleine red and the Rue du Bac orange, like the lamps and benches of the 1970s there, and Saint-Lazare has tiles in white and two shades of blue.
 - **Some names are those of 1984**: Chaussée d'Antin, Rue Montmartre and Boulets-Montreuil on line 9, Chambre des Députés on line 12.
 - **Changing trains.** Corridors lead from line 9 to line 6 at the Nation and the Trocadéro, to line 5 at Oberkampf and République, and to line 3 at Havre-Caumartin. From line 12 they lead to line 6 at Pasteur and Montparnasse (the long one, 350 m), to line 2 at Pigalle, and to line 3 at Saint-Lazare.
 
@@ -603,9 +604,20 @@ All three ends of 1984 lie outside the map: Châtillon-Montrouge, Gabriel Péri 
 - **The bank beside the railway to Versailles** is of 1976: 1.3 km between two walls of concrete, up to 8 m above the streets, with a bridge over each of the five that pass below. Until now the railway's gravel lay there, with a plain deck over each street.
 - **Malakoff-Rue Étienne Dolet** lies on that bank: one goes in by a hall at its foot, at the corner of Rue Guy Môquet, and up through a passage below the tracks. Its walls are of upright white tiles, with blue benches, an ochre board along the roof and white slats below it.
 - **The stations.** Champs-Élysées-Clemenceau, Miromesnil and Plateau de Vanves, of 1973 to 1976, are boxes with a black ceiling. Varenne is grey-blue and brown, though without the copies of Rodin's statues. North of Saint-Lazare the line is the Nord-Sud's second one: Liège, the Place de Clichy and the Porte de Clichy wear its tiles,
-  and La Fourche, Brochant, Guy Môquet and Porte de Saint-Ouen the green sheet metal of the 1960s.
+  and La Fourche, Brochant, Guy Môquet and Porte de Saint-Ouen the sheet metal of the 1960s with its green bars.
 - **Two stations have no stairs of their own:** one gets to the Invalides through line 8 and to Montparnasse through line 6.
 - **Changing trains.** Corridors lead to line 9 at Miromesnil and to line 12 at Saint-Lazare, and from there on to line 3.
+
+### Line 11 of the métro
+
+The line up to Belleville and Les Lilas (2027-01-01): 6.6 km with 13 stations, from the Châtelet by way of the Hôtel de Ville, République and the Place des Fêtes to Mairie des Lilas, in 15 minutes, below the ground all the way and uphill for most of it.
+
+- **The trains** are the MP 55 of 1956, the first ones on tyres, four cars long. They are the older sisters of the MP 59 that lines 1 and 4 run: a slender front with a roof that steps down, a blue glass over each of its two lamps, and the number of the run in a box above them.
+- **The stations** are of 1935, in white tiles with honey-coloured frames around the posters. Châtelet has blue lamps and benches, République red and Belleville green ones. Télégraphe and Porte des Lilas have a wall with arches between their tracks, because the ground is soft there.
+  Arts et Métiers looks like its neighbours: its copper is of 1994.
+- **Two stations have no stairs of their own:** one gets to République through line 3 and to the Place des Fêtes through line 7bis.
+- **Changing trains.** Corridors lead to line 7 at the Châtelet (150 m), to line 3 at Arts et Métiers, to line 2 at Belleville, and to line 3bis at the Porte des Lilas.
+- **Getting out far below the street.** At 22 stations, 18 of them on lines 5, 8, 9, 12 and 13, whoever got out of a train stood in the street above at once: the game took them for somebody who had fallen through the ground.
 
 ### The invented city
 

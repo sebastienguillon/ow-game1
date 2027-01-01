@@ -998,7 +998,7 @@ func _back_to_street(v: Vehicle) -> void:
 func _check_falls() -> void:
 	if vehicle != null and vehicle.global_position.y < -6.0:
 		_back_to_street(vehicle)
-	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside)):
+	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside or trains.tunnel.finds(player.global_position))):
 		var lane := City.nearest_lane(player.global_position)
 		player.teleport(lane["sidewalk"])
 

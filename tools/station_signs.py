@@ -69,6 +69,8 @@ LINES = {
           Maison Blanche, Porte d'Italie, Porte de Choisy, Porte d'Ivry, Pierre Curie"""),
     "13": ((150, 200, 196), (20, 24, 28), """Malakoff-Rue Étienne Dolet, Malakoff-Plateau de Vanves, Porte de Vanves, Plaisance, Pernety, Gaîté, Montparnasse-Bienvenüe: 4 6 12, Duroc: 10, Saint-François-Xavier, Varenne, Invalides: 8 RER,
           Champs-Élysées-Clemenceau: 1, Miromesnil: 9, Saint-Lazare: 3 12, Liège, Place de Clichy: 2, La Fourche, Guy Môquet, Porte de Saint-Ouen, Brochant, Porte de Clichy, Mairie de Clichy"""),
+    "11": ((108, 70, 38), (240, 240, 236), """Mairie des Lilas, Porte des Lilas: 3bis, Télégraphe, Place des Fêtes: 7bis, Jourdain, Pyrénées, Belleville: 2, Goncourt, République: 3 5 8 9, Arts et Métiers: 3, Rambuteau,
+          Hôtel de Ville: 1, Châtelet: 1 4 7 RER"""),
     "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
 # Lines that end in a ring: the station before it, and what the signs name as their end.
@@ -79,10 +81,9 @@ BEFORE = {"7": ("Fort d'Aubervilliers",), "13": ("Châtillon-Montrouge",)}
 # Lines that part: the last station before the fork, and those on the way to the other end.
 FORKS = {"7": ("Maison Blanche", ("Le Kremlin-Bicêtre",)),
          "13": ("La Fourche", ("Guy Môquet", "Porte de Saint-Ouen", "Garibaldi", "Mairie de Saint-Ouen", "Carrefour Pleyel", "Saint-Denis-Porte de Paris", "Saint-Denis-Basilique"))}
-# Stations that have their name in the tiles of the Nord-Sud company, with a frame in brown or, where one changes and at the ends, in green ("nord" in LOOKS of scripts/rail/under_station.gd).
-NORD = {"Porte de la Chapelle": 1, "Marx Dormoy": 0, "Marcadet-Poissonniers": 1, "Jules Joffrin": 0, "Lamarck-Caulaincourt": 0, "Abbesses": 0, "Trinité": 0, "Concorde": 1, "Solférino": 0, "Sèvres-Babylone": 1,
-        "Notre-Dame-des-Champs": 0, "Montparnasse-Bienvenüe": 1, "Pasteur": 1, "Volontaires": 0, "Porte de Versailles": 1, "Liège": 0, "Place de Clichy": 1, "Porte de Clichy": 1}
-AS_TILES = {"Notre-Dame-des-Champs": "N-D DES CHAMPS", "Montparnasse-Bienvenüe": "MONTPARNASSE", "Porte de la Chapelle": "PTE DE LA CHAPELLE", "Porte de Versailles": "PTE DE VERSAILLES"}
+# Stations that have their name in the tiles of the Nord-Sud company, with a frame in brown or, where one changes and at the ends, in green ("nord" in LOOKS of scripts/rail/under_station.gd). All others of the company had sheets of metal before their walls in 1984.
+NORD = {"Porte de la Chapelle": 1, "Solférino": 0, "Pasteur": 1, "Porte de Versailles": 1, "Liège": 0, "Place de Clichy": 1, "Porte de Clichy": 1}
+AS_TILES = {"Porte de la Chapelle": "PTE DE LA CHAPELLE", "Porte de Versailles": "PTE DE VERSAILLES"}
 SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech.",
          "Maisons-Alfort-École vétérinaire": "Maisons-Alf.-Éc. vétér.", "Maisons-Alfort-Les Juilliottes": "Les Juilliottes", "Saint-Sébastien-Froissart": "St-Sébastien-Froiss.",
          "Aubervilliers-Pantin-Quatre Chemins": "Aub.-Pantin-Quatre Ch.",
