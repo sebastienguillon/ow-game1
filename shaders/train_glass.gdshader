@@ -6,6 +6,7 @@ render_mode blend_premul_alpha, cull_back, depth_draw_never, diffuse_burley, spe
 
 uniform vec2 door = vec2(0.63, 0.0);
 uniform float ends = 1.0e9;
+uniform float tint = 0.22;         // how dark the glass is
 
 void vertex() {
 	int mark = int(UV.y + 0.5);
@@ -24,6 +25,6 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.6;
-	ALPHA = 0.22;
+	ALPHA = tint;
 	CITY_LIGHT_MIRROR(0.2)
 }

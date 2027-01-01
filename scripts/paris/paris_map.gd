@@ -43,6 +43,7 @@ var street: Texture2D                     ## Smooth height of the streets and la
 var street_far: ImageTexture              ## Citywide 4 m/px overview beyond the 3 x 3 clipmap (GPU only).
 var roads: ParisRoads
 var rails: Array[RailLine] = []           ## The lines that trains run on.
+var railway := {}                         ## The main lines (railway.bin), for Railway.
 var edge: ParisEdge                       ## What lies beyond the map.
 var signals := PackedFloat32Array()       ## Traffic lights, see ParisSignals.
 var guests := PackedFloat32Array()        ## Of the cafes, see CafeGuests.
@@ -88,6 +89,8 @@ static func open() -> ParisMap:
 	m.rails = RailLine.read_all()
 	UnderStation.open_all(m.rails)
 	RailBed.lay(m.rails)
+	m.railway = read("railway.bin")
+	RailwayGround.lay(m.railway)
 	# Load and index roads on a worker thread in parallel with loading/caching the terrain textures.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(), true, "Paris roads")
 	var d := read("map.bin")
@@ -377,6 +380,7 @@ func _take(i: int) -> void:
 		_read[i] = read(_ground_file(i))
 	var heights: PackedByteArray = _read[i]["ground"]
 	var from := corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25)
+	RailwayGround.settle(heights, from, corner, _sheet.x + 1)
 	for line in RailBed.lines():
 		RailPlots.settle(line, heights, from, _sheet.x + 1)
 		for one in line.stairs:               # they may lead down where others were closed
@@ -439,6 +443,7 @@ static func read_chunk(key: Vector2i) -> Dictionary:
 	var d := read("chunk_%d_%d.bin" % [key.x, key.y])
 	if d.has("trees"):
 		RailBed.tidy(key, d)
+		RailwayGround.tidy(key, d)
 	return d
 
 
@@ -472,6 +477,7 @@ static func take_detail(key: Vector2i) -> Dictionary:
 func lamps_near(p: Vector3, reach: float) -> Array:
 	var out: Array = []
 	RailStation.lamps_near(rails, p, reach, out)
+	Terminus.lamps_near(p, reach, out)
 	if _lamp_grid == null or _lamp_grid.cols == 0:
 		return out
 	var box := _lamp_grid.range_for(p.x, p.z, reach)

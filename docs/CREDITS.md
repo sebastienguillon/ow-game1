@@ -168,6 +168,16 @@ The métro, from Freesound as well, all CC0:
 | `metro_buzzer`, `metro_shut` | the doors of a métro in Paris close (510932) | wlabarron |
 | `metro_air` | a métro arrives at a platform in Paris (656616) | ValentinPetiteau |
 
+The railway and its stations, all CC0:
+
+| Used for | Recording | By |
+|---|---|---|
+| `rail_roll` | [a train arrives at a station](https://bigsoundbank.com/train-in-station-1-s2723.html) (BigSoundBank 2723): only the wheels on the joints, without its motors | Joseph Sardin |
+| `rail_fans` | [an electric train stands at a platform](https://bigsoundbank.com/train-in-station-4-s2726.html) (BigSoundBank 2726) | Joseph Sardin |
+| `rail_hall` | [the hall of the Gare Saint-Lazare](https://bigsoundbank.com/soundscape-at-st-lazare-station-s3029.html) (BigSoundBank 3029) | Joseph Sardin |
+| `rail_whistle` | [a whistle](https://bigsoundbank.com/plastic-whistle-s1017.html) (BigSoundBank 1017) | Joseph Sardin |
+| `rail_flaps` | [a split-flap display](https://freesound.org/people/ngruber/sounds/261244/) (Freesound 261244), many times over | ngruber |
+
 The horns are not cut but put together from the overtones measured in these recordings.
 
 The bells are generated, with the overtones measured in a [CC0 recording of Notre-Dame's great bell](https://commons.wikimedia.org/wiki/File:ND_G1_Emmanuel.ogg).

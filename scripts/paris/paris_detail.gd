@@ -107,6 +107,7 @@ static func build(k: Vector2i) -> ChunkDetail:
 		b._put_raw("pot", sc, 0.0, 0.0, p.x, 0.0, sc, 0.0, p.y, 0.0, 0.0, sc, p.z, 0.0, 0.0, 0.0, 0.5)
 	ParisPosters.build(k, d)
 	RailBed.add_detail(k, b.mb)
+	RailwayGround.add_detail(k, b.mb)
 	if not b.mb.is_empty():
 		d.blocks.append(b.mb.commit(null, ParisLook.material(), true))
 	var station := RailBed.fittings(k)
