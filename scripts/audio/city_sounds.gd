@@ -219,7 +219,7 @@ func _read_places(d: Dictionary) -> void:
 		var loud := rows[i * 4 + 3]                    # 0: a drinking fountain
 		fountains.which[i] = 0 if loud > 0.35 else 1
 		fountains.strength[i] = maxf(loud, 0.18)
-	rows = d["cafes"]
+	rows = RailRoom.outside(d["cafes"], 4)
 	cafes.open(self, _points(rows, 4), ["murmur_few1", "murmur_few2", "murmur_many1", "murmur_many2"], 4, 3.5, 48.0, -7.5)
 	for i in rows.size() / 4:
 		var seats := rows[i * 4 + 3]

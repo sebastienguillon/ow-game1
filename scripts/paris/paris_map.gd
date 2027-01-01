@@ -86,8 +86,7 @@ static func open() -> ParisMap:
 		push_warning("The map of Paris may not belong to this version of the code. To fetch the right one: python tools/map_files.py get")
 	# Before the roads: their footpaths keep out of the stations.
 	m.rails = RailLine.read_all()
-	for line in m.rails:
-		UnderStation.open(line)
+	UnderStation.open_all(m.rails)
 	RailBed.lay(m.rails)
 	# Load and index roads on a worker thread in parallel with loading/caching the terrain textures.
 	var roads_job := WorkerThreadPool.add_task(func() -> void: m.roads = ParisRoads.open(), true, "Paris roads")
@@ -104,12 +103,15 @@ static func open() -> ParisMap:
 	m._open_sheets(Vector2i(d["sheet"][0], d["sheet"][1]))
 	MetroTicket.tell(2, 4)
 	m.signals = d["signals"]
-	m.guests = d["guests"]
+	# 108,000 of them: not on the main thread.
+	var guests_job := WorkerThreadPool.add_task(func() -> void: m.guests = RailRoom.outside(d["guests"], CafeGuests.GUEST, RailRoom.TERRACE), true, "Cafe guests")
 	m._street_at = d["street_at"]
 	m._streets = (d["streets"] as PackedByteArray).get_string_from_utf8().split("\n")
 	m._lamp_data = d["lamps"]
 	m._lamp_grid = SpatialGrid.from_floats(m._lamp_data, 4, 0, 2, LAMP_CELL, true)
+	WorkerThreadPool.wait_for_task_completion(guests_job)
 	WorkerThreadPool.wait_for_task_completion(roads_job)
+	RailBed.lay_ways(m.roads)
 	MetroTicket.tell(3, 4)
 	return m
 
@@ -374,9 +376,11 @@ func _take(i: int) -> void:
 	else:
 		_read[i] = read(_ground_file(i))
 	var heights: PackedByteArray = _read[i]["ground"]
+	var from := corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25)
 	for line in RailBed.lines():
-		for one in line.stairs:
-			one.settle(heights, corner + Vector2(i % _across * _sheet.x, i / _across * _sheet.y) * 0.5 + Vector2(0.25, 0.25), _sheet.x + 1)
+		RailPlots.settle(line, heights, from, _sheet.x + 1)
+		for one in line.stairs:               # they may lead down where others were closed
+			one.settle(heights, from, _sheet.x + 1)
 	_ground[i] = heights
 	_floor[i] = _read[i]["floor"]
 	_read[i] = {}

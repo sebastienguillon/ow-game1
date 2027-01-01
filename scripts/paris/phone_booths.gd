@@ -61,10 +61,11 @@ var _lit_at := Vector3.INF
 static func open() -> void:
 	if not places.is_empty():
 		return
-	# phones.py doesn't know the métro stations, which the game itself puts on the map: two booths stood in the wall of Passy.
+	# phones.py doesn't know the métro stations, which the game itself puts on the map: two booths stood in the wall of Passy, and one in the way to the stairs of Saint-Ambroise.
 	var all: PackedFloat32Array = ParisMap.read("phones.bin")["booths"]
 	for i in range(0, all.size(), NUMBERS):
-		if RailBed.is_clear(Vector3(all[i], all[i + 1], all[i + 2]), PhoneModel.HALF + 0.1):
+		var p := Vector3(all[i], all[i + 1], all[i + 2])
+		if RailBed.is_clear(p, PhoneModel.HALF + 0.1) and (RailBed.is_off_ways(p, PhoneModel.HALF) or Vector2(p.x, p.z).distance_to(FILM) < 1.0):
 			places.append_array(all.slice(i, i + NUMBERS))
 	for i in count():
 		var key := _cell(places[i * NUMBERS], places[i * NUMBERS + 2])

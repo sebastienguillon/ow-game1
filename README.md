@@ -109,6 +109,8 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault 14 TL | `--car=renault14` |
 | Renault 20 TS | `--car=renault20` |
 | Renault 30 TX | `--car=renault30` |
+| Renault 25 V6 Injection | `--car=renault25` |
+| Renault Espace 2000 TSE | `--car=espace` |
 | Talbot Horizon GL | `--car=horizon` |
 | Saab 99 GL | `--car=saab99` |
 | Volkswagen Golf Mk I CL | `--car=golf1` |
@@ -120,6 +122,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Ferrari Testarossa | `--car=testarossa` |
 | Citroën BX 14 RE | `--car=bx` |
 | Fiat 500 L | `--car=cinquecento` |
+| Mini 1000 | `--car=mini` |
 | Aston Martin V8 Vantage | `--car=v8gt` |
 | Peugeot 205 GL | `--car=hatch205` |
 | Peugeot 504 GL | `--car=peugeot504` |
@@ -150,6 +153,14 @@ These vehicles also appear in traffic and parked at the curb.
 | Talbot 1510 GLS | `--car=talbot1510` |
 | Talbot Samba GLS | `--car=samba` |
 | Citroën Visa Club | `--car=visa` |
+| Citroën Ami 8 | `--car=ami8` |
+| Peugeot 104 ZS | `--car=peugeot104` |
+| Renault Supercinq GTL | `--car=supercinq` |
+| Ford Escort 1.3 GL | `--car=escort` |
+| Renault 16 TL | `--car=renault16` |
+| Simca 1301 GL | `--car=simca1301` |
+| Ford Taunus 1.6 GL | `--car=taunus` |
+| Opel Manta B Berlinetta | `--car=mantab` |
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
@@ -379,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards and métro line 2 are scenery, while trains run on [line 6](#line-6-of-the-métro). Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro) and [line 7bis](#line-7bis-of-the-métro) of the métro. The other seven lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -504,6 +515,61 @@ The passengers cost about 1 ms of the main thread per frame, half of it for the 
 | without | 10.7 / 13.1 ms | 20.1 / 28.7 ms | 8.6 / 8.7 ms | 4.9 / 6.3 ms | 2,042 MB |
 
 Their own share of a tick is 0.5 ms at Dupleix in the rush hour (1.9 ms in the slowest of a hundred).
+
+### Line 2 of the métro
+
+The second line that one can ride (2026-12-31): 12.8 km with 25 stations, from the Porte Dauphine by way of Pigalle, Barbès and Belleville to the Nation, in 30 minutes. Everything said above of riding, the people and the timetable holds here too.
+
+- **The trains** are MF 67, five cars on wheels of steel, in the same blue and white as those of line 6 but for the badge on their nose. They sound different: steel roars where tyres hiss, and the gears sing lower (`metro_gears_steel` and `metro_roll_steel`, from recordings of line 7).
+- **Over the boulevards.** Between Anvers and Barbès the line comes up into the open, between low walls with railings, and runs on its viaduct above the Boulevard de la Chapelle to Jaurès. It crosses the tracks of the Gare du Nord and the Gare de l'Est on the truss bridges of 1902, between four towers of stone each.
+  Until then the towers stood in the map as houses, and parts of the viaduct lay up to 3.4 m too high. Between their columns both viaducts, this one and that of line 6, now have the lattice girders that rise in a low bow above the deck.
+- **Barbès-Rochechouart, La Chapelle, Stalingrad and Jaurès** are three years older than the stations of line 6 and look it: a roof of glass over each platform with the sky above the tracks, arched windows, curtains of glass with a scalloped edge, and piers of stone below.
+- **Below the ground** each station looks as it did in 1984, as far as anybody has written it down: the cream tiles that were tried in 1900 at the Porte Dauphine, white bevelled ones in most, sheet metal with gilt frames for the posters at Ternes, Courcelles, Blanche and Anvers, orange at the Étoile, Belleville, Père Lachaise and Nation, blue at the
+  Place de Clichy, and at Rome a level ceiling of iron and brick, because the station lies right below the street. The corridors are made up, as on line 6.
+- **Changing trains.** At the Étoile and at the Nation corridors lead to the platforms of line 6 and back, with signs that say so.
+
+### Line 5 of the métro
+
+The third line that one can ride (2026-12-31), with the MF 67 as on line 2: 11.5 km with 20 stations, from the Place d'Italie by way of Austerlitz, the Bastille, République and the Gare du Nord to Église de Pantin, in 25 minutes. That was its end in 1984: Bobigny opened in April 1985.
+
+- **Through the station and over the river.** Behind Saint-Marcel the line comes up between the hospital and the railway, crosses the great hall of the Gare d'Austerlitz above the trains, and the Seine on its viaduct of 1904. On the other bank it winds down to the quay, and dives below the Place de la Bastille.
+- **Gare d'Austerlitz** hangs in the great hall as it did from 1906 to 2024: a closed gallery without windows, white tiles between pairs of green pilasters with shells on top, and a coved ceiling of cream plaster. The stairs down from the platforms and the ticket hall between the feet of the great hall are made up, because no picture shows them.
+- **Quai de la Rapée** lies in the open air in a cutting between the Place Mazas and the Seine, with a roof of sheet metal over each platform and a flat ticket hall of ribbed concrete on the square. North of it the line crosses the mouth of the Canal Saint-Martin between two lattice girders.
+- **Below the ground** more stations wear the colours of the late 1970s than on the other lines: yellow at the Place d'Italie and Bréguet-Sabin, green at Richard-Lenoir and Laumière, blue at Stalingrad, orange at the Gare du Nord and Église de Pantin, two oranges at the Bastille and Oberkampf. Hoche keeps its brown frames of the 1940s, and
+  Bréguet-Sabin and Richard-Lenoir have a level ceiling of iron and brick, because they lie right below the street.
+- **Changing trains.** At the Place d'Italie a corridor leads to line 6 and back.
+
+### Lines 3 and 3bis of the métro
+
+The fourth line that one can ride (2026-12-31), again with the MF 67: 12.1 km with 25 stations, from the Pont de Levallois by way of Saint-Lazare, the Opéra and République to Gallieni in Bagnolet, in 28 minutes, and below the ground all the way.
+
+- **The stations** are those of the shopping streets, and more of them wear their colours of the 1970s than elsewhere. Saint-Lazare, Havre-Caumartin, Opéra and Père Lachaise lie right below the street, under a level ceiling of brick between iron beams: silver, orange, dark red and yellow, like the lamps and benches there.
+  Louise Michel is red, Quatre-Septembre olive, Saint-Maur orange. Sentier and Parmentier still have the sheet metal of the years around 1960, Malesherbes and Europe their wooden benches. Porte de Bagnolet and Gallieni are of 1971, with upright beige tiles and broad bands of lamps.
+  The dress that two of them got later, Arts et Métiers and République, is not there yet.
+- **The stairs** of Louise Michel are inside a house and those of Gallieni in the shopping centre. Ours are in the sidewalk close by.
+- **Changing trains.** Corridors lead to line 2 at Villiers and Père Lachaise, to line 5 at République, and from line 3 to line 3bis at Gambetta.
+- **Line 3bis** has had a life of its own since 1971: 1.3 km with four stations, from Gambetta to the Porte des Lilas, in three minutes. Its trains have three cars.
+  At Pelleport and Saint-Fargeau the stairs are inside the two small station houses that Charles Plumet built in 1922, white concrete with an awning all around and METROPOLITAIN in blue tiles on the gable. Their lifts are shut here: one takes the stairs.
+
+### Lines 9 and 12 of the métro
+
+Two long lines right through the city (2026-12-31), with the MF 67 and below the ground all the way.
+
+- **Line 9** runs for 15.3 km with 31 stations, from the Porte de Montreuil by way of the Nation, République, the Grands Boulevards, Saint-Augustin, the Trocadéro and the Rue de la Pompe to the Porte de Saint-Cloud, in 35 minutes. Beyond both ends the real one goes on, outside the map.
+- **Line 12** runs for 14.1 km with 28 stations, from the Porte de la Chapelle over Montmartre, Saint-Lazare, the Concorde and Montparnasse to the Mairie d'Issy, in 33 minutes. Abbesses and Lamarck-Caulaincourt lie deep below the hill: many stairs to climb.
+- **The Nord-Sud.** Another company built line 12, in 1910, and was richer than the first. In its stations a double line of coloured tiles runs around a field of the vault over each bay, brown, or green where one changes and at the ends. The name stands in large white letters on blue tiles, and over the mouth of each tunnel one still reads in which direction it leads: Montmartre or Montparnasse, once the ends of the line.
+  Five stations hid that behind sheet metal in the 1950s and still do in 1984: Convention with blue bars, Falguière with yellow and Vaugirard with red ones. Notre-Dame-de-Lorette is blue, the Madeleine red and the Rue du Bac orange, like the lamps and benches of the 1970s there.
+- **Some names are those of 1984**: Chaussée d'Antin, Rue Montmartre and Boulets-Montreuil on line 9, Chambre des Députés on line 12.
+- **Changing trains.** Corridors lead from line 9 to line 6 at the Nation and the Trocadéro, to line 5 at Oberkampf and République, and to line 3 at Havre-Caumartin. From line 12 they lead to line 6 at Pasteur and Montparnasse (the long one, 350 m), to line 2 at Pigalle, and to line 3 at Saint-Lazare.
+
+### Line 7bis of the métro
+
+The shortest but one (2026-12-31), and the only one so far that goes round: 4.3 km with 8 stations, from Louis Blanc by way of Jaurès and the Buttes-Chaumont to Botzaris, and from there around the hill in one direction only, by the Place des Fêtes, Pré-Saint-Gervais and Danube back to Botzaris. The trains are MF 67 of four cars.
+
+- **On the ring nobody turns round.** Whoever stays in the train at Pré-Saint-Gervais comes back to Louis Blanc in the same seat. The stations there have one platform with trains. The other one lies in the dark, without lamps or signs.
+- **Deep in the hill.** The old quarries of the Buttes-Chaumont are soft ground. So at Buttes-Chaumont, Botzaris and Danube a wall with twelve arches stands between the two tracks and carries the vault, and one sees the other platform through the arches.
+- **Buttes-Chaumont** has the lifts of its small house shut, as on line 3bis: one goes down the stairs beside it.
+- **Changing trains.** Jaurès and Louis Blanc have no corridors to other lines yet: one goes up to the street.
 
 ### The invented city
 
@@ -649,7 +715,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by), stations.gd and ride.gd (pictures of the stations of line 6 and of a ride),
+                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` and so on for another line),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -721,7 +787,7 @@ Sources and authors: [docs/CREDITS.md](docs/CREDITS.md).
   to you someone says a sentence in French. Blackbirds sing at dawn and at dusk, sparrows chirp by day, swifts race over the
   roofs in the evening, and at night all of them are silent. Leaves rustle in the wind, the river laps at the quays, fountains
   splash. Traffic too far away to be heard car by car is a rumble from where most of it drives.
-- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. The whine of its gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
+- **The métro** is made from CC0 recordings too (`metro.py`): a train of Santiago's metro, which was built after those of Paris, and the buzzer and the doors of Paris. Line 2 has the sound of two trains on steel wheels at Jussieu. The whine of the gears follows the speed of the train. The three nearest trains are heard, up to 260 m away.
 - **Bells ring in fourteen real towers**, from Notre-Dame to Sacré-Cœur, and the sound takes its time to reach you. An hour lasts
   a minute here, so they strike only at 9:00, 15:00, 18:00, 21:00 and midnight, and ring out at noon and at 19:00.
 - **Steps** sound different on stone, on the gravel of the parks and on grass. People cry out when a car comes at them, and
@@ -1560,6 +1626,12 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Renault 20 TS and Renault 30 TX.** One body, two faces ([picture](docs/screenshots/102-renault-20-30.jpg)): the 20 of 1981 has square lamps and overriders, the 30 of 1983 four round lamps, bright window frames, ribbed bumpers, alloy wheels, a black lip on its hatch, and the V6.
   The body was measured in eight photos whose cameras were solved together. Seven of them were taken with a telephone from close by, and left the length of nose and tail open by some centimetres. An old press picture, taken from far away with a long lens, settled both ends.
   `renault30.py` takes the body from `renault20.py` and only has what is different.
+- **Renault 25 V6 Injection.** The big hatchback of 1984, at the dealers since that spring and still rare ([picture](docs/screenshots/119-renault-25-v6.jpg)). It is measured in photos of three cars at once.
+  - Its rear window is bent around both corners. It is one surface worked out from level curves (`Bubble` in `renault25.py`), and the roof, the pillars and the lid are cut from the same one.
+  - Lamps, painted slats and grille lie in a single opening below the lip of the bonnet. The black band runs around the whole car and turns into both bumpers.
+- **Renault Espace 2000 TSE.** The first people carrier of 1984, on sale since that summer: hardly anybody had one yet ([picture](docs/screenshots/120-renault-espace.jpg)). It is measured in photos of one car from all four corners.
+  - Bonnet and windscreen fall in almost one line, so the cabin reaches over the front wheels. `Cabin` in `espace.py` leaves their wells standing, as `Family` does with those behind.
+  - It has two paints. Roof, pillars, sills and bumpers wear the second one (`SECOND` in `carkit.py`): the shader makes it brown on a warm colour and grey on a cool one, as Renault paired them.
 - **Talbot-Matra Rancho.** Its front half is a Simca 1100 that stands 4.5 cm higher ([picture](docs/screenshots/103-rancho.jpg)), so `rancho.py` takes nose, lamps and front doors from `simca1100.py`. Behind the doors begins a taller body of plastic, with a step in the roof.
   Its front bumper was first drawn 5 cm too far ahead and too deep. A number plate gives a photo its scale only if one knows the country: a Swiss front plate is 300 × 80 mm. The bumper's face also leans back by 7 cm, which from straight ahead looks like height.
   Two lamps light its number plate from both sides. They shine sideways, and are black from behind.
@@ -1606,6 +1678,36 @@ Each is one skin through the lines of the real car, measured in photos solved to
 - **Citroën Visa Club.** The car of 1983 with the second face, which it had since March 1981 ([picture](docs/screenshots/112-citroen-visa.jpg)): lamps, indicators and grille in one band of grey plastic. Two cylinders and 652 cc from the family of the 2CV, whose sounds it borrows: 11 s to 100 km/h in the game, 26 in life.
   Measured in nine photos whose cameras were solved together; wheelbase, tracks and widths come from the papers that Citroën handed in for motor sport. There is one mirror, on the driver's side, as the Club had it.
   - A ledge 8 mm deep runs along the flank from the nose to the tail. Shaded together with the broad panels above and below it, it could not be seen at all. Each of its three faces has the light of its own triangles only (`crisp` in `visa.py`).
+- **Citroën Ami 8.** The saloon as built around 1977 ([picture](docs/screenshots/115-citroen-ami-8.jpg)), out of production since the summer of 1978 and still a common sight in 1984. Engine, sounds and long soft springs are those of the 2CV, under a larger body. Measured in nine photos whose cameras were solved together.
+  - The bonnet dips between the lamps and its front edge runs across the face as a wave, while the wings stay high. An end panel whose points lie along that edge has no folds (`drape` in `coachwork.py`); the usual one had a crease beside each lamp.
+  - The boot lid lies 3 cm deeper than the wings beside it, and the rear window stands above it as a pane of its own that does not open.
+  - The filler cap is on the right behind the rear door, and there is one mirror, on the driver's side.
+- **Peugeot 104 ZS.** The short coupé as delivered in Paris in 1978 ([picture](docs/screenshots/116-peugeot-104-zs.jpg)), measured in six photos of the same car and of its sisters. The Talbot Samba stands on the same floor and has the same family of engines, so it borrows its sounds, but not one of its panels.
+  - Between two creases along the flank lies a shallow hollow, which runs out over both wheel arches. It only shows in the light, because each of its walls has normals of its own.
+  - The black panel behind the side window is painted on the pressing itself, and the bright drip rail runs past it and ends in the air.
+  - One mirror, on the driver's side; the wiper of the hatch rests to the right.
+- **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in seven photos of four cars at once.
+  - Its rear corners are cut off at 45°, and the lamps lie on that bevel. They are a surface of their own between four measured points (`on_lamp` in `supercinq.py`): laid on the skin, their edges followed its rows.
+  - The edges of the dark panels are painted on the pressing itself. The lip of an arch that is half painted and half dark is one piece with the border as a row of its own: two pieces that meet there stood up in a spike.
+- **Mini 1000.** The Mark IV as France bought it at the end of the 1970s ([picture](docs/screenshots/122-mini-1000.jpg)). It is measured in photos of three cars.
+  - The wings come forward to meet the rings of the lamps. The skin of the body has no room for that: a painted collar (`collar` in `mini.py`) leaves it evenly all around and ends under the ring.
+  - The seams of its body stand outside, as flanges of two sheets of metal (`fin`), and the bright strip along the arches and the sill is one piece from front to rear (`edging`).
+- **Ford Escort 1.3 GL.** The five-door of the brochure of March 1982 ([picture](docs/screenshots/123-ford-escort.jpg)), measured in twelve photos of nine cars.
+  - The step behind the tailgate's window is a line of its own (`STEP` in `escort.py`), as is the edge of the wing beside the bonnet: left to the smooth skin, both had run out into a round hump.
+  - Its tail lamps are three tiers with fields that run through all of them. The white field lights up with nothing: there is a plain reflector behind it.
+- **Ford Taunus 1.6 GL.** The saloon of 1976 with four doors ([picture](docs/screenshots/124-ford-taunus.jpg)), measured in nine photos of six cars. The Cortina Mk IV has the same body and lent three of them.
+  - Its lamps and its grille lie on an even plane of their own (`panel` in `taunus.py`): the lip of the bonnet stands 1 cm over them, and laid on the skin the upper half of the orange lamps sank behind their black seal.
+  - The slots in the rear pillars are the rear faces of three ribs, so they are dark from behind and hardly to be seen from the side. In the version for the far distance they are left out: as a dark field they made another car of it.
+- **Opel Manta B Berlinetta.** The 1.9 S coupé of 1978 with its black vinyl roof ([picture](docs/screenshots/125-opel-manta-b.jpg)), measured in ten photos.
+  - Bonnet and boot lid lie on a nose and a tail that lean, so their heights are given where they really are, and `solved` looks for the place on the skin that ends up there.
+  - The vinyl stops in the middle of the pressing. `edged` in `mantab.py` splits it along the foot of the rear window and of its pillars: chosen face by face, the edge had teeth.
+  - The model name on the boot is a stencil of thirteen pieces, traced in a photo of it.
+- **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
+  - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
+  - The real car is 7 cm longer between its wheels on the left than on the right, because the bars of the rear springs lie one behind the other. The model has the left side's 2.72 m on both.
+- **Simca 1301 GL.** The plain family saloon of 1969, with its long boot and ten bright bars between two round lamps ([picture](docs/screenshots/118-simca-1301-gl.jpg)). It is measured in photos of four cars at once.
+  - The lip of the bonnet hangs level over the grille and bends back on both sides towards the lamps. Each bar follows it, so none of them is a straight line from lamp to lamp.
+  - The bright line along the flank is one height from the front wing to the tail, and turns around the corner into the edge of the boot lid.
 - **Talbot Horizon GL.** The five-door hatchback of 1982 with the engine of 1,442 cc, measured in fourteen photos whose cameras were solved together, and laid back over eight of them: windows, joints, lamps and bumpers lie within one or two pixels. The sides twist inwards towards the tailgate and meet it in a sharp facet, which was traced along its joint in four photos. The tailgate is flat from roof to lip, and its window lies 1.5 to 4 cm deep in a hollow with a painted rim. The wheel wells are closed towards the cabin. From 16 m on the lamps, the handles and the mirror keep their shape, because loose small parts are tied to larger ones or carry marks for the simplifier. It shares the sound of its engine with the Solara, has four gears and a softer ride, and takes its place on the street from the other hatchbacks and small saloons, not from the whole traffic.
 
 | | Near, with its wheels | From 16 m on | `far` | `tiny` | 0 to 100 km/h | Top speed |
@@ -1634,11 +1736,22 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Talbot Horizon GL | 66,050 | 19,955 | 2,931 | 1,765 | 7.9 s | 151 km/h |
 | Talbot Samba GLS | 56,364 | 18,978 | 2,770 | 1,487 | 7.3 s | 156 km/h |
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
+| Citroën Ami 8 | 59,864 | 18,358 | 2,588 | 1,480 | 12.1 s | 121 km/h |
+| Peugeot 104 ZS | 48,102 | 15,418 | 2,573 | 1,391 | 7.4 s | 155 km/h |
+| Renault Supercinq GTL | 54,091 | 16,518 | 2,902 | 1,695 | 7.7 s | 154 km/h |
+| Mini 1000 | 56,285 | 17,702 | 2,988 | 1,738 | 9.8 s | 131 km/h |
+| Ford Escort 1.3 GL | 61,165 | 21,034 | 2,804 | 1,456 | 7.3 s | 156 km/h |
+| Ford Taunus 1.6 GL | 64,387 | 22,268 | 2,942 | 1,690 | 8.0 s | 151 km/h |
+| Opel Manta B Berlinetta | 62,635 | 18,863 | 2,969 | 1,689 | 7.5 s | 168 km/h |
+| Renault 16 TL | 57,400 | 18,971 | 2,960 | 1,554 | 8.4 s | 149 km/h |
+| Simca 1301 GL | 61,745 | 19,031 | 2,946 | 1,653 | 9.9 s | 139 km/h |
 | Renault JN 90 FPTL | 55,757 | 24,929 | 2,396 | 1,284 | never (80 km/h: 7.9 s) | 96 km/h |
 | Berliet 770 KB EPA | 46,381 | 23,528 | 2,813 | 1,796 | never (80 km/h: 12.1 s) | 87 km/h |
 | Lamborghini Countach 5000 S | 65,046 | 19,807 | 2,995 | 1,800 | 4.8 s | 274 km/h |
 | Renault 20 TS | 65,503 | 20,318 | 2,976 | 1,631 | 7.6 s | 164 km/h |
 | Renault 30 TX | 70,445 | 20,592 | 2,992 | 1,650 | 6.5 s | 179 km/h |
+| Renault 25 V6 Injection | 74,153 | 22,678 | 2,915 | 1,690 | 6.3 s | 192 km/h |
+| Renault Espace 2000 TSE | 57,612 | 16,916 | 2,550 | 1,372 | 7.2 s | 171 km/h |
 | Talbot-Matra Rancho | 59,921 | 17,757 | 2,982 | 1,631 | 8.7 s | 142 km/h |
 | Mercedes-Benz 450 SEL 6.9 | 75,287 | 24,938 | 2,996 | 1,732 | 5.9 s | 218 km/h |
 | Ferrari Testarossa | 72,009 | 23,397 | 2,586 | 1,401 | 4.9 s | 271 km/h |
@@ -2642,7 +2755,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other seven lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

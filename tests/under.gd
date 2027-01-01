@@ -1,7 +1,7 @@
 extends SceneTree
 ## Walks from the street down into a station below the ground, by itself, and takes pictures on the way: in the street, on the stairs, before the gates, on the platform. The console says what the game thinks of each place.
 ##   tools\godot\Godot_v4.8-stable_win64_console.exe --path . --audio-driver Dummy --screen 0 --resolution 160x90 -s res://tests/under.gd -- --station="Edgar Quinet" --out=C:/some/folder --hour=15
-## The game draws into a picture of its own (`--size=1600x900`), so that the window can be tiny. `--stairs=1` takes the second stairs in the street, `--side=-1` the other platform.
+## The game draws into a picture of its own (`--size=1600x900`), so that the window can be tiny. `--stairs=1` takes the second stairs in the street, `--line=2` another line, `--side=-1` the other platform.
 ## Views of one's own: `--own=name:x,y,z>x,y,z;...`, from where and towards what, in the axes of UnderStation.pen (metres from the middle of the station towards its hall, up from the rails, to the left).
 ## `--train` brings a train to the platform for them, of `--direction=1` and `--before=8` seconds before it arrives. `--film=10` takes so many pictures of the first view, `--every=4` seconds apart. `--every=3` takes a picture each so many seconds of the walk.
 
@@ -23,8 +23,9 @@ func _run() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	DirAccess.make_dir_recursive_absolute(args["out"])
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
-	line = RailLine.read_all()[0]
-	UnderStation.open(line)
+	var lines := RailLine.read_all()
+	UnderStation.open_all(lines)
+	line = RailLine.named(lines, args.get("line", "6"))
 	var station := line.stations.find(args["station"])
 	var way := UnderStation.way_up(line, station, float(args["side"]), int(args["stairs"]))
 	vp = SubViewport.new()
@@ -40,7 +41,7 @@ func _run() -> void:
 	while game.chunks.is_coming_at(before) or game.ticket.shown:
 		await process_frame
 	game.hud.toggle_help()
-	line = game.trains.lines[0]
+	line = RailLine.named(game.trains.lines, line.name)
 	var player: Player = game.player
 	before.y = City.ground_height(before.x, before.z)
 	player.teleport(before)
@@ -92,7 +93,7 @@ func _own(station: int) -> void:
 	game.trains.tunnel.build_now(line, line.station_at[station])
 	if args.has("train"):
 		var direction := int(args.get("direction", "0"))
-		game.trains.skip(line.stop(direction, station).x + direction * (line.ride + line.turn) - float(args.get("before", "1")) - game.trains.clock)
+		game.trains.skip(line.stop(direction, station).x + line.begin(direction) - float(args.get("before", "1")) - game.trains.clock)
 		game.passengers.skipped()
 	await create_timer(float(args.get("wait", "3"))).timeout
 	for one in String(args["own"]).split(";"):

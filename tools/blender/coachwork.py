@@ -168,7 +168,8 @@ class Coach:
         # "flat" where it is almost level there: rows of the end panel through its columns would be slivers that glitter.
         # "level" is both of the last two: for a long flat edge that hardly dips at all.
         self.valley = False
-        self.hollow = False   # True where the top sinks between its edges, as a rear window that curves inwards does: the room then stays below it
+        self.drape = 0        # With a `valley`: so many rows of the end panel run along the edge of the top, instead of one row of long triangles up to it. For a nose that dips far between its lamps (the Ami 8)
+        self.hollow = False   # True where the top sinks between its edges, as a rear window that curves inwards does: the room then stays below it. "ribs": its edges stand up like rails (Renault 16)
 
     def flank(self, y):
         """Half width of the body over the height, at y."""
@@ -333,7 +334,18 @@ class Coach:
                     if len(q) > 2:
                         faces.append(q)
             if low < m - 1:
-                faces += between(verts, grid[-1], rim)
+                last = grid[-1]
+                for k in range(1, self.drape + 1 if not level else 1):
+                    row, t = [rim[0]], k / (self.drape + 1)
+                    for i in rim[1:-1]:
+                        i -= j * n
+                        p = Vector((half[i].x, half[i].y)) if i < m else Vector((-half[n - i].x, half[n - i].y))
+                        row.append(len(verts))
+                        verts.append(self.warp(p.x * (t + (1 - t) * min(1, half[low].x / half[low + 1].x)), y, half[low].y + (p.y - half[low].y) * t))
+                    row.append(rim[-1])
+                    faces += between(verts, last, row) if k == 1 else [f for a, b, c, d in zip(last, last[1:], row[1:], row) if len(f := list(dict.fromkeys([a, b, c, d]))) > 2]
+                    last = row
+                faces += between(verts, last, rim) if last is grid[-1] else [f for a, b, c, d in zip(last, last[1:], rim[1:], rim) if len(f := list(dict.fromkeys([a, b, c, d]))) > 2]
             base = [grid[0][c] for c in range(2 * cols + 1)]
             faces += [[j * n, base[c], base[c + 1]] for c in range(2 * cols)]
         o = make("shell", verts, faces, PAINT)
@@ -361,6 +373,8 @@ class Coach:
             floor = shelf[1] if shelf and y < shelf[0] else base
             x = self.flank(y)
             top = self.edge(y, x) - lid
+            if self.hollow == "ribs":
+                top = min(top, *(self.top(x(top) - wall - d, y) - lid for d in (.03, .05, .08, .12, .20)))
             zs = [floor + (top - floor) * t for t in ((0, .2, .4, .55, .7, .82, .92, 1) if not close else (0, .2, .35, .45, .50, .54, .58, .62, .66, .7, .82, .92, 1))]
             width = (lambda z: min(x(z + d) for d in (-.025, 0, .025))) if close else x
             half = [(width(max(z, floor + .1)) - wall - (.03 if i == len(zs) - 1 else 0), z) for i, z in enumerate(zs)]

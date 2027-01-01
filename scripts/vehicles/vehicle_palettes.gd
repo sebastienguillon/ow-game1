@@ -39,6 +39,10 @@ const PALETTES := {
 		Color("377749"), Color("3b6499"), Color("87b1c9"), Color("269ca9"), Color("7ca2bf"),
 		Color("397182"), Color("92b7c3"),
 	],
+	"ami8": [
+		Color("e9e6d9"), Color("c3b190"), Color("e6daba"), Color("b5a489"), Color("b92d29"),
+		Color("90bca8"), Color("269ca9"), Color("799bac"), Color("d77124"), Color("e5db3a"),
+	],
 	"bx": [
 		Color("e5db3a"), Color("e9e6d9"), Color("c6b38c"), Color("269ca9"), Color("bd2928"),
 		Color("377749"), Color("242527"), Color("b5a28a"), Color("9baeb9"), Color("b9bdc0"),
@@ -67,6 +71,11 @@ const PALETTES := {
 		Color("a66644"), Color("ab633f"), Color("b9bdc0"), Color("e5db3a"), Color("822833"),
 		Color("bd3b30"), Color("bd2928"), Color("57745e"), Color("8f996a"), Color("4a7864"),
 		Color("5a8370"),
+	],
+	"mini": [
+		Color("325684"), Color("e9e5d7"), Color("91ae46"), Color("254838"), Color("417572"),
+		Color("c63928"), Color("ebb22d"), Color("754735"), Color("c6a05e"), Color("cfbd9e"),
+		Color("627f95"), Color("5a8869"),
 	],
 	"f275": [
 		Color("b2b7bb"), Color("ba2826"), Color("255547"), Color("7192a9"), Color("99afbf"),
@@ -99,6 +108,11 @@ const PALETTES := {
 		Color("c82b26"), Color("e9e5da"), Color("202124"), Color("2c3f59"), Color("b4b9bd"),
 		Color("78716c"),
 	],
+	"escort": [
+		Color("eeebe1"), Color("d94030"), Color("232426"), Color("b7bbbd"), Color("a7aaab"),
+		Color("977054"), Color("4187a8"), Color("ecc345"), Color("23536a"), Color("499a83"),
+		Color("c7af84"), Color("b3a07b"), Color("a35f36"),
+	],
 	"fiesta": [
 		Color("b63229"), Color("eeebe1"), Color("b7bbbd"), Color("d5c6a5"), Color("455978"),
 		Color("e0cfad"), Color("4889a7"), Color("8fa6bc"), Color("a93e3e"), Color("e99d31"),
@@ -106,6 +120,11 @@ const PALETTES := {
 		Color("779e57"), Color("d84027"), Color("78a687"), Color("ad6043"), Color("355a78"),
 		Color("233a51"), Color("bc9853"), Color("a7aaab"), Color("e6ca70"), Color("93b0c1"),
 		Color("986843"), Color("326758"), Color("d94030"), Color("499a83"), Color("598779"),
+	],
+	"taunus": [
+		Color("eeebe1"), Color("b7bbbd"), Color("c2ab82"), Color("bf9654"), Color("b63229"),
+		Color("a93e3e"), Color("2f9468"), Color("638447"), Color("e99d31"), Color("e36c2c"),
+		Color("0c6ca4"), Color("e0cfad"), Color("d5c6a5"), Color("ad6043"),
 	],
 	"countach": [
 		Color("bb2726"), Color("e7e5dc"), Color("222124"), Color("202a44"), Color("244980"),
@@ -155,6 +174,16 @@ const PALETTES := {
 		Color("c73728"), Color("ecca31"), Color("ebe9de"), Color("5aaa43"), Color("a0221f"),
 		Color("a1622f"), Color("a5a8a8"), Color("814c25"), Color("806a37"), Color("325783"),
 		Color("647a46"),
+	],
+	"mantab": [
+		Color("d49d61"), Color("ebe9de"), Color("d8c6a4"), Color("94b4cb"), Color("972f34"),
+		Color("a2b677"), Color("e7b444"), Color("c5362f"), Color("ecca31"), Color("e37430"),
+		Color("3177a4"), Color("5aaa43"), Color("c28936"), Color("98744f"), Color("3c617e"),
+		Color("b68a4f"), Color("598276"), Color("385573"),
+	],
+	"peugeot104": [
+		Color("c3ae8f"), Color("718362"), Color("503838"), Color("b9c2c8"), Color("9b302f"),
+		Color("e77130"),
 	],
 	"hatch205": [
 		Color("e9e6d9"), Color("c6b698"), Color("82313b"), Color("7796ae"), Color("50565a"),
@@ -248,6 +277,19 @@ const PALETTES := {
 		Color("30568b"), Color("334f6b"), Color("61a349"), Color("76a2ba"), Color("b2b5b3"),
 		Color("b46a45"), Color("488865"), Color("e5b94b"),
 	],
+	"renault16": [
+		Color("e2cd45"), Color("8bb6ca"), Color("996f54"), Color("73444f"), Color("4c775b"),
+		Color("eae9df"), Color("849eb4"), Color("b2b5b3"), Color("5d9e79"), Color("eee9dc"),
+		Color("b49b78"), Color("e5b94b"), Color("c63b2e"), Color("a37d63"), Color("76a2ba"),
+		Color("488865"), Color("d65c27"), Color("30568b"), Color("334f6b"), Color("dfbc36"),
+		Color("31577c"), Color("b5a284"), Color("886655"), Color("696f74"), Color("529459"),
+		Color("cec0a5"), Color("397897"), Color("242528"), Color("515b68"), Color("b3b8bd"),
+		Color("638765"),
+	],
+	"renault25": [
+		Color("eae9df"), Color("a7a9a8"), Color("a69a9d"), Color("bba88c"), Color("596f84"),
+		Color("b3b8bd"), Color("242528"), Color("49776e"), Color("792b35"),
+	],
 	"renault4": [
 		Color("cec0a5"), Color("eae9df"), Color("727fa7"), Color("c63b2e"), Color("7e9eaf"),
 		Color("375373"), Color("819476"), Color("eee9dc"), Color("c8a96b"), Color("a4b89c"),
@@ -277,6 +319,10 @@ const PALETTES := {
 		Color("354e7c"), Color("767f87"), Color("b3b8bd"), Color("819476"), Color("c8a96b"),
 		Color("eee9dc"), Color("242528"), Color("c3c3bb"), Color("354966"),
 	],
+	"espace": [
+		Color("e2c98c"), Color("4e7351"), Color("a3825e"), Color("b93b2f"), Color("7590b2"),
+		Color("a4aaad"),
+	],
 	"estafette": [
 		Color("eee9dc"), Color("5598b5"), Color("c63b2e"), Color("b0c9cf"), Color("eae9df"),
 		Color("e6d6af"), Color("8bb6ca"), Color("dfbc36"), Color("cec0a5"), Color("31577c"),
@@ -287,6 +333,11 @@ const PALETTES := {
 	],
 	"pr180": [
 		Color("e8e7df"),
+	],
+	"supercinq": [
+		Color("c63b2e"), Color("63b5bc"), Color("c9c1af"), Color("eae9df"), Color("242528"),
+		Color("792b35"), Color("bba88c"), Color("596f84"), Color("b3b8bd"), Color("a7a9a8"),
+		Color("913642"),
 	],
 	"trafic_sos": [
 		Color("e8eae4"),
@@ -317,6 +368,9 @@ const PALETTES := {
 	"simca1100": [
 		Color("e7e4d8"), Color("c9b48d"), Color("518cb4"), Color("634335"), Color("55585d"),
 		Color("b2b6b7"), Color("242527"), Color("943c34"), Color("b43132"), Color("446641"),
+	],
+	"simca1301": [
+		Color("e7e4d8"), Color("518cb4"), Color("634335"), Color("b2b6b7"), Color("446641"),
 	],
 	"talbot1308": [
 		Color("8b5340"), Color("eae6d8"), Color("729e91"), Color("81904c"), Color("bd2928"),
@@ -414,6 +468,10 @@ const PAINT_NAMES := {
 		"Vert Tuileries", "Bleu Azurite", "Bleu Camargue", "Bleu Lagune", "Bleu Myosotis",
 		"Bleu Pétrel", "Bleu Thasos",
 	],
+	"ami8": [
+		"Blanc Meije", "Beige Vanneau", "Ivoire Borély", "Beige Tholonet", "Rouge de Rio",
+		"Vert Argenté", "Bleu Lagune", "Bleu Delta", "Orange Ténéré", "Jaune Cédrat",
+	],
 	"bx": [
 		"Jaune Cédrat", "Blanc Meije", "Beige Colorado", "Bleu Lagune", "Rouge Vallelunga",
 		"Vert Tuileries", "Noir verni", "Beige Sloughi", "Bleu Argenté", "Gris Perlé",
@@ -442,6 +500,11 @@ const PAINT_NAMES := {
 		"Cuivre Pargas", "Cuivre Tammela", "Gris Perlé", "Jaune Cédrat", "Rouge Delage",
 		"Rouge Géranium", "Rouge Vallelunga", "Vert Cali", "Vert Chartreuse", "Vert Iroise",
 		"Vert Tamaris",
+	],
+	"mini": [
+		"Pageant Blue", "Ermine White", "Applejack", "Brooklands Green", "Java",
+		"Vermilion", "Snapdragon", "Russett Brown", "Sand Glow", "Champagne Beige",
+		"Denim Blue", "Tara Green",
 	],
 	"f275": [
 		"Grigio Argento", "Rosso Cina", "Verde Pino", "Azzurro", "Celeste",
@@ -474,6 +537,11 @@ const PAINT_NAMES := {
 		"Rouge Racing", "Blanc Corfou", "Noir", "Bleu métallisé", "Gris métallisé",
 		"Gris quartz métallisé",
 	],
+	"escort": [
+		"Diamant-Weiß", "Sonnen-Rot", "Schwarz", "Strato-Silber", "Tauben-Grau",
+		"Sienna-Braun", "Karibik-Blau", "Jasmin-Gelb", "Titan-Blau", "Kristall-Grün",
+		"Champagner-Gold", "Venus-Gold", "Keltisch-Bronze",
+	],
 	"fiesta": [
 		"Venetian Red", "Diamond White", "Strato Silver", "Cordoba Beige", "Cosmic Blue",
 		"Nevada Beige", "Bermuda Blue", "Saturn Blue", "Jupiter Red", "Signal Yellow",
@@ -481,6 +549,11 @@ const PAINT_NAMES := {
 		"Java Green", "Signal Red", "Nova Green", "Terracotta Brown", "Nordic Blue",
 		"Midnight Blue", "Solar Gold", "Pigeon Grey", "Prairie Yellow", "Arctic Blue",
 		"Aztec Bronze", "Fir Green", "Sun Red", "Crystal Green", "Jade Green",
+	],
+	"taunus": [
+		"Diamantweiß", "Stratosilber", "Inkagold", "Heliosgold", "Venezianischrot",
+		"Jupiterrot", "Signalgrün", "Marsgrün", "Signalgelb", "Signalorange",
+		"Olympicblau", "Nevadabeige", "Cordobabeige", "Terrakotta",
 	],
 	"countach": [
 		"Rosso", "Bianco", "Nero", "Blu Acapulco", "Blu Tahiti",
@@ -530,6 +603,16 @@ const PAINT_NAMES := {
 		"Signalrot", "Signalgelb", "Polarweiß", "Signalgrün", "Kardinalrot",
 		"Ocker", "Silber", "Bronze", "Saharagold", "Monzablau",
 		"Limonengrün",
+	],
+	"mantab": [
+		"Coloradobeige", "Polarweiß", "Pastellbeige", "Pastellblau", "Kardinalrot",
+		"Lindgrün", "Jamaikagelb", "Flamencorot", "Signalgelb", "Signalorange",
+		"Signalblau", "Signalgrün", "Signalocker", "Bronze", "Monzablau",
+		"Bernsteingold", "Jadegrün", "Saphirblau",
+	],
+	"peugeot104": [
+		"Beige Opal", "Vert Mousse", "Brun Onyx", "Gris Clair", "Rouge Persan",
+		"Mandarine",
 	],
 	"hatch205": [
 		"Blanc Meije", "Beige Antilope", "Bordeaux", "Bleu Ming", "Gris Graphite",
@@ -623,6 +706,19 @@ const PAINT_NAMES := {
 		"Bleu Royal", "Bleu foncé", "Vert Jardin", "Bleu métallisé", "Gris métallisé",
 		"Cuivre", "Vert métallisé", "Jaune Pamplemousse",
 	],
+	"renault16": [
+		"Jaune Citron", "Bleu clair", "Beige métallisé", "Prune", "Vert Bornéo",
+		"Blanc", "Bleu métallisé", "Gris métallisé", "Vert métallisé", "Blanc",
+		"Daim", "Jaune Pamplemousse", "Rouge", "Beige métallisé", "Bleu métallisé",
+		"Vert métallisé", "Orange Andalou", "Bleu Royal", "Bleu foncé", "Jaune Tournesol",
+		"Bleu Touareg", "Saintonge", "Marron glacé", "Gris Élysée", "Vert",
+		"Beige", "Bleu Océan", "Noir", "Ardoise", "Gris Argent",
+		"Vert Algue",
+	],
+	"renault25": [
+		"Blanc", "Gris Nuage", "Sépia", "Beige Aurore", "Schiste",
+		"Gris Argent", "Noir", "Vert Lagon", "Bordeaux",
+	],
 	"renault4": [
 		"Beige", "Blanc", "Bleu Versailles", "Rouge", "Bleu Baltique",
 		"Bleu Angers", "Vert Mousse", "Blanc", "Curry", "Céladon",
@@ -652,6 +748,10 @@ const PAINT_NAMES := {
 		"Cobalt", "Gris Acier", "Gris Argent", "Vert Mousse", "Curry",
 		"Blanc", "Noir", "Perle", "Bleu Abysse",
 	],
+	"espace": [
+		"Beige Atlas", "Vert Yucca", "Brun Cannelle", "Rouge Cornaline", "Bleu Islande",
+		"Gris Titane",
+	],
 	"estafette": [
 		"Blanc", "Bleu", "Rouge", "Brume", "Blanc",
 		"Crème", "Bleu clair", "Jaune Tournesol", "Beige", "Bleu Touareg",
@@ -662,6 +762,11 @@ const PAINT_NAMES := {
 	],
 	"pr180": [
 		"RATP · blanc et vert",
+	],
+	"supercinq": [
+		"Rouge", "Turquoise", "Grège", "Blanc", "Noir",
+		"Bordeaux", "Beige Aurore", "Schiste", "Gris Argent", "Gris Nuage",
+		"Grenade",
 	],
 	"trafic_sos": [
 		"SOS Dépannage",
@@ -692,6 +797,9 @@ const PAINT_NAMES := {
 	"simca1100": [
 		"Blanc Fontenoy", "Beige Anthéor", "Bleu Estoril", "Brun Victoria", "Gris Mayfair",
 		"Gris Murphy", "Noir Onyx", "Rouge Borromées", "Rouge Turner", "Vert Velasquez",
+	],
+	"simca1301": [
+		"Blanc Fontenoy", "Bleu Estoril", "Brun Victoria", "Gris Murphy", "Vert Velasquez",
 	],
 	"talbot1308": [
 		"Brun Maracas", "Blanc Ibiza", "Vert Aquatique", "Vert Prairial", "Rouge Vallelunga",
@@ -759,18 +867,22 @@ const PAINT_SHARES := {
 	"mulsanne": [3.612, 4.692, 7.189, 6.636, 1.955, 8.211, 2.258, 8.211, 7.189, 3.612, 6.636, 1.955, 2.258, 9.384, 2.258, 1.955, 1.955, 3.612, 8.211, 8.211],
 	"e21": [3.335, 10.84, 5.777, 2.407, 12.382, 5.003, 2.407, 3.335, 3.335, 2.407, 5.777, 5.777, 5.777, 5.777, 4.169, 12.382, 5.777, 3.335],
 	"rolltop": [6.284, 1.395, 1.395, 1.395, 1.395, 1.395, 6.284, 1.395, 3.947, 3.947, 3.947, 4.351, 4.351, 7.178, 7.178, 7.178, 7.178, 4.102, 4.102, 4.102, 4.102, 2.233, 2.233, 2.233, 2.233, 2.233, 2.233],
+	"ami8": [15.299, 3.397, 3.397, 3.397, 24.713, 14.122, 6.657, 6.657, 10.591, 11.768],
 	"bx": [8.896, 11.565, 3.145, 4.109, 13.21, 10.675, 5.338, 3.145, 6.163, 6.163, 6.163, 4.109, 13.21, 4.109],
 	"cx": [9.756, 1.876, 1.876, 1.876, 1.876, 2.685, 2.685, 2.685, 2.685, 2.685, 2.166, 2.166, 2.166, 4.503, 4.503, 4.503, 4.503, 4.503, 11.144, 11.144, 4.503, 4.503, 4.503, 4.503],
 	"gs": [18.056, 3.472, 3.472, 3.472, 3.472, 29.167, 16.667, 5.556, 5.556, 5.556, 5.556],
 	"typeh": [8.863, 8.863, 11.76, 12.793, 8.863, 26.865, 10.234, 11.76],
 	"visa": [6.332, 1.54, 1.54, 1.54, 1.54, 1.54, 6.332, 5.845, 2.25, 2.25, 2.25, 2.25, 2.25, 2.25, 1.989, 1.989, 1.989, 5.845, 6.889, 8.352, 8.352, 8.352, 4.133, 4.133, 4.133, 4.133],
+	"mini": [6.19, 14.226, 6.566, 6.566, 6.566, 22.98, 10.943, 5.471, 3.869, 3.869, 6.19, 6.566],
 	"f275": [6.0, 85.0, 1.0, 2.0, 1.0, 3.0, 2.0],
 	"targa": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"targa_open": [85.0, 4.0, 0.25, 0.25, 3.0, 4.0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1.0],
 	"testarossa": [85.0, 2.0, 2.0, 4.0, 3.0, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333, 0.333],
 	"cinquecento": [6.581, 12.099, 11.284, 4.299, 3.291, 3.291, 11.284, 6.581, 5.584, 11.284, 4.299, 4.654, 4.299, 11.169],
 	"ritmo": [32.322, 20.009, 9.235, 12.313, 13.06, 13.06],
+	"escort": [12.449, 20.11, 5.746, 8.126, 8.126, 3.386, 5.417, 9.576, 5.417, 11.491, 3.386, 3.386, 3.386],
 	"fiesta": [6.194, 7.668, 5.005, 2.086, 1.927, 2.086, 1.927, 1.927, 6.194, 4.171, 2.675, 1.475, 2.675, 5.309, 3.539, 2.675, 6.194, 2.675, 1.475, 1.927, 1.927, 1.475, 5.005, 4.171, 1.927, 1.475, 2.675, 6.194, 2.675, 2.675],
+	"taunus": [11.364, 10.489, 2.523, 3.09, 12.98, 12.98, 7.417, 7.417, 8.741, 7.867, 6.993, 2.523, 2.523, 3.09],
 	"countach": [35.0, 25.0, 20.0, 5.0, 2.0, 2.6, 2.6, 2.6, 2.6, 2.6],
 	"rancho": [4.375, 18.375, 10.5, 4.375, 10.5, 4.375, 18.375, 9.9, 4.375, 14.849],
 	"w115": [2.641, 1.245, 1.245, 3.268, 3.268, 2.861, 1.867, 3.268, 1.245, 3.268, 2.861, 1.996, 0.984, 2.861, 1.996, 1.867, 1.245, 0.984, 3.268, 2.541, 3.268, 2.541, 1.996, 1.245, 1.1, 0.984, 3.268, 1.867, 1.996, 1.996, 1.1, 1.996, 1.245, 0.984, 2.861, 1.867, 1.245, 3.961, 1.1, 2.541, 0.984, 1.996, 1.867, 1.867, 1.1, 3.268, 1.867, 1.867, 1.245],
@@ -778,6 +890,8 @@ const PAINT_SHARES := {
 	"w123": [1.089, 3.202, 1.089, 1.089, 1.334, 5.012, 5.012, 3.202, 6.938, 3.202, 2.615, 1.51, 2.615, 1.51, 1.51, 1.51, 1.51, 3.202, 1.51, 1.334, 1.334, 1.334, 4.803, 5.012, 5.012, 5.012, 3.774, 1.089, 3.774, 1.089, 1.089, 3.202, 2.615, 2.615, 2.615, 2.615, 1.51, 1.51],
 	"w123_taxi": [1.089, 3.202, 1.089, 1.089, 1.334, 5.012, 5.012, 3.202, 6.938, 3.202, 2.615, 1.51, 2.615, 1.51, 1.51, 1.51, 1.51, 3.202, 1.51, 1.334, 1.334, 1.334, 4.803, 5.012, 5.012, 5.012, 3.774, 1.089, 3.774, 1.089, 1.089, 3.202, 2.615, 2.615, 2.615, 2.615, 1.51, 1.51],
 	"manta": [15.102, 10.17, 13.221, 8.629, 15.102, 2.936, 12.204, 2.936, 2.936, 8.136, 8.629],
+	"mantab": [4.833, 10.882, 4.185, 3.348, 12.43, 5.799, 4.833, 12.43, 4.833, 7.534, 3.348, 5.799, 2.416, 2.416, 3.348, 2.416, 5.799, 3.348],
+	"peugeot104": [7.812, 18.75, 7.812, 18.75, 32.812, 14.062],
 	"hatch205": [16.525, 6.356, 18.876, 10.169, 10.786, 7.627, 10.786, 18.876],
 	"peugeot305": [14.193, 3.86, 3.86, 5.043, 5.043, 5.043, 16.212, 5.459, 9.264, 9.264, 6.55, 16.212],
 	"peugeot504": [10.662, 17.223, 3.281, 3.281, 2.9, 2.9, 5.682, 2.9, 9.842, 4.921, 3.281, 5.682, 7.381, 8.202, 5.682, 3.281, 2.9],
@@ -793,17 +907,22 @@ const PAINT_SHARES := {
 	"renault30": [4.584, 2.701, 7.023, 7.023, 2.733, 2.733, 11.344, 11.344, 5.293, 2.701, 4.584, 2.701, 2.701, 2.733, 4.584, 2.733, 2.733, 4.584, 4.584, 5.293, 5.293],
 	"renault12": [12.548, 9.652, 8.687, 20.27, 8.19, 2.786, 2.786, 7.722, 2.786, 8.19, 8.19, 8.19],
 	"renault14": [5.124, 1.247, 3.218, 1.487, 8.278, 2.528, 2.731, 1.609, 2.731, 2.731, 2.731, 2.528, 5.124, 1.487, 8.278, 1.487, 1.487, 2.528, 1.247, 1.247, 1.487, 2.528, 3.218, 1.487, 2.528, 1.247, 1.609, 2.731, 1.247, 5.017, 1.487, 1.487, 2.528, 1.487, 2.731, 1.609, 2.528, 3.218],
+	"renault16": [3.402, 1.782, 1.701, 8.749, 3.162, 5.416, 1.782, 3.535, 3.162, 5.416, 1.701, 3.402, 8.749, 1.701, 1.782, 3.162, 5.303, 1.782, 1.782, 3.402, 1.782, 1.701, 1.701, 3.535, 3.162, 1.701, 1.782, 3.535, 3.535, 3.535, 3.162],
+	"renault25": [15.154, 8.076, 8.076, 5.829, 9.326, 8.076, 6.994, 13.989, 24.48],
 	"renault4": [2.361, 6.139, 2.181, 9.916, 2.181, 2.181, 4.007, 6.139, 2.361, 4.007, 6.01, 4.722, 9.916, 2.181, 4.007, 2.361, 4.722, 2.181, 4.627, 4.007, 4.627, 4.627, 2.181, 2.361],
 	"renault4_f4": [8.201, 2.23, 2.914, 18.734, 2.23, 2.914, 8.201, 2.914, 7.57, 2.23, 2.914, 2.23, 6.308, 2.914, 7.57, 10.705, 6.308, 2.914],
 	"renault5": [2.172, 6.916, 2.457, 11.173, 11.173, 2.172, 5.213, 2.457, 2.457, 2.457, 5.213, 2.172, 6.916, 2.457, 7.524, 2.457, 5.213, 5.213, 5.213, 5.213, 3.762],
 	"laureate": [23.226, 15.16, 8.933, 37.52, 15.16],
 	"renault9": [2.404, 7.654, 2.72, 12.365, 12.365, 2.404, 2.72, 2.72, 7.065, 2.72, 2.72, 5.769, 5.769, 7.065, 2.404, 7.654, 4.996, 5.769, 2.72],
+	"espace": [7.937, 19.048, 7.937, 33.333, 12.698, 19.048],
 	"estafette": [8.578, 3.733, 19.597, 11.198, 8.578, 2.694, 3.733, 6.599, 2.694, 3.733, 7.918, 2.694, 6.599, 3.733, 7.918],
+	"supercinq": [13.363, 6.235, 3.897, 14.328, 6.613, 13.363, 3.897, 6.235, 9.352, 9.352, 13.363],
 	"trafic": [16.504, 8.977, 37.703, 16.504, 10.156, 10.156],
 	"camargue": [10.227, 10.847, 10.227, 21.694, 9.039, 37.965],
 	"corniche": [9.87, 20.937, 36.64, 9.87, 22.682],
 	"saab99": [4.889, 3.259, 4.889, 8.555, 8.555, 2.037, 3.259, 8.555, 9.173, 4.889, 5.988, 2.495, 3.259, 6.351, 2.037, 5.988, 2.495, 7.056, 2.037, 4.234],
 	"simca1100": [13.589, 5.226, 8.362, 5.226, 8.869, 8.869, 6.272, 15.521, 15.521, 12.543],
+	"simca1301": [26.0, 16.0, 10.0, 24.0, 24.0],
 	"talbot1308": [2.371, 10.679, 6.971, 6.971, 17.251, 2.371, 7.393, 8.215, 4.647, 4.647, 2.371, 4.107, 5.691, 5.691, 5.691, 4.929],
 	"talbot1510": [10.253, 2.788, 2.788, 6.692, 11.711, 3.155, 4.732, 3.864, 3.864, 2.277, 2.277, 6.692, 2.277, 11.711, 3.155, 3.155, 3.155, 3.864, 3.864, 3.864, 3.864],
 	"talbot1510_taxi": [10.253, 2.788, 2.788, 6.692, 11.711, 3.155, 4.732, 3.864, 3.864, 2.277, 2.277, 6.692, 2.277, 11.711, 3.155, 3.155, 3.155, 3.864, 3.864, 3.864, 3.864],

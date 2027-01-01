@@ -13,6 +13,11 @@ const int ASPHALT = 6;
 const int STEP = 7;
 const int STONES = 8;
 const int STEEL = 9;
+const int SHEETS = 10;          // panels of sheet metal, of the 1960s. UV2.y: the colour of their bars
+const int NORD = 11;            // a vault of the Nord-Sud company: white tiles, and in COLOR.rgb the double line around the field over each bay. UV.y counts from the nearer wall
+const float BAY = 4.0;          // RailStation.BAY
+const vec3 WHITE = vec3(0.70, 0.695, 0.65);
+const vec3 BARS[4] = { vec3(0.150, 0.300, 0.225), vec3(0.030, 0.090, 0.300), vec3(0.550, 0.330, 0.020), vec3(0.330, 0.020, 0.013) };
 const float MOST = 2.0;         // UnderSkin.MOST
 const vec3 TUBES = vec3(1.0, 0.96, 0.84);
 
@@ -79,9 +84,17 @@ void fragment() {
 	SPECULAR = 0.3;
 	vec3 n = NORMAL;
 	float far = -VERTEX.z;
-	if (part == TILE || part == FLAT || part == UPRIGHT || part == MOUTON) {
+	if (part == TILE || part == FLAT || part == UPRIGHT || part == MOUTON || part == NORD) {
 		vec4 t;
-		if (part == TILE) {
+		if (part == NORD) {
+			// How far inside the field: along the platform from the border between two bays, or up from the wall.
+			float u = abs(fract(UV.x / BAY + 0.5) - 0.5) * BAY - 0.300;
+			float q = min(u, UV.y - 0.150);
+			float w = max(fwidth(UV.x), fwidth(UV.y));
+			float line = smoothstep(-0.5 * w, 0.5 * w, q) - smoothstep(0.075 - 0.5 * w, 0.075 + 0.5 * w, q) + smoothstep(0.150 - 0.5 * w, 0.150 + 0.5 * w, q) - smoothstep(0.225 - 0.5 * w, 0.225 + 0.5 * w, q);
+			c = mix(WHITE, c, line);
+		}
+		if (part == TILE || part == NORD) {
 			t = tiles(UV, vec2(0.150, 0.075), 0.5, 0.012);
 			c *= 0.97 + 0.06 * t.w;
 		} else if (part == FLAT) {
@@ -103,6 +116,17 @@ void fragment() {
 		c = mix(c, c * vec3(0.45, 0.43, 0.40), t.z);
 		// Older dirt low on the wall.
 		c *= 0.90 + 0.10 * smoothstep(0.0, 0.5, UV.y) - 0.05 * noise(UV * vec2(1.3, 0.6));
+	} else if (part == SHEETS) {
+		// Panels 1.875 m long, held by bars, most of them the green of water. Folded edges catch the light above and lie in the shade below.
+		float w = fwidth(UV.y);
+		float y = fract(UV.y / 0.52) * 0.52 - 0.26;
+		float bar = smoothstep(0.034 + w, 0.034 - w, abs(y));
+		float joint = smoothstep(0.006 + fwidth(UV.x), 0.004, abs(fract(UV.x / 1.875 + 0.5) - 0.5) * 1.875) * (1.0 - bar);
+		c = mix(c * (0.97 + 0.05 * noise(UV * vec2(0.8, 3.0))), BARS[int(UV2.y + 0.5)], bar);
+		c *= 1.0 - 0.55 * joint;
+		light *= 1.0 + 0.35 * bar * clamp(y / 0.034, -1.0, 1.0) - 0.22 * smoothstep(0.075, 0.034, -y) * step(y, -0.034);
+		ROUGHNESS = 0.34;
+		SPECULAR = 0.5;
 	} else if (part == PAINT) {
 		// Patches where water came through, and where somebody has painted over them.
 		float old = noise(UV * 0.42 + 11.0) * 0.6 + noise(UV * 1.9) * 0.4;

@@ -20,6 +20,11 @@ var _icap := 0
 const WINDOW_WIDTHS := [3.0, 3.4, 6.0, 3.6]
 
 
+## How many points it has so far.
+func size() -> int:
+	return _vcount
+
+
 func is_empty() -> bool:
 	return _vcount == 0
 

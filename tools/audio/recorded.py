@@ -66,6 +66,7 @@ SOURCES = {
     "glass_smash.flac": ARCHIVE + "Red_Library_Crashes/R28-13-Glass%20Windows%20Smashed.flac", "glass_break.flac": ARCHIVE + "Red_Library_Crashes/R28-12-Glass%20Windows%20Break.flac",
     # The metro (metro.py).
     "santiago.mp3": FREESOUND + "271/271494_2487376-hq.mp3", "paris_doors.mp3": FREESOUND + "510/510932_3782735-hq.mp3", "paris_platform.mp3": FREESOUND + "656/656616_10443988-hq.mp3",
+    "paris_steel.mp3": FREESOUND + "120/120228_1276947-hq.mp3",
     "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}

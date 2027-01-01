@@ -1,8 +1,9 @@
 class_name RailBed
-## What lies on the viaducts below the trains, and on the floor of their cuttings: ballast, sleepers, the steel treads that the tyres run on, and the bars at the sides that guide them.
+## What lies on the viaducts below the trains, and on the floor of their cuttings: ballast, sleepers, and for trains on tyres the steel treads that these run on, and the bars at the sides that guide them. Trains on steel
+## wheels have two rails for each track, and beside them a third one that they take their current from.
 ## The baked map has only the decks and the old rails (tools/paris/metro.py). Like the roof over the ring road (RingRoof), all this goes into the chunks when they are read, on
 ## worker threads. It also keeps the trees out of the stations: the survey has them where they stand, but crowns of the usual width reach through walls and platforms.
-## RailCut digs the cuttings and opens the tunnels, RailStation draws the stations anew with the stairs that lead there, and PassyStation the one that metro.py has not.
+## RailCut digs the cuttings and opens the tunnels, RailDeck draws the walls along some of them, RailStation draws the stations anew with the stairs that lead there, and PassyStation the one that metro.py has not.
 
 const HALF := 4.02                        ## The ballast lies between the parapets (m from the middle of the line).
 const TOP := -0.10                        ## Its height; all heights count from the top of the rails.
@@ -13,6 +14,16 @@ const BAR := 1.25                         ## and to the face of the bar that a g
 const BAR_WIDE := 0.10
 const BAR_FOOT := 0.13
 const BAR_TOP := 0.31
+const RAIL := 0.735                       ## From the middle of a track to that of a rail,
+const RAIL_HALF := 0.034
+const HEAD := 0.03                        ## and how deep down the wheels have polished it.
+const THIRD := 1.10                       ## The rail with the current stands there, on the side of the other track,
+const THIRD_HALF := 0.045
+const THIRD_FOOT := 0.03
+const THIRD_TOP := 0.13
+const OLD_RAILS := Vector2(0.9, 2.65)     ## Those of metro.py, a hand wide.
+const OLD_FEET: Array[float] = [2.4, 3.9, -5.0, 1.6]        ## The stones below the columns of metro.py, in a cutting.
+const OLD_BRACES: Array[float] = [3.86, 4.40, -1.2, 0.27]   ## The slanted strips that metro.py had on both sides of the deck until 2026-12-31, where the girders of RailDeck are now: from where to where beside the line, and above the rails.
 const SLEEPERS := 0.75                    ## From one to the next (m).
 const FEET := 2.25                        ## From one foot of a bar to the next.
 const DECK := Vector2(4.8, 1.4)           ## So far from the middle of the line no tree may reach (m), but what stays so far below the rails passes under the deck. Stations need more (RailStation.room).
@@ -32,11 +43,18 @@ static var _holes := {}                   ## What to dig out of it (RailCut.Hole
 static var _clear := {}                   ## What to take away, see RailCut.clear.
 static var _mouths := {}                  ## Line and mouth.
 static var _bays := {}                    ## Line and bay of the station Passy.
+static var _great_halls := {}             ## The line whose station lies in the hall of the Gare d'Austerlitz: its walls are opened there (RailGallery).
+static var _quays := {}                   ## Line and station by the canal, whose quay walls stand in the way (RailQuay).
+static var _floors := {}                  ## Where that station has a floor of its own, and no pavement may be laid.
 static var _parts := {}                   ## Line, station and piece of the others.
 static var _gates := {}                   ## The stairs in its sidewalks that lead to a station below ground (RailLine.Door).
 static var _rooms := {}                   ## Where nothing may stand on the sidewalk: RailRoom.Box.
+static var _ways := {}                    ## And the ways to the stairs of the stations below the ground.
 static var _trench := {}                  ## Line, station and part of an open trench (RailTrench).
 static var _stairs := {}                  ## Stairs in the sidewalk that the baked map lacks (RailStairs).
+static var _plots := {}                   ## The same for RailPlots.
+static var _decks := {}                   ## Line and what to draw of its viaduct and its walls (RailDeck),
+static var _wrong := {}                   ## and what the baked map has in its place: line, from, to, and whether that hangs high above it.
 static var _homes := {}                   ## Where houses of the baked map must go: RailRoom.Box.
 
 
@@ -47,10 +65,39 @@ static func lines() -> Array[RailLine]:
 ## Before the first chunk is read.
 static func lay(lines: Array[RailLine]) -> void:
 	_lines = lines
-	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes]:
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes, _plots, _decks, _wrong, _great_halls, _quays, _floors]:
 		table.clear()
 	for n in lines.size():
 		var line := lines[n]
+		line.bars = bars_of(line)
+		for room in line.open_air:
+			var from := room.x
+			for d in line.dug + PackedVector3Array([Vector3(room.y, room.y, 0.0)]):
+				if d.x >= room.x and d.x <= room.y:
+					if d.x > from + 0.5:
+						_take_away([n, from, d.x, OLD_BRACES[0], OLD_BRACES[1], OLD_BRACES[2], OLD_BRACES[3]])
+					from = maxf(from, d.y)
+		if not line.on_tyres:
+			for room in line.open_air:
+				_take_away([n, room.x, room.y, OLD_RAILS.x, OLD_RAILS.y, -0.3, 0.1])
+		for part in RailDeck.parts(line):
+			_list(_decks, City.chunk_of(line.at((part.y + part.z) * 0.5, 0.0)), [n, part])
+		var wrong: Array[Vector2] = []
+		for row in line.again:
+			wrong.append(Vector2(row.x, row.y))
+		wrong.append_array(RailTruss.DECK.get(line.name, []))
+		for row in wrong:
+			for piece in line.pieces(row.x, row.y, 20.0):
+				for key: Vector2i in _around(line, piece.x, piece.y, RailDeck.REACH):
+					_list(_wrong, key, [n, piece.x, piece.y, false])
+		for row in line.over:
+			for d in line.dug:
+				if d.x < row.y and d.y > row.x:
+					# The stones below its columns, which stand no higher than our own things: they were in the trains' way in the cutting.
+					_take_away([n, maxf(d.x, row.x), minf(d.y, row.y), OLD_FEET[0], OLD_FEET[1], OLD_FEET[2], OLD_FEET[3]])
+			for piece in line.pieces(row.x, row.y, 20.0):
+				for key: Vector2i in _around(line, piece.x, piece.y, RailDeck.REACH):
+					_list(_wrong, key, [n, piece.x, piece.y, true])
 		for room in line.open_air:
 			for piece in _parted(line, line.pieces(room.x, room.y, 4.0)):
 				_add(_pieces, City.chunk_of(line.at((piece.x + piece.y) * 0.5, 0.0)), n, piece.x, piece.y)
@@ -66,7 +113,7 @@ static func lay(lines: Array[RailLine]) -> void:
 		for layout: UnderStation.Layout in UnderStation.all(line):
 			for d in layout.doors:
 				var keys := {}
-				for more: float in [0.0, 2.0]:
+				for more: float in [-0.5 * d.end, 0.0, 2.0]:      # all of it is in the chunk of the stairs, even if their foot is in the next one
 					for side: float in [-1.0, 1.0]:
 						keys[City.chunk_of(d.foot() + d.down * more + Vector3(d.down.z, 0.0, -d.down.x) * d.half * side)] = true
 				for key: Vector2i in keys:
@@ -79,6 +126,18 @@ static func lay(lines: Array[RailLine]) -> void:
 			if RailStation.has(line, i):
 				for row: Array in RailStation.in_the_way(line, n, i):
 					_take_away(row)
+				if RailStation.PLAN[line.stations[i]][0] == RailStation.QUAY:
+					var middle := RailStation.pen(line, i, Vector3.ZERO)
+					for x: float in [RailQuay.BRIDGE.x, RailQuay.BRIDGE.y]:
+						for z: float in [-5.0, 16.0]:
+							var there: Array = _quays.get_or_add(City.chunk_of(middle.at(x, 0.0, z)), [])
+							if not there.has([n, i]):
+								there.append([n, i])
+					for h in RailQuay.floors(line, i):
+						for q in h.corners:
+							var there: Array = _floors.get_or_add(City.chunk_of(Vector3(q.x, 0.0, q.y)), [])
+							if not there.has(h):
+								there.append(h)
 				var parts := RailStation.pieces(line, i)
 				var pen := RailStation.pen(line, i, Vector3.ZERO)
 				for k in parts.size():
@@ -94,6 +153,19 @@ static func lay(lines: Array[RailLine]) -> void:
 			var box := RailRoom.Box.new(from, to, RailTrench.REACH + 0.5, true)
 			for key: Vector2i in {City.chunk_of(from): true, City.chunk_of(to): true}:
 				_list(_homes, key, box)
+		for box in RailPlots.boxes(line):
+			var there := {}
+			for at: float in [0.0, 1.0]:
+				for aside: float in [-box.half, box.half]:
+					var p := box.from + box.way * box.long * at + box.way.orthogonal() * aside
+					there[City.chunk_of(Vector3(p.x, 0.0, p.y))] = true
+			for key: Vector2i in there:
+				_list(_plots, key, box)
+		var hall := RailGallery.place(line)
+		if hall.origin != Vector3.INF:
+			for x: float in [-60.0, 0.0, 60.0]:
+				for z: float in [-60.0, 0.0, 60.0]:
+					_great_halls[City.chunk_of(hall * Vector3(x, 0.0, z))] = line
 		for board in line.boards:
 			_take_away([n, board - 0.1, board + 0.1, -1.0, 3.75, -0.25, 4.0])
 		for m in line.mouths:
@@ -112,9 +184,31 @@ static func lay(lines: Array[RailLine]) -> void:
 			_list(_rooms, key, box)
 
 
+## The second half of it, once there are footpaths. Before any chunk is read.
+static func lay_ways(roads: ParisRoads) -> void:
+	_ways.clear()
+	for line in _lines:
+		for box in RailRoom.ways(line, roads):
+			var there := {}
+			for at: float in [0.0, 0.5, 1.0]:
+				for aside: float in [-1.0, 1.0]:
+					var p := box.from + box.way * box.long * at + box.way.orthogonal() * aside
+					there[City.chunk_of(Vector3(p.x, 0.0, p.y))] = true
+			for key: Vector2i in there:
+				_list(_ways, key, box)
+
+
 ## Whether a place on the street, with so much room around it, lies clear of the stations and their stairs.
 static func is_clear(p: Vector3, room: float) -> bool:
 	for box: RailRoom.Box in _rooms.get(City.chunk_of(p), []):
+		if box.has(p.x, p.z, room):
+			return false
+	return true
+
+
+## The same of the ways that people take to the stairs of a station from the nearest footpath. Once these are there (lay_ways).
+static func is_off_ways(p: Vector3, room: float) -> bool:
+	for box: RailRoom.Box in _ways.get(City.chunk_of(p), []):
 		if box.has(p.x, p.z, room):
 			return false
 	return true
@@ -170,14 +264,25 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 	var mb := MeshBuilder.new()
 	var solid := MeshBuilder.new()
 	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	if _plots.has(key):                   # before the stairs, over which one of them may have stood
+		RailPlots.clear(d, _plots[key], shift)
+		RailPlots.pave(d["plots"] + RailPlots.open_lids(d, _plots[key], shift), _holes.get(key, []) + _floors.get(key, []) + _stairs.get(key, []).map(func(one: RailStairs) -> RailCut.Hole: return one.hole()), shift, mb, solid)
 	for one: RailStairs in _stairs.get(key, []):
 		one.stand_in(d, shift)
 	if _gates.has(key):
 		UnderStation.open_gates(d, _gates[key], shift)
 	if _holes.has(key):
 		RailCut.dig(d, _holes[key], shift, [mb, solid])
+	for place: Array in _quays.get(key, []):
+		RailQuay.clear(_lines[place[0]], place[1], d, shift)
+	if _great_halls.has(key):
+		RailGallery.open_hits(_great_halls[key], d, shift)
+	if _wrong.has(key):
+		RailDeck.clear(d, _wrong[key], _lines, shift)
 	if _clear.has(key):
 		RailCut.clear(d, _clear[key], _lines, shift)
+	for part: Array in _decks.get(key, []):
+		RailDeck.add(_lines[part[0]], part[1], shift, mb, solid)
 	for m: Array in _mouths.get(key, []):
 		RailCut.add_mouth(_lines[m[0]], m[1], shift, mb, solid)
 	for bay: Array in _bays.get(key, []):
@@ -204,17 +309,33 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 			if not line.in_station((a + b) * 0.5, 38.0):
 				for side: float in [-1.0, 1.0]:
 					_beam(solid, line, shift, a, b, minf(side * 3.98, side * 4.26), maxf(side * 3.98, side * 4.26), -1.3, PARAPET, STONES, Vector2.ZERO)
-		for track: float in [-line.apart, line.apart]:
-			for side: float in [-1.0, 1.0]:
-				var c := track + side * TREAD
-				_beam(mb, line, shift, a, b, c - TREAD_HALF, c + TREAD_HALF, TOP, TREAD_TOP, STEEL * light, Vector2(0.32, ParisDetail.PAINTED))
-				var from := track + side * BAR
-				var to := from + side * BAR_WIDE
-				_beam(mb, line, shift, a, b, minf(from, to), maxf(from, to), BAR_FOOT, BAR_TOP, RUST * light, Vector2(0.5, ParisDetail.PAINTED))
+		for bar in line.bars:
+			_beam(mb, line, shift, a, b, bar[0], bar[1], bar[2], bar[3], (RUST if bar[4] > 0.0 else STEEL) * light, Vector2(0.5 if bar[4] > 0.0 else 0.32, ParisDetail.PAINTED))
 	if not mb.is_empty():
 		mb.add_to_chunk(d)
 	if not solid.is_empty():
 		solid.add_to_hits(d["hit"])
+
+
+## The steel beside the middle of a line: from where to where (m to the left), its lower and upper edge, and 1 if it is rusty and not worn bright.
+static func bars_of(line: RailLine) -> Array[PackedFloat32Array]:
+	var out: Array[PackedFloat32Array] = []
+	for track: float in [-line.apart, line.apart]:
+		for side: float in [-1.0, 1.0]:
+			if line.on_tyres:
+				var c := track + side * TREAD
+				out.append(PackedFloat32Array([c - TREAD_HALF, c + TREAD_HALF, TOP, TREAD_TOP, 0.0]))
+				var from := track + side * BAR
+				var to := from + side * BAR_WIDE
+				out.append(PackedFloat32Array([minf(from, to), maxf(from, to), BAR_FOOT, BAR_TOP, 1.0]))
+			else:
+				var c := track + side * RAIL
+				out.append(PackedFloat32Array([c - RAIL_HALF * 0.5, c + RAIL_HALF * 0.5, TOP, TREAD_TOP - HEAD, 1.0]))
+				out.append(PackedFloat32Array([c - RAIL_HALF, c + RAIL_HALF, TREAD_TOP - HEAD, TREAD_TOP, 0.0]))
+		if not line.on_tyres:
+			var c := track - signf(track) * THIRD
+			out.append(PackedFloat32Array([c - THIRD_HALF, c + THIRD_HALF, THIRD_FOOT, THIRD_TOP, 1.0]))
+	return out
 
 
 ## What one sees of the stations from close by only, or null.
@@ -247,10 +368,11 @@ static func add_detail(key: Vector2i, mb: MeshBuilder) -> void:
 			for k in range(ceili(row[i + 1] / SLEEPERS), ceili(row[i + 2] / SLEEPERS)):
 				var s := k * SLEEPERS
 				_beam(mb, line, shift, s - 0.11, s + 0.11, track - 1.2, track + 1.2, TOP, TOP + 0.045, WOOD, wood, true)
-			for k in range(ceili(row[i + 1] / FEET), ceili(row[i + 2] / FEET)):
-				for side: float in [-1.0, 1.0]:
-					var c := track + side * (BAR + BAR_WIDE * 0.5)
-					_beam(mb, line, shift, k * FEET - 0.07, k * FEET + 0.07, c - 0.045, c + 0.045, TOP, BAR_FOOT, WOOD, wood, true)
+		for bar in line.bars:
+			if bar[2] > TOP and bar[4] > 0.0:
+				var c := (bar[0] + bar[1]) * 0.5
+				for k in range(ceili(row[i + 1] / FEET), ceili(row[i + 2] / FEET)):
+					_beam(mb, line, shift, k * FEET - 0.07, k * FEET + 0.07, c - 0.045, c + 0.045, TOP, bar[2], WOOD, wood, true)
 
 
 static func _strip(mb: MeshBuilder, line: RailLine, shift: Vector3, a: float, b: float, l: float, r: float, zl: float, zr: float, tint: Color, finish: Vector2) -> void:
@@ -303,16 +425,35 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 		d["things"] = UnderStation.without_gates(d["things"], origin, _gates[key])
 	if _rooms.has(key):
 		d["things"] = RailRoom.without_things(d["things"], origin, _rooms[key])
+		RailRoom.without_terraces(d, origin, _rooms[key])
+	if _ways.has(key):
+		RailRoom.open_ways(d, origin, _ways[key])
 	for one: RailStairs in _stairs.get(key, []):
 		var things: PackedFloat32Array = d["things"]
 		things.append_array(UnderStation.without_gates(one.things(origin), origin, _gates.get(key, [])))
 		d["things"] = things
 	if _homes.has(key):
 		RailRoom.without_house(d, origin, _homes[key])
+	if _plots.has(key):
+		d["plots"] = RailPlots.outlines(d, _plots[key], -origin)
+		for line in _lines:
+			d["things"] = RailRoom.without_things(d["things"], origin, RailPlots.lids(line))
+		RailRoom.without_house(d, origin, _plots[key])
 	for part: Array in _trench.get(key, []):
 		if int(part[2].x) == RailTrench.RIM or int(part[2].x) == RailTrench.DECK:
 			var rails: PackedFloat32Array = d["rails"]
 			rails.append_array(RailTrench.railing(_lines[part[0]], part[1], part[2], -origin))
+			d["rails"] = rails
+	for part: Array in _parts.get(key, []):
+		var line := _lines[part[0]]
+		if RailStation.PLAN[line.stations[part[1]]][0] == RailStation.QUAY:
+			var rails: PackedFloat32Array = d["rails"]
+			rails.append_array(RailQuay.railing(RailStation.pen(line, part[1], -origin), part[2]))
+			d["rails"] = rails
+	for part: Array in _decks.get(key, []):
+		if int(part[1].x) == RailDeck.WALL:
+			var rails: PackedFloat32Array = d["rails"]
+			rails.append_array(RailDeck.railing(_lines[part[0]], part[1], -origin))
 			d["rails"] = rails
 	for m: Array in _mouths.get(key, []):
 		if _lines[m[0]].in_station(m[1].x - m[1].y * 6.0):
@@ -351,6 +492,12 @@ static func clear_trees(rows: PackedFloat32Array, origin: Vector3, keep := false
 	for i in range(0, rows.size(), ParisChunks.TREE):
 		var p := Vector3(rows[i], rows[i + 1], rows[i + 2]) + origin
 		var key := City.chunk_of(p)
+		if _rooms.has(key) and (_rooms[key] as Array).any(func(box: RailRoom.Box) -> bool: return box.trees and box.has(p.x, p.z, RailRoom.BENCH)):
+			gone.append(i)
+			continue
+		if _ways.has(key) and (_ways[key] as Array).any(func(box: RailRoom.Box) -> bool: return box.has(p.x, p.z, 0.25)):
+			gone.append(i)
+			continue
 		if not _near.has(key):
 			continue
 		if not known.has(key):

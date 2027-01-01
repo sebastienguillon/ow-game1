@@ -45,12 +45,12 @@ static func wing(side: float) -> float:
 	return 51.0 if side > 0.0 else 64.0
 
 
-## The trenches of a line with their station: the number of each.
+## The stations of a line that lie in such a trench: the number of each. (Quai de la Rapée lies in one too, but RailQuay draws all of that.)
 static func stations(line: RailLine) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for t in line.trenches:
 		for i in line.stations.size():
-			if line.station_open[i] == 1 and line.station_at[i] > t.x and line.station_at[i] < t.y:
+			if line.station_open[i] == 1 and line.station_at[i] > t.x and line.station_at[i] < t.y and RailStation.PLAN[line.stations[i]][0] == RailStation.WINGS:
 				out.append(i)
 	return out
 
@@ -86,17 +86,17 @@ static func pen(line: RailLine, station: int, shift: Vector3) -> RailPen:
 
 ## The height of the street beside the trench, in the game: `z` metres to the left of the line.
 static func street(p: RailPen, x: float, z: float) -> float:
-	return p.line.street_over(p.middle + x, z)
+	return p.line.street_over(p.middle + p.way * x, z)
 
 
 ## A height in the game as one above the rails.
 static func rel(p: RailPen, x: float, y: float) -> float:
-	return y - p.line.at(p.middle + x, 0.0).y
+	return y - p.line.at(p.middle + p.way * x, 0.0).y
 
 
 ## The top of the low wall beside the tracks, in the game. Before the platforms these lie higher than the street, and the wall holds their bed.
 static func crest(p: RailPen, x: float, side: float) -> float:
-	return maxf(street(p, x, side * 5.0) + HIGH, p.line.at(p.middle + x, 0.0).y + 0.30)
+	return maxf(street(p, x, side * 5.0) + HIGH, p.line.at(p.middle + p.way * x, 0.0).y + 0.30)
 
 
 static func platform(p: RailPen) -> float:
@@ -144,7 +144,7 @@ static func add(line: RailLine, station: int, part: Vector4, shift: Vector3, see
 static func _rim(p: RailPen, side: float, a: float, b: float, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var y := Vector2(street(p, a, side * 5.0), street(p, b, side * 5.0)) - Vector2.ONE * 0.12
 	var top := Vector2(crest(p, a, side), crest(p, b, side))
-	var wide := p.line.dug_at(p.middle + (a + b) * 0.5) > RailCut.HALF + 2.0
+	var wide := p.line.dug_at(p.middle + p.way * (a + b) * 0.5) > RailCut.HALF + 2.0
 	_box(p, seen, side, a, b, NEAR, FAR, y, top, RailCut.WALL, STONE, RailPen.TOP | RailPen.SIDES | RailPen.BELOW | (RailPen.ENDS if wide else 0))
 	_box(p, solid, side, a, b, NEAR, FAR, y, top + Vector2.ONE * (STOPS - HIGH), RailCut.WALL, STONE, RailPen.TOP | RailPen.SIDES | RailPen.ENDS)
 	if wide:
@@ -158,19 +158,23 @@ static func _rim(p: RailPen, side: float, a: float, b: float, seen: MeshBuilder,
 ## The railings on it: rows of a chunk's "rails".
 static func railing(line: RailLine, station: int, part: Vector4, shift: Vector3) -> PackedFloat32Array:
 	var p := pen(line, station, shift)
+	if int(part.x) == RIM:
+		return rim_railing(p, part.y, part.z, part.w)
 	var out := PackedFloat32Array()
-	for side: float in ([part.y] if int(part.x) == RIM else [-1.0, 1.0]):
-		var ends: Array[Vector3] = []
-		for k in 2:
-			if int(part.x) == RIM:
-				var x := part.z if k == 0 else part.w
-				ends.append(p.at(x, rel(p, x, crest(p, x, side)), side * (NEAR + 0.18)))
-			else:
-				var x := BRIDGE + side * (BRIDGE_HALF - 0.08)
-				var z := -FAR if k == 0 else FAR
-				ends.append(p.at(x, rel(p, x, street(p, x, z) + 0.10), z))
-		out.append_array([ends[0].x, ends[0].y, ends[0].z, ends[1].x, ends[1].y, ends[1].z, RAILING if int(part.x) == RIM else 1.15])
+	for side: float in [-1.0, 1.0]:
+		var x := BRIDGE + side * (BRIDGE_HALF - 0.08)
+		_rail(out, p.at(x, rel(p, x, street(p, x, -FAR) + 0.10), -FAR), p.at(x, rel(p, x, street(p, x, FAR) + 0.10), FAR), 1.15)
 	return out
+
+
+static func rim_railing(p: RailPen, side: float, a: float, b: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	_rail(out, p.at(a, rel(p, a, crest(p, a, side)), side * (NEAR + 0.18)), p.at(b, rel(p, b, crest(p, b, side)), side * (NEAR + 0.18)), RAILING)
+	return out
+
+
+static func _rail(out: PackedFloat32Array, a: Vector3, b: Vector3, high: float) -> void:
+	out.append_array([a.x, a.y, a.z, b.x, b.y, b.z, high])
 
 
 ## The sidewalk that is left between the station and the curb.
@@ -355,7 +359,7 @@ static func add_fittings(line: RailLine, station: int, part: Vector4, shift: Vec
 			p.sign_at(mb, "PASSAGE INTERDIT", x - 0.07, RailStation.LEVEL + 1.28, side * 3.85, 0.95, 0.23, Vector2(-1.0, 0.0), 0.8, RailStation.SIGN)
 			p.sign_at(mb, RailStation._bound_for(p, side), x + 0.62, at.call(x, top - 0.24), side * 5.95, 1.75, 0.32, Vector2(1.0, 0.0), 0.8, RailStation.SIGN)
 			p.sign_at(mb, "GUICHET", (OFFICE.x + OFFICE.y) * 0.5, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 2.135), side * (OFFICE_TO + 0.062), 1.2, 0.29, Vector2(0.0, side), 0.8, RailStation.SIGN)
-			p.sign_at(mb, "plan", OFFICE.x - 0.2, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 1.35), side * (OUT - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, RailStation.SIGN)
+			p.sign_at(mb, "plan " + p.line.name, OFFICE.x - 0.2, at.call(OFFICE.x, floor_at(p, side, OFFICE.x) + 1.35), side * (OUT - 0.02), 3.6, 0.226, Vector2(0.0, -side), 0.9, RailStation.SIGN)
 		return
 	var x := part.w
 	var y := floor_at(p, side, x)
