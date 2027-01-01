@@ -160,7 +160,11 @@ LINES = {
     "7": Way("METRO 7", "Aubervilliers Pantin - Quatre Chemins", (), long=77.4, fast=19.0, pull=1.1, brake=1.0, stay=20.0, train="mf77", slots=48, origin="Fort d'Aubervilliers", bound="Mairie d'Ivry", other="Le Kremlin-Bicêtre"),
     # The MP 55, the first train on tyres, with four cars.
     "11": Way("METRO 11", "Mairie des Lilas", (), long=60.61, stay=20.0, train="mp55", slots=16),
+    # The MP 59 with six cars, which are all its platforms hold: they are longer than those of any other line but 1.
+    "4": Way("METRO 4", "Porte de Clignancourt", (), long=90.19, stay=20.0, train="mp59", slots=36),
 }
+for name, way in LINES.items():
+    way.half = PLATFORM + stations.LONGER.get(name, 0.0)
 # As the signs had it in 1984, where the open data writes something else.
 NAMES = {"Malakoff - Rue Étienne Dolet": "Malakoff-Rue Étienne Dolet", "Malakoff - Plateau de Vanves": "Malakoff-Plateau de Vanves", "Champs-Élysées – Clemenceau": "Champs-Élysées-Clemenceau", "Basilique de Saint-Denis": "Saint-Denis-Basilique",
          "Aubervilliers Pantin - Quatre Chemins": "Aubervilliers-Pantin-Quatre Chemins", "Pierre et Marie Curie": "Pierre Curie", "Palais Royal - Musée du Louvre": "Palais-Royal", "Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
@@ -409,7 +413,7 @@ def in_the_open(way, out, stations, ground):
     cut = [Point(c[0]) for c in map(by_hand, way.cuts)]
 
     def deep(at, w):
-        return min([DEPTH] + [(p - at) * w - PLATFORM for p, name, is_open in stops if not is_open and (p - at) * w > PLATFORM])
+        return min([DEPTH] + [(p - at) * w - way.half for p, name, is_open in stops if not is_open and (p - at) * w > way.half])
     for a, b in open_air:
         ends = []
         if a < .5:
@@ -897,7 +901,7 @@ def make(OUT, write, log=print):
         everything[name] = {"x": ("vector3", x), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
             "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
-            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots]), "train": way.train, "bound": NAMES.get(way.bound, way.bound), "other": NAMES.get(way.other, way.other), "origin": NAMES.get(way.origin, way.origin),
+            "shape": ("float", [way.side, way.apart, way.long, STEP, way.stay, turn, way.slots, way.half]), "train": way.train, "bound": NAMES.get(way.bound, way.bound), "other": NAMES.get(way.other, way.other), "origin": NAMES.get(way.origin, way.origin),
             **anew(way, c, s, open_air, OUT, log), "piers": ("float", piers(c, s, stops, OUT, ground) if way.piers else []),
             **{key + what: (kind, part) for key, ride in zip(("there", "back", "there_2", "back_2"), rides) for what, kind, part in zip(("", "_speed", "_stops"), ("float", "float", "vector2"), ride)}}
         everything[name].update(new.get(name, {}))

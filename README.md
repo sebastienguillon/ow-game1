@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro) and [line 11](#line-11-of-the-métro) of the métro. The other three lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro) and [line 4](#line-4-of-the-métro) of the métro. Lines 1 and 10 are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -618,6 +618,16 @@ The line up to Belleville and Les Lilas (2027-01-01): 6.6 km with 13 stations, f
 - **Two stations have no stairs of their own:** one gets to République through line 3 and to the Place des Fêtes through line 7bis.
 - **Changing trains.** Corridors lead to line 7 at the Châtelet (150 m), to line 3 at Arts et Métiers, to line 2 at Belleville, and to line 3bis at the Porte des Lilas.
 - **Getting out far below the street.** At 22 stations, 18 of them on lines 5, 8, 9, 12 and 13, whoever got out of a train stood in the street above at once: the game took them for somebody who had fallen through the ground.
+
+### Line 4 of the métro
+
+The line that crosses the whole city from north to south (2027-01-01): 11.1 km with 26 stations, from the Porte de Clignancourt by way of the Gare du Nord, the Châtelet, Montparnasse and Denfert-Rochereau to the Porte d'Orléans, in 28 minutes, below the ground all the way and once below the Seine.
+
+- **The trains** are the MP 59, six cars on tyres, which this line has had since 1966. Its platforms were made 15 m longer for them: 92 m instead of 76.
+- **The stations.** Cité and Saint-Michel, on both sides of the river, have orange lamps and benches, as a photo of 1980 shows, Château Rouge and the Châtelet red ones. Les Halles is the station of 1977, with a white wall between its tracks that has tall openings with rounded corners, and a black ceiling.
+  Odéon, Denfert-Rochereau and Alésia are clad in the sheet metal of the 1960s, and the Porte d'Orléans and Château d'Eau lie right below the street under beams of iron.
+- **Three stations have no stairs of their own:** one gets to the Gare de l'Est through line 7, to Réaumur-Sébastopol through line 3 and to Raspail through line 6.
+- **Changing trains.** Corridors lead to line 12 at Marcadet-Poissonniers and at Montparnasse (and from there on to lines 6 and 13), to line 5 at the Gare du Nord, to line 8 at Strasbourg-Saint-Denis (and from there on to line 9), and to line 6 at Denfert-Rochereau.
 
 ### The invented city
 

@@ -57,7 +57,7 @@ func _run() -> void:
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
 		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
-		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -2358,23 +2358,21 @@ func _check_deep_stations(game: Node) -> void:
 		var station := line.stations.find(one[1])
 		var above := line.at(line.station_at[station], 0.0)
 		await _visit(game, Vector2(above.x, above.z))
+		# From the platform, or the line may still be asleep: then the train stays where it was until Trains asks it, up to 40 ticks later, and whether there was time left to get out depended on the number of lines.
+		game.player.teleport(line.at(line.station_at[station], line.track(0) * 1.25 + signf(line.track(0)) * 3.0) + Vector3.UP * (RailStation.LEVEL + 0.02))
+		await frames(Trains.ASLEEP + 5)
 		var train := trains.bring(line, 0, line.stop(0, station).x + 2.0)
-		ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, line.kind.doors[1] + 0.3))
-		# The line may have slept until now, and its trains with it: who stands in the street above isn't near them. So once more, now that somebody is aboard.
-		trains.bring(line, 0, line.stop(0, station).x + 2.0)
-		ride.catch_up()
 		game.passengers.skipped()
+		await frames(2)
+		ride._board(train, 1, Trains.frame_of(train, 1), Vector3(0.0, TrainRide.FLOOR, line.kind.doors[1] + 0.3))
 		await frames(5)
 		var was: bool = ride.aboard()
 		var way := ride.frame.basis.x * Trains.door_side(ride.train, ride.car)
 		game.rig.yaw = atan2(-way.x, -way.z)
 		Input.action_press("move_forward")
-		for k in 120:
-			await frames(1)
-			if not ride.aboard():
-				break
+		await frames(60)
 		Input.action_release("move_forward")
-		await frames(20)
+		await frames(10)
 		var at: Vector3 = game.player.global_position
 		check(was and not ride.aboard() and at.y < -6.0 and game.player.grounded and absf(at.y - above.y - RailStation.LEVEL) < 0.1, "one gets out of a train of line %s deep below %s and stays there (%s)" % [line.name, one[1], at])
 

@@ -423,7 +423,7 @@ func _find_platform() -> void:
 				way = (line.at(s + 1.0, 0.0) - line.at(s - 1.0, 0.0)).normalized()
 				s += (p - m).dot(way)
 			var z := (p - m).dot(Vector3(way.z, 0.0, -way.x))
-			if absf(s - line.station_at[i]) < 40.0 and absf(z) > 2.9 and absf(z) < 7.7 and p.y - m.y > 0.6 and p.y - m.y < 2.2:
+			if absf(s - line.station_at[i]) < line.half + 2.0 and absf(z) > 2.9 and absf(z) < 7.7 and p.y - m.y > 0.6 and p.y - m.y < 2.2:
 				platform = Vector2i(i, 0 if z * line.track(0) > 0.0 else 1)
 				platform_line = line
 				return
@@ -532,7 +532,7 @@ func _touch(t: Trains.Train, c: int, f: Transform3D, local: Vector3) -> void:
 	var way := side
 	if not on_platform:
 		var s := place_of(t, c)
-		way = side if out > 0.3 and t.line.dug_at(s) == 0.0 and t.line.is_open(s) and not t.line.in_station(s, 41.0) else -side
+		way = side if out > 0.3 and t.line.dug_at(s) == 0.0 and t.line.is_open(s) and not t.line.in_station(s, 3.0) else -side
 	var push := f.basis.x * way
 	if not on_platform:
 		trains.tunnel.give_way()

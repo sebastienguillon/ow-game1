@@ -78,8 +78,13 @@
         **The trains and line 11: done on 2027-01-01** (`tools/blender/mp59.py` builds both): 13 stations, all below the ground.
         Simpler than it was: Châtelet and Porte des Lilas have two tracks instead of three, and the platforms of Mairie des Lilas are as wide as elsewhere. Nobody says what Arts et Métiers, Goncourt, Rambuteau and the Place des Fêtes looked like before they were changed later: they have the tiles of their neighbours.
         The stairs at Mairie des Lilas are a line in `ADDED`, 12 m from where the photo of today has them: the station lies so close below the street that no corridor fits over its vault. Its second stairs, on the island before the Rue du Garde-Chasse, are missing for the same reason.
-        Hôtel de Ville waits for line 1, the Châtelet for lines 1 and 4.
-        Left: lines 1 and 4, whose platforms were made 90 m long for trains of six cars.
+        Hôtel de Ville waits for line 1.
+        **Line 4: done on 2027-01-01**: 26 stations, all below the ground, with platforms of 92 m for trains of six cars (`LONGER` in `stations.py`, `RailLine.half`).
+        Simpler than it was: the Porte d'Orléans has two tracks instead of three, with platforms at the sides instead of islands with columns. The tall round shafts of steel with the stairs at both ends of Cité and Saint-Michel, the high hall at the end of the Gare du Nord and the lifts are missing.
+        Nobody says which colour Andreu and Motte gave the Gare du Nord (ours is orange), or what colour the seats had at the stations with white tiles. Two photos of 2009 on Wikimedia Commons show the first ("Metro de Paris - Ligne 4 - Gare du Nord 01.jpg").
+        At Denfert-Rochereau the corridor to line 6 is 164 m long, because only the far end of the station has room for a hall. At Strasbourg-Saint-Denis the plan uses stairs that `stations.py` by itself would give to line 9: `--again` there loses them.
+        The corridor at the Châtelet waits for line 1, whose tunnel lies between those of line 4 and lines 7 and 11. No way was found to line 10 at Odéon yet, because that line doesn't run.
+        Left: line 1, with Bastille in the open beside the canal.
      7. Line 10 with its articulated trains (MA 51).
      8. What is left of the connections: corridors between the stations of different lines, piece by piece as both sides are there.
      What is known about 1984, with the sources, is in the research folder, `Metro/` (`Notes.md`, and `Trains of the other lines.md` for who ran where). The RER is not among them: it belongs to the railway below.
