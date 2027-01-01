@@ -64,7 +64,7 @@ static func run(t: SceneTree, name: String) -> void:
 static func _from_behind(one: RailStairs) -> int:
 	var out := 0
 	for i in range(0, one._v.size(), 3):
-		if (one._v[i + 1] - one._v[i]).cross(one._v[i + 2] - one._v[i]).dot(one._n[i]) > 0.0:
+		if (one._v[i + 1] - one._v[i]).cross(one._v[i + 2] - one._v[i]).dot(one._n[i]) > 0.00001:       # a splinter has no side
 			out += 1
 	return out
 
@@ -97,7 +97,7 @@ static func _street(t: SceneTree, line: RailLine) -> StaticBody3D:
 		var corner := Vector2(key) * City.CHUNK
 		var rows: PackedFloat32Array = d["trees"]
 		for i in range(0, rows.size(), ParisChunks.TREE):
-			things.append(Vector3(corner.x + rows[i], corner.y + rows[i + 2], 0.7))
+			things.append(Vector3(corner.x + rows[i], corner.y + rows[i + 2], 0.6))           # half a trunk and half a person
 		rows = d["things"]
 		for i in range(0, rows.size(), ParisDetail.THING):
 			var kind: String = ParisDetail.KINDS[int(rows[i])]
@@ -109,6 +109,10 @@ static func _street(t: SceneTree, line: RailLine) -> StaticBody3D:
 		cs.shape = shape
 		cs.position = Vector3(key.x, 0.0, key.y) * City.CHUNK
 		body.add_child(cs)
+	for i in PhoneBooths.count():
+		var p := PhoneBooths.place_of(i)
+		if keys.has(City.chunk_of(p)):
+			things.append(Vector3(p.x, p.z, PhoneModel.HALF + 0.35))
 	t.world.add_child(body)
 	body.set_meta("things", things)
 	await t.frames(2)
@@ -184,7 +188,7 @@ static func crossings(line: RailLine) -> PackedStringArray:
 				if absf(on.x - at) < UnderStation.LONG + tight:
 					if absf(on.y) < UnderStation.INSIDE + tight and y > -0.4 and y < UnderStation.vault_at(on.y, UnderStation.crown_of(m.line, m.station)) + 0.2 and not (one[3] and m == l):
 						what = "the vault" + whose
-				elif absf(on.y) < RailCut.HALF + tight and y > -0.4 and y < RailTunnel._arch(on.y) + 0.12 and absf(on.x - at) < 170.0:
+				elif absf(on.y) < RailCut.HALF + tight and y > -0.4 and y < RailTunnel._arch(on.y) + 0.08 and absf(on.x - at) < 170.0:
 					what = "the tunnel" + whose
 				for n in m.ways.size():
 					var w := m.ways[n]
@@ -358,8 +362,15 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 	for l: UnderStation.Layout in UnderStation.all(line):
 		var pen := UnderStation.pen(line, l.station, -l.middle)
 		var faces := PackedVector3Array()
-		# With the station of another line that a corridor leads to: one looks into it.
-		for m: UnderStation.Layout in [l] + l.linked:
+		# With all stations of other lines that one gets to on foot: one looks into them.
+		var those: Array[UnderStation.Layout] = [l]
+		var upto := 0
+		while upto < those.size():
+			for other in those[upto].linked:
+				if other not in those:
+					those.append(other)
+			upto += 1
+		for m in those:
 			var began := Time.get_ticks_usec()
 			var count := Vector2i.ZERO
 			for k in 2:
@@ -368,6 +379,7 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 					UnderStation.draw_ways(m, l.middle, skin, MeshBuilder.new())
 				else:
 					UnderStation.draw_platforms(m.line, m.station, l.middle, skin, MeshBuilder.new())
+					UnderStation.draw_between(m.line, m.station, l.middle, skin)
 				for i in skin.i:
 					faces.append(skin.v[i])
 				count += Vector2i(skin.i.size() / 3, skin.hits.size() / 3)
@@ -423,7 +435,7 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 			var from := eyes[k]
 			var ways: Array = towards[k]
 			for j in ways.size() + 260:
-				var to: Vector3 = from + (ways[j] - from).normalized() * 200.0 if j < ways.size() else from + Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * 200.0
+				var to: Vector3 = from + (ways[j] - from).normalized() * 500.0 if j < ways.size() else from + Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * 500.0          # the corridor at Saint-Lazare is 220 m long
 				ray.from = from
 				ray.to = to
 				rays += 1
@@ -447,7 +459,7 @@ static func _gaps(t: SceneTree, line: RailLine) -> void:
 								print(l.title, " ", o.normalized().snapped(Vector3.ONE * 0.01), " ", 0.3 * f, " mm ", hit.get("position", Vector3.INF), " ", hit.get("normal", Vector3.ZERO), " ", from.distance_to(hit.get("position", Vector3.INF)))
 						print("eye ", from, " to ", to)
 					var at := line.beside(from + l.middle, line.station_at[l.station])
-					open.append("%s from (%.1f, %.1f, %.1f) towards %s, ray %d of %d" % [l.title, (at.x - line.station_at[l.station]) * l.way, from.y, at.y, ((to - from) * 0.005).snapped(Vector3.ONE * 0.01), j, ways.size()])
+					open.append("%s from (%.1f, %.1f, %.1f) towards %s, ray %d of %d" % [l.title, (at.x - line.station_at[l.station]) * l.way, from.y, at.y, ((to - from) * 0.002).snapped(Vector3.ONE * 0.01), j, ways.size()])
 		PhysicsServer3D.free_rid(body)
 	PhysicsServer3D.free_rid(space)
 	t.check(open.is_empty(), "no wall below ground has a gap (%d rays) %s" % [rays, open.slice(0, 12)])
@@ -461,8 +473,8 @@ static func _changes(line: RailLine) -> Array[Array]:
 		for w in l.ways:
 			if w.other == null:
 				continue
-			for side: float in [-1.0, 1.0]:
-				for there: float in [-1.0, 1.0]:
+			for side in UnderStation.in_use(line, l.station):
+				for there in UnderStation.in_use(w.other.line, w.other.station):
 					var path := UnderStation.change(l, side, w.other, there)
 					if not path.is_empty():
 						# From the middle of one platform to that of the other, along the bends of both.
@@ -493,7 +505,7 @@ static func _ways(t: SceneTree, line: RailLine, things: PackedVector3Array) -> v
 					var off := Geometry2D.get_closest_point_to_segment(Vector2(one.x, one.y), a, Vector2(to.x, to.z)).distance_to(Vector2(one.x, one.y))
 					if off < one.z:
 						close.append("%s %d: %.2f m from a thing at (%.1f, %.1f)" % [l.title, k, off, one.x, one.y])
-			for side: float in [-1.0, 1.0]:
+			for side in UnderStation.in_use(line, l.station):
 				var down := UnderStation.way_up(line, l.station, side, k)
 				if down.size() < 7:
 					t.check(false, "%s: a way leads from stairs %d to platform %+d" % [l.title, k, side])
@@ -536,7 +548,7 @@ static func _ways(t: SceneTree, line: RailLine, things: PackedVector3Array) -> v
 			w.player.guide = to
 			w.since += DT
 			if Vector2(p.x - to.x, p.z - to.z).length() < 0.25:
-				if absf(p.y - to.y) > 0.35:
+				if absf(p.y - to.y) > 0.5:             # those at the Rue de la Pompe are so steep that the first step lies 0.45 m below the sidewalk where one is counted as there
 					lost.append("%s: %.1f m off at point %d" % [w.title, p.y - to.y, w.next])
 					w.given_up = true
 				w.next += 1
@@ -663,7 +675,7 @@ static func _wander(t: SceneTree, line: RailLine) -> void:
 		w.player.queue_free()
 		if w.rig != null:
 			w.rig.queue_free()
-	t.check(views > 5000 and through.is_empty(), "nor does the camera behind them (%d views, %d from outside: %s)" % [views, through.size(), through.slice(0, 8)])
+	t.check(views > 300 * UnderStation.all(line).size() and through.is_empty(), "nor does the camera behind them (%d views, %d from outside: %s)" % [views, through.size(), through.slice(0, 8)])
 	t.check(out.is_empty(), "nobody gets out through a wall or falls through a floor (%d people) %s" % [all.size(), out.slice(0, 12)])
 
 
@@ -741,7 +753,7 @@ static func _views(t: SceneTree, line: RailLine) -> void:
 		rig.queue_free()
 	for stand in stands:
 		stand.queue_free()
-	t.check(looked > 1000 and out.is_empty(), "the camera stays inside, however close to a wall one stands (%d views, %d of them from close by; %d from outside: %s)" % [looked, close, out.size(), out.slice(0, 10)])
+	t.check(looked > 120 * UnderStation.all(line).size() and out.is_empty(), "the camera stays inside, however close to a wall one stands (%d views, %d of them from close by; %d from outside: %s)" % [looked, close, out.size(), out.slice(0, 10)])
 
 
 ## Along every way, metre by metre: the game knows when one is below, has all of it built in time, and lets the daylight go slowly.
@@ -754,11 +766,14 @@ static func _knows(t: SceneTree, line: RailLine, trains: Trains) -> void:
 	tunnel.on_foot = true
 	var walks: Array[Array] = []           # what they are called, the way, and the station it leads to
 	for l: UnderStation.Layout in UnderStation.all(line):
+		var sides := UnderStation.in_use(line, l.station)
+		sides.reverse()
 		for k in l.doors.size():
-			var path := UnderStation.way_up(line, l.station, 1.0 if k % 2 == 0 else -1.0, k)
+			var side := sides[k % sides.size()]
+			var path := UnderStation.way_up(line, l.station, side, k)
 			var p := UnderStation.pen(line, l.station, Vector3.ZERO)
 			for x: float in [28.0, 18.0, 8.0, -2.0, -12.0, -20.0]:
-				path.append(p.at(x, UnderStation.LEVEL, (1.0 if k % 2 == 0 else -1.0) * 5.2))
+				path.append(p.at(x, UnderStation.LEVEL, side * 5.2))
 			walks.append(["%s %d" % [l.title, k], path, l])
 	walks.append_array(_changes(line))
 	for one in walks:

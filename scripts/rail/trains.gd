@@ -10,8 +10,9 @@ extends Node3D
 ##
 ## Its cars are drawn in shared batches (InstanceBatch), in three versions, by how far away they are. Each kind of train has its own (Stock).
 
-const CARS := 5
+const CARS := 5                           ## The longest train has so many (RailLine.cars says how many those of a line have).
 const PITCH := 14.79                      ## From the middle of a car to the next (m).
+const LONG := 16.24                       ## What a train of a single car would measure over its couplings (m).
 const BOGIE := 5.0                        ## From the middle of a car to the middle of its bogies.
 const TREAD := 0.02                       ## The top of the tracks above the height in rails.bin.
 const NEAR := 75.0                        ## Up to here one can look in (m).
@@ -24,9 +25,9 @@ const OPENS := 0.7                        ## After it stands (s),
 const CLOSES := 3.2                       ## and before it leaves.
 const DOOR_TIME := 1.3
 const BELOW := 1000                       ## Instead of a piece in the open air: the tunnel around the player (RailTunnel.below).
-const ALL_CARS := (1 << CARS) - 1
+const ALL_CARS := (1 << CARS) - 1         ## Those that a shorter train lacks count as empty, too.
 const FILLS := 15.0                       ## So long after the first station the cars have people in them (s), and after the last but one they have none. Nobody sees it in the tunnel.
-const NUMBERS := {"2": 201, "5": 501, "6": 601}     ## On the front of the train in the first slot of each line.
+const NUMBERS := {"2": 201, "3": 301, "3bis": 351, "5": 501, "6": 601, "9": 901, "12": 1201, "7bis": 751}     ## On the front of the train in the first slot of each line.
 const ASLEEP := 40                        ## Every so many ticks a line is asked whether somebody is near it.
 const KINDS := {                          ## A kind of train: the radius of its wheels, and how far their axles are from the middle of a car (m).
 	"mp73": Vector3(0.50, 4.25, 5.75),
@@ -222,8 +223,10 @@ func skip(seconds: float) -> void:
 
 ## The train that comes next to a station, or stands there with its doors open: null if there is none, and then how many seconds from now it arrives.
 func next_at(line: RailLine, station: int, direction: int) -> Array:
+	if not line.serves(direction, station):
+		return [null, INF]
 	var stop := line.stop(direction, station)
-	var whole := 2.0 * (line.ride + line.turn)
+	var whole := line.whole
 	var piece := piece_at(line, line.station_at[station])
 	var best: Train = null
 	var soon := INF
@@ -232,7 +235,7 @@ func next_at(line: RailLine, station: int, direction: int) -> Array:
 			continue
 		if not (train.in_service if train.piece == piece and train.direction == direction else _runs(train.slot, share(hour))):
 			continue
-		var t := fposmod(clock + train.slot * whole / line.slots - direction * whole * 0.5, whole)
+		var t := fposmod(clock + train.slot * whole / line.slots - line.begin(direction), whole)
 		var left := stop.x - t
 		if left < -(line.stay - CLOSES - 1.0):
 			left += whole
@@ -299,14 +302,13 @@ func step(delta: float) -> void:
 ## Where the train is now.
 func _look_up(train: Train) -> void:
 	var line := train.line
-	var whole := 2.0 * (line.ride + line.turn)
-	var t := fposmod(clock + train.slot * whole / line.slots, whole)
-	var direction := 0 if t < whole * 0.5 else 1
-	if direction != train.direction and train == ridden:
+	var t := fposmod(clock + train.slot * line.whole / line.slots, line.whole)
+	var direction := 0 if t < line.begin(1) else 1
+	if direction != train.direction and train == ridden and not (direction == 1 and line.has_ring()):
 		_hide(train)                      # it goes back on the other track: nothing may be seen on its way there
 	train.direction = direction
-	t -= train.direction * whole * 0.5
-	train.t = t if t < line.ride else t - whole * 0.5
+	t -= line.begin(direction)
+	train.t = t if t < line.rides[direction] or line.turn_after(direction) == 0.0 else t - line.rides[direction] - line.turn_after(direction)
 	var piece := -1
 	if train.t >= 0.0:
 		train.s = line.where(train.direction, train.t)
@@ -332,7 +334,8 @@ func _empty(train: Train) -> void:
 	var line := train.line
 	var last := line.stations.size() - 1
 	var first := 0 if train.direction == 0 else last
-	if train.t < line.stop(train.direction, first).y + FILLS or train.t > line.stop(train.direction, absi(last - first - 1)).y + FILLS:
+	# On a line with a ring there is a single end.
+	if train.t < line.stop(train.direction, first).y + FILLS or train.t > line.stop(train.direction, absi(last - first - 1)).y + FILLS and not (train.direction == 0 and line.has_ring()):
 		train.empty = ALL_CARS
 	elif train.empty == ALL_CARS:
 		train.empty = 1 << ridden_car if train == ridden else 0      # in the player's car there are only those who got in
@@ -341,9 +344,21 @@ func _empty(train: Train) -> void:
 ## The piece in the open air that a train is in whose middle is there, BELOW, or -1.
 func piece_at(line: RailLine, s: float) -> int:
 	var piece := line.open_at(s)
-	if piece < 0 and tunnel != null and tunnel.line == line and s > tunnel.below.x - 0.5 * line.train_long and s < tunnel.below.y + 0.5 * line.train_long:
-		return BELOW
+	if piece < 0 and tunnel != null and tunnel.line == line:
+		var half := 0.5 * line.train_long
+		if s > tunnel.below.x - half and s < tunnel.below.y + half:
+			return BELOW
+		if line.has_ring():
+			var other := _mirrored(line, tunnel.below, s)
+			if s > other.x - half and s < other.y + half:
+				return BELOW
 	return piece
+
+
+## The tunnel around the player as a train at `s` has it that comes from the other side of the ring. Empty (from more than to) if it isn't there.
+static func _mirrored(line: RailLine, below: Vector2, s: float) -> Vector2:
+	var out := Vector2(line.mirror(below.y), line.mirror(below.x))
+	return Vector2(maxf(out.x, line.end), out.y) if s > line.end else Vector2(out.x, minf(out.y, line.ring.x))
 
 
 ## From where to where a train may be seen: a stretch in the open air, with the tunnel around the player if that goes on from it.
@@ -353,6 +368,10 @@ func room_of(train: Train) -> Vector2:
 		return Vector2(-INF, INF)
 	var there := tunnel != null and tunnel.line == line and tunnel.below.y > tunnel.below.x
 	var out := tunnel.below if train.piece == BELOW else line.in_sight[train.piece]
+	if line.has_ring() and train.piece == BELOW and (train.s < out.x or train.s > out.y):
+		var other := _mirrored(line, tunnel.below, train.s)
+		if other.y > other.x:
+			return other
 	if there:
 		for again in 2:
 			if tunnel.below.x < out.y + 1.0 and tunnel.below.y > out.x - 1.0:
@@ -368,7 +387,7 @@ static func _runs(slot: int, much: float) -> bool:
 
 
 func _hide(train: Train) -> void:
-	for c in CARS:
+	for c in train.line.cars:
 		_show_car(train, c, 3, Transform3D.IDENTITY, Color(), false)
 
 
@@ -386,10 +405,11 @@ func _draw(train: Train) -> void:
 	# A car lies on the track with its two bogies. From further away the joints between the cars will do, which two of them share.
 	var close := train.distance < CLOSE
 	var half := BOGIE if close else PITCH * 0.5
-	var p := line.at(train.s + (2.0 * PITCH + half) * way, off)
+	var middle := 0.5 * (line.cars - 1)
+	var p := line.at(train.s + (middle * PITCH + half) * way, off)
 	train.placed = train.s if close else INF
-	for c in CARS:
-		var s := train.s + (2 - c) * PITCH * way
+	for c in line.cars:
+		var s := train.s + (middle - c) * PITCH * way
 		if close and c > 0:
 			p = line.at(s + half * way, off)
 		var q := line.at(s - half * way, off)
@@ -398,7 +418,7 @@ func _draw(train: Train) -> void:
 				_show_car(train, c, 3, Transform3D.IDENTITY, Color(), false)
 			p = q
 			continue
-		var last := c == CARS - 1
+		var last := c == line.cars - 1
 		var f := (q - p if last else p - q).normalized()
 		var flat := sqrt(f.x * f.x + f.z * f.z)
 		var rx := -f.z / flat
@@ -414,7 +434,7 @@ func _draw(train: Train) -> void:
 		var data := Color()
 		if version != old or train.distance < CLOSE:
 			var lamps := 1 if c == 0 else (2 if last else 0)
-			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == 2 else 0) + 8 * train.number, -turned if last else turned)
+			data = Color(train.open if on_right != last else 0.0, 0.0 if on_right != last else train.open, lamps + (4 if c == line.cars / 2 else 0) + 8 * train.number, -turned if last else turned)
 		if version == 0 and close:
 			train.places[c] = Transform3D(Basis(Vector3(rx, 0.0, rz), Vector3(-rz * f.y, flat, rx * f.y), -f), at)
 		if version != old or shaded != (train.shaded[c] == 1):
@@ -434,10 +454,10 @@ func _draw(train: Train) -> void:
 static func frame_of(train: Train, c: int) -> Transform3D:
 	var way := 1.0 if train.direction == 0 else -1.0
 	var off := train.line.track(train.direction)
-	var s := train.s + (2 - c) * PITCH * way
+	var s := train.s + (0.5 * (train.line.cars - 1) - c) * PITCH * way
 	var p := train.line.at(s + BOGIE * way, off)
 	var q := train.line.at(s - BOGIE * way, off)
-	var f := (q - p if c == CARS - 1 else p - q).normalized()
+	var f := (q - p if c == train.line.cars - 1 else p - q).normalized()
 	var flat := sqrt(f.x * f.x + f.z * f.z)
 	var rx := -f.z / flat
 	var rz := f.x / flat
@@ -446,7 +466,7 @@ static func frame_of(train: Train, c: int) -> Transform3D:
 
 ## The side of a car that its doors open on, seen from inside: 1 for its right.
 static func door_side(train: Train, c: int) -> float:
-	return 1.0 if (train.line.side < 0.0) != (c == CARS - 1) else -1.0
+	return 1.0 if (train.line.side < 0.0) != (c == train.line.cars - 1) else -1.0
 
 
 func _doors(train: Train) -> float:
@@ -458,7 +478,7 @@ func _doors(train: Train) -> float:
 
 
 func _show_car(train: Train, c: int, version: int, place: Transform3D, data: Color, shaded: bool) -> void:
-	var kind := 0 if c == 0 or c == CARS - 1 else 1
+	var kind := 0 if c == 0 or c == train.line.cars - 1 else 1
 	var id := train.id + c
 	var old := train.version[c]
 	if version != old:

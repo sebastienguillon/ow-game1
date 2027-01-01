@@ -49,6 +49,7 @@ static var _floors := {}                  ## Where that station has a floor of i
 static var _parts := {}                   ## Line, station and piece of the others.
 static var _gates := {}                   ## The stairs in its sidewalks that lead to a station below ground (RailLine.Door).
 static var _rooms := {}                   ## Where nothing may stand on the sidewalk: RailRoom.Box.
+static var _ways := {}                    ## And the ways to the stairs of the stations below the ground.
 static var _trench := {}                  ## Line, station and part of an open trench (RailTrench).
 static var _stairs := {}                  ## Stairs in the sidewalk that the baked map lacks (RailStairs).
 static var _plots := {}                   ## The same for RailPlots.
@@ -112,7 +113,7 @@ static func lay(lines: Array[RailLine]) -> void:
 		for layout: UnderStation.Layout in UnderStation.all(line):
 			for d in layout.doors:
 				var keys := {}
-				for more: float in [0.0, 2.0]:
+				for more: float in [-0.5 * d.end, 0.0, 2.0]:      # all of it is in the chunk of the stairs, even if their foot is in the next one
 					for side: float in [-1.0, 1.0]:
 						keys[City.chunk_of(d.foot() + d.down * more + Vector3(d.down.z, 0.0, -d.down.x) * d.half * side)] = true
 				for key: Vector2i in keys:
@@ -183,9 +184,31 @@ static func lay(lines: Array[RailLine]) -> void:
 			_list(_rooms, key, box)
 
 
+## The second half of it, once there are footpaths. Before any chunk is read.
+static func lay_ways(roads: ParisRoads) -> void:
+	_ways.clear()
+	for line in _lines:
+		for box in RailRoom.ways(line, roads):
+			var there := {}
+			for at: float in [0.0, 0.5, 1.0]:
+				for aside: float in [-1.0, 1.0]:
+					var p := box.from + box.way * box.long * at + box.way.orthogonal() * aside
+					there[City.chunk_of(Vector3(p.x, 0.0, p.y))] = true
+			for key: Vector2i in there:
+				_list(_ways, key, box)
+
+
 ## Whether a place on the street, with so much room around it, lies clear of the stations and their stairs.
 static func is_clear(p: Vector3, room: float) -> bool:
 	for box: RailRoom.Box in _rooms.get(City.chunk_of(p), []):
+		if box.has(p.x, p.z, room):
+			return false
+	return true
+
+
+## The same of the ways that people take to the stairs of a station from the nearest footpath. Once these are there (lay_ways).
+static func is_off_ways(p: Vector3, room: float) -> bool:
+	for box: RailRoom.Box in _ways.get(City.chunk_of(p), []):
 		if box.has(p.x, p.z, room):
 			return false
 	return true
@@ -241,13 +264,13 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 	var mb := MeshBuilder.new()
 	var solid := MeshBuilder.new()
 	var shift := Vector3(key.x, 0.0, key.y) * -City.CHUNK
+	if _plots.has(key):                   # before the stairs, over which one of them may have stood
+		RailPlots.clear(d, _plots[key], shift)
+		RailPlots.pave(d["plots"] + RailPlots.open_lids(d, _plots[key], shift), _holes.get(key, []) + _floors.get(key, []) + _stairs.get(key, []).map(func(one: RailStairs) -> RailCut.Hole: return one.hole()), shift, mb, solid)
 	for one: RailStairs in _stairs.get(key, []):
 		one.stand_in(d, shift)
 	if _gates.has(key):
 		UnderStation.open_gates(d, _gates[key], shift)
-	if _plots.has(key):
-		RailPlots.clear(d, _plots[key], shift)
-		RailPlots.pave(d["plots"], _holes.get(key, []) + _floors.get(key, []), shift, mb, solid)
 	if _holes.has(key):
 		RailCut.dig(d, _holes[key], shift, [mb, solid])
 	for place: Array in _quays.get(key, []):
@@ -403,6 +426,8 @@ static func tidy(key: Vector2i, d: Dictionary) -> void:
 	if _rooms.has(key):
 		d["things"] = RailRoom.without_things(d["things"], origin, _rooms[key])
 		RailRoom.without_terraces(d, origin, _rooms[key])
+	if _ways.has(key):
+		RailRoom.open_ways(d, origin, _ways[key])
 	for one: RailStairs in _stairs.get(key, []):
 		var things: PackedFloat32Array = d["things"]
 		things.append_array(UnderStation.without_gates(one.things(origin), origin, _gates.get(key, [])))
@@ -468,6 +493,9 @@ static func clear_trees(rows: PackedFloat32Array, origin: Vector3, keep := false
 		var p := Vector3(rows[i], rows[i + 1], rows[i + 2]) + origin
 		var key := City.chunk_of(p)
 		if _rooms.has(key) and (_rooms[key] as Array).any(func(box: RailRoom.Box) -> bool: return box.trees and box.has(p.x, p.z, RailRoom.BENCH)):
+			gone.append(i)
+			continue
+		if _ways.has(key) and (_ways[key] as Array).any(func(box: RailRoom.Box) -> bool: return box.has(p.x, p.z, 0.25)):
 			gone.append(i)
 			continue
 		if not _near.has(key):

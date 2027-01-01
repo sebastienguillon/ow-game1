@@ -4,7 +4,10 @@ shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
 instance uniform float base : instance_index(0) = 0.0;      // UV.x counts from here
+instance uniform float shared : instance_index(1) = 0.0;    // 1 before a ring, where the train may have come from the other side of it (RailLine.mirror):
+uniform float back = 0.0;       // then its place is this less the one on the line, and else this is 0
 uniform vec3 train = vec3(-1000.0, 0.0, 0.0);      // the middle of the train along the line, its track beside the middle, how bright its windows are
+uniform float half_long = 37.7;                     // half as long is it
 
 const int WALL = 0;             // sooty masonry
 const int STEEL = 1;
@@ -55,14 +58,16 @@ void fragment() {
 			light += BULBS * 0.62 * COLOR.a / (dot(d, d) + 0.75);
 		}
 		// What falls out of the windows: in patches on the wall close by, and evenly on the other one.
-		float x = UV.x - (train.x - base);
-		float off = max(abs(o - train.y) - 1.2, 0.1);
-		float at = abs(mod(x + 0.5 * PITCH, PITCH) - 0.5 * PITCH);
+		bool turned = shared * back > 0.5;
+		float x = turned ? back - train.x - base - UV.x : UV.x - (train.x - base);
+		float off = max(abs((turned ? -o : o) - train.y) - 1.2, 0.1);
+		// The middle of a train is that of a car, or a joint between two if their number is even.
+		float at = abs(mod(x + 0.5 * PITCH * mod(floor(2.0 * half_long / PITCH + 0.2), 2.0), PITCH) - 0.5 * PITCH);
 		float soft = 0.10 + 0.55 * off;
 		float pane = smoothstep(1.0 + soft, 1.0 - soft, abs(at - 3.75)) + smoothstep(1.0 + soft, 1.0 - soft, at) + 0.75 * smoothstep(0.5 + soft, 0.5 - soft, abs(at - 1.875))
 				+ 0.75 * smoothstep(0.5 + soft, 0.5 - soft, abs(at - 5.625));
 		float level = smoothstep(1.75 - 0.7 * off, 2.25, UV2.y) * smoothstep(3.25 + 0.5 * off, 2.95 - 0.2 * off, UV2.y);
-		light += TUBES * train.z * min(pane, 1.0) * mix(level, 0.35, 0.18) * smoothstep(37.4, 36.0, abs(x)) * 0.55 / (1.0 + off * off * 0.55);
+		light += TUBES * train.z * min(pane, 1.0) * mix(level, 0.35, 0.18) * smoothstep(half_long - 0.3, half_long - 1.7, abs(x)) * 0.55 / (1.0 + off * off * 0.55);
 	}
 	ALBEDO = c * light;
 }

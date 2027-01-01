@@ -36,7 +36,9 @@ PLATES = {
     "Charles de Gaulle-Étoile": ("CHARLES DE GAULLE", "ÉTOILE"), "Bir-Hakeim": ("BIR-HAKEIM", "GRENELLE"), "La Motte-Picquet-Grenelle": ("LA MOTTE-PICQUET", "GRENELLE"),
     "Montparnasse-Bienvenüe": ("MONTPARNASSE", "BIENVENÜE"), "Daumesnil": ("DAUMESNIL", "FÉLIX ÉBOUÉ"), "Picpus": ("PICPUS", "COURTELINE"),
     "Porte Dauphine": ("PORTE DAUPHINE", "MARÉCHAL DE LATTRE DE TASSIGNY"), "Barbès-Rochechouart": ("BARBÈS", "ROCHECHOUART"),
-    "Gare de l'Est": ("GARE DE L'EST", "VERDUN"),
+    "Gare de l'Est": ("GARE DE L'EST", "VERDUN"), "Pont de Levallois": ("PONT DE LEVALLOIS", "BÉCON"), "Pereire": ("PEREIRE", "MARÉCHAL JUIN"), "Gallieni": ("GALLIENI", "PARC DE BAGNOLET"),
+    "Voltaire": ("VOLTAIRE", "LÉON BLUM"), "Rue de la Pompe": ("RUE DE LA POMPE", "AVENUE GEORGES MANDEL"), "Porte de Saint-Cloud": ("PORTE DE SAINT-CLOUD", "PARC DES PRINCES"),
+    "Trinité": ("TRINITÉ", "D’ESTIENNE D’ORVES"), "Vaugirard": ("VAUGIRARD", "ADOLPHE CHÉRIOUX"), "Porte de la Chapelle": ("PORTE DE LA CHAPELLE", "SAINT-DENIS"), "Porte de Versailles": ("PORTE DE VERSAILLES", "PARC DES EXPOSITIONS"),
 }
 # Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
 LINES = {
@@ -48,7 +50,23 @@ LINES = {
           Nation: 1 6 9 RER"""),
     "5": ((238, 126, 44), (20, 24, 28), """Place d'Italie: 6 7, Campo-Formio, Saint-Marcel, Gare d'Austerlitz: 10 RER, Quai de la Rapée, Bastille: 1 8, Bréguet-Sabin, Richard-Lenoir, Oberkampf: 9, République: 3 8 9 11,
           Jacques Bonsergent, Gare de l'Est: 4 7, Gare du Nord: 4 RER, Stalingrad: 2 7, Jaurès: 2 7bis, Laumière, Ourcq, Porte de Pantin, Hoche, Église de Pantin"""),
+    "3": ((146, 134, 44), (240, 240, 236), """Pont de Levallois, Anatole France, Louise Michel, Porte de Champerret, Pereire, Wagram, Malesherbes, Villiers: 2, Europe, Saint-Lazare: 12 13, Havre-Caumartin: 9, Opéra: 7 8,
+          Quatre-Septembre, Bourse, Sentier, Réaumur-Sébastopol: 4, Arts et Métiers: 11, Temple, République: 5 8 9 11, Parmentier, Saint-Maur, Père Lachaise: 2, Gambetta: 3bis, Porte de Bagnolet, Gallieni"""),
+    "3bis": ((122, 188, 208), (20, 24, 28), """Porte des Lilas: 11, Saint-Fargeau, Pelleport, Gambetta: 3"""),
+    "9": ((206, 200, 46), (20, 24, 28), """Porte de Montreuil, Maraîchers, Buzenval, Nation: 1 2 6 RER, Boulets-Montreuil, Charonne, Voltaire, Saint-Ambroise, Oberkampf: 5, République: 3 5 8 11, Strasbourg-Saint-Denis: 4 8,
+          Bonne Nouvelle: 8, Rue Montmartre: 8, Richelieu-Drouot: 8, Chaussée d'Antin: 7, Havre-Caumartin: 3, Saint-Augustin, Miromesnil: 13, Saint-Philippe du Roule, Franklin D. Roosevelt: 1, Alma-Marceau, Iéna,
+          Trocadéro: 6, Rue de la Pompe, La Muette, Ranelagh, Jasmin, Michel-Ange-Auteuil: 10, Michel-Ange-Molitor: 10, Exelmans, Porte de Saint-Cloud"""),
+    "12": ((0, 118, 76), (240, 240, 236), """Porte de la Chapelle, Marx Dormoy, Marcadet-Poissonniers: 4, Jules Joffrin, Lamarck-Caulaincourt, Abbesses, Pigalle: 2, Saint-Georges, Notre-Dame-de-Lorette, Trinité, Saint-Lazare: 3 13, Madeleine: 8,
+          Concorde: 1 8, Chambre des Députés, Solférino, Rue du Bac, Sèvres-Babylone: 10, Rennes, Notre-Dame-des-Champs, Montparnasse-Bienvenüe: 4 6 13, Falguière, Pasteur: 6, Volontaires, Vaugirard, Convention,
+          Porte de Versailles, Corentin Celton, Mairie d'Issy"""),
+    "7bis": ((110, 186, 130), (20, 24, 28), """Louis Blanc: 7, Jaurès: 2 5, Bolivar, Buttes-Chaumont, Botzaris, Place des Fêtes: 11, Pré-Saint-Gervais, Danube"""),
 }
+# Lines that end in a ring: the station before it, and what the signs name as their end.
+RINGS = {"7bis": ("Botzaris", "Pré-Saint-Gervais")}
+# Stations that have their name in the tiles of the Nord-Sud company, with a frame in brown or, where one changes and at the ends, in green ("nord" in LOOKS of scripts/rail/under_station.gd).
+NORD = {"Porte de la Chapelle": 1, "Marx Dormoy": 0, "Marcadet-Poissonniers": 1, "Jules Joffrin": 0, "Lamarck-Caulaincourt": 0, "Abbesses": 0, "Trinité": 0, "Concorde": 1, "Solférino": 0, "Sèvres-Babylone": 1,
+        "Notre-Dame-des-Champs": 0, "Montparnasse-Bienvenüe": 1, "Pasteur": 1, "Volontaires": 0, "Porte de Versailles": 1}
+AS_TILES = {"Notre-Dame-des-Champs": "N-D DES CHAMPS", "Montparnasse-Bienvenüe": "MONTPARNASSE", "Porte de la Chapelle": "PTE DE LA CHAPELLE", "Porte de Versailles": "PTE DE VERSAILLES"}
 SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech."}
 
 
@@ -122,6 +140,34 @@ def plate(title, w=504, h=92):
     return c
 
 
+def tiled(name, green, w=504, h=128):
+    """A name in the tiles of the Nord-Sud company: white on blue, with white tiles at both ends."""
+    c = Cell(w, h, (82, 98, 52) if green else (133, 73, 34))
+    x0, y0, x1, y1 = 12, 12, w - 12, h - 12
+    one, high = (x1 - x0) / 20, (y1 - y0) / 8
+    c.box(x0, y0, x1, y1, (24, 40, 104))
+    for i in range(20):
+        for j in range(8):
+            if min(i, 19 - i) < (2 if (j // 2) % 2 else 1):
+                c.box(x0 + i * one, y0 + j * high, x0 + (i + 1) * one, y0 + (j + 1) * high, (222, 220, 208))
+    c.text(w / 2, h * .5, AS_TILES.get(name, name.upper()), 88, (228, 226, 214), FJALLA, w - 130, spread=.02)
+    for i in range(1, 20):
+        c.line([(x0 + i * one, y0), (x0 + i * one, y1)], (14, 22, 62), .8)
+    for j in range(1, 8):
+        c.line([(x0, y0 + j * high), (x1, y0 + j * high)], (14, 22, 62), .8)
+    return c
+
+
+def leads_to(words, w=504, h=92):
+    """Above the mouth of a tunnel of theirs."""
+    c = Cell(w, h, (133, 73, 34))
+    c.box(8, 8, w - 8, h - 8, (222, 220, 208))
+    c.text(26, h * .5, "DIR", 40, (24, 40, 104), FJALLA, anchor="lm")
+    c.text(78, h * .34, "ON", 22, (24, 40, 104), FJALLA, anchor="lm")
+    c.text(w / 2 + 44, h * .5, words, 60, (24, 40, 104), FJALLA, w - 150, spread=.03)
+    return c
+
+
 def small(words, ground=BLUE, ink=WHITE, w=248, h=60, size=40):
     c = Cell(w, h, ground)
     c.rim(4, 2, ink)
@@ -157,8 +203,15 @@ def plan(line, w=2036, h=128):
     last = font(BOLD, 14.5).getlength(SHORT.get(names[-1][0], names[-1][0])) / SHARP
     x = [40 + (w - 54 - max(56, last * .86)) * i / (len(names) - 1) for i in range(len(names))]      # the last name leans out to the right
     c.line([(x[0], 100), (x[-1], 100)], LINES[line][0], 9)
+    ring = [n for n, _ in names].index(RINGS[line][0]) if line in RINGS else len(names)
+    if line in RINGS:
+        # Around it one way only, and back to the station before it.
+        way = [(x[-1] + 16 * math.sin(a), 109 - 9 * math.cos(a)) for a in [math.pi * k / 12 for k in range(13)]] + [(x[ring] - 1, 118)]
+        c.line(way + [(x[ring] - 14, 109), (x[ring] - 18, 100)], LINES[line][0], 6)
+        for a, b, y in [((x[k] + x[k + 1]) / 2, 1, 100) for k in range(ring, len(names) - 1)] + [((x[-1] + x[ring]) / 2, -1, 118)]:
+            c.shape([(a + b * 9, y), (a - b * 6, y - 8), (a - b * 6, y + 8)], (30, 34, 40))
     for i, (name, change) in enumerate(names):
-        c.disc(x[i], 100, 8 if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
+        c.disc(x[i], 100, (11 if i > ring else 8) if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)
         f = font(BOLD if i in (0, len(names) - 1) else MEDIUM, 14.5)
         words = SHORT.get(name, name).replace("'", "’")
         l, t, r, b = f.getbbox(words)
@@ -167,7 +220,7 @@ def plan(line, w=2036, h=128):
         mask = mask.rotate(31, expand=True, resample=Image.BICUBIC)
         c.image.paste(Image.new("RGB", mask.size, (24, 28, 36)), (int((x[i] + 1) * SHARP), int(90 * SHARP - mask.height)), mask)
         if change:
-            c.text(x[i], 118, change, 12.5, (24, 28, 36), BOLD)
+            c.text(x[i], 100 if i > ring else 118, change, 12.5, (24, 28, 36), BOLD)
     return c
 
 
@@ -296,9 +349,12 @@ def main():
     for line in LINES:
         names = [n for n, _ in stations(line)]
         cells |= {n: plate(n) for n in names if n not in cells}
-        cells |= {"%s to %s" % (line, n): direction(line, SHORT.get(n, n)) for n in (names[-1], names[0])}
+        ends = (names[0], RINGS[line][1] if line in RINGS else names[-1])
+        cells |= {"%s to %s" % (line, n): direction(line, SHORT.get(n, n)) for n in reversed(ends)}
         cells |= {line + " terminus": direction(line, "Terminus", small="ARRIVÉE"), "plan " + line: plan(line)}
-        cells |= {line + " change": direction(line, "%s – %s" % tuple(SHORT.get(names[i], names[i]) for i in (0, -1)), small="CORRESPONDANCE")}
+        cells |= {line + " change": direction(line, "%s – %s" % tuple(SHORT.get(n, n) for n in ends), small="CORRESPONDANCE")}
+    cells |= {"nord " + n: tiled(n, green) for n, green in NORD.items()}
+    cells |= {"nord to " + n: leads_to(n.upper()) for n in ("Montmartre", "Montparnasse")}
     cells |= {"METROPOLITAIN": front("METROPOLITAIN")}
     cells |= {"SORTIE": small("SORTIE"), "ENTRÉE": small("ENTRÉE"), "GUICHET": small("GUICHET", (226, 216, 160), (28, 84, 58)),
               "PASSAGE INTERDIT": small("PASSAGE INTERDIT", RED, WHITE), "ACCÈS AUX QUAIS": small("ACCÈS AUX QUAIS"),
@@ -312,7 +368,7 @@ def main():
         places[name] = (x + GAP // 2, y + GAP // 2, c.w, c.h)
         x += c.w + GAP
         tall = max(tall, c.h + GAP)
-    high = 2 ** math.ceil(math.log2(y + tall))
+    high = math.ceil((y + tall) / 256) * 256
     sheet = Image.new("RGB", (WIDE, high), (90, 90, 90))
     for name, c in order:
         # Its edge goes on into the gap.

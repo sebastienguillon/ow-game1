@@ -390,7 +390,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro) and [line 5](#line-5-of-the-métro) of the métro. The other twelve lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro) and [line 7bis](#line-7bis-of-the-métro) of the métro. The other seven lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -539,6 +539,38 @@ The third line that one can ride (2026-12-31), with the MF 67 as on line 2: 11.5
   Bréguet-Sabin and Richard-Lenoir have a level ceiling of iron and brick, because they lie right below the street.
 - **Changing trains.** At the Place d'Italie a corridor leads to line 6 and back.
 
+### Lines 3 and 3bis of the métro
+
+The fourth line that one can ride (2026-12-31), again with the MF 67: 12.1 km with 25 stations, from the Pont de Levallois by way of Saint-Lazare, the Opéra and République to Gallieni in Bagnolet, in 28 minutes, and below the ground all the way.
+
+- **The stations** are those of the shopping streets, and more of them wear their colours of the 1970s than elsewhere. Saint-Lazare, Havre-Caumartin, Opéra and Père Lachaise lie right below the street, under a level ceiling of brick between iron beams: silver, orange, dark red and yellow, like the lamps and benches there.
+  Louise Michel is red, Quatre-Septembre olive, Saint-Maur orange. Sentier and Parmentier still have the sheet metal of the years around 1960, Malesherbes and Europe their wooden benches. Porte de Bagnolet and Gallieni are of 1971, with upright beige tiles and broad bands of lamps.
+  The dress that two of them got later, Arts et Métiers and République, is not there yet.
+- **The stairs** of Louise Michel are inside a house and those of Gallieni in the shopping centre. Ours are in the sidewalk close by.
+- **Changing trains.** Corridors lead to line 2 at Villiers and Père Lachaise, to line 5 at République, and from line 3 to line 3bis at Gambetta.
+- **Line 3bis** has had a life of its own since 1971: 1.3 km with four stations, from Gambetta to the Porte des Lilas, in three minutes. Its trains have three cars.
+  At Pelleport and Saint-Fargeau the stairs are inside the two small station houses that Charles Plumet built in 1922, white concrete with an awning all around and METROPOLITAIN in blue tiles on the gable. Their lifts are shut here: one takes the stairs.
+
+### Lines 9 and 12 of the métro
+
+Two long lines right through the city (2026-12-31), with the MF 67 and below the ground all the way.
+
+- **Line 9** runs for 15.3 km with 31 stations, from the Porte de Montreuil by way of the Nation, République, the Grands Boulevards, Saint-Augustin, the Trocadéro and the Rue de la Pompe to the Porte de Saint-Cloud, in 35 minutes. Beyond both ends the real one goes on, outside the map.
+- **Line 12** runs for 14.1 km with 28 stations, from the Porte de la Chapelle over Montmartre, Saint-Lazare, the Concorde and Montparnasse to the Mairie d'Issy, in 33 minutes. Abbesses and Lamarck-Caulaincourt lie deep below the hill: many stairs to climb.
+- **The Nord-Sud.** Another company built line 12, in 1910, and was richer than the first. In its stations a double line of coloured tiles runs around a field of the vault over each bay, brown, or green where one changes and at the ends. The name stands in large white letters on blue tiles, and over the mouth of each tunnel one still reads in which direction it leads: Montmartre or Montparnasse, once the ends of the line.
+  Five stations hid that behind sheet metal in the 1950s and still do in 1984: Convention with blue bars, Falguière with yellow and Vaugirard with red ones. Notre-Dame-de-Lorette is blue, the Madeleine red and the Rue du Bac orange, like the lamps and benches of the 1970s there.
+- **Some names are those of 1984**: Chaussée d'Antin, Rue Montmartre and Boulets-Montreuil on line 9, Chambre des Députés on line 12.
+- **Changing trains.** Corridors lead from line 9 to line 6 at the Nation and the Trocadéro, to line 5 at Oberkampf and République, and to line 3 at Havre-Caumartin. From line 12 they lead to line 6 at Pasteur and Montparnasse (the long one, 350 m), to line 2 at Pigalle, and to line 3 at Saint-Lazare.
+
+### Line 7bis of the métro
+
+The shortest but one (2026-12-31), and the only one so far that goes round: 4.3 km with 8 stations, from Louis Blanc by way of Jaurès and the Buttes-Chaumont to Botzaris, and from there around the hill in one direction only, by the Place des Fêtes, Pré-Saint-Gervais and Danube back to Botzaris. The trains are MF 67 of four cars.
+
+- **On the ring nobody turns round.** Whoever stays in the train at Pré-Saint-Gervais comes back to Louis Blanc in the same seat. The stations there have one platform with trains. The other one lies in the dark, without lamps or signs.
+- **Deep in the hill.** The old quarries of the Buttes-Chaumont are soft ground. So at Buttes-Chaumont, Botzaris and Danube a wall with twelve arches stands between the two tracks and carries the vault, and one sees the other platform through the arches.
+- **Buttes-Chaumont** has the lifts of its small house shut, as on line 3bis: one goes down the stairs beside it.
+- **Changing trains.** Jaurès and Louis Blanc have no corridors to other lines yet: one goes up to the street.
+
 ### The invented city
 
 The game's first map is still there: a city by the sea made entirely by the code, 4 × 4 km or more, with downtown, suburbs
@@ -683,7 +715,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` or `--line=5` for another line),
+                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` and so on for another line),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -2701,7 +2733,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other twelve lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other seven lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

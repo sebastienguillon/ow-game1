@@ -34,6 +34,7 @@ from shapely.geometry import LineString, Point
 import metro
 import metro_entrances as ME
 import packed
+import plumet
 import sources
 import stations
 from walks import Ground
@@ -61,10 +62,26 @@ ALONG = 48.7                # The wide part of a cutting reaches so far from the
 # sheet is baked again, they go from here. Picpus: the low wall that the street survey has around them, with the knobs of Guimard's two lamps.
 # For each line, as in that list. Those of line 5 are measured in the IGN's photo from above; the one of Église de Pantin near Rue Delizy is left out, because it would lie in two chunks.
 # The one of Stalingrad is on the strip below the viaduct of line 2, between two of its columns, where the open data has stairs of its own.
+PITS = {"Buttes-Chaumont": .02}     # Here the game lays a lid over a pit beside the stairs (RailPlots.LIDS): what lies so much lower than their first step is not the street (m).
 ADDED = {"6": ("g;656062.37;6860710.42;171.3;5.29;6.00;Picpus",),
          "5": ("d;656178.00;6865862.90;199.5;3.00;5.50;Hoche", "d;656182.60;6865843.90;199.5;3.00;5.50;Hoche",
                "d;656981.60;6866088.80;198.5;2.75;5.00;Église de Pantin", "d;656990.40;6866090.00;198.5;2.75;5.00;Église de Pantin", "d;656992.20;6866066.80;199.0;4.50;5.60;Église de Pantin",
-               "d;653612.47;6865093.98;-6.0;2.75;5.50;Stalingrad")}
+               "d;653612.47;6865093.98;-6.0;2.75;5.50;Stalingrad"),
+         "3": ("d;647589.30;6866031.50;-62.0;2.70;5.50;Anatole France", "d;647789.10;6865640.50;-59.0;2.70;5.50;Louise Michel",
+               # Those of Louise Michel are inside a house at the corner of Rue Anatole France, and those of Gallieni in the shopping centre: ours are in the sidewalk close by.
+               "d;647203.90;6866681.10;-60.4;2.70;5.50;Pont de Levallois", "m;657206.00;6862904.50;180.0;2.70;5.50;Gallieni"),
+         "3bis": tuple(map(plumet.stairs, plumet.HOUSES)),
+         # Beside the park's fence. The map has their first steps, which the street survey saw, with a pit before the house that holds the lifts: RailPlots.LIDS takes both away.
+         "7bis": ("d;654622.90;6864409.36;59.5;3.90;5.50;Buttes-Chaumont",),
+         # The survey has their wall, as a U in the sidewalk; its top is white in the photos, like those of the four that the list has.
+         "9": ("s;649353.85;6863381.01;143.4;4.30;5.20;Franklin Delano Roosevelt",),
+         # Montparnasse, Saint-Georges, Lamarck and Sèvres-Babylone have their walls in the survey, and Trinité has its second way down today. Those of Volontaires are inside a house, and those of the others lie below younger roofs and
+         # squares: ours are in the sidewalk close by.
+         "12": ("d;650435.60;6860623.10;-25.7;2.30;5.50;Montparnasse-Bienvenüe", "d;650420.10;6860578.80;51.9;3.35;5.25;Montparnasse-Bienvenüe",
+                "n;651401.16;6864457.34;-43.4;2.90;5.50;Saint-Georges", "n;651508.80;6865741.84;-117.0;3.40;5.00;Lamarck-Caulaincourt", "n;650584.45;6861480.44;91.8;5.30;5.50;Sèvres-Babylone",
+                "n;651119.62;6864243.60;-6.2;2.20;5.50;Trinité-d'Estienne d'Orves", "n;649206.30;6860368.16;177.0;2.20;5.30;Volontaires", "n;649518.35;6860551.29;-60.5;2.70;5.50;Pasteur",
+                "d;647078.73;6858814.81;-50.0;2.70;5.50;Corentin Celton", "d;646633.37;6858486.50;-154.1;2.70;5.50;Mairie d'Issy")}
+HIGHEST = 1.2                       # The stone around such stairs follows the highest ground beside it, but no further up than that (m): Lamarck-Caulaincourt lies at the foot of a terrace.
 RIMS = (-8.1, -6, -5, 5, 6, 8.1)    # Beside a trench the game wants to know how high the street lies: so far to the left of the line (m).
 
 
@@ -80,13 +97,14 @@ class Way:
     cuts: trenches that metro.py doesn't know, each a list of points by hand: x, z and the height of the rails, all in the game. They begin and end below the street, at the mouths.
     train: which model runs there (Trains.KINDS), slots: how many of them share the way there and back in the rush hour, a multiple of 4. drawn: its path is made here, and not in network.py.
     walled: the map has no walls around the cuttings before its mouths. piers: its stations above the streets stand on stone (scripts/rail/rail_canopy.gd).
-    stones: where a pier of stone stands below the viaduct and not a pair of columns (x and z in the game)."""
+    stones: where a pier of stone stands below the viaduct and not a pair of columns (x and z in the game).
+    bound: on a line that ends in a ring (network.RINGS), what the signs name as its end until one gets there (as the open data calls it)."""
 
     def __init__(self, name, start, track, side=-1, apart=1.775, long=75.4, fast=19.0, pull=1.1, brake=1.0, lean=.85, stay=18.0, turn=150.0, moved=(), deep=(), loops=(60, 60), ours=(), cuts=(), train="mp73", slots=40,
-                 drawn=False, walled=False, piers=False, stones=()):
+                 drawn=False, walled=False, piers=False, stones=(), bound=""):
         self.name, self.start, self.track, self.side, self.apart, self.long = name, start, track, side, apart, long
         self.loops, self.cuts, self.train, self.slots, self.drawn, self.walled, self.piers, self.stones = loops, cuts, train, slots, drawn, walled, piers, stones
-        self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
+        self.bound, self.fast, self.pull, self.brake, self.lean, self.stay, self.turn, self.moved, self.deep, self.ours = bound, fast, pull, brake, lean, stay, turn, dict(moved), dict(deep), dict(ours)
 
 
 LINES = {
@@ -102,9 +120,23 @@ LINES = {
     "5": Way("METRO 5", "Place d'Italie", metro.LINES[1:3], fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=44, walled=True, stones=[(1180.1, 1620.87)],
              # Its station in the hall of the Gare d'Austerlitz is a box that hangs in there (scripts/rail/rail_gallery.gd), the other one lies in a cutting beside the Seine (rail_quay.gd).
              ours={"Gare d'Austerlitz": (1436.5, 1356.0), "Quai de la Rapée": (1467.6, 898.5, 0.0, 7.9, 57.9, 41.0)}),
+    # Below the ground from end to end. The two half stations of the Porte de Champerret and the four tracks of Gallieni are ordinary stations here.
+    "3": Way("METRO 3", "Pont de Levallois", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=40),
+    # Cut off from line 3 in 1971, with trains of three cars. Its first and last trains wait for a while behind each end.
+    "3bis": Way("METRO 3bis", "Porte des Lilas", (), long=45.82, fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=4),
+    # From gate to gate: Boulogne and Montreuil lie beyond the map. Both have four tracks, so trains did turn there. The long stations and those in two halves (République, Rue Montmartre...) are ordinary ones here.
+    "9": Way("METRO 9", "Porte de Montreuil", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=48),
+    # Of the Nord-Sud company, a rival with stations of its own look. Its ends lie on the map.
+    # Its trains go around the ring behind Botzaris in one direction only, and have four cars.
+    "7bis": Way("METRO 7bis", "Louis Blanc", (), long=60.61, fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=8, bound="Pré Saint-Gervais"),
+    "12": Way("METRO 12", "Porte de la Chapelle", (), fast=18.0, pull=1.0, brake=.95, stay=20.0, train="mf67", slots=44),
 }
 # As the signs had it in 1984, where the open data writes something else.
-NAMES = {"Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile"}
+NAMES = {"Richard Lenoir": "Richard-Lenoir", "Campo Formio": "Campo-Formio", "La Motte Picquet-Grenelle": "La Motte-Picquet-Grenelle", "Charles De Gaulle-Étoile": "Charles de Gaulle-Étoile",
+         "Pereire-Levallois": "Pereire", "Quatre Septembre": "Quatre-Septembre", "Réaumur Sébastopol": "Réaumur-Sébastopol", "Rue Saint-Maur": "Saint-Maur",
+         "Michel Ange-Auteuil": "Michel-Ange-Auteuil", "Michel Ange-Molitor": "Michel-Ange-Molitor", "Chaussée d'Antin - La Fayette": "Chaussée d'Antin", "Grands Boulevards": "Rue Montmartre", "Rue des Boulets": "Boulets-Montreuil",
+         "Montparnasse Bienvenüe": "Montparnasse-Bienvenüe", "Trinité d'Estienne d'Orves": "Trinité", "Assemblée Nationale": "Chambre des Députés",
+         "Pré Saint-Gervais": "Pré-Saint-Gervais"}
 
 
 def features(name):
@@ -250,8 +282,16 @@ def path_of(way, ground):
 
 
 def from_network(name, way, net, ground):
-    """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py."""
-    p, = (p for p in net.pieces if p.line == name)
+    """The same for a line that network.py has laid out: its tunnels as they are there, and in the open air every point of metro.py. The ring that it may end in follows the piece that leads there."""
+    those = [p for p in net.pieces if p.line == name]
+    p, fork = those[0], None
+    if len(those) > 1:
+        ring, = (q for q in those if q.at[0] == q.at[-1])
+        p, = (q for q in those if q is not ring)
+        if p.at[-1] != ring.at[0]:
+            raise SystemExit("%s doesn't end at its ring" % way.name)
+        fork = p.s[-1]
+        p = type(p)(name, np.append(p.at, ring.at[1:]), np.append(p.s, fork + ring.s[1:]), p.loops)
     xy, z, s = net.xy[p.at], net.z[p.at], p.s
     line, out, done = LineString(xy), [], 0.0
     tracks = []
@@ -280,12 +320,13 @@ def from_network(name, way, net, ground):
         on = (s >= done) & (s < a - .5)
         out += [np.column_stack([xy[on], z[on]]), c]
         done = b + .5
-    on = s > done
+    on = s >= done                                           # the very first point too, or a line without tracks in the open air begins 5 m later than its fork was measured from
     out.append(np.column_stack([xy[on], z[on]]))
-    mine = [t for t in net.stations if t.line == name]
-    if min(mine, key=lambda t: t.s).name != way.start:
+    mine = [(t, t.s + (fork if fork and t.piece is ring else 0)) for t in net.stations if t.line == name]
+    if min(mine, key=lambda q: q[1])[0].name != way.start:
         raise SystemExit("%s doesn't begin at %s" % (way.name, way.start))
-    return in_the_open(way, out, [(t.name, *(np.interp(t.s, s, xy[:, k]) for k in (0, 1))) for t in mine], ground)
+    only = {NAMES.get(t.name, t.name): t.only for t, _ in mine if t.only is not None}
+    return in_the_open(way, out, [(t.name, *(np.interp(at, s, xy[:, k]) for k in (0, 1))) for t, at in mine], ground), fork, only
 
 
 def in_the_open(way, out, stations, ground):
@@ -556,12 +597,26 @@ def rims(c, s, trench, ground):
 
 def added(ground):
     """The ADDED stairs, as bake.py would build them on this ground: metro_entrances.Works of each, and what rails.bin has about them, for each line. A row of numbers for each: how many triangles, triangles to
-    collide with and things; the four corners of the hole (x, z), and those of the slope one walks on as far as one sees the sky (x, y, z)."""
+    collide with and things; the four corners of the hole (x, z), and those of the slope one walks on as far as one sees the sky (x, y, z); then what the house over it takes, if there is one (plumet.plot)."""
     works, new = [], {}
     for line, those in ADDED.items():
         mine, new[line] = added_to(those, ground)
         works += mine
     return works, new
+
+
+def house(name, street, bake, out):
+    """One of Plumet's station houses, and the walls around the stairs in it, lit all day (TILED 5 and 6 in paris.gdshader)."""
+    p, n, f = plumet.draw(name, bake)
+    turned = lambda n: np.stack([n[..., 0], n[..., 2], -n[..., 1]], axis=-1)
+    color = np.array([(*(v / 3 if q[2] == bake.SURFACE else v for v in q[1]), .4 / 255) for q in map(bake.FINISH.__getitem__, range(len(bake.FINISH)))])
+    uv2 = np.array([(q[0], q[2]) for q in map(bake.FINISH.__getitem__, range(len(bake.FINISH)))], float)
+    p = bake.to_game(p + [0, 0, street])
+    out.add(p, turned(n) if n.ndim == 3 else np.repeat(turned(n)[:, None], 3, axis=1), color[f], uv2[f], bake.chunk_of(p.mean(axis=1)[:, [0, 2]]))
+    q, n, up = plumet.inside(name)
+    p, n, up = bake.quads(bake.to_game(q + [0, 0, street])), np.repeat(turned(n), 2, axis=0), np.repeat(up, 2)
+    for which, kind, tint in ((~up, 5, (.66, .655, .61, 1.0)), (up, 6, (.55, .54, .50, 1.0))):
+        out.add(p[which], np.repeat(n[which][:, None], 3, axis=1), tint, (kind, ME.TILED), bake.chunk_of(p[which].mean(axis=1)[:, [0, 2]]))
 
 
 def added_to(those, ground):
@@ -570,9 +625,14 @@ def added_to(those, ground):
     for e in map(ME.Entrance, those):
         at = lambda q: ground.at(np.column_stack([np.array(q)[:, 0] - 652000, 6861800 - np.array(q)[:, 1]])) + 28
         around = at(shapely.get_coordinates(shapely.segmentize(e.plan.buffer(.30, join_style="mitre").exterior, .8)))
-        w = ME.Works(e, float(np.nanmedian(at([e.xy(x, -.1) for x in np.linspace(-e.inner, e.inner, 5)]))), float(np.nanmin(around)), float(np.nanmax(around)))
+        street = float(np.nanmedian(at([e.xy(x, -.1) for x in np.linspace(-e.inner, e.inner, 5)])))
+        around = around[~(around < street - PITS.get(e.station, 99.0))]
+        w = ME.Works(e, street, float(np.nanmin(around)), min(float(np.nanmax(around)), street + HIGHEST))
         out = bake.Triangles()
         ramps, leads, solid = ME.build([w], bake, out)
+        housed = e.station in plumet.HOUSES
+        if housed:
+            house(e.station, w.street, bake, out)
         v, normal, colour, uv, _ = out.join()
         back = np.einsum("ij,ij->i", np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), normal[:, 0]) > 0
         v[back] = v[back][:, ::-1]                                            # one sees a triangle from the side its normal points to, as in bake.shared; its corners share normal and colour
@@ -580,13 +640,20 @@ def added_to(those, ground):
             mine.append(its.reshape(-1, its.shape[-1]) if its.ndim == 3 else np.repeat(its, 3, axis=0))
         solid = bake.quads(bake.to_game(solid))
         hit.append(np.concatenate([bake.quads(bake.to_game(np.concatenate([ramps, leads])))[:, ::-1], solid, solid[:, ::-1]]).reshape(-1, 3))
+        if housed:
+            stops = bake.to_game(plumet.stops(e.station) + [0, 0, w.street])
+            hit[-1] = np.concatenate([hit[-1], stops.reshape(-1, 3), stops[:, ::-1].reshape(-1, 3)])
         kinds = np.array([(bake.ST.KINDS.index(kind), *row) for kind, row in w.rows], float)
         kinds[:, 1:4] = bake.to_game(kinds[:, 1:4])
         things.append(kinds)
         corners = np.array([e.xy(x, y) for x, y in ((e.wide / 2, 0), (e.wide / 2, e.long), (-e.wide / 2, e.long), (-e.wide / 2, 0))]) - [652000, 6861800]
         if len(set(map(tuple, np.floor(corners / 200)))) > 1:
             print("  WARNING: the stairs of %s lie in two chunks" % e.station)
-        rows.append([len(p[-1]) // 3, len(hit[-1]) // 3, len(kinds), *(corners * [1, -1]).ravel(), *bake.to_game(w.slope).ravel()])
+        plot = np.zeros(5)
+        if housed:
+            front, back, half = plumet.plot(e.station)
+            plot = np.array([front[0] - 652000, 6861800 - front[1], back[0] - 652000, 6861800 - back[1], half])
+        rows.append([len(p[-1]) // 3, len(hit[-1]) // 3, len(kinds), *(corners * [1, -1]).ravel(), *bake.to_game(w.slope).ravel(), *plot])
         works.append(w)
     join = lambda a, width: np.concatenate(a) if a else np.zeros((0, width))
     return works, {"added": ("float", np.ravel(rows)), "added_v": ("vector3", np.round(join(p, 3), 4)), "added_n": ("vector3", np.round(join(n, 3), 4)), "added_c": ("color", join(c, 4)), "added_u": ("vector2", join(u, 2)),
@@ -655,27 +722,59 @@ def timetable(way, c, s, stops):
     return p[::5], v[::5], np.array(ticks)
 
 
+GOES_OVER = 47.0             # So far behind the end of a ring, on the tracks that lead there, the middle of a train goes over from one direction to the other (m): then all of it is on them,
+TAIL = 120.0                # and the line goes on for so long behind that end, over its own points, or half of the train would have none.
+
+
+def around(way, c, s, stops, fork, only):
+    """The timetable of a line that ends in a ring: from its first station to the `fork`, around the ring, and back. The way back lies behind the end of the ring as a copy of the way there, so a place p on it is the place fork + s[-1] - p of the
+    line, too. At one of these places (GOES_OVER) direction 0 ends and 1 begins, at full speed. What `timetable` returns, for both of them; 1 has its places on the line itself. Where a train doesn't stop, it leaves as soon as it comes, right after the stop before."""
+    k = int(np.searchsorted(s, fork))
+    whole = np.vstack([c, c[k - 1::-1]])
+    end = fork + s[-1]
+    s_whole = np.append(s, end - s[k - 1::-1])
+    there = [q[0] for q in stops if only.get(q[1], 0) == 0]
+    back = [q[0] for q in stops if q[0] < fork and only.get(q[1], 1) == 1][::-1]
+    where, speed, ticks = timetable(way, whole, s_whole, [(p,) for p in there] + [(end - p,) for p in back])
+    over = int(np.argmin(np.abs(where - s[-1] - GOES_OVER)))
+    halts = np.full((2, len(stops), 2), -1e6)
+    at = {q[0]: i for i, q in enumerate(stops)}
+    halts[0, [at[p] for p in there]] = ticks[:len(there)]
+    halts[1, [at[p] for p in back]] = ticks[len(there):] - over * STEP
+    for row in (halts[0], halts[1, ::-1]):
+        for i in range(1, len(row)):
+            if row[i, 0] < 0:
+                row[i] = row[i - 1, 1]                # in the order of the trip, so that the game finds the next stop by halves
+    return (where[:over + 1], speed[:over + 1], halts[0]), (where[over:] - end + s[-1], speed[over:], halts[1][::-1])
+
+
 def make(OUT, write, log=print):
     ground = Ground(OUT)
     everything = {"lines": " ".join(LINES)}
     more, new = added(ground)
     net, those = None, {}
     for name, way in LINES.items():
+        fork, only = None, {}
         if way.drawn:
             c, s, open_air, stops, mouths, dug, trench = path_of(way, ground)
         else:
             import network                                      # it needs this file
             if net is None:
                 net = network.solved(OUT, {key: value[1] if isinstance(value, tuple) else value for key, value in everything["6"].items()})
-            c, s, open_air, stops, mouths, dug, trench = from_network(name, way, net, ground)
+            (c, s, open_air, stops, mouths, dug, trench), fork, only = from_network(name, way, net, ground)
         sources.look_at(None)
-        there = timetable(way, c, s, stops)
-        back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
+        if fork:
+            there, back = around(way, c, s, stops, fork, only)
+        else:
+            there = timetable(way, c, s, stops)
+            back = timetable(way, c[::-1], s[-1] - s[::-1], [(s[-1] - q, *rest) for q, *rest in stops[::-1]])
         entrances = doors(c, s, stops, OUT, more)
         x = np.round(np.column_stack([c[:, 0] - 652000, c[:, 2] - 28, 6861800 - c[:, 1]]), 3)
         those[name] = x, [q[0] for q in stops], [q[1] for q in stops], [d for _, d in entrances]
         # What the way through the loop takes is part of the time at the end of the line.
-        turn = way.turn - there[2][0, 0] - (len(there[0]) * STEP - there[2][-1, 1])
+        last = back if fork else there
+        turn = way.turn - there[2][0, 0] - (len(last[0]) * STEP - last[2][-1, 1])
+        ring = (fork, s[-1]) if fork else ()
         everything[name] = {"x": ("vector3", x), "s": ("float", s), "open": ("vector2", open_air),
             "stops": "\n".join(q[1] for q in stops), "stop_at": ("float", [q[0] for q in stops]), "stop_open": ("int", [int(q[2]) for q in stops]),
             "doors": ("float", np.ravel([(i, *d.row()) for i, d in entrances])), "mouths": ("float", np.ravel(mouths)), "dug": ("vector3", dug), "beside": ("float", beside(c, s, stops, ground)), "trench": ("float", rims(c, s, trench, ground)),
@@ -684,9 +783,13 @@ def make(OUT, write, log=print):
             "there": ("float", there[0]), "there_speed": ("float", there[1]), "there_stops": ("vector2", there[2]),
             "back": ("float", s[-1] - back[0]), "back_speed": ("float", back[1]), "back_stops": ("vector2", back[2][::-1])}
         everything[name].update(new.get(name, {}))
+        if fork:
+            tail = np.flatnonzero((s < fork) & (s > fork - TAIL))[::-1]
+            everything[name].update(ring=("float", ring), bound=NAMES.get(way.bound, way.bound), x=("vector3", np.vstack([x, x[tail]])), s=("float", np.append(s, sum(ring) - s[tail])))
+            log("    around a ring of %.0f m from %.0f on, where only one direction stops at %s" % (s[-1] - fork, fork, ", ".join(only)))
         climb = np.abs(np.diff(c[:, 2]) / np.maximum(np.diff(s), .01))
         log("  line %s: %.1f km, %d stations, %.1f km in the open air, %.0f and %.0f minutes, up to %.0f km/h, no steeper than %.1f%%"
-            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][-1, 1] - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
+            % (name, s[-1] / 1000, len(stops), sum(b - a - 2 * DEPTH for a, b in open_air) / 1000, (there[2][:, 1].max() - there[2][0, 0]) / 60, (back[2][-1, 1] - back[2][back[2][:, 1] > 0][0, 0]) / 60, there[1].max() * 3.6, climb.max() * 100))
         log("    %d stairs in the sidewalks lead to %d stations below the ground" % (len(entrances), len({i for i, _ in entrances})))
         log("    mouths: " + ", ".join("%.1f (street %.1f m above)" % (q[0], q[3]) for q in mouths) + "; dug: " + ", ".join("%.0f-%.0f by %.1f" % tuple(q) for q in dug))
     for name, (plans, rooms) in stations.rows(those).items():
