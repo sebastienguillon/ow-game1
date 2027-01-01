@@ -713,7 +713,54 @@ func _check_views() -> void:
 	check(alike.is_empty(), "near, medium and far are clearly different for every vehicle %s" % [alike])
 
 
+## A driver waiting at a light holds the foot brake, without shifting into reverse.
+func _check_foot_brake() -> void:
+	var road := StaticBody3D.new()
+	road.collision_layer = Layers.WORLD
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60.0, 2.0, 60.0)
+	cs.shape = box
+	cs.position.y = -1.0
+	road.add_child(cs)
+	world.add_child(road)
+	var v := VehicleFactory.create("landau", Color.WHITE)
+	world.add_child(v)
+	v.brake_reverses = false
+	for slope: float in [0.0, 10.0, 18.0]:
+		road.rotation.x = deg_to_rad(slope)
+		var b := road.global_basis
+		var across := slope == 18.0
+		var attitude := b * Basis(Vector3.UP, PI * 0.5) if across else b
+		v.place(b.y * v.ride_height, Vector3.FORWARD)
+		v.global_basis = attitude
+		v.reset_inputs(true)
+		await frames(180)
+		v.reset_inputs()
+		v.sleeping = false
+		v.brake_input = 1.0
+		v.steer_input = 0.3 if across else 0.0
+		v.linear_velocity = Vector3.ZERO if across else -attitude.z * 5.0
+		await frames(180)
+		var from := v.global_position
+		var fastest := 0.0
+		for i in 120:
+			await physics_frame
+			fastest = maxf(fastest, v.linear_velocity.length())
+		var drift := from.distance_to(v.global_position)
+		check(v.grounded_wheels == 4 and drift < 0.002 and fastest < 0.002,
+			"foot brake holds at %.0f degrees without oscillating (%.2f mm, peak %.4f m/s)" % [slope, drift * 1000.0, fastest])
+		if slope == 10.0:
+			v.brake_input = 0.03
+			await frames(60)
+			check(v.forward_speed < -0.3, "a light touch of the brake cannot hold the car on a steep hill")
+	v.queue_free()
+	road.queue_free()
+	await frames(2)
+
+
 func _test_handling() -> void:
+	await _check_foot_brake()
 	for kind: String in VehicleFactory.PRESETS:
 		var p: Dictionary = VehicleFactory.PRESETS[kind]
 		var weakest := minf(p["grip_f"], p["grip_r"])

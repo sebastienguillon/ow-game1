@@ -360,6 +360,8 @@ func _simulate(delta: float) -> void:
 	# The front brakes do more than their share of the weight, so that the rear wheels never lock first.
 	var front_brakes := minf(front_weight + 0.06, 0.9) * 0.5 * brake_force * brake_amount
 	var rear_brakes := 0.5 * brake_force * brake_amount - front_brakes
+	# Ease into static grip over the last half metre per second of a stop.
+	var holding := 1.0 - smoothstep(0.1, 0.5, speed) if brake_amount > 0.0 and speed < 0.5 else 0.0
 
 	var space := get_world_3d().direct_space_state
 	var ray_len := rest_length + wheel_radius
@@ -437,11 +439,19 @@ func _simulate(delta: float) -> void:
 				f_long = clampf(engine, -limit * traction, limit * traction)
 				wheelspin = absf(engine) / limit - 1.0
 			var brakes := front_brakes if front else rear_brakes
-			if brakes > 0.0:
-				f_long -= signf(v_long) * minf(stop, brakes)
 			if drive == 0.0:
-				# Rolling resistance and engine braking; holds the car when stopped.
-				f_long -= signf(v_long) * minf(stop, carried * (0.7 + absf(v_long) * 0.06))
+				# Brakes and rolling resistance share a single stopping force.
+				var available := brakes + carried * (0.7 + absf(v_long) * 0.06)
+				var demand := -v_long * stop_gain
+				if holding > 0.0:
+					# Hold against gravity and the component of the spring force along the road.
+					var hold_force := Vector3.UP * (carried * _gravity) - suspension
+					demand += holding * hold_force.dot(wf)
+					var across := hold_force.dot(wr) - v_lat * stop_gain
+					f_lat = lerpf(f_lat, clampf(across, -limit, limit), holding)
+				f_long = clampf(demand, -available, available)
+			elif brakes > 0.0:
+				f_long -= signf(v_long) * minf(stop, brakes)
 		var size := sqrt(f_long * f_long + f_lat * f_lat)
 		if angle > 1.0 or wheelspin > 0.0 or size > limit:
 			# Too much brake locks the wheel; too much engine only makes it spin a little.
