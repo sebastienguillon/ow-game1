@@ -343,13 +343,13 @@ def solid_of(rows, material, angle=40):
 
 
 def mirror(skin):
-    """A black mirror on the driver's door, on a triangle in the front corner of the window."""
+    """A black mirror on the driver's door. Its neck goes into a triangle in the front corner of the window."""
     rows = []
-    for x, y, z, d, h, r in ((.7700, .5000, .9330, .0360, .0440, .3), (.7880, .4880, .9450, .0520, .0820, .6), (.8080, .4800, .9500, .0660, .1000, 1), (.8700, .4680, .9540, .0720, .1100, 1), (.9280, .4540, .9550, .0660, .1080, 1), (.9500, .4470, .9550, .0480, .0860, .8)):
+    for x, y, z, d, h, r in ((.7250, .5060, .9240, .0420, .0460, .3), (.7700, .5000, .9330, .0400, .0480, .3), (.7880, .4880, .9450, .0520, .0820, .6), (.8080, .4755, .9500, .0660, .1000, 1), (.8700, .4680, .9540, .0720, .1100, 1), (.9280, .4551, .9550, .0660, .1080, 1), (.9500, .4424, .9550, .0480, .0860, .8)):
         ring_ = rounded([(-d / 2, -h / 2), (d / 2, -h / 2 + .010), (d / 2, h / 2 - .010), (-d / 2, h / 2)], .018 * r, 2)
         rows.append([Vector((-x, y + p.x, z + p.y)) for p in ring_])
     foot = patch("foot", skin, SIDE_L, [(.5900, .8890), (.4300, .8890), (.4120, .9000), (.3900, 1.0400), (.4150, 1.0360)], TIRE, .0070)
-    return [o for o in (solid_of(rows, TRIM), box((-.8740, .4295, .9540), (.1420, .0040, .0880), REFLECTOR, .001, 1, rot=(0, 0, .14)), foot) if o]
+    return [o for o in (solid_of(rows, TRIM), box((-.8740, .4310, .9540), (.1380, .0040, .0840), REFLECTOR, .001, 1, rot=(0, 0, .168)), foot) if o]
 
 
 def filler(skin):

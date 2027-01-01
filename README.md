@@ -1646,8 +1646,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - The black panel behind the side window is painted on the pressing itself, and the bright drip rail runs past it and ends in the air.
   - One mirror, on the driver's side; the wiper of the hatch rests to the right.
   - The panel below the rear bumper leans in under the car (`TUCK`), with a notch in its edge on the left (`NOTCH`). The silencer lies lengthwise behind it, and its pipe turns out to the side through the notch, open and dark inside.
-- **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in seven photos of four cars at once.
-  - Its rear corners are cut off at 45°, and the lamps lie on that bevel. They are a surface of their own between four measured points (`on_lamp` in `supercinq.py`): laid on the skin, their edges followed its rows.
+- **Renault Supercinq GTL.** The new Renault 5, at the dealers since October 1984, so only a few are about ([picture](docs/screenshots/121-renault-supercinq.jpg)). It is measured in thirteen photos at once. Front and rear were drawn anew on 2027-01-01.
+  - The bonnet comes down between the lamps to a lip above the grille, and the wing goes straight on beside each lamp. Until then a black wall stood between lamp and wing, which framed the lamps in black, and the front bumper was a thick bar.
+  - Its rear corners look cut off at 45°, but they are rounded, and the lamps with the dark pillar above them lie on that surface. Lamp and metal come from the same two measured edges and the bulge between them (`rounded_corner` in `supercinq.py`).
   - The edges of the dark panels are painted on the pressing itself. The lip of an arch that is half painted and half dark is one piece with the border as a row of its own: two pieces that meet there stood up in a spike.
 - **Mini 1000.** The Mark IV as France bought it at the end of the 1970s ([picture](docs/screenshots/122-mini-1000.jpg)). It is measured in photos of three cars.
   - The wings come forward to meet the rings of the lamps. The skin of the body has no room for that: a painted collar (`collar` in `mini.py`) leaves it evenly all around and ends under the ring.
@@ -1701,9 +1702,9 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Citroën Visa Club | 60,862 | 19,749 | 2,980 | 1,769 | 10.9 s | 122 km/h |
 | Citroën Ami 8 | 60,624 | 18,678 | 2,685 | 1,528 | 12.1 s | 121 km/h |
 | Peugeot 104 ZS | 49,396 | 16,234 | 2,597 | 1,407 | 7.4 s | 155 km/h |
-| Renault Supercinq GTL | 54,315 | 16,630 | 2,902 | 1,695 | 7.7 s | 154 km/h |
+| Renault Supercinq GTL | 58,029 | 18,138 | 2,958 | 1,741 | 7.7 s | 154 km/h |
 | Mini 1000 | 56,509 | 17,814 | 2,988 | 1,738 | 9.8 s | 131 km/h |
-| Ford Escort 1.3 GL | 61,181 | 21,042 | 2,804 | 1,456 | 7.3 s | 156 km/h |
+| Ford Escort 1.3 GL | 61,205 | 21,048 | 2,804 | 1,456 | 7.3 s | 156 km/h |
 | Ford Taunus 1.6 GL | 66,713 | 22,850 | 2,999 | 1,680 | 8.0 s | 151 km/h |
 | Opel Manta B Berlinetta | 63,293 | 19,039 | 2,979 | 1,653 | 7.5 s | 168 km/h |
 | Renault 16 TL | 57,640 | 19,091 | 2,960 | 1,554 | 8.4 s | 149 km/h |
