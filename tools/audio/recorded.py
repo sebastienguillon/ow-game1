@@ -19,6 +19,7 @@ from soundkit import RATE, OUT, apply, band, bell, db, fade, freqs, high, levele
 RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raw")
 ARCHIVE, COMMONS = "https://archive.org/download/", "https://commons.wikimedia.org/wiki/Special:FilePath/"
 FREESOUND = "https://cdn.freesound.org/previews/"
+BIGSOUND = "https://bigsoundbank.com/UPLOAD/ogg/"
 VEHICLES = ARCHIVE + "SSE_Library_VEHICLES/"
 PLAYS = "collectionpiecesenunactemonologues003_2412_librivox/pam003_"
 SOURCES = {
@@ -67,6 +68,9 @@ SOURCES = {
     # The metro (metro.py).
     "santiago.mp3": FREESOUND + "271/271494_2487376-hq.mp3", "paris_doors.mp3": FREESOUND + "510/510932_3782735-hq.mp3", "paris_platform.mp3": FREESOUND + "656/656616_10443988-hq.mp3",
     "paris_steel.mp3": FREESOUND + "120/120228_1276947-hq.mp3",
+    # The railway (railway.py).
+    "bsb_2723.ogg": BIGSOUND + "2723.ogg", "bsb_2726.ogg": BIGSOUND + "2726.ogg", "bsb_3029.ogg": BIGSOUND + "3029.ogg", "bsb_1017.ogg": BIGSOUND + "1017.ogg",
+    "flaps.mp3": FREESOUND + "261/261244_2736862-hq.mp3",
     "Fantozzi-footsteps.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"}
 
 _read = {}

@@ -22,7 +22,7 @@ streets.bin where the GPS finds each street (street_list.py), labels.bin where i
 stops.bin says where cars wait before a junction (stops.py; before that, side_lanes.py finds a way on for lanes that roads.py had to leave out, circles.py gives large roundabouts
 their lanes, across.py takes away what stands across a street and lays ramps where it jumps, island.py draws the ways from two bridges down to the Île aux Cygnes, straight.py takes the swings out of the white lines, clear_lanes.py leads lanes around what stands in them, and walks.py footpaths around walls), groups.bin between which junctions cars could lock each other up (groups.py), lights.bin when the traffic lights change (lights.py),
 merges.bin where cars on the ring road fall in one behind the other (merges.py),
-buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains run and when (rails.py), and each landmark_N.bin holds one famous building.
+buses.bin where a bus fits (buses.py), zoo.bin which animals live in the zoo of Vincennes and where they can walk (zoo_animals.py), rails.bin where the trains of the métro run and when (rails.py), railway.bin those of the main lines and station_lyon.bin the Gare de Lyon from the inside (railway.py), and each landmark_N.bin holds one famous building.
 
 The game's origin is Lambert 93 (652000, 6861800), 28 m above the sea: x to the east, z to the south.
 """
@@ -157,6 +157,7 @@ import villette as VI
 import walks
 import zoo
 import rails
+import railway
 import zoo_animals
 import zoo_rocks as ZR
 from extent import AREA, CHUNK, CHUNKS, SHEET, SHEETS, core, square
@@ -1780,6 +1781,7 @@ def assemble(log):
     zoo_animals.make(write, log)
     rails.make(OUT, write, log)
     written()
+    railway.make(OUT, log)
     log("%d chunks, %d landmarks, %d signals, %d lamps; the files of the whole map: %.1f MB, everything: %.1f MB"
         % (len(keys), len(meshes), len(signals), len(lamps), size / 1e6, sum(os.path.getsize(q) for q in glob.glob(os.path.join(OUT, "*.*"))) / 1e6))
 

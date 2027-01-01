@@ -56,7 +56,7 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "metro_drive": _test_metro_drive, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
+		"passengers": _test_passengers, "metro_drive": _test_metro_drive, "railway": _test_railway, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
 		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"), "under_1": _test_under.bind("1"), "under_10": _test_under.bind("10"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
@@ -3068,6 +3068,11 @@ func _test_riding(stations: bool) -> void:
 ## The same for tests/passengers_check.gd.
 func _test_passengers() -> void:
 	await load("res://tests/passengers_check.gd").run(self)
+
+
+## The main lines and the Gare de Lyon: tests/terminus_check.gd.
+func _test_railway() -> void:
+	await load("res://tests/terminus_check.gd").run(self)
 
 
 ## The car on the tracks and in the tunnels: tests/metro_drive.gd.

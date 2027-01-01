@@ -2,10 +2,26 @@ class_name ParisPeds
 extends PedestrianManager
 ## The people of Paris: the parent class on the footpaths of ParisRoads.
 
+const PLATFORM := 0.55                   ## As high above the rails as the people on a platform,
+const SILL := 0.90                       ## and as the step in the door of a TGV, which takes somebody from there
+const CABIN := 1.20                      ## up to its floor (m).
+const EACH := 1.7                        ## So long after one the next gets out of the same door (s),
+const LASTS := 42.0                      ## and after so long everybody is out.
+const BOARDING := 85.0                   ## Before that nobody gets in: those who came with it would do so again at the next door (s).
+const IN_TIME := 9.0                     ## Nobody gets in so shortly before the doors close (s).
+const SEES := 130.0                      ## Who gets out further away from the player than this is left out (m).
+const BOARDS := Vector2(30.0, 40.0)      ## From there one reads the boards of the Gare de Lyon (m along its tracks).
+enum { ON_FOOT, GETS_IN, GETS_OUT }
+
 var roads: ParisRoads
+var railway: Railway                     ## The trains that people take, or null.
 var _goal := PackedInt32Array()          ## The point of ParisRoads.walk the person is walking to...
 var _came := PackedInt32Array()          ## ...and where they come from.
 var _arm := PackedInt32Array()           ## The crosswalk they are on, or -1.
+var _train := PackedByteArray()          ## On the way through the door of a train: GETS_IN or GETS_OUT,
+var _door := PackedInt32Array()          ## which one (the index of its first number in RailwayGround.train_doors),
+var _stair := PackedByteArray()          ## and the next of the places on that way (_through).
+var _turn := PackedFloat32Array()        ## Of each door of the trains: s until the next one gets out.
 
 
 func _init() -> void:
@@ -15,7 +31,7 @@ func _init() -> void:
 
 
 func _resize(count: int) -> void:
-	for a: Variant in [_goal, _came, _arm]:
+	for a: Variant in [_goal, _came, _arm, _train, _door, _stair]:
 		a.resize(count)
 	super(count)
 
@@ -38,6 +54,15 @@ func _arrive(i: int) -> void:
 	_arm[i] = -1
 	var here := _goal[i]
 	var at := roads.walk[here]
+	var inside := RailwayGround.first_point >= 0 and here >= RailwayGround.first_point
+	if inside:
+		if _takes_train(i, here):
+			return
+		# In the concourse they stop before the great boards.
+		var along := (Vector3(at.x, 0.0, at.y) - RailwayGround.corner).dot(RailwayGround.along)
+		if along > BOARDS.x and along < BOARDS.y and step[i].dot(RailwayGround.along) > 0.7 and flee[i] <= 0.0 and _rng.randf() < 0.5:
+			_stand(i, _rng.randf_range(5.0, 25.0))
+			return
 	var ways_to := roads.ways_to
 	var ways_arm := roads.ways_arm
 	var ahead := Vector2(step[i].x, step[i].z)
@@ -59,6 +84,8 @@ func _arrive(i: int) -> void:
 				unsafe = true
 				continue
 			s += 0.7
+		if inside and _draws.has(to):
+			s += 1.1
 		if s > score:
 			score = s
 			best = to
@@ -76,6 +103,126 @@ func _arrive(i: int) -> void:
 			_on_crosswalks[_crosswalk[i]] = []
 		(_on_crosswalks[_crosswalk[i]] as Array).append(i)
 	_head_for_goal(i)
+
+
+# --- The trains at the Gare de Lyon -----------------------------------------------------------
+
+var _draws := {}                         ## The points that lead to a train which leaves soon.
+
+
+func _place_person(i: int, p: Vector3) -> void:
+	_train[i] = ON_FOOT
+	super(i, p)
+
+
+func _tick(delta: float) -> void:
+	if railway != null and railway.station.is_there and not RailwayGround.train_doors.is_empty():
+		_look_at_trains(delta)
+	super(delta)
+
+
+## Who arrives gets out, one after the other at each door.
+func _look_at_trains(delta: float) -> void:
+	var doors := RailwayGround.train_doors
+	var count := doors.size() / RailwayGround.DOOR
+	if _turn.size() != count:
+		_turn.resize(count)
+	if _tick_count % 60 == 7:
+		_draws.clear()
+	for k in count:
+		var d := k * RailwayGround.DOOR
+		var open := railway.doors_open(int(doors[d]))
+		if open.x < 0.0:
+			_turn[k] = _rng.randf() * EACH
+			continue
+		if _tick_count % 60 == 7 and open.x > BOARDING and open.y > IN_TIME:
+			for n in range(roads.ways_at[int(doors[d + 1]) + RailwayGround.first_point], roads.ways_at[int(doors[d + 1]) + RailwayGround.first_point + 1]):
+				_draws[roads.ways_to[n]] = true
+			_draws[int(doors[d + 1]) + RailwayGround.first_point] = true
+		_turn[k] -= delta
+		if open.x < LASTS and _turn[k] <= 0.0:
+			_turn[k] = EACH * _rng.randf_range(0.7, 1.5)
+			var at := Vector3(doors[d + 2], doors[d + 3] + CABIN, doors[d + 4])
+			if at.distance_squared_to(focus) < SEES * SEES and alive < target_count + 60:
+				_get_out(d)
+
+
+func _get_out(door: int) -> void:
+	var i := _room()
+	if i < 0:
+		return
+	var p := _through(door, 0)
+	_goal[i] = int(RailwayGround.train_doors[door + 1]) + RailwayGround.first_point
+	_came[i] = _goal[i]
+	_arm[i] = -1
+	_place_person(i, p)
+	_train[i] = GETS_OUT
+	_door[i] = door
+	_stair[i] = 1
+	var to := _through(door, 1) - p
+	step[i] = Vector3(to.x, 0.0, to.z).normalized()
+	_show_new(i)
+	_view.welcome(i)
+
+
+## The places on the way through a door: behind the wall, inside it, on its step, and on the platform.
+func _through(door: int, k: int) -> Vector3:
+	var d := RailwayGround.train_doors
+	var at := Vector3(d[door + 2], d[door + 3], d[door + 4])
+	var out := Vector3(d[door + 5], 0.0, d[door + 6])
+	match k:
+		0:
+			return at - out * 0.85 + out.cross(Vector3.UP) * 1.25 + Vector3.UP * CABIN
+		1:
+			return at - out * 0.75 + Vector3.UP * CABIN
+		2:
+			return at - out * 0.05 + Vector3.UP * SILL
+	return at + out * 0.75 + Vector3.UP * PLATFORM
+
+
+func _takes_train(i: int, here: int) -> bool:
+	if railway == null or flee[i] > 0.0:
+		return false
+	var doors := RailwayGround.train_doors
+	for d in range(0, doors.size(), RailwayGround.DOOR):
+		if int(doors[d + 1]) + RailwayGround.first_point == here and _came[i] != here:
+			var open := railway.doors_open(int(doors[d]))
+			if open.x > BOARDING and open.y > IN_TIME and _rng.randf() < 0.55:
+				_train[i] = GETS_IN
+				_door[i] = d
+				_stair[i] = 3
+				return true
+	return false
+
+
+func _walk(i: int, delta: float) -> void:
+	if _train[i] == ON_FOOT:
+		super(i, delta)
+		return
+	var goal := _through(_door[i], _stair[i])
+	var to := goal - pos[i]
+	var flat := Vector2(to.x, to.z).length()
+	var s := walk_speed[i] * 0.72 * delta
+	if flat <= s:
+		pos[i] = goal
+		if _train[i] == GETS_IN:
+			if _stair[i] == 0:
+				_remove(i)
+				return
+			_stair[i] -= 1
+		elif _stair[i] == 3:
+			_train[i] = ON_FOOT
+			_head_for_goal(i)
+		else:
+			_stair[i] += 1
+	else:
+		pos[i] += to / flat * s
+		step[i] = Vector3(to.x, 0.0, to.z) / flat
+	_ped_grid_move(i, pos[i].x, pos[i].z)
+	var dir := step[i]
+	_yaw[i] = lerp_angle(_yaw[i], atan2(-dir.x, -dir.z), minf(TURN_RATE * delta, 1.0))
+	_face(i)
+	_view.show_flat(i, _cos[i], _sin[i], _size[i], pos[i], walk_speed[i] * 0.72, true)
 
 
 ## Somebody with that look goes on from `node`, a point of ParisRoads.walk where they have just got to. Returns their number, or -1.

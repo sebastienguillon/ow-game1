@@ -159,6 +159,7 @@ static func open() -> ParisRoads:
 	r.long_takes.resize(r.turn_from.size())
 	for t: int in buses["long_takes"]:
 		r.long_takes[t] = 1
+	RailwayGround.lay_paths(r)
 	var n_walk := r.walk.size()
 	var links := r.links
 	var walk := r.walk

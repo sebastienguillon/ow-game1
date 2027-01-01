@@ -652,7 +652,7 @@ None known. The dam below the Pont d'Asnières and the Pont Maréchal Juin was t
 - Gare du Nord `gare_du_nord` (715, -2939)
 - Gare de l'Est `gare_de_l_est` (1006, -2472)
 - Gare Saint-Lazare `gare_saint_lazare` (-1508, -2509)
-- Gare de Lyon `gare_de_lyon` (2100, 1130)
+- Gare de Lyon `gare_de_lyon` (2100, 1130). One can go in: halls, sheds and platforms of 1984 are in `tools/paris/gare_de_lyon.py`. Invented there: the ticket windows, and the painting above them, because the real one is still protected
 - Gare d'Austerlitz `austerlitz` (1471, 1428)
 - Gare Montparnasse `montparnasse_station` (-1885, 1487)
 - Gare de la Bastille `vincennes` (1796, 305)

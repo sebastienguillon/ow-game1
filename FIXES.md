@@ -109,9 +109,15 @@
      - **Platforms with a kink**: the open data turns sharply over some 10 m at a few stations, and our platforms with it: Marx Dormoy (a radius of 25 m), Mairie de Montreuil (26 m), Porte d'Ivry (30 m), Duroc (36 m), Marcadet-Poissonniers (37 m) and Havre-Caumartin (39 m). None is known to bend like that: `EASED` in `network.py` could soften them, one line at a time.
      - **To measure**: frame times on the Windows PC since the corridors stay there while one rides (#26). Not worth a run of its own: the change costs a worker 30 ms a piece and the main thread 1.4 ms at most (on the Mac). Measure it together with line 2, because that one must be measured anyway: a ride through Nation, the walk down at Denfert, the platform of Barbès, and a ride from there over the bridges to Jaurès.
 - **The railway, with its main stations and trains** (the owner's wish, 2026-12-30). Build Montparnasse, Saint-Lazare, the Nord, the Est, Austerlitz and the Gare de Lyon whole, with halls, platforms and signs, and let trains run that vanish beyond the edge of the map.
-  - What is there: fronts and roofs of the stations (docs/LANDMARKS.md), the tracks and yards from the survey (`bake.station_tracks`), bridges over and under them (`overpasses.py`), and the tools of the métro: `RailLine` takes a line that keeps left and ends at the edge of the map (`side` in `rails.py`).
-  - What is new: tracks that part and join, so a timetable for a whole station and not for one line; trains of 1984 with locomotives and carriages (BB 16500 and 25500 with their stainless steel suburban trains, Corail, the first orange TGV from the Gare de Lyon since 1981); how a train goes into the holodeck at the edge.
-  - Start with one station and the line it belongs to.
+  1. **The Gare de Lyon and the orange TGV: done on 2027-01-01** (README.md, CLAUDE.md "The railway and its stations"). Left out there, in the order in which it would show:
+     - getting into the TGV and riding it to the edge of the map, as in the métro (`TrainRide` and `TrainKind` know how; the inside of the cars has seats, but no people);
+     - the Corail trains at the other platforms (`StandingTrains`) don't move yet. They want ways and times of their own in `railway.py`, and a shunter that takes the carriages away: a locomotive at the buffers can't get out. The suburban trains, the CC 6500 and the night trains with dark blue carriages are missing;
+     - the escalators and stairs from the concourse to the métro and the RER (a photo of 1980 shows where), and the stairs to the restaurant, which end at its door;
+     - the board of the suburban trains, and announcements.
+  2. The next station. `RailwayGround`, `Terminus` and the timetable of `railway.py` know a single one so far.
+  - What is there: fronts and roofs of the stations (docs/LANDMARKS.md), the tracks and yards from the survey (`bake.station_tracks`), and bridges over and under them (`overpasses.py`).
+  - What is known about 1984, with the sources, is in the research folder, `Railway/` (`Notes.md`).
+  - Not measured on the Windows PC yet: the frame times in the station with a train beside one.
 
 - **The woman at the end of the drive at dawn, dressed as in the film** (the owner's wish, 2026-12-30). There she is blonde with long hair, in a pale ruffled top that leaves the shoulders bare and a pale yellow pleated skirt below the knee. In the game (`Sweetheart`) she is the `woman_skirt` of the crowd with its
   second look: a striped blouse in a pale beige, a brown skirt, blond hair. See the film from 8:11 to 8:20 in the research folder, `Rendez-vous/`, and the notes beside it.

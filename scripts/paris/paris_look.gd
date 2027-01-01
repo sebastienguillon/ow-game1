@@ -72,6 +72,12 @@ static func zinc_color(seed_: int) -> Color:
 	return Color(v, v, v)
 
 
+## Gives another material the photographed surfaces.
+static func dress(m: ShaderMaterial) -> void:
+	for which: String in ["surface_color", "surface_normal", "tile_size"]:
+		m.set_shader_parameter(which, _materials()[0].get_shader_parameter(which))
+
+
 static func _materials() -> Array[ShaderMaterial]:
 	if _all.is_empty():
 		var color := Look.surface_array(SURFACES, "color")

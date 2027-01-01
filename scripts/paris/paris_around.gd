@@ -720,6 +720,7 @@ static func _read_landmark(k: int) -> Dictionary:
 	for line in City.paris.rails:
 		UnderStation.clear(line, d)
 		RailGallery.open(line, d)
+	Terminus.open_doors(d)
 	return d
 
 
