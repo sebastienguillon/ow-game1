@@ -41,6 +41,11 @@ static func extent(line: RailLine) -> Vector2:
 	return Vector2(line.mouths[0].x, line.station_at[i] + REACH)
 
 
+## Whether this mouth of a tunnel is the one that its platforms end at.
+static func has_mouth(line: RailLine, mouth: Vector4) -> bool:
+	return extent(line) != Vector2.ZERO and line.in_station(mouth.x - mouth.y * 6.0)
+
+
 static func bays(line: RailLine) -> PackedVector2Array:
 	var from := extent(line)
 	var out := PackedVector2Array()

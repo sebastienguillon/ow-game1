@@ -8,9 +8,9 @@ class_name RailStation
 
 ## HALL: below the viaduct hangs a hall. One stair leads up to it from the middle of the boulevard, and one from there to each platform. STEPS: a stair from the street to each platform.
 ## HOUSE: the line lies in a cutting, and a house stands above it, with a stair down to each platform. WINGS: the platforms lie about as high as the street, and a covered passage leads from the end of
-## each to it (RailTrench). QUAY: Quai de la Rapée (RailQuay). GALLERY: the station in the hall of the Gare d'Austerlitz (RailGallery). BANK: Malakoff-Rue Étienne Dolet (RailMalakoff). Those three have hardly more in
+## each to it (RailTrench). QUAY: Quai de la Rapée (RailQuay). GALLERY: the station in the hall of the Gare d'Austerlitz (RailGallery). BANK: Malakoff-Rue Étienne Dolet (RailMalakoff). BASIN: Bastille (RailBastille). Those four have hardly more in
 ## common with the others than their platforms.
-enum { HALL, STEPS, HOUSE, WINGS, QUAY, GALLERY, BANK }
+enum { HALL, STEPS, HOUSE, WINGS, QUAY, GALLERY, BANK, BASIN }
 
 const LONG := 38.0                        ## Half the length of the platforms (m).
 const BAYS := 19
@@ -73,6 +73,7 @@ const PLAN := {
 	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true], "Bel-Air": [WINGS, 1.0, false],
 	"Barbès-Rochechouart": [HALL, 1.0, false], "La Chapelle": [HALL, -1.0, false], "Stalingrad": [HALL, -1.0, false], "Jaurès": [HALL, 1.0, false],
 	"Gare d'Austerlitz": [GALLERY, 1.0, false], "Quai de la Rapée": [QUAY, -1.0, false], "Malakoff-Rue Étienne Dolet": [BANK, -1.0, false],
+	"Bastille": [BASIN, -1.0, false],
 }
 ## Those of line 2 are three years older, with a roof of glass over each platform instead of one over all (RailCanopy). Their halls and stairs are the same. The real ones are at the other end at Barbès, where our boulevard
 ## has its lanes. At La Chapelle one really enters through a house of brick below the tracks: RailPlots takes it away.
@@ -89,6 +90,7 @@ const STREET := {
 	"Barbès-Rochechouart": [true, Vector2(62.5, 5.0), Vector2(59.6, 8.6)], "La Chapelle": [true, Vector2(62.7, 10.0)], "Stalingrad": [true, Vector2(64.7, 0.2)],
 	"Jaurès": [false, Vector2(104.0, 0.0)],
 	"Gare d'Austerlitz": [true, Vector2(45.8, -5.6)], "Quai de la Rapée": [true, Vector2(54.0, -14.0)], "Malakoff-Rue Étienne Dolet": [true, Vector2(43.7, -11.0)],
+	"Bastille": [true, Vector2(23.0, 9.6)], "Bastille on the right": [true, Vector2(23.0, 9.6)],
 	"Bel-Air": [true, Vector2(56.0, 6.4), Vector2(98.0, 6.2), Vector2(100.8, 8.1)], "Bel-Air on the right": [true, Vector2(69.0, 6.2), Vector2(176.0, 6.2), Vector2(178.9, 7.6)],
 }
 
@@ -131,6 +133,8 @@ static func pieces(line: RailLine, station: int) -> PackedVector2Array:
 			return RailGallery.pieces()
 		BANK:
 			return RailMalakoff.pieces()
+		BASIN:
+			return RailBastille.pieces()
 	var out := PackedVector2Array()
 	for i in BAYS:
 		out.append(Vector2(-LONG + i * BAY, -LONG + (i + 1) * BAY))
@@ -211,7 +215,7 @@ static func house_at(line: RailLine, m: Vector4) -> int:
 ## What of the baked map must go: rows for RailCut.clear.
 static func in_the_way(line: RailLine, n: int, station: int) -> Array:
 	var s := line.station_at[station]
-	if PLAN[line.stations[station]][0] == BANK:
+	if PLAN[line.stations[station]][0] in [BANK, BASIN]:
 		return []                         # RailPlots and RailBank
 	if PLAN[line.stations[station]][0] == WINGS:
 		return [[n, s + RailTrench.FROM, s + RailTrench.TO, -1.0, 9.0, -1.0, 9.0]]          # the roof of the house that stands there
@@ -228,6 +232,8 @@ static func floors(line: RailLine, station: int) -> Array[RailCut.Hole]:
 			return RailQuay.floors(line, station)
 		BANK:
 			return RailMalakoff.floors(line, station)
+		BASIN:
+			return RailBastille.floors(line, station)
 	return []
 
 
@@ -244,6 +250,9 @@ static func add(line: RailLine, station: int, piece: int, shift: Vector3, seen: 
 		return
 	if kind == BANK:
 		RailMalakoff.add(p, piece, seen, solid)
+		return
+	if kind == BASIN:
+		RailBastille.add(p, piece, seen, solid)
 		return
 	if piece < BAYS and OLDER.has(line.stations[station]):
 		RailCanopy.add_bay(p, piece, seen, solid)
@@ -645,6 +654,9 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 	if kind == BANK:
 		RailMalakoff.add_fittings(p, title, piece, mb)
 		return
+	if kind == BASIN:
+		RailBastille.add_fittings(p, title, piece, mb)
+		return
 	if piece < BAYS:
 		if OLDER.has(title):
 			RailCanopy.fit_bay(p, piece, title, mb)
@@ -886,7 +898,9 @@ static func way_up(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			at = RailGallery.way_up(side)
 		BANK:
 			at = RailMalakoff.way_up(side)
-	if plan[0] not in [QUAY, GALLERY, BANK]:
+		BASIN:
+			at = RailBastille.way_up(p, side)
+	if plan[0] not in [QUAY, GALLERY, BANK, BASIN]:
 		at.append(Vector3(LONG, LEVEL, side * 6.0))
 		at.append(Vector3(LONG - 1.0, LEVEL, side * 6.0))
 	for q in at:
@@ -922,7 +936,9 @@ static func street(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			from = RailGallery.BEFORE
 		BANK:
 			from = RailMalakoff.before()
-	var twice := side if plan[0] in [STEPS, HOUSE, WINGS] else 1.0
+		BASIN:
+			from = RailBastille.before()
+	var twice := side if plan[0] in [STEPS, HOUSE, WINGS, BASIN] else 1.0
 	for q: Vector2 in to_street(line, station, side).slice(1):
 		var pieces_ := ceili(from.distance_to(q) / 6.0)
 		for k in range(1, pieces_ + 1):
@@ -949,6 +965,8 @@ static func narrow(line: RailLine, station: int, side: float) -> float:
 
 ## Where people sit: x and z of the seats in a station, and the side they look to.
 static func seats(line: RailLine, station: int) -> PackedVector3Array:
+	if has(line, station) and PLAN[line.stations[station]][0] == BASIN:
+		return RailBastille.seats()
 	var out := PackedVector3Array()
 	for i in BAYS:
 		if (i + 1) % 3 == 0:
@@ -1003,6 +1021,9 @@ static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out:
 			elif has(line, i) and PLAN[line.stations[i]][0] == BANK:
 				for at in RailMalakoff.lamps():
 					_lamp_near(p.at(at.x, at.y, at.z), 0.2, from, reach, out)
+			elif has(line, i) and PLAN[line.stations[i]][0] == BASIN:
+				for at in RailBastille.lamps():
+					_lamp_near(p.at(at.x, at.y, at.z), 0.2, from, reach, out)
 			elif has(line, i) and PLAN[line.stations[i]][0] == WINGS:
 				for side: float in [-1.0, 1.0]:
 					for k in range(0, int(RailTrench.wing(side) - LONG), 8):
@@ -1037,6 +1058,8 @@ static func room(line: RailLine, s: float) -> Vector2:
 			return Vector2(9.8, 7.5) if absf(x) < 45.0 else RailBed.DECK
 		if plan[0] == BANK:
 			return RailMalakoff.room(x)
+		if plan[0] == BASIN:
+			return RailBastille.room(x)
 		if plan[0] == WINGS:
 			return Vector2(8.1, 1.6) if x > -LONG - 1.0 and x < RailTrench.wing(-1.0) else RailBed.DECK
 		if x > LONG - 1.0 and x < maxf(foot(line, i, 1).x, HALL_AT + HALL_LONG if plan[0] == HALL else 0.0) + 1.0:
@@ -1077,4 +1100,6 @@ static func footprints(line: RailLine, station: int) -> Array[Vector4]:
 			out.append_array(RailGallery.footprints())
 		BANK:
 			out.append_array(RailMalakoff.footprints())
+		BASIN:
+			out.append_array(RailBastille.footprints())
 	return out

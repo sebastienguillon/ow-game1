@@ -1,9 +1,10 @@
 extends SceneTree
 ## How each vehicle drives, as numbers side by side, on an empty test track. For tuning the presets of VehicleFactory.
 ##   Godot --headless --fixed-fps 60 --path . -s res://tests/handling.gd [-- --only=rolltop,targa]
-## Columns: 0-100 km/h (s; the bus 0-50) and top speed (km/h); braking from 90 km/h (m; the bus from 50); share of g held in a corner and the lean there
-## (degrees); time from straight ahead until the car turns at 60% of that rate (s); how far the tail hangs out (degrees) in a corner at 50 km/h
-## with full throttle, and what is left of it 1.5 s after letting go of the wheel; degrees turned in 1.2 s with the handbrake from 72 km/h.
+## Launch times to the indicated km/h, raw and with the player's gear shifts. A dash means the vehicle didn't reach that speed in 35 s.
+## Top speed after 35 s without shifts (km/h), braking distance from 90 km/h (m, buses from 50), steady cornering in g, lean in degrees,
+## and time to 60% of the steady turn rate (s). Rear slip in degrees at its widest under full throttle and 1.5 s after release,
+## time to settle below 5 degrees (s), and degrees turned in 1.2 s with the handbrake.
 
 var _v: Vehicle
 
@@ -26,7 +27,8 @@ func _run() -> void:
 	cs.position.y = -10.0
 	ground.add_child(cs)
 	root.add_child(ground)
-	print("%-16s %6s %5s %6s %5s %5s %6s %6s %6s %6s" % ["", "0-100", "top", "brake", "g", "lean", "react", "tail", "after", "hand"])
+	print("%-16s %6s %6s %6s %5s %6s %5s %5s %6s %6s %6s %7s %6s" % [
+		"", "km/h", "raw s", "gear s", "top", "brake", "g", "lean", "react", "tail", "at 1.5", "recover", "hand"])
 	for kind: String in VehicleFactory.PRESETS:
 		if only.is_empty() or only.has(kind):
 			await _measure(kind)
@@ -37,14 +39,10 @@ func _measure(kind: String) -> void:
 	_v = VehicleFactory.create(kind, Color.WHITE)
 	root.add_child(_v)
 	var bus := kind in ["sc10", "pr180"]
-	await _start(0.0)
-	_v.throttle = 1.0
-	var t100 := -1.0
-	for i in 60 * 35:
-		await physics_frame
-		if t100 < 0.0 and _v.forward_speed * 3.6 >= (50.0 if bus else 100.0):
-			t100 = (i + 1) / 60.0
+	var target := 50 if bus else 100
+	var raw := await _launch(target, false)
 	var top := _v.forward_speed * 3.6
+	var shifted := await _launch(target, true)
 
 	await _start(14.0 if bus else 25.0)
 	var from := _v.global_position
@@ -81,11 +79,19 @@ func _measure(kind: String) -> void:
 		_v.steer_input = 1.0
 		_v.throttle = 1.0
 		await physics_frame
-		tail = maxf(tail, _tail())
+		tail = maxf(tail, _v.rear_slip_angle())
 	_v.steer_input = 0.0
 	_v.throttle = 0.0
-	await _wait(90)
-	var after := _tail()
+	var after := 0.0
+	# A slide can swing back the other way. Wait for the last excursion before calling it settled.
+	var recovered := 1 if _v.rear_slip_angle() >= 5.0 else 0
+	for i in range(1, 181):
+		await physics_frame
+		var angle := _v.rear_slip_angle()
+		if i == 90:
+			after = angle
+		if angle >= 5.0:
+			recovered = i + 1
 
 	await _start(12.0 if bus else 20.0)
 	_v.handbrake = true
@@ -94,17 +100,31 @@ func _measure(kind: String) -> void:
 	for i in 72:
 		await physics_frame
 		turned += absf(_v.angular_velocity.y) / 60.0
-	print("%-16s %6.1f %5.0f %6.1f %5.2f %5.1f %6.2f %6.1f %6.1f %6.0f%s" % [kind, t100, top, brake, g, lean, react / 60.0, tail, after,
-		rad_to_deg(turned), "  FLIPPED" if _v.is_flipped() else ""])
+	print("%-16s %6s %6s %6s %5.0f %6.1f %5.2f %5.1f %6.2f %6.1f %6.1f %7s %6.0f%s" % [
+		kind, "0-%d" % target, raw, shifted, top, brake, g, lean, react / 60.0, tail, after,
+		">3.00" if recovered > 180 else "%.2f" % (recovered / 60.0), rad_to_deg(turned), "  FLIPPED" if _v.is_flipped() else ""])
 	_v.queue_free()
 	await _wait(2)
 
 
-## Angle between where the car points and where its rear axle goes.
-func _tail() -> float:
-	var b := _v.global_transform.basis
-	var rear := _v.linear_velocity + _v.angular_velocity.cross(b.z * _v.wheelbase * 0.5)
-	return rad_to_deg(absf(atan2(rear.dot(b.x), maxf(-rear.dot(b.z), 0.1))))
+## The raw run continues to 35 s for the top speed. The second starts with the engine already running.
+func _launch(target: int, shifts: bool) -> String:
+	await _start(0.0)
+	if shifts:
+		_v.drivetrain = Drivetrain.new(VehicleFactory.preset_of(_v.preset))
+		_v.drivetrain.settle(0.0)
+	_v.throttle = 1.0
+	var elapsed := 0
+	for i in 60 * 35:
+		await physics_frame
+		if shifts:
+			# As in CarVoice, step after the car so the change in pull takes effect on the next tick.
+			_v.drivetrain.step(1.0 / 60.0, _v.forward_speed, _v.throttle, _v.reversing, _v.grounded_wheels == 0)
+		if elapsed == 0 and _v.forward_speed * 3.6 >= target:
+			elapsed = i + 1
+			if shifts:
+				break
+	return "%.2f" % (elapsed / 60.0) if elapsed > 0 else "-"
 
 
 func _start(speed: float) -> void:
