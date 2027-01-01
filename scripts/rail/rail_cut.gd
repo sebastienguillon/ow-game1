@@ -106,6 +106,45 @@ static func dig(d: Dictionary, those: Array[Hole], shift: Vector3, walls: Array[
 	d["u"] = u
 
 
+## Takes whatever of the ground lies in a box out of a chunk, and closes nothing. `at`: where the box stands in the chunk; `box`: two corners.
+static func open(d: Dictionary, at: Transform3D, box: Array) -> void:
+	var v: PackedVector3Array = d["v"]
+	var n: PackedVector3Array = d["n"]
+	var c: PackedColorArray = d["c"]
+	var u: PackedVector2Array = d["u"]
+	var index: PackedInt32Array = d["i"]
+	var ground: int = d["ground"]
+	var back := at.affine_inverse()
+	var out := PackedInt32Array()
+	for i in range(0, ground * 3, 3):
+		var a := v[index[i]]
+		var b := v[index[i + 1]]
+		var e := v[index[i + 2]]
+		var t := PackedVector3Array([back * a, back * b, back * e])
+		if not RailGallery._touches(t, box):
+			out.append_array([index[i], index[i + 1], index[i + 2]])
+			continue
+		for p in RailGallery._without(t, box):
+			var first := v.size()
+			for q in p:
+				var place := at * q
+				var w := _shares(place, a, b, e)
+				v.append(place)
+				n.append((n[index[i]] * w.x + n[index[i + 1]] * w.y + n[index[i + 2]] * w.z).normalized())
+				c.append(c[index[i]] * w.x + c[index[i + 1]] * w.y + c[index[i + 2]] * w.z)
+				u.append(u[index[i]])
+			for k in range(1, p.size() - 1):
+				if (p[k] - p[0]).cross(p[k + 1] - p[0]).length_squared() > 0.000004:
+					out.append_array([first, first + k, first + k + 1])
+	d["ground"] = out.size() / 3
+	out.append_array(index.slice(ground * 3))
+	d["i"] = out
+	d["v"] = v
+	d["n"] = n
+	d["c"] = c
+	d["u"] = u
+
+
 ## What each corner of a triangle has to do with a point on it. It may stand upright.
 static func _shares(q: Vector3, a: Vector3, b: Vector3, e: Vector3) -> Vector3:
 	var across := (b - a).cross(e - a)
@@ -244,9 +283,11 @@ static func _in_one(q: Vector3, pieces: Array[PackedFloat32Array]) -> int:
 		var dx := q.x - p[0]
 		var dz := q.z - p[2]
 		var t := dx * p[3] + dz * p[4]
-		if t < -0.3 / p[6] or t > 1.0 + 0.3 / p[6]:
-			continue
 		var o := (dx * p[4] - dz * p[3]) * p[6]
+		# On the outer side of a bend two pieces leave a wedge open, up to 0.4 m wide at the railing.
+		var more := (0.3 + 0.03 * absf(o)) / p[6]
+		if t < -more or t > 1.0 + more:
+			continue
 		var y := q.y - p[1] - p[5] * t
 		if absf(o) > p[7] and absf(o) < p[8] and y > p[9] and y < p[10]:
 			return -1 if o < 0.0 and p[7] >= 0.0 else 1

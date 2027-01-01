@@ -8,8 +8,8 @@ class_name RailStation
 
 ## HALL: below the viaduct hangs a hall. One stair leads up to it from the middle of the boulevard, and one from there to each platform. STEPS: a stair from the street to each platform.
 ## HOUSE: the line lies in a cutting, and a house stands above it, with a stair down to each platform. WINGS: the platforms lie about as high as the street, and a covered passage leads from the end of
-## each to it (RailTrench).
-enum { HALL, STEPS, HOUSE, WINGS }
+## each to it (RailTrench). QUAY: Quai de la Rapée (RailQuay). GALLERY: the station in the hall of the Gare d'Austerlitz (RailGallery). Those two have hardly more in common with the others than their platforms.
+enum { HALL, STEPS, HOUSE, WINGS, QUAY, GALLERY }
 
 const LONG := 38.0                        ## Half the length of the platforms (m).
 const BAYS := 19
@@ -61,6 +61,7 @@ const LIT := Vector2(4.0, 14.0)           ## Styles of paris.gdshader: a plain s
 const TILED := Vector2(3.0, 14.0)         ## white tiles,
 const SHEER := Vector2(1.0, 11.0)         ## and panes that shine at night.
 const PAINT := Vector2(0.55, 3.0)
+const INDOORS := 2.0                      ## So much more has the style of what the lamps light all day, because no daylight gets there: see indoors().
 
 enum { PLAIN, WIRED, SIGN, PAPER, GLOW, LATTICE }         ## Parts of station.gdshader.
 
@@ -70,6 +71,7 @@ const PLAN := {
 	"Sèvres-Lecourbe": [HALL, 1.0, false], "Saint-Jacques": [HOUSE, -1.0, false], "Glacière": [HALL, -1.0, true], "Corvisart": [STEPS, -1.0, false],
 	"Nationale": [HALL, -1.0, false], "Chevaleret": [HALL, -1.0, false], "Quai de la Gare": [HALL, 1.0, true], "Bel-Air": [WINGS, 1.0, false],
 	"Barbès-Rochechouart": [HALL, 1.0, false], "La Chapelle": [HALL, -1.0, false], "Stalingrad": [HALL, -1.0, false], "Jaurès": [HALL, 1.0, false],
+	"Gare d'Austerlitz": [GALLERY, 1.0, false], "Quai de la Rapée": [QUAY, -1.0, false],
 }
 ## Those of line 2 are three years older, with a roof of glass over each platform instead of one over all (RailCanopy). Their halls and stairs are the same. The real ones are at the other end at Barbès, where our boulevard
 ## has its lanes. At La Chapelle one really enters through a house of brick below the tracks: RailPlots takes it away.
@@ -85,6 +87,7 @@ const STREET := {
 	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
 	"Barbès-Rochechouart": [true, Vector2(62.5, 5.0), Vector2(59.6, 8.6)], "La Chapelle": [true, Vector2(62.7, 10.0)], "Stalingrad": [true, Vector2(64.7, 0.2)],
 	"Jaurès": [false, Vector2(104.0, 0.0)],
+	"Gare d'Austerlitz": [true, Vector2(45.8, -5.6)], "Quai de la Rapée": [true, Vector2(54.0, -14.0)],
 	"Bel-Air": [true, Vector2(56.0, 6.4), Vector2(98.0, 6.2), Vector2(100.8, 8.1)], "Bel-Air on the right": [true, Vector2(69.0, 6.2), Vector2(176.0, 6.2), Vector2(178.9, 7.6)],
 }
 
@@ -120,6 +123,11 @@ static func pen(line: RailLine, station: int, shift: Vector3) -> RailPen:
 
 ## Its pieces, each of which goes into the chunk that its middle lies in: from where to where along x.
 static func pieces(line: RailLine, station: int) -> PackedVector2Array:
+	match PLAN[line.stations[station]][0]:
+		QUAY:
+			return RailQuay.pieces()
+		GALLERY:
+			return RailGallery.pieces()
 	var out := PackedVector2Array()
 	for i in BAYS:
 		out.append(Vector2(-LONG + i * BAY, -LONG + (i + 1) * BAY))
@@ -202,6 +210,8 @@ static func in_the_way(line: RailLine, n: int, station: int) -> Array:
 	var s := line.station_at[station]
 	if PLAN[line.stations[station]][0] == WINGS:
 		return [[n, s + RailTrench.FROM, s + RailTrench.TO, -1.0, 9.0, -1.0, 9.0]]          # the roof of the house that stands there
+	if PLAN[line.stations[station]][0] == GALLERY:
+		return [[n, s - 46.0, s + 46.0, 2.95, 9.4, -1.4, 6.7], [n, s - 46.0, s + 46.0, -1.0, 9.4, 3.8, 6.7]]
 	var low := -4.8 if line.dug_at(s) > 0.0 or line.street_beside(station, -1.0, 1, 30.0) > -5.0 else -1.3
 	return [[n, s - 42.0, s + 42.0, 4.5, 8.7, low, 6.7], [n, s - 38.2, s + 38.2, 2.95, 8.7, low, 6.7], [n, s - 42.0, s + 42.0, -1.0, 8.7, 4.6, 6.7]]
 
@@ -211,6 +221,12 @@ static func in_the_way(line: RailLine, n: int, station: int) -> Array:
 static func add(line: RailLine, station: int, piece: int, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var p := pen(line, station, shift)
 	var kind: int = PLAN[line.stations[station]][0]
+	if kind == QUAY:
+		RailQuay.add(p, piece, seen, solid)
+		return
+	if kind == GALLERY:
+		RailGallery.add(p, piece, seen, solid)
+		return
 	if piece < BAYS and OLDER.has(line.stations[station]):
 		RailCanopy.add_bay(p, piece, seen, solid)
 	elif piece < BAYS:
@@ -602,6 +618,12 @@ static func add_fittings(line: RailLine, station: int, piece: int, shift: Vector
 	var p := pen(line, station, shift)
 	var title := line.stations[station]
 	var kind: int = PLAN[title][0]
+	if kind == QUAY:
+		RailQuay.add_fittings(p, title, piece, mb)
+		return
+	if kind == GALLERY:
+		RailGallery.add_fittings(p, title, piece, mb)
+		return
 	if piece < BAYS:
 		if OLDER.has(title):
 			RailCanopy.fit_bay(p, piece, title, mb)
@@ -734,6 +756,19 @@ static func _brace(p: RailPen, mb: MeshBuilder, side: float, x: float, tint: Col
 		last = next
 
 
+## What of a mesh for a chunk belongs to a closed room, from one point of it on: no daylight gets there, and its lamps are on all day (paris.gdshader).
+static func indoors(mb: MeshBuilder, from: int) -> void:
+	for i in range(from, mb.size()):
+		if mb.uv2s[i] == LIT or mb.uv2s[i] == TILED:
+			mb.uv2s[i] = Vector2(mb.uv2s[i].x + INDOORS, mb.uv2s[i].y)
+
+
+## The same for what add_fittings puts there (station.gdshader).
+static func lamps_on(mb: MeshBuilder, from: int) -> void:
+	for i in range(from, mb.size()):
+		mb.uv2s[i] = Vector2(mb.uv2s[i].x, 1.0)
+
+
 ## A fluorescent tube along (or across) the platform, under its white reflector.
 static func _tube(p: RailPen, mb: MeshBuilder, x: float, y: float, z: float, across: bool, up_to := -100.0) -> void:
 	var plain := Vector2(PLAIN, 0.0)
@@ -817,8 +852,13 @@ static func way_up(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			for q: float in [x + 2.0, x, RailTrench.OFFICE.y + 0.6, RailTrench.OFFICE.x - 0.4]:
 				at.append(Vector3(q, RailTrench.rel(p, q, RailTrench.floor_at(p, side, minf(q, x))), side * 6.4))
 			at.append(Vector3(f.x, f.y, side * 6.0))
-	at.append(Vector3(LONG, LEVEL, side * 6.0))
-	at.append(Vector3(LONG - 1.0, LEVEL, side * 6.0))
+		QUAY:
+			at = RailQuay.way_up(p, side)
+		GALLERY:
+			at = RailGallery.way_up(side)
+	if plan[0] != QUAY and plan[0] != GALLERY:
+		at.append(Vector3(LONG, LEVEL, side * 6.0))
+		at.append(Vector3(LONG - 1.0, LEVEL, side * 6.0))
 	for q in at:
 		out.append(p.at(q.x, q.y, q.z))
 	return out
@@ -846,7 +886,11 @@ static func street(line: RailLine, station: int, side: float) -> PackedVector3Ar
 			from = Vector2(house(line, station).y + 2.0, 2.7)
 		WINGS:
 			from = Vector2(RailTrench.wing(side) + 2.0, 6.4)
-	var twice := side if plan[0] != HALL else 1.0
+		QUAY:
+			from = Vector2(54.0, -RailQuay.SHELL - 2.0)
+		GALLERY:
+			from = RailGallery.BEFORE
+	var twice := side if plan[0] in [STEPS, HOUSE, WINGS] else 1.0
 	for q: Vector2 in to_street(line, station, side).slice(1):
 		var pieces_ := ceili(from.distance_to(q) / 6.0)
 		for k in range(1, pieces_ + 1):
@@ -859,12 +903,19 @@ static func street(line: RailLine, station: int, side: float) -> PackedVector3Ar
 	return out
 
 
+## From where on a platform is only half as wide (x), because stairs come up in it: RailQuay.
+static func narrow(line: RailLine, station: int, side: float) -> float:
+	return RailQuay.NARROW if side > 0.0 and has(line, station) and PLAN[line.stations[station]][0] == QUAY else INF
+
+
 ## Where people sit: x and z of the seats in a station, and the side they look to.
-static func seats() -> PackedVector3Array:
+static func seats(line: RailLine, station: int) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for i in BAYS:
 		if (i + 1) % 3 == 0:
 			for side: float in [-1.0, 1.0]:
+				if -LONG + (i + 1) * BAY > narrow(line, station, side):
+					continue
 				for k: float in [-1.0, 0.0, 1.0]:
 					out.append(Vector3(-LONG + (i + 0.5) * BAY + k, side * (INSIDE - 0.42), side))
 	return out
@@ -905,6 +956,10 @@ static func lamps_near(lines: Array[RailLine], from: Vector3, reach: float, out:
 			if has(line, i) and PLAN[line.stations[i]][0] == HALL:
 				for side: float in [-1.0, 1.0]:
 					_lamp_near(p.at(HALL_AT + 3.0, HALL_ROOF - 0.1, side * 4.4), 0.12, from, reach, out)
+			elif has(line, i) and PLAN[line.stations[i]][0] == QUAY:
+				_lamp_near(p.at(52.0, RailTrench.rel(p, 52.0, RailQuay.CEILING - 0.2), -7.4), 0.2, from, reach, out)
+			elif has(line, i) and PLAN[line.stations[i]][0] == GALLERY:
+				_lamp_near(p.at(34.0, RailGallery.CEILING - 0.2, 0.0), 0.2, from, reach, out)
 			elif has(line, i) and PLAN[line.stations[i]][0] == WINGS:
 				for side: float in [-1.0, 1.0]:
 					for k in range(0, int(RailTrench.wing(side) - LONG), 8):
@@ -929,6 +984,12 @@ static func room(line: RailLine, s: float) -> Vector2:
 			return Vector2(8.4, 1.4) if absf(x) < 40.5 else RailBed.DECK
 		var plan: Array = PLAN[line.stations[i]]
 		x *= plan[1]
+		if plan[0] == QUAY and x < -LONG - 1.5:
+			return RailBed.DECK
+		if plan[0] == QUAY:
+			return Vector2(8.4 if x < RailQuay.HALL.x - 1.0 else 11.2, 1.6) if x < RailQuay.HALL.y + 1.0 else RailBed.DECK
+		if plan[0] == GALLERY:
+			return Vector2(9.8, 7.5) if absf(x) < 45.0 else RailBed.DECK
 		if plan[0] == WINGS:
 			return Vector2(8.1, 1.6) if x > -LONG - 1.0 and x < RailTrench.wing(-1.0) else RailBed.DECK
 		if x > LONG - 1.0 and x < maxf(foot(line, i, 1).x, HALL_AT + HALL_LONG if plan[0] == HALL else 0.0) + 1.0:
@@ -961,4 +1022,10 @@ static func footprints(line: RailLine, station: int) -> Array[Vector4]:
 		WINGS:
 			out.append(Vector4(RailTrench.FROM, RailTrench.wing(1.0) + 0.6, 0.0, OUTSIDE + 0.15))
 			out.append(Vector4(RailTrench.wing(1.0) + 0.6, RailTrench.wing(-1.0) + 0.6, -2.0, OUTSIDE - 2.0))
+		QUAY:
+			out.append(Vector4(RailQuay.NECK, RailQuay.HALL.y + 0.3, -(RailQuay.SHELL + 0.4) * 0.5, (RailQuay.SHELL + 0.4) * 0.5))
+			# The strip between the cutting and the low wall beside it is 1.3 m wide and leads nowhere: a path went along it and over the end of that wall.
+			out.append(Vector4(-26.0, 4.0, 9.65, 1.55))
+		GALLERY:
+			out.append_array(RailGallery.footprints())
 	return out

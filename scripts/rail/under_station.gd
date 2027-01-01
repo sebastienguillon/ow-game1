@@ -63,11 +63,30 @@ const LOOKS := {
 	"Belleville": {"vault": WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Couronnes": {"vault": WHITE, "seats": SHELL_RED},
 	"Ménilmontant": {"vault": WHITE, "seats": SHELL_BLUE},
-	"Père Lachaise": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": [Color(0.50, 0.115, 0.010), UnderSkin.FLAT], "front": LEVEL_WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"Père Lachaise": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": AMBER, "front": LEVEL_WHITE, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 	"Philippe Auguste": {"seats": SHELL_BLUE},
 	"Alexandre Dumas": {"vault": WHITE, "seats": SHELL_YELLOW},
 	"Avron": {"vault": WHITE, "seats": SHELL_BLUE},
 	"2 Nation": {"wall": ORANGES, "beams": 4.62, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	# Line 5. The coloured lamps and benches are Andreu's and Motte's, of 1974 to 1984. In truth its platform at the Place d'Italie lies between the tracks, and Porte de Pantin has three of them.
+	"5 Place d'Italie": {"vault": WHITE, "ends": YELLOW, "front": WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Campo-Formio": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"Saint-Marcel": {"vault": WHITE, "crown": Vector2(SPRING, 5.00), "seats": SHELL_GREEN},
+	"Bastille": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"Bréguet-Sabin": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": YELLOW, "front": LEVEL_WHITE, "ledge": YELLOW, "strip": CASE, "lamps": Color(0.52, 0.32, 0.02), "seats": SHELL_YELLOW},
+	"Richard-Lenoir": {"wall": LEVEL_WHITE, "beams": 4.62, "ends": MOSS, "front": LEVEL_WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Oberkampf": {"wall": ORANGES, "strip": BAND, "lamps": ORANGE, "seats": SHELL_ORANGE},
+	"République": {"vault": WHITE, "seats": SHELL_RED},
+	"Jacques Bonsergent": {"vault": WHITE, "seats": SHELL_BLUE},
+	"Gare de l'Est": {"vault": WHITE, "seats": SHELL_RED},
+	"Gare du Nord": {"vault": WHITE, "ends": AMBER, "front": WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
+	"5 Stalingrad": {"vault": WHITE, "ends": BLUE, "front": WHITE, "ledge": BLUE, "strip": CASE, "lamps": Color(0.022, 0.075, 0.30), "seats": SHELL_BLUE},
+	"5 Jaurès": {"vault": WHITE, "seats": SHELL_GREEN},
+	"Laumière": {"vault": WHITE, "ends": MOSS, "front": WHITE, "ledge": MOSS, "strip": CASE, "lamps": Color(0.035, 0.15, 0.05), "seats": SHELL_GREEN},
+	"Ourcq": {"vault": WHITE, "seats": SHELL_RED},
+	"Porte de Pantin": {"vault": WHITE, "seats": SHELL_ORANGE},
+	"Hoche": {"vault": WHITE, "cream": Color(0.56, 0.49, 0.34), "frame": Color(0.115, 0.052, 0.025, 0.5), "seats": SHELL_BLUE},
+	"Église de Pantin": {"wall": LEVEL_WHITE, "vault": LEVEL_WHITE, "mouth": LEVEL_WHITE, "ends": AMBER, "front": LEVEL_WHITE, "ledge": AMBER, "strip": CASE, "lamps": Color(0.50, 0.12, 0.012), "seats": SHELL_ORANGE},
 }
 const USUAL := {"wall": WHITE, "vault": [Color(0.62, 0.61, 0.56), UnderSkin.PAINT], "mouth": WHITE, "lamps": Color(0.40, 0.40, 0.375), "strip": Vector2(0.10, 0.09), "seats": SHELL_ORANGE,
 	"crown": Vector2(SPRING, CROWN), "frame": Color(0.10, 0.10, 0.095, 0.7)}
@@ -79,6 +98,9 @@ const ORANGES := [Color(0.50, 0.135, 0.022), UnderSkin.MOUTON]
 const BROWN := [Color(0.090, 0.040, 0.021), UnderSkin.FLAT]
 const BLUE := [Color(0.026, 0.080, 0.27), UnderSkin.FLAT]
 const RED := [Color(0.31, 0.020, 0.013), UnderSkin.FLAT]
+const YELLOW := [Color(0.55, 0.33, 0.02), UnderSkin.FLAT]
+const MOSS := [Color(0.030, 0.125, 0.045), UnderSkin.FLAT]
+const AMBER := [Color(0.50, 0.115, 0.010), UnderSkin.FLAT]
 const ORANGE := Color(0.52, 0.125, 0.014)
 const SHELL_RED := Color(0.27, 0.010, 0.008)
 const SHELL_ORANGE := Color(0.52, 0.115, 0.010)

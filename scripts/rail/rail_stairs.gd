@@ -1,5 +1,5 @@
 class_name RailStairs
-## Stairs in a sidewalk down to a station below ground which the baked map lacks (`ADDED` in tools/paris/rails.py): so far only those of Picpus. rails.bin has them as bake.py would have built them, and they go into
+## Stairs in a sidewalk down to a station below ground which the baked map lacks (`ADDED` in tools/paris/rails.py: Picpus, Stalingrad and the end of line 5). rails.bin has them as bake.py would have built them, and they go into
 ## their chunk when it is read, on worker threads: the hole, the steps with the stone around them, what people stand on and run against, and the ironwork.
 
 const LOW_WALL := 0.25                    ## What the street survey has there is higher than this,
@@ -49,7 +49,7 @@ func room() -> RailRoom.Box:
 	var way := (to - from).normalized()
 	from -= way * 2.2
 	to += way * 0.3
-	return RailRoom.Box.new(Vector3(from.x, 0.0, from.y), Vector3(to.x, 0.0, to.y), corners[0].distance_to(corners[3]) * 0.5 + 0.3, false)
+	return RailRoom.Box.new(Vector3(from.x, 0.0, from.y), Vector3(to.x, 0.0, to.y), corners[0].distance_to(corners[3]) * 0.5 + 0.3, true)
 
 
 ## Into what a chunk's file holds. shift: from the city to the chunk.

@@ -9,6 +9,7 @@ const LONGEST := 12.0
 const REACH := 5.2                        ## Nothing of the viaduct lies further from the middle of the line (m),
 const LOW := -13.0                        ## or lower below the rails,
 const HIGH := 5.0                         ## or higher: the rails that the baked map has are up to 3.4 m above ours.
+const OVER := Vector2(1.5, 30.0)          ## Another viaduct above the line (RailLine.over) reaches up to there, and each of its triangles higher than anything of ours does.
 const SOLIDS: Array[Vector2] = [Vector2(4.1, 4.1), Vector2(2.79, 3.51)]          ## What of it stops the player: the masonry of a ramp and the columns, by the places of their faces.
 const PAINT := Vector2(0.50, ParisDetail.PAINTED)
 const STEEL := Color(0.085, 0.145, 0.131, 0.0)
@@ -23,7 +24,7 @@ const LONG := 24.0
 const CHORD := 0.17
 const PANEL := 1.95                       ## From one upright to the next, about.
 
-enum { WALL, SPAN, RAMP, POST, BOW }
+enum { WALL, SPAN, RAMP, POST, BOW, STONES }
 
 
 static func pen(line: RailLine, shift: Vector3) -> RailPen:
@@ -53,6 +54,8 @@ static func parts(line: RailLine) -> Array[Vector4]:
 	for k in line.posts.size():
 		if RailTruss.room(line, line.posts[k].x) == Vector2.ZERO:
 			out.append(Vector4(POST, line.posts[k].x, line.posts[k].x, k))
+	for s in line.stones:
+		out.append(Vector4(STONES, s, s, 0.0))
 	for k in line.columns.size() - 1:
 		var a := line.columns[k]
 		var b := line.columns[k + 1]
@@ -79,8 +82,15 @@ static func _is_plain(line: RailLine, a: float, b: float) -> bool:
 static func walls(line: RailLine) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var those := RailTrench.stations(line)
+	var quay := RailQuay.span(line)
 	for t in line.trenches:
-		if not Array(those).any(func(i: int) -> bool: return line.station_at[i] > t.x and line.station_at[i] < t.y):
+		if Array(those).any(func(i: int) -> bool: return line.station_at[i] > t.x and line.station_at[i] < t.y):
+			continue
+		if quay.x > t.x and quay.x < t.y:
+			out.append(Vector2(t.x, quay.x))
+			if quay.y < t.y - 0.5:
+				out.append(Vector2(quay.y, t.y))
+		else:
 			out.append(t)
 	return out
 
@@ -95,6 +105,8 @@ static func add(line: RailLine, part: Vector4, shift: Vector3, seen: MeshBuilder
 			RailTrench._rim(p, part.w, part.y, part.z, seen, solid)
 		POST:
 			_post(p, line.posts[int(part.w)], seen, solid)
+		STONES:
+			_stone(p, part.y, seen, solid)
 		BOW:
 			var a := line.columns[int(part.w)]
 			var b := line.columns[int(part.w) + 1]
@@ -166,17 +178,34 @@ static func _post(p: RailPen, row: Vector3, seen: MeshBuilder, solid: MeshBuilde
 	p.box(seen, 1.0, s - 0.43, s + 0.43, -4.44, 4.44, -1.53, -1.05, RIM, PAINT, RailPen.ALL)
 
 
-## Takes what metro.py has drawn out of a chunk, between two places on a line: the finish of its paint tells it from all else there. `where`: line, from, to.
+## A pier of stone across the line, in the place of two columns.
+static func _stone(p: RailPen, s: float, seen: MeshBuilder, solid: MeshBuilder) -> void:
+	const HALF := 1.5
+	for mb: MeshBuilder in [seen, solid]:
+		p.box(mb, 1.0, s - HALF, s + HALF, -3.55, 3.55, -8.5, -1.75, RailStation.PALE, RailCut.STONE, RailPen.SIDES | RailPen.ENDS)
+	p.box(seen, 1.0, s - HALF - 0.28, s + HALF + 0.28, -3.83, 3.83, -8.5, -4.9, RailStation.PALE, RailCut.STONE, RailPen.SIDES | RailPen.ENDS | RailPen.TOP)
+	p.box(seen, 1.0, s - HALF - 0.22, s + HALF + 0.22, -4.44, 4.44, -1.75, -1.11, RailStation.PALE, RailCut.STONE, RailPen.ALL)
+
+
+## Takes what metro.py has drawn out of a chunk, between two places on a line: the finish of its paint tells it from all else there. `where`: line, from, to, and whether it means the other viaduct above it.
 static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Vector3) -> void:
-	var pieces: Array[PackedFloat32Array] = []
-	for w: Array in where:
-		pieces.append_array(RailCut.boxes_of(lines[w[0]], w[1], w[2], PackedFloat32Array([-1.0, REACH, LOW, HIGH]), shift))
+	for above: bool in [false, true]:
+		var pieces: Array[PackedFloat32Array] = []
+		for w: Array in where:
+			if w[3] == above:
+				pieces.append_array(RailCut.boxes_of(lines[w[0]], w[1], w[2], PackedFloat32Array([-1.0, REACH, LOW, OVER.y if above else HIGH]), shift))
+		if not pieces.is_empty():
+			_clear(d, pieces, above)
+
+
+static func _clear(d: Dictionary, pieces: Array[PackedFloat32Array], above: bool) -> void:
 	var v: PackedVector3Array = d["v"]
 	var u: PackedVector2Array = d["u"]
 	var index: PackedInt32Array = d["i"]
 	var out := index.slice(0, int(d["ground"]) * 3)
 	for i in range(int(d["ground"]) * 3, index.size(), 3):
-		if u[index[i]].distance_squared_to(PAINT) < 0.0001 and RailCut._in_one(v[index[i]], pieces) != 0 and RailCut._in_one(v[index[i + 1]], pieces) != 0 and RailCut._in_one(v[index[i + 2]], pieces) != 0:
+		if u[index[i]].distance_squared_to(PAINT) < 0.0001 and RailCut._in_one(v[index[i]], pieces) != 0 and RailCut._in_one(v[index[i + 1]], pieces) != 0 and RailCut._in_one(v[index[i + 2]], pieces) != 0 \
+				and (not above or _is_over(v[index[i]], pieces) or _is_over(v[index[i + 1]], pieces) or _is_over(v[index[i + 2]], pieces)):
 			continue
 		out.append(index[i])
 		out.append(index[i + 1])
@@ -186,18 +215,29 @@ static func clear(d: Dictionary, where: Array, lines: Array[RailLine], shift: Ve
 	var left := PackedVector3Array()
 	for i in range(0, hits.size(), 3):
 		var its := 0
+		var high := not above
 		for k in 3:
 			its += int(_is_its(hits[i + k], pieces))
-		if its < 3:
+			high = high or _is_over(hits[i + k], pieces)
+		if its < 3 or not high:
 			left.append_array(hits.slice(i, i + 3))
 	d["hit"] = left
+
+
+## Whether a corner lies higher above the rails than anything of a viaduct does on which they run.
+static func _is_over(q: Vector3, pieces: Array[PackedFloat32Array]) -> bool:
+	for p in pieces:
+		var on := RailCut.place_in(q, p)
+		if on.x > -0.3 / p[6] and on.x < 1.0 + 0.3 / p[6] and on.z > OVER.x:
+			return true
+	return false
 
 
 ## Whether a corner of something solid lies where the ramp and the columns have theirs.
 static func _is_its(q: Vector3, pieces: Array[PackedFloat32Array]) -> bool:
 	for p in pieces:
 		var on := RailCut.place_in(q, p)
-		if on.x > -0.3 / p[6] and on.x < 1.0 + 0.3 / p[6] and on.z > LOW and on.z < HIGH:
+		if on.x > -0.3 / p[6] and on.x < 1.0 + 0.3 / p[6] and on.z > LOW and on.z < p[10]:
 			for face in SOLIDS:
 				if absf(absf(on.y) - face.x) < 0.05 or absf(absf(on.y) - face.y) < 0.05:
 					return true

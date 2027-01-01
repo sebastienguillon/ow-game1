@@ -36,6 +36,7 @@ PLATES = {
     "Charles de Gaulle-Étoile": ("CHARLES DE GAULLE", "ÉTOILE"), "Bir-Hakeim": ("BIR-HAKEIM", "GRENELLE"), "La Motte-Picquet-Grenelle": ("LA MOTTE-PICQUET", "GRENELLE"),
     "Montparnasse-Bienvenüe": ("MONTPARNASSE", "BIENVENÜE"), "Daumesnil": ("DAUMESNIL", "FÉLIX ÉBOUÉ"), "Picpus": ("PICPUS", "COURTELINE"),
     "Porte Dauphine": ("PORTE DAUPHINE", "MARÉCHAL DE LATTRE DE TASSIGNY"), "Barbès-Rochechouart": ("BARBÈS", "ROCHECHOUART"),
+    "Gare de l'Est": ("GARE DE L'EST", "VERDUN"),
 }
 # Each line: its colour on the maps, that of its number, its stations in the order of rails.py, and what one changes to there on the plan above the doors.
 LINES = {
@@ -45,6 +46,8 @@ LINES = {
     "2": ((30, 88, 170), (240, 240, 236), """Porte Dauphine, Victor Hugo, Charles de Gaulle-Étoile: 1 6 RER, Ternes, Courcelles, Monceau, Villiers: 3, Rome, Place de Clichy: 13, Blanche, Pigalle: 12, Anvers,
           Barbès-Rochechouart: 4, La Chapelle, Stalingrad: 5 7, Jaurès: 5 7bis, Colonel Fabien, Belleville: 11, Couronnes, Ménilmontant, Père Lachaise: 3, Philippe Auguste, Alexandre Dumas, Avron,
           Nation: 1 6 9 RER"""),
+    "5": ((238, 126, 44), (20, 24, 28), """Place d'Italie: 6 7, Campo-Formio, Saint-Marcel, Gare d'Austerlitz: 10 RER, Quai de la Rapée, Bastille: 1 8, Bréguet-Sabin, Richard-Lenoir, Oberkampf: 9, République: 3 8 9 11,
+          Jacques Bonsergent, Gare de l'Est: 4 7, Gare du Nord: 4 RER, Stalingrad: 2 7, Jaurès: 2 7bis, Laumière, Ourcq, Porte de Pantin, Hoche, Église de Pantin"""),
 }
 SHORT = {"Charles de Gaulle-Étoile": "Ch. de Gaulle-Étoile", "Montparnasse-Bienvenüe": "Montparn.-Bienvenüe", "La Motte-Picquet-Grenelle": "La Motte-P.-Grenelle", "Barbès-Rochechouart": "Barbès-Rochech."}
 
@@ -151,7 +154,8 @@ def plan(line, w=2036, h=128):
     """The line as one reads it above the doors."""
     c = Cell(w, h, (238, 238, 230))
     names = stations(line)
-    x = [40 + (w - 110) * i / (len(names) - 1) for i in range(len(names))]
+    last = font(BOLD, 14.5).getlength(SHORT.get(names[-1][0], names[-1][0])) / SHARP
+    x = [40 + (w - 54 - max(56, last * .86)) * i / (len(names) - 1) for i in range(len(names))]      # the last name leans out to the right
     c.line([(x[0], 100), (x[-1], 100)], LINES[line][0], 9)
     for i, (name, change) in enumerate(names):
         c.disc(x[i], 100, 8 if change else 5.5, (238, 238, 230) if change else (30, 34, 40), (30, 34, 40), 2.5)

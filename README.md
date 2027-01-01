@@ -379,7 +379,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro) and [line 2](#line-2-of-the-métro) of the métro. The other thirteen lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro) and [line 5](#line-5-of-the-métro) of the métro. The other twelve lines are still missing. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -516,6 +516,17 @@ The second line that one can ride (2026-12-31): 12.8 km with 25 stations, from t
 - **Below the ground** each station looks as it did in 1984, as far as anybody has written it down: the cream tiles that were tried in 1900 at the Porte Dauphine, white bevelled ones in most, sheet metal with gilt frames for the posters at Ternes, Courcelles, Blanche and Anvers, orange at the Étoile, Belleville, Père Lachaise and Nation, blue at the
   Place de Clichy, and at Rome a level ceiling of iron and brick, because the station lies right below the street. The corridors are made up, as on line 6.
 - **Changing trains.** At the Étoile and at the Nation corridors lead to the platforms of line 6 and back, with signs that say so.
+
+### Line 5 of the métro
+
+The third line that one can ride (2026-12-31), with the MF 67 as on line 2: 11.5 km with 20 stations, from the Place d'Italie by way of Austerlitz, the Bastille, République and the Gare du Nord to Église de Pantin, in 25 minutes. That was its end in 1984: Bobigny opened in April 1985.
+
+- **Through the station and over the river.** Behind Saint-Marcel the line comes up between the hospital and the railway, crosses the great hall of the Gare d'Austerlitz above the trains, and the Seine on its viaduct of 1904. On the other bank it winds down to the quay, and dives below the Place de la Bastille.
+- **Gare d'Austerlitz** hangs in the great hall as it did from 1906 to 2024: a closed gallery without windows, white tiles between pairs of green pilasters with shells on top, and a coved ceiling of cream plaster. The stairs down from the platforms and the ticket hall between the feet of the great hall are made up, because no picture shows them.
+- **Quai de la Rapée** lies in the open air in a cutting between the Place Mazas and the Seine, with a roof of sheet metal over each platform and a flat ticket hall of ribbed concrete on the square. North of it the line crosses the mouth of the Canal Saint-Martin between two lattice girders.
+- **Below the ground** more stations wear the colours of the late 1970s than on the other lines: yellow at the Place d'Italie and Bréguet-Sabin, green at Richard-Lenoir and Laumière, blue at Stalingrad, orange at the Gare du Nord and Église de Pantin, two oranges at the Bastille and Oberkampf. Hoche keeps its brown frames of the 1940s, and
+  Bréguet-Sabin and Richard-Lenoir have a level ceiling of iron and brick, because they lie right below the street.
+- **Changing trains.** At the Place d'Italie a corridor leads to line 6 and back.
 
 ### The invented city
 
@@ -661,7 +672,7 @@ tools/vignette.py         Draws the tax stickers of 1984 and finds their place o
 tests/                    test_all.gd (tests), bench.gd (frame times), profile.gd (where a tick goes), flow.gd (does the traffic flow), ring.gd (once around the ring road), reckless.gd (do people keep out of the way), head_on.gd (do drivers), siren.gd (do they let the fire engine through), line_up.gd (what people look like),
                           doors.gd (open doors) and boarding.gd (getting in and out), both as pictures,
                           record_car.gd and record_city.gd (what a car or a place sounds like),
-                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` for the other line),
+                          record_train.gd (a métro passing by), stations.gd, under.gd and ride.gd (pictures of the stations above and below ground and of a ride, `--line=2` or `--line=5` for another line),
                           car_pictures.gd (a car from all sides, near and far, by day and at night)
 ```
 
@@ -2632,7 +2643,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The other thirteen lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
+- The other twelve lines of the métro, and the railway with its main stations ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions
