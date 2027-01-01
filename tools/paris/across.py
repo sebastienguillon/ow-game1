@@ -133,6 +133,9 @@ RAMPS = {
     "Quai Louis Blériot, a bridge": [(ROAD, ((-5228.4, 767.3), (-5222.6, 771.1), (-5219.4, 766.3), (-5225.2, 762.5)))],
     "Quai Louis Blériot, its other end": [(ROAD, ((-5239.2, 784.1), (-5233.8, 787.7), (-5237.0, 792.7), (-5242.4, 789.1)))],
     "Avenue de Gravelle": [(ROAD, ((7986.3, 4138.9), (7990.3, 4136.7), (7991.5, 4137.9), (7988.2, 4139.9)))],         # over the gap between the two decks of the road below: only the height to stand on had a slit there
+    "Below the viaduct beside the Pont de Sèvres": [            # the floor under its end lay up to 0.45 m above the quay
+        (ROAD, ((-8940.2, 2967.4), (-8943.3, 2973.1), (-8933.6, 2978.3), (-8930.5, 2972.5)), (3.61, 3.59, 3.12, 3.72)),
+        (ROAD, ((-8943.3, 2973.1), (-8945.0, 2976.4), (-8935.3, 2981.5), (-8933.6, 2978.3)), (3.59, 3.57, 3.14, 3.12))],
     "Avenue du Général Lemonnier": [
         (ROAD, ((-1128.7, -749.2), (-1139.2, -749.6), (-1144.0, -735.0), (-1133.5, -733.8))),
         (WALK, ((-1125.2, -747.8), (-1128.6, -749.2), (-1133.4, -733.8), (-1131.8, -733.6)))],
@@ -446,9 +449,10 @@ def through(net, height, name, gate, lanes, log):
     close = lambda ways: [k for k, q in enumerate(ways) if abs(q[0, 0] - middle[0]) < 60 and abs(q[0, 2] - middle[1]) < 60]
     turns = [t for t in close(net.turns) for q in [net.turns[t]] if np.hypot(*(q[len(q) // 2][[0, 2]] - middle)) < reach and abs(q[:, 1] - street).max() < HIGH and shapely.LineString(q[:, [0, 2]]).intersects(line.buffer(.6))]
     to = sorted({net.b[t] for t in turns}, key=lambda l: (net.lanes[l][0][[0, 2]] - gate[0]) @ (gate[1] - gate[0]))
-    # Ask the turns, not the wall: a bake of other sheets makes the lanes anew, but leaves the chunks here as they are, without their wall.
+    # Ask the turns, not the wall: a bake of other sheets makes the lanes anew, but leaves the chunks here as they are, without their wall. Ask most of them: clear_lanes.py may have led one around something
+    # since, and until 2027-01-01 that was enough to lay them all again, and to move the lanes here aside a second time.
     row = {t: gate[0] + (gate[1] - gate[0]) * to.index(net.b[t]) / (len(to) - 1) for t in turns}
-    if turns and max(shapely.distance(shapely.LineString(net.turns[t][:, [0, 2]]), shapely.Point(m)) for t, m in row.items()) < .1:
+    if turns and np.median([shapely.distance(shapely.LineString(net.turns[t][:, [0, 2]]), shapely.Point(m)) for t, m in row.items()]) < .1:
         return False
     for place, far, along in lanes:
         l = min(close(net.lanes), key=lambda l: 1e9 if abs(net.lanes[l][:, 1] - street).min() > HIGH else shapely.distance(shapely.LineString(net.lanes[l][:, [0, 2]]), shapely.Point(place)))

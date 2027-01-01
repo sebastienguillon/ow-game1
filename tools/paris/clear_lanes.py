@@ -343,15 +343,15 @@ class Lanes:
         return [w for w in self.before if len(self.before[w]) != len(self.way(w)) or abs(self.before[w] - self.way(w)).max() > .005]
 
     def agree(self, changed):
-        """Who crosses whose way now, and who is parked in it. Returns how many parking spaces had to go."""
-        net = self.net
-        node = lambda t: net.arm[net.end[net.a[t]]]
+        """Who crosses whose way now, and who is parked in it. Returns how many pairs of turns are in each other's way or no longer, and how many parking spaces had to go."""
+        net, pairs = self.net, 0
         at_node = {}
         for t in range(len(net.turns)):
-            at_node.setdefault(node(t), []).append(t)
-        for t in (w - self.n for w in changed if w >= self.n):
-            for u in at_node[node(t)]:
-                if u != t and net.a[u] != net.a[t] and net.clash(t, u) != (u in net.against[t]):
+            at_node.setdefault(net.arm[net.end[net.a[t]]], []).append(t)
+        for turns in at_node.values():                                          # all of them: those of a map baked with the wrong distance (`clash`) too
+            for t, u in itertools.combinations(turns, 2):
+                if net.a[u] != net.a[t] and net.clash(t, u) != (u in net.against[t]):
+                    pairs += 1
                     for one, other in ((t, u), (u, t)):
                         (net.against[one].remove if other in net.against[one] else net.against[one].append)(other)
         tree, full = cKDTree(net.spaces[:, [0, 2]]), set()
@@ -364,7 +364,7 @@ class Lanes:
                 full |= {near[k] for k in np.flatnonzero((is_ < PARKED) & (was >= PARKED))}
         keep = np.setdiff1d(np.arange(len(net.spaces)), list(full))
         net.spaces, net.ways = net.spaces[keep], net.ways[keep]
-        return len(full)
+        return pairs, len(full)
 
 
 def later(net, l, s):
@@ -500,7 +500,7 @@ def make(out, write, log=print):
     stuck = ["%.0f, %.0f (%.2f)" % (x, z, now) for now, x, z in close.values() if now < STUCK]
     ramps = across.settle(net, out)
     changed = lanes.changed()
-    full = lanes.agree(changed)
+    pairs, full = lanes.agree(changed)
     if changed:
         log("  %d lanes and turns led around something that stood in or beside them, %d parking spaces taken away" % (len(moved), full))
     if gone or begin:
@@ -509,7 +509,9 @@ def make(out, write, log=print):
         log("  %d lanes begin behind a house, a wall or a step, %d are gone with those that led there (%s)" % (len(begin), len(away), "  ".join(places)))
     if stuck:
         log("  SOMETHING STANDS BESIDE A LANE without room to go around, near %s" % "  ".join(stuck))
-    if changed or gone or begin or ramps:
+    if pairs:
+        log("  %d pairs of turns are in each other's way now, or no longer" % pairs)
+    if changed or gone or begin or ramps or pairs:
         write("roads.bin", net.packed())
 
 
