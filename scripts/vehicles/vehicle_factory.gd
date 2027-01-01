@@ -1262,7 +1262,7 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	v.name = kind.capitalize()
 	v.preset = kind
 	v.collision_layer = Layers.VEHICLES
-	v.collision_mask = Layers.WORLD | Layers.VEHICLES | Layers.EDGE
+	v.collision_mask = Layers.WORLD | Layers.VEHICLES | Layers.EDGE | Layers.TRAINS
 	v.mass = p["mass"]
 	v.continuous_cd = true
 	v.angular_damp = 0.6

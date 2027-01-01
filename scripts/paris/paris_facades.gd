@@ -64,6 +64,28 @@ func read(walls: PackedFloat32Array, i: int, homes: PackedFloat32Array) -> void:
 	door = (seed_ * 13 + int(length)) % bays if street and bays > 1 else -1
 
 
+## Makes the front of a house end above this height, wherever the ground on that side lies higher than the house's floor: on a slope it goes on below the street, and into the métro. Its lowest storeys go and the windows of
+## the others stay where they are. It gets a row of its own in `homes`, because the other walls of the house keep theirs.
+static func lift(d: Dictionary, wall: int, above: float) -> void:
+	var walls: PackedFloat32Array = d["walls"]
+	var homes: PackedFloat32Array = d["homes"]
+	var i := wall * WALL
+	var h := int(walls[i + 7]) * HOME
+	var home := homes.slice(h, h + HOME)
+	while home[0] - FOUNDATION < above and home[3] >= 1.0:
+		home[0] += home[2]
+		home[2] = home[4]
+		home[3] -= 1.0
+	if home[0] - FOUNDATION < above:
+		home[0] = minf(above + FOUNDATION, home[1] - 1.0)
+	walls[i + 7] = homes.size() / HOME
+	homes.append_array(home)
+	for k: int in [1, 4]:
+		walls[i + k] = maxf(walls[i + k], above + FOUNDATION)
+	d["walls"] = walls
+	d["homes"] = homes
+
+
 ## What paris_wall.gdshader needs besides the measures.
 func code() -> float:
 	return style + (8 if street else 0) + (16 if shops else 0) + 32 * (door + 1)

@@ -52,6 +52,7 @@ wav={
 3d_physics/layer_5="debris"
 3d_physics/layer_6="edge"
 3d_physics/layer_7="loose"
+3d_physics/layer_8="trains"
 
 [physics]
 

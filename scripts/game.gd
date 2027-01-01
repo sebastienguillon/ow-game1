@@ -26,6 +26,7 @@ const ENTER_RANGE := 2.6
 const START_HOUR := 6.0                 ## The sun is just coming up.
 const SEA_LEVEL := -1.2
 const LIFE_BELOW := 60.0                ## From higher up, the streets below are as busy as from here (m).
+const BEAM := 1.6                       ## How bright the headlamps are on what has a light of its own, in the tunnels of the métro.
 const HINT_TIME := 8.0                  ## How long the keys for flying are shown (s).
 const LAMPS := ["Phares automatiques", "Phares allumés", "Phares éteints"]      ## Vehicle.Lamps
 const LEVER := 5.0                      ## In the air, a key that is held moves the speed by so many notches per second.
@@ -203,6 +204,12 @@ func _ready() -> void:
 		passengers.camera = rig.camera
 		ride.passengers = passengers
 		add_child(passengers)
+		var solid := TrainBodies.new()
+		solid.name = "TrainBodies"
+		solid.game = self
+		solid.trains = trains
+		add_child(solid)
+		ride.bodies = solid
 	city_sounds = CitySounds.new()
 	city_sounds.name = "CitySounds"
 	city_sounds.camera = rig.camera
@@ -525,6 +532,10 @@ func _set_focus(p: Vector3) -> void:
 		zoo.hour = tod.hour
 		trains.focus = p
 		trains.tunnel.on_foot = vehicle == null
+		trains.tunnel.car = vehicle if vehicle != null and vehicle.flight == null else null
+		if vehicle != null:
+			vehicle.below = trains.tunnel.dark > 0.3
+		sounds.in_tunnel(vehicle != null and trains.tunnel.dark > 0.02)
 		lamps.visible = trains.tunnel.dark < 1.0
 		trains.hour = tod.hour
 		trains.set_night(tod.night)
@@ -692,7 +703,7 @@ func nearest_vehicle(max_dist: float) -> Vehicle:
 	var best_d := max_dist
 	var at := player.global_position + Vector3.UP * 0.9
 	for v in traffic.cars:
-		if v.global_position.distance_squared_to(at) > 100.0:
+		if v.stored or v.global_position.distance_squared_to(at) > 100.0:
 			continue
 		var d := v.distance_to_body(at)
 		if d < best_d:
@@ -810,7 +821,7 @@ func _leave_wheel(v: Vehicle, by_door := false) -> void:
 
 ## The car takes off, or is dropped where it is.
 func _toggle_flight() -> void:
-	if vehicle == null or demo or not Settings.flying:
+	if vehicle == null or demo or not Settings.flying or trains != null and trains.tunnel.inside and vehicle.flight == null:
 		return
 	boarding.finish_now()
 	vehicle.fly(vehicle.flight == null)
@@ -954,7 +965,7 @@ func run_command(command: String, choice: String) -> void:
 ## A new vehicle of any kind: before the player on foot, or in place of the one they drive, which goes on as fast as before.
 ## Null if there is no room for it.
 func spawn_vehicle(kind: String) -> Vehicle:
-	if demo or _jumping or (ride != null and ride.aboard()):
+	if demo or _jumping or (ride != null and ride.aboard()) or vehicle == null and trains != null and trains.tunnel.inside:
 		return null
 	boarding.finish_now()
 	var old := vehicle
@@ -996,7 +1007,7 @@ func _back_to_street(v: Vehicle) -> void:
 
 
 func _check_falls() -> void:
-	if vehicle != null and vehicle.global_position.y < -6.0:
+	if vehicle != null and vehicle.global_position.y < -6.0 and not (trains != null and (trains.tunnel.inside or trains.tunnel.finds(vehicle.global_position))):
 		_back_to_street(vehicle)
 	if player.is_inside_tree() and player.global_position.y < -6.0 and not (ride != null and (ride.aboard() or trains.tunnel.inside or trains.tunnel.finds(player.global_position))):
 		var lane := City.nearest_lane(player.global_position)
@@ -1007,6 +1018,8 @@ func _update_headlights() -> void:
 	# Headlamps that rise shine once they are up.
 	var popup := Look.popup_of(VehicleFactory.preset_of(vehicle.preset)["model"]) if vehicle != null and vehicle.pops_up else []
 	var want := vehicle != null and vehicle.lamps_lit() and (popup.is_empty() or vehicle.rise > 0.95)
+	if trains != null and not want:
+		trains.tunnel.shine(Transform3D.IDENTITY, 0.0, 0.0)
 	if _headlights == null:
 		if not want:
 			return
@@ -1035,6 +1048,8 @@ func _update_headlights() -> void:
 			apart = absf(lamp.x)
 		(_headlights.get_child(0) as Node3D).position.x = -apart
 		(_headlights.get_child(1) as Node3D).position.x = apart
+		if trains != null:
+			trains.tunnel.shine(vehicle.get_global_transform_interpolated() * _headlights.transform, apart, BEAM if trains.tunnel.dark > 0.0 else 0.0)
 
 
 func _update_hud(delta := 0.0) -> void:

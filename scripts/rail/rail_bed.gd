@@ -56,6 +56,7 @@ static var _stairs := {}                  ## Stairs in the sidewalk that the bak
 static var _plots := {}                   ## The same for RailPlots.
 static var _decks := {}                   ## Line and what to draw of its viaduct and its walls (RailDeck),
 static var _wrong := {}                   ## and what the baked map has in its place: line, from, to, and whether that hangs high above it.
+static var _hanging := {}                 ## Walls of houses that hang into a tunnel: see RailLine.hanging.
 static var _homes := {}                   ## Where houses of the baked map must go: RailRoom.Box.
 
 
@@ -66,11 +67,13 @@ static func lines() -> Array[RailLine]:
 ## Before the first chunk is read.
 static func lay(lines: Array[RailLine]) -> void:
 	_lines = lines
-	for table: Dictionary in [_pieces, _near, _holes, _clear, _cut, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes, _plots, _decks, _wrong, _great_halls, _quays, _floors]:
+	for table: Dictionary in [_pieces, _near, _holes, _clear, _cut, _mouths, _bays, _parts, _gates, _rooms, _trench, _stairs, _homes, _plots, _decks, _wrong, _great_halls, _quays, _floors, _hanging]:
 		table.clear()
 	for n in lines.size():
 		var line := lines[n]
 		line.bars = bars_of(line)
+		for k in range(0, line.hanging.size(), 4):
+			_list(_hanging, Vector2i(int(line.hanging[k]), int(line.hanging[k + 1])), Vector2(line.hanging[k + 2], line.hanging[k + 3]))
 		for room in line.open_air:
 			var from := room.x
 			for d in line.dug + PackedVector3Array([Vector3(room.y, room.y, 0.0)]):
@@ -317,7 +320,7 @@ static func stand_in(key: Vector2i, d: Dictionary) -> void:
 		var b := row[i + 2]
 		var light := RailCut.light(line, (a + b) * 0.5)
 		var wide := line.dug_at((a + b) * 0.5)
-		var half := maxf(HALF, wide) if light == 1.0 else RailCut.HALF
+		var half := maxf(HALF, wide) if light == 1.0 else RailCut.half_at(line, (a + b) * 0.5)
 		if wide > RailCut.HALF + 2.0 and line.in_trench((a + b) * 0.5):
 			half = RailTrench.BED              # the street beside it can lie lower than the rails
 		_strip(mb, line, shift, a, b, -half, half, TOP, TOP, STONES * light, Vector2(ParisLook.GRAVEL, ParisDetail.SURFACE))
@@ -430,6 +433,8 @@ static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector
 static func tidy(key: Vector2i, d: Dictionary) -> void:
 	var origin := Vector3(key.x, 0.0, key.y) * City.CHUNK
 	d["trees"] = clear_trees(d["trees"], origin)
+	for one: Vector2 in _hanging.get(key, []):           # first of all: it knows the walls by their numbers in the file
+		ParisFacades.lift(d, int(one.x), one.y)
 	if _holes.has(key):
 		var things: PackedFloat32Array = d["things"]
 		var out := PackedFloat32Array()

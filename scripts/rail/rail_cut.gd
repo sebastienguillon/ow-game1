@@ -433,6 +433,15 @@ static func light(line: RailLine, s: float) -> float:
 	return 1.0
 
 
+## Half the width of the tunnel at a place in a mouth: where platforms end at it, it is as wide as they are (add_mouth).
+static func half_at(line: RailLine, s: float) -> float:
+	for m in line.mouths:
+		var deep := (s - m.x) * m.y
+		if deep > 0.0 and deep < m.z + 0.01:
+			return line.dug_at(m.x - m.y * 1.0) - 0.3 if PassyStation.has_mouth(line, m) else HALF
+	return HALF
+
+
 ## The end of a cutting: the wall under the street with its opening, and the tunnel behind it as far as one sees in.
 static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuilder, solid: MeshBuilder) -> void:
 	var wide := line.dug_at(m.x - m.y * 1.0)
@@ -491,9 +500,7 @@ static func add_mouth(line: RailLine, m: Vector4, shift: Vector3, seen: MeshBuil
 			if k == 0 or k == outline.size() - 2:
 				_quad(solid, place.call(a, p.x, p.y), place.call(a, q.x, q.y), place.call(b, q.x, q.y), place.call(b, p.x, p.y), flat, tint)
 		_quad(solid, place.call(a, outline[0].x, FLOOR), place.call(b, outline[0].x, FLOOR), place.call(b, outline[-1].x, FLOOR), place.call(a, outline[-1].x, FLOOR), Vector3.UP, tint)
-	# Nobody walks further than that. What one sees there is RailTunnel's: it makes way for the train that the player is in.
-	var l := outline[0].x
-	_quad(solid, place.call(m.z, l, FLOOR), place.call(m.z, -l, FLOOR), place.call(m.z, -l, CEILING), place.call(m.z, l, CEILING), out, VAULT)
+	# What one sees at the end of that, and what stops everybody there while the tunnel behind it isn't built, is RailTunnel's.
 
 
 static func _quad(mb: MeshBuilder, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, tint: Color) -> void:

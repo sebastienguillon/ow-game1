@@ -56,8 +56,8 @@ func _run() -> void:
 		"sounds": _test_sounds, "city_sounds": _test_city_sounds, "budgets": _test_budgets,
 		"distribution": _test_distribution, "gps": _test_gps, "handling": _test_handling, "doors": _test_doors, "rendezvous": _test_rendezvous,
 		"trains": _test_trains, "stations": _test_riding.bind(true), "riding": _test_riding.bind(false),
-		"passengers": _test_passengers, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
-		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"), "under_1": _test_under.bind("1"),
+		"passengers": _test_passengers, "metro_drive": _test_metro_drive, "under": _test_under.bind("6"), "under_2": _test_under.bind("2"), "under_5": _test_under.bind("5"), "under_3": _test_under.bind("3"), "under_3bis": _test_under.bind("3bis"), "under_9": _test_under.bind("9"), "under_12": _test_under.bind("12"),
+		"under_7bis": _test_under.bind("7bis"), "under_8": _test_under.bind("8"), "under_7": _test_under.bind("7"), "under_13": _test_under.bind("13"), "under_11": _test_under.bind("11"), "under_4": _test_under.bind("4"), "under_1": _test_under.bind("1"), "under_10": _test_under.bind("10"),
 	}
 	for kind: String in VehicleFactory.PRESETS:
 		groups[kind] = _test_vehicle.bind(kind)
@@ -3022,6 +3022,11 @@ func _test_passengers() -> void:
 	await load("res://tests/passengers_check.gd").run(self)
 
 
+## The car on the tracks and in the tunnels: tests/metro_drive.gd.
+func _test_metro_drive() -> void:
+	await load("res://tests/metro_drive.gd").run(self)
+
+
 ## The stations below the ground: tests/under_check.gd.
 func _test_under(line: String) -> void:
 	await load("res://tests/under_check.gd").run(self, line)
@@ -3055,9 +3060,13 @@ func _test_paris_map() -> void:
 	var barred := {}
 	var marks := {"planks": 0, "wrong": []}
 	var booths := {"seen": 0, "bare": 0, "off": [], "lanes": [], "fast": [], "walked": [], "things": [], "walls": []}
+	var trains: GDScript = load("res://tests/trains_check.gd")
+	var tunnels: Dictionary = trains.tunnels(map)
+	var hanging := []
 	PhoneBooths.open()
 	for k: Vector2i in map._keys:
 		var data := ParisMap.read_chunk(k)
+		hanging.append_array(trains.hanging(map, k, data, tunnels))
 		_look_at_bridge_ends(map, k, data, barred)
 		_collect_edges(map, k, data, edges)
 		_look_at_parks(map, k, data, paths, parks)
@@ -3076,6 +3085,7 @@ func _test_paris_map() -> void:
 	_check_map_names(map)
 	_check_hoardings(map, paths)
 	_check_metro_stairs(map, paths)
+	check(tunnels.size() > 15000 and hanging.is_empty(), "no house hangs down into the métro (%d: %s)" % [hanging.size(), hanging.slice(0, 8)])
 	_check_booths(map, booths)
 	_check_paths(map)
 	await _check_ring(map)

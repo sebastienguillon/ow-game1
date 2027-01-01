@@ -68,6 +68,13 @@ func _ready() -> void:
 			_streams[samples] = _engine_stream(samples, preset["loops"])
 
 
+func players() -> Array[AudioStreamPlayer3D]:
+	var out: Array[AudioStreamPlayer3D] = [_engine, _road, _skid]
+	if _reverse != null:
+		out.append(_reverse)
+	return out
+
+
 func in_use() -> bool:
 	return kind != ""
 

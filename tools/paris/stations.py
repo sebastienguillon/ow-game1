@@ -1374,7 +1374,7 @@ def plain(name):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", name).split())
 
 
-SAME = {"pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
+SAME = {"gare d orleans austerlitz": "gare d austerlitz", "pierre curie": "pierre et marie curie", "europe simone veil": "europe", "maisons alfort ecole veterinaire": "ecole veterinaire de maisons alfort", "belleville commune de paris 1871": "belleville", "bir hakeim": "bir hakeim", "daumesnil felix eboue": "daumesnil", "franklin delano roosevelt": "franklin d roosevelt", "goncourt hopital saint louis": "goncourt",
         "palais royal": "palais royal musee du louvre", "pereire": "pereire levallois", "porte d orleans": "porte d orleans", "saint maur": "rue saint maur", "boulets montreuil": "rue des boulets", "chambre des deputes": "assemblee nationale", "trinite": "trinite d estienne d orves", "rue montmartre": "grands boulevards", "chaussee d antin": "chaussee d antin la fayette", "saint paul": "saint paul", "louvre": "louvre rivoli", "saint mande tourelle": "saint mande"}
 
 
@@ -1617,6 +1617,14 @@ def through(k, line, name):
     return stop, p
 
 
+def served(p):
+    """A plan for the file. Where trains go one way only, the other platform is out of use, and no stairs lead there: trains keep to the right."""
+    out = p.write()
+    if p.stop.only is not None:
+        out["ways"] = [w for w in out["ways"] if w[1][:2] != ["platform", 1.0 if p.stop.only == 0 else -1.0]]
+    return out
+
+
 def main(args):
     import network
     import rails
@@ -1656,7 +1664,7 @@ def main(args):
             for stop, p in pool.map(through, *zip(*those)) if those else ():
                 if isinstance(p, Plan):
                     drawn.append(p)
-                    plans.append(p.write())
+                    plans.append(served(p))
                 print("  %s, through line %s: %s" % (stop, by, "%.0f m" % sum(flat(a, b) for a, b in zip(p.ways[-1].path, p.ways[-1].path[1:])) if isinstance(p, Plan) else p))
         if not dry:
             save(plans)
@@ -1699,10 +1707,7 @@ def main(args):
         for (line, name), [(p, said)] in sorted(made.items()):
             if isinstance(p, Plan):
                 drawn.append(p)
-                plans.append(p.write())
-                if p.stop.only is not None:
-                    # The other platform is out of use, and no stairs lead there: trains keep to the right.
-                    plans[-1]["ways"] = [w for w in plans[-1]["ways"] if w[1][:2] != ["platform", 1.0 if p.stop.only == 0 else -1.0]]
+                plans.append(served(p))
                 print("  %s: %d of %d stairs, %.0f%s" % (p.stop, len(p.doors), len(p.near), p.cost, "".join("; " + q for q in p.notes)))
             else:
                 bad += 1
