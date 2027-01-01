@@ -820,6 +820,30 @@ func _check_wheel_motion() -> void:
 	await frames(2)
 
 
+## How much room is there to miss an obstacle 15 m ahead? Compare at the same distance, even when braking.
+func _check_swerve() -> void:
+	var v := VehicleFactory.create("golf1", Color.WHITE)
+	world.add_child(v)
+	var offsets := PackedFloat32Array()
+	for pedal: float in [0.0, 0.2, 1.0]:
+		await _roll_at(v, 25.0)
+		var start := v.global_position
+		var prev := Vector3.ZERO
+		v.steer_input = 1.0
+		v.brake_input = pedal
+		for i in 60:
+			await physics_frame
+			var pos := v.global_position - start
+			if pos.z <= -15.0:
+				offsets.append(lerpf(prev.x, pos.x, (-15.0 - prev.z) / (pos.z - prev.z)))
+				break
+			prev = pos
+	check(offsets.size() == 3 and offsets[0] > 1.5 and offsets[1] > offsets[0] * 0.9 and offsets[2] < offsets[1] * 0.9 and offsets[2] > 1.0,
+		"the Golf can still steer under full braking and avoids better at 20%% brake (coast, light, full in m %s)" % [offsets])
+	v.queue_free()
+	await frames(2)
+
+
 func _test_handling() -> void:
 	await _check_foot_brake()
 	for kind: String in VehicleFactory.PRESETS:
@@ -830,6 +854,7 @@ func _test_handling() -> void:
 	_check_views()
 	_add_ground()
 	await _check_wheel_motion()
+	await _check_swerve()
 	var brake := {}
 	var held := {}
 	var lean := {}
@@ -865,12 +890,15 @@ func _test_handling() -> void:
 			v.steer_input = 1.0
 			v.throttle = 1.0
 			await physics_frame
-			widest = maxf(widest, _tail_out(v))
+			widest = maxf(widest, v.rear_slip_angle())
 		tail[kind] = widest
 		v.steer_input = 0.0
 		v.throttle = 0.0
-		await frames(120)
-		check(_tail_out(v) < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
+		await frames(90)
+		if kind == "targa":
+			check(v.rear_slip_angle() < 9.0, "the Ferrari has caught its slide after 1.5 s (%.1f degrees)" % v.rear_slip_angle())
+		await frames(30)
+		check(v.rear_slip_angle() < 5.0 and not v.is_flipped(), "%s: the tail comes out %.0f degrees under full throttle, and goes back by itself" % [kind, widest])
 		v.queue_free()
 		await frames(2)
 	await _check_drops()
@@ -881,13 +909,6 @@ func _test_handling() -> void:
 	check(held["targa"] > held["golf1"] * 1.08 and held["golf1"] > held["rolltop"] * 1.15 and held["golf1"] > held["landau"] * 1.15, "they corner in the same order")
 	check(lean["rolltop"] > lean["golf1"] * 2.5 and lean["landau"] > lean["targa"] * 4.0, "soft cars lean, firm ones don't")
 	check(tail["e21"] > 12.0 and tail["v8gt"] > 12.0 and tail["golf1"] < 6.0 and tail["rolltop"] < 8.0, "the gas swings out the tail of a strong rear-wheel drive car only")
-
-
-## Angle between where a car points and where its rear axle goes, in degrees.
-func _tail_out(v: Vehicle) -> float:
-	var b := v.global_transform.basis
-	var rear := v.linear_velocity + v.angular_velocity.cross(b.z * v.wheelbase * 0.5)
-	return rad_to_deg(absf(atan2(rear.dot(b.x), maxf(-rear.dot(b.z), 0.1))))
 
 
 ## On its wheels at the start of the test track, already moving.

@@ -146,6 +146,13 @@ func current_steer_lock() -> float:
 	return minf(max_steer, wheelbase * grip_front * _gravity / maxf(forward_speed * forward_speed, 1.0) + slip * OVERSTEP)
 
 
+## Angle in degrees between the car's heading and the motion of the rear axle, for forward handling tests.
+func rear_slip_angle() -> float:
+	var b := global_basis
+	var rear := linear_velocity + angular_velocity.cross(b.z * (wheelbase * front_weight))
+	return rad_to_deg(atan2(absf(rear.dot(b.x)), maxf(-rear.dot(b.z), 0.1)))
+
+
 func is_flipped() -> bool:
 	return global_transform.basis.y.y < 0.3
 

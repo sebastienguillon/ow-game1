@@ -1498,7 +1498,32 @@ Measured with `tests/handling.gd`, headless, before → after:
 
 Drivers of the traffic still turn the wheel at 3 rad/s in every vehicle, because the lanes a bus may use were worked out that way (`buses.py`).
 The traffic drives these cars too, and flows better (`tests/flow.gd` from nine places, one run each): the cars move at 4.2 instead of 3.8 m/s on average, and 1.7% instead of 4.9% wait for more than 30 s.
-The processor time per car has not been measured yet.
+
+### Braking, wheel rotation and handling tests (1 January 2027)
+
+At a red light the foot brake and rolling resistance could each stop the car in one tick. Together they could push it back the other way.
+They now share one stopping force. Below 0.5 m/s the tires also counter the pull of gravity and the springs along the road, within the available brake force and grip.
+The handbrake and the player's switch from braking to reverse work as before.
+
+- With the foot brake down and automatic reverse off, a Golf facing up a 10° slope moved 169 mm in ten seconds. It now moves less than 1 mm.
+  Across 183 stops on the level and on slopes up to 18° with a Golf, a Lincoln and a Ferrari, the largest movement in ten seconds went from 1.26 m to under 0.3 mm.
+- Each wheel of the player's car turns according to the road speed under that wheel. In a tight right turn the Golf's rear tires roll 5.45 m on the outside and 3.86 m on the inside in a second.
+  Both used to roll 4.66 m. The same estimate that makes the tires squeal slows their rotation under braking or speeds up a driven wheel under power.
+  This changes only the animation. Traffic still uses one speed for all four wheels.
+- The handling tests now steer and brake together. From about 90 km/h the Golf moves 1.89 m sideways in 15 m forward when coasting, 1.87 m on 20% brake and 1.40 m on full brake.
+- [The test track](tests/handling.gd) times launches with uninterrupted pull and with the player's gear changes. The Golf takes 7.92 and 8.33 s respectively to reach 100 km/h.
+  The rear axle's speed now accounts for the position of the centre of mass. After a powered turn the test measures rear slip for three seconds from the moment the driver lets go of the wheel and throttle.
+  It reports the angle at 1.5 s and the time it took to settle below 5°.
+
+The same three cars stopped 8 m apart on Rue Ravignan in Montmartre, where the road rises 3.05 m in 24 m.
+They drifted 10 to 15 cm in ten seconds before this change and less than 0.1 mm afterwards. All three pulled away at 65% throttle.
+
+The extra work is greatest for stopped cars. Headless, a Golf under full brake at rest took 59 → 72 µs per call to `Vehicle._simulate`
+(median of four runs each). In a queue of 32 physical cars on ±5° and ±10° slopes, with a 2° fall to each side, the worst drift fell from 173 to 0.28 mm.
+Timing the 32 cars together for 600 ticks twice each, the median rose from 2.33 to 2.77 ms. The two p99 times were 3.32 and 3.41 ms before, 5.03 and 3.87 ms after.
+
+On the rendered Paris drive (16 s, 2560 × 1421, RTX 2060 Super), p99 frame time was 26.5 and 35.6 ms before and 18.5 ms after.
+The worst frames took 41.2, 44.1 and 28.5 ms respectively. Other tests ran at the same time, so these runs cannot establish a speedup.
 
 ### People who keep out of the way (27 December 2026)
 
