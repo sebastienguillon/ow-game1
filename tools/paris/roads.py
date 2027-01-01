@@ -93,6 +93,8 @@ KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin
     "Quai Saint-Bernard", "Rue Soufflot", "Boulevard de Courcelles", "Avenue de Villiers", "Rue Léon Droux",
     "Rue Bossuet", "Avenue Trudaine", "Avenue d'Eylau", "Rue de Chéroy", "PONT MARIA CASARES",
     "Rue du Mont Cenis", "Rue de Saussure", "Rue Jean Oestreicher")
+# Lanes of 1984, one way: cycle tracks and bus lanes have most of these streets today, and the register counts what they left to the cars. As many as fit are laid out.
+LANES_THEN = {"Rue de Rivoli": 4, "Rue de Constantine": 2}
 # On these tight turns keep going into the junction a little longer to clear the corner house.
 WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
     ("Rue du Pas de la Mule", "Rue des Tournelles"), ("Boulevard Saint-Germain", "Quai Saint-Bernard"),
@@ -117,6 +119,16 @@ class Street:
 def on_foot(name):
     """No cars in a street of this name?"""
     return name.startswith(NO_CARS) and name not in AVENUES
+
+
+def drives(line, p, curbs, squares):
+    """Do cars drive along this line of the register? curbs: whether the survey has curbs beside it. squares: Tarmac. Streets that are for buses only today are ours, too: nobody had those in 1984."""
+    name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
+    if name == "TUNNEL HENRI IV" or on_foot(name) or p["cleabs"] in ring.MORE or p["cleabs"] in NOT_FOR_CARS or p["cleabs"] == "TRONROUT0000000295218961":          # the last one: a private drive through a carriage entrance on Rue de Courcelles
+        return False
+    if p["acces_vehicule_leger"] == "Physiquement impossible" or (p["largeur_de_chaussee"] or 0) < 3:
+        return False
+    return bool(curbs) or line.intersection(passages.tarmac(squares.near(line.buffer(1).bounds), p)).length > 0.8 * line.length
 
 
 def pieces_at(line, at):
@@ -216,7 +228,7 @@ def settle(street):
     street.l, street.r = smooth(l, ml), smooth(r, mr)
     usual = float(np.median(street.l + street.r))
     tightest = float((street.l + street.r)[inner].min())
-    way, count = street.p["sens_de_circulation"], street.p["nombre_de_voies"] or 1
+    way, count = street.p["sens_de_circulation"], max(street.p["nombre_de_voies"] or 1, LANES_THEN.get(street.name, 0))
     # In the woods most roads are 5 m wide and nobody parks. One way each, piece by piece as the register happens to draw them, they led nowhere: the roads around both lakes had no cars at all.
     both = way == "Double sens" and usual >= (4.7 if G.woods.BOTH.contains(shapely.Point(street.line.centroid)) else 5.4)
     if both:
@@ -283,11 +295,6 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
         name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
         if p["acces_vehicule_leger"] != "Libre" and line.within(hills):                     # avenues for walks and carriages
             continue
-        if name == "TUNNEL HENRI IV" or p["cleabs"] in NOT_FOR_CARS:
-            continue
-        if p["cleabs"] == "TRONROUT0000000295218961":
-            # Private drive through a carriage entrance on Rue de Courcelles.
-            continue
         if p["cleabs"] in G.south.BOTH_WAYS + G.outer_towns.BOTH_WAYS:
             p = {**p, "sens_de_circulation": "Double sens"}
         if name == "Rue Roger Verlomme":
@@ -299,7 +306,7 @@ def build(r, planted, cafes, log=print, closed=shapely.Polygon(), standing=shape
         if p["cleabs"] == "TRONROUT0000000000182760":
             # Porte Maillot: the register has the turn to the north right on the edge of the bridge over the ring road.
             line = LineString([line.coords[0], (647302.5, 6864656.0), (647313.5, 6864652.8), line.coords[-1]])
-        if p["cleabs"] in ring.MORE or not (curbs or line.intersection(passages.tarmac(squares.near(line.buffer(1).bounds), p)).length > 0.8 * line.length) or p["acces_vehicule_leger"] == "Physiquement impossible" or on_foot(name) or p["largeur_de_chaussee"] < 3:
+        if not drives(line, p, curbs, squares):
             continue
         for part in shapely.get_parts(line.intersection(frame)):
             if part.length > (1.0 if line.within(frame) else STUB) and not ring.on_it(part):

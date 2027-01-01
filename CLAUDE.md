@@ -484,7 +484,14 @@ and the holodeck fills the rest.
     So nothing may add or take away strokes of paint after it: it stops with an error if their number has changed.
   - Lanes keep their numbers, but they lie elsewhere: run everything that follows it again. The ring road, the roundabouts of `circles.py` and the places in `MOVED`, `BEGIN` and `GATES` are none of its business.
   - Before you call a line crooked, draw its street from above, lanes and paint over the triangles of the chunk: what is left are bends, lanes that swing around an island they lead over, and pieces of 10 m inside large junctions, whose paint `roads.py` should not draw at all.
-    The islands are those of today's bus lanes, which nobody had in 1984. The test `_check_straight_lines` looks at places where the lines strayed by 0.75 m and more.
+    The test `_check_straight_lines` looks at places where the lines strayed by 0.75 m and more.
+- **The islands of today's bus lanes and cycle tracks are taken out** (`islands` in `ground.py`, at the step ground; written on 2027-01-01, in the map from the next full bake on): strips of granite 0.2 to 0.9 m wide and up to 300 m long, where 1984 had a line of paint. Whatever is narrower than `NARROW` with roadway on
+  both sides goes. What stays: walls, a strip between two heights (the foot of a wall: on a bridge over a railway the scan of the ground shows the tracks, so ask that of the surface as well), the tip of something wider, short round refuges, and what is drawn by hand (`by_hand`).
+  - `refuges`, the last step, takes out the refuges that a lane leads over. Today's lanes leave room for them, ours share out the whole roadway again. It lays out the lanes as `roads.py` does and asks the same rule which streets cars drive in (`roads.drives`): change that one, never make a second.
+  - With its islands a street also gets its full width back (Boulevard des Invalides 20 m instead of 15), with rows of parked cars on both sides. So both change all lanes and their numbers, and need a full bake.
+  - Streets for buses only (`reserve_aux_bus` in the register) are ordinary streets in the game: on the Boulevard du Montparnasse the register has one between the two carriageways. Left out, each of these took the whole boulevard for itself.
+  - `LANES_THEN` in `roads.py` gives streets their lanes of 1984 back where the register counts only what the cycle tracks left: Rue de Rivoli had one lane in a roadway of 11 to 16 m.
+  - The test `_check_bus_lanes` looks at places where such a strip stood.
 - Nothing may stand where a car drives: `roads.py` moves lanes and turns away from walls and houses (`aside`, at least `ASIDE`), picks the reach of a turn that stays clear
   (`around`), and moves or drops trees (`beside`, `ROOM`). Furniture that stops a car keeps its `STOPS` in `street_things.py`. The log's line "too close to a wall or a house"
   lists what is left. Turns that bend by more than `TIGHT` within 6 m are left out unless they are the only way out (`without_dead_ends`): cars got stuck in them. Streets that the edge of the map cuts off after less than `STUB` are left out, or drivers turn round there and block the junction.
@@ -493,7 +500,7 @@ and the holodeck fills the rest.
   shorter than `SPACE`, or rounding takes every other car out of a row (a third of all places, once). Yards for residents with a hairpin go into `NOT_FOR_CARS`.
 - The register draws many a boulevard as two streets on one roadway. They share it (`shared` and `settle` in `roads.py`): each measures up to a border between them and not to the
   far curb, or the lanes of one lie inside those of the other. Until 2026-12-26 cars met head on along 8 km of the city that way. A street that shares its roadway for a part of its way only is marked there (`street.wide`), and has the whole width elsewhere. The test `_check_lanes_apart` watches that.
-  Today's bus lanes beside a wider street go into `NOT_FOR_CARS`. A street drawn by hand must lead on: one-way by mistake, Rue Leblanc left a hairpin as the only way out of a roundabout.
+  A bus lane of today that leads nowhere for cars goes into `NOT_FOR_CARS`. A street drawn by hand must lead on: one-way by mistake, Rue Leblanc left a hairpin as the only way out of a roundabout.
 - Does the traffic flow? `tests/flow.gd` drives from a place for 150 s and tells how long cars wait. Run it from some 30 places of a new area (eight at a time take 2 minutes) and compare the shares
   with an old one. Cars that stand inside junctions and wait for each other in a ring are the usual jam: `ParisDriver.IN_THE_WAY` takes one of them away when nobody looks.
   What counts is how long a car is held up on a junction, or as the first before one, but never the time at a red light (`_held_up`). Until 2026-12-28 it did count, and some 19 drivers within 150 s vanished at the moment they got green.

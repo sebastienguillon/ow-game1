@@ -2896,6 +2896,7 @@ func _test_paris_map() -> void:
 	_check_groups(map.roads)
 	_check_meets(map.roads)
 	_check_curbs_in_lanes(map)
+	_check_bus_lanes(map)
 	_check_across(map)
 	_check_clear_lanes(map)
 	_check_paris_lights(map)
@@ -4617,6 +4618,37 @@ func _check_curbs_in_lanes(map: ParisMap) -> void:
 			k += 1
 	var share := found.size() / m * 1000.0
 	check(share < 1.5, "a lane crosses a curb %.1f times in a kilometre (%d in %.0f km%s)" % [share, found.size(), m / 1000.0, "" if share < 1.5 else ": " + ", ".join(found.slice(0, 8))])
+
+
+## Strips of granite, 0.3 to 0.75 m wide, that part today's bus lanes and cycle tracks from the cars (islands() in tools/paris/ground.py took them out: in 1984 there was a line of paint).
+## The middle of some of them has to be roadway, as high as what lies 0.7 m away on all sides.
+func _check_bus_lanes(map: ParisMap) -> void:
+	const PLACES: Array[Vector2] = [
+		Vector2(-2274.8, -545.5), Vector2(-1546.6, -743.1), Vector2(-2202.3, 711.1), Vector2(-2231.0, 630.2), Vector2(-502.3, -519.6), Vector2(-716.2, -564.0), Vector2(-547.4, -330.1),
+		Vector2(-686.1, 156.8), Vector2(-481.8, 234.3), Vector2(-341.9, 287.5), Vector2(-986.9, 705.0), Vector2(-961.2, 2154.4), Vector2(-681.0, 1697.4), Vector2(-1247.9, 2095.0),
+		Vector2(-534.0, 1703.5), Vector2(-124.8, 675.3), Vector2(144.8, 208.7), Vector2(-166.4, 33.9), Vector2(-64.7, 91.5),
+	]
+	const BESIDE := 0.7
+	const STEP := 0.05
+	var bad := {}
+	for place in PLACES:
+		var middle := Vector3(place.x, map.ground_height(place.x, place.y), place.y)
+		var space := PhysicsServer3D.space_create()
+		var chunks := _solid_around(map, middle, 2.0, space)
+		var state := PhysicsServer3D.space_get_direct_state(space)
+		var top := func(off: Vector3) -> float:
+			var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(middle + off + Vector3.UP * 1.5, middle + off + Vector3.DOWN * 1.5, Layers.WORLD))
+			return NAN if hit.is_empty() else float(hit["position"].y)
+		var here: float = top.call(Vector3.ZERO)
+		for k in 8:
+			var off := Vector3.FORWARD.rotated(Vector3.UP, PI * k / 8.0) * BESIDE
+			var over: float = absf(here - (float(top.call(off)) + float(top.call(-off))) / 2.0)
+			if not over < STEP:                            # no ground at all counts as well
+				bad[place] = maxf(bad.get(place, 0.0), over)
+		for ch in chunks:
+			ch.set_solid(false, space)
+		PhysicsServer3D.free_rid(space)
+	check(bad.is_empty(), "no island of today's bus lanes stands at %d places in the streets of 1984 (still there, and how high: %s)" % [PLACES.size(), bad])
 
 
 ## Under the viaducts of the ring road and beside some bridges the survey had walls and strips of sidewalk right across the street, where cars got stuck (tools/paris/across.py took them away).

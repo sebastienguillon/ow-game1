@@ -2771,7 +2771,7 @@ Avenue Watteau in Nogent (3.8% before, 6.2% now), but runs there differ by more 
 A first version was slower on average (5.27 m/s instead of 5.59 from 16 places), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
 205 that touch did not know of each other. The new suburbs came with 709 more such pairs, most of them at the seven large roundabouts. They are right now, and the test `_check_ways_apart` watches it.
 
-What is left are mostly bends that are no even ones, and streets with a lane that leads over an island: there all lanes swing around it as before. Most of these islands belong to the bus lanes of today and should not be in the Paris of 1984 at all.
+What is left are mostly bends that are no even ones, and streets with a lane that leads over an island: there all lanes swing around it as before. Most of these islands belong to the bus lanes of today and should not be in the Paris of 1984 at all: the next full bake leaves them out (`islands` in `ground.py`).
 The test `_check_straight_lines` looks at 16 of the worst places: with the map of the day before it fails at all of them.
 
 ### Nobody walks up walls any more (29 December 2026)

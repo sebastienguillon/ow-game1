@@ -1340,6 +1340,73 @@ def longer(lines, reach=20.0):
     return out
 
 
+NARROW = 1.0                                                        # whatever is wider is taken for something of 1984: a refuge before a crosswalk, the median of an avenue (m)
+
+
+def by_hand(r):
+    """Where the ground of a sheet is drawn by hand, or belongs to the ring road: no rule for islands has a say there."""
+    import ring
+    return shapely.union_all([Polygon(g.exterior) for g in SCRUBBED + PAVING if g.geom_type == "Polygon" and g.intersects(box(*r["area"]))]
+        + [ring.tarmac(r["area"]).buffer(2), r["held"], outer_towns.KEPT, outer_towns.CARRIED])
+
+
+def islands(r, told=None):
+    """Today's bus lanes and cycle tracks lie behind strips of granite, 0.2 to 0.9 m wide and up to 300 m long. None of them was there in 1984, when a line of paint did: the roadway
+    goes on where they stand. [(surface, kind)] for seams.give(), before strips(), which measures how wide a roadway is. told: gets place, width, length and why one stays ("" if it goes)."""
+    F, kinds = np.array(r["faces"], dtype=object), np.asarray(r["kinds"])
+    drive = np.isin(kinds, (STREET, BRIDGE))
+    road = shapely.union_all(F[drive | (kinds == LANE)], grid_size=SNAP)
+    # What a disc 1 m wide can't get past, seen from the roadway: with sharp corners, or the tips of all refuges would be gone.
+    way = dict(join_style="mitre", mitre_limit=3)
+    thin = shapely.set_precision(shapely.buffer(shapely.buffer(road, NARROW / 2, **way), -NARROW / 2, **way).difference(road), SNAP)
+    P = np.array([g for g in shapely.get_parts(thin) if g.geom_type == "Polygon" and g.area > .1], dtype=object)
+    if not len(P):
+        return []
+    area, long_ = shapely.area(P), shapely.length(P) / 2
+    wide, n = area / long_, len(P)
+
+    def share(those, what, reach=.03):
+        k = np.flatnonzero(those)
+        i, j = STRtree(F[k]).query(P, predicate="dwithin", distance=reach)
+        return np.bincount(i, what(P[i], F[k[j]]), n)
+    may = share(np.isin(kinds, (SIDEWALK, COURT, GARDEN, LAWN, PATH)), lambda a, b: shapely.area(shapely.intersection(a, b))) / area                    # no wall, no sidewalk of a bridge
+    beside = share(drive, lambda a, b: shapely.length(shapely.intersection(shapely.boundary(a), shapely.buffer(b, .03)))) / (2 * long_)
+    # How wide it is where it hangs on to something else. The end of a wedge is as wide as NARROW there: that is a median that gets narrow.
+    ground = np.flatnonzero(~drive & (kinds != LANE))
+    i, j = STRtree(F[ground]).query(P, predicate="intersects")
+    held = np.zeros(n)
+    np.maximum.at(held, i, shapely.length(shapely.intersection(shapely.boundary(P[i]), shapely.buffer(shapely.difference(F[ground[j]], shapely.buffer(P[i], .01)), .03))))
+    full = np.array([a / max(g.minimum_rotated_rectangle.area, 1e-6) if l < 8 * NARROW else 1 for g, a, l in zip(P, area, long_)])
+    # Between two roadways at different heights it is the foot of a wall. On a bridge over a railway the scan of the ground has the tracks: ask the scan of the surface there.
+    step, k = np.zeros(n), np.flatnonzero((may > .8) & (long_ > 3))
+    if len(k):
+        c, of = shapely.get_coordinates(shapely.segmentize(shapely.get_exterior_ring(shapely.orient_polygons(P[k])), 1.0), return_index=True)
+        same = of[1:] == of[:-1]
+        d, middle, of = (c[1:] - c[:-1])[same], ((c[1:] + c[:-1]) / 2)[same], of[1:][same]
+        out = np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+        sides = middle + out * .8, middle - out * (wide[k[of]] + .8)[:, None]
+        low, deck = ([r["h"].at(raster, q) for q in sides] for raster in (r["h"].ground, r["h"].deck))
+        bridge = np.minimum(deck[0] - low[0], deck[1] - low[1]) > 2.5
+        apart = np.where(bridge, np.minimum(abs(deck[0] - deck[1]), abs(low[0] - low[1])), abs(low[0] - low[1]))
+        for m, q in enumerate(k):
+            step[q] = np.quantile(apart[of == m], .9)
+    ours = by_hand(r)
+    shapely.prepare(ours)
+    why = np.select([may <= .8, beside <= .85, step >= .4, held >= .8 * NARROW, shapely.intersects(ours, P), (long_ < 8 * wide) & ((full < .9) | (wide > .7))],
+                    ["a wall", "no street", "a step", "the end of something wider", "drawn by hand", "a refuge"], "")
+    if told is not None:
+        told += [(g, float(w), float(l), str(y)) for g, w, l, y in zip(P, wide, long_, why)]
+    goes = P[why == ""]
+    if not len(goes):
+        return []
+    # The faces themselves, so that no splinter stays along their edges.
+    i, j = STRtree(F[ground]).query(goes, predicate="intersects")
+    ok = kinds[ground[j]] != HOUSE
+    all_ = only_areas(shapely.set_precision(shapely.union_all(shapely.intersection(shapely.buffer(goes[i[ok]], .03, join_style="mitre"), F[ground[j[ok]]])), SNAP))
+    decks = shapely.union_all([d for d, _, _ in r["decks"]])
+    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks)), STREET), (only_areas(all_.intersection(decks)), BRIDGE)) if g.area > .05]
+
+
 def strips(r, told=None):
     """The survey draws tunnels, joints and the ends of what lies under a street as lines across it. What is left between two of them became a sidewalk or a lawn: two
     curbs across every lane. A roadway that goes on behind such a strip, as wide as before, goes on over it: [(surface, kind)] for seams.give()."""
@@ -1483,6 +1550,50 @@ def plateaus(r):
     new = only_areas(new.intersection(allowed, grid_size=SNAP))
     decks = shapely.union_all([d for d, _, _ in r["decks"]])
     return [(g, kind) for g, kind in ((only_areas(shapely.set_precision(g, SNAP)), kind) for g, kind in ((new.difference(decks, grid_size=SNAP), STREET), (new.intersection(decks, grid_size=SNAP), BRIDGE))) if g.area > .05]
+
+
+REFUGE, IN_A_LANE = (2.2, 40.0), .7                                 # How wide and how long a refuge is at most, and how close the middle of a lane may pass beside it (m).
+
+
+def refuges(r, told=None):
+    """The refuges that are left stand where today's lanes leave room for them: between the cars and the buses, or off the middle of a street that gives one side more lanes. Ours share out the whole
+    roadway again, and some led right over them. [(surface, kind)] for seams.give(), last of all. The others stay. told: gets what goes and how many metres of lanes led over it."""
+    import roads as R                                         # roads.py needs this file first
+    F, kinds = np.array(r["faces"], dtype=object), np.asarray(r["kinds"])
+    drive = np.isin(kinds, (STREET, BRIDGE))
+    P = np.array([g for g in shapely.get_parts(shapely.union_all(F[~drive], grid_size=SNAP)) if g.geom_type == "Polygon" and .5 < g.area < REFUGE[0] * REFUGE[1]], dtype=object)
+    P = P[(2 * shapely.area(P) / shapely.length(P) < REFUGE[0]) & (shapely.length(P) < 2 * (REFUGE[0] + REFUGE[1]))]
+    other = F[~drive & ~np.isin(kinds, (SIDEWALK, COURT, GARDEN, LAWN, PATH))]                                              # a wall, a house, water
+    i, _ = STRtree(other).query(P, predicate="intersects")
+    ours = by_hand(r)
+    P = P[~np.isin(np.arange(len(P)), i) & ~shapely.intersects(P, ours)]
+    if not len(P):
+        return []
+    tarmac = R.Tarmac(F[drive], r["area"])
+    streets = [R.Street(l, p) for l, p, curbs in r["lanes"] if l.length >= 14 and R.drives(l, p, curbs, tarmac)]
+    if not streets:
+        return []
+    tree = STRtree([s.line for s in streets])
+    near = [streets[k] for k in np.unique(tree.query(P, predicate="dwithin", distance=14)[1])]
+    on_cores(lambda s: R.widths(s, tarmac, tree, streets), near)
+    lanes = []
+    for s in near:
+        if R.settle(s):
+            q, d = R.pieces_at(s.line, s.at)
+            side = np.column_stack([-d[:, 1], d[:, 0]])
+            lanes += [LineString(q + side * R.lane_line(s, way, k)[:, None]) for way in (0, 1) for k in range(s.lanes[way])]
+    if not lanes:
+        return []
+    lanes = np.array(lanes, dtype=object)
+    i, j = STRtree(lanes).query(P, predicate="dwithin", distance=IN_A_LANE)
+    over = np.bincount(i, shapely.length(shapely.intersection(shapely.buffer(P[i], IN_A_LANE), lanes[j])), len(P))
+    if told is not None:
+        told += [(g, float(m)) for g, m in zip(P, over)]
+    goes = P[over > 1.5]
+    if not len(goes):
+        return []
+    all_, decks = only_areas(shapely.set_precision(shapely.union_all(goes), SNAP)), shapely.union_all([d for d, _, _ in r["decks"]])
+    return [(g, kind) for g, kind in ((only_areas(all_.difference(decks)), STREET), (only_areas(all_.intersection(decks)), BRIDGE)) if g.area > .05]
 
 
 def on_cores(work, those):
