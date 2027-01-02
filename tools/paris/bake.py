@@ -1350,9 +1350,13 @@ def survey_ground(i, j, log):
     r = G.build(area, whole, log)
     for g, kind in G.mouths(r):
         SM.give(r, g, kind)
+    for g, kind in G.islands(r):
+        SM.give(r, g, kind)
     for g, kind in G.strips(r):
         SM.give(r, g, kind)
     for g, kind in G.plateaus(r):
+        SM.give(r, g, kind)
+    for g, kind in G.refuges(r):
         SM.give(r, g, kind)
     r["survey"] = {"Arbre": r["survey"].get("Arbre", [])}
     save("ground", {**r, "h": None}, i, j)

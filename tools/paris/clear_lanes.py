@@ -10,6 +10,7 @@ register lets a street pass under. A car that drives on rails goes through all o
   aside     A lane or a turn that something stands beside, or in, swings around it along the cheapest line (COSTS). The turns at its ends follow, and who was parked there leaves.
   swap      Where it can't because of the lane beside it, that one makes room.
   MOVED     Lanes that are led around something by hand: what lies further away than AROUND, or a drop, which is no obstacle that one could hit.
+  ON_GROUND Which of those cross a slope and need new heights along the whole swing.
   GONE      Lanes that lead against something and have no way around it.
   BEGIN     Lanes that nobody turns into, and that begin badly: they begin a little further on.
   GHOSTS    Walls that stop a car, but that nobody sees.
@@ -28,7 +29,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
 import across
-from circles import PARKED, Network
+from circles import PARKED, RIGHT, Network, curve
 from packed import read
 from walks import Ground
 
@@ -59,6 +60,8 @@ MOVED = {
     "Avenue du Tremblay, the gap between the two decks of the road below": [((8719.6, 3235.5), -0.35, 12.0, 2.0)],
     "Avenue de la Porte du Pré-Saint-Gervais, the end of a curb": [((4114.2, -2753.0), 0.35, 14.0, 6.0)],
 }
+# Here the whole swing, including the turns at its ends, lies on the ground, with no deck above or below it.
+ON_GROUND = {"Rue des Arbustes, trees"}
 # Lanes that lead against something without a way around, or into the open, by a place on them.
 GONE = {
     "a street below the end of a bridge, Porte de la Chapelle": ((1051.3, -5021.0), (1053.0, -5031.0)),
@@ -338,6 +341,77 @@ class Lanes:
                 share = np.cos(np.clip(far / min(SWING, long[-1]), 0, 1) * np.pi / 2) ** 2
                 self.put(self.n + t, p + d * share[:, None])
 
+    def bend(self, start, d, end, e):
+        """A turn laid on the ground, with the exact heights of its two ends."""
+        unit = lambda v: v / np.hypot(*v)
+        q = curve(start[[0, 2]], unit(d), end[[0, 2]], unit(e))
+        bend = np.column_stack([q[:, 0], self.ground.at(q), q[:, 1]])
+        bend[0], bend[-1] = start, end
+        return bend
+
+    def pont_neuf(self):
+        """From Quai du Louvre the right lane ended 1.5 m beyond the way onto the bridge. Its turn doubled back on itself.
+        Give the bend the last metres of the quay and the first metres of the short lane to the next junction."""
+        l, s, off = self.at((-257.5, -452.0))
+        turns = self.from_.get(l, ())
+        right = [t for t in turns if self.net.kind[t] == RIGHT]
+        lane = self.net.lanes[l]
+        at = along(lane)
+        if abs(off) > .6 or len(right) != 1 or at[-1] - s < 3:
+            return
+        t = right[0]
+        m = self.net.b[t]
+        onto = self.net.lanes[m]
+        if len(self.into[m]) != 1 or np.hypot(*(onto[0, [0, 2]] - (-252.8, -449.5))) > 1:
+            return
+        p = np.array([np.interp(s, at, v) for v in lane.T])
+        before = np.vstack([lane[at < s - .3], p])
+        distances = along(onto)
+        after = np.vstack([[np.interp(3.8, distances, v) for v in onto.T], onto[distances > 4.1]])
+        if len(before) < 2 or len(after) < 2:
+            return
+        self.put(l, before)
+        self.put(m, after)
+        for u in turns:
+            if u != t:              # Whoever goes straight on follows the same line as before.
+                self.put(self.n + u, np.vstack([p, lane[(at > s + .3) & (at < at[-1])], self.net.turns[u]]))
+        a, b = before[-2:, [0, 2]], after[:2, [0, 2]]
+        self.put(self.n + t, self.bend(before[-1], a[1] - a[0], after[0], b[1] - b[0]))
+
+    def maubeuge(self):
+        """At Rue Choron the two short lanes on the way into Rue de Maubeuge crossed each other.
+        The turn looped 12 m out into oncoming traffic. Fit one bend between the neighbouring junctions."""
+        l, _, off = self.at((-231.0, -2533.3))
+        turns = self.from_.get(l, ())
+        if abs(off) > .5 or len(turns) != 1 or self.net.kind[turns[0]] != RIGHT:
+            return
+        t = turns[0]
+        m = self.net.b[t]
+        before, after = self.net.lanes[l], self.net.lanes[m]
+        if len(self.into[m]) != 1 or np.hypot(*(after[-1, [0, 2]] - (-233.23, -2527.55))) > .5 or along(self.net.turns[t])[-1] < 15:
+            return
+        a, b = before[:2, [0, 2]], after[-2:, [0, 2]]
+        bend = self.bend(before[0], a[1] - a[0], after[-1], b[1] - b[0])
+        self.put(l, bend[:2])
+        self.put(self.n + t, bend[1:-1])
+        self.put(m, bend[-2:])
+
+    def settle(self):
+        """On a steep slope shifted() can keep the old height at one point and take the new one at the next. Lay the whole swing on the ground, also on a finished map."""
+        for name in ON_GROUND:
+            for place, far, over, _ in MOVED[name]:
+                l, _, off = self.at(place)
+                if abs(off + far) > .5:
+                    continue
+                turns = [*self.into.get(l, ()), *self.from_.get(l, ())]
+                for w in [l, *(self.n + t for t in turns)]:
+                    q = self.way(w).copy()
+                    p = np.round(q[:, [0, 2]], 2)                         # where the points will lie in roads.bin
+                    near = np.hypot(*(p - place).T) <= over
+                    if near.any():
+                        q[near, 1] = self.ground.at(p[near])
+                        self.put(w, q)
+
     def changed(self):
         """The ways that lie elsewhere now."""
         return [w for w in self.before if len(self.before[w]) != len(self.way(w)) or abs(self.before[w] - self.way(w)).max() > .005]
@@ -451,6 +525,8 @@ def make(out, write, log=print):
     ghosts(out, write, log)
     net = Network(read(os.path.join(out, "roads.bin")))
     lanes = Lanes(net, out)
+    lanes.pont_neuf()
+    lanes.maubeuge()
     for name, some in MOVED.items():
         # Moved once, one lane can lie where the other one was, so all of them count: until 2026-12-31 it went on into the other one if this ran again.
         found = [lanes.at(place) for place, *_ in some]
@@ -472,7 +548,7 @@ def make(out, write, log=print):
     cut = {t for t, b in enumerate(net.b) if b in begin}
     lost = {*gone, *(t + lanes.n for t in cut), *(t + lanes.n for t in range(len(net.turns)) if net.a[t] in gone or net.b[t] in gone)}
     # Lanes first, then turns: those that something stood beside, and those that follow a lane. Then once more what is still too close, because the lane beside it may have made room.
-    touched, moved = set(found[0].tolist()) - lost, set()
+    touched = set(found[0].tolist()) - lost
     close = {w: 0 for w in touched}
     for turn in range(2 * ROUNDS):
         some = [w for w in close if (w >= lanes.n) == (turn % 2 == 1)]
@@ -492,17 +568,16 @@ def make(out, write, log=print):
                 if now < TOUCHED - .05 and w < lanes.n:
                     lanes.swap(w, places, lambda l: spread(beside(out, {l: lanes.way(l)}, AROUND)[1]))
                 now = closest(lanes.way(w), places)
-                if lanes.way(w) is not way:
-                    moved.add(w)
                 if now < TOUCHED - .05:
                     x, z = places[np.argmin(shapely.distance(shapely.LineString(lanes.way(w)[:, [0, 2]]), shapely.points(places)))]
                     close[w] = now, x, z
     stuck = ["%.0f, %.0f (%.2f)" % (x, z, now) for now, x, z in close.values() if now < STUCK]
+    lanes.settle()
     ramps = across.settle(net, out)
     changed = lanes.changed()
     pairs, full = lanes.agree(changed)
     if changed:
-        log("  %d lanes and turns led around something that stood in or beside them, %d parking spaces taken away" % (len(moved), full))
+        log("  %d lanes and turns led around obstacles or laid back on the ground, %d parking spaces taken away" % (len(changed), full))
     if gone or begin:
         places = ["%.0f, %.0f" % (*net.lanes[l][0][[0, 2]],) for l in gone]
         away = without(net, gone, cut)

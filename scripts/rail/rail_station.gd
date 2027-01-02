@@ -86,7 +86,7 @@ const STREET := {
 	"Bir-Hakeim": [true, Vector2(61.2, -5.5), Vector2(61.2, -8.6), Vector2(62.5, -9.6)], "La Motte-Picquet-Grenelle": [true, Vector2(66.4, -10.1)], "Cambronne": [true, Vector2(25.0, 7.9)],
 	"Sèvres-Lecourbe": [true, Vector2(64.5, 3.5), Vector2(56.0, 5.0), Vector2(20.0, 5.2), Vector2(10.2, 8.4)], "Saint-Jacques": [true, Vector2(60.4, 7.5), Vector2(58.4, 9.3), Vector2(53.8, 10.2), Vector2(51.6, 10.2), Vector2(48.6, 8.7)],
 	"Dupleix": [false, Vector2(108.0, 0.0)], "Glacière": [false, Vector2(-8.0, 0.0)], "Corvisart": [false, Vector2(104.0, 5.5)], "Nationale": [false, Vector2(62.5, 3.5), Vector2(56.0, 4.6), Vector2(14.0, 4.6)],
-	"Chevaleret": [false, Vector2(82.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
+	"Chevaleret": [false, Vector2(76.0, 0.0)], "Quai de la Gare": [false, Vector2(-8.0, 0.0)],
 	"Barbès-Rochechouart": [true, Vector2(62.5, 5.0), Vector2(59.6, 8.6)], "La Chapelle": [true, Vector2(62.7, 10.0)], "Stalingrad": [true, Vector2(64.7, 0.2)],
 	"Jaurès": [false, Vector2(104.0, 0.0)],
 	"Gare d'Orléans-Austerlitz": [true, Vector2(45.8, -5.6)], "Quai de la Rapée": [true, Vector2(54.0, -14.0)], "Malakoff-Rue Étienne Dolet": [true, Vector2(43.7, -11.0)],

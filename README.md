@@ -2916,8 +2916,45 @@ Avenue Watteau in Nogent (3.8% before, 6.2% now), but runs there differ by more 
 A first version was slower on average (5.27 m/s instead of 5.59 from 16 places), and that was an old mistake: the rule that says which turns get in each other's way left out how far apart they are from north to south. It hardly mattered as long as few turns moved. With 37,720 of them moved, 449 pairs waited for each other for nothing, and
 205 that touch did not know of each other. The new suburbs came with 709 more such pairs, most of them at the seven large roundabouts. They are right now, and the test `_check_ways_apart` watches it.
 
-What is left are mostly bends that are no even ones, and streets with a lane that leads over an island: there all lanes swing around it as before. Most of these islands belong to the bus lanes of today and should not be in the Paris of 1984 at all.
 The test `_check_straight_lines` looks at 16 of the worst places: with the map of the day before it fails at all of them.
+
+### The boulevards before today's bus lanes and cycle tracks
+
+The map now leaves out the narrow granite strips separating bus lanes and cycle tracks from the rest of the street. On Boulevard des Invalides the cars have about 20 m of roadway again where they had 15.
+The ground step keeps wider medians, walls and the strips between roads at different heights. It also checks the remaining small crossing refuges against the new lanes and removes those that a car would drive over.
+
+We sampled nine points along each narrow, free-standing strip at least 5 m long on the old map. About 3,400 strips (81 km) became roadway at all nine points.
+This measures the change in the ground. The survey does not say which strips separated buses, bicycles or other traffic.
+Compared with the previous full map, the new one has about 45 km more traffic lanes and 141,990 parking spaces, up from 133,304.
+
+On Rue de Rivoli and Rue de Constantine the street register counts only the lanes left to cars today. We estimate four and two respectively for 1984, where the width permits.
+The test `_check_bus_lanes` checks both streets and measures the surface across 19 former strips.
+
+![Rue de Rivoli beside the Louvre. On the left the old map sent cars down one lane between two raised strips. On the right the new map gives them four lanes.](docs/screenshots/126-rue-de-rivoli.jpg)
+
+The wider streets changed the routes through some junctions. At Porte de la Villette two missing turns now connect the southbound lanes to the rest of the city.
+On Quai du Louvre the right lane ran past the entrance to Pont Neuf. A car trying to turn onto the bridge could go in a circle. The bend now starts about 6.6 m earlier and ends 3.8 m farther along the next lane.
+At Rue Choron the two short lanes on the way into Rue de Maubeuge crossed each other. Drivers now round the corner in 8 m instead of making a 40 m loop through oncoming traffic.
+At Chevaleret, passengers leaving the métro now stop 6 m farther back under the viaduct. The old path ended just 21 cm from the centre of a new traffic lane.
+At Châtelet on line 4, the route to the street follows the railing past the stairs. The shortest route led straight across the next stairwell.
+
+We ran `tests/flow.gd` four times from each of eight starting points, with 120 traffic cars for 150 seconds each time. Comparing the old map with the first rebuild, mean speed went from 5.22 to 5.28 m/s.
+The share of cars waiting over 30 seconds fell from 1.43% to 1.24%, but the time cars spent blocking junctions rose from 115 to 128 seconds per run, summed over all cars. Drivers gave up 6 times on the old map and 10 on the first rebuild. The runs vary and the builds include other map changes.
+
+Two of the four drives from Quai du Louvre stopped for 88 and 129 seconds near Pont Neuf. In four more runs with the corrected turn, the longest stop was 36 seconds, on Quai de l’Hôtel de Ville.
+The share waiting over 30 seconds on those drives fell from 1.83% to 0.42%. In a separate test with the right turn as the only option and no other traffic, the driver cleared the junction in 16.5 seconds, including the red light. With the loop it was still there after 55 seconds.
+
+**Frame times on Rue de Rivoli (2 January 2027).** On the development PC (i7-3770, RTX 2060 Super), we ran the same game scripts with the map of `993927df9` and the rebuilt roads of `3f1c1d492`. We took these measurements before merging the Gare de Lyon railway.
+Each drive started at (-568, -824), with 120 cars and 400 pedestrians at 2560 × 1440. We measured 12 seconds after 9 seconds of warm-up and left out the first pair of runs because other tests ran at the same time.
+
+| Median of three drives per map | Old map | New map |
+|---|---:|---:|
+| 99th percentile frame time | 20.1 ms | 32.7 ms |
+| Longest frame per drive | 27.1 ms | 60.7 ms |
+| Frames over 16.7 ms per drive | 163 (17.7%) | 182 (22.0%) |
+| 99th percentile GPU time | 12.8 ms | 12.6 ms |
+
+The new map had slower frames on all three drives. The driver took different routes from the same start. With the camera fixed on the street in the picture above, the 99th percentile was 27.6 and 20.7 ms on the old map and 30.6 and 19.4 ms on the new one. We don't yet know what caused the slowdown on the drives.
 
 ### Nobody walks up walls any more (29 December 2026)
 

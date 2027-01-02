@@ -308,6 +308,13 @@ def in_rows(lanes, streets, turns):
     return rows
 
 
+def parking(spaces, ways):
+    """Leave a gap in the row of parked cars on Boulevard Ney eastbound. Where the curb steps in, parking around the bend makes both lanes swerve."""
+    x, _, z = spaces.T
+    keep = ~((x > -460) & (x < -436) & (z > -4820) & (z < -4816))
+    return spaces[keep], ways[keep]
+
+
 @functools.lru_cache(1)
 def network(out):
     """What every process needs to know of all lanes: their places (x, z, height), all pieces of lanes, the lanes as lines, and the parking spaces."""
@@ -318,7 +325,8 @@ def network(out):
     of = np.repeat(np.arange(len(lanes)), [len(q) for q in lanes])
     on = np.flatnonzero(of[1:] == of[:-1])
     pieces = np.stack([p[on], p[on + 1]], axis=1)
-    return lanes, pieces, of[on], shapely.STRtree(shapely.linestrings(pieces[:, :, :2])), line, r["spaces"].reshape(-1, 3).astype(float), r["space_ways"].reshape(-1, 2).astype(float)
+    spaces, ways = parking(r["spaces"].reshape(-1, 3), r["space_ways"].reshape(-1, 2))
+    return lanes, pieces, of[on], shapely.STRtree(shapely.linestrings(pieces[:, :, :2])), line, spaces.astype(float), ways.astype(float)
 
 
 def ordinary(out):
@@ -693,6 +701,8 @@ def make(out, write, log=print):
             painted += n
             crooked += k
         net = Network(read(os.path.join(out, "roads.bin")))
+        parked = len(net.spaces)
+        net.spaces, net.ways = parking(net.spaces, net.ways)
         lanes = clear_lanes.Lanes(net, out)
         for l in sorted(moved):
             at, go = moved[l]
@@ -725,7 +735,8 @@ def make(out, write, log=print):
                 count += 1, *n
     across.settle(net, out)
     changed = lanes.changed()
-    _, full = lanes.agree(changed)
+    lanes.agree(changed)
+    full = parked - len(net.spaces)
     write("roads.bin", {**net.packed(), DONE: b"\1"})
     log("  %d lanes lie straighter, of %d streets with paint, and %d turns follow them; %d parking spaces taken away; %d streets are too crooked for it" % (len(moved), painted, sum(w >= lanes.n for w in changed), full, crooked))
     log("  %d strokes of paint moved in %d chunks, %d taken away that lay in the middle of a lane" % (count[1], count[0], count[2]))

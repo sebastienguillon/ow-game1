@@ -20,7 +20,11 @@ const STRIP := Vector2(4.45, 3.62)        ## The tubes hang over the edge of the
 const SEATS: Array[float] = [-2.0, -1.0, 0.0, 1.0, 2.0]
 const FOOTPATH := 24.0                    ## The next one may be so far from the stairs in the street (m).
 const CORNERS := {"4 Denfert-Rochereau 0": Vector3(-1082.5, 0.0, 2336.6)}       ## On the way from the footpath to these stairs one passes here, or it leads through the corner of a house: line, station, number of the stairs.
-const FOOTPATHS := {"9 Billancourt 0": Vector3(-8045.7, 0.0, 2466.4), "9 Marcel Sembat 0": Vector3(-7546.0, 0.0, 2272.6), "9 Pont de Sèvres 0": Vector3(-8501.7, 0.0, 2667.4)}       ## Where the footpath ends that leads past these stairs. Its ends are far away, and at Billancourt a path in a court was nearer, behind a house.
+## Which end of the footpath to use. At Châtelet the nearer one leads across another stairwell. At Billancourt it leads into a court behind a house.
+const FOOTPATHS := {
+	"4 Châtelet 1": Vector3(43.13, 0.0, -527.24),
+	"9 Billancourt 0": Vector3(-8045.7, 0.0, 2466.4), "9 Marcel Sembat 0": Vector3(-7546.0, 0.0, 2272.6), "9 Pont de Sèvres 0": Vector3(-8501.7, 0.0, 2667.4),
+}
 const OFFICE := 2.35                      ## A door in the wall at the end may be no closer to the wall with the ticket office (m).
 const LAMPS := 4.5                        ## From one lamp of a corridor to the next (m).
 const POSTERS := 5.2                      ## The same for posters.

@@ -502,6 +502,9 @@ static func _ways(t: SceneTree, line: RailLine, things: PackedVector3Array) -> v
 	for l: UnderStation.Layout in UnderStation.all(line):
 		for k in l.doors.size():
 			var ahead := UnderStation.street(line, l.station, k)
+			var entrance := "%s %s %d" % [line.name, l.title, k]
+			if entrance in UnderStation.FOOTPATHS:
+				t.check(not ahead.is_empty(), "the chosen footpath reaches the stairs at %s" % entrance)
 			if ahead.is_empty():
 				fades.append("%s %d" % [l.title, k])
 			for i in ahead.size():
