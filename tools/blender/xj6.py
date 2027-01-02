@@ -17,7 +17,7 @@ from f275 import inside, soft, swell
 
 AXLE, TRACK, RADIUS, TIRE_W, LIP = 1.4325, (.7365, .744), .325, .205, .2035
 FRONT, REAR = 2.150, -2.518
-PLATE_TEXT = "3184 WK 75"
+PLATE_TEXT = "318 EWK 75"
 
 # --- the skin -------------------------------------------------------------------------------------------------------------------
 # All curves are in true coordinates (y as in a photo). The stations of the skin are bent at both ends and at the windscreen: `true` says where a point of a

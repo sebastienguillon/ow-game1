@@ -192,7 +192,7 @@ func _aim(view: String, p: Dictionary, at: Vector3) -> void:
 			"sail": way = Vector3(-0.80, 0.30, 0.52); far = 2.6 * up; aim = Vector3(-0.55, 0.88 * up, z + long * 0.17); angle = 30.0
 			"roofb": way = Vector3(-0.40, 0.75, 0.62); far = 4.0 * up; aim = Vector3(0.0, tall * 0.8, z + long * 0.20); angle = 38.0
 			"hub": way = Vector3(1.0, 0.06, -0.12); far = 1.9; aim = Vector3(p["track"] * 0.5 + 0.10, p["wheel_r"], -axle)
-			"hubr": way = Vector3(1.0, 0.06, 0.12); far = 1.9; aim = Vector3(p.get("track_rear", p["track"]) * 0.5 + 0.10, p["wheel_r"], axle)
+			"hubr": way = Vector3(1.0, 0.06, 0.12); far = 1.9; aim = Vector3(p.get("track_rear", p["track"]) * 0.5 + 0.10, float(p.get("wheel_r_rear", p["wheel_r"])), axle)
 			"inside": way = Vector3(-0.90, 0.35, -0.20); far = 1.6; aim = Vector3(0.0, 0.75 * up, -0.10); angle = 45.0
 			_: push_error("There is no view called " + view)
 	camera.fov = angle

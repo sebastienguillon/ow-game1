@@ -13,7 +13,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.2815, .702, .287
 SEAT_AT = (.339, -.133, .438)
 FRONT, REAR = 1.992, -2.236
-PLATE_TEXT = "2947 NT 75"
+PLATE_TEXT = "294 DNT 75"
 CENTRE = Curve((REAR, .878), (-2.228, .890), (-2.21, .900), (-2.18, .910), (-2.08, .930), (-1.95, .951), (-1.80, .969), (-1.70, .980), (-1.66, .988), (-1.614, 1.012), (-1.488, 1.112),
                (-1.362, 1.216), (-1.262, 1.300), (-1.21, 1.334), (-1.15, 1.352), (-.98, 1.377), (-.68, 1.394), (-.33, 1.396), (.013, 1.388), (.19, 1.376), (.30, 1.354),
                (.38, 1.335), (.60, .945), (.78, .936), (.92, .928), (1.0, .922), (1.25, .908), (1.50, .887), (1.70, .861), (1.85, .835),
@@ -127,7 +127,7 @@ def shell(parts, panes):
     parts.append(ribbon(skin, SIDE_R, rounded([(-1.826, .667), (-1.654, .663), (-1.653, .798), (-1.825, .801)], .022), .0045, TRIM, .0012, True))
     # Rear edge of the bonnet, the air inlets behind it, and the boot lid.
     parts.append(seam(skin, FROM_TOP, GLASS_AT.across(1, .655), n=0))
-    parts += both([ribbon(skin, FROM_TOP, [(x, GLASS_AT.y(2, x) + .018), (x, GLASS_AT.y(2, x) + .072)], .008, TRIM, .0015, step=.03) for x in np.linspace(.20, .50, 15)])
+    parts += both([ribbon(skin, FROM_TOP, [(x, GLASS_AT.y(2, x) + .018), (x, GLASS_AT.y(2, x) + .072)], .008, TIRE, .0015, step=.03) for x in np.linspace(.20, .50, 15)])
     lid = [(.652, -1.60), (.656, -1.80), (.655, -2.13)]
     parts += both(lines(skin, FROM_TOP, lid) + lines(skin, FROM_BACK, [(.655, .910), (.655, .812)]))
     parts.append(seam(skin, FROM_TOP, [(-.652, -1.600), (-.33, -1.665), (0, -1.690), (.33, -1.665), (.652, -1.600)]))
@@ -186,9 +186,9 @@ def face(parts, skin):
 def rear(parts, skin):
     back, around = on(skin, FROM_BACK), on(skin, CORNER_B)
     # Ribbed black panel between the lamps, with the lock.
-    parts.append(patch("panel", skin, FROM_BACK, rounded([(-.322, .681), (.322, .681), (.322, .805), (-.322, .805)], .004), TRIM, .002, .05))
+    parts.append(patch("panel", skin, FROM_BACK, rounded([(-.322, .681), (.322, .681), (.322, .805), (-.322, .805)], .004), SATIN, .002, .05))
     for z in np.linspace(.690, .797, 12):
-        parts.append(strip(skin, FROM_BACK, [(x, z) for x in np.linspace(-.318, .318, 9)], .0050, .005, TRIM, .1))
+        parts.append(strip(skin, FROM_BACK, [(x, z) for x in np.linspace(-.318, .318, 9)], .0050, .005, SATIN, .1))
     at, nor, _ = FROM_BACK.shoot(skin, (0, .776))
     parts += [turned([(-.002, .016), (.008, .016), (.010, .012), (.007, .008), (.007, 0)], 18, CHROME, at, nor)]
     parts += badges.roundel(badges.spot(skin, FROM_BACK, (0, .862)), .038)

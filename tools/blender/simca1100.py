@@ -13,7 +13,7 @@ from family import *
 AXLE, RADIUS = 1.260, .283
 SEAT_AT = (.335, -.120, .455)
 FRONT, REAR = 1.829, -1.966
-PLATE_TEXT = "7043 SJ 75"
+PLATE_TEXT = "704 BSJ 75"
 BOW_F, BOW_B = .155, .090   # how far the ends bend back, times the square of the distance from the middle
 
 # Along the middle of the car: the hatch, the roof, the screen and the bonnet.
@@ -499,8 +499,8 @@ def traffic(level):
         parts += [decal(hull, FROM_FRONT, box_of(-(.488 if z > .62 else .66), .488 if z > .62 else .66, z - .006, z + .006), RIM, .007) for z in (.702, .663, .624, .586)]
     right = [decal(hull, FROM_FRONT, [(LAMP_AT.x + r * math.cos(a), LAMP_AT.y + r * math.sin(a)) for a in np.linspace(0, math.tau, 10 if far else 6, False)], m, d) for r, m, d in (((.098, RIM, .009), (.084, LAMP, .012)) if far else ((.092, LAMP, .010),))]
     right += [decal(hull, FROM_FRONT, box_of(.560, .664, .510, .560), AMBER, .005), decal(hull, FROM_FRONT, box_of(.460, .560, .510, .560), REFLECTOR, .005)]
-    right += [decal(hull, FROM_BACK, LAMP_FRAME, TIRE, .004), decal(hull, FROM_BACK, [(.345, .583), (.420, .583), (.420, .688), (.335, .688)], TAIL, .008), decal(hull, FROM_BACK, box_of(.420, .5325, .583, .688), REFLECTOR, .008),
-              decal(hull, FROM_BACK, box_of(.5325, .668, .583, .630), TAIL, .008), decal(hull, FROM_BACK, box_of(.5325, .668, .630, .688), AMBER, .008)]
+    right += [decal(hull, FROM_BACK, LAMP_FRAME, TIRE, .004), decal(hull, FROM_BACK, [(.345, .583), (.420, .583), (.420, .688), (.335, .688)], TAIL, .008), decal(hull, FROM_BACK, box_of(.420, .5325, .626, .688), REFLECTOR, .008),
+              decal(hull, FROM_BACK, box_of(.420, .668, .583, .628), TAIL, .008), decal(hull, FROM_BACK, box_of(.5325, .668, .630, .688), AMBER, .008)]
     if far:
         right += [decal(hull, SIDE_R, [p[:2] for p in VENT], TRIM, .004), decal(hull, SIDE_R, [(1.74, .686), (1.74, .702), (.70, .729), (-.20, .743), (-1.86, .760), (-1.86, .744), (-.20, .727), (.70, .713)], RIM, .004)]
     parts += [decal(hull, FROM_BACK, box_of(-.24, .24, .580, .680), TRIM, .004), decal(hull, FROM_BACK, box_of(-.62, .62, .746, .764), RIM, .004)]

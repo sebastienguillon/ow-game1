@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 2.790, 1.035, .488
 SEAT_AT = (.560, 4.020, 1.190)
 FLOOR = .660
-LINE, FLEET, PLATE_TEXT = "31", "7412", "482 QFA 75"
+LINE, FLEET, PLATE_TEXT = "31", "7412", "7412"
 AHEAD, ASTERN = Frame((0, 5, 0), (1, 0, 0), (0, -1, 0)), Frame((0, -5, 0), (1, 0, 0), (0, 1, 0))
 SIDE_L = SIDE_R.mirrored()
 # The plan at the waist, from the middle of the front around the right side to the middle of the back.
@@ -644,7 +644,7 @@ def face(parts, skin):
     parts += both(right)
     parts.append(bumper(True))
     parts += [box((0, 5.360, .330), (.180, .060, .075), PAINT, .010, 1), box((0, 5.386, .330), (.110, .020, .034), TRIM, .004, 1)]
-    parts += number_plate(Vector((.075, 5.404, .490)), False, PLATE, TRIM, (.520, .110), label=PLATE_TEXT)
+    parts += number_plate(Vector((.075, 5.404, .490)), False, TRIM, PLATE, (.440, .104), label=PLATE_TEXT)
     # Two wipers with double arms, their blades parked upright beside each other.
     for foot, mid, tip, low in (((.432, 1.405), (.010, 1.950), (-.050, 2.170), (.088, 1.660)), ((-.432, 1.405), (-.296, 2.030), (-.352, 2.215), (-.215, 1.740))):
         hub = Vector(ahead(*foot, .012))
@@ -674,12 +674,12 @@ def tail(parts, skin):
     right += [ribbon(skin, ASTERN, [(.904, z), (1.006, z)], .012, RIM, .014, step=.03) for z in (.688, .787)]
     parts += both(right)
     parts.append(bumper(False))
-    parts += number_plate(Vector((-.165, back(-.165, .708, .012).y, .708)), True, YELLOW, TRIM, (.520, .104), label=PLATE_TEXT)
+    parts += number_plate(Vector((-.165, back(-.165, .708, .012).y, .708)), True, TRIM, PLATE, (.440, .104), label=PLATE_TEXT)
     parts.append(badges.word(badges.spot(skin, ASTERN, (-.660, .742), True), FLEET, .095, PLATE, .250, z1=.0012))
     grip = [back(x, .975, d) for x, d in ((.610, .004), (.622, .034), (.770, .040), (.915, .034), (.927, .004))]
     parts.append(tube(grip, .011, RIM, 6))
     parts.append(box(back(.770, 1.205, .010), (.080, .016, .056), ENAMEL, .006, 2))
-    parts.append(box((0, -5.30, .330), (1.20, .10, .10), TRIM, .010, 1))
+    parts.append(box((0, -5.30, .322), (1.20, .10, .128), TRIM, .010, 1))
     parts.append(tube([(-.75, -4.70, .270), (-.75, -5.36, .262), (-.75, -5.47, .250)], .038, RIM, 10))
 
 
@@ -838,7 +838,7 @@ def traffic(level):
             parts += [decal(hull, f, box_of(a, b, 1.329, 1.377), RIM, .008) for a, b in spans]
         parts += [decal(hull, AHEAD, box_of(-1.0, 1.0, 1.329, 1.377), RIM, .008), decal(hull, ASTERN, box_of(-1.15, 1.15, 1.329, 1.377), RIM, .008)]
     parts += [box((s * 1.125, 5.050, 2.150), (.320, .036, .340), ENAMEL) for s in SIDES]
-    parts += [box((-.165, -5.468, .708), (.520, .012, .104), YELLOW), box((.075, 5.404, .490), (.520, .012, .110), PLATE)]
+    parts += [box((-.165, -5.468, .708), (.440, .012, .104), TRIM), box((.075, 5.404, .490), (.440, .012, .104), TRIM)]
     if far:
         parts.append(box((0, -4.62, 2.935), (1.16, .80, .11), IVORY))
     return [p for p in parts if p]

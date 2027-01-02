@@ -287,7 +287,7 @@ def shell(parts, panes, lifted):
     cuts += [pocket(skin, f, DISH, .017, PAINT, .02, draft=.012, lift=.001) for f in (SIDE_R, SIDE_L)]
     cuts += [pocket(skin, FROM_TOP, SLOT, .022, TIRE, .04, lift=.002), pocket(skin, FROM_TOP, rounded(GRILLE, .03), .030, TIRE, .05, lift=.002)]
     # Hoop and roof panel are black, and so is the rubber behind the painted header.
-    painted(hull, FROM_TOP, mirror_x([(0, .066), (.30, .052), (.47, .012 if lifted else .030), (.560, -.022 if lifted else .012), (.600, -.20), (.655, -.50), (.671, -.560), (.6655, -.700), (.654, -.795), (.640, -.87), (.55, -.93), (.30, -.96), (0, -.97)]), TRIM)
+    painted(hull, FROM_TOP, mirror_x([(0, .066), (.30, .052), (.47, .012 if lifted else .030), (.560, -.022 if lifted else .012), (.600, -.20), (.655, -.50), (.671, -.560), (.6655, -.700), (.654, -.795), (.640, -.87), (.55, -.93), (.30, -.96), (0, -.97)]), SATIN)
     carve(hull, cuts)
     parts.append(hull)
     clear, right = [], []
@@ -404,7 +404,7 @@ def trim(skin, screen, lifted):
     for k in range(13):
         y = -1.5585 - .0146 * k
         half = .414 - (.018 if k in (0, 12) else .004 if k in (1, 11) else 0)
-        out.append(ribbon(skin, FROM_TOP, [(x, y - .004 * (x / .4) ** 2) for x in np.linspace(-half, half, 11)], .0075, TRIM, -.003, step=.2, crown=.003))
+        out.append(ribbon(skin, FROM_TOP, [(x, y - .004 * (x / .4) ** 2) for x in np.linspace(-half, half, 11)], .0075, SATIN, -.003, step=.2, crown=.003))
     # Wipers lying to the left, their jets, the aerial and the filler flap on the left wing.
     glass_ = on(screen, FROM_FRONT)
     for foot, middle, a, b in ((.177, (-.085, .938), (.095, .913), (-.300, .951)), (-.171, (-.435, .934), (-.250, .910), (-.612, .938))):
@@ -585,7 +585,7 @@ def bumpers(parts, skin):
     parts += number_plate(Vector((0, -2.139, .351)), True, TRIM, PLATE, (.500, .106), label=PLATE_TEXT)
 
 
-PLATE_TEXT = "3911 SC 75"
+PLATE_TEXT = "911 ESC 75"
 
 
 def bellows(skin):
@@ -884,10 +884,10 @@ def traffic(level, lifted):
         cut(hull, [prism(side_, "x", -1.2, 1.2, CABIN)])
         if not far:     # open down to the floor: it casts the shadow of the near car too, and would keep the sun off its seats
             cut(hull, [prism(box_of(-.620, .620, .222, .870), "y", -.550, .260, CABIN)])
-    blacken(hull, lambda c, n, z: c.z > BELT_Z(c.y) + .010 and -.87 < c.y < (-.40 if lifted else .05))
+    blacken(hull, lambda c, n, z: c.z > BELT_Z(c.y) + .010 and -.87 < c.y < (-.40 if lifted else .05), SATIN)
     blacken(hull, lambda c, n, z: -1.44 < c.y < -.86 and c.z > .010 + deck(min(abs(c.x), edge(c.y)[0]), c.y), GLASS)
     if lifted:
-        blacken(hull, lambda c, n, z: c.z > 1.20 and -.10 < c.y < .045)
+        blacken(hull, lambda c, n, z: c.z > 1.20 and -.10 < c.y < .045, SATIN)
         blacken(hull, lambda c, n, z: n.y < -.7 and -.04 < c.y < .11 and .88 < c.z < 1.18, GLASS)       # one looks through the windscreen from behind
         panes = [[(.292, .866), (.034, 1.148), (-.018, 1.160), (.112, .866)]]
         # The seats stand a little behind the real ones, whose front they would shade.
@@ -906,7 +906,7 @@ def traffic(level, lifted):
     k = 3 if far else 1
     right += [area(tail_place, [(arc(.424), lo), (arc(.515), lo), (arc(.515), hi), (arc(.424), hi)], TAIL, .010, 1 + far, 1), area(tail_place, [(arc(.515), lo), (arc(.6925), lo), (arc(.679), hi), (arc(.515), hi)], AMBER, .010, 2 * k, 1)]
     parts.append(area(tail_place, [(-arc(.420), lo), (arc(.420), lo), (arc(.420), hi), (-arc(.420), hi)], RED, .010, 2 * k, 1))
-    parts.append(decal(hull, FROM_TOP, [Vector(p[:2]) for p in GRILLE], TRIM, .005))
+    parts.append(decal(hull, FROM_TOP, [Vector(p[:2]) for p in GRILLE], TIRE, .005))
     right.append(decal(hull, SIDE_R, [(-.775, .245), (.748, .245), (.748, .302), (-.775, .302)], TRIM, .005))
     nose = plan([NOSE_PLAN[i] for i in ((0, 2, 4, 7) if far else (0, 3, 7))], 0)
     tail = plan([TAIL_PLAN[i] for i in ((0, 2, 4, 8) if far else (0, 4, 8))], 0)
@@ -944,6 +944,8 @@ def build(lifted):
 
 
 def export(name, lifted=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "912 ESD 75" if lifted else "911 ESC 75"
     def bright(p):
         # Without the roof the sky lights the seats. Their corners lie inside each other and know nothing of it.
         return .60 + .25 * smooth(.20, .80, p.z) if lifted and abs(p.x) < .655 and -.62 < p.y < .30 and p.z < .90 else 0

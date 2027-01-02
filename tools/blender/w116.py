@@ -535,7 +535,7 @@ def tail(parts, skin):
     parts.append(sheet([[back(u, z, d) for z, d in ((.7675, -.004), (.7675, .0120), (.7700, .0170), (.7770, .0170), (.7810, .0110), (.7820, -.004))] for u in ends], RIM, (0, 1, 0)))
     parts.append(sheet([[Vector((u, -2.602 - d, z - .010 * (1 - smooth(.10, .285, abs(u))) * (z < .73))) for z, d in ((.7290, -.012), (.7300, .012), (.7340, .017), (.7460, .017))] for u in ends], CHROME, (0, 1, 0)))
     parts += [turned([(.0, .0110), (.0200, .0105), (.0210, .0080), (.0195, 0)], 14, CHROME, Vector((0, -2.602, .7340)), (0, -1, 0))]
-    parts += plate_at(Vector((0, -2.5985, .6270)), True)
+    parts += straps(parts, Vector((0, -2.5985, .6270)), back=True) + plate_at(Vector((0, -2.5985, .6270)), True)
     parts += badges.star(badges.spot(skin, FROM_BACK, (0, .8330)), .0555, CHROME, None, .005, .075)
     parts.append(badges.word(badges.spot(skin, FROM_BACK, (-.5150, .8120)), "450 SEL", .0290, CHROME, .268, 0, .004, bold=.03, spacing=1.1))
     parts.append(badges.word(badges.spot(skin, FROM_BACK, (.5900, .8120)), "6.9", .0290, CHROME, .104, 0, .004, bold=.03, spacing=1.05))

@@ -447,6 +447,8 @@ def tub(path, inner):
 def carried_on(frame, mid, grow, most=.02):
     """The drawing board for the glass, which reaches `grow` further out than the outline of its window. Out there a point can miss the window's surface: where the bonnet
     stands higher than the foot of the screen, it landed on the bonnet, 20 cm ahead (the Horizon's, until 2026-12-29). Such a point goes straight on from the glass beside it."""
+    if not hasattr(frame, "u"):
+        return frame
     board = copy.copy(frame)
 
     def shoot(skin, p):

@@ -15,7 +15,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.37, (.710, .680), .306
 SEAT_AT = (.360, -.120, .470)
 FRONT, REAR = 2.064, -2.340
-PLATE_TEXT = "4271 FP 75"
+PLATE_TEXT = "427 CGP 75"
 # Four lines across the car: the edges of the bright frames of both screens, at the middle of the car. The stations bend with them (see `swept`).
 HEAD, FOOT, CROWN, SHELF = .365, .823, -1.252, -1.634
 NOSE, STERN = 1.55, -1.86    # from here on the stations are swept back (or forward) towards the ends
@@ -645,6 +645,8 @@ def build(taxi=False):
 
 
 def export(taxi=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "514 CGR 75" if taxi else "427 CGP 75"
     run(Spec("peugeot504_taxi" if taxi else "peugeot504", AXLE, RADIUS, .166, TRACK, .190, lambda p: True, lift=.016, far_only=lambda level: traffic(level, taxi), disc=RIM, far_glass=False), lambda: build(taxi))
 
 

@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.2275, (.692, .680), .281
 FRONT, REAR = 1.885, -1.900
 SEAT_AT = (.330, -.120, .435)
-PLATE_TEXT = "4306 RN 75"
+PLATE_TEXT = "436 CRN 75"
 BOW_F, BOW_B = .14, .06   # how far both ends bend towards the middle, times the square of the distance from it
 
 CENTRE = Curve((REAR, .908), (-1.893, .922), (-1.875, .936), (-1.80, .979), (-1.70, 1.034), (-1.60, 1.080), (-1.40, 1.168), (-1.20, 1.253), (-1.08, 1.300), (-1.03, 1.316), (-.97, 1.332), (-.88, 1.347), (-.72, 1.361), (-.50, 1.369), (-.30, 1.368), (-.10, 1.357),

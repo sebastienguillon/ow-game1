@@ -16,7 +16,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.270, .743, .360
 FRONT, REAR = 1.934, -2.391
 SEAT_AT = (.380, -.110, .860)
-PLATE_TEXT = "3518 TA 75"
+PLATE_TEXT = "358 FKR 75"
 
 # --- The drawing ------------------------------------------------------------------------------
 # A `station` s is where a cross-section begins; `true` says where a point of it ends up: the ends are bowed from side to side and lean.
@@ -990,8 +990,8 @@ def traffic(level):
         over_(FROM_FRONT, box_of(.676, .822, .700, .809), REFLECTOR)
         for x0, x1, z0, z1, m in ((.706, .852, .893, .951, TAIL), (.706, .790, .843, .893, REFLECTOR), (.790, .852, .790, .893, AMBER), (.706, .790, .790, .843, TAIL), (.706, .852, .725, .790, TAIL)) if far else ((.706, .852, .725, .795, TAIL), (.706, .790, .795, .951, TAIL), (.790, .852, .795, .951, AMBER)):
             over_(FROM_BACK, box_of(x0, x1, z0, z1), m)
+        flat(f, [(-2.40, .725), (-2.255, .725), (-2.262, .951), (-2.40, .951)], TAIL, .005)
         if far:
-            flat(f, [(-2.40, .725), (-2.255, .725), (-2.262, .951), (-2.40, .951)], TAIL, .005)
             parts += [box((s * .950, .430, 1.204), (.170, .060, .120), SATIN), box((s * .690, -1.838, .355), (.290, .010, .300), TIRE)]
     parts += [box((0, 1.990, .470), (.470, .012, .100), TRIM), decal(hull, FROM_BACK, box_of(-.235, .235, .785, .885), TRIM, .006)]
     if far:

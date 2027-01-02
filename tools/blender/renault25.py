@@ -17,7 +17,7 @@ AXLE, TRACK, RADIUS = 1.3615, (.7485, .7305), .298
 RIDE = .018   # the body stands this much higher on its wheels than it is drawn
 FRONT, REAR = 2.213, -2.250
 SEAT_AT = (.370, .060, .480)
-PLATE_TEXT = "8421 WB 75"
+PLATE_TEXT = "842 FWB 75"
 
 # How far both ends bend back towards the sides: the lip of the bonnet, the lower edge of the hatch, and the hollow for lamps and plate below it.
 BOW_TOP = Curve((0, 0), (.15, .002), (.30, .015), (.394, .030), (.45, .043), (.58, .095), (.68, .145), (.757, .195), (.775, .214), (.80, .250))

@@ -412,7 +412,7 @@ def rear(parts, skin):
     board = board[:-1] + badges.marked(2)(lambda: [board[-1]])()
     for o in board:
         o.data.transform(Matrix.Translation(c) @ Matrix.Rotation(lean, 4, "X"))
-    parts += board
+    parts += straps(parts, c, back=True) + board
 
 
 # --- Nose ------------------------------------------------------------------------------------

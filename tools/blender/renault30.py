@@ -8,7 +8,7 @@ import renault20 as base
 from renault20 import *
 
 RADIUS, TRACK = .291, (.722, .719)
-base.PLATE_TEXT = "7302 HB 75"
+base.PLATE_TEXT = "730 EHB 75"
 SILL_AT = .300                   # below this the sill is black
 
 

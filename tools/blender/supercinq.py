@@ -15,7 +15,7 @@ from talbot1308 import hair, reflector, swab
 AXLE, TRACK, RADIUS = 1.2035, (.6615, .6455), .275
 REAR = -1.740
 SEAT_AT = (.325, -.165, .455)
-PLATE_TEXT = "4185 RD 75"
+PLATE_TEXT = "418 FRD 75"
 DARK = TRIM      # bumpers and flanks: anthracite. PLASTIC comes out pale grey in the sun
 
 # Along the middle: the hatch, the roof, the screen, and the bonnet where it really lies.
@@ -534,7 +534,7 @@ def rear_lamp(white):
     """Four fields one above the other on the bevelled corner: red, amber, red, and the last one white on the right and red on the left. Along the outer edge the glass is red all the way."""
     look, out, side_ = CORNER.d, [], .815
     fields = [(.022, .978, .697, .988, TAIL, .55), (.022, side_ - .006, .512, .688, AMBER, .60), (side_, .978, .512, .688, TAIL, .55), (.022, .978, .308, .503, TAIL, .60)]
-    fields += [(.022, side_ - .006, .012, .299, PRESSED, .95), (side_, .978, .012, .299, TAIL, .55)] if white else [(.022, .978, .012, .299, TAIL, .60)]
+    fields += [(.022, side_ - .006, .012, .299, PRESSED, .95), (side_, .978, .012, .299, TAIL, .55)] if white else [(.022, side_ - .006, .012, .299, RED, .60), (side_, .978, .012, .299, TAIL, .55)]
     for u0, u1, v0, v1, m, light_ in fields:
         us, vs = np.linspace(u0, u1, 3 if u1 - u0 < .3 else 8), np.linspace(v0, v1, 4)
         low_ = lambda grid: [[on_lamp(u, vs[0], .001) for u in us]] + grid + [[on_lamp(u, vs[-1], .001) for u in us]]

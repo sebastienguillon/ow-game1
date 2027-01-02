@@ -359,10 +359,10 @@ def tail(skin):
     out.append(sheet(rows, CHROME, (0, 1, -.5)))
     for s in (1, -1):
         out.append(box((s * .779, y - .010, .706), (.014, .026, .196), CHROME, .004, 1))
-    for x0, x1 in ((-.722, -.249), (-.236, .236), (.249, .722)):
+    for x0, x1, m in ((-.722, -.249, TAIL), (-.236, .236, RED), (.249, .722, TAIL)):
         c, w = (x0 + x1) / 2, x1 - x0
         out.append(box((c, y - .012, .7105), (w, .012, .100), TRIM, .003, 1))
-        out.append(box((c, y - .016, .7105), (w - .010, .012, .090), TAIL, .003, 1))
+        out.append(box((c, y - .016, .7105), (w - .010, .012, .090), m, .003, 1))
         for z in (.6735, .7475):
             out.append(box((c, y - .0221, z), (w - .034, .0012, .0022), PLATE))
         for sx in (1, -1):
@@ -414,11 +414,11 @@ def sides(skin_b, skin_c, cabin_cuts, glass):
         for arch in ARCHES:
             out += flare(skin_b, f, arch)
         # Low lamps: amber and clear ahead of the front wheel, red behind the rear one.
-        for y0, y1, z0, z1, parts in ((2.238, 1.942, .398, .470, ((2.222, 2.118, AMBER), (2.112, 1.958, REFLECTOR))), (-2.328, -2.538, .433, .466, ((-2.336, -2.530, TAIL),))):
+        for y0, y1, z0, z1, parts in ((2.238, 1.942, .398, .470, ((2.222, 2.118, AMBER), (2.112, 1.958, REFLECTOR))), (-2.328, -2.538, .433, .466, ((-2.336, -2.530, RED),))):
             out.append(patch("lamp", skin_b, f, [(y0, z1), (y1, z1), (y1, z0), (y0, z0)], CHROME, .006, .05))
             out.append(ribbon(skin_b, f, [(y0, z1), (y1, z1), (y1, z0), (y0, z0)], .008, CHROME, .005, True, .1, .004))
             for a, b, m in parts:
-                e = .010 if m != TAIL else .007
+                e = .010 if m != RED else .007
                 out.append(patch("lamp", skin_b, f, [(a, z1 - e), (b, z1 - e), (b, z0 + e), (a, z0 + e)], m, .0085, .05))
         # Door handles: a bright frame around a dark hollow, with the lock next to the front one.
         for y in (-.090, -1.022):
@@ -620,7 +620,7 @@ def traffic(level):
         right.append(box(((x0 + x1) / 2, (y0 + y1) / 2, z), (x1 - x0, abs(y1 - y0), h), material))
     # The tail: three red panels in a bright recess.
     parts.append(quad(-.786, .786, .612, .808, TAIL_Y - .010, CHROME, True))
-    parts += [quad(a, b, .664, .757, TAIL_Y - .018, TAIL, True) for a, b in ((-.722, -.249), (-.236, .236), (.249, .722))]
+    parts += [quad(a, b, .664, .757, TAIL_Y - .018, m, True) for a, b, m in ((-.722, -.249, TAIL), (-.236, .236, RED), (.249, .722, TAIL))]
     # Bumpers with their black bands, and the painted shelf behind each.
     for y, corner, mid, top, low, band in ((2.405, 2.598, 2.650, .590, .369, (.482, .527)), (-2.660, -2.858, -2.896, .602, .357, (.459, .514))):
         s = 1 if y > 0 else -1
@@ -640,7 +640,7 @@ def traffic(level):
         for y0, y1 in ((2.333, 1.915), (1.060, -1.090), (-1.900, -2.578)):
             right.append(decal(body, SIDE_R, [(y0, MOULD_Z(y0) - .012), (y1, MOULD_Z(y1) - .012), (y1, MOULD_Z(y1) + .012), (y0, MOULD_Z(y0) + .012)], RIM, .008))
         right.append(decal(body, SIDE_R, [(1.028, .290), (-1.030, .290), (-1.030, .314), (1.028, .314)], RIM, .006))
-        right += [decal(body, SIDE_R, [(2.238, .398), (1.945, .398), (1.945, .470), (2.238, .470)], AMBER, .008), decal(body, SIDE_R, [(-2.328, .433), (-2.538, .433), (-2.538, .466), (-2.328, .466)], TAIL, .008)]
+        right += [decal(body, SIDE_R, [(2.238, .398), (1.945, .398), (1.945, .470), (2.238, .470)], AMBER, .008), decal(body, SIDE_R, [(-2.328, .433), (-2.538, .433), (-2.538, .466), (-2.328, .466)], RED, .008)]
         right.append(tube([Vector((side_wall(z, COVER), COVER, z)) + Vector((.004, 0, 0)) for z in (.965, 1.372)] + [Vector((x, COVER, roof(x, COVER) + .004)) for x in (.665, .33, 0)], .014, RIM, 4))
     right.append(box((1.005, .318, 1.030), (.165, .075, .098), CHROME))
     right = [o for o in right if o]

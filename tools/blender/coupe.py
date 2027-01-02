@@ -14,6 +14,7 @@ from coachwork import decal, tub
 AXLE, WHEEL_R, WHEEL_X, WHEEL_W = 1.22, .293, .69, .175
 RIM_R = .184
 ARCH_F, ARCH_B = .330, .320
+PLATE_TEXT = "4127 YJ 75"
 
 # --- The shape -------------------------------------------------------------------------------
 
@@ -252,7 +253,7 @@ def nose(skin, cuts, glass):
         for z in (.374, .364, .354):
             out.append(ribbon(skin, FROM_FRONT, [(s * .47, z), (s * .61, z)], .0050, TRIM, .001))
     cuts.append(pocket(skin, FROM_FRONT, rounded([(-.24, .425), (.24, .425), (.24, .402), (-.24, .402)], .008), .04, TRIM))
-    out += number_plate(FROM_FRONT.shoot(skin, (0, .350))[0] + Vector((0, .030, 0)), False, TRIM, PLATE, (.46, .105), CHROME)
+    out += number_plate(FROM_FRONT.shoot(skin, (0, .350))[0] + Vector((0, .030, 0)), False, TRIM, PLATE, (.46, .105), CHROME, label=PLATE_TEXT)
     out.append(box((0, 1.60, .285), (.72, .40, .08), TRIM, .03, 1))
     return out
 
@@ -304,13 +305,13 @@ def tail(skin, cuts):
 
     inset = pocket(skin_b, FROM_BACK, rounded(BUMPER_IN, .012), .014, TRIM, .08)
     for s in (1, -1):
-        out.append(box(face(s * .610, .626) + Vector((0, .002, 0)), (.098, .020, .034), TAIL, .004, 1, (0, 0, s * .10)))
+        out.append(box(face(s * .610, .626) + Vector((0, .002, 0)), (.098, .020, .034), RED, .004, 1, (0, 0, s * .10)))
         # Ribbed panels beside the plate.
         for z in np.linspace(.470, .632, 9):
             end = (.640 if z < .60 else .545) - max(.50 - z, 0) * .8
             out.append(tube([face(s * x, z) + Vector((0, .012, 0)) for x in np.linspace(.28, end, 4)], .0050, TRIM, 4))
         out.append(turned([(0, .010), (.004, .009), (.005, 0)], 8, CHROME, face(s * .40, .415), (0, -1, 0)))
-    out += number_plate(face(0, .550) + Vector((0, .002, 0)), True, TRIM, PLATE, (.50, .112), CHROME)
+    out += number_plate(face(0, .550) + Vector((0, .002, 0)), True, TRIM, PLATE, (.50, .112), CHROME, label=PLATE_TEXT)
     cut(bumper, [inset])
     out.append(bumper)
     for x in (-.50, -.425):
@@ -388,13 +389,13 @@ def top_side(skin_b, skin_c, body_cuts, cabin_cuts, glass):
     out.append(ribbon(skin_c, FROM_TOP, screen, .022, TRIM, .0010, True, .04, .001))
     out.append(ribbon(skin_c, FROM_TOP, wider(SCREEN, 1.017, .013, .5), .013, CHROME, .0016, True, .04, .004))
     # Hatch: black around the glass, a black lid below, a bright frame, and a small lip at the end.
-    out.append(ribbon(skin_c, FROM_TOP, wider(REAR_GLASS, 1.035, .011, -1.4), .046, TRIM, .0012, True, .05, .001))
-    out.append(patch("lid", skin_c, FROM_TOP, rounded(HATCH_LID, .01), TRIM, .005, .05))
+    out.append(ribbon(skin_c, FROM_TOP, wider(REAR_GLASS, 1.035, .011, -1.4), .046, SATIN, .0012, True, .05, .001))
+    out.append(patch("lid", skin_c, FROM_TOP, rounded(HATCH_LID, .01), SATIN, .005, .05))
     # Hollow behind the lid, or the paint breaks through it in the light versions.
-    cabin_cuts.append(pocket(skin_c, FROM_TOP, rounded(mirror_x([(0, -1.650), (.556, -1.648), (.604, -1.962), (0, -1.964)]), .01), .020, TRIM, .08))
+    cabin_cuts.append(pocket(skin_c, FROM_TOP, rounded(mirror_x([(0, -1.650), (.556, -1.648), (.604, -1.962), (0, -1.964)]), .01), .020, SATIN, .08))
     out.append(ribbon(skin_c, FROM_TOP, rounded(HATCH, .02), .015, CHROME, .0020, True, .05, .005))
     lip = [FROM_TOP.shoot(skin_c, (x, -1.975))[0] for x in np.linspace(-.625, .625, 9)]
-    out.append(tube([p + Vector((0, -.012, .006)) for p in lip], .012, TRIM, 8))
+    out.append(tube([p + Vector((0, -.012, .006)) for p in lip], .012, SATIN, 8))
     # Hood gap, the air slot at its end with fins inside, and the wipers.
     for s in (1, -1):
         gap = smooth_line([(s * .640, 1.955), (s * .655, 1.6), (s * .668, 1.2), (s * .672, .905)])
@@ -498,7 +499,7 @@ def traffic(level):
     cut(body, arches)
     parts, k = [body, cab, box((0, 0, .252), (1.46, 1.80, .100), TRIM)], 3 if far else 1      # with its black sill
     # Panes, the black lid of the hatch, and the louvres behind the windows.
-    for line, material, r in ((SCREEN, GLASS, .04), (REAR_GLASS, GLASS, .03), (HATCH_LID, TRIM, .01)):
+    for line, material, r in ((SCREEN, GLASS, .04), (REAR_GLASS, GLASS, .03), (HATCH_LID, SATIN, .01)):
         parts.append(decal(cab, FROM_TOP, rounded([p[:2] for p in line], r, k), material, .008))
     right = [decal(cab, SIDE_R, rounded([p[:2] for p in line], r, k), material, .008) for line, material, r in ((WINDOW, GLASS, .05), (LOUVRE, TRIM, .015))]
     if far:
@@ -517,7 +518,7 @@ def traffic(level):
     bumper = rear_bumper(True)
     parts += [bumper, decal(bumper, FROM_BACK, rounded([p[:2] for p in BUMPER_IN], .012, 1), TRIM, .006)]
     if far:
-        right.append(decal(bumper, FROM_BACK, [(.561, .609), (.659, .609), (.655, .643), (.561, .643)], TAIL, .012))
+        right.append(decal(bumper, FROM_BACK, [(.561, .609), (.659, .609), (.655, .643), (.561, .643)], RED, .012))
         parts += [turned([(-.007, .050), (.026, .034), (.030, .0)], 8, CHROME, (-.835, .575, .955), (-.12, 1, 0)), turned([(.006, .050), (.006, .0)], 8, RIM, (-.835, .575, .955), (.12, -1, 0))]
         parts += [tube([(x, -1.75, .330), (x, -2.075, .330)], .026, RIM, 5) for x in (-.50, -.425)]
     right = [o for o in right if o]

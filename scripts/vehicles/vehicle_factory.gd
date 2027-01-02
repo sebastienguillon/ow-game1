@@ -453,7 +453,7 @@ const PRESETS := {
 		"model": "a310", "seat": Vector3(-0.345, 0.3, -0.09), "lamps": 0.52,
 		"length": 4.25, "body_z": 0.0, "width": 1.65, "body_h": 0.62, "clearance": 0.14,
 		"recline": 0.86, "cabin_front": -0.70, "cabin_rear": 0.95, "cabin_h": 0.36,
-		"wheelbase": 2.27, "track": 1.404, "track_rear": 1.43, "wheel_r": 0.284,
+		"wheelbase": 2.27, "track": 1.404, "track_rear": 1.43, "wheel_r": 0.280, "wheel_r_rear": 0.297,
 		"rest": 0.262, "sag": 0.066, "com_h": 0.285, "mass": 1020.0, "engine": 6150.0, "power": 97000.0, "top": 62.5,
 		"front": 0.36, "grip_f": 1.37, "grip_r": 1.42, "slip": 0.082, "hold": 0.87, "traction": 0.85, "handbrake": 0.5, "drive": "rwd",
 		"steer": 32.0, "wheel": 3.5, "level": 0.82, "damp": 0.56, "brake": 12.3, "swing": 0.96,
@@ -518,7 +518,7 @@ const PRESETS := {
 		"model": "countach", "seat": Vector3(-0.335, 0.252, -0.05), "recline": 0.86, "lamps": 0.327,
 		"length": 4.17, "body_z": -0.105, "width": 1.93, "body_h": 0.66, "clearance": 0.11,
 		"cabin_front": -0.72, "cabin_rear": 0.66, "cabin_h": 0.27, "scissor_doors": true, "lining": 40,
-		"wheelbase": 2.45, "track": 1.532, "track_rear": 1.606, "wheel_r": 0.292,
+		"wheelbase": 2.45, "track": 1.532, "track_rear": 1.606, "wheel_r": 0.290, "wheel_r_rear": 0.300,
 		"rest": 0.243, "sag": 0.056, "com_h": 0.262, "mass": 1570.0, "engine": 9300.0, "power": 250000.0, "top": 81.5,
 		"front": 0.41, "grip_f": 1.54, "grip_r": 1.525, "slip": 0.078, "hold": 0.87, "traction": 0.86, "handbrake": 0.5, "drive": "rwd",
 		"steer": 31.0, "wheel": 3.4, "level": 0.9, "damp": 0.6, "brake": 13.2, "swing": 0.84,
@@ -531,7 +531,7 @@ const PRESETS := {
 		"model": "testarossa", "seat": Vector3(-0.36, 0.270, -0.09), "lamps": 0.535, "stray": 0.1,
 		"length": 4.45, "body_z": -0.12, "width": 1.93, "body_h": 0.67, "clearance": 0.12,
 		"cabin_front": -0.80, "cabin_rear": 0.86, "cabin_h": 0.34, "lining": 40,
-		"wheelbase": 2.55, "track": 1.518, "track_rear": 1.660, "wheel_r": 0.324,
+		"wheelbase": 2.55, "track": 1.518, "track_rear": 1.660, "wheel_r": 0.320, "wheel_r_rear": 0.328,
 		"rest": 0.262, "sag": 0.062, "com_h": 0.285, "mass": 1620.0, "engine": 9350.0, "power": 252000.0, "top": 80.6,
 		"front": 0.40, "grip_f": 1.51, "grip_r": 1.46, "slip": 0.082, "hold": 0.87, "traction": 0.87, "handbrake": 0.5, "drive": "rwd",
 		"steer": 32.0, "wheel": 3.3, "level": 0.84, "damp": 0.56, "brake": 13.0, "swing": 0.90,
@@ -890,7 +890,7 @@ const PRESETS := {
 	# An American luxury four-door of the early 1980s: long, heavy and soft.
 	"landau": {
 		"model": "landau", "seat": Vector3(-0.38, 0.53, 0.17), "lamps": 0.6,
-		"length": 5.56, "width": 1.96, "body_h": 0.75, "clearance": 0.21,
+		"length": 5.56, "body_z": 0.118, "width": 1.96, "body_h": 0.75, "clearance": 0.21,
 		"cabin_front": -0.6, "cabin_rear": 1.6, "cabin_h": 0.46, "wheelbase": 2.98, "track": 1.57, "wheel_r": 0.34,
 		"rest": 0.35, "sag": 0.14, "com_h": 0.42, "mass": 1830.0, "engine": 6950.0, "power": 153700.0, "top": 46.1,
 		"front": 0.57, "grip_f": 1.09, "grip_r": 1.07, "slip": 0.155, "hold": 0.94, "traction": 0.85, "handbrake": 0.5, "drive": "rwd",
@@ -1023,7 +1023,7 @@ const PRESETS := {
 	"estafette": {
 		"model": "estafette", "seat": Vector3(-0.44, 0.90, -1.13), "lamps": 0.507,
 		"length": 4.09, "body_z": -0.155, "width": 1.80, "body_h": 1.06, "clearance": 0.20,
-		"cabin_front": -1.85, "cabin_rear": 1.76, "cabin_h": 0.88,
+		"cabin_front": -1.85, "cabin_rear": 1.76, "cabin_h": 0.69,
 		"wheelbase": 2.27, "track": 1.47, "track_rear": 1.51, "wheel_r": 0.313,
 		"rest": 0.334, "sag": 0.115, "com_h": 0.45, "mass": 1200.0, "engine": 5030.0, "power": 64800.0, "top": 33.0,
 		"front": 0.56, "grip_f": 1.0, "grip_r": 0.97, "slip": 0.15, "hold": 0.95, "traction": 0.82, "handbrake": 0.48, "drive": "fwd",
@@ -1073,7 +1073,7 @@ const PRESETS := {
 	},
 	# Rolls-Royce Corniche convertible with its hood up: 6.75 litres, 2.2 tonnes and self-levelling springs.
 	"corniche": {
-		"model": "corniche", "seat": Vector3(-0.375, 0.52, 0.09), "lamps": 0.495,
+		"model": "corniche", "seat": Vector3(-0.375, 0.52, 0.09), "lamps": 0.495, "stray": 0.17,
 		"length": 5.19, "body_z": 0.225, "width": 1.83, "body_h": 0.82, "clearance": 0.19,
 		"cabin_front": -0.70, "cabin_rear": 1.54, "cabin_h": 0.525,
 		"wheelbase": 3.061, "track": 1.52, "wheel_r": 0.345,
@@ -1403,6 +1403,7 @@ static func create(kind: String, paint: Color) -> Vehicle:
 	v.steer_speed = p["wheel"]
 	v.rest_length = rest
 	v.wheel_radius = r
+	v.wheel_radius_rear = float(p.get("wheel_r_rear", r))
 	v.wheelbase = p["wheelbase"]
 	v.sag = _sag(p)
 	v.damping_ratio = p["damp"]
@@ -1443,7 +1444,8 @@ static func _wheel_mounts(p: Dictionary) -> PackedVector3Array:
 	var x := float(p["track"]) * 0.5
 	var x_rear := float(p.get("track_rear", p["track"])) * 0.5
 	var z := float(p["wheelbase"]) * 0.5
-	return PackedVector3Array([Vector3(-x, 0.0, -z), Vector3(x, 0.0, -z), Vector3(-x_rear, 0.0, z), Vector3(x_rear, 0.0, z)])
+	var dy_rear := float(p.get("wheel_r_rear", p["wheel_r"])) - float(p["wheel_r"])
+	return PackedVector3Array([Vector3(-x, 0.0, -z), Vector3(x, 0.0, -z), Vector3(-x_rear, dy_rear, z), Vector3(x_rear, dy_rear, z)])
 
 
 static func _add_box_shape(v: Vehicle, center: Vector3, size: Vector3) -> CollisionShape3D:
@@ -1682,7 +1684,7 @@ static func _mid_model_sig(model: String) -> Array:
 		sz = f.get_length()
 	var p := preset_of(model)
 	return [MID_CACHE_VERSION, mtime, sz, float(p["track"]), float(p.get("track_rear", p["track"])),
-		float(p.get("wheelbase", 0.0)), float(p["wheel_r"]), LAMP_PARTS, INSIDE_PARTS, float(p.get("stray", STRAY))]
+		float(p.get("wheelbase", 0.0)), float(p["wheel_r"]), float(p.get("wheel_r_rear", p["wheel_r"])), LAMP_PARTS, INSIDE_PARTS, float(p.get("stray", STRAY))]
 
 
 static func _load_mid_cache() -> Dictionary:
@@ -1943,11 +1945,12 @@ static func _build_mid_arrays(ba: Array, wa: Array, ga: Array, p: Dictionary, jo
 	var half_rear := float(p.get("track_rear", p["track"])) * 0.5
 	var half_wb := float(p.get("wheelbase", 0.0)) * 0.5
 	var wr := float(p["wheel_r"])
+	var wr_rear := float(p.get("wheel_r_rear", wr))
 	var mounts := [[Vector3(-half_track, wr, 0.0), true], [Vector3(half_track, wr, 0.0), false]] if half_wb == 0.0 else [
 		[Vector3(-half_track, wr, -half_wb), true],
 		[Vector3(half_track, wr, -half_wb), false],
-		[Vector3(-half_rear, wr, half_wb), true],
-		[Vector3(half_rear, wr, half_wb), false],
+		[Vector3(-half_rear, wr_rear, half_wb), true],
+		[Vector3(half_rear, wr_rear, half_wb), false],
 	]
 	for m in mounts:
 		var at: Vector3 = m[0]

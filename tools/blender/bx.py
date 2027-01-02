@@ -101,7 +101,7 @@ def shell(parts, panes):
     cuts += [pocket(skin, FROM_FRONT, rounded(SCREEN, .05), .20, TRIM, .09), pocket(skin, FROM_BACK, rounded(BACKLIGHT, .05), .20, TRIM, .09)]
     # Behind the headlamps and under the black lip the body is hollow, or its paint breaks through them in the simpler versions.
     cuts += both([pocket(skin, FROM_FRONT, HEADLAMP, .025, TRIM)])
-    cuts.append(pocket(skin, FROM_BACK, [(-.712, .890), (.712, .890), (.670, .957), (-.670, .957)], .022, TRIM))
+    cuts.append(pocket(skin, FROM_BACK, [(-.712, .890), (.712, .890), (.670, .957), (-.670, .957)], .022, SATIN))
     # Behind the bumpers and their open ends it is dark.
     blacken(hull, lambda c, n, z: z < BREAK + .002 and not -1.622 < c.y < 1.62)
     carve(hull, cuts, SILL)
@@ -145,7 +145,7 @@ def shell(parts, panes):
     parts.append(ribbon(skin, SIDE_R, rounded([(-1.50, .655), (-1.50, .775), (-1.65, .775), (-1.65, .655)], .012), .0045, TRIM, .0012, True))
     # Between the bonnet and the screen lie four louvres in the colour of the car, all parallel to the glass. The joint of the bonnet starts at their ends.
     parts += both([seam(skin, FROM_TOP, [GLASS_AT.between(1, .706), (.728, 1.10), (.742, 1.30), (.746, 1.50), (.742, 1.78), (.732, 1.87), (.718, 1.940)])])
-    parts.append(patch("inlet", skin, FROM_TOP, [Vector(p) for p in GLASS_AT.across(.22, .690) + GLASS_AT.across(1.02, .706)[::-1]], TRIM, .0012, .04))
+    parts.append(patch("inlet", skin, FROM_TOP, [Vector(p) for p in GLASS_AT.across(.22, .690) + GLASS_AT.across(1.02, .706)[::-1]], SATIN, .0012, .04))
     for i in range(4):
         parts.append(ribbon(skin, FROM_TOP, GLASS_AT.across(.29 + .20 * i, .688 + .004 * i), .0165, PAINT, .0050, step=.03, crown=.0015))
     parts.append(seam(skin, FROM_TOP, [(-.600, -1.105), (-.40, -1.150), (0, -1.180), (.40, -1.150), (.600, -1.105)]))
@@ -165,7 +165,7 @@ def spoiler(skin):
     n = len(rows[0])
     faces = [[i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k] for i in range(len(rows) - 1) for k in range(n - 1)]
     faces += [list(range(n))[::-1], list(range((len(rows) - 1) * n, len(rows) * n))]
-    bar = solid(make("lip", [p for row in rows for p in row], faces, TRIM))
+    bar = solid(make("lip", [p for row in rows for p in row], faces, SATIN))
     finish(bar, 20)
     return bar
 
@@ -349,7 +349,7 @@ def traffic(level):
         right += [decal(hull, SIDE_R, [(-1.25, z), (-1.735, z), (-1.74, z + .013), (-1.25, z + .013)], TRIM, .004) for z in (.856, .888)]
         right.append(box((.868, .612, .940), (.180, .080, .108), TRIM))
     parts += both(right)
-    parts.append(decal(hull, FROM_BACK, [(-.728, .886), (.728, .886), (.668, .966), (-.668, .966)], TRIM, .005))
+    parts.append(decal(hull, FROM_BACK, [(-.728, .886), (.728, .886), (.668, .966), (-.668, .966)], SATIN, .005))
     parts.append(decal(hull, FROM_BACK, box_of(-.262, .262, .616, .728), TRIM, .005))
     for front in (True, False):
         o = bumper(front, level)

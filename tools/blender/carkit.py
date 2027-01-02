@@ -43,7 +43,8 @@ class Spec:
     """What the shared steps need to know about a car (sizes in metres)."""
 
     def __init__(self, name, axle, wheel_r, wheel_w, wheel_x, rim, inside, lift=.006, far_only=None, disc=RIM, far_glass=True, bright=None, extra=None, popup=None):
-        self.name, self.axle, self.wheel_r, self.wheel_w = name, axle, wheel_r, wheel_w
+        self.name, self.axle, self.wheel_w = name, axle, wheel_w
+        self.wheel_r = wheel_r if isinstance(wheel_r, tuple) else (wheel_r, wheel_r)  # wheel radius, in front and at the rear
         self.wheel_x = wheel_x if isinstance(wheel_x, tuple) else (wheel_x, wheel_x)  # how far out the wheels stand, in front and at the rear
         self.rim = rim              # radius of the rim, for the light version
         self.inside = inside        # says if a point is inside the cabin: left out of the light version
@@ -605,7 +606,7 @@ def straps(parts, at, back=False, xs=(-.13, .13), drop=0.0, reach=.14, size=(.02
 
 def lettering(label, center, back, ink, height):
     t = bpy.data.curves.new("t", "FONT")
-    t.body, t.size, t.align_x, t.align_y, t.resolution_u = label, height, "CENTER", "CENTER", 1
+    t.body, t.size, t.align_x, t.align_y, t.resolution_u = label, height, "CENTER", "CENTER", 2
     to = bpy.data.objects.new("t", t)
     bpy.context.scene.collection.objects.link(to)
     to.rotation_euler = (math.pi / 2, 0, 0 if back else math.pi)
@@ -616,6 +617,7 @@ def lettering(label, center, back, ink, height):
     bpy.data.objects.remove(to)
     me.materials.clear()
     me.materials.append(mat(ink))
+    me.attributes.new("badge", "INT", "FACE").data.foreach_set("value", [2] * len(me.polygons))
     text = bpy.data.objects.new("plate_text", me)
     bpy.context.scene.collection.objects.link(text)
     return text
@@ -924,7 +926,7 @@ def far_copy(spec, car, pane, target=2300, wheel_sides=10, name="far"):
         parts += spec.far_only(name)
     for x in (1, -1):
         for y in (spec.axle, -spec.axle) if spec.axle else (0,):
-            r, w, rim = spec.wheel_r, spec.wheel_w * .5, spec.rim
+            r, w, rim = spec.wheel_r[y < 0], spec.wheel_w * .5, spec.rim
             t = lathe([(-w, rim), (-w, r - .02), (-w + .03, r), (w - .03, r), (w, r - .02), (w, rim)], wheel_sides, lambda i: TIRE)
             d = lathe([(w - .03, rim), (w - .05, .12), (w - .02, 0)], wheel_sides, lambda i: spec.disc)
             for o in (t, d):
@@ -1011,7 +1013,7 @@ def run(spec, build):
         for x in (1, -1):
             for y in (spec.axle, -spec.axle) if spec.axle else (0,):
                 w = wh.copy()
-                w.location = (x * spec.wheel_x[y < 0], y, spec.wheel_r)
+                w.location = (x * spec.wheel_x[y < 0], y, spec.wheel_r[y < 0])
                 if x < 0:
                     w.rotation_euler = (0, 0, math.pi)
                 bpy.context.scene.collection.objects.link(w)

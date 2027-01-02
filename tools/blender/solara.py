@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.302, .706, .298
 SEAT_AT = (.350, -.12, .46)
 FRONT, REAR = 2.070, -2.203
-PLATE_TEXT = "5246 QH 75"
+PLATE_TEXT = "524 EQH 75"
 # Four lines across the car: the edges of the bright frames of both screens, at the middle of the car. The stations bend with them (see `swept`).
 HEAD, FOOT, CROWN, SHELF = .296, .860, -1.132, -1.556
 NOSE, STERN = 1.60, -1.70    # from here on the stations are swept back (or forward) towards the ends

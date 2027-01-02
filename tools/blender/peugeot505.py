@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.3715, .725, .305
 SEAT_AT = (.365, -.190, .500)
 FRONT, REAR = 2.031, -2.350
-PLATE_TEXT = "4180 QN 75"
+PLATE_TEXT = "418 DQN 75"
 CENTRE = Curve((REAR, .892), (-2.28, .908), (-2.11, .939), (-1.95, .963), (-1.78, .982), (-1.68, .990), (-1.63, .993), (-1.59, .997), (-1.55, 1.030), (-1.21, 1.357), (-1.16, 1.386), (-1.10, 1.403), (-1.00, 1.415),
                (-.85, 1.422), (-.50, 1.425), (-.20, 1.419), (0, 1.405), (.10, 1.389), (.17, 1.377), (.25, 1.361), (.36, 1.338), (.55, .966), (.70, .948), (.815, .945),
                (.85, .945), (.90, .947), (1.00, .951), (1.10, .948), (1.20, .939), (1.38, .910), (1.543, .872), (1.672, .829), (1.80, .782), (1.90, .748), (1.97, .724), (FRONT, .703))
@@ -350,6 +350,8 @@ def build(taxi=False):
 
 
 def export(taxi=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "505 DPL 75" if taxi else "418 DQN 75"
     run(Spec("peugeot505_taxi" if taxi else "peugeot505", AXLE, RADIUS, .166, TRACK, .193, lambda p: True, lift=.016, far_only=lambda level: traffic(level, taxi), disc=RIM, far_glass=False), lambda: build(taxi))
 
 

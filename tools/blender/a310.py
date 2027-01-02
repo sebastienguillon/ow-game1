@@ -13,9 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import badges
 from coachwork import *
 
-AXLE, TRACK, RADIUS = 1.135, (.702, .715), .284
+AXLE, TRACK, RADIUS = 1.135, (.702, .715), (.280, .297)
 FRONT, REAR = 2.035, -2.125
-# The photos were measured with the hubs at these heights, in front and at the rear. In the game both stand at RADIUS: `settled` sets the body on its wheels.
+# The photos were measured with the hubs at these heights, in front and at the rear. `settled` sets each axle onto its wheel radius.
 HUBS = (.270, .292)
 PLATE_TEXT = "5310 RA 76"
 
@@ -343,7 +343,7 @@ def shell(parts, panes):
     cuts.append(prism([(-2.30, .33), (-2.00, .33), (-2.085, .514), (-2.30, .514)], "x", -.33, .33, TIRE))
     for s in SIDES:
         line = [Vector((s * a, b)) for a, b in rounded(COVER, .012)]
-        cuts.append(pocket(skin, FROM_FRONT, line, .165, INK, .06))
+        cuts.append(pocket(skin, FROM_FRONT, line, .165, TIRE, .06))
     carve(hull, cuts, under=-.93, but=hidden)      # without `but` the metal right above the bumpers took half of its shading from behind them
     parts.append(hull)
     clear, right = [], []
@@ -901,8 +901,9 @@ def wheel(rear=False):
 
 # --- From afar --------------------------------------------------------------------------------------
 def lowered(y):
-    """How far the body comes down at y onto wheels whose hubs are at the same height in front and at the rear. With --flat it stays as measured, to be laid over the photos."""
-    return 0 if "--flat" in ARGS else RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (y + AXLE) / (2 * AXLE)
+    """How far the body moves at y to sit on its front and rear wheels. With --flat it stays as measured, to be laid over the photos."""
+    dz_f, dz_r = RADIUS[0] - HUBS[0], RADIUS[1] - HUBS[1]
+    return 0 if "--flat" in ARGS else dz_r + (dz_f - dz_r) * (y + AXLE) / (2 * AXLE)
 
 
 def settled(*objs):

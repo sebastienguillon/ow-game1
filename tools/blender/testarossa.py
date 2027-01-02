@@ -13,11 +13,11 @@ from coachwork import *
 from grand_touring import cockpit, loft
 from popup import PopUp, panel
 
-AXLE, TRACK, RADIUS = 1.275, (.759, .830), .324
+AXLE, TRACK, RADIUS = 1.275, (.759, .830), (.320, .328)
 FRONT, REAR = 2.304, -2.045
-# The photos were measured with the hubs at these heights, in front and at the rear. In the game both stand at RADIUS: `settled` lowers the body onto its wheels.
+# The photos were measured with the hubs at these heights, in front and at the rear. `settled` sets each axle onto its wheel radius.
 HUBS = (.316, .333)
-PLATE_TEXT = "6817 XG 75"
+PLATE_TEXT = "681 FXG 75"
 
 # --- The shape ---------------------------------------------------------------------------------
 # All lines are written down where they really are. `placed` works out which station of the mesh gets there once both ends and the windscreen have bent it.
@@ -420,8 +420,9 @@ def unstretched(p):
 
 
 def lowered(y):
-    """How far the body comes down at y onto wheels whose hubs are at the same height in front and at the rear. With --flat its height stays as measured, to be laid over the photos."""
-    return 0 if "--flat" in ARGS else RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (y + AXLE) / (2 * AXLE)
+    """How far the body moves at y to sit on its front and rear wheels. With --flat its height stays as measured, to be laid over the photos."""
+    dz_f, dz_r = RADIUS[0] - HUBS[0], RADIUS[1] - HUBS[1]
+    return 0 if "--flat" in ARGS else dz_r + (dz_f - dz_r) * (y + AXLE) / (2 * AXLE)
 
 
 def settled(*objs):

@@ -366,7 +366,7 @@ def tail(parts, skin, five):
     # Number plate between its two lamps, each half black, half clear.
     lean = -.43
     c = FROM_BACK.shoot(skin, (0, .765))[0] + Vector((0, .014, 0))
-    plate = number_plate(Vector((0, 0, 0)), True, TRIM, PLATE, (.500, .106), label="2586 HV 92" if five else "5623 NB 75")
+    plate = number_plate(Vector((0, 0, 0)), True, TRIM, PLATE, (.500, .106), label="2586 HV 92" if five else "562 ANB 75")
     for o in plate:
         o.data.transform(Matrix.Translation(c) @ Matrix.Rotation(lean, 4, "X"))
     parts += plate
@@ -443,9 +443,9 @@ class Bumper:
     def rows(self, level):
         """(height, how far inside the outline, is it a groove) from the ledge down to the foot."""
         if level:
-            keep = ((1, 3, 5), (1, 4, 7, 9)) if self.front else ((1, 3, 6), (0, 2, 4, 6))
+            keep = ((0, 3, 5), (1, 4, 7, 10)) if self.front else ((1, 3, 6), (0, 2, 4, 6))
             if level == "tiny":
-                keep = ((1, 3), (3, 9)) if self.front else ((1, 3), (0, 5))
+                keep = ((0, 3), (3, 10)) if self.front else ((1, 3), (0, 5))
             return [(*self.body[i], 0) for i in keep[0]] + [(*self.foot[i], 0) for i in keep[1]]
         out = [(*p, 0) for p in self.body]
         z, low = self.band
@@ -472,14 +472,14 @@ class Bumper:
         turn = int(np.argmax(xs))
         along = lambda x: float(np.interp(-x, -xs[turn:], self.long[turn:]))
         ends = np.array([self.s * p.y for p in self.line])
-        spots, sides = self.spots(level), 14 if not level else 2 if level == "far" else 1
+        spots, sides = self.spots(level), 14 if not level else 4 if level == "far" else 2
         base = PAINT if self.five else PLASTIC
         rows = self.rows(level)
         grid, what = [], []
         for z, inside, groove in rows:
             t0 = float(np.interp(self.end(z), ends[:turn + 40], self.long[:turn + 40]))
             ts = [(t0 + (along(spots[0]) - t0) * k / sides, None) for k in range(sides)] + [(along(x), x) for x in spots]
-            half = [] if level else [(self.at(ts[0][0], inside + .030), None, 0)]
+            half = [] if level == "tiny" else [(self.at(ts[0][0], inside + .030), None, 0)]
             for t, x in ts:
                 h = self.hollow(x) if x is not None and groove and not level else None
                 half.append((self.at(t, self.slope(z) + h[0] if h else inside), x, groove))
@@ -521,7 +521,7 @@ def bumpers(parts, five):
         parts.append(o)
         frame = FROM_FRONT if front else FROM_BACK
         f = on(skin, frame)
-        lamps = ((.432, .479, REFLECTOR), (.483, .589, AMBER)) if front else ((.408, .497, TAIL),)
+        lamps = ((.432, .479, REFLECTOR), (.483, .589, AMBER)) if front else ((.408, .497, RED),)
         for k in SIDES:
             for x0, x1, m in lamps:
                 b = [(k * x, z) for x, z in ((x0, .456 if front else .455), (x1, .456 if front else .455), (x1, .502 if front else .494), (x0, .502 if front else .494))]
@@ -537,7 +537,7 @@ def bumpers(parts, five):
                 if h:
                     parts.append(turned([(-.002, .0075), (.002, .0070), (.0025, .004), (.001, .003), (.001, 0)], 10, PLASTIC if five else TRIM, h[0], h[1]))
         if front:
-            parts += number_plate(f(0, .352, 0) + Vector((0, .013, 0)), False, TRIM, PLATE, (.500, .106), label="2586 HV 92" if five else "5623 NB 75")
+            parts += number_plate(f(0, .352, 0) + Vector((0, .013, 0)), False, TRIM, PLATE, (.500, .106), label="2586 HV 92" if five else "562 ANB 75")
 
 
 def mirrors(parts, skin, five):
@@ -589,8 +589,12 @@ def traffic(level, five):
     for v0, v1, m in ((0, .553, TAIL), (.553, 1, AMBER)):
         right.append(decal(hull, CORNER, on_corner([(0, v0), (1, v0), (1, v1), (0, v1)]), m, .005))
     if level == "far":
-        right += [decal(hull, CORNER, VENT, PLASTIC if five else TRIM), box((.782, .408, .962), (.134, .062, .112), TRIM),
+        right += [decal(hull, CORNER, VENT, PLASTIC if five else TRIM),
                   decal(hull, SIDE_R, [(-.900, .290), (.820, .290), (.820, .374), (-.900, .374)], ENAMEL if five else TRIM)]
+        if five:
+            right.append(box((.782, .408, .962), (.134, .062, .112), TRIM))
+        else:
+            parts.append(box((-.782, .408, .962), (.134, .062, .112), TRIM))
     parts += both(right)
     parts.append(decal(hull, FROM_FRONT, [(-.612, LOW - .015), (.612, LOW - .015), (.612, STRIP - .008), (.366, STRIP - .008), (.366, GRILLE), (-.366, GRILLE), (-.366, STRIP - .008), (-.612, STRIP - .008)], TRIM, .003))
     if level == "far":

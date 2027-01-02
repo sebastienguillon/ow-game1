@@ -616,9 +616,9 @@ def bumpers(parts, skin):
     *board, text = number_plate(Vector((0, 1.9270, .3700)), False, TRIM, PLATE, (.4500, .0800), label=PLATE_TEXT)
     parts += board + badges.marked(2)(lambda: [text])()
     parts += both([box((.3560, 1.9020, .3850), (.0400, .0900, .1720), TIRE, .015, 3, rot=(-.05, .145, 0)), box((.4550, -1.9420, .4800), (.0400, .0880, .1520), TIRE, .015, 3, rot=(.04, 0, 0))])
-    # The lamps of the rear plate stand on the bumper.
+    # The lamps of the rear plate stand on the bumper, shining forward and up onto the plate.
     for s in SIDES:
-        parts += [box((s * .1350, -1.9080, .5290), (.0860, .0360, .0300), CHROME, .006, 2), box((s * .1350, -1.9270, .5280), (.0560, .0030, .0180), LAMP)]
+        parts += [box((s * .1350, -1.9080, .5290), (.0860, .0360, .0300), CHROME, .006, 2), box((s * .1350, -1.8905, .5310), (.0560, .0030, .0180), LAMP)]
     # What closes the view below: gearbox and front axle, the tank, the silencer and its pipe on the left.
     # The flat chassis that the body stands on: without it one sees the bench from below, between the skirts and in both wheel wells.
     parts += [prism([(.740, .262), (.740, .330), (-.878, .394), (-.878, .286)], "x", -.655, .655, TIRE), prism([(-.870, .300), (-.870, .398), (-1.520, .420), (-1.520, .330)], "x", -.4370, .4370, TIRE)]

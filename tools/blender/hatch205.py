@@ -446,7 +446,7 @@ def bumpers(parts):
         skin, s = Skin(o), 1 if front else -1
         f = on(skin, FROM_FRONT if front else FROM_BACK)
         if front:
-            parts += number_plate(Vector((0, 1.882, .4435)), False, TRIM, PLATE, (.48, .100), label="5826 QA 75")
+            parts += number_plate(Vector((0, 1.882, .4435)), False, TRIM, PLATE, (.48, .100), label="582 FQA 75")
             # Air slots on both sides of the number plate.
             for k in SIDES:
                 parts.append(patch("slot", skin, FROM_FRONT, rounded([(k * a, z) for a, z in ((.20, .366), (.402, .366), (.366, .424), (.20, .424))], .004), TIRE, .0040, .03))
@@ -454,7 +454,7 @@ def bumpers(parts):
                     parts.append(ribbon(skin, FROM_FRONT, [(k * .20, z), (k * a, z)], .0050, PLASTIC, .0070, step=.05))
         else:
             parts.append(patch("niche", skin, FROM_BACK, rounded(box_of(-.285, .285, .350, .456), .012), TRIM, .0015, .06))
-            parts += number_plate(f(0, .474, .008) + Vector((0, 0, -.055)), True, TRIM, PLATE, (.50, .100), label="5826 QA 75")
+            parts += number_plate(f(0, .474, .008) + Vector((0, 0, -.055)), True, TRIM, PLATE, (.50, .100), label="582 FQA 75")
             right = [patch("fogbed", skin, FROM_BACK, rounded([(.330, .404), (.462, .404), (.447, .458), (.296, .458)], .006), TRIM, .0015, .05),
                      quad_lens(lambda u, v, d: f(u, v, d + .003), [(.337, .410), (.454, .410), (.441, .452), (.304, .452)], RED, .004, 10, 4)]    # fog lamps: they do not light up with the brakes
             parts += both(right)

@@ -21,10 +21,10 @@ class Family:
     under: how far down a face must look to be black (see carve). bowed: the cabin's front wall follows the bow of the windscreen (see `Coach.room`). kept: the lips of the arches stay round from 16 m on (see `lip`)."""
 
     def __init__(self, coach, arches, glass, screen, backlight, room, inner=.46, sill=None, seal=(.018, .026), bright=(None, None),
-                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0, rubber=TRIM, even=0, houses=.022, sunken=None, under=-.6, bowed=False, kept=False):
+                 round_glass=.02, round_screen=.05, lip=(.006, .032), lips=(PAINT, PAINT), foot=0, rubber=TRIM, even=0, houses=.022, sunken=None, under=-.6, bowed=False, kept=False, screen_behind=None):
         self.coach, self.arches, self.glass, self.screen, self.backlight, self.room = coach, arches, glass, screen, backlight, room
         self.inner, self.sill, self.seal, self.bright, self.even, self.houses, self.sunken, self.under = inner, sill, seal, bright, even, houses, sunken, under
-        self.bowed, self.kept = bowed, kept
+        self.bowed, self.kept, self.screen_behind = bowed, kept, screen_behind
         self.round_glass, self.round_screen, self.lip, self.lips, self.foot, self.rubber = round_glass, round_screen, lip, lips, foot, rubber if isinstance(rubber, tuple) else (TRIM, rubber)
 
     def shell(self, parts, panes, more=None, dark=(), paint=None):
@@ -39,13 +39,13 @@ class Family:
         for line in sides:
             cuts += hole(line)
         screens = [(FROM_FRONT, rounded(self.screen, self.round_screen)), (FROM_BACK, rounded(self.backlight, self.round_screen))]
-        base = [skin, skin]
+        base = [behind(hull, self.screen_behind) if self.screen_behind else skin, skin]
         if self.sunken:
             edge, seat, base[1] = self.sunken(skin)
-            cuts += [pocket(skin, FROM_FRONT, screens[0][1], .20, TRIM, .09), pocket(skin, FROM_BACK, edge, .24, CABIN, .09)]
+            cuts += [pocket(base[0], FROM_FRONT, screens[0][1], .20, TRIM, .09), pocket(skin, FROM_BACK, edge, .24, CABIN, .09)]
             screens[1] = FROM_BACK, seat
         else:
-            cuts += [pocket(skin, f, line, .20, TRIM, .09) for f, line in screens]
+            cuts += [pocket(u, f, line, .20, TRIM, .09) for (f, line), u in zip(screens, base)]
         cuts += more(skin) if more else []
         for material, test in dark:
             blacken(hull, test, material)

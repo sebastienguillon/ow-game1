@@ -17,7 +17,7 @@ AXLE, TRACK, RADIUS = 1.080, (.627, .6245), .271
 NARROWER, RIDE = .987, .035      # the frame of the photos is 1.3% wider than the published 1,460 mm, and the body stands this much higher on its wheels than it is drawn
 FRONT, REAR = 1.640, -1.608
 SEAT_AT = (.315, -.130, .475)
-PLATE_TEXT = "3516 RK 75"
+PLATE_TEXT = "351 ERK 75"
 BAND, SOFT = SLATE, .70      # bumpers and lower flanks: dark grey plastic paint, and how much light it gets (the catalogue's #4f5256 lies between two materials of the kit)
 
 # --- Lines along the car -----------------------------------------------------------------------

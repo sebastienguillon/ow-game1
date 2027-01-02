@@ -13,13 +13,13 @@ from coachwork import *
 from grand_touring import cockpit, loft
 from popup import PopUp, sheet_of
 
-AXLE, TRACK, RADIUS = 1.225, (.766, .803), .292
+AXLE, TRACK, RADIUS = 1.225, (.766, .803), (.290, .300)
 SEAT_AT = (.335, .050, .252)
 AHEAD = .075            # the wheel and the dash are that much further from the hips than in other cars
 FRONT, REAR = 2.100, -1.972
-# The photos were measured with the hubs at these heights, in front and at the rear. In the game both stand at RADIUS: `settled` lowers the body onto its wheels.
+# The photos were measured with the hubs at these heights, in front and at the rear. `settled` lowers each axle onto its wheel radius.
 HUBS = (.2985, .314)
-PLATE_TEXT = "7384 ZA 75"
+PLATE_TEXT = "738 FZA 75"
 
 # --- The shape ---------------------------------------------------------------------------------
 # From above, the foot of the screen runs straight across and then back to the pillars. The stations bend along it: LAG is how far.
@@ -681,8 +681,9 @@ def wheel(rear=False):
 
 
 def lowered(y):
-    """How far the body comes down at y onto wheels whose hubs are at the same height in front and at the rear. With --flat it stays as measured, to be laid over the photos."""
-    return 0 if "--flat" in ARGS else RADIUS - HUBS[1] + (HUBS[1] - HUBS[0]) * (y + AXLE) / (2 * AXLE)
+    """How far the body comes down at y to sit on its front and rear wheels. With --flat it stays as measured, to be laid over the photos."""
+    dz_f, dz_r = RADIUS[0] - HUBS[0], RADIUS[1] - HUBS[1]
+    return 0 if "--flat" in ARGS else dz_r + (dz_f - dz_r) * (y + AXLE) / (2 * AXLE)
 
 
 def settled(*objs):

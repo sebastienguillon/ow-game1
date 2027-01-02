@@ -398,6 +398,8 @@ def build(taxi=False):
 
 
 def export(taxi=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "619 DHM 75" if taxi else "614 DHR 75"
     run(Spec("talbot1510_taxi" if taxi else "talbot1510", T.AXLE, T.RADIUS, .166, T.TRACK, .183, lambda p: True, lift=.016, far_only=lambda level: traffic(level, taxi), disc=STEEL if taxi else RIM, far_glass=False), lambda: build(taxi))
 
 
