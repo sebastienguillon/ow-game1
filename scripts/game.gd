@@ -575,8 +575,17 @@ func _set_focus(p: Vector3) -> void:
 			_river[i].visible = there.has_area()
 			if there.has_area():
 				_cover(_river[i], there, ParisMap.RIVER[i][1])
-				if i == 0:
-					_river[i].mesh = _with_holes(there, ParisMap.DRY)
+				var holes: Array[Rect2] = []
+				for h in ParisMap.DRY:
+					if there.intersects(h):
+						holes.append(h)
+				if holes.is_empty():
+					if not (_river[i].mesh is PlaneMesh):
+						var plane := PlaneMesh.new()
+						plane.size = Vector2.ONE
+						_river[i].mesh = plane
+				else:
+					_river[i].mesh = _with_holes(there, holes)
 		return
 	# The road plane stops at the coast, so its shader does not need to discard pixels.
 	var land := Rect2(-City.coast, -City.coast, City.coast * 2.0, City.coast * 2.0)

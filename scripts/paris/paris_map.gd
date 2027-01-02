@@ -19,8 +19,18 @@ const UPPER := -1.0
 const LOWER := -4.3
 static var RIVER := _reaches()            ## The water in rectangles with their level. The first is the one through the city.
 const RING_ROAD := "Boulevard Périphérique"
-## Its water leaves out what lies deeper: the open pit of the Halles, and the ring road's underpasses at the Porte Dauphine and at Bercy.
-const DRY: Array[Rect2] = [Rect2(28.0, -878.0, 112.0, 117.0), Rect2(-4888.0, -2672.0, 72.0, 188.0), Rect2(3180.0, 2998.0, 42.0, 54.0), Rect2(3222.0, 3020.0, 70.0, 75.0)]
+## Its water leaves out what lies deeper: the open pit of the Halles, the ring road's underpasses at the Porte Dauphine and at Bercy,
+## the A13 tunnel in Boulogne, and the sunken quays at Pont de Saint-Cloud and Pont de Sèvres.
+const DRY: Array[Rect2] = [
+	Rect2(28.0, -878.0, 112.0, 117.0),
+	Rect2(-4888.0, -2672.0, 72.0, 188.0),
+	Rect2(3180.0, 2998.0, 42.0, 54.0),
+	Rect2(3222.0, 3020.0, 70.0, 75.0),
+	Rect2(-8180.0, 588.0, 575.0, 52.0),
+	Rect2(-8674.0, 2620.0, 32.0, 48.0),
+	Rect2(-8580.0, 2834.0, 34.0, 24.0),
+	Rect2(-8566.0, 2858.0, 32.0, 22.0),
+]
 const NEAR := 450.0                       ## Sheets of the ground this close to the player are loaded ahead (m)...
 const GONE := 900.0                       ## ...and those further away than this are let go.
 const STONE := 0                          ## What one walks on, see floor_at().

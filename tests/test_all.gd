@@ -3191,6 +3191,7 @@ func _test_paris_map() -> void:
 	check(tunnels.size() > 15000 and hanging.is_empty(), "no house hangs down into the métro (%d: %s)" % [hanging.size(), hanging.slice(0, 8)])
 	_check_booths(map, booths)
 	_check_paths(map)
+	_check_collapsed_walls()
 	await _check_ring(map)
 	await _check_zoo(map)
 	await _check_zoo_animals(map)
@@ -3221,6 +3222,21 @@ func _check_feet(world: Node) -> void:
 					worst = maxf(worst, gap)
 	check(seen > 3000 and off < seen / 200, "people further away walk on the ground (%d of %d times more than 40 cm off, %.1f m at most)" % [off, seen, worst])
 	peds.free()
+
+
+## Collapsed or buried buildings whose eaves lie at or below the ground must not erect invisible collision walls.
+func _check_collapsed_walls() -> void:
+	var pf := ParisFacades.new()
+	var walls := PackedFloat32Array([0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 1.0, 0.0, 0.0, 10.0, 10.0, 10.0, 10.0, 10.0, 1.0, 1.0])
+	var homes := PackedFloat32Array([
+		10.0, 9.5, 3.0, 0.0, 3.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0,  # buried/collapsed eave
+		10.0, 15.0, 3.0, 1.0, 3.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0,  # normal 5 m wall
+	])
+	var squares: Array[PackedVector3Array] = [PackedVector3Array()]
+	pf.solid(walls, homes, squares, 1, 200.0)
+	var flat_all := pf.flat(walls, homes, false, PackedInt32Array(), true)
+	var flat_verts: int = (flat_all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if not flat_all.is_empty() else 0
+	check(squares[0].size() == 6 and flat_verts == 4, "collapsed buildings emit no invisible collision wall or inverted facade (tris=%d, verts=%d)" % [squares[0].size() / 3, flat_verts])
 
 
 ## Nobody walks up a wall: `tools/paris/walks.py` leads the footpaths around those of the finished ground. One path in 64 is looked at, sheet by sheet.
@@ -4035,6 +4051,11 @@ func _check_monuments(game: Node) -> void:
 	await frames(60)
 	check(floor_of_pit.y < -5.0 and absf(game.player.global_position.y - floor_of_pit.y) < 0.3, "one stands on the floor of the Halles, at %.1f m" % game.player.global_position.y)
 	check(not _water_at(game, floor_of_pit) and _water_at(game, Vector3(0.0, 0.0, 200.0)), "the Seine's water leaves out the pit of the Halles, and nothing else")
+	# Sunken quays and motorway tunnels in the western reaches are left dry too, without cutting into the Seine beside them.
+	game._set_focus(Vector3(-8553.0, 0.0, 2854.0))
+	check(not _water_at(game, Vector3(-8553.3, 0.0, 2853.9)) and not _water_at(game, Vector3(-8656.0, 0.0, 2642.0)) and _water_at(game, Vector3(-8630.0, 0.0, 2853.9)), "the sunken quays of Stalingrad and Le Gallo are dry while the Seine beside them stays wet")
+	game._set_focus(Vector3(-7900.0, 0.0, 610.0))
+	check(not _water_at(game, Vector3(-7900.0, 0.0, 610.0)), "the A13 tunnel in Boulogne stays dry")
 
 
 ## True if the water of the Seine lies above or below a place.

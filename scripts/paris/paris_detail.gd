@@ -96,6 +96,8 @@ static func build(k: Vector2i) -> ChunkDetail:
 	var shade_n := 0
 	for i in wall_count:
 		b._f.read(walls, i, homes)
+		if b._f.eave <= minf(b._f.a.y, b._f.b.y) + 0.15 and b._f.eave <= b._f.base + 0.15:
+			continue
 		if b._f.street:
 			shade_n = b._stop_the_sun(shade, shade_n)
 			b.rg.seed = hash(Vector3i(k.x, k.y, i))

@@ -102,11 +102,15 @@ func flat(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, ch
 	var pieces := not chunk_of.is_empty()
 	var every := pieces or all
 	var count := walls.size() / WALL
-	var kept := count
-	if not every:
-		for i in count:
-			if (walls[i * WALL + 6] > 0.5) == courts:
-				kept -= 1
+	var kept := 0
+	for i in count:
+		var w := i * WALL
+		if not every and (walls[w + 6] > 0.5) == courts:
+			continue
+		var h := int(walls[w + 7]) * HOME
+		if homes[h + 1] <= minf(walls[w + 1], walls[w + 4]) + 0.05 and homes[h + 1] <= homes[h] + 0.05:
+			continue
+		kept += 1
 	if kept == 0:
 		return []
 	var v := PackedVector3Array()
@@ -128,9 +132,12 @@ func flat(walls: PackedFloat32Array, homes: PackedFloat32Array, courts: bool, ch
 	var at := 0
 	var next := 0
 	for i in count:
-		if not every and (walls[i * WALL + 6] > 0.5) == courts:
+		var w := i * WALL
+		if not every and (walls[w + 6] > 0.5) == courts:
 			continue
 		read(walls, i, homes)
+		if eave <= minf(a.y, b.y) + 0.05 and eave <= base + 0.05:
+			continue
 		var y0 := minf(minf(a.y, b.y), base) - FOUNDATION
 		v[at] = Vector3(a.x, y0, a.z)
 		v[at + 1] = Vector3(b.x, y0, b.z)
@@ -205,10 +212,13 @@ func block_view(walls: PackedFloat32Array, homes: PackedFloat32Array, verts: Pac
 func solid(walls: PackedFloat32Array, homes: PackedFloat32Array, squares: Array[PackedVector3Array], side: int, cell: float) -> void:
 	for i in walls.size() / WALL:
 		read(walls, i, homes)
-		var y0 := minf(a.y, b.y) - FOUNDATION
+		var low := minf(a.y, b.y)
+		if eave <= low + 0.15:
+			continue
+		var y0 := low - FOUNDATION
 		var p := Vector3(a.x, y0, a.z)
 		var q := Vector3(b.x, y0, b.z)
-		var up := Vector3(0.0, maxf(eave - y0, 3.0), 0.0)
+		var up := Vector3(0.0, eave - y0, 0.0)
 		var m := (p + q) * 0.5
 		var square := squares[clampi(int(m.z / cell), 0, side - 1) * side + clampi(int(m.x / cell), 0, side - 1)]
 		square.append(p)
