@@ -3192,6 +3192,7 @@ func _test_paris_map() -> void:
 	_check_booths(map, booths)
 	_check_paths(map)
 	_check_collapsed_walls()
+	_check_map_fixes(map)
 	await _check_ring(map)
 	await _check_zoo(map)
 	await _check_zoo_animals(map)
@@ -3237,6 +3238,30 @@ func _check_collapsed_walls() -> void:
 	var flat_all := pf.flat(walls, homes, false, PackedInt32Array(), true)
 	var flat_verts: int = (flat_all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if not flat_all.is_empty() else 0
 	check(squares[0].size() == 6 and flat_verts == 4, "collapsed buildings emit no invisible collision wall or inverted facade (tris=%d, verts=%d)" % [squares[0].size() / 3, flat_verts])
+
+
+## Regression checks for terrain craters, hilltop chasms, quay seams, and parked space seating fixed by tools/paris/map_fixes.py.
+func _check_map_fixes(map: ParisMap) -> void:
+	check(map.ground_height(-8968.0, 2628.0) > 1.0
+			and map.ground_height(-6988.0, -3565.0) > 0.5
+			and map.ground_height(-7090.0, -3565.0) > 0.5
+			and map.ground_height(-428.2, -3893.8) > 55.0
+			and map.ground_height(7991.2, 4127.8) > 30.0
+			and map.ground_height(-4649.0, 520.0) > 0.0
+			and map.ground_height(192.0, -252.0) > 7.5,
+		"repaired craters, hilltop chasms, and Pompidou quay hold their ground height")
+	var r := map.roads
+	var bad_sp := 0
+	for i in r.generated_spaces:
+		var p := r.spaces[i]
+		var gh := map.ground_height(p.x, p.z)
+		if absf(p.y - gh) > 0.5 and gh - p.y < 2.5:
+			bad_sp += 1
+	var bad_bus := 0
+	for idx in r.bus_spaces:
+		if idx < 0 or idx >= r.generated_spaces:
+			bad_bus += 1
+	check(bad_sp == 0 and bad_bus == 0, "parked cars sit on the ground and bus-free indices stay in range (off=%d, bad_bus=%d)" % [bad_sp, bad_bus])
 
 
 ## Nobody walks up a wall: `tools/paris/walks.py` leads the footpaths around those of the finished ground. One path in 64 is looked at, sheet by sheet.

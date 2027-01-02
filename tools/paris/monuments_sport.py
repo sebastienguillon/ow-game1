@@ -437,7 +437,7 @@ def serres(m, plans):
             x = u + (k - .5) * 14.2
             out.append(vault(m, (x, 14.6), (x, 28.0), 7.0, 3.0, 5.4 if k else 5.0))
     # Beyond them the plain houses where the seedlings grew, in rows, until the court of 2019 took their place.
-    for u0, u1, n, v0, v1, z in ((76.0, 134.0, 14, 84.0, 58.0, -1.0), (76.0, 134.0, 14, 54.0, 36.0, -1.0), (76.0, 134.0, 14, 32.0, 8.0, -1.4), (76.0, 134.0, 14, 4.0, -20.0, -1.9), (66.0, 124.0, 10, -34.0, -63.0, -1.9)):
+    for u0, u1, n, v0, v1, z in ((76.0, 128.0, 13, 84.0, 58.0, -1.0), (76.0, 134.0, 14, 54.0, 36.0, -1.0), (76.0, 134.0, 14, 32.0, 8.0, -1.4), (76.0, 134.0, 14, 4.0, -20.0, -1.9), (66.0, 124.0, 10, -34.0, -63.0, -1.9)):
         first = len(m.p)
         out.append(sheds(m, u0, u1, v0, v1, n))
         m.p[first:] = [p + [0, 0, z] for p in m.p[first:]]                  # the ground falls towards the south

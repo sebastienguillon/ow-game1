@@ -104,9 +104,12 @@ def obstacles(path, nearby):
         out.append(np.column_stack([p, *np.broadcast_arrays(low, high, half, kind, 0.0)] if len(p) else [np.zeros((0, 7))])[ok])
     w, homes = d["walls"].reshape(-1, 8).astype(float), d["homes"].reshape(-1, 12)
     if len(w):
-        p, i = spread(w[:, :3], w[:, 3:6], .4)
         low = np.minimum(w[:, 1], w[:, 4])
-        add(p[:, 0], p[:, 2], low[i], np.maximum(homes[w[:, 7].astype(int), 1], low + 3)[i], 0.0, WALLS)
+        eave = homes[w[:, 7].astype(int), 1]
+        tall = eave > low + 0.15
+        if tall.any():
+            p, i = spread(w[tall, :3], w[tall, 3:6], .4)
+            add(p[:, 0], p[:, 2], low[tall][i], eave[tall][i], 0.0, WALLS)
     q = d["hit"].reshape(-1, 3, 3).astype(float)
     n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
     q = q[np.abs(n[:, 1]) < .5 * np.linalg.norm(n, axis=1)]      # upright ones

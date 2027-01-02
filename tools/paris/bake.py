@@ -1687,7 +1687,14 @@ def without_pinholes(h):
     label, n = ndimage.label((h < -200) & (full - h > 200), np.ones((3, 3)))            # below -2 m there is only the Seine
     size = np.bincount(label.ravel(), minlength=n + 1)
     small = (label > 0) & (size[label] <= 4)
-    return np.where(small, full, h), int(small.sum())
+    out = np.where(small, full, h)
+    # Also fill isolated hilltop river-bed chasms (up to 25 px <= 0.10 m surrounded by >= 8 m terrain), leaving canals and lakes alone.
+    wide = ndimage.grey_closing(out, size=9)
+    label2, n2 = ndimage.label((out <= 10) & (wide - out > 800), np.ones((3, 3)))
+    size2 = np.bincount(label2.ravel(), minlength=n2 + 1)
+    small2 = (label2 > 0) & (size2[label2] <= 25)
+    out = np.where(small2, wide, out)
+    return out, int(small.sum() + small2.sum())
 
 
 def assemble(log):
@@ -1776,6 +1783,9 @@ def assemble(log):
     buses.make(OUT, write, log)
     written()
     holodeck.make(OUT, write, log)
+    written()
+    import map_fixes
+    map_fixes.make(OUT, write, log)
     written()
     overview.make(OUT, write, log)
     written()

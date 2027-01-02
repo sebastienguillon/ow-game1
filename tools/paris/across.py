@@ -72,7 +72,7 @@ PLACES = {
     "Rue André Bréchet": [                                      # today's planters, in the middle of the lane
         (ROAD, ((x0, z0), (x1, z0), (x1, z1), (x0, z1))) for x0, z0, x1, z1 in ((-1476.9, -4953.3, -1473.65, -4950.6), (-1470.4, -4954.9, -1467.5, -4951.75), (-1518.5, -4953.8, -1515.85, -4951.2),
             (-1514.55, -4953.8, -1511.75, -4951.2), (-1510.95, -4952.7, -1509.9, -4949.8), (-1561.65, -4952.9, -1557.95, -4949.75), (-1556.55, -4951.55, -1553.45, -4950.35), (-1546.7, -4953.2, -1544.0, -4950.1),
-            (-1533.65, -4953.6, -1530.05, -4950.45))],
+            (-1533.65, -4953.6, -1530.05, -4950.45), (-1556.6, -4950.6, -1555.4, -4949.4), (-1458.8, -4958.6, -1454.6, -4954.1), (-1445.1, -4959.2, -1440.3, -4954.4), (-1433.6, -4959.4, -1424.5, -4954.7))],
     "Rue de la Poterne des Peupliers": [(ROAD, ((536.2, 4103.9), (538.0, 4104.0), (538.0, 4106.9), (536.2, 4106.4)))],
 }
 
@@ -435,6 +435,14 @@ def follow(net, laid):
                         p[on, 1] = y
                         ways[k] = p
                         count += 1
+    if len(net.spaces):
+        for shape, height, street, crest, new in laid:
+            on = shapely.intersects_xy(shape.buffer(.02), net.spaces[:, [0, 2]]) & (net.spaces[:, 1] < crest + HIGH) & (net.spaces[:, 1] > street - HIGH)
+            if on.any():
+                y = height(net.spaces[on][:, [0, 2]])
+                if new or abs(y - net.spaces[on, 1]).max() > SAME:
+                    net.spaces[on, 1] = y
+                    count += int(on.sum())
     return count
 
 
