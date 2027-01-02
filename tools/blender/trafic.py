@@ -14,7 +14,7 @@ from family import *
 
 AXLE, TRACK, RADIUS = 1.400, (.780, .760), .315
 SEAT_AT = (.470, .930, .925)
-PLATE_TEXT = "4127 RN 75"
+PLATE_TEXT = "412 ERN 75"
 SOS = False      # the breakdown van of SOS Dépannage (trafic_sos.py)
 
 # --- The skin --------------------------------------------------------------------------------
@@ -1040,8 +1040,7 @@ def build():
 
 def export(sos=False):
     global SOS, PLATE_TEXT
-    if sos:
-        SOS, PLATE_TEXT = True, "128 DMJ 75"
+    SOS, PLATE_TEXT = (True, "128 DMJ 75") if sos else (False, "412 ERN 75")
     run(Spec("trafic_sos" if sos else "trafic", AXLE, RADIUS, .175, TRACK, .195, lambda p: True, lift=.016, far_only=traffic, disc=STEEL, far_glass=False,
              # The bowls of the headlamps, the hollow for the plate and those behind the handles light themselves.
              bright=lambda p: .45 if .60 < abs(p.x) < .80 and 1.98 < p.y < 2.075 and .66 < p.z < .815 else .60 if -.63 < p.x < -.04 and p.y < -2.07 and .61 < p.z < .86 else .60 if abs(p.x) > .86 and 1.12 < p.z < 1.21 and (.42 < p.y < .56 or -.60 < p.y < -.46) else 0), build)

@@ -20,7 +20,7 @@ AXLE, TRACK, RADIUS, TIRE_W, LIP = 1.17, .73, .316, .215, .21
 SEAT_AT = (.351, -.080, .252)
 FRONT, REAR = 2.166, -1.966
 SILL, WAIST = .262, .476
-PLATE_TEXT = "5928 VX 75"
+PLATE_TEXT = "592 FVX 75"
 WING = True     # the black wing on the hoop, an extra that most of these cars have
 # The middle of the car: hoop, roof, header and screen, which goes on below the bonnet.
 OVER = Curve((-.700, 1.085), (-.660, 1.101), (-.60, 1.113), (-.51, 1.122), (-.44, 1.120), (-.30, 1.129), (-.10, 1.131), (.05, 1.127), (.122, 1.1195), (.150, 1.126), (.185, 1.114), (.208, 1.1035),
@@ -641,7 +641,7 @@ def traffic(level, lifted):
     right.append(decal(hull, FROM_FRONT, box_of(.462, .612, .378, .450), LAMP, .012))
     if level == "far":
         on_side = on(Skin(hull), SIDE_R)
-        right += [sheet([[on_side(y, WAIST + h, .010) for h in (-.010, .010)] for y in ys], TRIM, (-1, 0, 0)) for ys in ((1.96, 1.80, 1.53), (.84, .20, -.60, -.82), (-1.53, -1.90))]
+        right += [sheet([[on_side(y, WAIST + h, .010) for h in (-.010, .010)] for y in ys], TRIM, (-1, 0, 0)) for ys in ((1.96, 1.80, 1.53), (.84, .20, -.60, -.82), (-1.53, -1.85))]
         right += [box((.866, .490, .792), (.156, .090, .100), TRIM)]
         if not lifted:
             right.append(box((.351, -.380, .880), (.280, .110, .140), ENAMEL))
@@ -667,6 +667,8 @@ def build(lifted):
 
 
 def export(name, lifted=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "594 FVY 75" if lifted else "592 FVX 75"
     def bright(p):
         # Painted hollows: the tail, and the fold between mouth and spoiler.
         if p.y < -1.80 and .60 < p.z < .83:

@@ -1036,8 +1036,8 @@ def traffic(level):
         right.append(box((sum(p.x for p in q) / 4, sum(p.y for p in q) / 4 + .015, (low + high) / 2), (.108 if m == TAIL else .080, .045, high - low), m, 0, rot=(-.42, 0, 0)))
     if far:
         right += [box((.700, -.030, .270), (.095, 1.44, .046), TIRE), box((.525, 1.340, .852), (.055, .17, .036), CHROME), box((.522, 1.405, .850), (.058, .05, .034), AMBER)]
-        parts.append(decal(hull, FROM_BACK, [(-.386, 1.004), (-.386, .944), (0, 1.006), (.386, .944), (.386, 1.004), (0, 1.049)], TRIM, .004))
-        right.append(decal(hull, FROM_BACK, [(.033, .866), (.342, .793), (.360, .861), (.030, .928)], TRIM, .004))
+        parts.append(decal(hull, FROM_BACK, [(-.386, 1.004), (-.386, .944), (0, 1.006), (.386, .944), (.386, 1.004), (0, 1.049)], SATIN, .004))
+        right.append(decal(hull, FROM_BACK, [(.033, .866), (.342, .793), (.360, .861), (.030, .928)], SATIN, .004))
     else:
         right.append(box((.700, -.030, .270), (.095, 1.44, .046), TIRE))
     parts += both(right)

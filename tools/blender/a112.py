@@ -891,7 +891,7 @@ def lid(skin):
     out.append(patch("vent", skin, FROM_TOP, [(-.1000, .9120), (.1370, .9120), (.1370, 1.0620), (-.1000, 1.0620)], TIRE, .0010, .05))
     bars_ = []
     for x, w in [(x, .0027) for x in np.linspace(-.0955, .1020, 16)] + [(.1235, .0130)]:
-        bars_.append(ridge([[at(x + u * w, y, h * k) for u, h in ((-1, 0), (-.75, .0075), (.75, .0075), (1, 0))] for y, k in ((.9125, .1), (.9160, 1), (1.0560, 1), (1.0615, .1))], TRIM, (0, 0, -1), 30))
+        bars_.append(ridge([[at(x + u * w, y, h * k) for u, h in ((-1, 0), (-.75, .0075), (.75, .0075), (1, 0))] for y, k in ((.9125, .1), (.9160, 1), (1.0560, 1), (1.0615, .1))], SATIN, (0, 0, -1), 30))
     out += badges.marked(1)(lambda: bars_)()
     for how in (((.0690, .7880), .3270, (.5310, .9470), (.2100, .9790)), ((-.3700, .7360), -.1170, (.1140, .9850), (-.2200, .9840))):
         out += swab(skin, skin, *how)
@@ -1198,15 +1198,15 @@ def wheel():
 
 def traffic(level):
     far = level == "far"
-    stations = [REAR, -1.52, -1.42, -1.30, -1.165, -1.050, -.95, -.10, .90, 1.44, 1.54, FRONT] if far else [REAR, -1.50, -1.34, -1.09, -.97, .90, 1.30, 1.50, FRONT]
+    stations = [REAR, -1.50, -1.32, -1.165, -1.050, -.95, -.10, .90, 1.44, 1.54, FRONT] if far else [REAR, -1.50, -1.34, -1.09, -.97, .90, 1.30, 1.50, FRONT]
     panes = [DOOR_GLASS, [(y if y > -1.10 else -1.150, z if y > -1.10 else .905, r) for y, z, r in QUARTER_GLASS]]      # behind that the coarse skin turns in, and its paint stood in the glass
     parts, hull = light(COACH, level, stations, CAR.arches, panes, ((FROM_FRONT, CAR.screen), (FROM_BACK, CAR.backlight)), CAR.inner + .01)
-    arch = lambda outer, inner: [outer[0]] + [p for p in outer[3:-3:6 if far else 8]] + [outer[-1]] + [p for p in inner[::-7 if far else -9]]
-    eye_ = [EYE + .104 * Vector((math.cos(a), math.sin(a))) for a in np.linspace(0, math.tau, 12 if far else 8, False)]
-    lamp = [EYE + .080 * Vector((math.cos(a), math.sin(a))) for a in np.linspace(0, math.tau, 12 if far else 8, False)]
+    arch = lambda outer, inner: [outer[0]] + [p for p in outer[3:-3:7 if far else 8]] + [outer[-1]] + [p for p in inner[::-8 if far else -9]]
+    eye_ = [EYE + .104 * Vector((math.cos(a), math.sin(a))) for a in np.linspace(0, math.tau, 10 if far else 8, False)]
+    lamp = [EYE + .080 * Vector((math.cos(a), math.sin(a))) for a in np.linspace(0, math.tau, 10 if far else 8, False)]
     more = 0 if far else .014      # the coarsest nose bulges between its corners
     right = [decal(hull, SIDE_R, [(.70, .290), (.70, .408), (-.700, .408), (-.700, .290)], RESIN, .010), decal(hull, FROM_FRONT, eye_, TIRE, .007 + more), decal(hull, FROM_FRONT, lamp, LAMP, .014 + more),
-             decal(hull, FROM_BACK, box_of(.372, .600, .565, .710), TAIL, .012), decal(hull, FROM_BACK, box_of(.606, .655, .565, .710), AMBER, .012), decal(hull, FROM_BACK, box_of(.440, .540, .566, .632), PRESSED, .016)]
+             decal(hull, FROM_BACK, box_of(.372, .600, .565, .710), TAIL, .012), decal(hull, FROM_BACK, box_of(.606, .655, .565, .710), AMBER, .012), decal(hull, SIDE_R, [(-1.60, .565), (-1.455, .565), (-1.468, .710), (-1.60, .710)], AMBER, .010), decal(hull, FROM_BACK, box_of(.440, .540, .566, .632), PRESSED, .016)]
     if far:
         right += [decal(hull, SIDE_R, arch(OUTER_F, INNER_F), RESIN, .016), decal(hull, SIDE_R, arch(OUTER_B, INNER_B), RESIN, .016)]
     parts += both(right)

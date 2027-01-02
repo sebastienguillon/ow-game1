@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.3975, .728, .308
 SEAT_AT = (.361, -.068, .495)
 FRONT, REAR = 2.022, -2.468
-PLATE_TEXT = "6842 JZ 75"
+PLATE_TEXT = "684 DJZ 75"
 CENTRE = Curve((REAR, .845), (-2.458, .860), (-2.43, .872), (-2.30, .888), (-2.10, .922), (-1.90, .963), (-1.82, .976), (-1.785, .992), (-1.70, 1.050), (-1.514, 1.180),
                (-1.359, 1.280), (-1.29, 1.314), (-1.22, 1.338), (-1.10, 1.363), (-.87, 1.387), (-.56, 1.398), (-.25, 1.395), (.05, 1.379), (.24, 1.358), (.35, 1.336),
                (.44, 1.312), (.62, .966), (.80, .962), (.92, .958), (1.05, .943), (1.25, .922), (1.50, .894), (1.70, .869), (1.86, .845),
@@ -121,7 +121,7 @@ def shell(parts, panes):
     parts += both([patch("grille", skin, FROM_TOP, GLASS_AT.band(.20, .93, .665, .27, 10), TRIM, .0015, .03)] + [ribbon(skin, FROM_TOP, GLASS_AT.across(t, .655, .285, 10), .0055, PLASTIC, .003, step=.03) for t in (.36, .56, .76)])
     lid = [(.700, -1.72), (.728, -1.95), (.722, -2.25), (.704, -2.38)]
     parts += both(lines(skin, FROM_TOP, lid) + lines(skin, FROM_BACK, [(.703, .905), (.676, .850), (.640, .774)]))
-    parts += wiper(skin, ((-.02, .994, -.49, .990), (.58, .984, .06, 1.012)), size=.0058)
+    parts += wiper(skin, ((.02, .994, .49, .990), (-.58, .984, -.06, 1.012)), size=.0058)
     return skin
 
 
@@ -173,8 +173,8 @@ def rear(parts, skin, taxi=False):
     line = [(x, .757) for x in np.linspace(-.800, .800, 33)]
     parts += [strip(skin, FROM_BACK, line, .021, .008, TRIM, .2), ribbon(skin, FROM_BACK, line, .008, CHROME, .0085, step=.2, crown=.002)]
     right = [area(around, [(-.388, .622), (.190, .622), (.190, .744), (-.388, .744)], TRIM, .002, 34, 4)]
-    # Deep horizontal ribs keep road dirt off the lamps. From the inside out: red, clear, red, amber.
-    for u0, u1, m in ((-.384, -.348, TAIL), (-.346, -.268, REFLECTOR), (-.266, -.150, TAIL), (-.148, .186, AMBER)):
+    # Deep horizontal ribs keep road dirt off the lamps. From the inside out: rear fog, reverse, tail/brake, amber.
+    for u0, u1, m in ((-.384, -.348, RED), (-.346, -.268, REFLECTOR), (-.266, -.150, TAIL), (-.148, .186, AMBER)):
         for i in range(5):
             z = .6245 + i * .0238
             right.append(quad_lens(lambda u, v, d: around(u, v, d + .004), [(u0, z), (u1, z), (u1, z + .0225), (u0, z + .0225)], m, .014 if i % 2 == 0 else .005, 0, 4, 2))
@@ -230,9 +230,9 @@ def wheel():
     tire = [(.076, .192), (.090, .210), (t, .232), (t, .256), (.092, .280), (.080, .296), (.062, .304), (.034, RADIUS), (.031, .300), (.025, .300), (.022, RADIUS)]
     parts = [spin([(x, r, TIRE if i else None) for i, (x, r) in enumerate(tire + [(-x, r) for x, r in tire[::-1]])], 24),
              spin([(.104, 0, None), (.103, .030, PAINT), (.099, .058, PAINT), (.103, .064, CHROME), (.101, .071, CHROME), (.095, .076, CHROME), (.092, .104, PAINT), (.086, .116, PAINT),
-                   (.088, .120, CHROME), (.084, .134, CHROME)], 36), *badges.star(badges.Place((.1035, 0, 0), (1, 0, 0)), .027, RIM, None, .0015, .10, 18),
+                   (.088, .120, CHROME), (.084, .134, CHROME)], 28), *badges.star(badges.Place((.1035, 0, 0), (1, 0, 0)), .027, RIM, None, .0015, .10, 18),
              vents(.084, .134, .168, 12, .66, CHROME, .66),
-             spin([(.084, .168, None), (.080, .176, RIM), (.082, .182, CHROME), (.088, .187, CHROME), (.086, .194, CHROME), (.070, .194, RIM), (-.070, .190, TRIM), (-.070, 0, TRIM)], 36)]
+             spin([(.084, .168, None), (.080, .176, RIM), (.082, .182, CHROME), (.088, .187, CHROME), (.086, .194, CHROME), (.070, .194, RIM), (-.070, .190, TRIM), (-.070, 0, TRIM)], 28)]
     for o in parts:
         finish(o, 34)
     return join("wheel", parts)
@@ -282,6 +282,8 @@ def build(taxi=False):
 
 
 def export(taxi=False):
+    global PLATE_TEXT
+    PLATE_TEXT = "240 DKT 75" if taxi else "684 DJZ 75"
     run(Spec("w123_taxi" if taxi else "w123", AXLE, RADIUS, .196, TRACK, .190, lambda p: True, lift=.016, far_only=lambda level: traffic(level, taxi), disc=RIM, far_glass=False), lambda: build(taxi))
 
 

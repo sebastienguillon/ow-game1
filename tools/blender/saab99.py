@@ -333,12 +333,20 @@ LAMP_AT = [(.352, .553), (.566, .553), (.566, .669), (.352, .669)]
 
 
 def lamp(ahead):
-    """It looks straight ahead: its inner end stands deeper in the panel, which sweeps back."""
+    """It looks straight ahead: its inner end stands deeper in the panel, which sweeps back. Carries the headlamp wiper along its inner edge."""
     point = lambda u, v, d: Vector((u, 1.9440 + d - .06 * (v - .61), v))
     out = square_lamp(point, LAMP_AT, .030, .006, .010, .008, 20, TRIM)
     line = rounded(LAMP_AT, .030, 5)
     line = line + line[:1]
     out.append(sheet([[point(*p, .008), point(*p, -.040)] for p in line], TRIM, Vector((0, 0, 0)) + Vector((1, 0, 0))))
+    # Saab headlamp wiper: pivot inboard of the bezel, horizontal silver arm, upright black blade resting on the inner side of the lens.
+    pivot = ahead(.337, .611, -.0065)
+    y_arm = max(pivot.y + .014, 1.964)
+    wiper_ = [turned([(-.010, .0075), (.006, .0072), (.012, .0045), (.014, 0)], 10, TRIM, pivot, (0, 1, 0)),
+              tube([pivot + Vector((0, .008, 0)), Vector((.337, y_arm, .611)), Vector((.378, y_arm, .611))], .0024, RIM, 6),
+              tube([Vector((.378, y_arm - .003, .572)), Vector((.378, y_arm - .004, .650))], .0022, RIM, 5),
+              tube([Vector((.378, y_arm - .007, .560)), Vector((.378, y_arm - .008, .662))], .0030, TIRE, 5)]
+    out += badges.marked(2)(lambda: wiper_)()
     return out
 
 

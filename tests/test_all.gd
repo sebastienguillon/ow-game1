@@ -784,7 +784,7 @@ func _check_foot_brake() -> void:
 
 ## Signed distance travelled by a tire's tread during one tick, including when its angle wraps.
 func _tread_step(v: Vehicle, i: int, before: PackedFloat32Array) -> float:
-	return angle_difference(v.wheel_spin[i], before[i]) * v.wheel_radius
+	return angle_difference(v.wheel_spin[i], before[i]) * (v.wheel_radius if i < 2 else v.wheel_radius_rear)
 
 
 func _check_wheel_motion() -> void:
@@ -7337,7 +7337,7 @@ func _badge_area(mesh: Mesh, badge: int) -> float:
 ## At how many places around a rear wheel one looks at a seat, with the wheel taken off: from beside the car, from a little above, and past the tire at the
 ## front and the back wall of the well.
 func _seats_in_wells(body: Mesh, p: Dictionary) -> int:
-	var hub := Vector3(float(p.get("track_rear", p["track"])) * 0.5, p["wheel_r"], float(p["wheelbase"]) * 0.5)
+	var hub := Vector3(float(p.get("track_rear", p["track"])) * 0.5, float(p.get("wheel_r_rear", p["wheel_r"])), float(p["wheelbase"]) * 0.5)
 	var a := body.surface_get_arrays(0)
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]

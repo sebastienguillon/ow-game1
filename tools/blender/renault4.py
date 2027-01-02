@@ -14,6 +14,7 @@ from seats import seating
 # The real wheelbase is 48 mm longer on the right side, because the rear springs lie one behind the other. This is the mean.
 AXLE, TRACK, RADIUS = 1.2125, .631, .270
 FRONT, REAR = 1.664, -1.848
+PLATE_TEXT = "472 DKB 75"
 # The middle of the car in side view: tailgate, roof, windscreen, scuttle, bonnet.
 CENTRE = Curve((REAR, .470), (-1.845, .490), (-1.826, .545), (-1.775, .680), (-1.715, .820), (-1.660, .930), (-1.628, .990), (-1.612, 1.012), (-1.588, 1.030), (-1.578, 1.055),
                (-1.518, 1.200), (-1.457, 1.345), (-1.440, 1.388), (-1.424, 1.420), (-1.38, 1.453), (-1.30, 1.480), (-1.15, 1.502), (-.90, 1.516), (-.60, 1.520), (-.30, 1.513),
@@ -347,7 +348,8 @@ def tail_lamp(back, face_y, shift=(0, 0), colours=(TAIL, AMBER, TAIL)):
 def square_plate(parts, back, z, lamp, lean):
     """A square plate in the hollow, lit from above."""
     c = back(0, z, 0) + Vector((0, .008, 0))
-    plate = [box((0, 0, 0), (.290, .010, .200), TRIM, .004, 1), lettering("4728", Vector((0, -.0062, .046)), True, PLATE, .100), lettering("KB 75", Vector((0, -.0062, -.046)), True, PLATE, .088)]
+    top_, low = PLATE_TEXT.split(" ", 1)
+    plate = [box((0, 0, 0), (.290, .010, .200), TRIM, .004, 1), lettering(top_, Vector((0, -.0062, .046)), True, PLATE, .100), lettering(low, Vector((0, -.0062, -.046)), True, PLATE, min(.088, .44 / len(low)))]
     for o in plate:
         o.data.transform(Matrix.Translation(c) @ Matrix.Rotation(lean, 4, "X"))
     parts += plate
@@ -407,7 +409,7 @@ def bumpers(parts, ends=(True, False)):
             q, nor, _ = frame.shoot(skin, (k * .560, z + .004))
             parts.append(turned([(-.002, .010), (.003, .009), (.005, 0)], 12, RIM, q, nor))
         parts += [box((k * .297, 1.62 if front else -1.74, z), (.040, .16 if front else .24, .040), TRIM) for k in SIDES]
-    parts += number_plate(Vector((0, 1.722, .352)), False, TRIM, PLATE, (.470, .092), label="4728 KB 75")
+    parts += number_plate(Vector((0, 1.722, .352)), False, TRIM, PLATE, (.470, .092), label=PLATE_TEXT)
     if False in ends:   # the exhaust pipe on the left
         parts.append(tube([(-.39, -1.27, .382), (-.40, -1.40, .300), (-.47, -1.62, .318), (-.49, -1.80, .310)], .017, PLASTIC, 10))
 

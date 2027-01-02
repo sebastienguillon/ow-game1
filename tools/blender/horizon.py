@@ -16,7 +16,7 @@ SEAT_AT = (.335, -.060, .455)
 RIDE = -.015    # the measured cars were new and unladen: on the street the body stands this much lower on its wheels than it is drawn
 FRONT, REAR = 1.918, -1.936
 NOSE, STERN = 1.50, -1.60    # from here on the stations are swept back (or forward) towards the ends
-PLATE_TEXT = "3146 TB 75"
+PLATE_TEXT = "314 ETB 75"
 
 # --- Lines along the car: (y, z) or (y, x), as measured ---------------------------------------------------------------------------------
 GLASS_AT = Windscreen((.517, .212, 1.357, .070, .004), (.657, .701, .963, .085, .012), (.655, .835, .100), ((.692, .963), (.558, 1.360)), .026, (.040, .034), ahead=.30)

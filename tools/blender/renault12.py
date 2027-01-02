@@ -13,7 +13,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.2205, .656, .284
 SEAT_AT = (.335, -.150, .455)
 FRONT = 2.022
-PLATE_TEXT = "6128 QX 75"
+PLATE_TEXT = "612 CQX 75"
 BOW_F = .26   # how far the nose bends back, times the square of the distance from the middle
 
 WIDTH = Curve((-2.20, .724), (-2.09, .737), (-1.90, .749), (-1.73, .759), (-1.55, .768), (-1.31, .776), (-1.06, .784), (-.60, .795), (-.20, .800), (.30, .800), (.74, .796), (1.0, .793), (1.30, .787), (1.55, .776), (1.78, .764), (1.88, .757))
@@ -549,7 +549,8 @@ def traffic(body, level):
     right = [decal(hull, FROM_FRONT, [(x + (.010 if x > .55 else -.010), z + (.008 if z > .70 else -.010)) for x, z, _ in LENS], TRIM, .007), decal(hull, FROM_FRONT, [p[:2] for p in LENS], LAMP, .011)]
     if body.estate:
         parts.append(decal(hull, FROM_BACK, box_of(-.24, .24, .598, .692), TRIM, .004))
-        right += [decal(hull, FROM_BACK, box_of(.632, .716, .474, .626), TAIL, .005), decal(hull, FROM_BACK, box_of(.632, .712, .626, .715), AMBER, .005)]
+        right += [raised_plate(body.tail, [(.632, .472), (.712, .478), (.724, .625), (.632, .625)], TAIL, -.010, .016),
+                  raised_plate(body.tail, [(.632, .629), (.724, .629), (.722, .672), (.703, .716), (.634, .719)], AMBER, -.010, .016)]
     else:
         parts += [decal(hull, FROM_BACK, box_of(-.24, .24, .552, .648), TRIM, .004), decal(hull, FROM_BACK, box_of(-.700, .700, .696, .768), TRIM, .004)]
         right += [decal(hull, FROM_BACK, box_of(.365, .704, .520, .586), TAIL, .005), decal(hull, FROM_BACK, box_of(.350, .514, .586, .672), REFLECTOR, .005), decal(hull, FROM_BACK, box_of(.514, .704, .586, .672), AMBER, .005)]
@@ -607,6 +608,8 @@ def build(body):
 
 
 def export(name, estate=False, black=None):
+    global PLATE_TEXT
+    PLATE_TEXT = "418 CPN 75" if black else "612 CQX 75"
     body = Body(estate, black)
     run(Spec(name, AXLE, RADIUS, .135, TRACK, .180, lambda p: True, lift=.016, far_only=lambda level: traffic(body, level), disc=RIM, far_glass=False,
              # The bumpers' ends leave no dark blots on the flanks.

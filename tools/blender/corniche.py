@@ -13,7 +13,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.5305, (.762, .757), .345
 FRONT, REAR = 2.275, -2.685
 SEAT_AT = (.375, -.090, .520)
-PLATE_TEXT = "4127 RC 75"
+PLATE_TEXT = "412 ERC 75"
 TUCK, TAIL_TUCK = .122, .095   # how far the corners of nose and tail lie behind their middle
 
 
@@ -564,6 +564,7 @@ def handle(skin):
     return parts
 
 
+@badges.marked(1)
 def mirror():
     """A chrome housing on a slim chrome foot, turned towards the driver."""
     mid, t = Vector((.866, .246, 1.106)), math.radians(30)

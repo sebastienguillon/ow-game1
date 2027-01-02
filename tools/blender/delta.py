@@ -15,7 +15,7 @@ from talbot1308 import hair, reflector, swab
 AXLE, TRACK, RADIUS = 1.2375, (.700, .700), .275
 REAR, FRONT = -1.826, 1.914
 SEAT_AT = (.330, -.130, .470)
-PLATE_TEXT = "2716 SM 75"
+PLATE_TEXT = "271 FSM 75"
 
 # --- The lines of the body, all over the place along the car ---------------------------------
 

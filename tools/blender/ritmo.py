@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.2205, (.690, .668), .289
 FRONT, REAR = 1.985, -1.848
 SEAT_AT = (.335, -.140, .440)
-PLATE_TEXT = "5130 TC 75"
+PLATE_TEXT = "513 FTC 75"
 BOW_F, BOW_B = .165, .080   # how far both ends bend towards the middle, times the square of the distance from it
 
 # The nose leans back above the foot of the grille.

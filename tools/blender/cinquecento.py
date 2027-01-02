@@ -116,7 +116,7 @@ def shell(parts, panes):
     glass = on(skin, FROM_FRONT)
     for x0, z0, x1, z1 in ((.075, .928, .285, 1.105), (-.250, .928, -.030, 1.115)):
         spot = lambda t, d, out=0: glass(x0 + (x1 - x0) * t + out, z0 + (z1 - z0) * t, d)
-        parts += [tube([spot(0, .004), spot(.03, .018), spot(.70, .022)], .0045, TRIM, 6), tube([spot(t, .013, .008) for t in np.linspace(.36, 1.10, 7)], .0045, TRIM, 5)]
+        parts += [tube([spot(0, .004), spot(.03, .018), spot(.70, .022)], .0045, RIM, 6), tube([spot(t, .013, .008) for t in np.linspace(.36, 1.10, 7)], .0045, TRIM, 5)]
     roof(parts, skin)
     return skin
 
@@ -124,9 +124,9 @@ def shell(parts, panes):
 def roof(parts, skin):
     """The folding cloth over the front seats, lying on the edges of its opening, with a roll at both ends."""
     edge = rounded(CANVAS, .030)
-    cloth = patch("cloth", skin, FROM_TOP, edge, CABIN, .013, .045)
+    cloth = patch("cloth", skin, FROM_TOP, edge, TIRE, .013, .045)
     parts.append(cloth)
-    parts.append(ribbon(skin, FROM_TOP, edge, .018, CABIN, .004, True, .03, .010))
+    parts.append(ribbon(skin, FROM_TOP, edge, .018, TIRE, .004, True, .03, .010))
     over = on(skin, FROM_TOP)
     for y, r, x in ((.292, .011, .350), (-.300, .015, .368)):
         parts.append(tube([over(u, y, .008) for u in np.linspace(-x, x, 15)], r, TRIM, 8))
@@ -239,21 +239,21 @@ def traffic(level):
     else:
         stations = [REAR, -1.42, -1.25, -1.04, -.88, -.65, .10, .33, .62, .72, 1.05, 1.24, 1.32, FRONT]
     parts, hull = CAR.light(level, stations)
-    parts.append(decal(hull, FROM_TOP, CANVAS if level == "far" else [CANVAS[i] for i in (0, 1, 4, 5)], CABIN, .008))
+    parts.append(decal(hull, FROM_TOP, CANVAS if level == "far" else [CANVAS[i] for i in (0, 1, 4, 5)], TIRE, .008))
     n = 10 if level == "far" else 6
     disc = lambda x, z, r, n: [(x + r * math.cos(i * math.tau / n), z + r * math.sin(i * math.tau / n)) for i in range(n)]
     right = [decal(hull, FROM_FRONT, disc(*LAMP_AT, .074, n), LAMP, .012)]
     split = [(.424, .574), (.493, .574)]
     right += [decal(hull, FROM_BACK, [TAIL_LAMP[0], TAIL_LAMP[1], split[1], split[0]], TAIL, .006), decal(hull, FROM_BACK, [split[0], split[1], TAIL_LAMP[2], TAIL_LAMP[3]], AMBER, .006)]
     if level == "far":
-        right += [decal(hull, FROM_FRONT, disc(*SIDELIGHT, .038, 6), PLATE, .010), decal(hull, FROM_BACK, [(.128, .765), (.336, .755), (.336, .836), (.128, .854)], TRIM, .004), box((.602, -.250, .796), (.022, .130, .016), CHROME)]
+        right += [decal(hull, FROM_FRONT, disc(*SIDELIGHT, .038, 6), PLATE, .010), decal(hull, FROM_BACK, [(.128, .765), (.336, .755), (.336, .836), (.128, .854)], TIRE, .004), box((.602, -.250, .796), (.022, .130, .016), CHROME)]
     parts += both(right)
     for front in (True, False):
         half, z0, z1 = beam(front)
         half = [half[i] for i in ((0, 1, 2, 3, 5) if level == "far" else (0, 2, 3, 5))]
         parts.append(wrap(plan(half, 0), [(z0, .035), (z0, 0), (z1, .002), (z1, .035)], CHROME))
     if level == "far":
-        parts.append(decal(hull, FROM_BACK, [(-.337, .877), (.337, .877), (.337, .929), (0, .948), (-.337, .929)], TRIM, .004))
+        parts.append(decal(hull, FROM_BACK, [(-.337, .877), (.337, .877), (.337, .929), (0, .948), (-.337, .929)], TIRE, .004))
         parts.append(tube([(-.428, 1.394, .33), (-.390, 1.405, .467), (-.31, 1.415, .509), (.31, 1.415, .509), (.390, 1.405, .467), (.428, 1.394, .33)], .012, CHROME, 4))
         parts += both([tube([(.318, -1.570, .30), (.352, -1.568, .438), (.562, -1.466, .478), (.620, -1.330, .521), (.638, -1.225, .44)], .012, CHROME, 4)])
     return parts + [box((0, 1.410, .292), (.412, .012, .094), TRIM), box((0, COACH.warp(0, -1.470, .56)[1] - .022, .558), (.276, .012, .200), TRIM), box((0, -1.442, .708), (.236, .05, .05), CHROME)]

@@ -325,7 +325,7 @@ def nose(skin, glass, cuts):
         out.append(box((s * .285, 1.832, .364), (.034, .040, .180), CHROME, .014, 2))
         out.append(box((s * .285, 1.851, .364), (.018, .014, .140), TRIM, .005, 1))
         out.append(box((s * .285, 1.72, .365), (.03, .20, .05), TRIM))
-    out += number_plate(Vector((0, 1.722, .468)), False, PLATE, INK, (.44, .100), CHROME)
+    out += number_plate(Vector((0, 1.722, .468)), False, TRIM, PLATE, (.44, .100), CHROME, label="2843 ZB 75")
     return out
 
 
@@ -347,7 +347,7 @@ def tail(skin):
         out.append(box(c, (.076, .050, .182), CHROME, .020, 3, turn))
         out.append(box(m @ Vector((0, -.012, .030)), (.062, .046, .106), TAIL, .016, 2, turn))
         out.append(box(m @ Vector((0, -.011, -.053)), (.062, .046, .056), AMBER, .016, 2, turn))
-    out += number_plate(Vector((0, -1.928, .520)), True, PLATE, INK, (.44, .100), CHROME)
+    out += number_plate(Vector((0, -1.928, .520)), True, TRIM, PLATE, (.44, .100), CHROME, label="2843 ZB 75")
     out.append(box((0, -1.900, .520), (.40, .05, .07), TRIM))
     out.append(box((0, -1.945, .586), (.10, .05, .022), CHROME, .008, 1))
     path = bow(-1.800, (.655, -1.930), -1.985)
@@ -355,7 +355,7 @@ def tail(skin):
     for s in (1, -1):
         out.append(box((s * .300, -1.984, .386), (.032, .038, .150), CHROME, .013, 2))
         out.append(box((s * .300, -1.90, .378), (.03, .17, .045), TRIM))
-        out.append(turned([(.0, .026), (.007, .026), (.009, .022), (.010, .0)], 14, REFLECTOR if s > 0 else TAIL, (s * .52, -1.985, .385), (0, -1, 0)))
+        out.append(turned([(.0, .026), (.007, .026), (.009, .022), (.010, .0)], 14, REFLECTOR if s > 0 else RED, (s * .52, -1.985, .385), (0, -1, 0)))
         out.append(box((s * .52, -1.968, .385), (.018, .036, .092), TRIM))     # what holds it, between both tubes of the bumper
     out.append(tube([(-.355, .44, .330), (-.36, .3, .235), (-.40, -.9, .235), (-.40, -1.90, .262)], .021, RIM, 10))
     return out
@@ -420,7 +420,7 @@ def screens(skin, glass):
     for x0, x1 in ((-.10, -.44), (.36, .02)):
         a, b = FROM_FRONT.shoot(skin, (x0, 1.082)), FROM_FRONT.shoot(skin, (x1, 1.150))
         p, q = a[0] + a[1] * .014, b[0] + b[1] * .014
-        out.append(tube([a[0], p, p.lerp(q, .5) + a[1] * .004, q], .0045, TRIM, 5))
+        out.append(tube([a[0], p, p.lerp(q, .5) + a[1] * .004, q], .0045, RIM, 5))
         out.append(tube([p.lerp(q, .30) - a[1] * .008, q + (q - p) * .12 - a[1] * .008], .0050, TRIM, 5))
         out.append(turned([(0, .013), (.014, .012), (.017, .0)], 10, CHROME, a[0], a[1]))
     return out
@@ -512,7 +512,7 @@ def plain_front(level):
         w = half_width(GRILLE, z) - .02
         out.append(sheet([[Vector((x, nose_at(z + d) - .10 * x * x + .029, z + d)) for d in (-.007, .007)] for x in (-w, 0, w)], RIM, (0, -1, 0)))
     for y, z, look in ((1.732, .468, -1), (-1.938, .520, 1)):
-        out.append(sheet([[Vector((x, y, z + d)) for d in (-.050, .050)] for x in (-.22, .22)], PLATE, (0, look, 0)))
+        out.append(sheet([[Vector((x, y, z + d)) for d in (-.050, .050)] for x in (-.22, .22)], TRIM, (0, look, 0)))
     return out
 
 

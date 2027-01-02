@@ -115,8 +115,8 @@ func step(delta: float) -> void:
 	var lean := Basis.from_euler(Vector3(shown, atan2(-ahead.x, -ahead.z), _turn * -BANK * minf(_speed / BANKS_AT, 1.0)))
 	car.angular_velocity = Vector3.DOWN * (_turn * minf(TURN, G_TURN / maxf(_speed, 1.0))) + _towards(car, lean, 9.0)
 
-	var hanging := car.rest_length + car.wheel_radius
 	for i in Vehicle.WHEELS:
+		var hanging := car.rest_length + (car.wheel_radius if i < 2 else car.wheel_radius_rear)
 		car.wheel_dist[i] = move_toward(car.wheel_dist[i], hanging, 0.8 * delta)
 
 
@@ -143,7 +143,7 @@ func _floor_under(at: Vector3, vel: Vector3) -> float:
 ## Dropped, whatever way its nose pointed, it comes down on its wheels.
 static func fall(v: Vehicle, delta: float) -> void:
 	var at := v.global_position
-	var room := maxf(at.y - _top_below(v, at) - v.rest_length - v.wheel_radius, 0.0)
+	var room := maxf(at.y - _top_below(v, at) - v.rest_length - maxf(v.wheel_radius, v.wheel_radius_rear), 0.0)
 	# Out of a dive it doesn't stop dead in the air.
 	var limit := minf(sqrt(TOUCHDOWN * TOUCHDOWN + 2.0 * CUSHION * room), maxf(FALL, -v.linear_velocity.y - 60.0 * delta))
 	v.linear_velocity.y = maxf(v.linear_velocity.y, -limit)

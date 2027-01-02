@@ -51,6 +51,7 @@ var sag := 0.09                 ## How far the springs give under the car's own 
 var damping_ratio := 0.45       ## 1 = no bouncing at all.
 var rest_length := 0.3
 var wheel_radius := 0.33
+var wheel_radius_rear := 0.0    ## Rear wheel radius when staggered (0.0 means same as wheel_radius).
 var wheelbase := 2.7
 var ride_height := 0.54         ## Height of the origin above the road, at rest.
 var half_extents := Vector3(0.92, 0.6, 2.3)
@@ -160,8 +161,11 @@ func finalize() -> void:
 	# Godot's own air resistance would slow a bus as much as a sports car.
 	linear_damp_mode = DAMP_MODE_REPLACE
 	linear_damp = 0.0
+	if wheel_radius_rear <= 0.0:
+		wheel_radius_rear = wheel_radius
 	wheel_dist.resize(WHEELS)
-	wheel_dist.fill(ride_height)
+	for i in WHEELS:
+		wheel_dist[i] = ride_height + (0.0 if i < 2 else wheel_radius_rear - wheel_radius)
 	wheel_spin.resize(WHEELS)
 	if ray == null:
 		ray = PhysicsRayQueryParameters3D.new()
@@ -405,8 +409,6 @@ func _simulate(delta: float) -> void:
 	var holding := 1.0 - smoothstep(0.1, 0.5, speed) if brake_amount > 0.0 and speed < 0.5 else 0.0
 
 	var space := get_world_3d().direct_space_state
-	var ray_len := rest_length + wheel_radius
-	var down := up * -ray_len
 	var bump := rest_length * 0.85
 	var bounce := 2.0 * damping_ratio * sqrt(_gravity / sag)
 	var front_fwd := fwd.rotated(up, -steer_angle)
@@ -427,9 +429,12 @@ func _simulate(delta: float) -> void:
 	if not _dropped:
 		tread_speed = Vector4.ONE * forward_speed
 	for i in WHEELS:
+		var front := i < 2
+		var r := wheel_radius if front else wheel_radius_rear
+		var ray_len := rest_length + r
 		var mount := xf * wheel_mounts[i]
 		ray.from = mount
-		ray.to = mount + down
+		ray.to = mount - up * ray_len
 		var hit := space.intersect_ray(ray)
 		if hit.is_empty():
 			wheel_dist[i] = ray_len
@@ -443,7 +448,6 @@ func _simulate(delta: float) -> void:
 		var arm := p - com
 		var pv := vel + spin.cross(arm)
 
-		var front := i < 2
 		var carried := _axle_mass[0 if front else 1]
 		var stop_gain := carried / delta     # stopping force of this wheel, per m/s
 
@@ -558,19 +562,19 @@ func _simulate(delta: float) -> void:
 
 func _update_visuals(delta: float) -> void:
 	if animate_wheels:
-		var step := delta / wheel_radius
 		for i in WHEELS:
 			var front := i < 2
+			var r := wheel_radius if front else wheel_radius_rear
 			if flight != null:
 				tread_speed[i] = move_toward(tread_speed[i], 0.0, 15.0 * delta)
 			elif _dropped:
 				tread_speed[i] = move_toward(tread_speed[i], forward_speed, 40.0 * delta)
 			if front or not handbrake:
-				wheel_spin[i] = fmod(wheel_spin[i] - tread_speed[i] * step, TAU)
+				wheel_spin[i] = fmod(wheel_spin[i] - tread_speed[i] * (delta / r), TAU)
 			else:
 				tread_speed[i] = 0.0      # locked wheels stay still if the car takes off
 			var m := wheel_mounts[i]
-			m.y -= clampf(wheel_dist[i] - wheel_radius, 0.0, rest_length)
+			m.y -= clampf(wheel_dist[i] - r, 0.0, rest_length)
 			var b := Basis(Vector3.RIGHT, wheel_spin[i])
 			if front and steer_angle != 0.0:
 				b = Basis(Vector3.UP, -steer_angle) * b

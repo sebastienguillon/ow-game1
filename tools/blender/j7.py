@@ -226,7 +226,7 @@ def tail(parts, skin):
     right.append(sweep(skin, CORNER_B, rounded(box_of(.004, .102, .716, .872), .012), [(-.006, -.003), (-.005, .022), (.004, .022)], TRIM, True, .05))
     right += [quad_lens(lambda u, v, d: side(u, v, d + .018), box_of(.008, .098, a, b), m, .014, 7, 6) for a, b, m in ((.798, .868, AMBER), (.720, .795, TAIL))]
     at, nor = CORNER_B.shoot(skin, (.044, .432))[:2]
-    right += [turned([(0, .042), (.012, .041), (.016, .036)], 24, RIM, at, nor), turned([(.012, .036), (.020, .028), (.023, 0)], 24, TAIL, at, nor)]
+    right += [turned([(0, .042), (.012, .041), (.016, .036)], 24, RIM, at, nor), turned([(.012, .036), (.020, .028), (.023, 0)], 24, RED, at, nor)]
     tube_ = smooth_line([(.900, -1.900, .345), (.972, -2.020, .343), (.966, -2.170, .341), (.850, -2.245, .339), (.600, -2.255, .337), (.450, -2.245, .325), (.415, -2.215, .285), (.480, -2.175, .250), (.700, -2.140, .242)], 4)
     right.append(tube(tube_, .017, RIM, 10))
     parts += both(right)

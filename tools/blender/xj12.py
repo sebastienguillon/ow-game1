@@ -13,7 +13,7 @@ from mathutils.geometry import tessellate_polygon
 
 RADIUS, TIRE_W = .331, .215
 LIME = 30       # the light green of the buses: as thin lines it turns the gold of an emblem into the lemon of a French fog lamp
-xj6.RADIUS, xj6.TIRE_W, xj6.PLATE_TEXT, xj6.HIDE, xj6.COACHLINE, xj6.SLOT_EDGE = RADIUS, TIRE_W, "5127 YA 75", CREAM, CREAM, RIM
+xj6.RADIUS, xj6.TIRE_W, xj6.PLATE_TEXT, xj6.HIDE, xj6.COACHLINE, xj6.SLOT_EDGE = RADIUS, TIRE_W, "512 FYA 75", CREAM, CREAM, RIM
 # This car has a shorter aerial, a flat bright disc with the tip of the mast in its middle.
 xj6.AERIAL = ((TIRE, [(-.004, .0192), (.0034, .0190), (.0044, .0172)]), (CHROME, [(.0036, .0176), (.0056, .0172), (.0086, .0094), (.0100, .0078), (.0136, .0070), (.0146, .0050), (.0156, 0)]))
 

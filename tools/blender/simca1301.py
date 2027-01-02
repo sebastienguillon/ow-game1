@@ -15,7 +15,7 @@ from talbot1308 import hair, reflector, swab
 AXLE, TRACK, RADIUS = 1.260, (.661, .650), .293
 FRONT, REAR = 2.026, -2.253
 SEAT_AT = (.350, -.150, .480)
-PLATE_TEXT = "163 ANT 13"
+PLATE_TEXT = "1634 DV 13"
 
 # How far both ends bend back towards the sides: the lip of the bonnet, and the tail.
 BOW_TOP = Curve((0, 0), (.10, .006), (.20, .024), (.287, .050), (.363, .085), (.45, .117), (.52, .141), (.59, .159), (.66, .170), (.70, .181), (.73, .203), (.76, .240))

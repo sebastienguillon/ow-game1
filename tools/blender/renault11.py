@@ -12,7 +12,7 @@ from renault9 import top as saloon_top, warp as saloon_warp, corner as saloon_co
 
 AXLE = 1.2415
 REAR = -1.930
-PLATE_TEXT = "8027 RE 75"
+PLATE_TEXT = "802 ERE 75"
 # Behind the doors everything is measured in seven photos at once. The rear window is a bubble: almost straight across the middle, then sharply around the
 # corners, and its lower edge lies just ahead of the lip.
 CENTRE = Curve((-2.10, .840), (-1.95, .915), (-1.862, .960), (-1.837, .9727), (-1.70, 1.0315), (-1.55, 1.111), (-1.40, 1.183), (-1.25, 1.2535), (-1.105, 1.2964), (-1.04, 1.3125), (-.96, 1.3265), (-.80, 1.3375), *NOSE)
@@ -397,7 +397,7 @@ def rear(parts, skin):
     back, point = on(skin, FROM_BACK), around_corner(skin)
     foot, red, amber, top = LAMP_ROWS
     parts += both([field(point, foot, red, TAIL, True, False, end=reach), field(point, red, amber, AMBER, False, False, end=reach, line=(red + .0125, .0018)),
-                   field(point, amber, top, REFLECTOR, False, True, end=reach, line=(top - .0160, .0014)), field(across_back(skin), foot, red - .001, TAIL, True, True, 16)])
+                   field(point, amber, top, REFLECTOR, False, True, end=reach, line=(top - .0160, .0014)), field(across_back(skin), foot, red - .001, RED, True, True, 16)])
     parts += number_plate(Vector((0, back(0, .650, 0).y + .010, .650)), True, TRIM, PLATE, (.505, .104), label=PLATE_TEXT)
     p = back(0, .868, 0)
     parts += [box(p, (.058, .010, .044), TRIM, .004, 1), turned([(.004, .012), (.008, .011), (.009, 0)], 18, CHROME, p, (0, -1, 0))]

@@ -521,12 +521,12 @@ def rear_lamp():
         o = sheet([[tail(x, z, d) for z in (.6400, .7440)] for x, d in ((a, .0215), (a + .003, .0245), (b - .003, .0245), (b, .0215))], RIM, (0, 1, 0))
         finish(o, 25)
         out.append(o)
-    # The small red lamp below.
+    # The small passive red reflector below.
     line = rounded([(.5455, .5755, .007), (.6190, .5755, .007), (.6190, .6235, .007), (.5455, .6235, .007)], .007, 3)
     small = [Vector(p) for p in badges.grown(line, -.0060)]
     o = sheet([[tail(*a, -.006), tail(*a, .0130), tail(*b, .0165)] for a, b in zip(line + line[:1], small + small[:1])], RIM, (0, 1, 0))
     finish(o, 25)
-    return out + [o, dimmed(sheet([[tail(x, z, .0155) for z in np.linspace(.5815, .6175, 3)] for x in np.linspace(.5515, .6130, 4)], TAIL, (0, 1, 0)), .6)]
+    return out + [o, dimmed(sheet([[tail(x, z, .0155) for z in np.linspace(.5815, .6175, 3)] for x in np.linspace(.5515, .6130, 4)], RED, (0, 1, 0)), .6)]
 
 
 def rear(parts, skin):
@@ -680,7 +680,7 @@ def traffic(level):
     right += [decal(hull, FROM_FRONT, [(.440, .602), (.666, .602), (.672, .718), (.436, .718)], LAMP, .012), decal(hull, FROM_BACK, [(.536, .642), (.675, .642), (.690, .742), (.536, .742)], AMBER, .012),
               decal(hull, FROM_BACK, box_of(.448, .534, .642, .742), TAIL, .012), decal(hull, FROM_BACK, box_of(.374, .446, .642, .742), REFLECTOR, .012)]
     if far:
-        right += [decal(hull, FROM_BACK, box_of(.546, .618, .576, .623), TAIL, .012), decal(hull, FROM_FRONT, box_of(.506, .650, .480, .540), REFLECTOR, .010)]
+        right += [decal(hull, FROM_BACK, box_of(.546, .618, .576, .623), RED, .012), decal(hull, FROM_FRONT, box_of(.506, .650, .480, .540), REFLECTOR, .010)]
     parts += both(right)
     parts.append(decal(hull, FROM_FRONT, [(-.728, .560), (.728, .560), (.732, .700), (.700, .744), (.200, .744), (.080, .704), (-.080, .704), (-.200, .744), (-.700, .744), (-.732, .700)], TIRE, .006))
     parts.append(decal(hull, FROM_BACK, box_of(-.690, .690, .764, .812), TIRE, .006))

@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.32, (.685, .680), .315
 FRONT, REAR = 2.165, -2.460
 SEAT_AT = (.360, -.080, .480)
-PLATE_TEXT = "3518 TA 75"
+PLATE_TEXT = "518 DKV 75"
 BOW_F, BOW_B = .185, .070   # how far both ends bend towards the middle, times the square of the distance from it
 
 ROOF = Curve((-2.20, 1.420), (-2.16, 1.429), (-2.10, 1.437), (-1.80, 1.446), (-1.40, 1.452), (-1.00, 1.455), (-.50, 1.457), (-.12, 1.449), (.09, 1.437), (.20, 1.423), (.265, 1.408), (.297, 1.388), (.60, 1.10))

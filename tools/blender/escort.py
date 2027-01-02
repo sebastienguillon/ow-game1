@@ -15,7 +15,7 @@ from talbot1308 import hair, reflector, swab
 AXLE, TRACK, RADIUS = 1.1965, (.695, .715), .285
 REAR = -2.005
 SEAT_AT = (.340, -.170, .445)
-PLATE_TEXT = "4821 GK 75"
+PLATE_TEXT = "482 EGK 75"
 
 # Along the middle, by station: the short deck, the hatch, the roof and the screen.
 CENTRE = Curve((REAR, .898), (-1.960, .9015), (-1.900, .9060), (-1.845, .9105), (-1.822, .9130), (-1.800, .9225), (-1.760, .9455), (-1.600, 1.0400), (-1.400, 1.1560), (-1.220, 1.2590), (-1.151, 1.2980), (-1.120, 1.3140), (-1.080, 1.3290), (-1.0, 1.3450), (-.90, 1.3540),
@@ -225,7 +225,7 @@ def wider(path, d=.013):
     return [Vector((c + (p[0] - c) * (r + d) / r, p[1] + d * smooth(.25, top_, p[1]))) for p in path]
 
 
-CAR = Family(COACH, (wider(ARCH_F), wider(ARCH_B)), [DOOR_F, DOOR_B, QUARTER], SCREEN.outline(), BACKLIGHT, (-1.700, .650, .345, (-.780, .600)), .46, None, (.012, .024, .022), (None, None), .010, .05, lips=(None, None), rubber=(TIRE, TIRE), under=-.95, bowed=True)
+CAR = Family(COACH, (wider(ARCH_F), wider(ARCH_B)), [DOOR_F, DOOR_B, QUARTER], SCREEN.outline(), BACKLIGHT, (-1.700, .650, .345, (-.780, .600)), .46, None, (.012, .024, .022), (None, None), .010, .05, lips=(None, None), rubber=(TIRE, TIRE), under=-.95, bowed=True, screen_behind=lambda x: SCREEN.y(1, x) + .005)
 
 JOINTS = [[(.6416, .8784), (.6477, .8261), (.6500, .7740), (.6577, .7585), (.6670, .7046), (.6730, .6354), (.6730, .5740), (.6690, .5120), (.6577, .4510), (.6385, .3890), (.6100, .3000), (.5960, .2700)],
           [(-.3695, 1.3000), (-.3520, 1.1500), (-.3350, .9700), (-.3226, .8895), (-.3182, .8485), (-.3110, .8038), (-.3070, .7508), (-.3030, .6890), (-.3000, .6046), (-.2985, .5200), (-.3040, .4508), (-.3140, .3970), (-.3385, .3280), (-.3600, .2700)],

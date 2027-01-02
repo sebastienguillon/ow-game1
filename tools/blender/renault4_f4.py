@@ -263,6 +263,7 @@ def build(livery):
 
 
 def export(livery=False):
+    car.PLATE_TEXT = "728 CPN 75" if livery else "614 CKB 75"
     run(Spec("renault4_ptt" if livery else "renault4_f4", AXLE, RADIUS, .135, TRACK, .178, lambda p: True, lift=.016, far_only=lambda level: traffic(level, livery), disc=RIM, far_glass=False),
         lambda: build(livery))
 

@@ -14,7 +14,7 @@ from family import *
 AXLE, TRACK, RADIUS = 1.143, .664, .262
 SEAT_AT = (.322, -.078, .431)
 FRONT, REAR = 1.7475, -1.797
-PLATE_TEXT = "2915 PH 75"
+PLATE_TEXT = "291 DPH 75"
 # Four lines across the car: the outer edges of the seals of both screens, at the middle of the car. The stations bend with them (see `swept`).
 HEAD, FOOT, CROWN, SHELF = .225, .806, -1.222, -1.712
 NOSE, STERN = 1.36, -1.52    # from here on the stations are swept back (or forward) towards the ends
@@ -335,7 +335,7 @@ def rear(parts, skin):
     parts += badges.shadowed(badges.spot(skin, FROM_BACK, (-.503, .6905), True), "FIESTA", .0170, .150, bold=.05, metal=RIM)
     big = badges.spot(skin, FROM_BACK, (-.381, .6965), True)
     ell = [(-.030, .0170), (-.018, .0170), (-.018, -.0105), (.030, -.0105), (.030, -.0165), (-.030, -.0165)]
-    parts += [badges.plate(big, badges.grown(ell, .0016), TRIM, 0, .0018), badges.plate(big, ell, RIM, .0016, .0034)]
+    parts += badges.marked(2)(lambda: [badges.plate(big, badges.grown(ell, .0016), TRIM, 0, .0018), badges.plate(big, ell, RIM, .0016, .0034)])()
     parts += badges.ford(badges.spot(skin, FROM_BACK, (.4865, .6890), True), .114)
     parts += number_plate(Vector((0, back(0, .679, 0).y - .012, .679)), True, TRIM, PLATE, (.520, .108), label=PLATE_TEXT)
 
