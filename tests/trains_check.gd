@@ -517,6 +517,15 @@ static func _walkers(t: SceneTree, line: RailLine, map: ParisMap, space: Physics
 	var looked := 0
 	var seen := {}
 	for row in line.dug:
+		# On line 2 the nearest footpath crosses 6.7 m beyond the tunnel mouth.
+		# Keep the shorter reach at open ends, where a path can run beside the viaduct.
+		var first := row.x - 6.0
+		var last := row.y + 6.0
+		for m in line.mouths:
+			if m.y < 0 and absf(m.x - row.x) < 0.1:
+				first = row.x - 8.0
+			if m.y > 0 and absf(m.x - row.y) < 0.1:
+				last = row.y + 8.0
 		var s := row.x
 		while s < row.y + 40.0:
 			var middle := line.at(minf(s, row.y), 0.0)
@@ -531,7 +540,7 @@ static func _walkers(t: SceneTree, line: RailLine, map: ParisMap, space: Physics
 				for k in steps + 1:
 					var c := p.lerp(q, float(k) / steps)
 					var on := line.beside(Vector3(c.x, 0.0, c.y), s)
-					if absf(on.y) > 11.0 or on.x < row.x - 6.0 or on.x > row.y + 6.0:
+					if absf(on.y) > 11.0 or on.x < first or on.x > last:
 						continue
 					looked += 1
 					var y := City.ground_height(c.x, c.y)
