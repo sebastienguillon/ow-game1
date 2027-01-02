@@ -116,13 +116,85 @@ static func _hits(d: Dictionary) -> Array[PackedVector3Array]:
 	# The ground comes first among the triangles that one sees.
 	var points: PackedVector3Array = d["v"]
 	var index: PackedInt32Array = d["i"]
-	for i in range(0, int(d["ground"]) * 3, 3):
+	var ground_end := int(d["ground"]) * 3
+	for i in range(0, ground_end, 3):
 		_hit(out, side, points[index[i]], points[index[i + 1]], points[index[i + 2]])
 	var hit: PackedVector3Array = d["hit"]
 	for i in range(0, hit.size(), 3):
 		_hit(out, side, hit[i], hit[i + 1], hit[i + 2])
-	ParisFacades.new().solid(d["walls"], d["homes"], out, side, HIT_CELL)
+	var walls: PackedFloat32Array = d["walls"]
+	var homes: PackedFloat32Array = d["homes"]
+	ParisFacades.new().solid(walls, homes, out, side, HIT_CELL)
+	_collapsed_floors(walls, homes, points, d["u"], index, ground_end, out, side)
 	return out
+
+
+## Buildings with collapsed or ground-level eaves skip wall collision in ParisFacades.solid().
+## Add their upward-facing roof triangles from the non-ground mesh so walking onto them never falls into a void.
+static func _collapsed_floors(walls: PackedFloat32Array, homes: PackedFloat32Array, points: PackedVector3Array,
+		uv2: PackedVector2Array, index: PackedInt32Array, ground_end: int, out: Array[PackedVector3Array], side: int) -> void:
+	if walls.is_empty() or ground_end >= index.size():
+		return
+	var open := {}
+	for w in range(0, walls.size(), ParisFacades.WALL):
+		var hid := int(walls[w + 7])
+		var low := minf(walls[w + 1], walls[w + 4])
+		if homes[hid * ParisFacades.HOME + 1] <= low + 0.15:
+			open[hid] = true
+	if open.is_empty():
+		return
+	var bounds := {}
+	for w in range(0, walls.size(), ParisFacades.WALL):
+		var hid := int(walls[w + 7])
+		if not open.has(hid):
+			continue
+		var ax := walls[w]
+		var ay := walls[w + 1]
+		var az := walls[w + 2]
+		var bx := walls[w + 3]
+		var by := walls[w + 4]
+		var bz := walls[w + 5]
+		var b: Array = bounds.get(hid, [])
+		if b.is_empty():
+			bounds[hid] = [minf(ax, bx), maxf(ax, bx), minf(az, bz), maxf(az, bz), minf(ay, by), maxf(ay, by)]
+		else:
+			b[0] = minf(b[0], minf(ax, bx))
+			b[1] = maxf(b[1], maxf(ax, bx))
+			b[2] = minf(b[2], minf(az, bz))
+			b[3] = maxf(b[3], maxf(az, bz))
+			b[4] = minf(b[4], minf(ay, by))
+			b[5] = maxf(b[5], maxf(ay, by))
+	var boxes := PackedFloat32Array()
+	boxes.resize(bounds.size() * 6)
+	var at := 0
+	for hid: int in bounds:
+		var b: Array = bounds[hid]
+		var h := hid * ParisFacades.HOME
+		var eave := homes[h + 1]
+		var rise := homes[h + 11]
+		boxes[at] = b[0] - 0.35
+		boxes[at + 1] = b[1] + 0.35
+		boxes[at + 2] = b[2] - 0.35
+		boxes[at + 3] = b[3] + 0.35
+		boxes[at + 4] = minf(b[4], eave) - 1.5
+		boxes[at + 5] = maxf(b[5], eave + rise) + 1.5
+		at += 6
+	var n_boxes := boxes.size()
+	for i in range(ground_end, index.size(), 3):
+		var i0 := index[i]
+		if uv2[i0].y > 8.5:
+			continue
+		var p := points[i0]
+		var q := points[index[i + 1]]
+		var r := points[index[i + 2]]
+		var cr := (q - p).cross(r - p)
+		if cr.y >= 0.0 or cr.y * cr.y < 0.12 * cr.length_squared():
+			continue
+		var m := (p + q + r) * (1.0 / 3.0)
+		for b in range(0, n_boxes, 6):
+			if m.x >= boxes[b] and m.x <= boxes[b + 1] and m.z >= boxes[b + 2] and m.z <= boxes[b + 3] and m.y >= boxes[b + 4] and m.y <= boxes[b + 5]:
+				_hit(out, side, p, q, r)
+				break
 
 
 static func _hit(out: Array[PackedVector3Array], side: int, p: Vector3, q: Vector3, r: Vector3) -> void:
