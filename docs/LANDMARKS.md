@@ -39,6 +39,11 @@ A line under a section's title is a place that is good: right shape, height, bay
 
 ## What is invented
 
+The courtyard in *Le Marginal* (`CanalYard`, 2430, -5383) is placed off rue Louis Girard in Aubervilliers.
+The exact filming address is unknown. The departure shots show the cobbles, red workshop, outside stair,
+loading ramp, covered dock and flats. The backs of the buildings, roofs, workshop interior and connection
+to the street are estimates. The yard uses the existing paving beside the canal and loads with its chunk.
+
 Photographs from the street were found for nearly everything that one sees from a street. Backs, courts and undersides are mostly from the photo from above, the laser scan and common sense. These are guesses beyond that; whoever finds a better picture is welcome:
 
 - **Churches**: the front and porch of Notre-Dame-du-Perpétuel-Secours, the front of Sainte-Hélène, the sides of Notre-Dame-de-Grâce de Passy, the other doors of La Salette, the back of Saint-Éloi, the colour of Notre-Dame-de-Fatima's roof, Saint-Marcel's walls

@@ -164,7 +164,7 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
-| Ford Mustang 289 (*Le Marginal*, parked near 6 rue Puget in the 18e) | `--car=mustang_marginal` |
+| Ford Mustang 289 (*Le Marginal*, in a courtyard off rue Louis Girard, Aubervilliers) | `--car=mustang_marginal` |
 | Fiat Panda 45 | `--car=panda` |
 | Autobianchi A112 Junior | `--car=a112` |
 | Lancia Delta 1300 LX | `--car=delta` |
@@ -177,6 +177,10 @@ The only Mustang in Paris is the dark green **9 TL 75** from *Le Marginal*. Eigh
 1967 hardtop's shape. Five views from the film, scaled to the 2.743 m wheelbase, gave the positions of
 the six round rear lamps and estimates for the wider arches, track and tyres. The body has 45,342 triangles,
 the glass 494 in game and each wheel 2,223. At increasing distances the car uses 24,800, 2,918 and 1,645 triangles.
+
+To find it on foot, start with `--at=2434,-5379 --yaw=45`. The Mustang faces the flats across the cobbles.
+Drive ahead and turn right past the red workshop to reach rue Louis Girard. The courtyard follows the opening
+of the chase. Its location by the Canal Saint-Denis is approximate. The filming address is unconfirmed.
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
 `blender --background --python tools/blender/golf1.py -- assets/vehicles`. Both Renault 5s come from
@@ -3038,6 +3042,18 @@ What cost most time was found by looking, not by a table: lanes under the ends o
 The names of the streets no longer fit into one picture (7,936 plates), so there is a second.
 
 No survey of the streets reaches beyond Paris, so the stairs of the métro stations out there are read off the photo of today. How fast it runs has not been measured on the Windows PC yet. Nothing that is drawn or computed in each frame depends on the size of the map, except the light version of the distant city.
+
+### The Mustang courtyard in Aubervilliers (2 January 2027)
+
+`CanalYard` adds the buildings to the existing cobbled yard when the chunk loads. The distant sheet uses
+the same outlines without the doors, windows of the workshops or small fittings. The car uses the usual
+parking system with a fixed position and heading. Taking it leaves the space empty.
+
+On the i7-3770 and RTX 2060 Super, the fixed view `--view=2435,17,-5378,68,1,57` at 14:54 ran for
+10 seconds after 9 seconds of warm-up, with 120 cars and 400 pedestrians at 2560 × 1421. The 99th
+percentile frame time was 12.80 ms on `0a472c98f` and 12.26 ms with the yard. The longest frames were
+15.07 and 14.32 ms. Neither run exceeded 16.7 ms during measurement. The flats hide some of the city
+from this angle, so these two runs only describe this view.
 
 ## Making the invented city bigger
 
