@@ -108,14 +108,24 @@ HAND = {
                      (.6345, .4265), (.6261, .3473), (.6159, .2589), (.3000, .2740), (-.2346, .2800), (-.2808, .2971), (-.3075, .3302), (-.3209, .3894), (-.3169, .6142),
                      (-.3075, .7196), (-.2948, .7587), (-.2567, .8230), (-.2534, .8491), (-.2467, 1.0011), (-.2391, 1.1030), (-.2366, 1.1381), (-.2136, 1.1738),
                      (-.1734, 1.1913), (-.1072, 1.1943)]),
+    # Its door frame is black like the posts, and the search stopped at the strip below the windows.
+    "rangerover": turned([(.521, .476), (.5335, .690), (.5345, .960), (.529, 1.150), (.505, 1.157), (.492, 1.190), (.300, 1.445), (.168, 1.655), (.150, 1.664), (-.640, 1.668), (-.648, 1.660), (-.575, 1.160),
+                          (-.614, 1.150), (-.615, .960), (-.6165, .700), (-.619, .476)]),
+    # A piece of the black sill goes along with it, and the search stopped above that.
+    "a112": turned([(.604, .856), (.611, .822), (.619, .778), (.6235, .745), (.622, .690), (.618, .550), (.6155, .451), (.6230, .405), (.6230, .312), (-.3805, .312), (-.3805, .405), (-.383, .450), (-.384, .600),
+                    (-.385, .745), (-.381, .790), (-.362, .835), (-.350, .870), (-.352, .950), (-.355, 1.150), (-.347, 1.250), (-.332, 1.276), (-.313, 1.289), (-.027, 1.293), (.210, 1.286), (.266, 1.276), (.312, 1.245),
+                    (.380, 1.160), (.470, 1.039), (.536, .945)]),
+    # The black notch that a finger reaches into lies across the rear joint.
+    "a310": turned([(.590, .776), (.601, .769), (.650, .742), (.692, .693), (.719, .631), (.733, .561), (.739, .494), (.726, .436), (.706, .367), (.674, .276), (.200, .280), (-.326, .286), (-.394, .501),
+                    (-.471, .617), (-.519, .717), (-.522, .745)]),
 }
 HAND["targa_open"], HAND["trafic_sos"] = HAND["targa"], HAND["trafic"]
-# Handles that the search can't find, z and y: this one is a lever in the duct.
-HANDLES = {"countach": (.120, .683)}
+# Handles that the search can't find, z and y: a lever in the duct, a small square button, the front part of an upright hollow, and a button in the upper corner.
+HANDLES = {"countach": (.120, .683), "panda": (.404, .832), "rangerover": (.592, .835), "a310": (.490, .690)}
 # The door ends at this z, whatever the glass does.
-UNTIL = {"coupe": .447, "rolltop": .190, "targa": .440, "targa_open": .440}
+UNTIL = {"a310": .645, "coupe": .447, "rolltop": .190, "targa": .440, "targa_open": .440}
 # HAND has only the panel below the window: the frame follows the glass.
-AND_FRAME = ("targa", "targa_open")
+AND_FRAME = ("targa", "targa_open", "a310")
 
 
 def load(model, names=("body", "glass")):

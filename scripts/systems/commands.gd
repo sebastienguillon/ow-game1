@@ -18,6 +18,12 @@ const ALSO := {
 	"j7": "van fourgon", "j9": "van fourgon", "typeh": "van fourgon hy tube", "estafette": "van fourgon",
 	"trafic": "van fourgon", "trafic_sos": "van fourgon breakdown dépanneuse", "sg2": "van truck fourgon camionnette", "w123_taxi": "cab", "peugeot504_taxi": "cab", "peugeot505_taxi": "cab", "talbot1510_taxi": "cab simca", "talbot1510": "simca",
 	"countach": "lambo lp500 lp 500 s", "renault20": "r20", "renault30": "r30", "rancho": "matra simca", "w116": "limousine classe s", "mulsanne": "limousine", "f275": "berlinetta v12", "testarossa": "flat 12", "camargue": "pininfarina",
+	"panda": "fiat giugiaro",
+	"rangerover": "land rover 4x4 tout terrain",
+	"a310": "renault",
+	"xj6": "xj 6 limousine",
+	"xj12": "xj 12 v12 limousine",
+	"a112": "lancia",
 	"jn90": "fire truck engine firetruck lorry camion pompiers", "berliet770": "fire truck ladder firetruck lorry camion pompiers grande échelle",
 }
 const PLAIN := {"é": "e", "è": "e", "ê": "e", "ë": "e", "à": "a", "â": "a", "ä": "a", "î": "i", "ï": "i", "ô": "o", "ö": "o", "ù": "u", "û": "u", "ü": "u", "ç": "c", "œ": "oe", "ÿ": "y",

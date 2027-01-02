@@ -243,6 +243,9 @@ ENGINES = {
     # Ferrari 275 GTB: a V12 of 3.3 litres. No free recording of one was found, so its two rows come from sixes in line at every speed, and only the treble from the other V12.
     "colombo": Engine([950, 1650, 2700, 4300, 6700], ["murcielago", "v10_as_12"], [-26, -23, -20, -16, -13.5], [-26, -25, -22.5, -20, -17.5],
         banks=Banks(["bmw", "racer6"], ["bmw", "racer6"], [4, 4, 3.5, 3, 2.5], 3, {60: 0, 220: -2, 500: 1, 1200: 2, 2500: 1, 6000: -3}, {60: 0, 250: 2, 700: 0, 2000: -3, 6000: -6})),
+    # Jaguar XJ12: a V12 of 5.3 litres that was built to be silent. Made like the Ferrari's, from two rows of straight sixes, but hushed: little treble, and both rows almost alike.
+    "velvet12": Engine([700, 1550, 2700, 4300, 6100], ["murcielago", "v10_as_12"], [-29.5, -27, -24, -20.5, -17], [-29.5, -29, -27.5, -25, -22],
+        banks=Banks(["bmw", "racer6"], ["bmw", "racer6"], [3.5, 3.5, 3.5, 3, 3], -3, {60: 1, 220: 0, 500: -1, 1000: -3, 2000: -6, 4000: -9, 8000: -12}, {60: 1, 250: 1, 700: -2, 2000: -6, 6000: -10})),
     # Aston Martin V8 Vantage.
     "v8sport": Engine([750, 1500, 2400, 3600, 6000], ["mustang", "supercar", "xk"], [-26.5, -23.5, -20.5, -16.5, -14], [-26.5, -25.5, -23.5, -21, -18.5], air="xk", voice={100: 2, 500: 1, 1000: 0}),
     # Lincoln Town Car.

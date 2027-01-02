@@ -11,10 +11,10 @@ The counts include all documented options, even those excluded from the current 
 | Vehicle | Scope | Game preset | Options | In game |
 |---|---|---|---:|---:|
 | [Alfa Romeo Alfasud](#alfa-romeo-alfasud) | 1972–1983 | `alfasud` | 27 | 16 |
-| [Alpine A310 V6](#alpine-a310-v6) | 1981–1984 · Phase 2 standard narrow-body 2700 VA · French market | Future | 12 | 0 |
+| [Alpine A310 V6](#alpine-a310-v6) | 1981–1984 · Phase 2 standard narrow-body 2700 VA · French market | `a310` | 12 | 12 |
 | [Aston Martin V8](#aston-martin-v8) | V8 Vantage · Oscar India | `v8gt` | 6 | 4 |
 | [Audi 80 (B2)](#audi-80-b2) | 1983 model year · GL 1.6 four-door saloon, before the facelift | `audi80` | 17 | 10 |
-| [Autobianchi A112](#autobianchi-a112) | 1982–1984 · Series 6 Junior 903 cc and Elite 965 cc · French market | Future | 14 | 0 |
+| [Autobianchi A112](#autobianchi-a112) | 1982–1984 · Series 6 Junior 903 cc and Elite 965 cc · French market | `a112` | 14 | 9 |
 | [Bentley Mulsanne](#bentley-mulsanne) | 1981–1984 · first-generation SZ standard-wheelbase European four-door saloon · naturally aspirated | `mulsanne` | 21 | 20 |
 | [Berliet 770 KB ladder truck](#berliet-770-kb-ladder-truck) | BSPP EPA 37, Metz ladder | `berliet770` | 1 | 1 |
 | [BMW 3 Series E21](#bmw-3-series-e21) | 320 two-door · 1980–83 | `e21` | 33 | 18 |
@@ -31,17 +31,17 @@ The counts include all documented options, even those excluded from the current 
 | [Ferrari 308 GTS](#ferrari-308-gts) | 308 GTS Quattrovalvole | `targa`, `targa_open` | 44 | 17 |
 | [Ferrari Testarossa](#ferrari-testarossa) | 1984 · European Type F110 coupé · single high mirror and central-nut wheels | `testarossa` | 18 | 17 |
 | [Fiat 500](#fiat-500) | Nuova 500 L · 1968–72 | `cinquecento` | 15 | 14 |
-| [Fiat Panda](#fiat-panda) | 1980–1984 · Type 141A Mk I Panda 45 and 45 Super · European market | Future | 18 | 0 |
+| [Fiat Panda](#fiat-panda) | 1980–1984 · Type 141A Mk I Panda 45 and 45 Super · European market | `panda` | 18 | 14 |
 | [Fiat Ritmo Abarth (130 TC)](#fiat-ritmo-abarth-130-tc) | 1983–1984 · early three-door 130 TC | `ritmo` | 6 | 6 |
 | [Ford Escort Mk III](#ford-escort-mk-iii) | 1982 · Escort 1.3 GL, five-door hatchback | `escort` | 13 | 13 |
 | [Ford Fiesta (first gen)](#ford-fiesta-first-gen) | European Mk I · pre-facelift 1.1 L | `fiesta` | 49 | 30 |
 | [Ford Mustang (1967)](#ford-mustang-1967) | 1967 · first-generation Hardtop Coupé 289 V8 | Future | 18 | 0 |
 | [Ford Mustang (Le Marginal)](#ford-mustang-le-marginal) | 1983 · modified 1967 Hardtop Coupé (9 TL 75, chassis 7T01A120268) | `mustang_marginal` | 1 | 1 |
 | [Ford Taunus (TC2)](#ford-taunus-tc2) | 1976–1979 · Taunus 1.6 GL, four-door saloon | `taunus` | 17 | 14 |
-| [Jaguar XJ6](#jaguar-xj6) | 1979–1984 · Series III XJ6 4.2 and Sovereign 4.2 · European LHD | Future | 25 | 0 |
-| [Jaguar XJ12](#jaguar-xj12) | 1981–1984 · Series III XJ12 H.E. and Sovereign H.E. 5.3 V12 · European LHD | Future | 23 | 0 |
+| [Jaguar XJ6](#jaguar-xj6) | 1979–1984 · Series III XJ6 4.2 and Sovereign 4.2 · European LHD | `xj6` | 25 | 23 |
+| [Jaguar XJ12](#jaguar-xj12) | 1981–1984 · Series III XJ12 H.E. and Sovereign H.E. 5.3 V12 · European LHD | `xj12` | 23 | 23 |
 | [Lamborghini Countach](#lamborghini-countach) | 1982–1984 · European LP 500 S (5000 S) two-door coupé · Bertone body | `countach` | 15 | 10 |
-| [Lancia Delta](#lancia-delta) | 1982–1984 · Type 831 first-generation 1300 / 1300 LX (post-Nov 1982 restyle) | Future | 18 | 0 |
+| [Lancia Delta](#lancia-delta) | 1982–1984 · Type 831 first-generation 1300 / 1300 LX (post-Nov 1982 restyle) | `delta` | 18 | 12 |
 | [Matra Rancho](#matra-rancho) | 1981–1984 · Talbot-Matra Rancho, closed passenger body | `rancho` | 15 | 10 |
 | [Mercedes-Benz 220 D](#mercedes-benz-220-d) | W115 saloon | `w115` | 59 | 49 |
 | [Mercedes-Benz 450 SEL 6.9](#mercedes-benz-450-sel-69) | 1975–1980 · European V116.036 long-wheelbase saloon | `w116` | 11 | 7 |
@@ -58,7 +58,7 @@ The counts include all documented options, even those excluded from the current 
 | [Peugeot J9](#peugeot-j9) | 1984 | `j9` | 8 | 8 |
 | [Porsche 911 Targa](#porsche-911-targa) | 911 SC Targa | `porsche911`, `porsche911_open` | 40 | 23 |
 | [PTT postal van](#ptt-postal-van) | Renault 4 F4, French postal service | `renault4_ptt` | 1 | 1 |
-| [Range Rover](#range-rover) | 1981–1984 · First-generation 3.5 V8 (vertical-slat grille) · European LHD | Future | 13 | 0 |
+| [Range Rover](#range-rover) | 1981–1984 · First-generation 3.5 V8 (vertical-slat grille) · European LHD | `rangerover` | 13 | 13 |
 | [Renault 11](#renault-11) | R11 GTL · phase 1 | `renault11` | 13 | 13 |
 | [Renault 12](#renault-12) | R12 Break | Future | 41 | 0 |
 | [Renault 20](#renault-20) | 1981–1983 · Renault 20 TS phase 2, five-door | `renault20` | 21 | 21 |
@@ -155,24 +155,24 @@ European Alfasud saloons and hatchbacks, including Ti. Letter references disting
 
 ## Alpine A310 V6
 
-**Future vehicle** · 1981–1984 · Phase 2 standard narrow-body 2700 VA · French market · Model paint charts and dated 1984 car
+**Preset `a310`** · 1981–1984 · Phase 2 standard narrow-body 2700 VA · French market · Model paint charts and dated 1984 car
 
 French-market Phase 2 Alpine A310 V6 (Type 2700 VA, model years 1981 to 1984). Bumpers, integrated chin spoiler and rear lip spoiler are matte black across the range. Bleu Gendarmerie 041 (BRI interceptors) is excluded from the civilian palette. Swatches are approximate screen estimates from Renault/Alpine colour charts.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Gris Argent Métallisé | `631` | `#b4b9bf` | metallic | 1981–1984 · 1 | Candidate |
-| Blanc Gardénia | `303` | `#edebe4` | solid | 1981–1984 · 1 | Candidate |
-| Rouge Tolède | `723` | `#a61c1c` | solid | 1981–1984 · 1 | Candidate |
-| Noir | `694` | `#141517` | solid | 1981–1984 · 1 | Candidate |
-| Noir Irisé | `622` | `#1e2024` | metallic | 1982–1984 · 1 | Candidate |
-| Gris Galaxie Métallisé | `625` | `#8d949c` | metallic | 1981–1983 · 1 | Candidate |
-| Blanc Nacré | `158` | `#eae6dc` | metallic | 1981–1984 · 1 | Candidate |
-| Bleu Alpine Métallisé | `488` | `#1f5fa8` | metallic | 1981–1984 · 1 | Candidate |
-| Bleu Marine Irisé | `403` | `#1a2b4c` | metallic | 1981–1984 · 1 | Candidate |
-| Rouge Grenade Métallisé | `759` | `#7b1e2b` | metallic | 1981–1984 · 1 | Candidate |
-| Brun Irisé | `769` | `#4b3228` | metallic | 1981–1984 · 1 | Candidate |
-| Champagne Métallisé | `161` | `#c9b996` | metallic | 1981–1983 · 1 | Candidate |
+| Gris Argent Métallisé | `631` | `#b4b9bf` | metallic | 1981–1984 · 1 | **Default** 9% |
+| Blanc Gardénia | `303` | `#edebe4` | solid | 1981–1984 · 1 | In game 10% |
+| Rouge Tolède | `723` | `#a61c1c` | solid | 1981–1984 · 1 | In game 16% |
+| Noir | `694` | `#141517` | solid | 1981–1984 · 1 | In game 4% |
+| Noir Irisé | `622` | `#1e2024` | metallic | 1982–1984 · 1 | In game 4% |
+| Gris Galaxie Métallisé | `625` | `#8d949c` | metallic | 1981–1983 · 1 | In game 9% |
+| Blanc Nacré | `158` | `#eae6dc` | metallic | 1981–1984 · 1 | In game 10% |
+| Bleu Alpine Métallisé | `488` | `#1f5fa8` | metallic | 1981–1984 · 1 | In game 6% |
+| Bleu Marine Irisé | `403` | `#1a2b4c` | metallic | 1981–1984 · 1 | In game 6% |
+| Rouge Grenade Métallisé | `759` | `#7b1e2b` | metallic | 1981–1984 · 1 | In game 16% |
+| Brun Irisé | `769` | `#4b3228` | metallic | 1981–1984 · 1 | In game 5% |
+| Champagne Métallisé | `161` | `#c9b996` | metallic | 1981–1983 · 1 | In game 5% |
 
 **Sources**
 
@@ -247,21 +247,21 @@ Petrol GL four-door saloon, model year 1983 (August 1982 to July 1983). Audi's F
 
 ## Autobianchi A112
 
-**Future vehicle** · 1982–1984 · Series 6 Junior 903 cc and Elite 965 cc · French market · Model colour register and period references
+**Preset `a112`** · 1982–1984 · Series 6 Junior 903 cc and Elite 965 cc · French market · Model colour register and period references
 
 French-market Autobianchi A112 Series 6 (October 1982 to April 1984; retained the Autobianchi marquee in France rather than Lancia). Bumpers, lower stone-guard sills and rear pillar vents are matte black. Metallic paints were reserved for Elite, LX and Abarth trims and were not offered on the base Junior.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Blu Lancia | `438/F` | `#121e2e` | solid | 1982–1984 · 1 | Candidate |
-| Bianco Saratoga | `224/F` | `#dbd7c8` | solid | 1982–1984 · 1 | Candidate |
-| Avorio | `252/F` | `#eae4d0` | solid | 1982–1984 · 1 | Candidate |
-| Nero | `601/F` | `#141414` | solid | 1982–1984 · 1 | Candidate |
-| Rosso Corsa | `854/F` | `#c41e3a` | solid | 1982–1984 · 1 | Candidate |
-| Bordeaux | `173/F` | `#5c1d24` | solid | 1982–1984 · 1 | Candidate |
-| Azzurro Antibes | `827/F` | `#5b8cae` | solid | 1982–1984 · 1 | Candidate |
-| Azzurro Chiaro | `482/F` | `#8faed1` | solid | 1982–1984 · 1 | Candidate |
-| Turchese | `483/F` | `#3b8294` | solid | 1982–1984 · 1 | Candidate |
+| Blu Lancia | `438/F` | `#121e2e` | solid | 1982–1984 · 1 | **Default** 5% |
+| Bianco Saratoga | `224/F` | `#dbd7c8` | solid | 1982–1984 · 1 | In game 16% |
+| Avorio | `252/F` | `#eae4d0` | solid | 1982–1984 · 1 | In game 17% |
+| Nero | `601/F` | `#141414` | solid | 1982–1984 · 1 | In game 8% |
+| Rosso Corsa | `854/F` | `#c41e3a` | solid | 1982–1984 · 1 | In game 19% |
+| Bordeaux | `173/F` | `#5c1d24` | solid | 1982–1984 · 1 | In game 19% |
+| Azzurro Antibes | `827/F` | `#5b8cae` | solid | 1982–1984 · 1 | In game 5% |
+| Azzurro Chiaro | `482/F` | `#8faed1` | solid | 1982–1984 · 1 | In game 5% |
+| Turchese | `483/F` | `#3b8294` | solid | 1982–1984 · 1 | In game 5% |
 | Grigio Chiaro Metallizzato | `614/F` | `#a6adb4` | metallic | 1982–1984 · 1 | Elite, LX and Abarth only; not offered on Junior. |
 | Azzurro Metallizzato | `415/F` | `#4a88b4` | metallic | 1982–1984 · 1 | Elite, LX and Abarth only; not offered on Junior. |
 | Rosso Metallizzato | `183/F` | `#9e2a2b` | metallic | 1982–1984 · 1 | Elite, LX and Abarth only; not offered on Junior. |
@@ -901,26 +901,26 @@ Nuova 500 L, 1968–1972. Two black formulas are listed for different dates. Whe
 
 ## Fiat Panda
 
-**Future vehicle** · 1980–1984 · Type 141A Mk I Panda 45 and 45 Super · European market · Model colour registers and press photos
+**Preset `panda`** · 1980–1984 · Type 141A Mk I Panda 45 and 45 Super · European market · Model colour registers and press photos
 
 First-generation Type 141A Mk I Panda (1980 to 1984, before the January 1986 Supernova facelift). Every standard Panda 45 wears matte dark-grey ribbed lower-body anti-gravel cladding and matching bumpers in Grigio Paraurti Panda Opaco 641/80 (#4f5256). Metallic shades arrived with the Panda 45 Super in late 1982 and were not offered on the base Panda 45.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Bianco Corfù | `224` | `#edebe4` | solid | 1980–1984 · 1 | Candidate |
-| Avorio Senegal | `204` | `#e5dec6` | solid | 1980–1984 · 1 | Candidate |
-| Beige Marocco | `822` | `#c9b798` | solid | 1980–1984 · 2 | Candidate |
-| Rosso Siam | `854` | `#b82925` | solid | 1980–1984 · 1 | Candidate |
-| Rosso Scuro | `137` | `#7d2426` | solid | 1980–1984 · 1 | Candidate |
-| Azzurro | `415` | `#6ba4c9` | solid | 1980–1984 · 1 | Candidate |
-| Azzurro Baja | `424` | `#548eb8` | solid | 1980–1984 · 1 | Candidate |
-| Azzurro Chiaro | `484` | `#9bc0d6` | solid | 1980–1984 · 1 | Candidate |
-| Turchese Giava | `440/80` | `#3e8e8c` | solid | 1980–1984 · 1 | Candidate |
-| Blu Smalto | `410` | `#2a548a` | solid | 1980–1984 · 1 | Candidate |
-| Blu Lord | `438` | `#1f3052` | solid | 1980–1984 · 1 | Candidate |
-| Verde Alpino | `372` | `#2e5339` | solid | 1980–1984 · 1 | Candidate |
-| Marrone Land | `701` | `#6c4e3a` | solid | 1980–1984 · 1 | Candidate |
-| Nero | `601` | `#1c1d20` | solid | 1980–1984 · 1 | Candidate |
+| Bianco Corfù | `224` | `#edebe4` | solid | 1980–1984 · 1 | **Default** 14% |
+| Avorio Senegal | `204` | `#e5dec6` | solid | 1980–1984 · 1 | In game 4% |
+| Beige Marocco | `822` | `#c9b798` | solid | 1980–1984 · 2 | In game 4% |
+| Rosso Siam | `854` | `#b82925` | solid | 1980–1984 · 1 | In game 16% |
+| Rosso Scuro | `137` | `#7d2426` | solid | 1980–1984 · 1 | In game 16% |
+| Azzurro | `415` | `#6ba4c9` | solid | 1980–1984 · 1 | In game 4% |
+| Azzurro Baja | `424` | `#548eb8` | solid | 1980–1984 · 1 | In game 4% |
+| Azzurro Chiaro | `484` | `#9bc0d6` | solid | 1980–1984 · 1 | In game 4% |
+| Turchese Giava | `440/80` | `#3e8e8c` | solid | 1980–1984 · 1 | In game 9% |
+| Blu Smalto | `410` | `#2a548a` | solid | 1980–1984 · 1 | In game 4% |
+| Blu Lord | `438` | `#1f3052` | solid | 1980–1984 · 1 | In game 4% |
+| Verde Alpino | `372` | `#2e5339` | solid | 1980–1984 · 1 | In game 9% |
+| Marrone Land | `701` | `#6c4e3a` | solid | 1980–1984 · 1 | In game 5% |
+| Nero | `601` | `#1c1d20` | solid | 1980–1984 · 1 | In game 6% |
 | Grigio Metallizzato | `683` | `#9da2a6` | metallic | 1982–1984 · 1 | Panda 45 Super (late 1982–1984) and 4x4 only. |
 | Grigio Scuro Metallizzato | `679` | `#5a5e63` | metallic | 1982–1984 · 1 | Panda 45 Super (late 1982–1984) and 4x4 only. |
 | Grigio Quartz | `639` | `#7d807d` | metallic | 1982–1984 · 1 | Panda 45 Super (late 1982–1984) and 4x4 only. |
@@ -1146,35 +1146,35 @@ Ford of Cologne painted Taunus, Capri, Granada and Fiesta from the same tins: na
 
 ## Jaguar XJ6
 
-**Future vehicle** · 1979–1984 · Series III XJ6 4.2 and Sovereign 4.2 · European LHD · Factory paint code charts and dated European cars
+**Preset `xj6`** · 1979–1984 · Series III XJ6 4.2 and Sovereign 4.2 · European LHD · Factory paint code charts and dated European cars
 
 Series III Pininfarina-restyled Jaguar XJ6 4.2 (1979–1984, including the October 1983 Sovereign 4.2 trim). European bumpers are black rubber-faced with chrome top capping; the chrome grille and boot plinth are smooth (never fluted Daimler trim). Earlier 1979–1981 carryover shades (Silver Frost, Cotswold Yellow) are noted alongside the core 1982–1984 palette.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Rhodium Silver | `MDE` | `#b9bec2` | metallic | 1981–1984 · 1 | Candidate |
-| Tudor White | `NDC` | `#efece1` | solid | 1979–1984 · 1 | Candidate |
-| Black | `PDE` | `#141414` | solid | 1981–1984 · 1 | Candidate |
-| Sable Black | `PDF` | `#1f1d1b` | metallic | 1982–1984 · 2 | Candidate |
-| Cirrus Grey | `ANC` | `#8e9499` | metallic | 1983–1984 · 1 | Candidate |
-| Regent Grey | `LDR` | `#595e63` | metallic | 1983–1984 · 1 | Candidate |
-| Racing Green (Poseidon Green) | `HDN` | `#163628` | metallic | 1980–1984 · 1 | Candidate |
-| Sage Green | `HEG` | `#6c7c6d` | metallic | 1983–1984 · 1 | Candidate |
-| Cobalt Blue | `JDM` | `#23476d` | metallic | 1979–1984 · 1 | Candidate |
-| Sapphire Blue | `JEC` | `#1c3557` | metallic | 1982–1984 · 1 | Candidate |
-| Clarendon Blue | `JER` | `#1f3047` | solid | 1983–1984 · 1 | Candidate |
-| Indigo Blue | `JEA` | `#182438` | solid | 1981–1983 · 2 | Candidate |
-| Mineral Blue | `JEJ` | `#4e6c84` | metallic | 1981–1983 · 2 | Candidate |
-| Claret | `CEA` | `#5a1a26` | metallic | 1983–1984 · 1 | Candidate |
-| Cranberry | `CEE` | `#7a1f2b` | metallic | 1983–1984 · 1 | Candidate |
-| Grosvenor Brown | `AEB` | `#4b3325` | solid | 1981–1984 · 1 | Candidate |
-| Antelope | `AND` | `#8a7967` | metallic | 1983–1984 · 1 | Candidate |
-| Silver Sand | `GDA` | `#b8b3a2` | metallic | 1983–1984 · 1 | Candidate |
-| Coronet Gold | `GDB` | `#9e895b` | metallic | 1982–1983 · 2 | Candidate |
-| Damson Red | `CDG` | `#4e1924` | solid | 1979–1983 · 3 | Candidate |
-| Carnelian Red | `CDJ` | `#8f2323` | solid | 1979–1983 · 3 | Candidate |
-| Chestnut Brown | `BDA` | `#5e3626` | metallic | 1981–1983 · 3 | Candidate |
-| Portland Beige | `AEA` | `#c9bda3` | solid | 1981–1983 · 3 | Candidate |
+| Rhodium Silver | `MDE` | `#b9bec2` | metallic | 1981–1984 · 1 | **Default** 4% |
+| Tudor White | `NDC` | `#efece1` | solid | 1979–1984 · 1 | In game 9% |
+| Black | `PDE` | `#141414` | solid | 1981–1984 · 1 | In game 3% |
+| Sable Black | `PDF` | `#1f1d1b` | metallic | 1982–1984 · 2 | In game 3% |
+| Cirrus Grey | `ANC` | `#8e9499` | metallic | 1983–1984 · 1 | In game 4% |
+| Regent Grey | `LDR` | `#595e63` | metallic | 1983–1984 · 1 | In game 4% |
+| Racing Green (Poseidon Green) | `HDN` | `#163628` | metallic | 1980–1984 · 1 | In game 6% |
+| Sage Green | `HEG` | `#6c7c6d` | metallic | 1983–1984 · 1 | In game 6% |
+| Cobalt Blue | `JDM` | `#23476d` | metallic | 1979–1984 · 1 | In game 3% |
+| Sapphire Blue | `JEC` | `#1c3557` | metallic | 1982–1984 · 1 | In game 3% |
+| Clarendon Blue | `JER` | `#1f3047` | solid | 1983–1984 · 1 | In game 3% |
+| Indigo Blue | `JEA` | `#182438` | solid | 1981–1983 · 2 | In game 3% |
+| Mineral Blue | `JEJ` | `#4e6c84` | metallic | 1981–1983 · 2 | In game 3% |
+| Claret | `CEA` | `#5a1a26` | metallic | 1983–1984 · 1 | In game 8% |
+| Cranberry | `CEE` | `#7a1f2b` | metallic | 1983–1984 · 1 | In game 8% |
+| Grosvenor Brown | `AEB` | `#4b3325` | solid | 1981–1984 · 1 | In game 2% |
+| Antelope | `AND` | `#8a7967` | metallic | 1983–1984 · 1 | In game 2% |
+| Silver Sand | `GDA` | `#b8b3a2` | metallic | 1983–1984 · 1 | In game 4% |
+| Coronet Gold | `GDB` | `#9e895b` | metallic | 1982–1983 · 2 | In game 2% |
+| Damson Red | `CDG` | `#4e1924` | solid | 1979–1983 · 3 | In game 8% |
+| Carnelian Red | `CDJ` | `#8f2323` | solid | 1979–1983 · 3 | In game 8% |
+| Chestnut Brown | `BDA` | `#5e3626` | metallic | 1981–1983 · 3 | In game 2% |
+| Portland Beige | `AEA` | `#c9bda3` | solid | 1981–1983 · 3 | In game 4% |
 | Silver Frost | `MDD` | `#c8cdd0` | metallic | 1979–1980 · 3 | Discontinued before the 1982–1984 model years. |
 | Cotswold Yellow | `BLVC 212` | `#d9c27b` | solid | 1979–1980 · 3 | Discontinued before the 1982–1984 model years. |
 
@@ -1188,35 +1188,35 @@ Series III Pininfarina-restyled Jaguar XJ6 4.2 (1979–1984, including the Octob
 
 ## Jaguar XJ12
 
-**Future vehicle** · 1981–1984 · Series III XJ12 H.E. and Sovereign H.E. 5.3 V12 · European LHD · Factory paint code charts and dated 1984 car
+**Preset `xj12`** · 1981–1984 · Series III XJ12 H.E. and Sovereign H.E. 5.3 V12 · European LHD · Factory paint code charts and dated 1984 car
 
 Series III 5.3-litre V12 H.E. saloon (July 1981 to October 1983 XJ12 H.E., renamed Sovereign H.E. from October 1983). Shares the exact Series III body shell and 1981–1984 factory Jaguar paint range with the XJ6 4.2, excluding 1979–1980 pre-H.E. shades. Metallic finishes were standard or widely specified on V12 deliveries.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Regent Grey | `LDR` | `#595e63` | metallic | 1983–1984 · 1 | Candidate |
-| Rhodium Silver | `MDE` | `#b9bec2` | metallic | 1981–1984 · 1 | Candidate |
-| Tudor White | `NDC` | `#efece1` | solid | 1981–1984 · 1 | Candidate |
-| Black | `PDE` | `#141414` | solid | 1981–1984 · 1 | Candidate |
-| Sable Black | `PDF` | `#1f1d1b` | metallic | 1982–1984 · 2 | Candidate |
-| Cirrus Grey | `ANC` | `#8e9499` | metallic | 1983–1984 · 1 | Candidate |
-| Racing Green (Poseidon Green) | `HDN` | `#163628` | metallic | 1981–1984 · 1 | Candidate |
-| Sage Green | `HEG` | `#6c7c6d` | metallic | 1983–1984 · 1 | Candidate |
-| Cobalt Blue | `JDM` | `#23476d` | metallic | 1981–1984 · 1 | Candidate |
-| Sapphire Blue | `JEC` | `#1c3557` | metallic | 1982–1984 · 1 | Candidate |
-| Clarendon Blue | `JER` | `#1f3047` | solid | 1983–1984 · 1 | Candidate |
-| Indigo Blue | `JEA` | `#182438` | solid | 1981–1983 · 2 | Candidate |
-| Mineral Blue | `JEJ` | `#4e6c84` | metallic | 1981–1983 · 2 | Candidate |
-| Claret | `CEA` | `#5a1a26` | metallic | 1983–1984 · 1 | Candidate |
-| Cranberry | `CEE` | `#7a1f2b` | metallic | 1983–1984 · 1 | Candidate |
-| Burgundy | `CEL` | `#4d1924` | solid | 1983 · 2 | Candidate |
-| Grosvenor Brown | `AEB` | `#4b3325` | solid | 1981–1984 · 1 | Candidate |
-| Antelope | `AND` | `#8a7967` | metallic | 1983–1984 · 1 | Candidate |
-| Silver Sand | `GDA` | `#b8b3a2` | metallic | 1983–1984 · 1 | Candidate |
-| Coronet Gold | `GDB` | `#9e895b` | metallic | 1982–1983 · 2 | Candidate |
-| Damson Red | `CDG` | `#4e1924` | solid | 1981–1983 · 2 | Candidate |
-| Chestnut Brown | `BDA` | `#5e3626` | metallic | 1981–1983 · 2 | Candidate |
-| Portland Beige | `AEA` | `#c9bda3` | solid | 1981–1983 · 2 | Candidate |
+| Regent Grey | `LDR` | `#595e63` | metallic | 1983–1984 · 1 | **Default** 4% |
+| Rhodium Silver | `MDE` | `#b9bec2` | metallic | 1981–1984 · 1 | In game 4% |
+| Tudor White | `NDC` | `#efece1` | solid | 1981–1984 · 1 | In game 9% |
+| Black | `PDE` | `#141414` | solid | 1981–1984 · 1 | In game 3% |
+| Sable Black | `PDF` | `#1f1d1b` | metallic | 1982–1984 · 2 | In game 3% |
+| Cirrus Grey | `ANC` | `#8e9499` | metallic | 1983–1984 · 1 | In game 4% |
+| Racing Green (Poseidon Green) | `HDN` | `#163628` | metallic | 1981–1984 · 1 | In game 6% |
+| Sage Green | `HEG` | `#6c7c6d` | metallic | 1983–1984 · 1 | In game 6% |
+| Cobalt Blue | `JDM` | `#23476d` | metallic | 1981–1984 · 1 | In game 3% |
+| Sapphire Blue | `JEC` | `#1c3557` | metallic | 1982–1984 · 1 | In game 3% |
+| Clarendon Blue | `JER` | `#1f3047` | solid | 1983–1984 · 1 | In game 3% |
+| Indigo Blue | `JEA` | `#182438` | solid | 1981–1983 · 2 | In game 3% |
+| Mineral Blue | `JEJ` | `#4e6c84` | metallic | 1981–1983 · 2 | In game 3% |
+| Claret | `CEA` | `#5a1a26` | metallic | 1983–1984 · 1 | In game 8% |
+| Cranberry | `CEE` | `#7a1f2b` | metallic | 1983–1984 · 1 | In game 8% |
+| Burgundy | `CEL` | `#4d1924` | solid | 1983 · 2 | In game 8% |
+| Grosvenor Brown | `AEB` | `#4b3325` | solid | 1981–1984 · 1 | In game 2% |
+| Antelope | `AND` | `#8a7967` | metallic | 1983–1984 · 1 | In game 2% |
+| Silver Sand | `GDA` | `#b8b3a2` | metallic | 1983–1984 · 1 | In game 4% |
+| Coronet Gold | `GDB` | `#9e895b` | metallic | 1982–1983 · 2 | In game 2% |
+| Damson Red | `CDG` | `#4e1924` | solid | 1981–1983 · 2 | In game 8% |
+| Chestnut Brown | `BDA` | `#5e3626` | metallic | 1981–1983 · 2 | In game 2% |
+| Portland Beige | `AEA` | `#c9bda3` | solid | 1981–1983 · 2 | In game 4% |
 
 **Sources**
 
@@ -1266,24 +1266,24 @@ The LP 500 S (badged countach 5000 S, launched March 1982; ~321 built through ea
 
 ## Lancia Delta
 
-**Future vehicle** · 1982–1984 · Type 831 first-generation 1300 / 1300 LX (post-Nov 1982 restyle) · Model paint charts and dated 1982–1984 cars
+**Preset `delta`** · 1982–1984 · Type 831 first-generation 1300 / 1300 LX (post-Nov 1982 restyle) · Model paint charts and dated 1982–1984 cars
 
 First-generation Type 831 five-door hatchback after the November 1982 restyling (model years 1983–1984, before the 1986 facelift). Bumpers are body-coloured resin with a thin horizontal black rubber insert; early 1979–1982 Series 1a shades (paired with raw grey resin bumpers) are kept distinct in the table.
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Grigio Scuro Metallizzato | `679` | `#4a4e52` | metallic | 1983–1984 · 1 | Candidate |
-| Bianco Saratoga | `224/F` | `#edeae0` | solid | 1979–1984 · 1 | Candidate |
-| Avorio | `252` | `#ddd3b8` | solid | 1983–1984 · 1 | Candidate |
-| Nero | `601` | `#1a1b1e` | solid | 1979–1984 · 1 | Candidate |
-| Blu Lancia | `438` | `#1c2a45` | solid | 1979–1984 · 1 | Candidate |
-| Azzurro Antibes | `827/F` | `#6e93b3` | solid | 1979–1984 · 1 | Candidate |
-| Azzurro Chiaro Metallizzato | `415` | `#7a9db8` | metallic | 1983–1984 · 1 | Candidate |
-| Rosso Rally | `112` | `#b52324` | solid | 1983–1984 · 1 | Candidate |
-| Rosso Nearco | `181` | `#5b1d24` | solid | 1983–1984 · 2 | Candidate |
-| Grigio Chiaro Metallizzato | `620` | `#b4b8bc` | metallic | 1983–1984 · 1 | Candidate |
-| Beige Champagne Metallizzato | `510` | `#bfb59e` | metallic | 1982–1984 · 1 | Candidate |
-| Marrone Metallizzato | `734` | `#5c4033` | metallic | 1983–1984 · 1 | Candidate |
+| Grigio Scuro Metallizzato | `679` | `#4a4e52` | metallic | 1983–1984 · 1 | **Default** 9% |
+| Bianco Saratoga | `224/F` | `#edeae0` | solid | 1979–1984 · 1 | In game 14% |
+| Avorio | `252` | `#ddd3b8` | solid | 1983–1984 · 1 | In game 4% |
+| Nero | `601` | `#1a1b1e` | solid | 1979–1984 · 1 | In game 7% |
+| Blu Lancia | `438` | `#1c2a45` | solid | 1979–1984 · 1 | In game 5% |
+| Azzurro Antibes | `827/F` | `#6e93b3` | solid | 1979–1984 · 1 | In game 5% |
+| Azzurro Chiaro Metallizzato | `415` | `#7a9db8` | metallic | 1983–1984 · 1 | In game 5% |
+| Rosso Rally | `112` | `#b52324` | solid | 1983–1984 · 1 | In game 16% |
+| Rosso Nearco | `181` | `#5b1d24` | solid | 1983–1984 · 2 | In game 16% |
+| Grigio Chiaro Metallizzato | `620` | `#b4b8bc` | metallic | 1983–1984 · 1 | In game 9% |
+| Beige Champagne Metallizzato | `510` | `#bfb59e` | metallic | 1982–1984 · 1 | In game 4% |
+| Marrone Metallizzato | `734` | `#5c4033` | metallic | 1983–1984 · 1 | In game 5% |
 | Rosso Corsa | `854/F` | `#c1272d` | solid | 1979–1982 · 1 | Series 1a (1979–1982) before the November 1982 restyling. |
 | Azzurro Scuro Metallizzato | `828/F` | `#2d4c6e` | metallic | 1979–1982 · 1 | Series 1a (1979–1982) before the November 1982 restyling. |
 | Beige Marocco | `822/F` | `#b8a482` | solid | 1979–1982 · 1 | Series 1a (1979–1982) before the November 1982 restyling. |
@@ -1901,25 +1901,25 @@ Code 030 belongs to Renault. The photos do not establish the Citroën paint code
 
 ## Range Rover
 
-**Future vehicle** · 1981–1984 · First-generation 3.5 V8 (vertical-slat grille) · European LHD · Factory paint schedules and dated European cars
+**Preset `rangerover`** · 1981–1984 · First-generation 3.5 V8 (vertical-slat grille) · European LHD · Factory paint schedules and dated European cars
 
 First-generation Range Rover 3.5 V8 (two-door and 1981+ four-door estates share identical colours, vertical-slat grille, straight satin-black steel bumpers and black vinyl D-pillars). Strictly excludes post-1984 shades introduced from 1985 onward (Chamonix White, Arizonan Tan, Caspian Blue, Cambrian Grey, Stratos Blue, Shire Blue).
 
 | Paint | Code | sRGB | Finish | Evidence | Use |
 |---|---|---|---|---|---|
-| Russet Brown | `LRC 318` | `#4e2b1f` | solid | 1979–1984 · 1 | Candidate |
-| Arctic White | `LRC 273` | `#e8e8e2` | solid | 1979–1984 · 1 | Candidate |
-| Sahara Dust | `LRC 239` | `#d4c39e` | solid | 1979–1984 · 1 | Candidate |
-| Shetland Beige | `LRC 302` | `#b9ae99` | solid | 1981–1984 · 1 | Candidate |
-| Venetian Red | `LRC 301` | `#7c1d22` | solid | 1981–1984 · 1 | Candidate |
-| Lincoln Green | `LRC 233` | `#25422e` | solid | 1979–1984 · 1 | Candidate |
-| Balmoral Green | `LRC 340` | `#1f3a2b` | solid | 1984 · 1 | Candidate |
-| Sierra Silver | `LRC 305` | `#a9afb3` | metallic | 1981–1984 · 1 | Candidate |
-| Nevada Gold | `LRC 321` | `#9e8349` | metallic | 1982–1984 · 1 | Candidate |
-| Derwent Blue | `LRC 339` | `#3b5978` | metallic | 1983–1984 · 1 | Candidate |
-| Vogue Blue (Denim Blue) | `LRC 303` | `#5c7fa3` | metallic | 1981–1984 · 1 | Candidate |
-| Masai Red | `LRC 234` | `#9b2423` | solid | 1979–1983 · 1 | Candidate |
-| Tuscan Blue | `LRC 236` | `#2d5473` | solid | 1979–1982 · 1 | Candidate |
+| Russet Brown | `LRC 318` | `#4e2b1f` | solid | 1979–1984 · 1 | **Default** 4% |
+| Arctic White | `LRC 273` | `#e8e8e2` | solid | 1979–1984 · 1 | In game 13% |
+| Sahara Dust | `LRC 239` | `#d4c39e` | solid | 1979–1984 · 1 | In game 4% |
+| Shetland Beige | `LRC 302` | `#b9ae99` | solid | 1981–1984 · 1 | In game 4% |
+| Venetian Red | `LRC 301` | `#7c1d22` | solid | 1981–1984 · 1 | In game 15% |
+| Lincoln Green | `LRC 233` | `#25422e` | solid | 1979–1984 · 1 | In game 9% |
+| Balmoral Green | `LRC 340` | `#1f3a2b` | solid | 1984 · 1 | In game 9% |
+| Sierra Silver | `LRC 305` | `#a9afb3` | metallic | 1981–1984 · 1 | In game 12% |
+| Nevada Gold | `LRC 321` | `#9e8349` | metallic | 1982–1984 · 1 | In game 4% |
+| Derwent Blue | `LRC 339` | `#3b5978` | metallic | 1983–1984 · 1 | In game 5% |
+| Vogue Blue (Denim Blue) | `LRC 303` | `#5c7fa3` | metallic | 1981–1984 · 1 | In game 5% |
+| Masai Red | `LRC 234` | `#9b2423` | solid | 1979–1983 · 1 | In game 15% |
+| Tuscan Blue | `LRC 236` | `#2d5473` | solid | 1979–1982 · 1 | In game 5% |
 
 **Sources**
 

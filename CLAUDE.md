@@ -966,7 +966,7 @@ The main lines (the owner's wish, 2026-12-30), begun on 2027-01-01 with the Gare
   stuck out by 12 to 14 dB, in real steps it is 4 to 7. Look for a CC0 recording first. The Internet Archive has the film sound effects of
   the USC and Sunset Editorial collections ("Red Library", "Gold Tape", "SSE Library": steps, cars, doors, ambience), all CC0.
 - **A new car needs a fitting sound profile**: pick one of the engine families in `ENGINES` (`tools/audio/engines.py`,
-  5 RPM anchors each — `rolltop`, `twin500`, `cleon`, `small4`, `xc4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v12`, `colombo`, `v8sport`,
+  5 RPM anchors each — `rolltop`, `twin500`, `cleon`, `small4`, `xc4`, `tourer4`, `coupe`, `flat4`, `inline6`, `flatv8`, `v12`, `colombo`, `velvet12`, `v8sport`,
   `landau`, `bus`, `diesel4`) or add a new family if the real engine's cylinder layout/architecture is distinct. In `VehicleFactory.PRESETS`,
   set `sound`, `loops` (= `speeds` in `engines.py`), decoupled `horn`/`door`/`starter` sets from `recorded.py`, and
   optional zero-cost per-car shaping (`pitch`, `tone`, `crackle`), plus `idle`, `redline` and `gears`. A test checks

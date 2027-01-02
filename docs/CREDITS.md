@@ -144,6 +144,7 @@ The recordings of cars from Freesound, all CC0 (`https://freesound.org/s/<number
 | `flatv8_*` | Ferrari 360 Spider (241083), an Italian sports car in Dubai (457560); at low speed also the MGB (488956) and the Peugeot 404 (647562), one for each row of cylinders | PritzProductions, florianreichelt, sv650nut, Sadiquecat |
 | `v12_*` | Lamborghini Murciélago LP 670-4 at a dealer's (112075); at high speed the Italian sports car in Dubai (457560) | cheesepuff, florianreichelt |
 | `colombo_*` | BMW 320 of 1988 (173005) and a race car with a six by General Motors (185151), one for each row of cylinders; the treble from the Lamborghini (112075) and the Italian sports car in Dubai (457560) | ninebilly, Ears68, cheesepuff, florianreichelt |
+| `velvet12_*` | the same four recordings as `colombo_*`, hushed | ninebilly, Ears68, cheesepuff, florianreichelt |
 | `starter_exotic` | Jaguar XJ that does not start (628334) | Urkki69 |
 | `v8sport_*`, high speeds of `landau_*` and `hush8_*` | Ford Mustang GT500 (205503, 205507, 205511), Jaguar XK (113204), V8 Supercar (339137) | VacekH, victormalloy, FFKoenigsegg20012017 |
 | `landau_*`, `hush8_*`, `starter_landau` | Chevrolet Caprice (391671), Cadillac Eldorado of 1978 (873856) | romanholtwick, inspire153 |

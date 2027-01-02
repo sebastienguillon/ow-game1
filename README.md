@@ -165,6 +165,13 @@ These vehicles also appear in traffic and parked at the curb.
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
 | Ford Mustang 289 (*Le Marginal*, parked near 6 rue Puget in the 18e) | `--car=mustang_marginal` |
+| Fiat Panda 45 | `--car=panda` |
+| Autobianchi A112 Junior | `--car=a112` |
+| Lancia Delta 1300 LX | `--car=delta` |
+| Alpine A310 V6 | `--car=a310` |
+| Range Rover (two doors) | `--car=rangerover` |
+| Jaguar XJ6 4.2 | `--car=xj6` |
+| Jaguar XJ12 (Sovereign H.E.) | `--car=xj12` |
 
 The only Mustang in Paris is the dark green **9 TL 75** from *Le Marginal*. Eight photos established the
 1967 hardtop's shape. Five views from the film, scaled to the 2.743 m wheelbase, gave the positions of
@@ -1867,6 +1874,28 @@ Each is one skin through the lines of the real car, measured in photos solved to
   - Its rear pillar is one flat face from the bright strip over the side windows to the rear window (`FLAT`, `corner`). It ends in a straight line from the tip of those windows to the corner of the rear one, and goes on as an even strip beside the boot lid (`EDGE_X`, `EDGE_Z`).
   - The two folds of the bonnet are crisp at the screen and end in a soft corner beside the lamp (`soft`). A pair of columns lies on each edge of a fold (`across`), or the shading would melt them away.
   - The model name on the boot is a stencil of thirteen pieces, traced in a photo of it.
+- **Fiat Panda 45.** The first Panda, as it was sold from 1980 to 1984, with slots on one half of its face only ([picture](docs/screenshots/126-fiat-panda.jpg)). It is measured in eight photos at once.
+  - Its front bumper is two surfaces: the upper half stands 2.5 to 3 cm proud of the lower one, and the slots lie in the slope between them. From straight ahead nobody sees that, and three photos from the corners agree on it to 5 mm.
+  - All its panes are flat. The gate's window, its frame and the filler cap in the flank are as plain as on the car, and the lamp at the foot of the right rear cluster is clear while the one on the left is red.
+- **Autobianchi A112 Junior.** The small car from Milan that outsold Lancia in France, in its sixth series of 1982 to 1984 ([picture](docs/screenshots/127-autobianchi-a112.jpg)), measured in twelve photos of several cars.
+  - Its headlamps lie deep in black hoods, and the wings run into them as round ridges that stand above the bonnet.
+  - The roof has a folded edge all around. The panel in its rear pillar is a piece of its own with three slots, drawn on a board at 45° that sees the side and the tail at once.
+  - Bumpers, arches and sills are `SATIN`: in `TRIM`, as on other cars, the sun turned them brownish grey, and there is a lot of them on this one.
+  - The cabin is that of the Elite without its headrests, because no photo of a Junior's own was found.
+- **Lancia Delta 1300 LX.** The five-door of 1984 with the bumper that is one piece with the apron ([picture](docs/screenshots/128-lancia-delta.jpg)), measured in eleven photos with 66 landmarks.
+  - Its rear pillar is not flat: halfway up it bulges by 2 cm, and the panel with the slots lies 1.5 cm deep in it.
+  - The lips of its arches turn out towards the wheel, and the ends of both bumpers go on in the same line. Its wheels have 20 square holes, counted in two photos.
+  - No photo of its cabin from before 1986 was found: the dashboard is a guess.
+- **Alpine A310 V6.** The coupé of 1984 with the engine behind the rear axle ([picture](docs/screenshots/129-alpine-a310.jpg)), measured in eight photos of one car. Its V6 is the one of the Renault 30, whose sounds it borrows.
+  - Its rear tyres are larger than those in front, as on the car (`wheel_rear`). The game knows one height for all hubs, so the finished body is tilted by 2.2 cm (`settled` in `a310.py`).
+  - It is 1.15 m high. The tallest people fit under its roof lying back, as in the Countach.
+  - Two thirds of its weight rest on the rear wheels, so its nose is light and its tail heavy.
+- **Range Rover.** The one with two doors, as built in 1983 and 1984 ([picture](docs/screenshots/130-range-rover.jpg)), measured in twelve photos of five cars. It pulls with all four wheels, stands high and leans far over in bends.
+  - Its roof has three flat ribs and raised edges, which only the photo from above shows. Its fuel cap lies in a hollow that runs out towards the front.
+  - The letters on bonnet and tail are white with a dark edge on every paint. White and red cars had black ones.
+- **Jaguar XJ6 4.2 and XJ12.** The third series, both in the same body ([XJ6](docs/screenshots/131-jaguar-xj6.jpg), [XJ12](docs/screenshots/132-jaguar-xj12.jpg)). The body was measured in twelve photos of the smaller one, and eight photos of a V12 of 1984 fitted the same points: `xj12.py` takes it from `xj6.py` and changes only what differs.
+  - The XJ6 has steel wheels with slots, the XJ12 the Sovereign's cast ones with 40 round holes, wipers on its lamps, yellow fog lamps, pale leather and walnut along the doors. Neither has a leaping cat on the bonnet, which owners added later.
+  - The twelve cylinders have sounds of their own (`velvet12` in `engines.py`): two rows of recorded straight sixes, one a firing behind the other, and hushed.
 - **Renault 16 TL.** The first large hatchback, with the black grille it had from the autumn of 1974 ([picture](docs/screenshots/117-renault-16-tl.jpg)). It is measured in six photos of the same car.
   - Both edges of the roof stand up like rails with a bright strip on them, from the windscreen down to the tail. The hatch and its window lie sunk between them. The cabin's upper corners have to stay below that hollow, or it breaks through beside the glass: `hollow = "ribs"` on its `Coach`.
   - The real car is 7 cm longer between its wheels on the left than on the right, because the bars of the rear springs lie one behind the other. The model has the left side's 2.72 m on both.
@@ -1923,6 +1952,13 @@ Each is one skin through the lines of the real car, measured in photos solved to
 | Bentley Mulsanne | 81,718 | 23,672 | 2,372 | 1,514 | 6.4 s | 198 km/h |
 | Ferrari 275 GTB | 67,765 | 21,901 | 2,944 | 1,523 | 5.2 s | 231 km/h |
 | Opel Manta A GT/E | 60,993 | 19,791 | 2,977 | 1,683 | 6.9 s | 182 km/h |
+| Fiat Panda 45 | 74,267 | 22,240 | 2,766 | 1,460 | 9.1 s | 137 km/h |
+| Autobianchi A112 Junior | 62,754 | 20,181 | 2,997 | 1,573 | 8.8 s | 133 km/h |
+| Lancia Delta 1300 LX | 58,894 | 20,881 | 2,898 | 1,686 | 7.8 s | 157 km/h |
+| Alpine A310 V6 | 58,450 | 18,310 | 2,772 | 1,653 | 5.6 s | 211 km/h |
+| Range Rover | 73,679 | 22,507 | 2,472 | 1,535 | 8.1 s | 150 km/h |
+| Jaguar XJ6 4.2 | 74,189 | 23,854 | 2,986 | 1,794 | 6.6 s | 194 km/h |
+| Jaguar XJ12 | 76,880 | 24,492 | 2,986 | 1,794 | 5.9 s | 227 km/h |
 
 Five alternating pairs of `rush` runs on the NUC (1280 × 720, 14 s, nothing else running), master without and with the 14 vehicles, 120 cars around each time. The graphics chip sets the pace there, and the difference is smaller than the
 one between two runs of the same version. What does show is more draw calls, because the same 120 cars belong to more models with batches of their own, and 59 MB of video memory. It was not measured on the RTX 2060 Super.

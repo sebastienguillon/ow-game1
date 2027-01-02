@@ -52,6 +52,13 @@ const POOL := {
 	"f275": 1,
 	"berliet770": 1,
 	"mustang_marginal": 1,
+	"panda": 1,
+	"delta": 1,
+	"rangerover": 1,
+	"a310": 1,
+	"xj6": 1,
+	"xj12": 1,
+	"a112": 1,
 }
 const WITH_PASSENGER := 0.6    ## So many of the taxis have one.
 const CELL := 25.0             ## Size of the grid cells used to find neighbors (m).
