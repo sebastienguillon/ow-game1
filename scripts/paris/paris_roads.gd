@@ -97,6 +97,9 @@ static func open() -> ParisRoads:
 	r.spaces.append(Vector3(-185.55, 5.65, -2028.0))
 	r.space_ways.append(Vector2(-0.099, -0.995))
 	FireStations.add_bays(r)
+	# Off the street, on the cobbles in front of the workshop.
+	r.spaces.append(CanalYard.PARK)
+	r.space_ways.append(Vector2.LEFT)
 	r.lanes = r.lane_from.size()
 	r.lane_length.resize(r.lanes)
 	r.turns.resize(r.lanes)

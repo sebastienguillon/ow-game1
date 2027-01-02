@@ -17,7 +17,7 @@ const MAX_SLOPE := 0.22         ## Reject impossible steep stairs/retaining-wall
 const ONE_OF_A_KIND := [
 	["trafic_sos", Vector3(-189.0, 0.0, -2028.0)],    # 17 rue du Faubourg-Montmartre, Paris 9e
 	["trafic_sos", Vector3(4985.0, 0.0, 2391.0)],     # the main gate of the zoo of Vincennes
-	["mustang_marginal", Vector3(-855.0, 0.0, -3349.0)], # 6 rue Puget, Paris 18e (Le Marginal, 9 TL 75)
+	["mustang_marginal", CanalYard.PARK],             # Le Marginal, 9 TL 75, off rue Louis Girard
 ]
 const AROUND := 60.0            ## They stand no further than this from there (m).
 
@@ -140,8 +140,9 @@ func _ensure_spec(i: int) -> void:
 	var kind: String = one_of_a_kind[i] if one_of_a_kind.has(i) else _roads.bays[i] if _roads.bays.has(i) else VehicleFactory.random_kind(_spec_rng, p, "parking")
 	_kind[i] = kind
 	_paint[i] = VehicleFactory.random_color(kind, _spec_rng)
-	_yaw_off[i] = _spec_rng.randf_range(-0.02, 0.02)
-	_pos_off[i] = _spec_rng.randf_range(-0.25, 0.25)
+	var fixed := p == CanalYard.PARK
+	_yaw_off[i] = 0.0 if fixed else _spec_rng.randf_range(-0.02, 0.02)
+	_pos_off[i] = 0.0 if fixed else _spec_rng.randf_range(-0.25, 0.25)
 
 
 func _forget_active(i: int) -> void:

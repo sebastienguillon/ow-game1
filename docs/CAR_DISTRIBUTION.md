@@ -156,7 +156,7 @@ Effective traffic shares across the three Paris neighborhood profiles:
 | `ritmo` | Fiat Ritmo Abarth 130 TC | `sports` | 0.11 | 1.2% | 0.5% | 0.2% |
 | `manta` | Opel Manta A GT/E | `sports` | 0.06 | 0.7% | 0.3% | 0.1% |
 | `mantab` | Opel Manta B Berlinetta | `sports` | 0.13 | 1.5% | 0.6% | 0.3% |
-| `mustang_marginal` | Ford Mustang 289 (*Le Marginal*, `9 TL 75`) | `sports` | 0 | never drawn: parked near 6 rue Puget, Paris 18e (`ParisParking.ONE_OF_A_KIND`) | | |
+| `mustang_marginal` | Ford Mustang 289 (*Le Marginal*, `9 TL 75`) | `sports` | 0 | parked once in the courtyard off rue Louis Girard, Aubervilliers, at (2430, -5383). Approximate filming location (`ParisParking.ONE_OF_A_KIND`) | | |
 | `a310` | Alpine A310 V6 | `sports` | 0.05 | 0.6% | 0.2% | 0.1% |
 | `landau` | Lincoln Town Car | `luxury` | 0.01 | 0.2% | — | — |
 | `corniche` | Rolls-Royce Corniche | `luxury` | 0.02 | 0.3% | 0.1% | 0.02% |

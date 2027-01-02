@@ -672,10 +672,12 @@ func _build(i: int) -> void:
 		var at := _sheet_coords[i]
 		var d := ParisMap.read("far_%d_%d.bin" % [at.x, at.y])
 		t.origin = d["origin"][0]
+		var numbers: PackedInt32Array = d["numbers"]
+		if numbers.has(CanalYard.NUMBER):
+			CanalYard.new().build(d, true)
 		if not (d["v"] as PackedVector3Array).is_empty():
 			t.base_mesh = ParisChunks.static_mesh(d)
 		t.court_mesh = ParisChunks.flat_walls(d["walls"], d["homes"], false, d["wall_of"])
-		var numbers: PackedInt32Array = d["numbers"]
 		var keys: Array[Vector2i] = []
 		keys.resize(numbers.size())
 		for ci in numbers.size():

@@ -3039,13 +3039,31 @@ func _check_zoo_in_game(game: Node) -> void:
 	check(not game.zoo.ready(), "and they are gone when the player is")
 
 
+## The Mustang stands between the two loading bays. Follow its right turn all the way to rue Louis Girard.
+func _check_canal_yard(game: Node, stands: Transform3D) -> void:
+	var p := stands.origin
+	check(Vector2(p.x, p.z).distance_to(Vector2(2430, -5383)) < 0.1 and -stands.basis.z.dot(Vector3.LEFT) > 0.999,
+		"the Mustang faces the flats from its spot on the cobbles")
+	var space: PhysicsDirectSpaceState3D = game.player.get_world_3d().direct_space_state
+	var eye := Vector3(2431, 16.65, -5383)
+	for end: Vector3 in [Vector3(2406, 16.65, -5383), Vector3(2426, 16.65, -5391), Vector3(2431, 16.65, -5372)]:
+		check(not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, end, Layers.WORLD)).is_empty(),
+			"solid wall of the yard towards %s" % end)
+	check(space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, Vector3(2431, 16.65, -5394), Layers.WORLD)).is_empty(),
+		"one can walk through the open workshop door")
+	var bad := _drive_out(game, ["mustang_marginal", p, Vector2.LEFT], [Vector2(2417, -5383), Vector2(2412, -5388),
+		Vector2(2412, -5408), Vector2(2412, -5425)])
+	check(bad.is_empty(), "the Mustang can turn right and leave the yard (%s)" % ", ".join(bad.slice(0, 3)))
+
+
 ## A car of ONE_OF_A_KIND stands at its address, clear of the lanes and of its neighbours, and does not come back once it is taken.
 func _check_one_of_a_kind(game: Node) -> void:
 	var parking: ParisParking = game.traffic.parking
 	for one: Array in ParisParking.ONE_OF_A_KIND:
 		var kind: String = one[0]
 		var at: Vector3 = one[1]
-		await _visit(game, Vector2(at.x, at.z))
+		var beside := Vector2(at.x, at.z) + (Vector2(0, 3) if kind == "mustang_marginal" else Vector2.ZERO)
+		await _visit(game, beside)
 		parking.fill()
 		var found := []
 		for i: int in parking._shown:
@@ -3062,9 +3080,11 @@ func _check_one_of_a_kind(game: Node) -> void:
 			var van := Vector2(stands.origin.x, stands.origin.z)
 			check(van.distance_to(Vector2(-189.0, -2028.0)) < 6.0 and City.paris.street_name(stands.origin) == "Rue du Faubourg Montmartre"
 					and ParisDistricts.at(stands.origin) == 9, "the SOS van parks outside 17 rue du Faubourg-Montmartre in the 9e")
+		if kind == "mustang_marginal":
+			_check_canal_yard(game, stands)
 		var close := parking._shown.filter(func(k: int) -> bool: return k != i and (parking._ensure_place(k) as Transform3D).origin.distance_to(stands.origin) < 4.4)
 		check(close.is_empty(), "with room before and behind it (%s)" % [close])
-		await _visit(game, Vector2(stands.origin.x + 2.0, stands.origin.z))
+		await _visit(game, Vector2(stands.origin.x, stands.origin.z) + Vector2(stands.basis.x.x, stands.basis.x.z) * -2.0)
 		await frames(30)
 		check(parking._real.has(i) and parking._real[i].preset == kind, "close by it is a real car")
 		if parking._real.has(i):

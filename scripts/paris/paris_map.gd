@@ -444,6 +444,8 @@ static func read_chunk(key: Vector2i) -> Dictionary:
 	if d.has("trees"):
 		RailBed.tidy(key, d)
 		RailwayGround.tidy(key, d)
+		if key == CanalYard.KEY:
+			CanalYard.new().build(d)
 	return d
 
 
@@ -478,6 +480,9 @@ func lamps_near(p: Vector3, reach: float) -> Array:
 	var out: Array = []
 	RailStation.lamps_near(rails, p, reach, out)
 	Terminus.lamps_near(p, reach, out)
+	var lamp := CanalYard.LAMP
+	if Vector2(lamp.x - p.x, lamp.z - p.z).length_squared() < reach * reach:
+		out.append(Vector4(lamp.x, lamp.y, lamp.z, 0.72))
 	if _lamp_grid == null or _lamp_grid.cols == 0:
 		return out
 	var box := _lamp_grid.range_for(p.x, p.z, reach)
