@@ -3225,10 +3225,15 @@ func _check_feet(world: Node) -> void:
 	peds.free()
 
 
-## Collapsed or buried buildings whose eaves lie at or below the ground must not erect invisible collision walls.
+## Collapsed or buried buildings whose eaves lie at or below the ground must not erect invisible collision walls,
+## yet their roof slab must stay solid in ParisChunks._hits() so walking across them never falls into a void.
 func _check_collapsed_walls() -> void:
 	var pf := ParisFacades.new()
-	var walls := PackedFloat32Array([0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 1.0, 0.0, 0.0, 10.0, 10.0, 10.0, 10.0, 10.0, 1.0, 1.0])
+	var walls := PackedFloat32Array([
+		0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 1.0, 0.0,
+		10.0, 10.0, 0.0, 10.0, 10.0, 10.0, 1.0, 0.0,
+		0.0, 10.0, 10.0, 10.0, 10.0, 10.0, 1.0, 1.0,
+	])
 	var homes := PackedFloat32Array([
 		10.0, 9.5, 3.0, 0.0, 3.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0,  # buried/collapsed eave
 		10.0, 15.0, 3.0, 1.0, 3.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0,  # normal 5 m wall
@@ -3238,6 +3243,24 @@ func _check_collapsed_walls() -> void:
 	var flat_all := pf.flat(walls, homes, false, PackedInt32Array(), true)
 	var flat_verts: int = (flat_all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if not flat_all.is_empty() else 0
 	check(squares[0].size() == 6 and flat_verts == 4, "collapsed buildings emit no invisible collision wall or inverted facade (tris=%d, verts=%d)" % [squares[0].size() / 3, flat_verts])
+	var chunk_d := {
+		"v": PackedVector3Array([
+			Vector3(1.0, 9.5, 1.0), Vector3(9.0, 9.5, 1.0), Vector3(9.0, 9.5, 9.0),     # CW-up roof over collapsed home 0
+			Vector3(1.0, 15.0, 11.0), Vector3(9.0, 15.0, 11.0), Vector3(9.0, 15.0, 19.0), # CW-up roof over normal home 1
+		]),
+		"u": PackedVector2Array([Vector2(2, 0), Vector2(2, 0), Vector2(2, 0), Vector2(2, 0), Vector2(2, 0), Vector2(2, 0)]),
+		"i": PackedInt32Array([0, 1, 2, 3, 4, 5]),
+		"ground": 0,
+		"hit": PackedVector3Array(),
+		"walls": walls,
+		"homes": homes,
+	}
+	var hit_cells := ParisChunks._hits(chunk_d)
+	var total_tris := 0
+	for cell in hit_cells:
+		total_tris += cell.size() / 3
+	# Expect 2 tris (normal home 1 wall) + 1 tri (collapsed home 0 roof floor) = 3 tris (normal home 1 roof skipped).
+	check(total_tris == 3, "collapsed building roof becomes solid floor collision without adding normal roofs (tris=%d)" % total_tris)
 
 
 ## Regression checks for terrain craters, hilltop chasms, quay seams, and parked space seating fixed by tools/paris/map_fixes.py.
@@ -3248,8 +3271,12 @@ func _check_map_fixes(map: ParisMap) -> void:
 			and map.ground_height(-428.2, -3893.8) > 55.0
 			and map.ground_height(7991.2, 4127.8) > 30.0
 			and map.ground_height(-4649.0, 520.0) > 0.0
-			and map.ground_height(192.0, -252.0) > 7.5,
-		"repaired craters, hilltop chasms, and Pompidou quay hold their ground height")
+			and map.ground_height(192.0, -252.0) > 7.5
+			and map.ground_height(-745.9, -1484.5) > 5.0
+			and map.ground_height(8786.0, 2693.0) > 25.0
+			and map.ground_height(8722.0, 3235.0) > 26.0
+			and absf(map.ground_height(-7511.5, -4591.0) - map.ground_height(-7508.0, -4591.0)) < 0.65,
+		"repaired craters, hilltop chasms, Tremblay gap, Circulaire step, and Pompidou quay hold their ground height")
 	var r := map.roads
 	var bad_sp := 0
 	for i in r.generated_spaces:

@@ -16,6 +16,7 @@ import shapely
 from scipy import ndimage
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -489,6 +490,7 @@ def fix_deep_craters(files, log):
         ("Pont de Sevres / Stalingrad craters", -8550.0,  2908.0, -8448.0,  2966.0, -3.00),
         ("Quai Bataille Stalingrad Issy pit",   -7192.0,  3595.0, -7144.0,  3625.0, -3.50),
         ("Quai de Grenelle quay pit",           -4660.0,   513.0, -4636.0,   535.0, -0.50),
+        ("Passage Choiseul sunken pit",          -754.0, -1493.0,  -737.0, -1478.0,  5.00),
     ]
     total_px = 0
     for name, x0, z0, x1, z1, thresh in ZONES:
@@ -526,6 +528,23 @@ def fix_deep_craters(files, log):
         total_px += n_changed
         log("  crater %-36s: filled %4d px (min %.2f -> %.2f m), lifted %d mesh verts" % (
             name, n_changed, patch[mask].min(), updated[mask].min(), lifted))
+
+    # Passage Choiseul (-745.9, -1484.5): seal the missing gt cobblestone edge where building/passage floor is void
+    if files.exists("chunk_-4_-8.bin"):
+        d = files.get("chunk_-4_-8.bin")
+        corner, gt, nt = _unpack_chunk(d, -4, -8)
+        if not _chunk_has_ground_at(gt, -746.0, -1484.5, 6.5):
+            qs = np.array([(-747.8, -1490.0), (-745.2, -1490.0), (-745.2, -1481.0), (-747.8, -1481.0)], float)
+            hs = files.ground_heights(qs[:, 0], qs[:, 1])
+            hs = np.where(np.isfinite(hs) & (hs > 5.0), hs, 6.50)
+            q = _quad_tris(
+                (qs[0, 0], hs[0], qs[0, 1]), (qs[1, 0], hs[1], qs[1, 1]),
+                (qs[2, 0], hs[2], qs[2, 1]), (qs[3, 0], hs[3], qs[3, 1]),
+                (0.0, 1.0, 0.0), np.array([0.29, 0.28, 0.27, 0.0]), np.array([COBBLES, SURFACE], float))
+            gt = np.concatenate([gt, q], axis=0) if len(gt) else q
+            _repack_chunk(d, corner, gt, nt)
+            files.mark("chunk_-4_-8.bin")
+            log("  Passage Choiseul: sealed missing cobblestone gt strip at (-746, -1484.5)")
     return total_px
 
 
@@ -564,43 +583,105 @@ def fix_hilltop_chasms(files, log):
     covered_holes = 0
     patched_sites = []  # (cx_world, cz_world, x0, z0, x1, z1, h_fill)
 
-    for sy in range(files.down):
-        for sx in range(files.across):
-            g = files.ground_grid(sx, sy)
-            if g is None:
-                continue
-            low = g <= 10   # <= 0.10 m
-            if not low.any():
-                continue
-            lbl, n = ndimage.label(low, np.ones((3, 3)))
-            objs = ndimage.find_objects(lbl)
-            gx0 = files.corner_x + sx * files.sheet_x
-            gz0 = files.corner_z + sy * files.sheet_z
-            sheet_changed = False
-            for k, sl in enumerate(objs, 1):
-                if sl is None:
+    # Collect metro entrance positions once so enclosed-pit filling never touches metro stairs
+    metro_xy = []
+    for cx, cz in files.chunks:
+        cname = "chunk_%d_%d.bin" % (cx, cz)
+        d = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+        th = d["things"][1].reshape(-1, 8) if len(d["things"][1]) else np.zeros((0, 8))
+        if len(th):
+            mm = th[:, 0] >= 21
+            if mm.any():
+                metro_xy.append(np.column_stack([th[mm, 1] + cx * CHUNK, th[mm, 3] + cz * CHUNK]))
+    metro_tree = cKDTree(np.vstack(metro_xy)) if metro_xy else None
+
+    # Build densified road tree once so enclosed-pit filling NEVER lifts depressed highways/underpasses/bridge slots!
+    rd_h = files.get("roads.bin")
+    r_pts = []
+    for key_p, key_a in (("lane_points", "lane_at"), ("turn_points", "turn_at")):
+        pts_r = rd_h[key_p][1].reshape(-1, 3).astype(float)
+        at_r = rd_h[key_a][1]
+        is_e = np.zeros(len(pts_r), bool)
+        is_e[at_r[1:] - 1] = True
+        a_r, b_r = pts_r[~is_e], pts_r[np.where(~is_e)[0] + 1]
+        r_pts.append(pts_r)
+        r_pts.append(0.5 * (a_r + b_r))
+    road_all = np.vstack(r_pts)
+    road_tree = cKDTree(road_all[:, [0, 2]])
+
+    def _fast_close(arr, size):
+        # Separable 2D grey_closing (15x faster than 2D ndimage.grey_closing on 1601x2001 sheets)
+        t = ndimage.maximum_filter1d(arr, size=size, axis=0)
+        t = ndimage.maximum_filter1d(t, size=size, axis=1)
+        t = ndimage.minimum_filter1d(t, size=size, axis=0)
+        return ndimage.minimum_filter1d(t, size=size, axis=1)
+
+    for _it in range(3):
+        files.sync_ground_edges()
+        it_filled = 0
+        for sy in range(files.down):
+            for sx in range(files.across):
+                g = files.ground_grid(sx, sy)
+                if g is None:
                     continue
-                r0, r1 = sl[0].start, sl[0].stop
-                c0, c1 = sl[1].start, sl[1].stop
-                if (r1 - r0) > 16 or (c1 - c0) > 16:
+                gx0 = files.corner_x + sx * files.sheet_x
+                gz0 = files.corner_z + sy * files.sheet_z
+                sheet_changed = False
+
+                # Pass A: Seine (<=0.10 m) & Marne (<=4.50 m) river-bed hilltop pinholes (<= 25 px, surrounded by > 8 m higher terrain)
+                # Pass B: Any other tiny enclosed concave DEM pit (<= 16 px, > 4.5 m deep, 85%+ rim enclosed > +3.5 m, far from metro & roads)
+                gf = g.astype(np.float32) * 0.01
+                cl = _fast_close(gf, 13)
+                cand_mask = (g <= 450) | ((cl - gf) > 4.5)
+                if not cand_mask.any():
                     continue
-                comp = lbl[r0:r1, c0:c1] == k
-                if int(comp.sum()) > 25:
-                    continue  # leave large canals/lakes untouched
-                pr0, pr1 = max(0, r0 - 8), min(g.shape[0], r1 + 8)
-                pc0, pc1 = max(0, c0 - 8), min(g.shape[1], c1 + 8)
-                patch = g[pr0:pr1, pc0:pc1].astype(np.float64) * 0.01
-                full_c = np.zeros_like(patch, bool)
-                full_c[r0 - pr0:r1 - pr0, c0 - pc0:c1 - pc0] = comp
-                ring = ndimage.binary_dilation(full_c, iterations=4) & (~ndimage.binary_dilation(full_c, iterations=1))
-                if not ring.any():
-                    continue
-                med_ring = float(np.median(patch[ring]))
-                min_in = float(patch[full_c].min())
-                if med_ring > 6.0 and med_ring - min_in > 8.0:
-                    # Also include any immediate steep bevel pixels < med_ring - 4.0
-                    mask = full_c | (ndimage.binary_dilation(full_c, iterations=2) & (patch < med_ring - 4.0))
-                    # Fill any pixels sitting directly on the sheet edge with med_ring first so harmonic solve closes them too
+                lbl, _ = ndimage.label(cand_mask, np.ones((3, 3)))
+                objs = ndimage.find_objects(lbl)
+                for k, sl in enumerate(objs, 1):
+                    if sl is None:
+                        continue
+                    r0, r1 = sl[0].start, sl[0].stop
+                    c0, c1 = sl[1].start, sl[1].stop
+                    if (r1 - r0) > 16 or (c1 - c0) > 16:
+                        continue
+                    comp = lbl[r0:r1, c0:c1] == k
+                    npx = int(comp.sum())
+                    if npx > 25:
+                        continue  # leave large canals/lakes untouched
+                    pr0, pr1 = max(0, r0 - 8), min(g.shape[0], r1 + 8)
+                    pc0, pc1 = max(0, c0 - 8), min(g.shape[1], c1 + 8)
+                    patch = g[pr0:pr1, pc0:pc1].astype(np.float64) * 0.01
+                    full_c = np.zeros_like(patch, bool)
+                    full_c[r0 - pr0:r1 - pr0, c0 - pc0:c1 - pc0] = comp
+                    ring = ndimage.binary_dilation(full_c, iterations=4) & (~ndimage.binary_dilation(full_c, iterations=1))
+                    if not ring.any():
+                        continue
+                    ring_vals = patch[ring]
+                    med_ring = float(np.median(ring_vals))
+                    min_in = float(patch[full_c].min())
+                    is_river_pinhole = (min_in <= 4.50) and (med_ring > 6.0) and (med_ring - min_in > 8.0)
+                    is_enclosed_pit = (npx <= 16) and (med_ring - min_in > 4.5) and (float(np.percentile(ring_vals, 15)) > min_in + 3.5)
+                    if not (is_river_pinhole or is_enclosed_pit):
+                        continue
+                    wx0, wx1 = gx0 + c0 * 0.5, gx0 + c1 * 0.5
+                    wz0, wz1 = gz0 + r0 * 0.5, gz0 + r1 * 0.5
+                    wcx, wcz = 0.5 * (wx0 + wx1), 0.5 * (wz0 + wz1)
+                    if metro_tree is not None and metro_tree.query([wcx, wcz])[0] < 10.0:
+                        continue
+                    # Road-guard: never lift a depressed roadway/underpass/bridge-slot!
+                    if not is_river_pinhole:
+                        if road_tree.query([wcx, wcz])[0] < 14.0:
+                            continue
+                    else:
+                        near_r = road_tree.query_ball_point([wcx, wcz], 6.0)
+                        if near_r and float(road_all[near_r, 1].min()) <= min_in + 2.5:
+                            continue
+                    # Never touch real Seine/Marne riverbed holes when rim is still at/below river level
+                    rl = float(river_level_arr([wcx], [wcz])[0])
+                    if med_ring < rl + 1.0:
+                        continue
+                    # Also include any immediate steep bevel pixels < med_ring - 3.0
+                    mask = full_c | (ndimage.binary_dilation(full_c, iterations=2) & (patch < med_ring - 3.0))
                     edge_bad = np.zeros_like(mask, bool)
                     if pr0 == 0:
                         edge_bad[0, :] = mask[0, :]
@@ -622,14 +703,19 @@ def fix_hilltop_chasms(files, log):
                     _update_sheet_street_h(files, sx, sy, pr0, pr1, pc0, pc1, g)
                     sheet_changed = True
                     filled_chasms += 1
-                    wx0, wx1 = gx0 + c0 * 0.5, gx0 + c1 * 0.5
-                    wz0, wz1 = gz0 + r0 * 0.5, gz0 + r1 * 0.5
+                    it_filled += 1
                     files.patch_boxes.append((wx0 - 1.0, wz0 - 1.0, wx1 + 1.0, wz1 + 1.0))
-                    patched_sites.append((0.5 * (wx0 + wx1), 0.5 * (wz0 + wz1), wx0, wz0, wx1, wz1, med_ring))
-            if sheet_changed:
-                files.mark_ground(sx, sy)
+                    patched_sites.append((wcx, wcz, wx0, wz0, wx1, wz1, med_ring))
+                if sheet_changed:
+                    files.mark_ground(sx, sy)
+        if it_filled == 0:
+            break
+    files.sync_ground_edges()
 
-    # Patch missing-triangle holes in chunk meshes at every filled hilltop chasm (incl. Rue Caulaincourt & Avenue de Gravelle!)
+    # Lift sunken chunk/far vertices + patch missing-triangle holes at every filled hilltop chasm/pit!
+    for wcx, wcz, x0, z0, x1, z1, _ in patched_sites:
+        _lift_terrain_in_box(files, x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5, files.ground_heights, "pinhole")
+
     by_chunk = {}
     for site in patched_sites:
         ck = (int(math.floor(site[0] / CHUNK)), int(math.floor(site[1] / CHUNK)))
@@ -645,7 +731,6 @@ def fix_hilltop_chasms(files, log):
         for wx, wz, x0, z0, x1, z1, h_ring in sites:
             if _chunk_has_ground_at(gt, wx, wz, h_ring):
                 continue
-            # Sample nearest ground triangle color & material for visual seamlessness
             color = np.array([0.26, 0.26, 0.27, 0.0])
             uv = np.array([ASPHALT, SURFACE], float)
             if len(gt):
@@ -661,22 +746,20 @@ def fix_hilltop_chasms(files, log):
             qz1 = min((cz + 1) * CHUNK - 0.02, z1 + pad)
             if qx1 - qx0 < 0.1 or qz1 - qz0 < 0.1:
                 continue
-            q0, q1, q2, q3 = (qx0, qz0), (qx1, qz0), (qx1, qz1), (qx0, qz1)
-            qs = np.array([q0, q1, q2, q3], float)
+            qs = np.array([(qx0, qz0), (qx1, qz0), (qx1, qz1), (qx0, qz1)], float)
             hs = files.ground_heights(qs[:, 0], qs[:, 1])
             hs = np.where(np.isfinite(hs), hs, h_ring)
-            c0 = (qs[0, 0], hs[0], qs[0, 1])
-            c1 = (qs[1, 0], hs[1], qs[1, 1])
-            c2 = (qs[2, 0], hs[2], qs[2, 1])
-            c3 = (qs[3, 0], hs[3], qs[3, 1])
-            added.append(_quad_tris(c0, c1, c2, c3, (0.0, 1.0, 0.0), color, uv))
+            added.append(_quad_tris(
+                (qs[0, 0], hs[0], qs[0, 1]), (qs[1, 0], hs[1], qs[1, 1]),
+                (qs[2, 0], hs[2], qs[2, 1]), (qs[3, 0], hs[3], qs[3, 1]),
+                (0.0, 1.0, 0.0), color, uv))
             covered_holes += 1
         if added:
             gt = np.concatenate([gt, *added], axis=0)
             _repack_chunk(d, corner, gt, nt)
             files.mark(cname)
 
-    log("  hilltop chasms: filled %d ground chasms, patched %d missing-triangle mesh holes" % (filled_chasms, covered_holes))
+    log("  hilltop chasms & pits: filled %d ground chasms/pits, patched %d missing-triangle mesh holes" % (filled_chasms, covered_holes))
     return filled_chasms
 
 
@@ -1850,6 +1933,1263 @@ def fix_parking_cafes_things_and_footpaths(files, log):
     log("  footpaths: pruned %d wet links and %d wall-crossing links" % (n_wet_l, n_wall_l))
 
 
+# ================================================================================================
+# 7. Round 2 fixes: buried collapsed homes, underpass gt curtains, fast-road blockers & Tremblay/Circulaire,
+#    orphan 16 m landmark hit walls, in-lane signals/props/trees/guests, hit-crossing footpaths, open-air quay shade
+# ================================================================================================
+
+def _tri_has_point_y(tris, px, pz, y_lo, y_hi):
+    """Return True if any triangle in `tris` covers (px, pz) with interpolated height in [y_lo, y_hi]."""
+    if len(tris) == 0:
+        return False
+    m = ((tris[:, :, 0].min(axis=1) <= px + 0.05) & (tris[:, :, 0].max(axis=1) >= px - 0.05) &
+         (tris[:, :, 2].min(axis=1) <= pz + 0.05) & (tris[:, :, 2].max(axis=1) >= pz - 0.05) &
+         (tris[:, :, 1].max(axis=1) >= y_lo) & (tris[:, :, 1].min(axis=1) <= y_hi))
+    if not m.any():
+        return False
+    for tri in tris[m]:
+        p0, p1, p2 = tri[0, [0, 2]], tri[1, [0, 2]], tri[2, [0, 2]]
+        v0, v1, v2 = p1 - p0, p2 - p0, np.array([px, pz]) - p0
+        den = v0[0] * v1[1] - v1[0] * v0[1]
+        if abs(den) < 1e-7:
+            continue
+        u = (v2[0] * v1[1] - v1[0] * v2[1]) / den
+        w = (v0[0] * v2[1] - v2[0] * v0[1]) / den
+        if u >= -0.02 and w >= -0.02 and u + w <= 1.02:
+            y = tri[0, 1] * (1.0 - u - w) + tri[1, 1] * u + tri[2, 1] * w
+            if y_lo <= y <= y_hi:
+                return True
+    return False
+
+
+def fix_buried_collapsed_homes(files, log):
+    """Seal open/collapsed homes whose roofs are missing or buried >5 m underground with a solid ground-level cap in gt."""
+    patched = 0
+    cap_col = np.array([0.35, 0.345, 0.33, 0.0])
+    cap_uv = np.array([ASPHALT, SURFACE], float)
+
+    for cx, cz in files.chunks:
+        cname = "chunk_%d_%d.bin" % (cx, cz)
+        d = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+        w = d["walls"][1].reshape(-1, 8)
+        if not len(w):
+            continue
+        h = d["homes"][1].reshape(-1, 12)
+        hi = w[:, 7].astype(int)
+        low = np.minimum(w[:, 1], w[:, 4])
+        skipped = h[hi, 1] <= low + 0.15
+        if not skipped.any():
+            continue
+
+        ox, oz = cx * CHUNK, cz * CHUNK
+        v = d["v"][1].reshape(-1, 3).astype(float) + [ox, 0.0, oz]
+        ti = d["i"][1].reshape(-1, 3)
+        all_t = v[ti]
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + [ox, 0.0, oz] if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        comb = np.concatenate([all_t, hit], axis=0) if len(hit) else all_t
+
+        void_rows_by_hid = {}
+        for hid in np.unique(hi[skipped]):
+            hm = hi == hid
+            sww = w[hm & skipped]
+            bad_rows = []
+            for row in sww:
+                dx, dz = row[3] - row[0], row[5] - row[2]
+                L = math.hypot(dx, dz)
+                if L < 0.3:
+                    continue
+                mx = 0.5 * (row[0] + row[3]) + (dz / L) * 0.6
+                mz = 0.5 * (row[2] + row[5]) - (dx / L) * 0.6
+                my = 0.5 * (row[1] + row[4])
+                if mx < 0.5 or mx > CHUNK - 0.5 or mz < 0.5 or mz > CHUNK - 0.5:
+                    continue
+                if not _tri_has_point_y(comb, mx + ox, mz + oz, my - 5.0, my + 5.0):
+                    bad_rows.append((row, mx + ox, my, mz + oz))
+            if bad_rows:
+                void_rows_by_hid[int(hid)] = bad_rows
+
+        if not void_rows_by_hid:
+            continue
+
+        d = files.get(cname)
+        corner, gt, nt = _unpack_chunk(d, cx, cz)
+        cbox = box(ox + 0.05, oz + 0.05, ox + CHUNK - 0.05, oz + CHUNK - 0.05)
+        added = []
+        for hid, bad_rows in sorted(void_rows_by_hid.items()):
+            ww = w[hi == hid]
+            pts = np.vstack([ww[:, [0, 2]], ww[:, [3, 5]]]) + [ox, oz]
+            y_med = float(np.median(np.r_[ww[:, 1], ww[:, 4]]))
+            poly = shapely.MultiPoint(pts).convex_hull.intersection(cbox)
+            home_tris = []
+            if not poly.is_empty and poly.area >= 0.25 and poly.geom_type == "Polygon":
+                coords = np.array(poly.exterior.coords[:-1], float)
+                if len(coords) >= 3:
+                    cen = np.array([poly.centroid.x, poly.centroid.y], float)
+                    ghs = files.ground_heights(np.r_[coords[:, 0], cen[0]], np.r_[coords[:, 1], cen[1]])
+                    ys = np.where(np.isfinite(ghs) & (np.abs(ghs - y_med) < 1.5), ghs, y_med)
+                    yc = float(ys[-1])
+                    for k in range(len(coords)):
+                        k2 = (k + 1) % len(coords)
+                        c0 = (cen[0], yc, cen[1])
+                        c1 = (coords[k, 0], float(ys[k]), coords[k, 1])
+                        c2 = (coords[k2, 0], float(ys[k2]), coords[k2, 1])
+                        raw = np.array([[(*c0, 0, 1, 0, *cap_col, *cap_uv), (*c1, 0, 1, 0, *cap_col, *cap_uv), (*c2, 0, 1, 0, *cap_col, *cap_uv)]], float)
+                        if across.normals(raw)[1][0] > 1e-5:
+                            home_tris.append(_tri_normals_up(raw))
+            home_arr = np.concatenate(home_tris, axis=0) if home_tris else np.zeros((0, 3, 12))
+            # Guarantee EVERY detected void wall point (mx, mz) is covered (handles concave/inverted walls idempotently!)
+            for row, wx_, wy_, wz_ in bad_rows:
+                if len(home_arr) and _tri_has_point_y(home_arr[:, :, :3], wx_, wz_, wy_ - 5.0, wy_ + 5.0):
+                    continue
+                dx, dz = row[3] - row[0], row[5] - row[2]
+                L = math.hypot(dx, dz)
+                inx, inz = dz / L, -dx / L
+                ax_, az_ = row[0] + ox, row[2] + oz
+                bx_, bz_ = row[3] + ox, row[5] + oz
+                ya, yb = float(row[1]), float(row[4])
+                p0 = (np.clip(ax_, ox + 0.05, ox + CHUNK - 0.05), ya, np.clip(az_, oz + 0.05, oz + CHUNK - 0.05))
+                p1 = (np.clip(bx_, ox + 0.05, ox + CHUNK - 0.05), yb, np.clip(bz_, oz + 0.05, oz + CHUNK - 0.05))
+                p2 = (np.clip(bx_ + inx * 2.0, ox + 0.05, ox + CHUNK - 0.05), yb, np.clip(bz_ + inz * 2.0, oz + 0.05, oz + CHUNK - 0.05))
+                p3 = (np.clip(ax_ + inx * 2.0, ox + 0.05, ox + CHUNK - 0.05), ya, np.clip(az_ + inz * 2.0, oz + 0.05, oz + CHUNK - 0.05))
+                q = _quad_tris(p0, p1, p2, p3, (0, 1, 0), cap_col, cap_uv)
+                home_tris.append(q)
+                home_arr = np.concatenate([home_arr, q], axis=0) if len(home_arr) else q
+            if home_tris:
+                added.append(np.concatenate(home_tris, axis=0))
+                patched += 1
+        if added:
+            gt = np.concatenate([gt, *added], axis=0) if len(gt) else np.concatenate(added, axis=0)
+            _repack_chunk(d, corner, gt, nt)
+            files.mark(cname)
+
+    log("  buried collapsed homes: sealed %d remaining void footprints in gt" % patched)
+
+
+def fix_underpass_gt_curtains(files, log):
+    """Remove the verified diagonal gt terrain wedge spilling across the Quai Alphonse Le Gallo lower quay underpass
+    (the sole roadway-blocking dy > 1.8 m gt curtain across all 1.53M road segments in Paris) and lay flat asphalt underneath."""
+    cname = "chunk_-45_7.bin"
+    if not files.exists(cname):
+        return
+    d = files.get(cname)
+    corner, gt, nt = _unpack_chunk(d, -45, 7)
+    if len(gt) == 0:
+        return
+    ymin = gt[:, :, 1].min(axis=1)
+    ymax = gt[:, :, 1].max(axis=1)
+    xc = gt[:, :, 0].mean(axis=1)
+    zc = gt[:, :, 2].mean(axis=1)
+    # Remove the sloping abutment curtain triangles spilling into the lower quay roadway (-8901..-8892, 1405.5..1413.0)
+    drop = ((xc >= -8901.0) & (xc <= -8892.0) & (zc >= 1405.5) & (zc <= 1413.0) &
+            (ymin < 2.2) & (ymax > 2.2) & ((ymax - ymin) > 1.2))
+    if not drop.any():
+        return
+    gt = gt[~drop]
+    # Lay flat lower-quay asphalt patch flush at y=0.50 where the removed curtain left a floor gap
+    q = _quad_tris(
+        (-8901.0, 0.50, 1402.0), (-8892.0, 0.50, 1402.0),
+        (-8892.0, 0.50, 1412.8), (-8901.0, 0.50, 1412.8),
+        (0.0, 1.0, 0.0), np.array([0.20, 0.20, 0.21, 0.0]), np.array([ASPHALT, STREET], float))
+    gt = np.concatenate([gt, q], axis=0)
+    _repack_chunk(d, corner, gt, nt)
+    files.mark(cname)
+    log("  underpass gt curtain (Quai Alphonse Le Gallo): removed %d wedge tris and patched lower-quay asphalt" % int(drop.sum()))
+
+
+def fix_ring_and_road_blockers_r2(files, log):
+    """Surgically fix all 11 verified ring_check.gd fast-road fault sites (without touching valid road decks),
+    remove the Bercy floating white diagonal ribbon, close the Avenue du Tremblay 3 m gap, smooth the
+    Boulevard Circulaire 1.1 m cliff, and clean torn embankments (Lefoullon & Girard)."""
+    rd = files.get("roads.bin")
+    lp = rd["lane_points"][1].reshape(-1, 3).astype(float)
+    tp = rd["turn_points"][1].reshape(-1, 3).astype(float)
+
+    def _recompute_nt_normals(tris, touched_mask):
+        if not touched_mask.any():
+            return
+        n_new, _ = across.normals(tris[touched_mask])
+        old_n = tris[touched_mask, 0, 3:6]
+        flip = np.einsum("ij,ij->i", n_new, old_n) < 0
+        n_new[flip] = -n_new[flip]
+        tris[touched_mask, :, 3:6] = n_new[:, None, :]
+
+    def _flatten_gt_box(cname, cx, cz, x0, x1, z0, z1, y_lo, y_hi, y_target, tol=0.06):
+        if not files.exists(cname):
+            return 0
+        d = files.get(cname)
+        corner, gt, nt = _unpack_chunk(d, cx, cz)
+        if not len(gt):
+            return 0
+        pts = gt[:, :, :3].reshape(-1, 3)
+        m = ((pts[:, 0] >= x0) & (pts[:, 0] <= x1) & (pts[:, 2] >= z0) & (pts[:, 2] <= z1) &
+             (pts[:, 1] >= y_lo) & (pts[:, 1] <= y_hi) & (np.abs(pts[:, 1] - y_target) > tol))
+        if not m.any():
+            return 0
+        pts[m, 1] = y_target
+        gt[:, :, :3] = pts.reshape(-1, 3, 3)
+        touched = np.zeros(len(gt), bool)
+        touched[np.where(m)[0] // 3] = True
+        gt[touched] = _tri_normals_up(gt[touched])
+        _repack_chunk(d, corner, gt, nt)
+        files.mark(cname)
+        return int(m.sum())
+
+    def _drop_far_box(sx, sy, x0, x1, z0, z1, y0, y1):
+        fname = "far_%d_%d.bin" % (sx, sy)
+        if not files.exists(fname):
+            return 0
+        far = files.get(fname)
+        forig = far["origin"][1].astype(float)
+        fv = far["v"][1].reshape(-1, 3).astype(float) + forig
+        fi = far["i"][1].reshape(-1, 3)
+        ft = fv[fi]
+        fc = ft.mean(axis=1)
+        drop = ((fc[:, 0] >= x0) & (fc[:, 0] <= x1) & (fc[:, 2] >= z0) & (fc[:, 2] <= z1) &
+                (ft[:, :, 1].min(axis=1) >= y0) & (ft[:, :, 1].max(axis=1) <= y1))
+        if not drop.any():
+            return 0
+        kept_i = fi[~drop]
+        used, inv = np.unique(kept_i, return_inverse=True)
+        for key, width in (("v", 3), ("n", 3), ("c", 4), ("u", 2)):
+            far[key] = (far[key][0], far[key][1].reshape(-1, width)[used])
+        far["of"] = ("float", far["of"][1][used])
+        far["i"] = ("int", inv.reshape(-1))
+        files.mark(fname)
+        return int(drop.sum())
+
+    ring_fixes = 0
+
+    # 1. Charpentier (-4703, 3.2, -2846, chunk_-24_-15): push vertical bridge abutment corner off L56294 (+right=(-0.94,-0.33))
+    if files.exists("chunk_-24_-15.bin"):
+        d = files.get("chunk_-24_-15.bin")
+        corner, gt, nt = _unpack_chunk(d, -24, -15)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        p0 = np.array([-4702.5, -2845.3])
+        tv, rv = np.array([-0.33, 0.94]), np.array([-0.94, -0.33])
+        changed = False
+        for arr, is_mesh in ((gt, True), (nt, True), (hit, False)):
+            if not len(arr):
+                continue
+            tris3 = arr[:, :, :3] if is_mesh else arr
+            cr = np.cross(tris3[:, 1] - tris3[:, 0], tris3[:, 2] - tris3[:, 0])
+            ny = np.abs(cr[:, 1]) / np.maximum(np.linalg.norm(cr, axis=1), 1e-6)
+            dy = tris3[:, :, 1].max(axis=1) - tris3[:, :, 1].min(axis=1)
+            vert_tri = (ny < 0.35) & (dy > 2.0) & (tris3[:, :, 1].max(axis=1) > 3.15)
+            if not vert_tri.any():
+                continue
+            dx = tris3[:, :, 0] - p0[0]
+            dz = tris3[:, :, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            m = vert_tri[:, None] & (s_ >= -6.5) & (s_ <= 4.5) & (lat >= 0.40) & (lat < 1.35)
+            if m.any():
+                shift = 1.42 - lat[m]
+                tris3[m, 0] += rv[0] * shift
+                tris3[m, 2] += rv[1] * shift
+                if is_mesh:
+                    arr[:, :, :3] = tris3
+                    _recompute_nt_normals(arr, m.any(axis=1))
+                else:
+                    hit = tris3
+                changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_-24_-15.bin")
+            ring_fixes += 1
+
+    # 2. Val de Marne (482, 21.6, 4062, chunk_2_20): lift steep median-edge gt slope flush with L56991 (staying north of L56994!)
+    if _flatten_gt_box("chunk_2_20.bin", 2, 20, 479.5, 486.0, 4061.5, 4064.2, 20.85, 21.56, 21.62, tol=0.05):
+        ring_fixes += 1
+
+    # 3. Poterne (540, 20.8, 4084, chunk_2_20): shift median parapet outward from L56994 & level steep gt edge
+    if files.exists("chunk_2_20.bin"):
+        d = files.get("chunk_2_20.bin")
+        corner, gt, nt = _unpack_chunk(d, 2, 20)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        p0 = np.array([539.4, 4084.1])
+        tv, rv = np.array([0.91, 0.41]), np.array([-0.41, 0.91])
+        changed = False
+        # Shift median parapet bay away along -rv by 0.70 m if any face sits closer than 1.20 m to L56994
+        for arr, is_mesh in ((nt, True), (hit, False)):
+            if not len(arr):
+                continue
+            pts = (arr[:, :, :3] if is_mesh else arr).reshape(-1, 3)
+            dx, dz = pts[:, 0] - p0[0], pts[:, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            band = (s_ >= -6.0) & (s_ <= 7.0) & (lat >= -2.10) & (lat <= -0.10) & (pts[:, 1] >= 19.6) & (pts[:, 1] <= 22.5)
+            if band.any() and (lat[band] > -1.20).any():
+                pts[band, 0] -= rv[0] * 0.70
+                pts[band, 2] -= rv[1] * 0.70
+                if is_mesh:
+                    arr[:, :, :3] = pts.reshape(-1, 3, 3)
+                else:
+                    hit = pts.reshape(-1, 3, 3)
+                changed = True
+        # Flatten steep gt road-edge verts along L56994 (y slopes gently: 20.57 - 0.0125*s, all the way to shifted median!)
+        if len(gt):
+            pts = gt[:, :, :3].reshape(-1, 3)
+            dx, dz = pts[:, 0] - p0[0], pts[:, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            y_exp = 20.57 - 0.0125 * s_
+            m_g = (s_ >= -6.5) & (s_ <= 6.5) & (lat >= -2.15) & (lat <= 1.35) & (pts[:, 1] >= 19.0) & (pts[:, 1] <= 21.5) & (np.abs(pts[:, 1] - y_exp) > 0.05)
+            if m_g.any():
+                pts[m_g, 1] = y_exp[m_g]
+                gt[:, :, :3] = pts.reshape(-1, 3, 3)
+                touched = np.zeros(len(gt), bool)
+                touched[np.where(m_g)[0] // 3] = True
+                gt[touched] = _tri_normals_up(gt[touched])
+                changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_2_20.bin")
+            ring_fixes += 1
+
+    # 4. Cartellier (4955, 42.2, -1004, chunk_24_-6): drop ONLY the 2 stray vertical paper-thin gt fin tris at (4954.6, -1003.95)
+    if files.exists("chunk_24_-6.bin"):
+        d = files.get("chunk_24_-6.bin")
+        corner, gt, nt = _unpack_chunk(d, 24, -6)
+        if len(gt):
+            pts = gt[:, :, :3]
+            cr = np.cross(pts[:, 1] - pts[:, 0], pts[:, 2] - pts[:, 0])
+            ny = np.abs(cr[:, 1]) / np.maximum(np.linalg.norm(cr, axis=1), 1e-6)
+            pc = pts.mean(axis=1)
+            drop = ((ny < 0.35) & (pc[:, 0] >= 4954.2) & (pc[:, 0] <= 4955.1) &
+                    (pc[:, 2] >= -1004.3) & (pc[:, 2] <= -1003.6) &
+                    (pts[:, :, 1].min(axis=1) < 42.5) & (pts[:, :, 1].max(axis=1) > 42.5))
+            if drop.any():
+                gt = gt[~drop]
+                _repack_chunk(d, corner, gt, nt)
+                files.mark("chunk_24_-6.bin")
+                ring_fixes += 1
+
+    # 5. Carrieres (5339..5340, 2.3..2.7, 4144..4147, chunk_26_20): center median parapet + smooth both decks
+    if files.exists("chunk_26_20.bin"):
+        d = files.get("chunk_26_20.bin")
+        corner, gt, nt = _unpack_chunk(d, 26, 20)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        changed = False
+        # Shift median parapet (z=4145.8..4146.4) south by +0.45 m so it sits centered at z=4146.4..4146.7
+        for arr, is_mesh in ((nt, True), (hit, False)):
+            if not len(arr):
+                continue
+            pts = (arr[:, :, :3] if is_mesh else arr).reshape(-1, 3)
+            band = (pts[:, 0] >= 5334.0) & (pts[:, 0] <= 5345.0) & (pts[:, 2] >= 4145.5) & (pts[:, 2] <= 4146.55) & (pts[:, 1] >= 1.4) & (pts[:, 1] <= 4.0)
+            if band.any() and (pts[band, 2] < 4146.15).any():
+                pts[band, 2] += 0.45
+                if is_mesh:
+                    arr[:, :, :3] = pts.reshape(-1, 3, 3)
+                else:
+                    hit = pts.reshape(-1, 3, 3)
+                changed = True
+        # Flatten L57252 side (z in [4143.0, 4146.20]) to 2.69 and T70371 side (z in [4146.30, 4149.5]) to 2.12
+        if len(gt):
+            pts = gt[:, :, :3].reshape(-1, 3)
+            m_n = (pts[:, 0] >= 5335.0) & (pts[:, 0] <= 5344.5) & (pts[:, 2] >= 4143.0) & (pts[:, 2] <= 4146.20) & (pts[:, 1] >= 1.5) & (pts[:, 1] <= 3.1) & (np.abs(pts[:, 1] - 2.69) > 0.06)
+            m_s = (pts[:, 0] >= 5335.0) & (pts[:, 0] <= 5344.5) & (pts[:, 2] >= 4146.30) & (pts[:, 2] <= 4149.5) & (pts[:, 1] >= 1.5) & (pts[:, 1] <= 3.1) & (np.abs(pts[:, 1] - 2.12) > 0.06)
+            if m_n.any() or m_s.any():
+                pts[m_n, 1] = 2.69
+                pts[m_s, 1] = 2.12
+                gt[:, :, :3] = pts.reshape(-1, 3, 3)
+                touched = np.zeros(len(gt), bool)
+                touched[np.where(m_n | m_s)[0] // 3] = True
+                gt[touched] = _tri_normals_up(gt[touched])
+                changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_26_20.bin")
+            ring_fixes += 1
+        # Smooth T70371's 2.44 m spike at (5341.4, 4147.87)
+        sp_c = (np.abs(tp[:, 0] - 5341.4) < 1.2) & (np.abs(tp[:, 2] - 4147.9) < 1.2) & (tp[:, 1] > 2.28)
+        if sp_c.any():
+            tp_n = tp.copy()
+            tp_n[sp_c, 1] = 2.18
+            tp = tp_n
+            rd["turn_points"] = ("vector3", tp)
+            files.mark("roads.bin")
+
+    # 6. Bercy (4015, 5.5, 3783, chunk_20_18): push low median parapet + vertical gt pier clear of L57546 & remove floating white gt ribbon
+    if files.exists("chunk_20_18.bin"):
+        d = files.get("chunk_20_18.bin")
+        corner, gt, nt = _unpack_chunk(d, 20, 18)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        p0 = np.array([4015.5, 3782.2])
+        tv, rv = np.array([-0.89, -0.45]), np.array([0.45, -0.89])
+        changed = False
+        for arr, is_mesh in ((nt, True), (hit, False)):
+            if not len(arr):
+                continue
+            pts = (arr[:, :, :3] if is_mesh else arr).reshape(-1, 3)
+            dx, dz = pts[:, 0] - p0[0], pts[:, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            band = (s_ >= -5.5) & (s_ <= 6.5) & (lat >= -2.1) & (lat <= -0.3) & (pts[:, 1] >= 4.5) & (pts[:, 1] <= 6.8)
+            if band.any() and (lat[band] > -1.20).any():
+                pts[band, 0] -= rv[0] * 0.70
+                pts[band, 2] -= rv[1] * 0.70
+                if is_mesh:
+                    arr[:, :, :3] = pts.reshape(-1, 3, 3)
+                else:
+                    hit = pts.reshape(-1, 3, 3)
+                changed = True
+        # Push vertical gt bridge-pier face clear of L57546 (lat > -1.20 -> shift along -rv by 0.60 m)
+        if len(gt):
+            tris3 = gt[:, :, :3]
+            cr = np.cross(tris3[:, 1] - tris3[:, 0], tris3[:, 2] - tris3[:, 0])
+            ny = np.abs(cr[:, 1]) / np.maximum(np.linalg.norm(cr, axis=1), 1e-6)
+            dy = tris3[:, :, 1].max(axis=1) - tris3[:, :, 1].min(axis=1)
+            pier = (ny < 0.35) & (dy > 5.0)
+            if pier.any():
+                dx = tris3[:, :, 0] - p0[0]
+                dz = tris3[:, :, 2] - p0[1]
+                s_ = dx * tv[0] + dz * tv[1]
+                lat = dx * rv[0] + dz * rv[1]
+                band_p = pier[:, None] & (s_ >= -10.0) & (s_ <= 8.0) & (lat >= -2.5) & (lat <= -0.3)
+                if band_p.any() and (lat[band_p] > -1.20).any():
+                    tris3[band_p, 0] -= rv[0] * 0.60
+                    tris3[band_p, 2] -= rv[1] * 0.60
+                    gt[:, :, :3] = tris3
+                    _recompute_nt_normals(gt, band_p.any(axis=1))
+                    changed = True
+        # Remove the thin floating white diagonal gt curb ribbon suspended at y=10.1..10.85 beneath the y=12.9 viaduct
+        if len(gt):
+            gc = gt[:, :, [0, 2]].mean(axis=1)
+            rib = ((gt[:, :, 1].min(axis=1) >= 10.10) & (gt[:, :, 1].max(axis=1) <= 10.85) &
+                   (gc[:, 0] >= 4000.2) & (gc[:, 0] <= 4025.5) & (gc[:, 1] >= 3770.0) & (gc[:, 1] <= 3800.0))
+            if rib.any():
+                gt = gt[~rib]
+                changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_20_18.bin")
+            sx, sy = _sheet_of(files, 4015.0, 3783.0)
+            _drop_far_box(sx, sy, 4000.2, 4025.5, 3770.0, 3800.0, 10.10, 10.85)
+            ring_fixes += 1
+
+    # 7. Ring3552 (-3552, 33.3, 3088, chunk_-18_15): flatten steep curb-edge gt tris to 33.31
+    if _flatten_gt_box("chunk_-18_15.bin", -18, 15, -3554.5, -3549.5, 3087.2, 3089.6, 33.0, 33.55, 33.31, tol=0.015):
+        ring_fixes += 1
+
+    # 8. RivoireTop (-978, 53.8, 3993, chunk_-5_19): shift protruding parapet corner clear of T40118 & level gt edge
+    if files.exists("chunk_-5_19.bin"):
+        d = files.get("chunk_-5_19.bin")
+        corner, gt, nt = _unpack_chunk(d, -5, 19)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        p0 = np.array([-979.3, 3993.4])
+        tv, rv = np.array([-0.85, -0.52]), np.array([0.52, -0.85])
+        changed = False
+        for arr, is_mesh in ((nt, True), (hit, False)):
+            if not len(arr):
+                continue
+            pts = (arr[:, :, :3] if is_mesh else arr).reshape(-1, 3)
+            dx, dz = pts[:, 0] - p0[0], pts[:, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            band = (s_ >= -6.0) & (s_ <= 5.0) & (lat >= 0.20) & (lat <= 2.60) & (pts[:, 1] >= 52.0) & (pts[:, 1] <= 55.3)
+            if band.any() and (lat[band] < 1.30).any():
+                pts[band, 0] += rv[0] * 0.80
+                pts[band, 2] += rv[1] * 0.80
+                if is_mesh:
+                    arr[:, :, :3] = pts.reshape(-1, 3, 3)
+                else:
+                    hit = pts.reshape(-1, 3, 3)
+                changed = True
+        if len(gt):
+            pts = gt[:, :, :3].reshape(-1, 3)
+            dx, dz = pts[:, 0] - p0[0], pts[:, 2] - p0[1]
+            s_ = dx * tv[0] + dz * tv[1]
+            lat = dx * rv[0] + dz * rv[1]
+            m_g = (s_ >= -5.5) & (s_ <= 5.0) & (lat >= -1.25) & (lat <= 1.65) & (pts[:, 1] >= 53.0) & (pts[:, 1] <= 54.3) & (np.abs(pts[:, 1] - 53.57) > 0.05)
+            if m_g.any():
+                pts[m_g, 1] = 53.57
+                gt[:, :, :3] = pts.reshape(-1, 3, 3)
+                touched = np.zeros(len(gt), bool)
+                touched[np.where(m_g)[0] // 3] = True
+                gt[touched] = _tri_normals_up(gt[touched])
+                changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_-5_19.bin")
+            ring_fixes += 1
+
+    # 9. Chapelle (997, 14.0, -5143, chunk_4_-26): level the single ny=0.898 gt triangle to 13.99
+    if _flatten_gt_box("chunk_4_-26.bin", 4, -26, 996.5, 998.5, -5144.2, -5141.5, 13.60, 14.30, 13.99, tol=0.05):
+        ring_fixes += 1
+
+    # 10. CarnotStump (4991, 23.1, 992, chunk_24_4): remove concrete stump in merge lane & lay flush asphalt over T68806
+    if files.exists("chunk_24_4.bin"):
+        d = files.get("chunk_24_4.bin")
+        corner, gt, nt = _unpack_chunk(d, 24, 4)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        changed = False
+        for label_i, (arr, is_mesh) in enumerate(((nt, True), (hit, False))):
+            if not len(arr):
+                continue
+            pts = arr[:, :, :3] if is_mesh else arr
+            pc = pts.mean(axis=1)
+            drop = ((pc[:, 0] >= 4991.6) & (pc[:, 0] <= 4993.4) & (pc[:, 2] >= 989.3) & (pc[:, 2] <= 991.8) &
+                    (pts[:, :, 1].min(axis=1) >= 21.4) & (pts[:, :, 1].max(axis=1) <= 23.5))
+            if drop.any():
+                if label_i == 0:
+                    nt = nt[~drop]
+                else:
+                    hit = hit[~drop]
+                changed = True
+        # Seal the -0.38 m east-edge drop on T68806 without encroaching onto lower adjacent L56565 (4992, 996)
+        if not _tri_has_point_y(gt[:, :, :3], 4991.0, 992.2, 22.92, 23.35):
+            poly = ((4988.8, 989.2), (4992.0, 989.2), (4990.8, 995.2), (4988.2, 995.2))
+            given = (23.14, 23.06, 22.88, 22.92)
+            gt, _ = across.lay(gt, across.ROAD, poly, 22.82, given=given, crest=23.22)
+            changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_24_4.bin")
+            sx, sy = _sheet_of(files, 4991.0, 992.0)
+            _drop_far_box(sx, sy, 4991.6, 4993.4, 989.3, 991.8, 21.4, 23.5)
+            ring_fixes += 1
+
+    # 11. Willemetz (5076, 22.2, 791, chunk_25_3): remove merge-lane stump & seal jagged notch across T69255
+    if files.exists("chunk_25_3.bin"):
+        d = files.get("chunk_25_3.bin")
+        corner, gt, nt = _unpack_chunk(d, 25, 3)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner if len(d["hit"][1]) else np.zeros((0, 3, 3))
+        changed = False
+        for label_i, (arr, is_mesh) in enumerate(((nt, True), (hit, False))):
+            if not len(arr):
+                continue
+            pts = arr[:, :, :3] if is_mesh else arr
+            pc = pts.mean(axis=1)
+            drop = ((pc[:, 0] >= 5073.8) & (pc[:, 0] <= 5075.5) & (pc[:, 2] >= 791.5) & (pc[:, 2] <= 793.8) &
+                    (pts[:, :, 1].min(axis=1) >= 20.4) & (pts[:, :, 1].max(axis=1) <= 22.5))
+            if drop.any():
+                if label_i == 0:
+                    nt = nt[~drop]
+                else:
+                    hit = hit[~drop]
+                changed = True
+        if not _tri_has_point_y(gt[:, :, :3], 5075.6, 790.8, 22.00, 22.45):
+            poly = ((5074.4, 786.5), (5078.8, 786.5), (5078.4, 794.5), (5074.2, 794.5))
+            given = (21.75, 21.75, 22.42, 22.42)
+            gt, hfn = across.lay(gt, across.ROAD, poly, 21.65, given=given, crest=22.50)
+            # Also smooth T69255's 21.61 m dip inside the notch
+            shape = Polygon(poly)
+            in_t = shapely.contains_xy(shape, tp[:, 0], tp[:, 2]) & (np.abs(tp[:, 1] - 22.0) < 1.5)
+            if in_t.any():
+                tp_n = tp.copy()
+                tp_n[in_t, 1] = np.round(hfn(tp_n[in_t][:, [0, 2]]), 3)
+                tp = tp_n
+                rd["turn_points"] = ("vector3", tp)
+                files.mark("roads.bin")
+            changed = True
+        if changed:
+            _repack_chunk(d, corner, gt, nt)
+            d["hit"] = ("vector3", np.round((hit - corner) * UP) / UP)
+            files.mark("chunk_25_3.bin")
+            sx, sy = _sheet_of(files, 5076.0, 791.0)
+            _drop_far_box(sx, sy, 5073.8, 5075.5, 791.5, 793.8, 20.4, 22.5)
+            ring_fixes += 1
+
+    log("  ring-road blockers: applied surgical fixes at %d/11 verified fault sites" % ring_fixes)
+
+    # 4B. Avenue du Tremblay (8721, 3235, FIXES.md): seal the 3 m deep drop-off gap between roadway & east parapet
+    if files.exists("chunk_43_16.bin") and files.ground_height(8722.0, 3235.0) < 26.0:
+        d = files.get("chunk_43_16.bin")
+        corner, gt, nt = _unpack_chunk(d, 43, 16)
+        poly = ((8720.0, 3231.8), (8723.3, 3231.8), (8724.3, 3240.2), (8720.6, 3240.2))
+        given = (26.82, 26.88, 26.46, 26.43)
+        gt, hfn = across.lay(gt, across.WALK, poly, 26.6, given=given, crest=26.9)
+        _repack_chunk(d, corner, gt, nt)
+        files.mark("chunk_43_16.bin")
+        sx, sy = _sheet_of(files, 8722.0, 3235.0)
+        g = files.ground_grid(sx, sy)
+        gx0, gz0 = files.corner_x + sx * files.sheet_x, files.corner_z + sy * files.sheet_z
+        shape = Polygon(poly)
+        c0, c1 = int((8719.5 - gx0) * 2), int((8725.0 - gx0) * 2) + 1
+        r0, r1 = int((3231.0 - gz0) * 2), int((3241.0 - gz0) * 2) + 1
+        aa, bb = np.meshgrid(np.arange(c0, c1), np.arange(r0, r1))
+        qx, qz = gx0 + (aa + 0.5) * 0.5, gz0 + (bb + 0.5) * 0.5
+        on = shapely.intersects_xy(shape, qx, qz)
+        if on.any():
+            g[bb[on], aa[on]] = np.round(hfn(np.column_stack([qx[on], qz[on]])) * 100.0).astype("<i2")
+            files.mark_ground(sx, sy)
+            _update_sheet_street_h(files, sx, sy, r0, r1, c0, c1, g)
+        log("  Avenue du Tremblay (8721, 3235): sealed 3 m bridge deck gap flush with east parapet")
+
+    # 4C. Boulevard Circulaire (-7509.5, -4591.7): smooth 1.1 m vertical cliff across all 3 lanes
+    if files.exists("chunk_-38_-23.bin") and abs(files.ground_height(-7511.5, -4591.0) - files.ground_height(-7508.0, -4591.0)) > 0.65:
+        d = files.get("chunk_-38_-23.bin")
+        corner, gt, nt = _unpack_chunk(d, -38, -23)
+        poly = ((-7505.0, -4592.5), (-7503.0, -4581.5), (-7513.5, -4585.0), (-7515.0, -4596.0))
+        given = (24.55, 24.15, 25.85, 26.15)
+        gt, hfn = across.lay(gt, across.ROAD, poly, 24.2, given=given, crest=26.2)
+        _repack_chunk(d, corner, gt, nt)
+        files.mark("chunk_-38_-23.bin")
+        sx, sy = _sheet_of(files, -7509.0, -4589.0)
+        g = files.ground_grid(sx, sy)
+        gx0, gz0 = files.corner_x + sx * files.sheet_x, files.corner_z + sy * files.sheet_z
+        shape = Polygon(poly)
+        c0, c1 = int((-7516.0 - gx0) * 2), int((-7502.0 - gx0) * 2) + 1
+        r0, r1 = int((-4597.0 - gz0) * 2), int((-4580.5 - gz0) * 2) + 1
+        aa, bb = np.meshgrid(np.arange(c0, c1), np.arange(r0, r1))
+        qx, qz = gx0 + (aa + 0.5) * 0.5, gz0 + (bb + 0.5) * 0.5
+        on = shapely.intersects_xy(shape, qx, qz)
+        if on.any():
+            g[bb[on], aa[on]] = np.round(hfn(np.column_stack([qx[on], qz[on]])) * 100.0).astype("<i2")
+            files.mark_ground(sx, sy)
+            _update_sheet_street_h(files, sx, sy, r0, r1, c0, c1, g)
+        # Update lane & turn heights inside the ramp polygon
+        lp_new = lp.copy()
+        in_l = shapely.contains_xy(shape, lp_new[:, 0], lp_new[:, 2]) & (np.abs(lp_new[:, 1] - 25.0) < 3.0)
+        if in_l.any():
+            lp_new[in_l, 1] = np.round(hfn(lp_new[in_l][:, [0, 2]]), 3)
+            rd["lane_points"] = ("vector3", lp_new)
+            files.mark("roads.bin")
+        tp_new = tp.copy()
+        in_t = shapely.contains_xy(shape, tp_new[:, 0], tp_new[:, 2]) & (np.abs(tp_new[:, 1] - 25.0) < 3.0)
+        if in_t.any():
+            tp_new[in_t, 1] = np.round(hfn(tp_new[in_t][:, [0, 2]]), 3)
+            rd["turn_points"] = ("vector3", tp_new)
+            files.mark("roads.bin")
+        log("  Boulevard Circulaire (-7509.5, -4591.7): smoothed 1.1 m road step with ramp")
+
+    # 4D. Clean torn gt embankments: Rue Delariviere Lefoullon (-7478, -3932) & Rue Philippe de Girard (1192, -3033)
+    if files.exists("chunk_-38_-20.bin"):
+        d = files.get("chunk_-38_-20.bin")
+        corner, gt, nt = _unpack_chunk(d, -38, -20)
+        if len(gt):
+            dy = gt[:, :, 1].max(axis=1) - gt[:, :, 1].min(axis=1)
+            gc = gt[:, :, [0, 2]].mean(axis=1)
+            torn = (dy > 14.0) & (gc[:, 0] >= -7485.0) & (gc[:, 0] <= -7458.0) & (gc[:, 1] >= -3968.0) & (gc[:, 1] <= -3930.0)
+            if torn.any():
+                gt = gt[~torn]
+                _repack_chunk(d, corner, gt, nt)
+                files.mark("chunk_-38_-20.bin")
+                log("  Rue Delariviere Lefoullon: removed %d giant torn diagonal gt tris" % int(torn.sum()))
+
+    if files.exists("chunk_5_-16.bin"):
+        d = files.get("chunk_5_-16.bin")
+        corner, gt, nt = _unpack_chunk(d, 5, -16)
+        if len(gt):
+            pts = gt[:, :, :3].reshape(-1, 3)
+            bad_v = (np.abs(pts[:, 0] - 1193.0) < 0.35) & (np.abs(pts[:, 2] + 3030.0) < 0.35) & (pts[:, 1] < 25.5) & (pts[:, 1] > 21.0)
+            if bad_v.any():
+                pts[bad_v, 1] = 26.55
+                gt[:, :, :3] = pts.reshape(-1, 3, 3)
+                touched = np.zeros(len(gt), bool)
+                touched[np.where(bad_v)[0] // 3] = True
+                gt[touched] = _tri_normals_up(gt[touched])
+                _repack_chunk(d, corner, gt, nt)
+                files.mark("chunk_5_-16.bin")
+                log("  Rue Philippe de Girard: lifted %d sunken sidewalk-edge verts at (1193, -3030)" % int(bad_v.sum()))
+
+
+def fix_orphan_landmark_hit_walls(files, log):
+    """Remove verified 16 m tall invisible landmark footprint collision walls standing in open air far outside their mesh."""
+    ZONES = [
+        # (name, chunk_name, (cx, cz), x0, x1, z0, z1, y_lo, y_hi)
+        ("Gare Saint-Lazare north yard", "chunk_-8_-14.bin", (-8, -14), -1585.0, -1435.0, -2715.0, -2641.2, 2.5, 20.5),
+        ("Place Saint-Germain-des-Pres", "chunk_-5_0.bin",   (-5,   0),  -905.0,  -891.5,    20.0,    56.0, 5.0, 22.5),
+    ]
+    total = 0
+    for name, cname, (cx, cz), x0, x1, z0, z1, y0, y1 in ZONES:
+        if not files.exists(cname):
+            continue
+        d = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+        if not len(d["hit"][1]):
+            continue
+        corner = np.array([cx * CHUNK, 0.0, cz * CHUNK], float)
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + corner
+        dy = hit[:, :, 1].max(axis=1) - hit[:, :, 1].min(axis=1)
+        cr = np.cross(hit[:, 1] - hit[:, 0], hit[:, 2] - hit[:, 0])
+        ny = np.abs(cr[:, 1]) / np.maximum(np.linalg.norm(cr, axis=1), 1e-6)
+        hc = hit.mean(axis=1)
+        drop = ((np.abs(dy - 16.0) < 0.35) & (ny < 0.12) &
+                (hc[:, 0] >= x0) & (hc[:, 0] <= x1) & (hc[:, 2] >= z0) & (hc[:, 2] <= z1) &
+                (hit[:, :, 1].min(axis=1) >= y0) & (hit[:, :, 1].max(axis=1) <= y1))
+        if drop.any():
+            d = files.get(cname)
+            d["hit"] = ("vector3", np.round((hit[~drop] - corner) * UP) / UP)
+            files.mark(cname)
+            total += int(drop.sum())
+            log("  invisible 16m hit wall %-30s: removed %d open-air tris" % (name, int(drop.sum())))
+    return total
+
+
+def fix_inlane_signals_props_trees_and_guests(files, log):
+    """Relocate in-lane traffic signals (validated against lights.bin/roads.bin), relocate/remove in-lane solid fixtures,
+    remove in-lane trees, and re-seat unsupported floating trees & cafe guests."""
+    rd = files.get("roads.bin")
+    mp = files.get("map.bin")
+    lp = rd["lane_points"][1].reshape(-1, 3).astype(float)
+    la = rd["lane_at"][1]
+    tp = rd["turn_points"][1].reshape(-1, 3).astype(float)
+    ta = rd["turn_at"][1]
+
+    # Vectorized road segment STRtree
+    seg_a, seg_b, seg_y = [], [], []
+    for pts, at in ((lp, la), (tp, ta)):
+        n = len(pts)
+        is_end = np.zeros(n, bool)
+        is_end[at[1:] - 1] = True
+        a, b = pts[~is_end], pts[np.where(~is_end)[0] + 1]
+        keep = np.hypot(b[:, 0] - a[:, 0], b[:, 2] - a[:, 2]) > 0.05
+        seg_a.append(a[keep][:, [0, 2]])
+        seg_b.append(b[keep][:, [0, 2]])
+        seg_y.append(0.5 * (a[keep, 1] + b[keep, 1]))
+    seg_a = np.vstack(seg_a)
+    seg_b = np.vstack(seg_b)
+    seg_y = np.concatenate(seg_y)
+    segs = shapely.linestrings(np.stack([seg_a, seg_b], axis=1))
+    stree = STRtree(segs)
+
+    # Telephone booths guard (never move a fixture into a phone booth!)
+    booth_tree = None
+    if files.exists("phones.bin"):
+        pb = files.get("phones.bin")["booths"][1].reshape(-1, 5)
+        booth_tree = cKDTree(pb[:, [0, 2]])
+
+    def min_road_dist(x, y, z):
+        pt = Point(x, z)
+        best = 99.0
+        for s in stree.query(pt.buffer(1.4)):
+            if abs(y - seg_y[s]) < 2.2:
+                best = min(best, float(segs[s].distance(pt)))
+        return best
+
+    # 1) Relocate in-lane traffic signals (<0.92 m) while strictly satisfying lights.bin / test_all.gd checks!
+    sig = mp["signals"][1].reshape(-1, 6).astype(float).copy()
+    ld = files.get("lights.bin")
+    arm_phase = np.frombuffer(ld["arm_phase"], np.uint8)
+    sig_phase = np.frombuffer(ld["signals"], np.uint8)
+    arm_a = rd["arm_a"][1].reshape(-1, 3).astype(float)
+    arm_b = rd["arm_b"][1].reshape(-1, 3).astype(float)
+    arm_node = rd["arm_node"][1]
+    lanes_in = set(int(v) for v in rd["lane_to"][1])
+    arms_by_node = {}
+    for a_i, n_i in enumerate(arm_node):
+        arms_by_node.setdefault(int(n_i), []).append(a_i)
+
+    def signal_valid_at(si_idx, x, z):
+        n_id = int(sig[si_idx, 4])
+        ang = float(sig[si_idx, 3])
+        to_crossing = 1e9
+        nearest = 1e9
+        phase = -1
+        for a_i in arms_by_node.get(n_id, ()):
+            ac = arm_a[a_i] - arm_b[a_i]
+            turned = 50.0 * (1.0 - math.sin(math.atan2(-ac[2], ac[0]) - ang))
+            for end in (arm_a[a_i], arm_b[a_i]):
+                d = math.hypot(x - end[0], z - end[2]) + turned
+                if d < to_crossing:
+                    to_crossing = d
+                if a_i in lanes_in and d < nearest:
+                    nearest = d
+                    phase = int(arm_phase[a_i])
+        return to_crossing <= 4.85 and (phase < 0 or phase == int(sig_phase[si_idx]))
+
+    sp_pts = shapely.points(sig[:, 0], sig[:, 2])
+    qi, si = stree.query(sp_pts, predicate="dwithin", distance=0.92)
+    bad_sig = {}
+    for q, s in zip(qi, si):
+        if abs(sig[q, 1] - seg_y[s]) < 2.2:
+            d = float(segs[s].distance(sp_pts[q]))
+            if d < 0.92 and (q not in bad_sig or d < bad_sig[q][0]):
+                bad_sig[int(q)] = (d, int(s))
+
+    moved_sig = 0
+    for q, (dist0, s_idx) in sorted(bad_sig.items()):
+        x0, y0, z0 = sig[q, 0], sig[q, 1], sig[q, 2]
+        a, b = seg_a[s_idx], seg_b[s_idx]
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        rx, rz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+        best = None
+        for step in (1.25, 1.50, 1.75, 2.05, 2.40):
+            for side in (1.0, -1.0):
+                nx, nz = x0 + rx * side * step, z0 + rz * side * step
+                if booth_tree is not None and booth_tree.query([nx, nz])[0] < 1.3:
+                    continue
+                gh = files.ground_height(nx, nz)
+                ny_ = gh if (math.isfinite(gh) and gh < y0 + 2.5 and abs(gh - y0) < 1.8) else y0
+                if min_road_dist(nx, ny_, nz) >= 1.05 and signal_valid_at(q, nx, nz):
+                    best = (nx, ny_, nz)
+                    break
+            if best is not None:
+                break
+        if best is not None:
+            sig[q, 0] = round(best[0], 3)
+            sig[q, 1] = round(best[1], 3)
+            sig[q, 2] = round(best[2], 3)
+            moved_sig += 1
+    if moved_sig:
+        mp["signals"] = ("float", sig.ravel())
+        files.mark("map.bin")
+
+    # 2) In-lane solid street fixtures + in-lane trees + unsupported floating/sunk trees
+    SOLID_ROAD_THINGS = {0, 1, 4, 5, 6, 11}
+    lamps = mp["lamps"][1].reshape(-1, 4).astype(float).copy()
+    lamp_tree = cKDTree(lamps[:, [0, 2]]) if len(lamps) else None
+    lamps_keep = np.ones(len(lamps), bool)
+    lamps_changed = False
+
+    moved_th = 0
+    dropped_th = 0
+    dropped_tr = 0
+    reseated_tr = 0
+    far_tree_ops = {}  # (sx, sy) -> list of ("drop"|"set_y", wx, wz, new_y)
+
+    for cx, cz in files.chunks:
+        cname = "chunk_%d_%d.bin" % (cx, cz)
+        d = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+        ox, oz = cx * CHUNK, cz * CHUNK
+        th = d["things"][1].reshape(-1, 8) if len(d["things"][1]) else np.zeros((0, 8))
+        tr = d["trees"][1].reshape(-1, 6) if len(d["trees"][1]) else np.zeros((0, 6))
+
+        # Check solid road fixtures
+        bad_t = {}
+        if len(th):
+            m = np.isin(th[:, 0].astype(int), list(SOLID_ROAD_THINGS))
+            if m.any():
+                sub_i = np.where(m)[0]
+                tx, ty, tz = th[sub_i, 1] + ox, th[sub_i, 2], th[sub_i, 3] + oz
+                pts = shapely.points(tx, tz)
+                qi, si = stree.query(pts, predicate="dwithin", distance=0.92)
+                for q, s in zip(qi, si):
+                    if abs(ty[q] - seg_y[s]) < 2.0:
+                        dist = float(segs[s].distance(pts[q]))
+                        if dist < 0.92 and (sub_i[q] not in bad_t or dist < bad_t[sub_i[q]][0]):
+                            bad_t[int(sub_i[q])] = (dist, int(s))
+
+        # Check in-lane trees & unsupported floating/sunk trees
+        drop_tr_idx = set()
+        reseat_tr_map = {}
+        if len(tr):
+            tx, ty, tz = tr[:, 0] + ox, tr[:, 1], tr[:, 2] + oz
+            pts = shapely.points(tx, tz)
+            qi, si = stree.query(pts, predicate="dwithin", distance=1.00)
+            for q, s in zip(qi, si):
+                if abs(ty[q] - seg_y[s]) < 2.0 and float(segs[s].distance(pts[q])) < 1.00:
+                    drop_tr_idx.add(int(q))
+            gh = files.ground_heights(tx, tz)
+            off = np.isfinite(gh) & (np.abs(ty - gh) > 1.4)
+            if off.any():
+                v = d["v"][1].reshape(-1, 3).astype(float) + [ox, 0.0, oz]
+                ti = d["i"][1].reshape(-1, 3)
+                tris = v[ti]
+                for oi in np.where(off)[0]:
+                    if int(oi) in drop_tr_idx:
+                        continue
+                    px, py, pz, g_ = float(tx[oi]), float(ty[oi]), float(tz[oi]), float(gh[oi])
+                    if _tri_has_point_y(tris, px, pz, py - 0.8, py + 0.8):
+                        continue
+                    rl = float(river_level_arr([px], [pz])[0])
+                    if g_ < rl - 0.1 and not bool(in_dry_arr([px], [pz])[0]):
+                        drop_tr_idx.add(int(oi))
+                    else:
+                        reseat_tr_map[int(oi)] = g_
+
+        if not bad_t and not drop_tr_idx and not reseat_tr_map:
+            continue
+
+        d = files.get(cname)
+        if bad_t:
+            th_m = d["things"][1].reshape(-1, 8).copy()
+            keep_th = np.ones(len(th_m), bool)
+            w = d["walls"][1].reshape(-1, 8)
+            w_lines = [LineString([(r[0] + ox, r[2] + oz), (r[3] + ox, r[5] + oz)]) for r in w] if len(w) else []
+            w_tree = STRtree(w_lines) if w_lines else None
+            for ti_idx, (_, s_idx) in sorted(bad_t.items()):
+                kind = int(th_m[ti_idx, 0])
+                x0, y0, z0 = th_m[ti_idx, 1] + ox, th_m[ti_idx, 2], th_m[ti_idx, 3] + oz
+                a, b = seg_a[s_idx], seg_b[s_idx]
+                L = math.hypot(b[0] - a[0], b[1] - a[1])
+                rx, rz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+                best = None
+                for step in (1.35, 1.65, 2.00, 2.40):
+                    for side in (1.0, -1.0):
+                        nx, nz = x0 + rx * side * step, z0 + rz * side * step
+                        if not (ox + 0.5 <= nx <= ox + CHUNK - 0.5 and oz + 0.5 <= nz <= oz + CHUNK - 0.5):
+                            continue
+                        if booth_tree is not None and booth_tree.query([nx, nz])[0] < 1.5:
+                            continue
+                        if w_tree is not None and len(w_tree.query(Point(nx, nz).buffer(0.75))) > 0:
+                            continue
+                        gh = files.ground_height(nx, nz)
+                        if not math.isfinite(gh) or abs(gh - y0) > 1.2:
+                            continue
+                        if min_road_dist(nx, gh, nz) >= 1.15:
+                            best = (nx, gh, nz)
+                            break
+                    if best is not None:
+                        break
+                # Sync matching map.bin lamp for lantern (0) / mast (1)
+                lamp_j = None
+                if kind in (0, 1) and lamp_tree is not None:
+                    d_l, j_l = lamp_tree.query([x0, z0])
+                    if d_l < 1.2 and abs(lamps[j_l, 1] - y0) < 10.0:
+                        lamp_j = int(j_l)
+                if best is not None:
+                    th_m[ti_idx, 1] = round((best[0] - ox) * UP) / UP
+                    th_m[ti_idx, 2] = round(best[1] * UP) / UP
+                    th_m[ti_idx, 3] = round((best[2] - oz) * UP) / UP
+                    moved_th += 1
+                    if lamp_j is not None:
+                        lamps[lamp_j, 0] = round(best[0], 2)
+                        lamps[lamp_j, 1] = round(lamps[lamp_j, 1] + (best[1] - y0), 2)
+                        lamps[lamp_j, 2] = round(best[2], 2)
+                        lamps_changed = True
+                else:
+                    keep_th[ti_idx] = False
+                    dropped_th += 1
+                    if lamp_j is not None:
+                        lamps_keep[lamp_j] = False
+                        lamps_changed = True
+            d["things"] = ("float", th_m[keep_th].ravel())
+            files.mark(cname)
+
+        if drop_tr_idx or reseat_tr_map:
+            tr_m = d["trees"][1].reshape(-1, 6).copy()
+            keep_tr = np.ones(len(tr_m), bool)
+            sx, sy = _sheet_of(files, ox + 100.0, oz + 100.0)
+            for oi in sorted(drop_tr_idx):
+                keep_tr[oi] = False
+                dropped_tr += 1
+            for oi, new_y in sorted(reseat_tr_map.items()):
+                tr_m[oi, 1] = round(new_y * 32.0) / 32.0
+                reseated_tr += 1
+            tr_new = tr_m[keep_tr]
+            d["trees"] = ("float", tr_new.ravel())
+            files.mark(cname)
+            cnum = (cz + 500) * 1000 + (cx + 500)
+            far_tree_ops.setdefault((sx, sy), []).append((cnum, tr_new))
+
+    if lamps_changed:
+        mp["lamps"] = ("float", lamps[lamps_keep].ravel())
+        files.mark("map.bin")
+
+    # Mirror chunk tree slices into far_sx_sy.bin (exact chunk-local slice + tree_at prefix update)
+    for (sx, sy), chunk_updates in sorted(far_tree_ops.items()):
+        fname = "far_%d_%d.bin" % (sx, sy)
+        if not files.exists(fname):
+            continue
+        far = files.get(fname)
+        if "trees" not in far or "tree_at" not in far or "numbers" not in far:
+            continue
+        nums = far["numbers"][1]
+        tat = far["tree_at"][1].copy()
+        ftr = far["trees"][1].reshape(-1, 6)
+        by_num = {int(cnum): tr_new for cnum, tr_new in chunk_updates}
+        parts = []
+        new_tat = [0]
+        changed_f = False
+        for ci, num in enumerate(nums):
+            s0, s1 = int(tat[ci]), int(tat[ci + 1])
+            if int(num) in by_num:
+                sl = by_num[int(num)]
+                if len(sl) != (s1 - s0) or (len(sl) > 0 and not np.allclose(sl, ftr[s0:s1])):
+                    changed_f = True
+                parts.append(sl)
+            else:
+                parts.append(ftr[s0:s1])
+            new_tat.append(new_tat[-1] + len(parts[-1]))
+        if changed_f:
+            far["trees"] = ("float", np.vstack(parts).ravel() if any(len(p) for p in parts) else np.zeros(0, float))
+            far["tree_at"] = ("int", np.array(new_tat, np.int32))
+            files.mark(fname)
+
+    # 3) Re-seat floating/sunk cafe guests (>1.2 m from ground and unsupported by chunk mesh)
+    guests = mp["guests"][1].reshape(-1, 5).astype(float).copy()
+    gg = files.ground_heights(guests[:, 0], guests[:, 2])
+    off_g = np.isfinite(gg) & (np.abs(guests[:, 1] - gg) > 1.2)
+    fixed_g = 0
+    if off_g.any():
+        for gi in np.where(off_g)[0]:
+            px, py, pz, g_ = float(guests[gi, 0]), float(guests[gi, 1]), float(guests[gi, 2]), float(gg[gi])
+            cx, cz = int(math.floor(px / CHUNK)), int(math.floor(pz / CHUNK))
+            cname = "chunk_%d_%d.bin" % (cx, cz)
+            if files.exists(cname):
+                cd = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+                v = cd["v"][1].reshape(-1, 3).astype(float) + [cx * CHUNK, 0.0, cz * CHUNK]
+                tris = v[cd["i"][1].reshape(-1, 3)]
+                if _tri_has_point_y(tris, px, pz, py - 0.8, py + 0.8):
+                    continue
+            guests[gi, 1] = round(g_, 3)
+            fixed_g += 1
+        if fixed_g:
+            mp["guests"] = ("float", guests.ravel())
+            files.mark("map.bin")
+
+    log("  in-lane & floating items: moved %d signals, moved %d / dropped %d fixtures, dropped %d / re-seated %d trees, re-seated %d guests" % (
+        moved_sig, moved_th, dropped_th, dropped_tr, reseated_tr, fixed_g))
+
+
+def fix_hit_crossing_footpaths(files, log):
+    """Prune non-crosswalk footpath links crossing tall upright hit barriers (incl. holodeck walls, keeping metro/zoo/Gare de Lyon safe)."""
+    rd = files.get("roads.bin")
+    walk = rd["walk"][1].reshape(-1, 2).astype(float)
+    links = rd["links"][1].reshape(-1, 3)
+
+    # Collect tall upright hit barrier segments + metro entrance points across all chunks
+    bar_rows = []
+    metro_pts = []
+    for cx, cz in files.chunks:
+        cname = "chunk_%d_%d.bin" % (cx, cz)
+        d = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+        ox, oz = cx * CHUNK, cz * CHUNK
+        th = d["things"][1].reshape(-1, 8) if len(d["things"][1]) else np.zeros((0, 8))
+        if len(th):
+            mm = th[:, 0] >= 21
+            if mm.any():
+                metro_pts.append(np.column_stack([th[mm, 1] + ox, th[mm, 3] + oz]))
+        if not len(d["hit"][1]):
+            continue
+        hit = d["hit"][1].reshape(-1, 3, 3).astype(float) + [ox, 0.0, oz]
+        cr = np.cross(hit[:, 1] - hit[:, 0], hit[:, 2] - hit[:, 0])
+        sz = np.linalg.norm(cr, axis=1)
+        ny = np.abs(cr[:, 1]) / np.maximum(sz, 1e-6)
+        ylo, yhi = hit[:, :, 1].min(axis=1), hit[:, :, 1].max(axis=1)
+        upr = (ny < 0.35) & ((yhi - ylo) > 0.90) & (sz > 0.20)
+        if not upr.any():
+            continue
+        uh, ulo, uhi = hit[upr], ylo[upr], yhi[upr]
+        # Project each vertical triangle to its longest horizontal edge (2D line segment)
+        e01 = np.hypot(uh[:, 1, 0] - uh[:, 0, 0], uh[:, 1, 2] - uh[:, 0, 2])
+        e12 = np.hypot(uh[:, 2, 0] - uh[:, 1, 0], uh[:, 2, 2] - uh[:, 1, 2])
+        e20 = np.hypot(uh[:, 0, 0] - uh[:, 2, 0], uh[:, 0, 2] - uh[:, 2, 2])
+        em = np.maximum(np.maximum(e01, e12), e20)
+        good = em > 0.15
+        if not good.any():
+            continue
+        uh, ulo, uhi, e01, e12, e20 = uh[good], ulo[good], uhi[good], e01[good], e12[good], e20[good]
+        pick = np.argmax(np.column_stack([e01, e12, e20]), axis=1)
+        pa = np.where(pick[:, None] == 0, uh[:, 0, [0, 2]], np.where(pick[:, None] == 1, uh[:, 1, [0, 2]], uh[:, 2, [0, 2]]))
+        pb = np.where(pick[:, None] == 0, uh[:, 1, [0, 2]], np.where(pick[:, None] == 1, uh[:, 2, [0, 2]], uh[:, 0, [0, 2]]))
+        bar_rows.append(np.column_stack([pa, pb, ulo, uhi]))
+
+    if not bar_rows:
+        return
+    B = np.vstack(bar_rows)
+    b_lines = shapely.linestrings(np.stack([B[:, 0:2], B[:, 2:4]], axis=1))
+    b_tree = STRtree(b_lines)
+    metro_tree = cKDTree(np.vstack(metro_pts)) if metro_pts else None
+
+    wa, wb = walk[links[:, 0]], walk[links[:, 1]]
+    wm = 0.5 * (wa + wb)
+    gm = files.ground_heights(wm[:, 0], wm[:, 1])
+
+    cand = np.where(links[:, 2] < 0)[0]
+    # Guard Parc Zoologique de Paris bbox so zoo reachability stays untouched
+    in_zoo = (wm[cand, 0] >= 3650.0) & (wm[cand, 0] <= 4450.0) & (wm[cand, 1] >= 3100.0) & (wm[cand, 1] <= 3850.0)
+    cand = cand[~in_zoo]
+    p_s = wa[cand] + 0.2 * (wb[cand] - wa[cand])
+    p_e = wb[cand] - 0.2 * (wb[cand] - wa[cand])
+    long_m = np.hypot(p_e[:, 0] - p_s[:, 0], p_e[:, 1] - p_s[:, 1]) > 0.5
+    cand, p_s, p_e = cand[long_m], p_s[long_m], p_e[long_m]
+    segs = shapely.linestrings(np.stack([p_s, p_e], axis=1))
+    li_q, bi_q = b_tree.query(segs, predicate="crosses")
+    bad_l = np.zeros(len(links), bool)
+    if len(li_q):
+        l_real = cand[li_q]
+        yh = gm[l_real]
+        vert_ok = np.isfinite(yh) & (yh + 1.2 > B[bi_q, 4]) & (yh + 0.35 < B[bi_q, 5])
+        hit_links = np.unique(l_real[vert_ok])
+        if metro_tree is not None and len(hit_links):
+            md = metro_tree.query(wm[hit_links])[0]
+            hit_links = hit_links[md > 8.0]
+        bad_l[hit_links] = True
+
+    if bad_l.any():
+        try:
+            import railway as RW
+            import railway_people as RP
+            near_gl = np.flatnonzero(np.hypot(*(walk - (RW.back([300.0, 60.0]) - RW.ORIGIN) * [1.0, -1.0]).T) < 700)
+            at_gl = np.full((len(walk), 2), -1e6)
+            at_gl[near_gl] = RW.to(np.column_stack([walk[near_gl, 0] + RW.ORIGIN[0], RW.ORIGIN[1] - walk[near_gl, 1]]))
+            _, before_gl = RP.old_paths(at_gl, links)
+            if len(before_gl):
+                bad_l[before_gl] = False
+        except Exception:
+            pass
+
+    n_pruned = int(bad_l.sum())
+    if n_pruned:
+        links2 = links[~bad_l]
+        used_w = np.zeros(len(walk), bool)
+        used_w[links2[:, :2]] = True
+        remap = np.cumsum(used_w) - 1
+        rd["walk"] = ("vector2", np.round(walk[used_w], 2))
+        rd["links"] = ("int", np.column_stack([remap[links2[:, :2]], links2[:, 2]]))
+        files.mark("roads.bin")
+    log("  hit-crossing footpaths: pruned %d barrier-crossing links" % n_pruned)
+
+
+def fix_open_air_low_quay_shade(files, log):
+    """Fix brown tunnel shade on open-air low quays (FIXES.md): set sheet street_h to ground height where dry land lies
+    below street_h with open sky (no overhead bridge/deck/landmark triangle) above it."""
+    # Pre-index near landmark 2D bboxes once
+    lm_info = []
+    for lid in range(files.landmarks):
+        lname = "landmark_%d.bin" % lid
+        if not files.exists(lname):
+            continue
+        ld = files.read[lname] if lname in files.read else packed.read(os.path.join(files.out, lname), kinds=True)
+        if float(ld["reach"][1][0]) > 10.0:
+            continue
+        lo = ld["origin"][1].reshape(3).astype(float)
+        lv = ld["v"][1].reshape(-1, 3).astype(float) + lo
+        lm_info.append((lname, float(lv[:, 0].min()), float(lv[:, 2].min()), float(lv[:, 0].max()), float(lv[:, 2].max())))
+
+    sheets_fixed = 0
+    total_px = 0
+    w_s, h_s = files.sheet_x, files.sheet_z
+
+    for sy in range(files.down):
+        for sx in range(files.across):
+            sname = "sheet_%d_%d.bin" % (sx, sy)
+            if not files.exists(sname):
+                continue
+            g_full = files.ground_grid(sx, sy)
+            if g_full is None:
+                continue
+            sh = files.read[sname] if sname in files.read else packed.read(os.path.join(files.out, sname), kinds=True)
+            st = np.frombuffer(sh["street"], "<f2").reshape(h_s, w_s, 2)
+            st0 = st[..., 0].astype(np.float32)
+            g1 = g_full[1:-1:2, 1:-1:2].astype(np.float32) * 0.01
+
+            gx0 = files.corner_x + sx * w_s
+            gz0 = files.corner_z + sy * h_s
+            # Quick check before allocating coordinate grids (city_covered triggers at street_h - y > 3.0 m, FIXES.md)
+            if not ((g1 > -4.2) & (st0 - g1 > 2.8)).any():
+                continue
+
+            xs = gx0 + 0.5 + np.arange(w_s, dtype=np.float64)
+            zs = gz0 + 0.5 + np.arange(h_s, dtype=np.float64)
+            X, Z = np.meshgrid(xs, zs)
+            rl = river_level_arr(X, Z)
+            dry = (g1 > rl + 0.15) & (~in_dry_arr(X, Z))
+            cand = dry & (st0 - g1 > 2.8)
+            if int(cand.sum()) < 4:
+                continue
+
+            # Expand into connected mild-shade apron (st0 - g1 > 0.35) so quay edges blend smoothly without stripes
+            lbl, _ = ndimage.label(dry & (st0 - g1 > 0.35), np.ones((3, 3)))
+            hit_lbls = np.unique(lbl[cand])
+            hit_lbls = hit_lbls[hit_lbls > 0]
+            cand_all = np.isin(lbl, hit_lbls)
+            min_g_cand = float(g1[cand_all].min())
+            rr_c, cc_c = np.where(cand_all)
+            wx_lo, wx_hi = gx0 + float(cc_c.min()) - 4.0, gx0 + float(cc_c.max()) + 5.0
+            wz_lo, wz_hi = gz0 + float(rr_c.min()) - 4.0, gz0 + float(rr_c.max()) + 5.0
+
+            # Collect only chunks & landmarks intersecting cand_all's tight bounding box
+            over_tris = []
+            cx0, cx1 = int(math.floor(wx_lo / CHUNK)), int(math.floor(wx_hi / CHUNK))
+            cz0, cz1 = int(math.floor(wz_lo / CHUNK)), int(math.floor(wz_hi / CHUNK))
+            for cx in range(cx0, cx1 + 1):
+                for cz in range(cz0, cz1 + 1):
+                    cname = "chunk_%d_%d.bin" % (cx, cz)
+                    if not files.exists(cname):
+                        continue
+                    cd = files.read[cname] if cname in files.read else packed.read(os.path.join(files.out, cname), kinds=True)
+                    ox, oz = cx * CHUNK, cz * CHUNK
+                    v = cd["v"][1].reshape(-1, 3).astype(float) + [ox, 0.0, oz]
+                    ti = cd["i"][1].reshape(-1, 3)
+                    tris = v[ti]
+                    hi_m = tris[:, :, 1].max(axis=1) > min_g_cand + 1.8
+                    if hi_m.any():
+                        sub = tris[hi_m]
+                        cr = np.cross(sub[:, 1] - sub[:, 0], sub[:, 2] - sub[:, 0])
+                        sz = np.linalg.norm(cr, axis=1)
+                        fl = (np.abs(cr[:, 1]) / np.maximum(sz, 1e-6) > 0.25) & (sz > 1e-4)
+                        if fl.any():
+                            over_tris.append(sub[fl])
+                    if len(cd["hit"][1]):
+                        ht = cd["hit"][1].reshape(-1, 3, 3).astype(float) + [ox, 0.0, oz]
+                        hm = ht[:, :, 1].max(axis=1) > min_g_cand + 1.8
+                        if hm.any():
+                            sub = ht[hm]
+                            cr = np.cross(sub[:, 1] - sub[:, 0], sub[:, 2] - sub[:, 0])
+                            sz = np.linalg.norm(cr, axis=1)
+                            fl = (np.abs(cr[:, 1]) / np.maximum(sz, 1e-6) > 0.25) & (sz > 1e-4)
+                            if fl.any():
+                                over_tris.append(sub[fl])
+            for lname, lx0, lz0, lx1, lz1 in lm_info:
+                if lx1 < wx_lo or lx0 > wx_hi or lz1 < wz_lo or lz0 > wz_hi:
+                    continue
+                ld = files.read[lname] if lname in files.read else packed.read(os.path.join(files.out, lname), kinds=True)
+                lo = ld["origin"][1].reshape(3).astype(float)
+                lv = ld["v"][1].reshape(-1, 3).astype(float) + lo
+                lt = lv[ld["i"][1].reshape(-1, 3)]
+                lm = lt[:, :, 1].max(axis=1) > min_g_cand + 1.8
+                if lm.any():
+                    sub = lt[lm]
+                    cr = np.cross(sub[:, 1] - sub[:, 0], sub[:, 2] - sub[:, 0])
+                    sz = np.linalg.norm(cr, axis=1)
+                    fl = (np.abs(cr[:, 1]) / np.maximum(sz, 1e-6) > 0.25) & (sz > 1e-4)
+                    if fl.any():
+                        over_tris.append(sub[fl])
+
+            covered = np.zeros((h_s, w_s), bool)
+            if over_tris:
+                OT = np.concatenate(over_tris, axis=0)
+                bx0 = np.clip(np.floor(OT[:, :, 0].min(axis=1) - gx0).astype(int), 0, w_s - 1)
+                bx1 = np.clip(np.ceil(OT[:, :, 0].max(axis=1) - gx0).astype(int), 0, w_s - 1)
+                bz0 = np.clip(np.floor(OT[:, :, 2].min(axis=1) - gz0).astype(int), 0, h_s - 1)
+                bz1 = np.clip(np.ceil(OT[:, :, 2].max(axis=1) - gz0).astype(int), 0, h_s - 1)
+                # Fast prefix-sum test to skip triangles whose bbox has zero cand_all pixels!
+                ps = np.pad(cand_all.astype(np.int32), ((1, 0), (1, 0))).cumsum(axis=0).cumsum(axis=1)
+                cnt = ps[bz1 + 1, bx1 + 1] - ps[bz0, bx1 + 1] - ps[bz1 + 1, bx0] + ps[bz0, bx0]
+                active = np.where(cnt > 0)[0]
+                for ti_ in active:
+                    r0, r1, c0, c1 = int(bz0[ti_]), int(bz1[ti_]) + 1, int(bx0[ti_]), int(bx1[ti_]) + 1
+                    sub_m = cand_all[r0:r1, c0:c1] & (~covered[r0:r1, c0:c1])
+                    if not sub_m.any():
+                        continue
+                    rr, cc = np.where(sub_m)
+                    px = gx0 + 0.5 + (c0 + cc)
+                    pz = gz0 + 0.5 + (r0 + rr)
+                    tri = OT[ti_]
+                    p0, p1, p2 = tri[0, [0, 2]], tri[1, [0, 2]], tri[2, [0, 2]]
+                    v0, v1 = p1 - p0, p2 - p0
+                    den = v0[0] * v1[1] - v1[0] * v0[1]
+                    if abs(den) < 1e-6:
+                        continue
+                    dvx, dvz = px - p0[0], pz - p0[1]
+                    u = (dvx * v1[1] - v1[0] * dvz) / den
+                    w = (v0[0] * dvz - dvx * v0[1]) / den
+                    ins = (u >= -0.02) & (w >= -0.02) & (u + w <= 1.02)
+                    if ins.any():
+                        yt = tri[0, 1] * (1.0 - u[ins] - w[ins]) + tri[1, 1] * u[ins] + tri[2, 1] * w[ins]
+                        above = yt > g1[r0 + rr[ins], c0 + cc[ins]] + 1.5
+                        if above.any():
+                            covered[r0 + rr[ins][above], c0 + cc[ins][above]] = True
+                if covered.any():
+                    covered = ndimage.binary_dilation(covered, iterations=2)
+
+            if int((cand & (~covered)).sum()) < 4:
+                continue
+            open_fix = cand_all & (~covered)
+            n_fix = int(open_fix.sum())
+            if n_fix < 4:
+                continue
+            sh = files.get(sname)
+            st_new = st.copy()
+            st_new[open_fix, 0] = g1[open_fix].astype(np.float16)
+            sh["street"] = st_new.tobytes()
+            files.mark(sname)
+            sheets_fixed += 1
+            total_px += n_fix
+
+    log("  open-air low-quay shade: cleared brown tunnel shade on %d m2 (%.1f ha) across %d sheets" % (
+        total_px, total_px / 1e4, sheets_fixed))
+
+
 def sync_railway_ways(files, log):
     """Keep railway.bin's Gare de Lyon walk/link indices in exact sync with roads.bin (matching railway.py:people)."""
     if not files.exists("railway.bin") or not files.exists("roads.bin"):
@@ -1897,6 +3237,13 @@ def make(out, write, log=print):
     fix_pompidou_seam(files, log)
     fix_pcf_hq_and_water_buildings(files, log)
     fix_parking_cafes_things_and_footpaths(files, log)
+    fix_buried_collapsed_homes(files, log)
+    fix_underpass_gt_curtains(files, log)
+    fix_ring_and_road_blockers_r2(files, log)
+    fix_orphan_landmark_hit_walls(files, log)
+    fix_inlane_signals_props_trees_and_guests(files, log)
+    fix_hit_crossing_footpaths(files, log)
+    fix_open_air_low_quay_shade(files, log)
     sync_railway_ways(files, log)
     n_files = files.write_all(write)
     sheets_changed = any(name.startswith("sheet_") for name in files.changed)

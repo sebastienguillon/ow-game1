@@ -1688,9 +1688,9 @@ def without_pinholes(h):
     size = np.bincount(label.ravel(), minlength=n + 1)
     small = (label > 0) & (size[label] <= 4)
     out = np.where(small, full, h)
-    # Also fill isolated hilltop river-bed chasms (up to 25 px <= 0.10 m surrounded by >= 8 m terrain), leaving canals and lakes alone.
+    # Also fill isolated hilltop river-bed chasms (Seine <= 0.10 m or Marne <= 4.50 m, up to 25 px surrounded by >= 8 m higher terrain), leaving canals and lakes alone.
     wide = ndimage.grey_closing(out, size=9)
-    label2, n2 = ndimage.label((out <= 10) & (wide - out > 800), np.ones((3, 3)))
+    label2, n2 = ndimage.label((out <= 450) & (wide - out > 800), np.ones((3, 3)))
     size2 = np.bincount(label2.ravel(), minlength=n2 + 1)
     small2 = (label2 > 0) & (size2[label2] <= 25)
     out = np.where(small2, wide, out)
