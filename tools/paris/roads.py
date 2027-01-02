@@ -93,7 +93,7 @@ KNOWN_WIDTH = ("Rue des Fossés Saint-Bernard", "Rue du Plâtre", "Cité Riverin
     "Quai Saint-Bernard", "Rue Soufflot", "Boulevard de Courcelles", "Avenue de Villiers", "Rue Léon Droux",
     "Rue Bossuet", "Avenue Trudaine", "Avenue d'Eylau", "Rue de Chéroy", "PONT MARIA CASARES",
     "Rue du Mont Cenis", "Rue de Saussure", "Rue Jean Oestreicher")
-# Lanes of 1984, one way: cycle tracks and bus lanes have most of these streets today, and the register counts what they left to the cars. As many as fit are laid out.
+# Estimated lanes in 1984. The register counts only what today's cycle tracks and bus lanes left to cars. Lay out as many as fit.
 LANES_THEN = {"Rue de Rivoli": 4, "Rue de Constantine": 2}
 # On these tight turns keep going into the junction a little longer to clear the corner house.
 WIDE_TURNS = {("Rue Aubriot", "Rue Sainte-Croix de la Bretonnerie"), ("Rue de Beauce", "Rue Pastourelle"),
@@ -122,7 +122,7 @@ def on_foot(name):
 
 
 def drives(line, p, curbs, squares):
-    """Do cars drive along this line of the register? curbs: whether the survey has curbs beside it. squares: Tarmac. Streets that are for buses only today are ours, too: nobody had those in 1984."""
+    """Do cars drive along this line of the register? curbs: whether the survey has curbs beside it. squares: Tarmac. The game also allows cars on streets reserved for buses today."""
     name = p["nom_voie_ban_gauche"] or p["nom_collaboratif_gauche"] or ""
     if name == "TUNNEL HENRI IV" or on_foot(name) or p["cleabs"] in ring.MORE or p["cleabs"] in NOT_FOR_CARS or p["cleabs"] == "TRONROUT0000000295218961":          # the last one: a private drive through a carriage entrance on Rue de Courcelles
         return False
