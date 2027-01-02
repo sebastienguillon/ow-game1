@@ -72,7 +72,6 @@ const CATALOG := {
 	"ritmo":       {"tier": "sports",    "weight": 0.11},
 	"manta":       {"tier": "sports",    "weight": 0.06},     # 5,248 built in all, ten years ago
 	"mantab":      {"tier": "sports",    "weight": 0.15},     # half a million built, and the coupé a young family man could afford
-	"mustang":     {"tier": "sports",    "weight": 0.02},     # rare 1967 American pony car on Paris streets in 1984
 	"mustang_marginal": {"tier": "sports", "weight": 0.0},    # never drawn: ParisParking.ONE_OF_A_KIND (Le Marginal, 9 TL 75)
 	"landau":      {"tier": "luxury",    "weight": 0.01, "only": "affluent"},   # an American car is a great rarity in Paris
 	"corniche":    {"tier": "luxury",    "weight": 0.02},

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b4o5srqvetv84"
-path="res://.godot/imported/mustang.glb-0a36514d69b71f24f96569329cda9b2d.scn"
+uid="uid://bx5e1frvog1c4"
+path="res://.godot/imported/tgv.glb-502cdd025304c1fccc4d280cef340a9f.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/mustang.glb"
-dest_files=["res://.godot/imported/mustang.glb-0a36514d69b71f24f96569329cda9b2d.scn"]
+source_file="res://assets/trains/tgv.glb"
+dest_files=["res://.godot/imported/tgv.glb-502cdd025304c1fccc4d280cef340a9f.scn"]
 
 [params]
 
@@ -24,8 +24,8 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=true
-meshes/generate_lods=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2

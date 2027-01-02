@@ -125,6 +125,28 @@ def cap(skin, frame, spot, r, ring=PAINT, middle=PAINT):
     return [turned([(-.004, r), (.005, r), (.008, r * .9), (.005, r * .84)], 28, ring, at, nor), turned([(.004, r * .84), (.010, r * .74), (.012, 0)], 28, middle, at, nor)]
 
 
+def round_headlamp(at, r):
+    """A headlamp with a pressed glass lens, reflector and bulb. The rim is centred on `at`."""
+    import badges
+    x, y, z = at
+    front = (0, 1, 0)
+    n = 32
+    out = [turned([(-.040, r + .0010), (-.0030, r + .0010), (-.0008, r + .0004), (.0012, r - .0016), (.0026, r - .0042), (.0010, r - .0058)], n, PRESSED, at, front),
+           turned([(-.0480 + .0440 * (q / (r - .005)) ** 2, q) for q in ((r - .005) * k for k in (1, .92, .82, .70, .57, .43, .28, .14, 0))], n, LAMP, at, front),
+           turned([(-.044, .0125), (-.026, .0120), (-.020, .0085), (-.018, 0)], 12, LAMP, at, front)]
+    finish(out[1], 80)
+    for k in range(-5, 6):
+        u = k * .0110
+        half = math.sqrt((r - .006) ** 2 - u * u)
+        lo, hi = (-half, half) if k % 2 == 0 else (-half, -.10 * r - .06 * abs(u))
+        grid = []
+        for v in np.linspace(lo, hi, 5):
+            d = .0030 + .0105 * (1 - (u * u + v * v) / (r * r))
+            grid.append([Vector((x + u - .0006, y + d, z + v)), Vector((x + u + .0006, y + d, z + v))])
+        out.append(badges.marked(2)(sheet)(grid, PRESSED, (0, -1, 0)))
+    return out
+
+
 def round_lamp(at, r, lens=LAMP, ring=CHROME, bulge=.020, flutes=11, rim=.010, look=(0, 1, 0), frosted=True):
     """A round lamp: bright ring and a fluted, domed glass. `at` is the middle of the glass's edge."""
     at, look = Vector(at), Vector(look).normalized()

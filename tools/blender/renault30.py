@@ -44,27 +44,6 @@ LAMP_R = .0700
 GRILLE = .4270
 
 
-def round_headlamp(at, r):
-    """A lamp behind clear glass: a pale edge, a deep bowl that mirrors, the bulb, and a few lines of the glass. at: the middle of its edge."""
-    x, y, z = at
-    front = (0, 1, 0)
-    n = 32
-    out = [turned([(-.040, r + .0010), (-.0030, r + .0010), (-.0008, r + .0004), (.0012, r - .0016), (.0026, r - .0042), (.0010, r - .0058)], n, PRESSED, at, front),
-           turned([(-.0480 + .0440 * (q / (r - .005)) ** 2, q) for q in ((r - .005) * k for k in (1, .92, .82, .70, .57, .43, .28, .14, 0))], n, LAMP, at, front),
-           turned([(-.044, .0125), (-.026, .0120), (-.020, .0085), (-.018, 0)], 12, LAMP, at, front)]
-    finish(out[1], 80)
-    for k in range(-5, 6):
-        u = k * .0110
-        half = math.sqrt((r - .006) ** 2 - u * u)
-        lo, hi = (-half, half) if k % 2 == 0 else (-half, -.10 * r - .06 * abs(u))
-        grid = []
-        for v in np.linspace(lo, hi, 5):
-            d = .0030 + .0105 * (1 - (u * u + v * v) / (r * r))
-            grid.append([Vector((x + u - .0006, y + d, z + v)), Vector((x + u + .0006, y + d, z + v))])
-        out.append(badges.marked(2)(sheet)(grid, PRESSED, (0, -1, 0)))
-    return out
-
-
 def panel(skin, depths):
     """The satin panel around both lamps of a side, which steps back beside the outer one."""
     at = on(skin, FROM_FRONT)

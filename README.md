@@ -164,8 +164,12 @@ These vehicles also appear in traffic and parked at the curb.
 | Renault JN 90 FPTL, a fire engine (rare in the streets; one to three wait in each of the ten fire stations) | `--car=jn90` |
 | Berliet 770 KB EPA, a fire brigade's ladder truck (very rare in the streets; one waits in nine of the ten fire stations) | `--car=berliet770` |
 | Opel Manta A GT/E | `--car=manta` |
-| Ford Mustang 289 (1967) | `--car=mustang` |
 | Ford Mustang 289 (*Le Marginal*, parked near 6 rue Puget in the 18e) | `--car=mustang_marginal` |
+
+The only Mustang in Paris is the dark green **9 TL 75** from *Le Marginal*. Eight photos established the
+1967 hardtop's shape. Five views from the film, scaled to the 2.743 m wheelbase, gave the positions of
+the six round rear lamps and estimates for the wider arches, track and tyres. The body has 45,342 triangles,
+the glass 494 in game and each wheel 2,223. At increasing distances the car uses 24,800, 2,918 and 1,645 triangles.
 
 Each car has a script named after its starter option. Run it with Blender to build the model again, for example
 `blender --background --python tools/blender/golf1.py -- assets/vehicles`. Both Renault 5s come from
@@ -392,7 +396,7 @@ Start at any of these places with `godot --path . -- --at=X,Z` or `.\play.cmd --
 - **Streets and buildings** follow modern public surveys of Paris, including the curbs, bridges, hills, trees and building
   outlines. The game approximates 1984 with period street names and changes to selected routes. A straight road leads
   through the Louvre, and at République traffic circles the statue and the two gardens.
-- The railway yards are scenery, while trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro), [line 4](#line-4-of-the-métro), [line 1](#line-1-of-the-métro) and [line 10](#line-10-of-the-métro) of the métro: all fifteen. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
+- The railway yards are scenery, but the orange TGV comes and goes at the [Gare de Lyon](#the-gare-de-lyon-and-the-tgv), and trains run on [line 6](#line-6-of-the-métro), [line 2](#line-2-of-the-métro), [line 5](#line-5-of-the-métro), [lines 3 and 3bis](#lines-3-and-3bis-of-the-métro), [lines 9 and 12](#lines-9-and-12-of-the-métro), [line 7bis](#line-7bis-of-the-métro), [line 8](#line-8-of-the-métro), [line 7](#line-7-of-the-métro), [line 13](#line-13-of-the-métro), [line 11](#line-11-of-the-métro), [line 4](#line-4-of-the-métro), [line 1](#line-1-of-the-métro) and [line 10](#line-10-of-the-métro) of the métro: all fifteen. Cars and pedestrians can cross the yards on the road bridges. Three other crossings,
   Rue de Bellefond at Rue Pierre Semard, Rue du Rocher at Rue de Madrid and Rue Arthur Rozier at Rue de Crimée, meet at a single level in the game.
 - The east shows what stood there in 1984 as far as the surveys allow. The opera, the finance ministry at Bercy and the gardens laid out since
   are gone. What stood there before is in none of the surveys, so most of those blocks are open yards.
@@ -659,6 +663,22 @@ The last of the fifteen (2027-01-01): 13.7 km with 22 stations, from the Gare d'
 - **Five stations have no stairs of their own:** one gets to Jussieu through line 7, to Odéon through line 4, to La Motte-Picquet through line 8 and to both Michel-Ange through line 9.
 - **Changing trains.** Corridors lead to line 12 at Sèvres-Babylone (100 m) and to line 13 at Duroc. At the Gare d'Austerlitz one changes to line 5 through the station.
 
+### The Gare de Lyon and the TGV
+
+The first main station one can walk into, as it was in 1984 (2027-01-01): `--at=1985,1108 --yaw=-50`, or type `gps gare de lyon`.
+
+- **The way in** is through the six open doors under the clock tower. Behind them lies the hall with the ticket windows, below a painting 75 m long that shows the way from Paris to the sea. Then comes the concourse before the restaurant *Le Train Bleu*, with its two flights of stairs, the newspaper stand, and the two great boards
+  whose letters rattle when a train has left. The two sheds of iron and glass stand over the heads of the tracks, and thirteen platforms lead out from there, 240 m on the side with letters and up to 390 m on the side with numbers.
+- **The trains** are the TGV of 1981 in their first paint, orange with a white and two grey stripes: 200 m long, two cars that pull and eight in between, with first class at one end. They come from behind the edge of the map, 4.8 km out, roll in over the points, and stand at platforms C, E and F for twelve minutes of real time, with open doors and lit windows.
+  Every few minutes one arrives or leaves. N (right on the cross of a gamepad) brings the next one at once, as in the métro.
+- **The other trains** wait at eight of the other platforms: Corail carriages in two greys with orange doors, with a yellow line over the windows of the first class and a green one over the second, and at the far end of most a grey electric locomotive with an orange zigzag (BB 7200).
+- **The people** come in from the forecourt, wait on the platforms, get in before a train leaves, and stream out of one that has just arrived.
+- **The wires** hang over every track, from the sheds to the edge of the map, on the gantries, masts and signals that an aerial photo of 1986 shows. The train slides along them with a current collector at each end.
+- **If you climb down onto the tracks**, a train lifts you back onto the platform. Ramps at the ends of the platforms lead up again, and the line can be walked as far as the edge of the map.
+- **Not there yet**: you can't get into the TGV, the trains at the other platforms never leave, and the escalators to the métro and the RER are missing. What is invented: the ticket windows, which no photo shows, and the painting, because the real one is still protected.
+
+It needs `assets/paris/railway.bin` and `station_lyon.bin` (8 MB, made by `tools/paris/railway.py` in 20 s). The station has 233,000 triangles. All its trains, boards and sounds together take 0.06 to 0.08 ms of a tick (M4 Max, headless), also while a TGV comes in beside the player. The frame times on the Windows PC are not measured yet.
+
 ### The invented city
 
 The game's first map is still there: a city by the sea made entirely by the code, 4 × 4 km or more, with downtown, suburbs
@@ -685,7 +705,7 @@ In the air the left stick points the nose as well (forward is down), and the tri
 | Mouse | look around | look around; the view stays where you put it and turns with the car |
 | C | | distance of the camera: near, medium, far |
 | X | | put the view back behind the car |
-| N | on a platform: the next train comes at once; in a train: on to the next station (see [Line 6](#line-6-of-the-métro)) | |
+| N | on a platform: the next train comes or leaves at once; in a métro: on to the next station (see [Line 6](#line-6-of-the-métro)) | |
 | V | | fly, or drop the car again (see below) |
 | W / Z and S, in the air | | point the nose down, and up |
 | Mouse wheel, or Shift and Ctrl, in the air | | faster and slower, from 0 (the car hovers) to 300 km/h |
@@ -2888,7 +2908,7 @@ The share of cars waiting over 30 seconds fell from 1.43% to 1.24%, but the time
 Two of the four drives from Quai du Louvre stopped for 88 and 129 seconds near Pont Neuf. In four more runs with the corrected turn, the longest stop was 36 seconds, on Quai de l’Hôtel de Ville.
 The share waiting over 30 seconds on those drives fell from 1.83% to 0.42%. In a separate test with the right turn as the only option and no other traffic, the driver cleared the junction in 16.5 seconds, including the red light. With the loop it was still there after 55 seconds.
 
-**Frame times on Rue de Rivoli (2 January 2027).** On the development PC (i7-3770, RTX 2060 Super), we ran the same game scripts with the map of `993927df9` and the finished map of `3f1c1d492`.
+**Frame times on Rue de Rivoli (2 January 2027).** On the development PC (i7-3770, RTX 2060 Super), we ran the same game scripts with the map of `993927df9` and the rebuilt roads of `3f1c1d492`. We took these measurements before merging the Gare de Lyon railway.
 Each drive started at (-568, -824), with 120 cars and 400 pedestrians at 2560 × 1440. We measured 12 seconds after 9 seconds of warm-up and left out the first pair of runs because other tests ran at the same time.
 
 | Median of three drives per map | Old map | New map |
@@ -2993,7 +3013,7 @@ Well beyond that, shift the world back around the player from time to time ("flo
 ## Ideas for next steps
 
 - A radio in the cars; street musicians, markets
-- The railway with its main stations ([FIXES.md](FIXES.md))
+- The other main stations of the railway, and their trains ([FIXES.md](FIXES.md))
 - In the invented city: highways, curved roads, bridges and hills, traffic lights and parked cars, as Paris has them
 - More of the suburbs; more kinds of car
 - Police and a wanted level; missions

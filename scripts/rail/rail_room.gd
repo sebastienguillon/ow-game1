@@ -211,15 +211,24 @@ static func without_things(things: PackedFloat32Array, origin: Vector3, those: A
 ## The walls of the house that is gone, out of a chunk. Its cafes know theirs by its number.
 static func without_house(d: Dictionary, origin: Vector3, those: Array) -> void:
 	var walls: PackedFloat32Array = d["walls"]
-	var left := PackedFloat32Array()
-	var number := PackedInt32Array()      # of each wall from now on
+	var gone := PackedByteArray()
 	for i in range(0, walls.size(), ParisFacades.WALL):
 		var free := true
 		for box: Box in those:
 			free = free and not (box.takes(Vector3(walls[i], walls[i + 1], walls[i + 2]) + origin) and box.takes(Vector3(walls[i + 3], walls[i + 4], walls[i + 5]) + origin))
-		number.append(left.size() / ParisFacades.WALL if free else -1)
-		if free:
-			left.append_array(walls.slice(i, i + ParisFacades.WALL))
+		gone.append(0 if free else 1)
+	without_walls(d, gone)
+
+
+## Takes walls out of a chunk, those with a 1. Cafes know theirs by number.
+static func without_walls(d: Dictionary, gone: PackedByteArray) -> void:
+	var walls: PackedFloat32Array = d["walls"]
+	var left := PackedFloat32Array()
+	var number := PackedInt32Array()      # of each wall from now on
+	for i in gone.size():
+		number.append(left.size() / ParisFacades.WALL if gone[i] == 0 else -1)
+		if gone[i] == 0:
+			left.append_array(walls.slice(i * ParisFacades.WALL, (i + 1) * ParisFacades.WALL))
 	d["walls"] = left
 	var cafes: PackedFloat32Array = d["cafes"]
 	var open := PackedFloat32Array()

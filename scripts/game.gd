@@ -39,6 +39,7 @@ var guests: CafeGuests                 ## Only in Paris.
 var zoo: ZooAnimals                    ## The same.
 var trains: Trains                     ## The same.
 var ride: TrainRide                    ## The same: gets the player into them and out.
+var railway: Railway                   ## The same: the main lines.
 var passengers: Passengers             ## The same: everybody else who takes them.
 var player: Player
 var rig: CameraRig
@@ -173,6 +174,10 @@ func _ready() -> void:
 		trains = Trains.new()
 		trains.name = "Trains"
 		add_child(trains)
+		if not City.paris.railway.is_empty():
+			railway = Railway.new()
+			railway.name = "Railway"
+			add_child(railway)
 	rig = CameraRig.new()
 	rig.name = "CameraRig"
 	add_child(rig)
@@ -190,6 +195,8 @@ func _ready() -> void:
 	add_child(sounds)
 	if booths != null:
 		booths.sounds = sounds
+	if railway != null:
+		railway.sounds.open(rig.camera)
 	if trains != null:
 		trains.sounds.open(rig.camera)
 		ride = TrainRide.new()
@@ -236,6 +243,9 @@ func _ready() -> void:
 	if ride != null:
 		ride.player = player
 		passengers.player = player
+	if railway != null:
+		railway.player = player
+		(peds as ParisPeds).railway = railway
 	boarding = Boarding.new()
 	boarding.name = "Boarding"
 	boarding.game = self
@@ -281,6 +291,8 @@ func _ready() -> void:
 	ticket.next(0.995)
 	chunks.load_now()
 	ticket.next(1.0)
+	if railway != null:
+		railway.arrive()
 	if around != null:
 		around.finish(city_light)
 		rig.camera.far = ParisAround.FAR
@@ -541,6 +553,11 @@ func _set_focus(p: Vector3) -> void:
 		trains.set_night(tod.night)
 		for water in _river:
 			water.layers = 0 if trains.tunnel.dark >= 1.0 else 1      # the rails at Bercy lie lower than the Seine
+	if railway != null:
+		railway.focus = p
+		railway.hour = tod.hour
+		railway.minutes_per_second = tod.minutes_per_second
+		railway.set_night(tod.night)
 	if around != null:
 		around.focus = p
 		holodeck.focus = p
@@ -597,6 +614,8 @@ func _physics_process(delta: float) -> void:
 	city_sounds.ear_velocity = sounds.ear_velocity
 	if trains != null:
 		trains.sounds.ear_velocity = sounds.ear_velocity
+	if railway != null:
+		railway.sounds.ear_velocity = sounds.ear_velocity
 	if player.is_inside_tree():
 		player.camera_yaw = rig.yaw
 		var busy := boarding.acting() or (rendezvous != null and rendezvous.acting()) or (ride != null and ride.aboard())
@@ -868,6 +887,8 @@ func _jump(to: Vector3, arrive: Callable) -> void:
 		City.paris.sync_street(to)
 	if around != null:
 		around.sync_now(to)
+	if railway != null:
+		railway.arrive()
 	arrive.call()
 	ticket.next(1.0)
 	if rendezvous != null:
@@ -891,6 +912,12 @@ func _jump(to: Vector3, arrive: Callable) -> void:
 	rig.snap()
 	ticket.leave()
 	_jumping = false
+
+
+## What the keys do for whoever waits for a train.
+func _hint() -> String:
+	var out := ride.hint() if ride != null else ""
+	return railway.hint() if out.is_empty() and railway != null else out
 
 
 ## In a train: on to the next station where one can get off. On a platform: until the next train comes in.
@@ -918,6 +945,16 @@ func skip_ahead() -> void:
 		ticket.next(1.0)
 		trains.skip(next[1] - 6.0)
 		passengers.skipped()
+		if not await ticket.let_see(0):
+			return
+		ticket.leave()
+		_jumping = false
+	elif railway != null and not railway.hint().is_empty() and railway.can_skip():
+		_jumping = true
+		ticket.take()
+		_stamp_ticket(tod.hour, player.global_position, Vector2.INF, "Gare de Lyon")
+		ticket.next(1.0)
+		railway.skip_ahead()
 		if not await ticket.let_see(0):
 			return
 		ticket.leave()
@@ -1088,7 +1125,7 @@ func _update_hud(delta := 0.0) -> void:
 		elif rendezvous != null and rendezvous.can_embrace():
 			hud.show_prompt("%s : la prendre dans vos bras" % Controls.key_name("interact"))
 		else:
-			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else (ride.hint() if ride != null else ""))
+			hud.show_prompt("%s : monter" % Controls.key_name("interact") if _near_veh_ok and not boarding.busy() else _hint())
 	var mm := hud.minimap
 	var target: Node3D = vehicle if vehicle != null else player
 	var tpos := target.global_position
